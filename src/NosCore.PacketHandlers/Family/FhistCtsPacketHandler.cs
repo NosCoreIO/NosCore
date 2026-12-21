@@ -16,15 +16,15 @@ namespace NosCore.PacketHandlers.Family
     public class FhistCtsPacketHandler(IFamilyLogService familyLogService, IClock clock)
         : PacketHandler<FhistCtsPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FhistCtsPacket packet, ClientSession session)
+        public override async Task ExecuteAsync(FhistCtsPacket packet, ClientSession session)
         {
             var family = session.Character.Family;
             if (family == null || !family.CanGetHistory(session.Character.CharacterId))
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return session.SendPacketAsync(familyLogService.GetHistory(family.FamilyId).GenerateGhis(clock.GetCurrentInstant()));
+            await session.SendPacketAsync((await familyLogService.GetHistoryAsync(family.FamilyId)).GenerateGhis(clock.GetCurrentInstant()));
         }
     }
 }

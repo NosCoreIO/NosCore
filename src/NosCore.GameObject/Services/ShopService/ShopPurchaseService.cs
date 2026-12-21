@@ -202,6 +202,7 @@ namespace NosCore.GameObject.Services.ShopService
                             return;
                         }
 
+                        await shellOptionService.ReloadAsync(wearable);
                         persisted = copy;
                     }
 

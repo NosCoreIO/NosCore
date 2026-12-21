@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -95,7 +96,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 try
                 {
                     options = ((item as WearableInstance)?.EquipmentOptions
-                            ?? equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id)?.ToList() ?? [])
+                            ?? (await equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id).ToListAsync()))
                         .Select(o => o.CopyFor(parcel.Id)).ToList();
                     wearable.EquipmentOptions = options;
                 }

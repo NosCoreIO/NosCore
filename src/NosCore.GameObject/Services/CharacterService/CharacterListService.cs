@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
@@ -49,15 +50,15 @@ namespace NosCore.GameObject.Services.CharacterService
 
         public async Task SendAsync(ClientSession session)
         {
-            var characters = characterDao.Where(s =>
-                (s.AccountId == session.Account.AccountId) && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId) ?? [];
+            var characters = await characterDao.Where(s =>
+                (s.AccountId == session.Account.AccountId) && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId).ToListAsync();
 
             // load characterlist packet for each character in Character
             await session.SendPacketAsync(new ClistStartPacket { Mode = configuration.Value.AllClassAvailableOnCreate ? CharacterCreationMode.AllClasses : CharacterCreationMode.Default });
             foreach (var character in characters)
             {
-                var equipment = LoadWornItems(character.CharacterId);
-                var petlist = (mateDao.Where(s => s.CharacterId == character.CharacterId) ?? [])
+                var equipment = await LoadWornItemsAsync(character.CharacterId);
+                var petlist = (await mateDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync())
                     .SelectMany(mate => new short?[] { mate.Skin, mate.VNum })
                     .Take(PetListLength)
                     .ToList();
@@ -102,12 +103,11 @@ namespace NosCore.GameObject.Services.CharacterService
             await session.SendPacketAsync(new ClistEndPacket());
         }
 
-        private Dictionary<EquipmentType, IItemInstance> LoadWornItems(long characterId)
+        private async Task<Dictionary<EquipmentType, IItemInstance>> LoadWornItemsAsync(long characterId)
         {
-            var worn = (inventoryItemInstanceDao.Where(s => s.CharacterId == characterId && s.Type == NoscorePocketType.Wear) ?? [])
-                .ToList();
+            var worn = await inventoryItemInstanceDao.Where(s => s.CharacterId == characterId && s.Type == NoscorePocketType.Wear).ToListAsync();
             var ids = worn.Select(s => s.ItemInstanceId).ToList();
-            var instances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>()
+            var instances = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync()).OfType<IItemInstanceDto>()
                 .ToDictionary(s => s.Id);
             return worn.Where(s => instances.ContainsKey(s.ItemInstanceId))
                 .GroupBy(s => (EquipmentType)s.Slot)

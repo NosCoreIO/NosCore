@@ -47,14 +47,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (shellOptionService.Load(equipment.Id).Count == 0)
+            if ((await shellOptionService.LoadAsync(equipment.Id)).Count == 0)
             {
                 await SendAsync(evt, Game18NConstString.NoOptionsOnItem);
                 return;
             }
 
             await shellOptionService.ClearAsync(equipment.Id);
-            equipment.EquipmentOptions = null;
+            equipment.EquipmentOptions = [];
             equipment.ShellRarity = null;
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await SendAsync(evt, Game18NConstString.AllOptionsRemoved);

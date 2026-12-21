@@ -46,15 +46,15 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _skillDaoMock = new Mock<IDao<SkillDto, short>>();
-            _bCardDaoMock = new Mock<IDao<BCardDto, int>>();
-            _dropDaoMock = new Mock<IDao<DropDto, short>>();
-            _npcMonsterSkillDaoMock = new Mock<IDao<NpcMonsterSkillDto, long>>();
-            _npcMonsterDaoMock = new Mock<IDao<NpcMonsterDto, short>>();
+            _skillDaoMock = DaoMock.Create<SkillDto, short>();
+            _bCardDaoMock = DaoMock.Create<BCardDto, int>();
+            _dropDaoMock = DaoMock.Create<DropDto, short>();
+            _npcMonsterSkillDaoMock = DaoMock.Create<NpcMonsterSkillDto, long>();
+            _npcMonsterDaoMock = DaoMock.Create<NpcMonsterDto, short>();
             _savedMonsters = [];
 
-            _skillDaoMock.Setup(x => x.LoadAll()).Returns(new List<SkillDto>());
-            _dropDaoMock.Setup(x => x.LoadAll()).Returns(new List<DropDto>());
+            _skillDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<SkillDto>());
+            _dropDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<DropDto>());
 
             _npcMonsterDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcMonsterDto>>()))
@@ -154,7 +154,7 @@ namespace NosCore.Parser.Tests
             var item = string.Join("\t", new[] { "1076", "70000", "1", "2425", "5000", "1", "2425", "1000", "2" }
                 .Concat(Enumerable.Repeat("-1\t0\t0", 17)));
             File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(140, "zts140e", 28, item: item));
-            _dropDaoMock.Setup(x => x.LoadAll()).Returns(new List<DropDto>
+            _dropDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<DropDto>
             {
                 new() { DropId = 1, MonsterVNum = 140, VNum = 1076, DropChance = 12000, Amount = 1 },
                 new() { DropId = 2, MonsterVNum = 140, VNum = 2000, DropChance = 5000, Amount = 1 },

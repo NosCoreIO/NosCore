@@ -48,7 +48,7 @@ namespace NosCore.Parser.Tests
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_folder);
             _saved = new List<FamilyUpgradeDto>();
-            var dao = new Mock<IDao<FamilyUpgradeDto, short>>();
+            var dao = DaoMock.Create<FamilyUpgradeDto, short>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<FamilyUpgradeDto>>()))
                 .Callback<IEnumerable<FamilyUpgradeDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);

@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(FriendHttpClient.Object, ChannelHttpClient.Object,
                 World.PubSubHub.Object, World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(), World.Clock,
                 World.GameLanguageLocalizer);
-            CharacterDao = new Mock<IDao<CharacterDto, long>>();
+            CharacterDao = DaoMock.Create<CharacterDto, long>();
             FriendController = new NosCore.GameObject.Services.FriendService.FriendService(NullLogger<NosCore.GameObject.Services.FriendService.FriendService>.Instance, CharacterRelationDao, CharacterDao.Object,
                 World.Create<FriendRequestRegistry>(), ConnectedAccountHttpClient.Object, ChannelHub.Object, World.LogLanguageLocalizer);
             FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))

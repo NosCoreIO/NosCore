@@ -30,10 +30,10 @@ namespace NosCore.Parser.Tests
 
         public NpcTalkParserTests()
         {
-            var talks = new Mock<IDao<NpcTalkDto, short>>();
+            var talks = DaoMock.Create<NpcTalkDto, short>();
             talks.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcTalkDto>>())).ReturnsAsync(true);
-            var buttons = new Mock<IDao<NpcTalkButtonDto, Guid>>();
-            buttons.Setup(s => s.LoadAll()).Returns(() => _buttons.ToList());
+            var buttons = DaoMock.Create<NpcTalkButtonDto, Guid>();
+            buttons.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _buttons.ToList());
             buttons.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<Guid>>()))
                 .Returns((IEnumerable<Guid> ids) =>
                 {

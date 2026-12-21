@@ -31,14 +31,14 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var shopDao = new Mock<IDao<ShopDto, int>>();
-            shopDao.Setup(x => x.LoadAll()).Returns(new List<ShopDto>
+            var shopDao = DaoMock.Create<ShopDto, int>();
+            shopDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopDto>
             {
                 new() { ShopId = 12, MapNpcId = 1893 },
                 new() { ShopId = 13, MapNpcId = 1894 }
             });
-            var shopSkillDao = new Mock<IDao<ShopSkillDto, int>>();
-            shopSkillDao.Setup(x => x.LoadAll()).Returns(new List<ShopSkillDto>());
+            var shopSkillDao = DaoMock.Create<ShopSkillDto, int>();
+            shopSkillDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopSkillDto>());
             shopSkillDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ShopSkillDto>>()))
                 .Callback<IEnumerable<ShopSkillDto>>(_saved.AddRange)
                 .ReturnsAsync(true);

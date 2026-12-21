@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Dao;
 using NosCore.GameObject.Mapping;
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Services.SkillService
             // those characters heal themselves instead of staying broken for ever.
             await ForgetUnlearnableSkillsAsync(character);
 
-            var rows = characterSkillDao.Where(x => x.CharacterId == character.VisualId) ?? Enumerable.Empty<CharacterSkillDto>();
+            var rows = await characterSkillDao.Where(x => x.CharacterId == character.VisualId).ToListAsync();
             character.Skills.Clear();
             foreach (var row in rows)
             {
@@ -151,8 +152,8 @@ namespace NosCore.GameObject.Services.SkillService
             var characterId = character.VisualId;
 
             var classless = skills.Where(s => s.IsPassive() || s.IsTattoo()).Select(s => s.SkillVNum).ToHashSet();
-            foreach (var stale in characterSkillDao.Where(x => x.CharacterId == characterId)?
-                         .Where(x => !keep.Contains(x.SkillVNum) && !classless.Contains(x.SkillVNum)).ToList() ?? [])
+            foreach (var stale in (await characterSkillDao.Where(x => x.CharacterId == characterId).ToListAsync())
+                         .Where(x => !keep.Contains(x.SkillVNum) && !classless.Contains(x.SkillVNum)).ToList())
             {
                 await characterSkillDao.TryDeleteAsync(stale.Id).OrThrowAsync();
                 character.Skills.TryRemove(stale.SkillVNum, out _);

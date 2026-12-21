@@ -61,8 +61,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertTeleportersAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcs = mapNpcDao.LoadAll().ToDictionary(s => s.MapNpcId);
-            var stored = teleporterDao.LoadAll().ToList();
+            var npcs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
+            var stored = await teleporterDao.LoadAllAsync();
             var captured = new Dictionary<(int MapNpcId, NrunRunnerType? Runner, short Index), TeleporterDto>();
             (int MapNpcId, NrunRunnerType? Runner, short Index)? pending = null;
 

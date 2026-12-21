@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -73,9 +74,6 @@ namespace NosCore.GameObject.Services.MinilandService
             }
         }
 
-        private readonly Lazy<List<PortalDto>> _entrances = new(() =>
-            portalDao.Where(s => s.Type == PortalType.Miniland)?.ToList() ?? []);
-
         public List<Portal> GetMinilandPortals(long characterId)
         {
             if (minilandRegistry.GetByCharacterId(characterId) is not { } minilandInfo
@@ -85,7 +83,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             var portals = new List<Portal>();
-            foreach (var entrance in _entrances.Value)
+            foreach (var entrance in minilandInfo.Entrances)
             {
                 if (mapInstanceAccessorService.GetBaseMapById(entrance.SourceMapId) is not { } source)
                 {
@@ -174,13 +172,15 @@ namespace NosCore.GameObject.Services.MinilandService
                 }
             }
 
-            var map = maps.First(s => s.MapId == _entrances.Value.First().DestinationMapId);
+            var entrances = await portalDao.Where(s => s.Type == PortalType.Miniland).ToListAsync();
+            var map = maps.First(s => s.MapId == entrances.First().DestinationMapId);
             var miniland = generator.CreateMapInstance(GameObjectMapper.ToMap(map), Guid.NewGuid(), map.ShopAllowed,
                 MapInstanceType.NormalInstance);
 
             var minilandInfo = GameObjectMapper.ToMiniland(minilandInfoDto);
             minilandInfo.MapInstanceId = miniland.MapInstanceId;
             minilandInfo.CharacterName = player.Name;
+            minilandInfo.Entrances = entrances;
 
             minilandRegistry.Register(characterId, minilandInfo);
             await generator.AddMapInstanceAsync(miniland);
@@ -188,8 +188,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             var listobjects = player.Inventory.Values.Where(s => s.Type == NoscorePocketType.Miniland).ToArray();
             var idlist = listobjects.Select(s => s.Id).ToList();
-            var minilandObjectsDto = minilandObjectsDao.Where(s => idlist.Contains((Guid)s.InventoryItemInstanceId))?
-                .ToList() ?? new List<MinilandObjectDto>();
+            var minilandObjectsDto = await minilandObjectsDao.Where(s => idlist.Contains((Guid)s.InventoryItemInstanceId)).ToListAsync();
             foreach (var mlobjdto in minilandObjectsDto)
             {
                 var mlobj = GameObjectMapper.ToMapDesignObject(mlobjdto);

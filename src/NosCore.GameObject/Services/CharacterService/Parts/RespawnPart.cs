@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -17,11 +18,10 @@ public class RespawnPart(IDao<RespawnDto, long> respawnDao) : ICharacterPart
 {
     public int Order => 400;
 
-    public Task LoadAsync(PlayerComponentBundle player)
+    public async Task LoadAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        player.Respawns = respawnDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<RespawnDto>();
-        return Task.CompletedTask;
+        player.Respawns = await respawnDao.Where(s => s.CharacterId == characterId).ToListAsync();
     }
 
     public Task SaveAsync(PlayerComponentBundle player) =>

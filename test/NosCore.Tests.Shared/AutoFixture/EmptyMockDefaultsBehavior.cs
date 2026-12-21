@@ -8,6 +8,7 @@ using AutoFixture.Kernel;
 using Moq;
 using System;
 using System.Collections;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Tests.Shared.AutoFixture
 {
@@ -31,15 +32,32 @@ namespace NosCore.Tests.Shared.AutoFixture
             }
         }
 
-        private sealed class ServiceMockDefaultValueProvider : LookupOrFallbackDefaultValueProvider
+        internal sealed class ServiceMockDefaultValueProvider : LookupOrFallbackDefaultValueProvider
         {
             public static readonly ServiceMockDefaultValueProvider Instance = new();
+
+            private static readonly System.Reflection.MethodInfo EmptyQueryMethod =
+                typeof(ServiceMockDefaultValueProvider).GetMethod(nameof(EmptyQuery),
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                ?? throw new MissingMethodException(nameof(EmptyQuery));
+
+            private static System.Linq.IQueryable<T> EmptyQuery<T>() => Array.Empty<T>().AsAsyncQueryable();
 
             protected override object? GetFallbackDefaultValue(Type type, Mock mock)
             {
                 if (type.GetElementType() is { } arrayElement)
                 {
                     return Array.CreateInstance(arrayElement, new int[type.GetArrayRank()]);
+                }
+
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(System.Linq.IQueryable<>))
+                {
+                    return EmptyQueryMethod.MakeGenericMethod(type.GetGenericArguments()).Invoke(null, null);
+                }
+
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(System.Collections.Generic.List<>))
+                {
+                    return Activator.CreateInstance(type);
                 }
 
                 if (type.IsInterface && type.IsGenericType && type.GetGenericArguments() is [var element]

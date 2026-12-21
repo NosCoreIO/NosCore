@@ -9,6 +9,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,13 +27,13 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var mapTypeMaps = new Mock<IDao<MapTypeMapDto, short>>();
-            mapTypeMaps.Setup(s => s.LoadAll()).Returns(_existing);
+            var mapTypeMaps = DaoMock.Create<MapTypeMapDto, short>();
+            mapTypeMaps.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existing);
             mapTypeMaps.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapTypeMapDto>>()))
                 .Callback<IEnumerable<MapTypeMapDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
-            var maps = new Mock<IDao<MapDto, short>>();
-            maps.Setup(s => s.LoadAll()).Returns(_maps);
+            var maps = DaoMock.Create<MapDto, short>();
+            maps.Setup(s => s.LoadAllAsync()).ReturnsAsync(_maps);
             _parser = new MapTypeMapParser(mapTypeMaps.Object, maps.Object);
         }
 

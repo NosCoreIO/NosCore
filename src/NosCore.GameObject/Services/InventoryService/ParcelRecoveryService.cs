@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -54,7 +55,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var options = held.Options;
             try
             {
-                options ??= LoadOptions(held.OptionsOf, parcel);
+                options ??= await LoadOptionsAsync(held.OptionsOf, parcel);
                 if (!await StoreAsync(parcel, options))
                 {
                     _held[parcel.Id] = held with { Options = options };
@@ -103,9 +104,9 @@ namespace NosCore.GameObject.Services.InventoryService
             _held[parcel.Id] = held with { Options = options, Mail = null };
         }
 
-        private List<EquipmentOptionDto> LoadOptions(Guid optionsOf, IItemInstance parcel) =>
+        private async Task<List<EquipmentOptionDto>> LoadOptionsAsync(Guid optionsOf, IItemInstance parcel) =>
             parcel is WearableInstance wearable
-                ? wearable.EquipmentOptions = (equipmentOptionDao.Where(o => o.WearableInstanceId == optionsOf)?.ToList() ?? [])
+                ? wearable.EquipmentOptions = (await equipmentOptionDao.Where(o => o.WearableInstanceId == optionsOf).ToListAsync())
                     .Select(o => o.CopyFor(parcel.Id)).ToList()
                 : [];
 

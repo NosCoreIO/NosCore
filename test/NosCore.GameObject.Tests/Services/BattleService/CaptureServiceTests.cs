@@ -174,7 +174,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AMonsterBeingCaughtCannotBeCaughtTwice()
         {
             // A second capture lands while the first is still writing its row.
-            var dao = new Mock<IDao<MateDto, long>>();
+            var dao = DaoMock.Create<MateDto, long>();
             CaptureService? service = null;
             var reentered = false;
             dao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<MateDto>()))

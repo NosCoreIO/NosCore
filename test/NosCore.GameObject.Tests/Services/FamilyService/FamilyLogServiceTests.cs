@@ -42,12 +42,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _logs.Clear();
             _published.Clear();
             _clock = new FakeClock(Instant.FromUtc(2026, 11, 8, 12, 0));
-            var dao = new Mock<IDao<FamilyLogDto, long>>();
+            var dao = DaoMock.Create<FamilyLogDto, long>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<FamilyLogDto>()))
                 .Callback<FamilyLogDto>(_logs.Add)
                 .ReturnsAsync((FamilyLogDto log) => log);
             dao.Setup(s => s.Where(It.IsAny<Expression<Func<FamilyLogDto, bool>>>()))
-                .Returns((Expression<Func<FamilyLogDto, bool>> p) => _logs.Where(p.Compile()));
+                .Returns((Expression<Func<FamilyLogDto, bool>> p) => (_logs.Where(p.Compile()).ToList()).AsAsyncQueryable());
             var pubSubHub = new Mock<IPubSubHub>();
             pubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
             _service = new FamilyLogService(dao.Object, _clock, pubSubHub.Object);
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.WareHouseAdded, FamilyId, 1)
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.UserManaged, FamilyId, 2)
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.UserManaged, FamilyId + 1, 0)
-                .When(ReadingTheHistory)
+                .WhenAsync(ReadingTheHistoryAsync)
                 .Then(TheHistoryTypesShouldBe_, new[] { FamilyLogType.UserManaged, FamilyLogType.FamilyManaged })
                 .ExecuteAsync();
         }
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.UserManaged, FamilyId, 1)
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.WareHouseRemoved, FamilyId, 2)
                 .And(AnEntryOfType_For_Written_HoursAgo, FamilyLogType.WareHouseRemoved, FamilyId + 1, 0)
-                .When(ReadingTheWarehouseHistory)
+                .WhenAsync(ReadingTheWarehouseHistoryAsync)
                 .Then(TheHistoryTypesShouldBe_, new[] { FamilyLogType.WareHouseRemoved, FamilyLogType.WareHouseAdded })
                 .ExecuteAsync();
         }
@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             await new Spec("Only the 50 newest entries are listed")
                 .Given(_EntriesWrittenAnHourApart, 60)
-                .When(ReadingTheHistory)
+                .WhenAsync(ReadingTheHistoryAsync)
                 .Then(TheHistoryShouldHold_EntriesNewestFirst, 50)
                 .ExecuteAsync();
         }
@@ -244,9 +244,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             }
         }
 
-        private void ReadingTheWarehouseHistory() => _history = _service.GetWarehouseHistory(FamilyId);
+        private async Task ReadingTheWarehouseHistoryAsync() => _history = await _service.GetWarehouseHistoryAsync(FamilyId);
 
-        private void ReadingTheHistory() => _history = _service.GetHistory(FamilyId);
+        private async Task ReadingTheHistoryAsync() => _history = await _service.GetHistoryAsync(FamilyId);
 
         private void TheHistoryTypesShouldBe_(FamilyLogType[] types) =>
             CollectionAssert.AreEqual(types, _history.Select(s => s.FamilyLogType).ToList());

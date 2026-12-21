@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -433,7 +434,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(_MonstersAreKilled, 2)
                 .WhenAsync(TheExitIsReached)
                 .Then(ThePlayerShouldBeToldTheRecordIsBroken_, true)
-                .And(TheRecordShouldBe_ByThePlayer, PerfectClearPoints)
+                .AndAsync(TheRecordShouldBe_ByThePlayerAsync, PerfectClearPoints)
                 .ExecuteAsync();
         }
 
@@ -560,9 +561,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private void ThePlayerShouldBeToldTheRecordIsBroken_(bool told) =>
             Assert.AreEqual(told, _session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == Game18NConstString.BrokeRecordScore));
 
-        private void TheRecordShouldBe_ByThePlayer(int score)
+        private async Task TheRecordShouldBe_ByThePlayerAsync(int score)
         {
-            var record = World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId)?.Single();
+            var record = (await World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId).ToListAsync()).Single();
             Assert.AreEqual(((int?)score, (long?)_session.Character.CharacterId), (record?.Score, record?.CharacterId));
         }
 

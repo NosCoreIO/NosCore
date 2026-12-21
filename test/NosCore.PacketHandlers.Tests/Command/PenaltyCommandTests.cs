@@ -94,7 +94,7 @@ namespace NosCore.PacketHandlers.Tests.Command
         [TestMethod]
         public async Task WarningGivesAWarningAndTellsTheModeratorTheCount()
         {
-            _penalties.Setup(s => s.Count(_target.AccountId, PenaltyType.Warning)).Returns(2);
+            _penalties.Setup(s => s.CountAsync(_target.AccountId, PenaltyType.Warning)).ReturnsAsync(2);
             var localizer = World.Freeze<Mock<IGameLanguageLocalizer>>();
             localizer.Setup(l => l[LanguageKey.WARNING_GIVEN, It.IsAny<RegionType>(), It.IsAny<object[]>()])
                 .Returns((LanguageKey key, RegionType _, object[] arguments) => new LocalizedString(key.ToString(), string.Join("|", arguments)));

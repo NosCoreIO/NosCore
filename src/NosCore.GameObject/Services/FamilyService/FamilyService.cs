@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
 using NosCore.Dao.Interfaces;
@@ -43,11 +44,10 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var family = GameObjectMapper.ToFamily(familyDto);
-            family.Members = familyCharacterDao.Where(s => s.FamilyId == family.FamilyId)?.ToList()
-                ?? new List<FamilyCharacterDto>();
+            family.Members = await familyCharacterDao.Where(s => s.FamilyId == family.FamilyId).ToListAsync();
             var quests = familyQuests.ToDictionary(s => s.QuestId);
             var now = clock.GetCurrentInstant();
-            family.Quests = (familyQuestProgressDao.Where(s => s.FamilyId == family.FamilyId) ?? [])
+            family.Quests = (await familyQuestProgressDao.Where(s => s.FamilyId == family.FamilyId).ToListAsync())
                 .Where(s => quests.ContainsKey(s.QuestId))
                 .Select(s => new FamilyQuestStatus(quests[s.QuestId], FamilyQuestPeriod.Current(quests[s.QuestId], s, now)))
                 .ToList();
@@ -81,12 +81,10 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task<CharacterDto?> FindCharacterAsync(string name) =>
             await characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active);
 
-        public Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family)
+        public async Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family)
         {
             var ids = family.Members.Select(s => s.CharacterId).ToHashSet();
-            IReadOnlyList<CharacterDto> characters = characterDao.Where(s => ids.Contains(s.CharacterId))?.ToList()
-                ?? new List<CharacterDto>();
-            return Task.FromResult(characters);
+            return await characterDao.Where(s => ids.Contains(s.CharacterId)).ToListAsync();
         }
 
         public async Task<FamilyAuthorityChange> ChangeAuthorityAsync(Family family, long actorId, long targetId, FamilyAuthority authority)

@@ -19,12 +19,12 @@ namespace NosCore.GameObject.Services.FamilyService
         Task AddLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level);
 
         /// <summary>The newest entries first, without the warehouse's own entries.</summary>
-        IReadOnlyList<FamilyLogDto> GetHistory(long familyId);
+        Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId);
 
         /// <summary>The warehouse's own entries, newest first.</summary>
-        IReadOnlyList<FamilyLogDto> GetWarehouseHistory(long familyId);
+        Task<IReadOnlyList<FamilyLogDto>> GetWarehouseHistoryAsync(long familyId);
 
-        IReadOnlyList<FamilyLogDto> GetWarehouseRemovalsSince(long familyId, Instant since);
+        Task<IReadOnlyList<FamilyLogDto>> GetWarehouseRemovalsSinceAsync(long familyId, Instant since);
 
         Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName);
     }

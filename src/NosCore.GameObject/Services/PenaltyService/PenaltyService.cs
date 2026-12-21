@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,21 +31,21 @@ namespace NosCore.GameObject.Services.PenaltyService
 
         private readonly ConcurrentDictionary<long, Snapshot> _snapshots = new();
 
-        public Task<Duration?> GetMuteLeftAsync(long accountId)
+        public async Task<Duration?> GetMuteLeftAsync(long accountId)
         {
-            var end = LatestEnd(accountId, PenaltyType.Muted);
-            return Task.FromResult(end == null ? (Duration?)null : end.Value - clock.GetCurrentInstant());
+            var end = await LatestEndAsync(accountId, PenaltyType.Muted);
+            return end == null ? null : end.Value - clock.GetCurrentInstant();
         }
 
         public Task<bool> IsBannedAsync(long accountId) => IsRunningAsync(accountId, PenaltyType.Banned);
 
-        public Task<bool> IsRunningAsync(long accountId, PenaltyType penalty) =>
-            Task.FromResult(LatestEnd(accountId, penalty) != null);
+        public async Task<bool> IsRunningAsync(long accountId, PenaltyType penalty) =>
+            await LatestEndAsync(accountId, penalty) != null;
 
         public async Task<bool> IsRunningForCharacterAsync(long characterId, PenaltyType penalty)
         {
             var character = await characterDao.FirstOrDefaultAsync(c => c.CharacterId == characterId);
-            return character != null && LatestEnd(character.AccountId, penalty) != null;
+            return character != null && await LatestEndAsync(character.AccountId, penalty) != null;
         }
 
         public async Task<AccountDto?> FindAccountAsync(string? characterName, int serverId)
@@ -62,8 +63,8 @@ namespace NosCore.GameObject.Services.PenaltyService
         public bool MayPunish(AccountDto moderator, AccountDto target) =>
             target.AccountId != moderator.AccountId && target.Authority < moderator.Authority;
 
-        public int Count(long accountId, PenaltyType penalty) =>
-            penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty)?.Count() ?? 0;
+        public async Task<int> CountAsync(long accountId, PenaltyType penalty) =>
+            await penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty).CountAsync();
 
         public async Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName)
         {
@@ -82,10 +83,8 @@ namespace NosCore.GameObject.Services.PenaltyService
         public async Task<bool> LiftAsync(long accountId, PenaltyType penalty)
         {
             var now = clock.GetCurrentInstant();
-            var running = penaltyLogDao
-                .Where(s => s.AccountId == accountId && s.Penalty == penalty && s.DateEnd > now)?
-                .ToList();
-            if (running == null || running.Count == 0)
+            var running = await penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty && s.DateEnd > now).ToListAsync();
+            if (running.Count == 0)
             {
                 return false;
             }
@@ -100,25 +99,23 @@ namespace NosCore.GameObject.Services.PenaltyService
             return true;
         }
 
-        private Instant? LatestEnd(long accountId, PenaltyType penalty)
+        private async Task<Instant?> LatestEndAsync(long accountId, PenaltyType penalty)
         {
             var now = clock.GetCurrentInstant();
             if (!_snapshots.TryGetValue(accountId, out var snapshot) || now >= snapshot.ReadAt + SnapshotLifetime)
             {
-                snapshot = Read(accountId, now);
+                snapshot = await ReadAsync(accountId, now);
                 _snapshots[accountId] = snapshot;
             }
 
             return snapshot.Ends.TryGetValue(penalty, out var end) && end > now ? end : null;
         }
 
-        private Snapshot Read(long accountId, Instant now)
+        private async Task<Snapshot> ReadAsync(long accountId, Instant now)
         {
-            var ends = penaltyLogDao
-                .Where(s => s.AccountId == accountId && s.DateEnd > now)?
+            var ends = (await penaltyLogDao.Where(s => s.AccountId == accountId && s.DateEnd > now).ToListAsync())
                 .GroupBy(s => s.Penalty)
-                .ToDictionary(g => g.Key, g => g.Max(s => s.DateEnd))
-                ?? new Dictionary<PenaltyType, Instant>();
+                .ToDictionary(g => g.Key, g => g.Max(s => s.DateEnd));
             return new Snapshot(now, ends);
         }
 

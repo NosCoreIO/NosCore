@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Configuration;
@@ -112,7 +113,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             await new Spec("Creating character with existing name should fail")
                 .WhenAsync(CreatingCharacterWithExistingName)
-                .Then(OnlyOneCharacterWithNameShouldExist)
+                .ThenAsync(OnlyOneCharacterWithNameShouldExistAsync)
                 .ExecuteAsync();
         }
 
@@ -121,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             await new Spec("Creating character in non empty slot should fail")
                 .WhenAsync(CreatingCharacterInSlot_, 1)
-                .Then(OnlyOneCharacterInSlot_ShouldExist, 1)
+                .ThenAsync(OnlyOneCharacterInSlot_ShouldExistAsync, 1)
                 .ExecuteAsync();
         }
 
@@ -226,10 +227,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private async Task TheCharacterHasItsSkillsAndQuickSlots()
         {
             var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
-            var skills = World.CharacterSkillDao.Where(s => s.CharacterId == character.CharacterId).NotNull()
+            var skills = (await World.CharacterSkillDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync()).NotNull()
                 .Select(s => s.SkillVNum).OrderBy(s => s).ToArray();
             CollectionAssert.AreEqual(new short[] { 200, 201, 209 }, skills);
-            Assert.AreEqual(4, World.QuicklistEntryDao.Where(s => s.CharacterId == character.CharacterId).NotNull().Count());
+            Assert.AreEqual(4, (await World.QuicklistEntryDao.Where(s => s.CharacterId == character.CharacterId).ToListAsync()).NotNull().Count());
         }
 
         private void ThePlayerIsToldTheCreationFailed()
@@ -300,14 +301,14 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Assert.IsNull(await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == "Test Character"));
         }
 
-        private void OnlyOneCharacterWithNameShouldExist()
+        private async Task OnlyOneCharacterWithNameShouldExistAsync()
         {
-            Assert.IsFalse(World.CharacterDao.Where(s => s.Name == "TestExistingCharacter").NotNull().Skip(1).Any());
+            Assert.IsFalse((await World.CharacterDao.Where(s => s.Name == "TestExistingCharacter").ToListAsync()).NotNull().Skip(1).Any());
         }
 
-        private void OnlyOneCharacterInSlot_ShouldExist(int value)
+        private async Task OnlyOneCharacterInSlot_ShouldExistAsync(int value)
         {
-            Assert.IsFalse(World.CharacterDao.Where(s => s.Slot == value).NotNull().Skip(1).Any());
+            Assert.IsFalse((await World.CharacterDao.Where(s => s.Slot == value).ToListAsync()).NotNull().Skip(1).Any());
         }
     }
 }

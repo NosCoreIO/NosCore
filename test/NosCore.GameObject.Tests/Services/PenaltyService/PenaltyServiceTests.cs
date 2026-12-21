@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
@@ -163,9 +164,9 @@ namespace NosCore.GameObject.Tests.Services.PenaltyService
             await _service.GiveAsync(AccountId, PenaltyType.Warning, World.Clock.GetCurrentInstant(), "spam", "admin");
             await _service.GiveAsync(AccountId, PenaltyType.Warning, World.Clock.GetCurrentInstant(), string.Empty, "admin");
 
-            Assert.AreEqual(2, _service.Count(AccountId, PenaltyType.Warning));
-            Assert.AreEqual(0, _service.Count(AccountId, PenaltyType.Muted));
-            var first = World.PenaltyLogDao.Where(p => p.AccountId == AccountId)?.First();
+            Assert.AreEqual(2, await _service.CountAsync(AccountId, PenaltyType.Warning));
+            Assert.AreEqual(0, await _service.CountAsync(AccountId, PenaltyType.Muted));
+            var first = (await World.PenaltyLogDao.Where(p => p.AccountId == AccountId).ToListAsync()).First();
             Assert.AreEqual("spam", first?.Reason);
             Assert.AreEqual("admin", first?.AdminName);
         }

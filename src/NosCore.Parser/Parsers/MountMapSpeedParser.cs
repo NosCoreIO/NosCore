@@ -22,7 +22,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertMountMapSpeedsAsync()
         {
-            var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(i => i.VNum).ToHashSet();
             var mounts = MountMapSpeeds.All.Where(m => items.Contains(m.Key)).ToList();
             var id = 1;
             var rows = mounts

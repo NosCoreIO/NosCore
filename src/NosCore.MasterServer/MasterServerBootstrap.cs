@@ -69,7 +69,13 @@ namespace NosCore.MasterServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunAsync(), false);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(async () =>
+            {
+                var app = BuildApp(args);
+                await app.Services.GetRequiredService<IBazaarRegistry>().LoadAsync();
+                await app.Services.GetRequiredService<IParcelRegistry>().LoadAsync();
+                await app.RunAsync();
+            }, false);
         }
 
         private static WebApplication BuildApp(string[] args)

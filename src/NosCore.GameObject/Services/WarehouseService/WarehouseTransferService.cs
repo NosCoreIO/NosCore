@@ -86,6 +86,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 }
             }
 
+            await shellOptionService.AttachAsync(items.Select(s => s.Item));
             return items;
         }
 
@@ -98,7 +99,14 @@ namespace NosCore.GameObject.Services.WarehouseService
 
             var link = (await warehouseHub.GetWarehouseItems(null, ownerId, warehouseType, (byte)warehouseSlot)).FirstOrDefault();
             var instance = link == null ? null : await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == link.ItemInstance.Id);
-            return instance == null ? null : itemProvider.Convert(instance);
+            if (instance == null)
+            {
+                return null;
+            }
+
+            var item = itemProvider.Convert(instance);
+            await shellOptionService.AttachAsync([item]);
+            return item;
         }
 
         public async Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket,
@@ -452,8 +460,13 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return true;
             }
 
-            wearable.EquipmentOptions = null;
-            return await shellOptionService.CopyAsync(fromItemInstanceId, copy.Id);
+            if (!await shellOptionService.CopyAsync(fromItemInstanceId, copy.Id))
+            {
+                return false;
+            }
+
+            await shellOptionService.ReloadAsync(wearable);
+            return true;
         }
     }
 }

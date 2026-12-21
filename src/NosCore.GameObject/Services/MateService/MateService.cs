@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging;
@@ -70,9 +71,9 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketsAsync(owner.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
         }
 
-        public Task<List<Mate>> LoadAsync(long characterId)
+        public async Task<List<Mate>> LoadAsync(long characterId)
         {
-            var rows = mateDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<MateDto>();
+            var rows = await mateDao.Where(s => s.CharacterId == characterId).ToListAsync();
             var mates = new List<Mate>();
 
             foreach (var row in rows.OrderBy(s => s.MateId))
@@ -106,7 +107,7 @@ namespace NosCore.GameObject.Services.MateService
                 }
             }
 
-            return Task.FromResult(mates);
+            return mates;
         }
 
         public Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing)

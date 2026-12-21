@@ -47,11 +47,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session = await World.CreateSessionAsync();
             _rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
             _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns(new List<RollGeneratedItemDto>
+                .Returns((new List<RollGeneratedItemDto>
                 {
                     new() { RollGeneratedItemId = 1, OriginalItemVNum = PackVNum, ItemGeneratedVNum = SeedVNum, ItemGeneratedAmount = 3, Probability = 1 },
                     new() { RollGeneratedItemId = 2, OriginalItemVNum = PackVNum, ItemGeneratedVNum = CostumeVNum, ItemGeneratedAmount = 1, Probability = 1 },
-                });
+                }).AsAsyncQueryable());
             _handler = World.Create<ItemPackHandler>();
             _pack = InventoryItemInstance.Create(World.GenerateItemProvider().Create(PackVNum, 2), _session.Character.CharacterId);
             _pack.ItemInstance.Item.Effect = ItemEffectType.ItemPack;

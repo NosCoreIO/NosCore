@@ -5,11 +5,12 @@
 //
 
 using NosCore.Packets.ServerPackets.UI;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TalentArenaService
 {
     public interface IMasterArenaRankingService
     {
-        TARankPacket GetRanking();
+        Task<TARankPacket> GetRankingAsync();
     }
 }

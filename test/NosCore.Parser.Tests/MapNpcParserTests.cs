@@ -14,6 +14,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
@@ -37,14 +38,14 @@ namespace NosCore.Parser.Tests
         {
             _loggerMock = new Mock<ILogger<MapNpcParser>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _mapNpcDaoMock = new Mock<IDao<MapNpcDto, int>>();
-            _npcMonsterDaoMock = new Mock<IDao<NpcMonsterDto, short>>();
-            _npcTalkDaoMock = new Mock<IDao<NpcTalkDto, short>>();
+            _mapNpcDaoMock = DaoMock.Create<MapNpcDto, int>();
+            _npcMonsterDaoMock = DaoMock.Create<NpcMonsterDto, short>();
+            _npcTalkDaoMock = DaoMock.Create<NpcTalkDto, short>();
             _savedNpcs = [];
 
             _mapNpcDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<MapNpcDto>());
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapNpcDto>());
 
             _mapNpcDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapNpcDto>>()))
@@ -52,8 +53,8 @@ namespace NosCore.Parser.Tests
                 .ReturnsAsync(true);
 
             _npcMonsterDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<NpcMonsterDto>
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<NpcMonsterDto>
                 {
                     new() { NpcMonsterVNum = 1, CanWalk = true },
                     new() { NpcMonsterVNum = 2, CanWalk = true },
@@ -61,8 +62,8 @@ namespace NosCore.Parser.Tests
                 });
 
             _npcTalkDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<NpcTalkDto>
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<NpcTalkDto>
                 {
                     new() { DialogId = 1 },
                     new() { DialogId = 2 }
@@ -78,9 +79,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(1, 100, 50, 60, 2, dialog: 1)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(1, _savedNpcs.Count);
@@ -101,9 +102,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(2, 101, 70, 80, 3, dialog: 2)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(2, _savedNpcs.Count);
@@ -119,9 +120,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(1, 100, 70, 80, 3, dialog: 2)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(1, _savedNpcs.Count);
@@ -136,9 +137,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(999, 100, 50, 60, 2, dialog: 1)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(0, _savedNpcs.Count);
@@ -153,9 +154,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(1, 100, 50, 60, 2, dialog: 1)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(1, _savedNpcs.Count);
@@ -172,9 +173,9 @@ namespace NosCore.Parser.Tests
                 Captured.Npc(2, 101, 70, 80)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             CollectionAssert.AreEqual(new[] { true, false }, _savedNpcs.Select(s => s.IsSitting).ToList());
@@ -184,17 +185,17 @@ namespace NosCore.Parser.Tests
         public async Task MapNpcParser_TakesTheAuraFromTheMonsterData()
         {
             _npcMonsterDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 955, EffectIdConstantly = 857 } });
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 955, EffectIdConstantly = 857 } });
             var packets = new List<IPacket>
             {
                 Captured.Arrival(1),
                 Captured.Npc(955, 100, 50, 60)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual((short)857, _savedNpcs.Single().Effect);
@@ -204,17 +205,17 @@ namespace NosCore.Parser.Tests
         public async Task MapNpcParser_UpdatesAnNpcAlreadyImported()
         {
             _mapNpcDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<MapNpcDto> { new() { MapNpcId = 100, MapId = 1, VNum = 1 } });
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapNpcDto> { new() { MapNpcId = 100, MapId = 1, VNum = 1 } });
             var packets = new List<IPacket>
             {
                 Captured.Arrival(1),
                 Captured.Npc(1, 100, 50, 60, dialog: 1)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(1, _savedNpcs.Count);
@@ -258,18 +259,18 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(54047, _savedNpcs.Single().MapNpcId);
         }
 
-        private MapNpcParser Parser() => new(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-            new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-            new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+        private MapNpcParser Parser() => new(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+            DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+            DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
 
         [TestMethod]
         public async Task MapNpcParser_HandlesEmptyPacketList()
         {
             var packets = new List<IPacket>();
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             Assert.AreEqual(0, _savedNpcs.Count);
@@ -289,9 +290,9 @@ namespace NosCore.Parser.Tests
                 Captured.NpcWalk(101, 71, 80)
             };
 
-            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
-                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
-                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
             CollectionAssert.AreEqual(new[] { true, false }, _savedNpcs.OrderBy(s => s.MapNpcId).Select(s => s.IsMoving).ToList());

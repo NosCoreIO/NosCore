@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var legacyVehicle = item.Type != NoscorePocketType.Mount && item.ItemType == ItemType.Special && item.Effect == ItemEffectType.Vehicle;
             var mount = item.Type == NoscorePocketType.Mount && item.Speed > 0 && item.Morph > 0;
             var scrollMounts = item.Type == NoscorePocketType.Mount && !mount
-                ? (rollGeneratedItemDao.Where(r => r.OriginalItemVNum == item.VNum) ?? [])
+                ? (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == item.VNum).ToListAsync())
                     .Select(r => itemCatalog.GetItem(r.ItemGeneratedVNum))
                     .OfType<ItemDto>()
                     .OrderBy(i => i.VNum)

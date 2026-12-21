@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -26,15 +27,12 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
 {
     public int Order => 0;
 
-    public Task LoadAsync(PlayerComponentBundle player)
+    public async Task LoadAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        var daoQuests = (characterQuestDao
-            .Where(s => s.CharacterId == characterId) ?? new List<CharacterQuestDto>()).ToList();
+        var daoQuests = await characterQuestDao.Where(s => s.CharacterId == characterId).ToListAsync();
         var daoQuestIds = daoQuests.Select(q => q.Id).ToHashSet();
-        var daoObjectives = characterQuestObjectiveDao
-            .Where(o => daoQuestIds.Contains(o.CharacterQuestId))?.ToList()
-            ?? new List<CharacterQuestObjectiveDto>();
+        var daoObjectives = await characterQuestObjectiveDao.Where(o => daoQuestIds.Contains(o.CharacterQuestId)).ToListAsync();
         player.Quests = new ConcurrentDictionary<Guid, CharacterQuest>(daoQuests.ToDictionary(x => x.Id, x =>
             {
                 var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList() };
@@ -58,16 +56,13 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
             open.Slot = CharacterQuest.FreeSlot(slotted, open.Quest.IsSecondary);
             slotted.Add(open);
         }
-
-        return Task.CompletedTask;
     }
 
     public async Task SaveAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
         var quests = player.Quests;
-        var questsToDelete = (characterQuestDao
-                .Where(i => i.CharacterId == characterId) ?? [])
+        var questsToDelete = (await characterQuestDao.Where(i => i.CharacterId == characterId).ToListAsync())
             .Where(i => quests.Values.All(o => o.QuestId != i.QuestId)).ToList();
         await characterQuestDao.TryDeleteAsync(questsToDelete.Select(s => s.Id)).OrFailAsync("CharacterQuest delete");
         await characterQuestDao.TryInsertOrUpdateAsync(quests.Values).OrFailAsync("CharacterQuest upsert");
@@ -82,8 +77,7 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
                 RolledAmount = q.RolledAmounts.TryGetValue(objectiveId, out var rolled) ? rolled : null
             })).ToList();
         var liveQuestIds = quests.Values.Select(q => q.Id).ToHashSet();
-        var existingObjectives = characterQuestObjectiveDao
-            .Where(o => liveQuestIds.Contains(o.CharacterQuestId))?.ToList() ?? new List<CharacterQuestObjectiveDto>();
+        var existingObjectives = await characterQuestObjectiveDao.Where(o => liveQuestIds.Contains(o.CharacterQuestId)).ToListAsync();
         var liveObjectiveKeys = liveObjectives
             .Select(o => (o.CharacterQuestId, o.QuestObjectiveId)).ToHashSet();
         var objectivesToDelete = existingObjectives

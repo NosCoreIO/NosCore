@@ -38,16 +38,16 @@ namespace NosCore.Parser.Tests
             _saved = [];
             _existing = [];
 
-            _mapDao = new Mock<IDao<MapDto, short>>();
+            _mapDao = DaoMock.Create<MapDto, short>();
             _maps =
             [
                 new() { MapId = 1 }, new() { MapId = 2 }, new() { MapId = 132 },
                 new() { MapId = 133 }, new() { MapId = UnlistedRaidMap }
             ];
-            _mapDao.Setup(s => s.LoadAll()).Returns(() => _maps);
+            _mapDao.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _maps);
 
-            _instanceDao = new Mock<IDao<ScriptedInstanceDto, short>>();
-            _instanceDao.Setup(s => s.LoadAll()).Returns(() => _existing);
+            _instanceDao = DaoMock.Create<ScriptedInstanceDto, short>();
+            _instanceDao.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _existing);
             _instanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ScriptedInstanceDto>>()))
                 .Callback<IEnumerable<ScriptedInstanceDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);

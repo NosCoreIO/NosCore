@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -58,10 +59,10 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             CharacterId = 1;
             TargetCharacterId = 2;
 
-            FamilyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance,
+            FamilyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, TestLocalizers.DaoLog,
                 World.DbContextBuilder, EntityMapper.Instance);
             FamilyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, World.DbContextBuilder,
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder,
                 EntityMapper.Instance);
             World.Inject(FamilyCharacterDao);
 
@@ -95,17 +96,17 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             await new Spec("Blacklisting a character that does not exist stores nothing")
                 .GivenAsync(BothPlayersAreOnline)
                 .WhenAsync(BlacklistingCharacter_, 999_999L)
-                .Then(NoRelationShouldBeStored)
+                .ThenAsync(NoRelationShouldBeStoredAsync)
                 .ExecuteAsync();
         }
 
         private async Task BlacklistingCharacter_(long characterId) =>
             BlacklistResult = await Service.BlacklistPlayerAsync(CharacterId, characterId);
 
-        private void NoRelationShouldBeStored()
+        private async Task NoRelationShouldBeStoredAsync()
         {
             Assert.AreEqual(LanguageKey.USER_NOT_CONNECTED, BlacklistResult);
-            Assert.IsFalse(World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId)?.Any() ?? false);
+            Assert.IsFalse((await World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId).ToListAsync()).Any());
         }
 
         [TestMethod]
@@ -138,7 +139,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .AndAsync(BothAreIn_, true)
                 .WhenAsync(BlacklistingTarget)
                 .Then(ResultShouldBe_, LanguageKey.CANT_BLOCK_FAMILY_MEMBER)
-                .And(NoBlockShouldBeStored)
+                .AndAsync(NoBlockShouldBeStoredAsync)
                 .ExecuteAsync();
         }
 
@@ -150,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .AndAsync(FiftyCharactersAreBlacklisted)
                 .WhenAsync(BlacklistingTarget)
                 .Then(ResultShouldBe_, LanguageKey.BLACKLIST_FULL)
-                .And(TheTargetShouldNotBeBlocked)
+                .AndAsync(TheTargetShouldNotBeBlockedAsync)
                 .ExecuteAsync();
         }
 
@@ -167,8 +168,8 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             }
         }
 
-        private void TheTargetShouldNotBeBlocked() =>
-            Assert.IsFalse(World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId && r.RelatedCharacterId == TargetCharacterId)?.Any() ?? false);
+        private async Task TheTargetShouldNotBeBlockedAsync() =>
+            Assert.IsFalse((await World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId && r.RelatedCharacterId == TargetCharacterId).ToListAsync()).Any());
 
         [TestMethod]
         public async Task BlacklistingAMemberOfAnotherFamilySucceeds()
@@ -202,8 +203,8 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 Name = name, FamilyLevel = 1, MaxSize = 50, FamilyMessage = string.Empty
             })).NotNull().FamilyId;
 
-        private void NoBlockShouldBeStored() =>
-            Assert.IsFalse(World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId)?.Any() ?? false);
+        private async Task NoBlockShouldBeStoredAsync() =>
+            Assert.IsFalse((await World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId).ToListAsync()).Any());
 
         private void ResultShouldBe_(LanguageKey expected) => Assert.AreEqual(expected, BlacklistResult);
 
@@ -326,7 +327,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 RelatedCharacterId = TargetCharacterId,
                 RelationType = CharacterRelationType.Blocked
             };
-            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation);
+            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation).OrThrowAsync();
             BlockRelationId = inserted.CharacterRelationId;
         }
 

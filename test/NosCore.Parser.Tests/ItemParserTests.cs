@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
@@ -39,8 +40,8 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _itemDaoMock = new Mock<IDao<ItemDto, short>>();
-            _bCardDaoMock = new Mock<IDao<BCardDto, int>>();
+            _itemDaoMock = DaoMock.Create<ItemDto, short>();
+            _bCardDaoMock = DaoMock.Create<BCardDto, int>();
             _savedItems = [];
             _savedBCards = [];
 

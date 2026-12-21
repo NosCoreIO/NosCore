@@ -85,7 +85,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             _service = new VitalityService(new HpService(), new MpService(),
                 new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
-                    new Mock<IDao<EquipmentOptionDto, Guid>>().Object,
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
                         new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
                     new NosCore.Algorithm.SpPerfectionService.SpPerfectionService()),

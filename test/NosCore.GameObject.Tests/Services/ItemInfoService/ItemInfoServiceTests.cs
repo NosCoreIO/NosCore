@@ -47,11 +47,8 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         [TestInitialize]
         public void Setup()
         {
-            var optionDao = new Mock<IDao<EquipmentOptionDto, Guid>>();
-            optionDao.Setup(d => d.Where(It.IsAny<Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns((Expression<Func<EquipmentOptionDto, bool>> predicate) => _options.Where(predicate.Compile()));
             var pointService = new SpecialistPointService();
-            _service = new GameObject.Services.ItemInfoService.ItemInfoService(optionDao.Object, _skills,
+            _service = new GameObject.Services.ItemInfoService.ItemInfoService(_skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
                 _holders.Object, _beads.Object, _partnerCards.Object, new MateExperienceService(), _clock);
         }
@@ -59,8 +56,15 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         private static WearableInstance Wearable(Item item) =>
             new(item, new Mock<ILogger<WearableInstance>>().Object, TestLocalizers.Log);
 
-        private T Info<T>(IItemInstance instance) where T : class =>
-            _service.GenerateInfo(instance) as T ?? throw new AssertFailedException($"Expected a {typeof(T).Name}.");
+        private T Info<T>(IItemInstance instance) where T : class
+        {
+            if (instance is WearableInstance wearable)
+            {
+                wearable.EquipmentOptions = _options.Where(o => o.WearableInstanceId == wearable.Id).ToList();
+            }
+
+            return _service.GenerateInfo(instance) as T ?? throw new AssertFailedException($"Expected a {typeof(T).Name}.");
+        }
 
         [TestMethod]
         public void AWeaponShowsItsDamageWithTheInstanceBonusAdded()

@@ -22,7 +22,7 @@ namespace NosCore.Parser.Parsers
         public async Task InsertPartnerSpecialistNamesAsync()
         {
             var named = new List<ItemDto>();
-            foreach (var item in itemDao.LoadAll())
+            foreach (var item in (await itemDao.LoadAllAsync()))
             {
                 if (PartnerSpecialistNames.All.TryGetValue(item.VNum, out var name))
                 {

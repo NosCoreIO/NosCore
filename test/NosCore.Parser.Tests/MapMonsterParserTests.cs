@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Interfaces;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
@@ -34,13 +35,13 @@ namespace NosCore.Parser.Tests
         {
             _loggerMock = new Mock<ILogger<MapMonsterParser>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _mapMonsterDaoMock = new Mock<IDao<MapMonsterDto, int>>();
-            _npcMonsterDaoMock = new Mock<IDao<NpcMonsterDto, short>>();
+            _mapMonsterDaoMock = DaoMock.Create<MapMonsterDto, int>();
+            _npcMonsterDaoMock = DaoMock.Create<NpcMonsterDto, short>();
             _savedMonsters = [];
 
             _mapMonsterDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<MapMonsterDto>());
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapMonsterDto>());
 
             _mapMonsterDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapMonsterDto>>()))
@@ -48,8 +49,8 @@ namespace NosCore.Parser.Tests
                 .ReturnsAsync(true);
 
             _npcMonsterDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<NpcMonsterDto>
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<NpcMonsterDto>
                 {
                     new() { NpcMonsterVNum = 1, CanWalk = true },
                     new() { NpcMonsterVNum = 2, CanWalk = true },

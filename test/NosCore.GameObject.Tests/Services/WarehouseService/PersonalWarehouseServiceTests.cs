@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -131,8 +132,8 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                     {
                         _stored.RemoveAt(index);
                         _instances.Remove(instance.Id);
-                        var options = World.EquipmentOptionDao.Where(o => o.WearableInstanceId == instance.Id)?
-                            .Select(o => o.Id).ToList() ?? [];
+                        var options = (await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == instance.Id).ToListAsync())
+                            .Select(o => o.Id).ToList();
                         if (options.Count > 0)
                         {
                             await World.EquipmentOptionDao.TryDeleteAsync(options).OrThrowAsync();
@@ -192,7 +193,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                     return moved;
                 });
 
-            var instances = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            var instances = DaoMock.Create<IItemInstanceDto?, Guid>();
             instances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .ReturnsAsync((IItemInstanceDto? i) =>
                 {
@@ -508,9 +509,9 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             return weapon;
         }
 
-        private void HasTheShellOptions(Guid itemInstanceId) =>
+        private async Task HasTheShellOptionsAsync(Guid itemInstanceId) =>
             CollectionAssert.AreEqual(ShellOptions,
-                (World.EquipmentOptionDao.Where(o => o.WearableInstanceId == itemInstanceId) ?? [])
+                ((await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == itemInstanceId).ToListAsync()))
                 .OrderBy(o => o.Level).Select(o => (o.Level, o.Type, o.Value)).ToArray());
 
         [TestMethod]
@@ -522,7 +523,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             await Service().DepositAsync(_session, WarehouseType.Warehouse, PocketType.Equipment, 0, 1, 0);
 
-            HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
+            await HasTheShellOptionsAsync(At(WarehouseType.Warehouse, 0).Id);
         }
 
         [TestMethod]
@@ -535,7 +536,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
-            HasTheShellOptions(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull()
+            await HasTheShellOptionsAsync(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull()
                 .ItemInstanceId);
         }
 
@@ -554,7 +555,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
-            HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
+            await HasTheShellOptionsAsync(At(WarehouseType.Warehouse, 0).Id);
         }
 
         [TestMethod]
@@ -573,7 +574,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
-            HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
+            await HasTheShellOptionsAsync(At(WarehouseType.Warehouse, 0).Id);
         }
 
         [TestMethod]

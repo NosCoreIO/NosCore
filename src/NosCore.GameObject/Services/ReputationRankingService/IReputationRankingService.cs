@@ -5,10 +5,11 @@
 //
 
 using NosCore.Shared.Enumerations;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ReputationRankingService;
 
 public interface IReputationRankingService
 {
-    bool IsTopThree(long characterId, long reputation, AuthorityType authority);
+    Task<bool> IsTopThreeAsync(long characterId, long reputation, AuthorityType authority);
 }

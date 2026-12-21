@@ -49,8 +49,8 @@ namespace NosCore.Parser.Tests
         {
             var saved = new List<II18NDto>();
             _saved[typeof(TDto)] = saved;
-            var dao = new Mock<IDao<TDto, int>>();
-            dao.Setup(s => s.LoadAll()).Returns([]);
+            var dao = DaoMock.Create<TDto, int>();
+            dao.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TDto>>()))
                 .Callback<IEnumerable<TDto>>(rows =>
                 {

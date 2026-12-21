@@ -29,9 +29,9 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var maps = new Mock<IDao<MapDto, short>>();
-            maps.Setup(s => s.LoadAll()).Returns(_maps);
-            var rows = new Mock<IDao<MapSpotDto, MapSpotType>>();
+            var maps = DaoMock.Create<MapDto, short>();
+            maps.Setup(s => s.LoadAllAsync()).ReturnsAsync(_maps);
+            var rows = DaoMock.Create<MapSpotDto, MapSpotType>();
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapSpotDto>>()))
                 .Callback<IEnumerable<MapSpotDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);

@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 PageSize = PageSize
             });
             var now = clock.GetCurrentInstant();
-            var infos = listingInfoService.GenerateInfos(definitivelist);
+            var infos = await listingInfoService.GenerateInfosAsync(definitivelist);
 
             await session.SendPacketAsync(new RcbListPacket
             {
@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var list = new List<RcsListPacket.RcsListElementPacket?>();
             var bzlist = await bazaarHttpClient.GetBazaar(-1, packet.Index, 50, 0, 0, 0, 0, 0,
                 session.Character.CharacterId);
-            var infos = listingInfoService.GenerateInfos(bzlist);
+            var infos = await listingInfoService.GenerateInfosAsync(bzlist);
 
             foreach (var bz in bzlist)
             {

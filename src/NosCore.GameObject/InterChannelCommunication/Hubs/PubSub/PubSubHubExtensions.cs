@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
@@ -48,7 +49,7 @@ public static class PubSubHubExtensions
             .OfType<long>()
             .ToHashSet();
         var relatedIds = relations.Select(s => s.RelatedCharacterId).Distinct().ToList();
-        var names = characterDao.Where(s => relatedIds.Contains(s.CharacterId))?
+        var names = (await characterDao.Where(s => relatedIds.Contains(s.CharacterId)).ToListAsync())
             .ToDictionary(s => s.CharacterId, s => (string?)s.Name) ?? new Dictionary<long, string?>();
 
         return relations.Select(rel => new CharacterRelationStatus

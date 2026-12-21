@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -18,11 +19,10 @@ public class TitlePart(IDao<TitleDto, Guid> titleDao) : ICharacterPart
 {
     public int Order => 300;
 
-    public Task LoadAsync(PlayerComponentBundle player)
+    public async Task LoadAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        player.Titles = titleDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<TitleDto>();
-        return Task.CompletedTask;
+        player.Titles = await titleDao.Where(s => s.CharacterId == characterId).ToListAsync();
     }
 
     public Task SaveAsync(PlayerComponentBundle player) =>

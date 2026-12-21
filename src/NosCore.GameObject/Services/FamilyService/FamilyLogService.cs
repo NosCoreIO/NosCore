@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -45,26 +46,25 @@ namespace NosCore.GameObject.Services.FamilyService
             await pubSubHub.SendMessageAsync(new FamilyHistoryChangedData { FamilyId = familyId });
         }
 
-        public IReadOnlyList<FamilyLogDto> GetHistory(long familyId) =>
-            familyLogDao.Where(s => s.FamilyId == familyId
+        public async Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId) =>
+            (await familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType != FamilyLogType.WareHouseAdded
-                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved)?
+                    && s.FamilyLogType != FamilyLogType.WareHouseRemoved).ToListAsync())
                 .OrderByDescending(s => s.Timestamp)
                 .Take(HistoryLength)
-                .ToList() ?? new List<FamilyLogDto>();
+                .ToList();
 
-        public IReadOnlyList<FamilyLogDto> GetWarehouseHistory(long familyId) =>
-            familyLogDao.Where(s => s.FamilyId == familyId
-                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved))?
+        public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseHistoryAsync(long familyId) =>
+            (await familyLogDao.Where(s => s.FamilyId == familyId
+                    && (s.FamilyLogType == FamilyLogType.WareHouseAdded || s.FamilyLogType == FamilyLogType.WareHouseRemoved)).ToListAsync())
                 .OrderByDescending(s => s.Timestamp)
                 .Take(WarehouseHistoryLength)
-                .ToList() ?? new List<FamilyLogDto>();
+                .ToList();
 
-        public IReadOnlyList<FamilyLogDto> GetWarehouseRemovalsSince(long familyId, Instant since) =>
-            familyLogDao.Where(s => s.FamilyId == familyId
-                    && s.FamilyLogType == FamilyLogType.WareHouseRemoved
-                    && s.Timestamp >= since)?
-                .ToList() ?? new List<FamilyLogDto>();
+        public async Task<IReadOnlyList<FamilyLogDto>> GetWarehouseRemovalsSinceAsync(long familyId, Instant since) =>
+            await familyLogDao.Where(s => s.FamilyId == familyId
+                && s.FamilyLogType == FamilyLogType.WareHouseRemoved
+                && s.Timestamp >= since).ToListAsync();
 
         public async Task AddLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level)
         {
@@ -79,15 +79,14 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public static bool IsAnnouncedLevel(int level) => level > 80 || (level > 20 && level % 10 == 0);
 
-        public Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName)
+        public async Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName)
         {
             var since = clock.GetCurrentInstant() - Duration.FromDays(1);
-            var written = familyLogDao.Where(s => s.FamilyId == familyId
+            return (await familyLogDao.Where(s => s.FamilyId == familyId
                     && s.FamilyLogType == FamilyLogType.DailyMessage
                     && s.FirstArgument == characterName
-                    && s.Timestamp > since)?
-                .Any() ?? false;
-            return Task.FromResult(written);
+                    && s.Timestamp > since).ToListAsync())
+                .Count > 0;
         }
 
         private static string? ArgumentAt(object[] arguments, int index)

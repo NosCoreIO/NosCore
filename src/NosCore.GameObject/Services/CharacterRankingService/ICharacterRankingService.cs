@@ -5,12 +5,13 @@
 //
 
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
 public interface ICharacterRankingService
 {
-    CharacterRankings GetRankings();
+    Task<CharacterRankings> GetRankingsAsync();
 
     // The character's place among every ranked character by reputation, 1 for the highest.
     int? GetReputationPlace(long characterId);

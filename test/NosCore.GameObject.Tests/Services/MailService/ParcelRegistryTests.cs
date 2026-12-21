@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 new CharacterDto { CharacterId = SenderId, Name = "Sender" },
                 new CharacterDto { CharacterId = ReceiverId, Name = "Receiver" }
             };
-            _characters = new Mock<IDao<CharacterDto, long>>();
+            _characters = DaoMock.Create<CharacterDto, long>();
             _characters.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
                 .Returns<Expression<Func<CharacterDto, bool>>>(async predicate =>
                 {
@@ -75,9 +75,9 @@ namespace NosCore.GameObject.Tests.Services.MailService
                     return characters.AsQueryable().FirstOrDefault(predicate);
                 });
             _characters.Setup(s => s.Where(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
-                .Returns<Expression<Func<CharacterDto, bool>>>(predicate => characters.AsQueryable().Where(predicate).ToList());
+                .Returns((Expression<Func<CharacterDto, bool>> predicate) => (characters.AsQueryable().Where(predicate).ToList()).AsAsyncQueryable());
 
-            _itemInstances = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            _itemInstances = DaoMock.Create<IItemInstanceDto?, Guid>();
             _itemInstances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .Returns<IItemInstanceDto?>(Task.FromResult);
             _itemInstances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
@@ -87,15 +87,15 @@ namespace NosCore.GameObject.Tests.Services.MailService
                     return null;
                 });
             _itemInstances.Setup(s => s.Where(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
-                .Returns<Expression<Func<IItemInstanceDto?, bool>>>(predicate => _storedItems.AsQueryable().Where(predicate).ToList());
+                .Returns((Expression<Func<IItemInstanceDto?, bool>> predicate) => (_storedItems.AsQueryable().Where(predicate).ToList()).AsAsyncQueryable());
 
-            _mails = new Mock<IDao<MailDto, long>>();
-            _mails.Setup(s => s.LoadAll()).Returns(() => _storedMails);
+            _mails = DaoMock.Create<MailDto, long>();
+            _mails.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _storedMails);
             _mails.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<MailDto>()))
                 .Returns<MailDto>(mail =>
                 {
                     mail.MailId = Interlocked.Increment(ref _lastMailId);
-                    return Task.FromResult(mail);
+                    return Task.FromResult<MailDto?>(mail);
                 });
         }
 
@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task MailsSentTogetherToOneCharacterAreAllKept()
         {
             await new Spec("Mails sent together to one character are all kept")
-                .Given(TheRegistryIsStarted)
+                .GivenAsync(TheRegistryIsStartedAsync)
                 .WhenAsync(SeveralGiftsAreSentAtOnce)
                 .Then(TheReceiverShouldHaveEveryGift)
                 .And(EveryGiftShouldHaveItsOwnId)
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         {
             await new Spec("Stored mails are available as soon as the registry exists")
                 .Given(AMailIsStored)
-                .When(TheRegistryIsStarted)
+                .WhenAsync(TheRegistryIsStartedAsync)
                 .Then(TheStoredMailShouldBeListed)
                 .ExecuteAsync();
         }
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             await new Spec("A stored parcel's listing ends with the pocket its item goes to, not the item's type")
                 .Given(AParcelOf_IsStored, Part)
                 .And(AParcelOf_IsStored, Armor)
-                .When(TheRegistryIsStarted)
+                .WhenAsync(TheRegistryIsStartedAsync)
                 .Then(TheParcelOf_ShouldBeListedFor_, Part, PocketType.Etc)
                 .And(TheParcelOf_ShouldBeListedFor_, Armor, PocketType.Equipment)
                 .ExecuteAsync();
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task ASentParcelIsListedWithItsItemsPocket()
         {
             await new Spec("A parcel sent while the registry runs is listed with the pocket its item goes to")
-                .Given(TheRegistryIsStarted)
+                .GivenAsync(TheRegistryIsStartedAsync)
                 .WhenAsync(SeveralGiftsAreSentAtOnce)
                 .Then(TheParcelOf_ShouldBeListedFor_, Seed, PocketType.Main)
                 .ExecuteAsync();
@@ -166,9 +166,10 @@ namespace NosCore.GameObject.Tests.Services.MailService
             _storedMails.Add(new MailDto { MailId = 1, SenderId = SenderId, ReceiverId = ReceiverId, Title = "note" });
         }
 
-        private void TheRegistryIsStarted()
+        private async Task TheRegistryIsStartedAsync()
         {
             _registry = new ParcelRegistry(_characters.Object, _mails.Object, new ItemCatalog(_items), _itemInstances.Object);
+            await _registry.LoadAsync();
         }
 
         private async Task SeveralGiftsAreSentAtOnce()

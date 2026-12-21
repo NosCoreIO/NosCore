@@ -79,11 +79,11 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private async Task CreateAsync(CharacterClassType @class, bool allClassAvailable = false)
         {
             _configuration.Value.AllClassAvailableOnCreate = allClassAvailable;
-            var itemInstances = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            var itemInstances = DaoMock.Create<IItemInstanceDto?, Guid>();
             itemInstances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<IItemInstanceDto?>>()))
                 .Callback<IEnumerable<IItemInstanceDto?>>(items => _savedItems.AddRange(items.OfType<IItemInstanceDto>()))
                 .ReturnsAsync(true);
-            var slots = new Mock<IDao<InventoryItemInstanceDto, Guid>>();
+            var slots = DaoMock.Create<InventoryItemInstanceDto, Guid>();
             slots.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InventoryItemInstanceDto>>()))
                 .Callback<IEnumerable<InventoryItemInstanceDto>>(items => _savedSlots.AddRange(items))
                 .ReturnsAsync(true);

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
@@ -14,6 +15,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ReputationRankingService;
 
@@ -29,7 +31,7 @@ public class ReputationRankingService(IDao<CharacterDto, long> characterDao, IDa
 
     private CachedLeaders? _leaders;
 
-    public bool IsTopThree(long characterId, long reputation, AuthorityType authority)
+    public async Task<bool> IsTopThreeAsync(long characterId, long reputation, AuthorityType authority)
     {
         if (authority != AuthorityType.User)
         {
@@ -38,11 +40,11 @@ public class ReputationRankingService(IDao<CharacterDto, long> characterDao, IDa
 
         // The caller's live reputation is used rather than its last saved row, which is why
         // one more row than there are places is kept: the caller may be among them.
-        var ahead = GetLeaders().Count(c => c.CharacterId != characterId && c.Reput > reputation);
+        var ahead = (await GetLeadersAsync()).Count(c => c.CharacterId != characterId && c.Reput > reputation);
         return ahead < TopPlaces;
     }
 
-    private IReadOnlyList<RankedCharacter> GetLeaders()
+    private async Task<IReadOnlyList<RankedCharacter>> GetLeadersAsync()
     {
         var now = clock.GetCurrentInstant();
         var cached = _leaders;
@@ -51,15 +53,14 @@ public class ReputationRankingService(IDao<CharacterDto, long> characterDao, IDa
             return cached.Leaders;
         }
 
-        var unranked = accountDao.Where(a => a.Authority != AuthorityType.User)?
-            .Select(a => a.AccountId).ToList() ?? [];
+        var unranked = await accountDao.Where(a => a.Authority != AuthorityType.User).Select(a => a.AccountId).ToListAsync();
         var serverId = worldConfiguration.Value.ServerId;
-        var leaders = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
-                && !unranked.Contains(c.AccountId))?
+        var leaders = (await characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
+                && !unranked.Contains(c.AccountId))
             .OrderByDescending(c => c.Reput)
             .Take(TopPlaces + 1)
-            .Select(c => new RankedCharacter(c.CharacterId, c.Reput))
-            .ToList() ?? [];
+            .ToListAsync())
+            .ConvertAll(c => new RankedCharacter(c.CharacterId, c.Reput));
 
         _leaders = new CachedLeaders(leaders, now + RefreshInterval);
         return leaders;

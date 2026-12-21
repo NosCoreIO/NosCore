@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 MapX = (ushort)lying.PositionX,
                 MapY = (ushort)lying.PositionY
             };
-            var contents = boxRoll.Roll(box, character);
+            var contents = await boxRoll.RollAsync(box, character);
             if (contents == null)
             {
                 if (!mapInstance.TryRemoveMapItem(evt.VisualId))

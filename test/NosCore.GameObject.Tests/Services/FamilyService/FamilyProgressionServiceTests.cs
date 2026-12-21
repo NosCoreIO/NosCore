@@ -56,9 +56,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns(Task.CompletedTask);
             World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
             var context = World.DbContextBuilder;
-            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
+            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
             {
                 Name = "Testers", FamilyLevel = 1, MaxSize = 50, FamilyMessage = string.Empty
@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 FamilyId = _familyId, CharacterId = MemberId, Authority = FamilyAuthority.Head, DailyMessage = string.Empty
             }).OrThrowAsync();
             _questProgressDao = new Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _quests =
             [
                 Achievement(LevelTwo, FamilyQuestObjective.FamilyLevel, target: 1, parameter: 2),
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             ];
             _service = new FamilyProgressionService(_familyDao, _familyCharacterDao, _questProgressDao,
                 new Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>(
-                    NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, context, EntityMapper.Instance),
+                    NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
                 _quests, _curve,
                 new DaoTransactionScope(context), World.Clock, _familyLog.Object, World.PubSubHub.Object);
         }
@@ -237,7 +237,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task AFailedSaveReportsNoGain()
         {
-            var familyCharacterDao = new Mock<IDao<FamilyCharacterDto, long>>();
+            var familyCharacterDao = DaoMock.Create<FamilyCharacterDto, long>();
             familyCharacterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<FamilyCharacterDto, bool>>>()))
                 .ReturnsAsync(new FamilyCharacterDto { CharacterId = MemberId, FamilyId = _familyId });
 #nullable disable
@@ -245,7 +245,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns(Task.FromResult<FamilyCharacterDto>(null));
 #nullable restore
             var service = new FamilyProgressionService(_familyDao, familyCharacterDao.Object, _questProgressDao,
-                new Mock<IDao<FamilyQuestContributionDto, long>>().Object, _quests, _curve,
+                DaoMock.Create<FamilyQuestContributionDto, long>().Object, _quests, _curve,
                 new Mock<IDaoTransactionScope> { DefaultValue = DefaultValue.Mock }.Object, World.Clock, _familyLog.Object,
                 World.PubSubHub.Object);
 

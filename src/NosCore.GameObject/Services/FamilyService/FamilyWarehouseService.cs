@@ -65,15 +65,16 @@ namespace NosCore.GameObject.Services.FamilyService
                 : transfer.GetItemAsync(family.FamilyId, WarehouseType.FamilyWareHouse, warehouseSlot);
         }
 
-        public Task OpenHistoryAsync(ClientSession session)
+        public async Task OpenHistoryAsync(ClientSession session)
         {
             var family = session.Character.Family;
             if (family == null || !family.CanGetHistory(session.Character.CharacterId))
             {
-                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorized));
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorized));
+                return;
             }
 
-            return session.SendPacketAsync(GenerateFslog(familyLogService.GetWarehouseHistory(family.FamilyId), clock.GetCurrentInstant()));
+            await session.SendPacketAsync(GenerateFslog(await familyLogService.GetWarehouseHistoryAsync(family.FamilyId), clock.GetCurrentInstant()));
         }
 
         public async Task DepositAsync(ClientSession session, PocketType pocket, short slot, short amount, short warehouseSlot)
@@ -126,7 +127,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            if (DailyLimitReached(session, family) is { } limit)
+            if (await DailyLimitReachedAsync(session, family) is { } limit)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(limit));
                 return;
@@ -156,14 +157,14 @@ namespace NosCore.GameObject.Services.FamilyService
             await transfer.MoveAsync(session, Slots(family), sourceSlot, amount, destinationSlot);
         }
 
-        private Game18NConstString? DailyLimitReached(ClientSession session, Family family)
+        private async Task<Game18NConstString?> DailyLimitReachedAsync(ClientSession session, Family family)
         {
             if (family.AuthorityOf(session.Character.CharacterId) == FamilyAuthority.Head)
             {
                 return null;
             }
 
-            var removals = familyLogService.GetWarehouseRemovalsSince(family.FamilyId, LastDailyReset());
+            var removals = await familyLogService.GetWarehouseRemovalsSinceAsync(family.FamilyId, LastDailyReset());
             if (removals.Count >= DailyRemovalsPerFamily)
             {
                 return Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerFamily;

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -41,11 +42,11 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertMapNpcsAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcmonsterdb = npcMonsterDao.LoadAll().ToDictionary(n => n.NpcMonsterVNum);
-            var stored = mapNpcDao.LoadAll().ToDictionary(s => s.MapNpcId);
+            var npcmonsterdb = (await npcMonsterDao.LoadAllAsync()).ToDictionary(n => n.NpcMonsterVNum);
+            var stored = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
             short map = 0;
             var npcs = new List<MapNpcDto>();
-            var npcTalks = npcTalkDao.LoadAll().ToDictionary(s => s.DialogId, s => s);
+            var npcTalks = (await npcTalkDao.LoadAllAsync()).ToDictionary(s => s.DialogId, s => s);
             var walking = WalkingNpcs(packets);
             foreach (var packet in packets)
             {
@@ -123,10 +124,10 @@ namespace NosCore.Parser.Parsers
             }
 
             await CapturedRows.DeleteShopsAsync(shopDao, shopItemDao, shopSkillDao,
-                shopDao.Where(s => copies.Contains(s.MapNpcId))?.Select(s => s.ShopId).ToList() ?? []);
-            await teleporterDao.TryDeleteAsync(teleporterDao.Where(s => copies.Contains(s.MapNpcId))?.Select(s => s.TeleporterId).ToList() ?? []).OrThrowAsync();
+                await shopDao.Where(s => copies.Contains(s.MapNpcId)).Select(s => s.ShopId).ToListAsync());
+            await teleporterDao.TryDeleteAsync(await teleporterDao.Where(s => copies.Contains(s.MapNpcId)).Select(s => s.TeleporterId).ToListAsync()).OrThrowAsync();
             await CapturedRows.DeleteRecipesAsync(recipeDao, recipeItemDao,
-                recipeDao.Where(s => s.MapNpcId != null && copies.Contains(s.MapNpcId.Value))?.Select(s => s.RecipeId).ToList() ?? []);
+                await recipeDao.Where(s => s.MapNpcId != null && copies.Contains(s.MapNpcId.Value)).Select(s => s.RecipeId).ToListAsync());
             await mapNpcDao.TryDeleteAsync(copies).OrThrowAsync();
         }
     }

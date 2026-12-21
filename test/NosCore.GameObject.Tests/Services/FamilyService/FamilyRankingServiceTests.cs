@@ -33,15 +33,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public void Setup()
         {
             var familyDao = ListDao(_families);
-            Mock.Get(familyDao).Setup(s => s.LoadAll()).Returns(() => _families);
+            Mock.Get(familyDao).Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _families);
             _familyRankingService = new FamilyRankingService(familyDao, ListDao(_memberships), ListDao(_characters));
         }
 
         private static IDao<T, long> ListDao<T>(List<T> rows) where T : class
         {
-            var dao = new Mock<IDao<T, long>>();
+            var dao = DaoMock.Create<T, long>();
             dao.Setup(s => s.Where(It.IsAny<Expression<Func<T, bool>>>()))
-                .Returns((Expression<Func<T, bool>> p) => rows.Where(p.Compile()));
+                .Returns((Expression<Func<T, bool>> p) => (rows.Where(p.Compile()).ToList()).AsAsyncQueryable());
             return dao.Object;
         }
 
@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(AFamily_AtLevel_With_Experience, "Beta", (byte)5, 10)
                 .And(AFamily_AtLevel_With_Experience, "Gamma", (byte)3, 100)
                 .And(AFamily_AtLevel_With_Experience, "Delta", (byte)3, 50)
-                .When(AskingForTheRanking_, FamilyRankingType.Experience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.Experience)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|5|10", "2|Alpha|3|100", "2|Gamma|3|100", "4|Delta|3|50" })
                 .ExecuteAsync();
         }
@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(_HasAMemberWith_Reputation, "Alpha", 300L)
                 .And(_HasAMemberWith_Reputation, "Alpha", 400L)
                 .And(_HasAMemberWith_Reputation, "Beta", 500L)
-                .When(AskingForTheRanking_, FamilyRankingType.DailyReputation)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.DailyReputation)
                 .Then(TheRankingShouldBe_, new[] { "1|Alpha|1|700", "2|Beta|2|500" })
                 .ExecuteAsync();
         }
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             await new Spec("The ranking reply names the window tab it fills, so the client lists it there")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .When(AskingForTheRanking_, FamilyRankingType.DailyReputation)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.DailyReputation)
                 .Then(TheRankingTabShouldBe_, FamilyRankingTab.More)
                 .ExecuteAsync();
         }
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             await new Spec("Nothing records monthly experience, so that tab comes back empty rather than wrong")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .When(AskingForTheRanking_, FamilyRankingType.MonthlyExperience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.MonthlyExperience)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await new Spec("The More tab's FXP ranking orders families like the Current tab")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
                 .And(AFamily_AtLevel_With_Experience, "Beta", (byte)5, 10)
-                .When(AskingForTheRanking_, FamilyRankingType.DailyExperience)
+                .WhenAsync(AskingForTheRanking_Async, FamilyRankingType.DailyExperience)
                 .Then(TheRankingShouldBe_, new[] { "1|Beta|5|10", "2|Alpha|3|100" })
                 .ExecuteAsync();
         }
@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             await new Spec("Nothing records PvP points, last month's results or the catacombs, so those tabs come back empty")
                 .Given(AFamily_AtLevel_With_Experience, "Alpha", (byte)3, 100)
-                .When(AskingForTheRanking_, tab)
+                .WhenAsync(AskingForTheRanking_Async, tab)
                 .Then(TheRankingShouldBe_, Array.Empty<string>())
                 .ExecuteAsync();
         }
@@ -138,8 +138,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             });
         }
 
-        private void AskingForTheRanking_(FamilyRankingType type) =>
-            _ranking = _familyRankingService.GetRanking(type).GenerateFrank(type);
+        private async Task AskingForTheRanking_Async(FamilyRankingType type) =>
+            _ranking = (await _familyRankingService.GetRankingAsync(type)).GenerateFrank(type);
 
         private void TheRankingTabShouldBe_(FamilyRankingTab type) => Assert.AreEqual(type, _ranking?.Type);
 

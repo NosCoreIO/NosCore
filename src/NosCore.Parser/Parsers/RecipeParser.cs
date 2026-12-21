@@ -39,8 +39,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertRecipesAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = mapNpcDao.LoadAll().Select(s => s.MapNpcId).ToHashSet();
-            var items = itemDao.LoadAll().ToDictionary(s => s.VNum);
+            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).ToDictionary(s => s.VNum);
             var scrolls = items.Values
                 .Where(s => s.ItemType == ItemType.Production && s.Effect == ItemEffectType.OpenProduction)
                 .Select(s => s.VNum).ToHashSet();
@@ -173,12 +173,12 @@ namespace NosCore.Parser.Parsers
 
             // The capture holds every recipe of the NPCs it shows.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
-            var stored = recipeDao.LoadAll().ToList();
+            var stored = await recipeDao.LoadAllAsync();
             await CapturedRows.DeleteRecipesAsync(recipeDao, recipeItemDao, stored
                 .Where(s => s.MapNpcId != null && capturedNpcs.Contains(s.MapNpcId.Value) && !desired.ContainsKey((s.MapNpcId, s.ScrollVNum, s.ItemVNum)))
                 .Select(s => s.RecipeId).ToList());
             var storedByKey = stored.GroupBy(s => (s.MapNpcId, s.ScrollVNum, s.ItemVNum)).ToDictionary(g => g.Key, g => g.First());
-            var storedItems = (recipeItemDao.LoadAll() ?? []).ToLookup(s => s.RecipeId);
+            var storedItems = (await recipeItemDao.LoadAllAsync()).ToLookup(s => s.RecipeId);
 
             var written = new List<(RecipeDto Recipe, List<RecipeItemDto> Materials)>();
             var replacedMaterials = new List<short>();

@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void RollPoolIs_(List<RollGeneratedItemDto> pool) =>
             _rollDao.Setup(x => x.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns(pool);
+                .Returns((pool).AsAsyncQueryable());
 
         private async Task UsingTheItem()
         {

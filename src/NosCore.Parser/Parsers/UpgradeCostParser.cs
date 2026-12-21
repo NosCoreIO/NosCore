@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertUpgradeCostsAsync()
         {
-            var items = itemDao.LoadAll().Select(s => s.VNum).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var costs = new List<UpgradeCostDto>();
             var materials = new List<UpgradeCostMaterialDto>();
             short costId = 0;
@@ -57,10 +57,10 @@ namespace NosCore.Parser.Parsers
             }
 
             var materialIds = materials.Select(s => s.UpgradeCostMaterialId).ToHashSet();
-            await upgradeCostMaterialDao.TryDeleteAsync(upgradeCostMaterialDao.LoadAll()
+            await upgradeCostMaterialDao.TryDeleteAsync((await upgradeCostMaterialDao.LoadAllAsync())
                 .Where(s => !materialIds.Contains(s.UpgradeCostMaterialId)).Select(s => s.UpgradeCostMaterialId).ToList()).OrThrowAsync();
             var costIds = costs.Select(s => s.UpgradeCostId).ToHashSet();
-            await upgradeCostDao.TryDeleteAsync(upgradeCostDao.LoadAll()
+            await upgradeCostDao.TryDeleteAsync((await upgradeCostDao.LoadAllAsync())
                 .Where(s => !costIds.Contains(s.UpgradeCostId)).Select(s => s.UpgradeCostId).ToList()).OrThrowAsync();
             await upgradeCostDao.TryInsertOrUpdateAsync(costs).OrThrowAsync();
             await upgradeCostMaterialDao.TryInsertOrUpdateAsync(materials).OrThrowAsync();

@@ -64,10 +64,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private static MateServiceImpl Build(IEnumerable<MateDto> rows, params NpcMonsterDto[] creatures)
         {
-            var dao = new Mock<IDao<MateDto, long>>();
+            var dao = DaoMock.Create<MateDto, long>();
             dao.Setup(s => s.Where(It.IsAny<System.Linq.Expressions.Expression<System.Func<MateDto, bool>>>()))
                 .Returns((System.Linq.Expressions.Expression<System.Func<MateDto, bool>> predicate) =>
-                    rows.Where(predicate.Compile()));
+                    (rows.Where(predicate.Compile()).ToList()).AsAsyncQueryable());
 
             return new MateServiceImpl(dao.Object, new NpcMonsterCatalog(creatures.ToList()),
                 new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService()), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,

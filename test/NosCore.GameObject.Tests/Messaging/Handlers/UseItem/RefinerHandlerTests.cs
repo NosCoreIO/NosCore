@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Select(amount => Row(id++, 0, CellaPowder, (short)amount, 1))
                 .Concat([Row(id++, 1, SoulGem, 1, 2700), Row(id++, 1, CompleteSoulGem, 1, 300), Row(id, 1, CellaPowder, 0, 7000)])
                 .ToList();
-            rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(rows);
+            rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns((rows).AsAsyncQueryable());
             World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(() => _draws.Dequeue());
 
             _handler = World.Create<RefinerHandler>();

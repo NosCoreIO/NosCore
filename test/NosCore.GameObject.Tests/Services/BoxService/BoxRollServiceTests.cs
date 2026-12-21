@@ -63,7 +63,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
             World.Inject<IItemCatalog>(new ItemCatalog(_items));
             World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>()
                 .Setup(d => d.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns((Expression<Func<RollGeneratedItemDto, bool>> predicate) => _rows.Where(predicate.Compile()).ToList());
+                .Returns((Expression<Func<RollGeneratedItemDto, bool>> predicate) => (_rows.Where(predicate.Compile()).ToList()).AsAsyncQueryable());
             World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>()))
                 .Returns((int min, int max) =>
                 {
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
         {
             await new Spec("A box the roll table does not list rolls nothing")
                 .Given(TheBoxIs_, BoxVNum)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(NothingIsRolled)
                 .ExecuteAsync();
         }
@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .And(TheBoxHasRare_, (sbyte)5)
                 .And(ARowGiving_ForRares_To_, PlainReward, (byte)0, (byte)3)
                 .And(ARowGiving_ForRares_To_, OtherReward, (byte)4, (byte)7)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { OtherReward })
                 .ExecuteAsync();
         }
@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
             await new Spec("A row written for another design of the box never comes out")
                 .Given(TheBoxIs_, BoxVNum)
                 .And(ARowGiving_ForDesign_, PlainReward, (short)1)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(NothingIsRolled)
                 .ExecuteAsync();
         }
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .Given(TheBoxIs_, BoxVNum)
                 .And(ARowGiving_InGroup_WithChance_, PlainReward, (byte)0, (short)0)
                 .And(ARowGiving_InGroup_WithChance_, OtherReward, (byte)1, (short)4)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { OtherReward })
                 .And(TheRollRanUpTo_, 4)
                 .ExecuteAsync();
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .And(ARowGiving_InGroup_WithChance_, PlainReward, (byte)0, (short)3)
                 .And(ARowGiving_InGroup_WithChance_, OtherReward, (byte)1, (short)5)
                 .And(TheRollLandsOn_, 3)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { OtherReward })
                 .And(TheRollRanUpTo_, 8)
                 .ExecuteAsync();
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .Given(TheBoxIs_, BoxVNum)
                 .And(ARowGiving_InGroup_WithChance_, OtherReward, (byte)2, (short)1)
                 .And(ARowGiving_InGroup_WithChance_, PlainReward, (byte)2, (short)1)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { PlainReward, OtherReward })
                 .ExecuteAsync();
         }
@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .And(TheOpenerIs_, GenderType.Female)
                 .And(ARowGiving_InGroup_WithChance_, MaleReward, (byte)0, (short)1)
                 .And(ARowGiving_InGroup_WithChance_, FemaleReward, (byte)1, (short)1)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { FemaleReward })
                 .ExecuteAsync();
         }
@@ -166,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
                 .And(TheOpenerIs_, GenderType.Female)
                 .And(ARowGiving_InGroup_WithChance_, MaleReward, (byte)0, (short)1)
                 .And(ARowGiving_InGroup_WithChance_, FemaleReward, (byte)1, (short)1)
-                .When(RollingTheBox)
+                .WhenAsync(RollingTheBoxAsync)
                 .Then(TheRolledSetIs_, new[] { MaleReward })
                 .ExecuteAsync();
         }
@@ -210,8 +210,8 @@ namespace NosCore.GameObject.Tests.Services.BoxService
             OriginalItemDesign = design,
         };
 
-        private void RollingTheBox() =>
-            _result = World.Create<BoxRollService>().Roll(_box, Session.Character);
+        private async Task RollingTheBoxAsync() =>
+            _result = await World.Create<BoxRollService>().RollAsync(_box, Session.Character);
 
         private void NothingIsRolled() => Assert.IsNull(_result);
 

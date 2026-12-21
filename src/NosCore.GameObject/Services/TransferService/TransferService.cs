@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
@@ -59,10 +60,13 @@ namespace NosCore.GameObject.Services.TransferService
                 return null;
             }
 
-            var options = sides.SelectMany(s => s.Offer.Items.Keys)
+            var wearableIds = sides.SelectMany(s => s.Offer.Items.Keys)
                 .Where(i => i.ItemInstance is WearableInstance)
-                .ToDictionary(i => i.ItemInstanceId,
-                    i => equipmentOptionDao.Where(o => o.WearableInstanceId == i.ItemInstanceId)?.ToList() ?? []);
+                .Select(i => i.ItemInstanceId)
+                .ToHashSet();
+            var stored = (await equipmentOptionDao.Where(o => wearableIds.Contains(o.WearableInstanceId)).ToListAsync())
+                .ToLookup(o => o.WearableInstanceId);
+            var options = wearableIds.ToDictionary(id => id, id => stored[id].ToList());
 
             var changes = new Changes();
             try

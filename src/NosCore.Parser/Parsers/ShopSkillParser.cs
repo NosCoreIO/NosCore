@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertShopSkillsAsync(IReadOnlyList<IPacket> packets)
         {
-            var shopdb = shopDao.LoadAll().ToList();
+            var shopdb = await shopDao.LoadAllAsync();
             var shops = shopdb.GroupBy(s => s.MapNpcId).ToDictionary(g => g.Key, g => g.First());
             var skills = new List<ShopSkillDto>();
             foreach (var packet in packets.OfType<NInvPacket>())
@@ -58,7 +58,7 @@ namespace NosCore.Parser.Parsers
             // The capture is the whole list of the shops of the NPCs it shows.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
             var capturedShops = shopdb.Where(s => capturedNpcs.Contains(s.MapNpcId)).Select(s => s.ShopId).ToHashSet();
-            var stored = shopSkillDao.LoadAll().ToList();
+            var stored = await shopSkillDao.LoadAllAsync();
             var desired = skills.Select(s => (s.ShopId, s.Type, s.SkillVNum)).ToHashSet();
             await shopSkillDao.TryDeleteAsync(stored
                 .Where(s => capturedShops.Contains(s.ShopId) && !desired.Contains((s.ShopId, s.Type, s.SkillVNum)))

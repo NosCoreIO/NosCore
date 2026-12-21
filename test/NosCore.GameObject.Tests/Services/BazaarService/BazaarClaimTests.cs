@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
             ItemProvider = new Mock<IItemGenerationService>();
             Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.InventoryService, World.WorldConfiguration,
-                BazaarHttpClient.Object, new Mock<IDao<IItemInstanceDto?, Guid>>().Object,
+                BazaarHttpClient.Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object,
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
                 new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, World.PubSubHub.Object,

@@ -14,6 +14,7 @@ using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using NosCore.Packets.Enumerations;
+using NosCore.Tests.Shared;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -39,10 +40,10 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _questDaoMock = new Mock<IDao<QuestDto, short>>();
-            _questObjectiveDaoMock = new Mock<IDao<QuestObjectiveDto, Guid>>();
-            _questRewardDaoMock = new Mock<IDao<QuestRewardDto, short>>();
-            _questQuestRewardDaoMock = new Mock<IDao<QuestQuestRewardDto, Guid>>();
+            _questDaoMock = DaoMock.Create<QuestDto, short>();
+            _questObjectiveDaoMock = DaoMock.Create<QuestObjectiveDto, Guid>();
+            _questRewardDaoMock = DaoMock.Create<QuestRewardDto, short>();
+            _questQuestRewardDaoMock = DaoMock.Create<QuestQuestRewardDto, Guid>();
             _savedQuests = [];
             _savedObjectives = [];
             _savedQuestRewards = [];
@@ -62,14 +63,14 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<QuestQuestRewardDto>>(rewards => _savedQuestRewards.AddRange(rewards))
                 .ReturnsAsync(true);
 
-            _questCardRewardDaoMock = new Mock<IDao<QuestCardRewardDto, Guid>>();
+            _questCardRewardDaoMock = DaoMock.Create<QuestCardRewardDto, Guid>();
             _questCardRewardDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestCardRewardDto>>()))
                 .ReturnsAsync(true);
 
             _questRewardDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<QuestRewardDto>());
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<QuestRewardDto>());
 
             _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_tempFolder);
@@ -155,7 +156,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task QuestParser_TheLastPyjamaQuestPaysThePyjamaCard()
         {
-            _questRewardDaoMock.Setup(x => x.LoadAll()).Returns(new List<QuestRewardDto>
+            _questRewardDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<QuestRewardDto>
             {
                 new() { QuestRewardId = -2007, RewardType = QuestRewardType.WearItem, Data = 900, Amount = 1 },
             });
@@ -457,14 +458,14 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 7).Replace("DATA\t-1\t-1\t-1\t-1", "DATA\t25\t5\t5\t-1")
                 .Replace("PRIZE\t-1\t-1\t-1\t-1", "PRIZE\t4\t-1\t-1\t-1"));
-            _questRewardDaoMock.Setup(x => x.LoadAll()).Returns(new List<QuestRewardDto> { new() { QuestRewardId = 4 } });
+            _questRewardDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<QuestRewardDto> { new() { QuestRewardId = 4 } });
             var objectiveId = Guid.NewGuid();
             var linkId = Guid.NewGuid();
-            _questObjectiveDaoMock.Setup(x => x.LoadAll()).Returns(new List<QuestObjectiveDto>
+            _questObjectiveDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<QuestObjectiveDto>
             {
                 new() { QuestObjectiveId = objectiveId, QuestId = 7, FirstData = 25, SecondData = 5, ThirdData = 5 },
             });
-            _questQuestRewardDaoMock.Setup(x => x.LoadAll()).Returns(new List<QuestQuestRewardDto>
+            _questQuestRewardDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<QuestQuestRewardDto>
             {
                 new() { Id = linkId, QuestId = 7, QuestRewardId = 4 },
             });

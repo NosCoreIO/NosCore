@@ -35,11 +35,11 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var items = new Mock<IDao<ItemDto, short>>();
-            items.Setup(s => s.LoadAll()).Returns(_items);
-            var monsters = new Mock<IDao<NpcMonsterDto, short>>();
-            monsters.Setup(s => s.LoadAll()).Returns(_monsters);
-            var rows = new Mock<IDao<ItemSummonDto, int>>();
+            var items = DaoMock.Create<ItemDto, short>();
+            items.Setup(s => s.LoadAllAsync()).ReturnsAsync(_items);
+            var monsters = DaoMock.Create<NpcMonsterDto, short>();
+            monsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(_monsters);
+            var rows = DaoMock.Create<ItemSummonDto, int>();
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ItemSummonDto>>()))
                 .Callback<IEnumerable<ItemSummonDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);

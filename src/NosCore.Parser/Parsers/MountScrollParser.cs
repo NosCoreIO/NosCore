@@ -24,8 +24,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertMountScrollsAsync()
         {
-            var items = itemDao.LoadAll().ToDictionary(i => i.VNum);
-            var nextId = (short)((rollGeneratedItemDao.LoadAll().Select(r => (int)r.RollGeneratedItemId).DefaultIfEmpty().Max()) + 1);
+            var items = (await itemDao.LoadAllAsync()).ToDictionary(i => i.VNum);
+            var nextId = (short)(((await rollGeneratedItemDao.LoadAllAsync()).Select(r => (int)r.RollGeneratedItemId).DefaultIfEmpty().Max()) + 1);
             var scrolls = new List<ItemDto>();
             var rolls = new List<RollGeneratedItemDto>();
             foreach (var (vnum, scroll) in MountScrolls.All)

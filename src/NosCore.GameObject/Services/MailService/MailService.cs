@@ -195,7 +195,13 @@ namespace NosCore.GameObject.Services.MailService
 
             var receiver = await pubSubHub.GetWorldSubscriberAsync(channelHub, mailref.ReceiverId);
 
-            mailref = await mailDao.TryInsertOrUpdateAsync(mailref);
+            var savedMail = await mailDao.TryInsertOrUpdateAsync(mailref);
+            if (savedMail == null)
+            {
+                return false;
+            }
+
+            mailref = savedMail;
             var pocket = it?.Type.ToPocketType() ?? default;
             var mailData = await GenerateMailDataAsync(mailref, pocket, itemInstance, receiverName);
             if (!await TryRegisterAsync(mailref.ReceiverId, mailData))
@@ -223,8 +229,13 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             senderCopy.ItemInstanceId = savedSenderItem?.Id;
-            senderCopy = await mailDao.TryInsertOrUpdateAsync(senderCopy);
-            var mailDataCopy = await GenerateMailDataAsync(senderCopy, pocket, savedSenderItem, receiverName);
+            var savedCopy = await mailDao.TryInsertOrUpdateAsync(senderCopy);
+            if (savedCopy == null)
+            {
+                return true;
+            }
+
+            var mailDataCopy = await GenerateMailDataAsync(savedCopy, pocket, savedSenderItem, receiverName);
             if (await TryRegisterAsync(senderId, mailDataCopy))
             {
                 await NotifyAsync(0, await pubSubHub.GetWorldSubscriberAsync(channelHub, senderId), mailDataCopy);

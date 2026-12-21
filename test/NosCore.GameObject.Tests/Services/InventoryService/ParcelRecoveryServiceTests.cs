@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             await new Spec("A held parcel is stored and mailed on the next retry")
                 .Given(AParcelIsHeldWithItsMail)
                 .WhenAsync(RetryingAsync)
-                .Then(TheParcelIsStored)
+                .ThenAsync(TheParcelIsStoredAsync)
                 .And(ItIsMailedOnce)
                 .And(NothingIsHeld)
                 .ExecuteAsync();
@@ -73,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             await new Spec("A parcel whose mail may already have been sent is stored without a second mail")
                 .Given(AParcelIsHeldWithoutItsMail)
                 .WhenAsync(RetryingAsync)
-                .Then(TheParcelIsStored)
+                .ThenAsync(TheParcelIsStoredAsync)
                 .And(ItIsNotMailed)
                 .And(NothingIsHeld)
                 .ExecuteAsync();
@@ -85,8 +86,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             await new Spec("A held weapon whose options could not be read is stored with them on retry")
                 .GivenAsync(AWeaponWithShellOptionsIsHeldWithoutThemAsync)
                 .WhenAsync(RetryingAsync)
-                .Then(TheParcelIsStored)
-                .And(TheParcelHasTheShellOptions)
+                .ThenAsync(TheParcelIsStoredAsync)
+                .AndAsync(TheParcelHasTheShellOptionsAsync)
                 .ExecuteAsync();
         }
 
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 .Given(MailIsRefused)
                 .And(AParcelIsHeldWithItsMail)
                 .WhenAsync(RetryingAsync)
-                .Then(TheParcelIsStored)
+                .ThenAsync(TheParcelIsStoredAsync)
                 .And(NothingIsHeld)
                 .ExecuteAsync();
         }
@@ -140,12 +141,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private Task RetryingAsync() => Service().RetryAsync();
 
-        private void TheParcelIsStored() =>
-            Assert.AreEqual(1, (World.ItemInstanceDao.Where(i => i.Id == _parcel.Id) ?? []).Count());
+        private async Task TheParcelIsStoredAsync() =>
+            Assert.AreEqual(1, ((await World.ItemInstanceDao.Where(i => i.Id == _parcel.Id).ToListAsync())).Count());
 
-        private void TheParcelHasTheShellOptions() =>
+        private async Task TheParcelHasTheShellOptionsAsync() =>
             CollectionAssert.AreEqual(ShellOptions,
-                (World.EquipmentOptionDao.Where(o => o.WearableInstanceId == _parcel.Id) ?? [])
+                ((await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == _parcel.Id).ToListAsync()))
                 .OrderBy(o => o.Level).Select(o => (o.Level, o.Type, o.Value)).ToArray());
 
         private void ItIsMailedOnce() => Assert.AreEqual(_parcel.Id, _sent.Single().Mail.ItemInstanceId);

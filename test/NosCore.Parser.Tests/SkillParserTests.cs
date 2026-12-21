@@ -38,9 +38,9 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _skillDaoMock = new Mock<IDao<SkillDto, short>>();
-            _bCardDaoMock = new Mock<IDao<BCardDto, int>>();
-            _comboDaoMock = new Mock<IDao<ComboDto, int>>();
+            _skillDaoMock = DaoMock.Create<SkillDto, short>();
+            _bCardDaoMock = DaoMock.Create<BCardDto, int>();
+            _comboDaoMock = DaoMock.Create<ComboDto, int>();
             _savedSkills = [];
             _savedBCards = [];
             _savedCombos = [];

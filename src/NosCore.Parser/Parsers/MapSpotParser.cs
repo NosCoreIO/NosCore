@@ -23,7 +23,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertMapSpotsAsync()
         {
-            var maps = mapDao.LoadAll().Select(m => m.MapId).ToHashSet();
+            var maps = (await mapDao.LoadAllAsync()).Select(m => m.MapId).ToHashSet();
             var rows = MapSpots.All
                 .Where(s => maps.Contains(s.Value.MapId))
                 .Select(s => new MapSpotDto

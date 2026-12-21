@@ -28,7 +28,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertBoxContentsAsync()
         {
-            var items = itemDao.LoadAll().ToDictionary(i => i.VNum);
+            var items = (await itemDao.LoadAllAsync()).ToDictionary(i => i.VNum);
             var rolls = new List<RollGeneratedItemDto>();
             var boxes = new List<ItemDto>();
             foreach (var item in items.Values.OrderBy(i => i.VNum))
@@ -63,7 +63,7 @@ namespace NosCore.Parser.Parsers
                 rolls[i].RollGeneratedItemId = (short)(i + 1);
             }
 
-            await rollGeneratedItemDao.TryDeleteAsync(rollGeneratedItemDao.LoadAll().Select(r => r.RollGeneratedItemId).ToList()).OrThrowAsync();
+            await rollGeneratedItemDao.TryDeleteAsync((await rollGeneratedItemDao.LoadAllAsync()).Select(r => r.RollGeneratedItemId).ToList()).OrThrowAsync();
             await itemDao.TryInsertOrUpdateAsync(boxes).OrThrowAsync();
             await rollGeneratedItemDao.TryInsertOrUpdateAsync(rolls).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.BOX_CONTENTS_PARSED], boxes.Count, rolls.Count);

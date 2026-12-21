@@ -94,11 +94,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _published.Clear();
 
             var context = World.DbContextBuilder;
-            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
+            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             var familyUpgradeDao = new Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>(
-                NullLogger<Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             await familyUpgradeDao.TryInsertOrUpdateAsync(Upgrades).OrThrowAsync();
 
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 FamilyLevel = 1,
                 MaxSize = 50,
                 FamilyMessage = string.Empty
-            })).FamilyId;
+            }).OrThrowAsync()).FamilyId;
             await _familyCharacterDao.TryInsertOrUpdateAsync(new[]
             {
                 Membership(_head, FamilyAuthority.Head),
@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var master = new FamilyExtensionService(_familyDao, _familyCharacterDao, familyUpgradeDao, new FamilyUpgradeService());
             var familyHub = new Mock<IFamilyHub>();
             _familyService = new NosCore.GameObject.Services.FamilyService.FamilyService(_familyDao, _familyCharacterDao, World.CharacterDao,
-                new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
+                DaoMock.Create<FamilyQuestProgressDto, long>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
                 Upgrades.ToList());
             familyHub.Setup(s => s.PurchaseExtensionAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>()))
                 .Returns((long familyId, long characterId, short vnum) => master.PurchaseAsync(familyId, characterId, vnum));

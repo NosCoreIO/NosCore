@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _service = new NosCore.GameObject.Services.SkillService.SkillService(
-                new Mock<IDao<CharacterSkillDto, Guid>>().Object, Catalog, new NosCore.GameObject.Services.SkillService.SkillCatalog(Catalog),
+                DaoMock.Create<CharacterSkillDto, Guid>().Object, Catalog, new NosCore.GameObject.Services.SkillService.SkillCatalog(Catalog),
                 new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
                 World.Create<SkillCastService>());

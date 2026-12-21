@@ -15,7 +15,7 @@ namespace NosCore.PacketHandlers.Family
     public class FrankCtsPacketHandler(IFamilyRankingService familyRankingService)
         : PacketHandler<FrankCtsPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(FrankCtsPacket packet, ClientSession session) =>
-            session.SendPacketAsync(familyRankingService.GetRanking(packet.Type).GenerateFrank(packet.Type));
+        public override async Task ExecuteAsync(FrankCtsPacket packet, ClientSession session) =>
+            await session.SendPacketAsync((await familyRankingService.GetRankingAsync(packet.Type)).GenerateFrank(packet.Type));
     }
 }

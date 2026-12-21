@@ -24,7 +24,7 @@ namespace NosCore.Parser.Parsers
         public async Task InsertSpeedBoostsAsync()
         {
             var boosted = new List<ItemDto>();
-            foreach (var item in itemDao.LoadAll())
+            foreach (var item in (await itemDao.LoadAllAsync()))
             {
                 if (!MountSpeedBoosts.All.TryGetValue(item.VNum, out var boost))
                 {

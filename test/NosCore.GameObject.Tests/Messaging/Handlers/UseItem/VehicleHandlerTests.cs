@@ -57,11 +57,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _transformationService = World.Freeze<Mock<ITransformationService>>();
             _rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
             _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns<Expression<Func<RollGeneratedItemDto, bool>>>(predicate => new List<RollGeneratedItemDto>
+                .Returns((Expression<Func<RollGeneratedItemDto, bool>> predicate) => (new List<RollGeneratedItemDto>
                 {
                     new() { OriginalItemVNum = ScrollVNum, ItemGeneratedVNum = Scooter.VNum, ItemGeneratedAmount = 1, Probability = 1 },
                     new() { OriginalItemVNum = ScrollVNum, ItemGeneratedVNum = Carpet.VNum, ItemGeneratedAmount = 1, Probability = 1 },
-                }.Where(predicate.Compile()));
+                }.Where(predicate.Compile()).ToList()).AsAsyncQueryable());
             World.ItemList.RemoveAll(i => i.VNum == Scooter.VNum || i.VNum == Carpet.VNum);
             World.ItemList.Add(Scooter);
             World.ItemList.Add(Carpet);

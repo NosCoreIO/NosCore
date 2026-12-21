@@ -13,6 +13,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
@@ -35,13 +36,13 @@ namespace NosCore.Parser.Tests
         {
             _loggerMock = new Mock<ILogger<PortalParser>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _portalDaoMock = new Mock<IDao<PortalDto, int>>();
-            _mapDaoMock = new Mock<IDao<MapDto, short>>();
+            _portalDaoMock = DaoMock.Create<PortalDto, int>();
+            _mapDaoMock = DaoMock.Create<MapDto, short>();
             _savedPortals = [];
 
             _portalDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<PortalDto>());
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<PortalDto>());
 
             _portalDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<PortalDto>()))
@@ -54,8 +55,8 @@ namespace NosCore.Parser.Tests
                 .ReturnsAsync(true);
 
             _mapDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<MapDto>
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapDto>
                 {
                     new() { MapId = 1 },
                     new() { MapId = 2 },
@@ -115,7 +116,7 @@ namespace NosCore.Parser.Tests
         public async Task AStoredPortalToItsOwnMapIsDeleted()
         {
             List<int> deleted = [];
-            _portalDaoMock.Setup(x => x.LoadAll()).Returns(new List<PortalDto>
+            _portalDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<PortalDto>
             {
                 new() { PortalId = 41, SourceMapId = 3, SourceX = 87, SourceY = 6, DestinationMapId = 3, DestinationX = 104, DestinationY = 87 },
             });
@@ -208,14 +209,14 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task PortalParser_APortalOfAMapShownOnAnotherGridStandsOnTheShownMap()
         {
-            _mapDaoMock.Setup(x => x.LoadAll()).Returns(new List<MapDto>
+            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto>
             {
                 new() { MapId = 4 },
                 new() { MapId = 2104 },
                 new() { MapId = 2110, GridMapId = 2104 },
             });
             var deleted = new List<int>();
-            _portalDaoMock.Setup(x => x.LoadAll()).Returns(new List<PortalDto>
+            _portalDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<PortalDto>
             {
                 new() { PortalId = 7, SourceMapId = 4, SourceX = 224, SourceY = 103, DestinationMapId = 2104, DestinationX = 41, DestinationY = 43 },
             });

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -32,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var source = evt.InventoryItem;
             var packVNum = source.ItemInstance.ItemVNum;
-            var contents = (rollGeneratedItemDao.Where(r => r.OriginalItemVNum == packVNum) ?? [])
+            var contents = (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == packVNum).ToListAsync())
                 .OrderBy(r => r.RollGeneratedItemId)
                 .Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount, 0, r.ItemGeneratedUpgrade))
                 .ToList();

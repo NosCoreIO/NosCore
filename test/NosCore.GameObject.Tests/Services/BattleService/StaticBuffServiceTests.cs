@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Database.Mapping;
 using NosCore.Data.Enumerations.Buff;
 using System.Collections.Generic;
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             cards.Setup(c => c.GetCardBCards(BlessingCardId)).Returns(BlessingBCards);
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _staticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance,
+            _staticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, TestLocalizers.DaoLog,
                 World.DbContextBuilder, EntityMapper.Instance);
             World.Inject(_staticBuffDao);
             _service = World.Create<StaticBuffService>();
@@ -63,8 +64,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private long CharacterId => _session.Character.CharacterId;
 
-        private List<StaticBuffDto> Stored() =>
-            _staticBuffDao.Where(s => s.CharacterId == CharacterId)?.ToList() ?? [];
+        private Task<List<StaticBuffDto>> StoredAsync() =>
+            _staticBuffDao.Where(s => s.CharacterId == CharacterId).ToListAsync();
 
         private Task BlessAsync(Duration duration) =>
             _buffs.ApplyStaticAsync(_session.Character, Blessing, BlessingBCards, duration);
@@ -77,7 +78,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
-            var row = Stored().Single();
+            var row = (await StoredAsync()).Single();
             Assert.AreEqual(BlessingCardId, row.CardId);
             Assert.AreEqual(3000, row.RemainingTime);
         }
@@ -89,9 +90,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.SaveAsync(_session.Character);
             _buffs.GetActiveBuffs(_session.Character).ToList().ForEach(b => _session.Character.BuffState()?.TryRemove(b.CardId, out _));
 
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
-            Assert.AreEqual((short?)1286, Stored().Single().ItemVNum);
+            Assert.AreEqual((short?)1286, (await StoredAsync()).Single().ItemVNum);
             Assert.AreEqual((short?)1286, _buffs.GetActiveBuffs(_session.Character).Single().ItemVNum);
         }
 
@@ -100,12 +101,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await BlessAsync(Duration.FromHours(1));
             await _service.SaveAsync(_session.Character);
-            var first = Stored().Single().StaticBuffId;
+            var first = (await StoredAsync()).Single().StaticBuffId;
             World.Clock.Advance(Duration.FromMinutes(1));
 
             await _service.SaveAsync(_session.Character);
 
-            var row = Stored().Single();
+            var row = (await StoredAsync()).Single();
             Assert.AreEqual(first, row.StaticBuffId);
             Assert.AreEqual(3540, row.RemainingTime);
         }
@@ -119,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
-            Assert.AreEqual(0, Stored().Count);
+            Assert.AreEqual(0, (await StoredAsync()).Count);
         }
 
         [TestMethod]
@@ -129,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
-            Assert.AreEqual(0, Stored().Count);
+            Assert.AreEqual(0, (await StoredAsync()).Count);
         }
 
         [TestMethod]
@@ -139,7 +140,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
-            Assert.AreEqual(0, Stored().Count);
+            Assert.AreEqual(0, (await StoredAsync()).Count);
         }
 
         [TestMethod]
@@ -150,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CharacterId = CharacterId, CardId = BlessingCardId, RemainingTime = 3000
             }).OrThrowAsync();
 
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
             var buff = _buffs.GetActiveBuffs(_session.Character).Single(s => s.CardId == BlessingCardId);
             Assert.IsTrue(buff.Static);
@@ -166,7 +167,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 CharacterId = CharacterId, CardId = BlessingCardId, RemainingTime = 3000
             }).OrThrowAsync();
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
             await _buffs.ApplyPermanentAsync(_session.Character, new CardDto { CardId = CoupleCardId }, []);
             _session.LastPackets.Clear();
             World.Clock.Advance(Duration.FromSeconds(10));
@@ -186,11 +187,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 CharacterId = CharacterId, CardId = BlessingCardId, RemainingTime = 3000
             }).OrThrowAsync();
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
             Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
-            Assert.AreEqual(3000, Stored().Single().RemainingTime);
+            Assert.AreEqual(3000, (await StoredAsync()).Single().RemainingTime);
         }
 
         [TestMethod]
@@ -202,7 +203,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _buffs.RemoveAsync(_session.Character, BlessingCardId);
             World.Clock.Advance(Duration.FromHours(5));
 
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
             var buff = _buffs.GetActiveBuffs(_session.Character).Single(s => s.CardId == BlessingCardId);
             Assert.AreEqual(3000, (int)(buff.ExpiresAt - World.Clock.GetCurrentInstant()).TotalSeconds);
@@ -216,7 +217,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CharacterId = CharacterId, CardId = 9999, RemainingTime = 3000
             }).OrThrowAsync();
 
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
             Assert.AreEqual(0, _buffs.GetActiveBuffs(_session.Character).Count);
         }
@@ -229,7 +230,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CharacterId = CharacterId + 1, CardId = BlessingCardId, RemainingTime = 3000
             }).OrThrowAsync();
 
-            _service.Load(_session.Character);
+            await _service.LoadAsync(_session.Character);
 
             Assert.AreEqual(0, _buffs.GetActiveBuffs(_session.Character).Count);
         }

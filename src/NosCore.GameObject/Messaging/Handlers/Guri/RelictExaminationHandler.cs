@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -74,8 +75,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var rows = (rollGeneratedItemDao.Where(r => r.OriginalItemVNum == relict.ItemInstance.ItemVNum && r.Probability > 0)
-                ?? Enumerable.Empty<RollGeneratedItemDto>()).OrderBy(r => r.RollGeneratedItemId).ToList();
+            var rows = await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == relict.ItemInstance.ItemVNum && r.Probability > 0).OrderBy(r => r.RollGeneratedItemId).ToListAsync();
             var sum = rows.Sum(r => (int)r.Probability);
             if (sum <= 0)
             {

@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -15,6 +16,6 @@ namespace NosCore.GameObject.Services.BoxService
     {
         // One of the sets the box holds, picked by weight; a class box prefers the sets its opener can use.
         // Null when the box holds nothing.
-        IReadOnlyList<RollGeneratedItemDto>? Roll(IItemInstance box, PlayerComponentBundle opener);
+        Task<IReadOnlyList<RollGeneratedItemDto>?> RollAsync(IItemInstance box, PlayerComponentBundle opener);
     }
 }

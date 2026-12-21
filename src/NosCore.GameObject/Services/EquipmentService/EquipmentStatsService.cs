@@ -34,7 +34,6 @@ namespace NosCore.GameObject.Services.EquipmentService;
 // instance carries what upgrade and rarity changed.
 public sealed class EquipmentStatsService(
     BattleService.ICardCatalog cardCatalog,
-    IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     SpecialistCardService.ISpecialistCardService specialistCardService,
     ISpPerfectionService spPerfectionService)
     : IEquipmentStatsService, ISingletonService
@@ -314,8 +313,7 @@ public sealed class EquipmentStatsService(
     }
 
     // Cellons on jewellery and shells on weapons and armour share one store of options per instance.
-    private List<EquipmentOptionDto> Options(WearableInstance piece) =>
-        piece.EquipmentOptions ??= equipmentOptionDao.Where(o => o.WearableInstanceId == piece.Id)?.ToList() ?? [];
+    private static List<EquipmentOptionDto> Options(WearableInstance piece) => piece.EquipmentOptions ?? [];
 
     // MP consumption has no effect card: it is read straight off the gear when a skill is paid for.
     private static BCardDto? CellonBCard(EquipmentOptionDto option) => OptionBCard(option, option.Cellon() switch

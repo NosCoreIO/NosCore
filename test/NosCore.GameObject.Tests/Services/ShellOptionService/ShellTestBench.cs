@@ -44,9 +44,9 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
 
         public ShellTestBench()
         {
-            var dao = new Mock<IDao<EquipmentOptionDto, Guid>>();
+            var dao = DaoMock.Create<EquipmentOptionDto, Guid>();
             dao.Setup(d => d.Where(It.IsAny<Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns((Expression<Func<EquipmentOptionDto, bool>> p) => Options.Where(p.Compile()).ToList());
+                .Returns((Expression<Func<EquipmentOptionDto, bool>> p) => (Options.Where(p.Compile()).ToList()).AsAsyncQueryable());
             dao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<EquipmentOptionDto>>()))
                 .Returns((IEnumerable<EquipmentOptionDto> dtos) =>
                 {

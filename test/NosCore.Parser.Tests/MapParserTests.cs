@@ -14,6 +14,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,7 +36,7 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _daoMock = new Mock<IDao<MapDto, short>>();
+            _daoMock = DaoMock.Create<MapDto, short>();
             _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_tempFolder);
         }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -18,12 +19,11 @@ public class CompletedTimeSpacePart(IDao<CompletedTimeSpaceDto, Guid> completedT
 {
     public int Order => 500;
 
-    public Task LoadAsync(PlayerComponentBundle player)
+    public async Task LoadAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        player.CompletedTimeSpaces = completedTimeSpaceDao
-            .Where(s => s.CharacterId == characterId)?.Select(s => s.TimeSpaceId).ToImmutableHashSet();
-        return Task.CompletedTask;
+        player.CompletedTimeSpaces = (await completedTimeSpaceDao.Where(s => s.CharacterId == characterId).ToListAsync())
+            .Select(s => s.TimeSpaceId).ToImmutableHashSet();
     }
 
     // Each completion is stored when the time-space is won.

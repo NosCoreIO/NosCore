@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -248,8 +249,8 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             await RelateAsync(CharacterId, TargetCharacterId, CharacterRelationType.Friend);
 
             Assert.IsTrue(await Service.MarryAsync(CharacterId, TargetCharacterId));
-            Assert.AreEqual(2, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Spouse)?.Count());
-            Assert.AreEqual(0, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count());
+            Assert.AreEqual(2, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Spouse).ToListAsync()).Count());
+            Assert.AreEqual(0, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync()).Count());
         }
 
         [TestMethod]
@@ -265,7 +266,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             await RelateAsync(CharacterId, 3, CharacterRelationType.Spouse);
 
             Assert.IsFalse(await Service.MarryAsync(CharacterId, TargetCharacterId));
-            Assert.AreEqual(2, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count());
+            Assert.AreEqual(2, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync()).Count());
         }
 
         [TestMethod]
@@ -274,7 +275,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             await RelateAsync(CharacterId, TargetCharacterId, CharacterRelationType.Spouse);
 
             Assert.AreEqual(TargetCharacterId, await Service.SeparateAsync(CharacterId));
-            Assert.AreEqual(0, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Spouse)?.Count() ?? 0);
+            Assert.AreEqual(0, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Spouse).ToListAsync()).Count());
         }
 
         [TestMethod]
@@ -293,7 +294,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 Service.AddFriendAsync(CharacterId, TargetCharacterId, (FinsPacketType)99));
 
             Assert.IsEmpty(FriendRequestHolder.GetRequestsForCharacter(CharacterId));
-            Assert.AreEqual(0, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count() ?? 0);
+            Assert.AreEqual(0, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync()).Count());
         }
 
         [TestMethod]
@@ -306,7 +307,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             });
 
             Assert.IsFalse(await Service.DeleteAsync(relation.NotNull().CharacterRelationId));
-            Assert.AreEqual(1, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count());
+            Assert.AreEqual(1, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync()).Count());
         }
 
         private async Task RelateAsync(long first, long second, CharacterRelationType type)
@@ -359,7 +360,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 RelatedCharacterId = TargetCharacterId,
                 RelationType = CharacterRelationType.Friend
             };
-            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation1);
+            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation1).OrThrowAsync();
             FriendRelationId = inserted.CharacterRelationId;
 
             var relation2 = new CharacterRelationDto
@@ -437,16 +438,14 @@ namespace NosCore.GameObject.Tests.Services.FriendService
 
         private async Task TwoFriendRelationsShouldExist()
         {
-            var relations = World.CharacterRelationDao
-                .Where(s => s.RelationType == CharacterRelationType.Friend)?.ToList();
+            var relations = await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync();
             Assert.IsNotNull(relations);
             Assert.AreEqual(2, relations.Count);
         }
 
         private async Task NoFriendRelationShouldExist()
         {
-            var relations = World.CharacterRelationDao
-                .Where(s => s.RelationType == CharacterRelationType.Friend)?.ToList();
+            var relations = await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync();
             Assert.IsTrue(relations == null || relations.Count == 0);
         }
 

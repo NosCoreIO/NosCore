@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using NodaTime;
@@ -460,8 +461,8 @@ namespace NosCore.GameObject.Services.BazaarService
             await bazaarOperationDao.FirstOrDefaultAsync(s => s.BazaarOperationId == operationId);
 
         private async Task<int> PendingBuysAsync(long id) =>
-            (bazaarOperationDao.Where(s => s.BazaarItemId == id && s.State == BazaarOperationState.Pending
-                && s.Type == BazaarOperationType.Buy) ?? Enumerable.Empty<BazaarOperationDto>())
+            (await bazaarOperationDao.Where(s => s.BazaarItemId == id && s.State == BazaarOperationState.Pending
+                && s.Type == BazaarOperationType.Buy).ToListAsync())
             .Sum(s => s.Amount);
 
         private BazaarOperationDto NewOperation(Guid operationId, BazaarOperationType type, long id, long characterId,

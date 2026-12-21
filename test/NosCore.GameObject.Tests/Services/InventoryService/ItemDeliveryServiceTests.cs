@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -92,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
-            Assert.AreEqual(1, Kept(1012));
+            Assert.AreEqual(1, await KeptAsync(1012));
             ErrorWasLogged();
         }
 
@@ -104,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
-            Assert.AreEqual(1, Kept(1012));
+            Assert.AreEqual(1, await KeptAsync(1012));
             ErrorWasLogged();
         }
 
@@ -247,7 +248,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
-            Assert.AreEqual(1, Kept(1012));
+            Assert.AreEqual(1, await KeptAsync(1012));
             ErrorWasLogged();
         }
 
@@ -316,7 +317,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
             Assert.AreEqual(DeliveryResult.Refused, result);
-            Assert.AreEqual(0, Kept(1012));
+            Assert.AreEqual(0, await KeptAsync(1012));
             _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
             PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward),
                 _session.LastPackets.OfType<InfoiPacket>().Single());
@@ -412,8 +413,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             return (await World.ItemInstanceDao.FirstOrDefaultAsync(i => i.Id == id)).NotNull();
         }
 
-        private int Kept(short vnum) =>
-            (World.ItemInstanceDao.Where(i => i.ItemVNum == vnum) ?? []).Count();
+        private async Task<int> KeptAsync(short vnum) =>
+            ((await World.ItemInstanceDao.Where(i => i.ItemVNum == vnum).ToListAsync())).Count();
 
         private void ErrorWasLogged() =>
             _logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),

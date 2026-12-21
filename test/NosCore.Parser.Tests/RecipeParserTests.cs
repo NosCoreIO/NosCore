@@ -41,8 +41,8 @@ namespace NosCore.Parser.Tests
         {
             _savedRecipes = [];
             _savedItems = [];
-            _recipeDao = new Mock<IDao<RecipeDto, short>>();
-            _recipeDao.Setup(x => x.LoadAll()).Returns(new List<RecipeDto>());
+            _recipeDao = DaoMock.Create<RecipeDto, short>();
+            _recipeDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<RecipeDto>());
             _recipeDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RecipeDto>>()))
                 .Callback<IEnumerable<RecipeDto>>(recipes =>
                 {
@@ -53,17 +53,17 @@ namespace NosCore.Parser.Tests
                     }
                 })
                 .ReturnsAsync(true);
-            _recipeItemDao = new Mock<IDao<RecipeItemDto, short>>();
+            _recipeItemDao = DaoMock.Create<RecipeItemDto, short>();
             _recipeItemDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RecipeItemDto>>()))
                 .Callback<IEnumerable<RecipeItemDto>>(items => _savedItems.AddRange(items))
                 .ReturnsAsync(true);
             _recipeItemDao.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
                 .ReturnsAsync(new List<RecipeItemDto>());
 
-            var mapNpcDao = new Mock<IDao<MapNpcDto, int>>();
-            mapNpcDao.Setup(x => x.LoadAll()).Returns(new List<MapNpcDto> { new() { MapNpcId = 1897 }, new() { MapNpcId = 1895 } });
-            var itemDao = new Mock<IDao<ItemDto, short>>();
-            itemDao.Setup(x => x.LoadAll()).Returns(new short[] { 1002, 1003, 2029, 2097, 2102, 2131, 1246 }
+            var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
+            mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapNpcDto> { new() { MapNpcId = 1897 }, new() { MapNpcId = 1895 } });
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 1002, 1003, 2029, 2097, 2102, 2131, 1246 }
                 .Select(v => new ItemDto { VNum = v })
                 .Append(new ItemDto { VNum = 1241, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction })
                 .Append(new ItemDto { VNum = 2024, ItemType = ItemType.Potion })

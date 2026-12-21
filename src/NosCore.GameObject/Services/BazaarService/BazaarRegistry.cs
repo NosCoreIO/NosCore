@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Bazaar;
@@ -12,40 +13,42 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
-    public class BazaarRegistry : IBazaarRegistry
+    public class BazaarRegistry(IDao<BazaarItemDto, long> bazaarItemDao,
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<CharacterDto, long> characterDao,
+        IDao<BazaarOperationDto, Guid> bazaarOperationDao) : IBazaarRegistry
     {
-        private readonly ConcurrentDictionary<long, BazaarLink> _bazaarItems;
+        private readonly ConcurrentDictionary<long, BazaarLink> _bazaarItems = new();
 
         // Listings a pending registration or collection keeps away from buyers.
         private readonly ConcurrentDictionary<long, byte> _hidden = new();
 
-        public BazaarRegistry(IDao<BazaarItemDto, long> bazaarItemDao,
-            IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<CharacterDto, long> characterDao,
-            IDao<BazaarOperationDto, Guid> bazaarOperationDao)
+        public async Task LoadAsync()
         {
-            foreach (var operation in bazaarOperationDao.Where(s => s.State == BazaarOperationState.Pending
-                         && (s.Type == BazaarOperationType.Register || s.Type == BazaarOperationType.Claim))
-                     ?? Enumerable.Empty<BazaarOperationDto>())
+            foreach (var operation in await bazaarOperationDao.Where(s => s.State == BazaarOperationState.Pending
+                         && (s.Type == BazaarOperationType.Register || s.Type == BazaarOperationType.Claim)).ToListAsync())
             {
                 _hidden.TryAdd(operation.BazaarItemId, 0);
             }
 
-            var billist = bazaarItemDao.LoadAll().ToList();
+            var billist = await bazaarItemDao.LoadAllAsync();
             var bzItemInstanceIds = billist.Select(o => o.ItemInstanceId).ToList();
             var bzCharacterIds = billist.Select(o => o.SellerId).ToList();
-            var itemInstancelist = itemInstanceDao.Where(s => bzItemInstanceIds.Contains(s.Id))?.ToList() ?? new List<IItemInstanceDto?>();
-            var characterList = characterDao.Where(s => bzCharacterIds.Contains(s.CharacterId))?.ToList() ?? new List<CharacterDto>();
+            var itemInstancelist = await itemInstanceDao.Where(s => bzItemInstanceIds.Contains(s.Id)).ToListAsync();
+            var characterList = await characterDao.Where(s => bzCharacterIds.Contains(s.CharacterId)).ToListAsync();
 
-            _bazaarItems = new ConcurrentDictionary<long, BazaarLink>(billist.ToDictionary(x => x.BazaarItemId,
-                x => new BazaarLink
+            foreach (var bazaarItem in billist)
+            {
+                _bazaarItems[bazaarItem.BazaarItemId] = new BazaarLink
                 {
-                    ItemInstance = itemInstancelist.OfType<ItemInstanceDto>().First(s => s.Id == x.ItemInstanceId),
-                    BazaarItem = x,
-                    SellerName = characterList.First(s => s.CharacterId == x.SellerId).Name
-                }));
+                    ItemInstance = itemInstancelist.OfType<ItemInstanceDto>().First(s => s.Id == bazaarItem.ItemInstanceId),
+                    BazaarItem = bazaarItem,
+                    SellerName = characterList.First(s => s.CharacterId == bazaarItem.SellerId).Name
+                };
+            }
         }
 
         public IEnumerable<BazaarLink> GetAll() => _bazaarItems.Values;

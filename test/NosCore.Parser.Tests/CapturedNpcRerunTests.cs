@@ -55,7 +55,7 @@ namespace NosCore.Parser.Tests
         private sealed class Database
         {
             private static IDao<TDto, TPk> Dao<TEntity, TDto, TPk>(Func<NosCoreContext> context) where TEntity : class where TPk : struct =>
-                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, context, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
+                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, TestLocalizers.DaoLog, context, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
 
             public Database()
             {
@@ -81,12 +81,12 @@ namespace NosCore.Parser.Tests
             public async Task ImportAsync()
             {
                 var log = TestLocalizers.Log;
-                var npcMonsters = new Mock<IDao<NpcMonsterDto, short>>();
-                npcMonsters.Setup(s => s.LoadAll()).Returns([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
-                var npcTalks = new Mock<IDao<NpcTalkDto, short>>();
-                npcTalks.Setup(s => s.LoadAll()).Returns([]);
-                var items = new Mock<IDao<ItemDto, short>>();
-                items.Setup(s => s.LoadAll()).Returns(new short[] { 1002, 1003, 2029 }.Select(v => new ItemDto { VNum = v }).ToList());
+                var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
+                npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
+                var npcTalks = DaoMock.Create<NpcTalkDto, short>();
+                npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
+                var items = DaoMock.Create<ItemDto, short>();
+                items.Setup(s => s.LoadAllAsync()).ReturnsAsync(new short[] { 1002, 1003, 2029 }.Select(v => new ItemDto { VNum = v }).ToList());
                 var packets = Capture();
                 CaptureSessions.MergeRepeatedEntities(packets);
 
@@ -191,10 +191,10 @@ namespace NosCore.Parser.Tests
             short[] stacked = [932, 933, 934, 948, 954];
             await database.MapNpcs.TryInsertOrUpdateAsync(stacked.Select((vnum, i) =>
                 new MapNpcDto { MapNpcId = 10 + i, MapId = 2107, VNum = vnum, MapX = 5, MapY = 5 }).ToList()).OrThrowAsync();
-            var npcMonsters = new Mock<IDao<NpcMonsterDto, short>>();
-            npcMonsters.Setup(s => s.LoadAll()).Returns(stacked.Select(v => new NpcMonsterDto { NpcMonsterVNum = v }).ToList());
-            var npcTalks = new Mock<IDao<NpcTalkDto, short>>();
-            npcTalks.Setup(s => s.LoadAll()).Returns([new NpcTalkDto { DialogId = 6314 }, new NpcTalkDto { DialogId = 7300 }]);
+            var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
+            npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(stacked.Select(v => new NpcMonsterDto { NpcMonsterVNum = v }).ToList());
+            var npcTalks = DaoMock.Create<NpcTalkDto, short>();
+            npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 6314 }, new NpcTalkDto { DialogId = 7300 }]);
             var packets = new List<IPacket>
             {
                 Captured.Arrival(2107, 6, 1),

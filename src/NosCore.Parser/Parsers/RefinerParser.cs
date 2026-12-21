@@ -30,8 +30,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertRefinerRollsAsync()
         {
-            var items = itemDao.LoadAll().ToDictionary(i => i.VNum);
-            var nextId = (short)((rollGeneratedItemDao.LoadAll().Select(r => (int)r.RollGeneratedItemId).DefaultIfEmpty().Max()) + 1);
+            var items = (await itemDao.LoadAllAsync()).ToDictionary(i => i.VNum);
+            var nextId = (short)(((await rollGeneratedItemDao.LoadAllAsync()).Select(r => (int)r.RollGeneratedItemId).DefaultIfEmpty().Max()) + 1);
             var rolls = new List<RollGeneratedItemDto>();
             var refiners = 0;
             foreach (var refiner in items.Values.Where(i => i is { ItemType: ItemType.Main, Effect: ItemEffectType.Refiner }).OrderBy(i => i.VNum))

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Services.FamilyService
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
             var founderIds = deputyIds.Prepend(headId).ToList();
             if (await familyDao.FirstOrDefaultAsync(s => s.Name == name) != null
-                || familyCharacterDao.Where(s => founderIds.Contains(s.CharacterId))?.Any() == true)
+                || await familyCharacterDao.Where(s => founderIds.Contains(s.CharacterId)).AnyAsync())
             {
                 return null;
             }
@@ -70,10 +71,8 @@ namespace NosCore.GameObject.Services.FamilyService
                 return false;
             }
 
-            var logs = familyLogDao.Where(s => s.FamilyId == familyId)?.Select(s => s.FamilyLogId).ToList()
-                ?? new List<long>();
-            var members = familyCharacterDao.Where(s => s.FamilyId == familyId)?.Select(s => s.FamilyCharacterId).ToList()
-                ?? new List<long>();
+            var logs = await familyLogDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyLogId).ToListAsync();
+            var members = await familyCharacterDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyCharacterId).ToListAsync();
             // The warehouse goes in the same transaction: a disband that fails keeps its contents.
             await using var transaction = daoTransactionScope.Begin();
             foreach (var stored in await warehouseService.GetItemsAsync(null, familyId, WarehouseType.FamilyWareHouse, null))
@@ -244,7 +243,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var family = GameObjectMapper.ToFamily(dto);
-            family.Members = familyCharacterDao.Where(s => s.FamilyId == familyId)?.ToList() ?? new List<FamilyCharacterDto>();
+            family.Members = await familyCharacterDao.Where(s => s.FamilyId == familyId).ToListAsync();
             return family;
         }
     }

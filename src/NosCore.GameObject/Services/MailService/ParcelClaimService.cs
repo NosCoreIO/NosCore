@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -48,7 +49,7 @@ public sealed class ParcelClaimService(IInventoryService inventoryService, IMail
         var item = itemProvider.Convert(itemInstance);
         // Removing the mail removes its attachment and the options stored against it.
         var options = item is WearableInstance
-            ? equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id)?.ToList() ?? []
+            ? (await equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id).ToListAsync())
             : [];
         item.Id = Guid.NewGuid();
         var inventory = character.Inventory;

@@ -3,12 +3,14 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
@@ -18,26 +20,25 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         private const int Shown = 100;
 
-        public IReadOnlyList<FamilyRankingEntry> GetRanking(FamilyRankingType type)
+        public async Task<IReadOnlyList<FamilyRankingEntry>> GetRankingAsync(FamilyRankingType type)
         {
-            var families = familyDao.LoadAll().ToList();
+            var families = await familyDao.LoadAllAsync();
             return type switch
             {
                 FamilyRankingType.Experience or FamilyRankingType.DailyExperience =>
                     Rank(families, s => (s.FamilyLevel, s.FamilyExperience), s => s.FamilyExperience),
-                FamilyRankingType.DailyReputation => RankByReputation(families),
+                FamilyRankingType.DailyReputation => await RankByReputationAsync(families),
                 _ => new List<FamilyRankingEntry>()
             };
         }
 
-        private IReadOnlyList<FamilyRankingEntry> RankByReputation(IReadOnlyCollection<FamilyDto> families)
+        private async Task<IReadOnlyList<FamilyRankingEntry>> RankByReputationAsync(IReadOnlyCollection<FamilyDto> families)
         {
             var familyIds = families.Select(s => s.FamilyId).ToHashSet();
-            var memberships = familyCharacterDao.Where(s => familyIds.Contains(s.FamilyId))?.ToList()
-                ?? new List<FamilyCharacterDto>();
+            var memberships = await familyCharacterDao.Where(s => familyIds.Contains(s.FamilyId)).ToListAsync();
             var characterIds = memberships.Select(s => s.CharacterId).ToHashSet();
-            var reputations = characterDao.Where(s => characterIds.Contains(s.CharacterId))?
-                .ToDictionary(s => s.CharacterId, s => s.Reput) ?? new Dictionary<long, long>();
+            var reputations = (await characterDao.Where(s => characterIds.Contains(s.CharacterId)).ToListAsync())
+                .ToDictionary(s => s.CharacterId, s => s.Reput);
             var byFamily = memberships
                 .GroupBy(s => s.FamilyId)
                 .ToDictionary(g => g.Key, g => g.Sum(m => reputations.GetValueOrDefault(m.CharacterId)));

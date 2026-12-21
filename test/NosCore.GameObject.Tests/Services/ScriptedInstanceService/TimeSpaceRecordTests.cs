@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
@@ -84,7 +85,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(TheOtherPlayerScored_In_, 1377, TimeSpaceId)
                 .WhenAsync(ThePlayerScores_, 1500)
                 .Then(TheRecordShouldBeBroken_, true)
-                .And(TheRecordShouldBe_HeldByThePlayer_, 1500, true)
+                .AndAsync(TheRecordShouldBe_HeldByThePlayer_Async, 1500, true)
                 .ExecuteAsync();
         }
 
@@ -95,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(TheOtherPlayerScored_In_, 1377, TimeSpaceId)
                 .WhenAsync(ThePlayerScores_, 1377)
                 .Then(TheRecordShouldBeBroken_, false)
-                .And(TheRecordShouldBe_HeldByThePlayer_, 1377, false)
+                .AndAsync(TheRecordShouldBe_HeldByThePlayer_Async, 1377, false)
                 .ExecuteAsync();
         }
 
@@ -105,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await new Spec("A score of 0 on a stone without a record sets none")
                 .WhenAsync(ThePlayerScores_, 0)
                 .Then(TheRecordShouldBeBroken_, false)
-                .And(NoRecordShouldBeKept)
+                .AndAsync(NoRecordShouldBeKeptAsync)
                 .ExecuteAsync();
         }
 
@@ -126,14 +127,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheRecordShouldBeBroken_(bool broken) => Assert.AreEqual(broken, _broken);
 
-        private void TheRecordShouldBe_HeldByThePlayer_(int score, bool heldByThePlayer)
+        private async Task TheRecordShouldBe_HeldByThePlayer_Async(int score, bool heldByThePlayer)
         {
-            var record = World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId)?.Single();
+            var record = (await World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId).ToListAsync()).Single();
             long? holder = heldByThePlayer ? _session.Character.CharacterId : _other.Character.CharacterId;
             Assert.AreEqual(((int?)score, holder), (record?.Score, record?.CharacterId));
         }
 
-        private void NoRecordShouldBeKept() =>
-            Assert.IsFalse(World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId)?.Any() ?? false);
+        private async Task NoRecordShouldBeKeptAsync() =>
+            Assert.IsFalse((await World.TimeSpaceRecordDao.Where(r => r.TimeSpaceId == TimeSpaceId).ToListAsync()).Any());
     }
 }

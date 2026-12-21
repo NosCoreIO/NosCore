@@ -30,10 +30,10 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var shopDao = new Mock<IDao<ShopDto, int>>();
-            shopDao.Setup(x => x.LoadAll()).Returns(new List<ShopDto> { new() { ShopId = 12, MapNpcId = 1893 } });
-            var shopItemDao = new Mock<IDao<ShopItemDto, int>>();
-            shopItemDao.Setup(x => x.LoadAll()).Returns(new List<ShopItemDto>());
+            var shopDao = DaoMock.Create<ShopDto, int>();
+            shopDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopDto> { new() { ShopId = 12, MapNpcId = 1893 } });
+            var shopItemDao = DaoMock.Create<ShopItemDto, int>();
+            shopItemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<ShopItemDto>());
             shopItemDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ShopItemDto>>()))
                 .Callback<IEnumerable<ShopItemDto>>(_saved.AddRange)
                 .ReturnsAsync(true);

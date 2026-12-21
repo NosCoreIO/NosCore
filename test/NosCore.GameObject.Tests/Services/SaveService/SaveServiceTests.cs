@@ -69,22 +69,22 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             // write through the scope's context.
             var contextBuilder = World.DbContextBuilder;
 
-            var itemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
-            var inventoryItemInstanceDao = new Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
-            var staticBonusDao = new Dao<StaticBonus, StaticBonusDto, long>(NullLogger<Dao<StaticBonus, StaticBonusDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
+            var itemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
+            var inventoryItemInstanceDao = new Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
+            var staticBonusDao = new Dao<StaticBonus, StaticBonusDto, long>(NullLogger<Dao<StaticBonus, StaticBonusDto, long>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             StaticBonusDao = staticBonusDao;
-            var quicklistEntriesDao = new Dao<QuicklistEntry, QuicklistEntryDto, Guid>(NullLogger<Dao<QuicklistEntry, QuicklistEntryDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
-            var titleDao = new Dao<Title, TitleDto, Guid>(NullLogger<Dao<Title, TitleDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
-            var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
-            var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var quicklistEntriesDao = new Dao<QuicklistEntry, QuicklistEntryDto, Guid>(NullLogger<Dao<QuicklistEntry, QuicklistEntryDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
+            var titleDao = new Dao<Title, TitleDto, Guid>(NullLogger<Dao<Title, TitleDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
+            var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
+            var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             CharacterQuestObjectiveDao = characterQuestObjectiveDao;
             ItemInstanceDao = itemInstanceDao;
             InventoryItemInstanceDao = inventoryItemInstanceDao;
-            var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
+            var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             RespawnDao = respawnDao;
 
             Buffs = World.Create<BuffService>();
-            StaticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
+            StaticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             StaticBuffs = new StaticBuffService(StaticBuffDao, Buffs, new Mock<ICardCatalog>().Object, World.Clock);
 
             var minilandService = new Mock<IMinilandService>();
@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 World.CharacterDao,
                 World.AccountDao,
                 [
-                    new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider,
+                    new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider, World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                         NullLogger<InventoryPart>.Instance, World.LogLanguageLocalizer),
                     new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), World.LogLanguageLocalizer),
                     new QuicklistPart(quicklistEntriesDao),
@@ -128,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task ARolledBackSaveReportsFailure()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ReturnsAsync(false);
 
             Assert.IsFalse(await Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -137,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task ADatabaseFailureReportsFailure()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ThrowsAsync(new LostConnection());
 
             Assert.IsFalse(await Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task AnyOtherFailureReachesTheCaller()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             await Service.SaveAsync(Session);
 
             var characterId = Session.Character.CharacterId;
-            Assert.AreEqual(1, World.MateDao.Where(s => s.CharacterId == characterId).NotNull().Count());
+            Assert.AreEqual(1, (await World.MateDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Count());
         }
 
         [TestMethod]
@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             var other = await RespawnDao.TryInsertOrUpdateAsync(new RespawnDto
             {
                 CharacterId = Session.Character.CharacterId + 1, MapId = 1, X = 80, Y = 116, RespawnMapTypeId = RespawnType.DefaultAct1,
-            });
+            }).OrThrowAsync();
             var respawn = new RespawnDto
             {
                 CharacterId = Session.Character.CharacterId, MapId = 2550, X = 23, Y = 34, RespawnMapTypeId = RespawnType.DefaultAct1,
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             Assert.AreEqual((short)1, otherRow.MapId);
             Assert.AreNotEqual(other.RespawnId, respawn.RespawnId);
             var characterId = Session.Character.CharacterId;
-            var own = RespawnDao.Where(r => r.CharacterId == characterId).NotNull().Single();
+            var own = (await RespawnDao.Where(r => r.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.AreEqual((short)2550, own.MapId);
         }
 
@@ -218,9 +218,9 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             var characterId = Session.Character.CharacterId;
 
             Assert.IsTrue(await Service.SaveAsync(Session));
-            var first = StaticBonusDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var first = (await StaticBonusDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.IsTrue(await Service.SaveAsync(Session));
-            var second = StaticBonusDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var second = (await StaticBonusDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
 
             Assert.AreEqual(first.StaticBonusId, bonus.StaticBonusId);
             Assert.AreEqual(first.StaticBonusId, second.StaticBonusId);
@@ -229,7 +229,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private async Task<NosCore.GameObject.Services.MateService.Mate> OwnedPetAsync()
         {
             var pet = TestMates.Pet(Session.Character.CharacterId);
-            var row = await World.MateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(pet));
+            var row = await World.MateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(pet)).OrThrowAsync();
             pet.MateId = row.MateId;
             Session.Character.Mates[pet.MateTransportId] = pet;
             return pet;
@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             await Service.SaveAsync(Session);
 
             var characterId = Session.Character.CharacterId;
-            var row = StaticBuffDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var row = (await StaticBuffDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.AreEqual(121, row.CardId);
             Assert.AreEqual(1800, row.RemainingTime);
         }
@@ -326,8 +326,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private async Task ObjectiveProgressShouldBePersisted()
         {
-            var rows = CharacterQuestObjectiveDao
-                .Where(o => o.CharacterQuestId == _trackedCharacterQuestId).NotNull()
+            var rows = (await CharacterQuestObjectiveDao.Where(o => o.CharacterQuestId == _trackedCharacterQuestId).ToListAsync()).NotNull()
                 .ToList();
             Assert.AreEqual(1, rows.Count);
             Assert.AreEqual(2, rows[0].Count);
@@ -335,8 +334,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private async Task ObjectiveProgressShouldReflectLatestCount()
         {
-            var rows = CharacterQuestObjectiveDao
-                .Where(o => o.CharacterQuestId == _trackedCharacterQuestId).NotNull()
+            var rows = (await CharacterQuestObjectiveDao.Where(o => o.CharacterQuestId == _trackedCharacterQuestId).ToListAsync()).NotNull()
                 .ToList();
             Assert.AreEqual(1, rows.Count);
             Assert.AreEqual(5, rows[0].Count);

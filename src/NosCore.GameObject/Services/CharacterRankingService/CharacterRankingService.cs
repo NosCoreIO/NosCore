@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
@@ -16,6 +17,7 @@ using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterRankingService;
 
@@ -35,18 +37,19 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
     private readonly DateTimeZone _zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
     private Built? _built;
 
-    public CharacterRankings GetRankings() => Current().Rankings;
+    public async Task<CharacterRankings> GetRankingsAsync() => (await CurrentAsync()).Rankings;
 
+    // Read from the last build: entering the world refreshes it before any icon is drawn.
     public int? GetReputationPlace(long characterId) =>
-        Current().ReputationPlaces.TryGetValue(characterId, out var place) ? place : null;
+        _built?.ReputationPlaces.TryGetValue(characterId, out var place) == true ? place : null;
 
-    private Built Current()
+    private async Task<Built> CurrentAsync()
     {
         var now = clock.GetCurrentInstant();
         var built = _built;
         if (built == null || built.At < LastRefresh(now))
         {
-            _built = built = Build(now);
+            _built = built = await BuildAsync(now);
         }
 
         return built;
@@ -59,13 +62,12 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         return _zone.AtLeniently(day + RefreshTime).ToInstant();
     }
 
-    private Built Build(Instant now)
+    private async Task<Built> BuildAsync(Instant now)
     {
-        var unranked = accountDao.Where(a => a.Authority != AuthorityType.User)?
-            .Select(a => a.AccountId).ToList() ?? [];
+        var unranked = await accountDao.Where(a => a.Authority != AuthorityType.User).Select(a => a.AccountId).ToListAsync();
         var serverId = worldConfiguration.Value.ServerId;
-        var characters = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
-                && !unranked.Contains(c.AccountId))?.ToList() ?? [];
+        var characters = await characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
+                && !unranked.Contains(c.AccountId)).ToListAsync();
         var rankings = new CharacterRankings(
             Top(characters, c => c.Compliment, PopularityPlaces),
             Top(characters, c => c.Reput, ReputationPlaces),

@@ -20,7 +20,7 @@ namespace NosCore.Parser.Parsers
             Func<TDto, TKey> key) where TKey : notnull
         {
             var kept = rows.Select(key).ToHashSet();
-            var stale = dao.LoadAll().Select(key).Where(k => !kept.Contains(k)).ToList();
+            var stale = (await dao.LoadAllAsync()).Select(key).Where(k => !kept.Contains(k)).ToList();
             if (stale.Count > 0)
             {
                 await dao.TryDeleteAsync(stale).OrThrowAsync();

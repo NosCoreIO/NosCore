@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.Dao.Interfaces;
@@ -17,10 +18,10 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class StaticBuffService(IDao<StaticBuffDto, long> staticBuffDao, IBuffService buffService,
     ICardCatalog cardCatalog, IClock clock) : IStaticBuffService
 {
-    public void Load(PlayerComponentBundle character)
+    public async Task LoadAsync(PlayerComponentBundle character)
     {
         var characterId = character.CharacterId;
-        foreach (var row in staticBuffDao.Where(s => s.CharacterId == characterId)?.ToList() ?? [])
+        foreach (var row in await staticBuffDao.Where(s => s.CharacterId == characterId).ToListAsync())
         {
             if (row.RemainingTime > 0 && cardCatalog.GetCard(row.CardId) is { } card)
             {
@@ -34,7 +35,7 @@ public sealed class StaticBuffService(IDao<StaticBuffDto, long> staticBuffDao, I
     {
         var characterId = character.CharacterId;
         var now = clock.GetCurrentInstant();
-        var stored = staticBuffDao.Where(s => s.CharacterId == characterId)?.ToList() ?? [];
+        var stored = await staticBuffDao.Where(s => s.CharacterId == characterId).ToListAsync();
         // A buff without an end is put back by whatever grants it, not from here.
         var rows = buffService.GetActiveBuffs(character)
             .Where(s => s.Static && s.ExpiresAt != Instant.MaxValue)
