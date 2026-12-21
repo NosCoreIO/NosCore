@@ -14,7 +14,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace NosCore.DiGenerator;
 
 // Builds BCardEffectDispatch: for each part an effect class implements, a switch from the card
-// line's effect to that class. A class claims its lines with [HandlesBCard].
+// line's effect to that class. The landing part is routed as a game event instead. A class claims its lines with [HandlesBCard].
 [Generator]
 public class BCardEffectGenerator : IIncrementalGenerator
 {
@@ -24,6 +24,8 @@ public class BCardEffectGenerator : IIncrementalGenerator
     private static readonly Part[] Parts =
     [
         new("NosCore.GameObject.BCardEffects.IBCardStatEffect", "ApplyStat", "BCardStatContext", "Apply"),
+        // Reached through BCardLandedEvent, which HandlesBCard keys, so it needs no switch here.
+        new("NosCore.GameObject.BCardEffects.IBCardLandingEffect", null, null, null),
     ];
 
     private static readonly DiagnosticDescriptor ClaimedTwice = new(
@@ -137,7 +139,7 @@ public class BCardEffectGenerator : IIncrementalGenerator
         sb.AppendLine("{");
         sb.AppendLine("    public static class BCardEffectDispatch");
         sb.AppendLine("    {");
-        foreach (var part in Parts)
+        foreach (var part in Parts.Where(p => p.Method is not null))
         {
             sb.AppendLine($"        public static bool {part.Method}(in {part.Context} context)");
             sb.AppendLine("        {");
@@ -163,7 +165,7 @@ public class BCardEffectGenerator : IIncrementalGenerator
         return sb.ToString();
     }
 
-    private sealed record Part(string Interface, string Method, string Context, string Call);
+    private sealed record Part(string Interface, string? Method, string? Context, string? Call);
 
     private sealed record Claim(string Effect, string Type, bool Reduces, ImmutableArray<Part> Parts);
 
