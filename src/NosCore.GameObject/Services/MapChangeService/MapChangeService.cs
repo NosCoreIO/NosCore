@@ -86,6 +86,18 @@ namespace NosCore.GameObject.Services.MapChangeService
             await ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, mapX, mapY);
         }
 
+        public async Task ChangeMapAsync(ClientSession session, short mapId, short mapX, short mapY, IPacket arrivalNotice)
+        {
+            if (MapExecutor.IsInsideAny)
+            {
+                RunDetached(() => ChangeMapAsync(session, mapId, mapX, mapY, arrivalNotice));
+                return;
+            }
+
+            await ChangeMapAsync(session, mapId, mapX, mapY);
+            await session.SendPacketAsync(arrivalNotice);
+        }
+
         public async Task ChangeMapInstanceAsync(ClientSession session, Guid mapInstanceId, int? mapX = null, int? mapY = null)
         {
             // A packet handler moving its own player gives its map back for the move and carries

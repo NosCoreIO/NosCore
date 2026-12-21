@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session2 = await World.CreateSessionAsync();
-            var session3 = await World.CreateSessionAsync();
+            Session3 = await World.CreateSessionAsync();
             World.FriendHub
                 .Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
                 .ReturnsAsync(new List<CharacterRelationStatus>
@@ -74,7 +74,26 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var miniland = MinilandProvider.GetMiniland(Session.Character.CharacterId);
             await World.MapChangeService.ChangeMapInstanceAsync(Session, miniland.MapInstanceId);
             await World.MapChangeService.ChangeMapInstanceAsync(Session2, miniland.MapInstanceId);
-            await World.MapChangeService.ChangeMapInstanceAsync(session3, miniland.MapInstanceId);
+            await World.MapChangeService.ChangeMapInstanceAsync(Session3, miniland.MapInstanceId);
+        }
+
+        private ClientSession Session3;
+
+        private static bool WasToldTheOwnerClosedIt(ClientSession session) =>
+            session.LastPackets.OfType<InfoiPacket>().Any(s => s.Message == Game18NConstString.KickOwnerClosedTheMiniland);
+
+        private void OnlyTheVisitorsSentOutShouldBeTold()
+        {
+            Assert.IsTrue(WasToldTheOwnerClosedIt(Session3));
+            Assert.IsFalse(WasToldTheOwnerClosedIt(Session2));
+            Assert.IsFalse(WasToldTheOwnerClosedIt(Session));
+        }
+
+        private void EveryVisitorShouldBeTold()
+        {
+            Assert.IsTrue(WasToldTheOwnerClosedIt(Session2));
+            Assert.IsTrue(WasToldTheOwnerClosedIt(Session3));
+            Assert.IsFalse(WasToldTheOwnerClosedIt(Session));
         }
 
         [TestMethod]
@@ -130,6 +149,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             await new Spec("Private kicks everyone but friend")
                 .WhenAsync(SettingMinilandPrivateAsync)
                 .Then(OnlyOwnerAndFriendShouldRemain)
+                .And(OnlyTheVisitorsSentOutShouldBeTold)
                 .ExecuteAsync();
         }
 
@@ -139,6 +159,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             await new Spec("Lock kicks everyone")
                 .WhenAsync(LockingMinilandAsync)
                 .Then(OnlyOwnerShouldRemain)
+                .And(EveryVisitorShouldBeTold)
                 .ExecuteAsync();
         }
 
