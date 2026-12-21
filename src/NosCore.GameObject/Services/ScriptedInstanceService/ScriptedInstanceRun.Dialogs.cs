@@ -8,7 +8,9 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Dialogs;
 using NosCore.Instances.Abstractions;
+using NosCore.Core.I18N;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -24,17 +26,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    // Dialogs, messages, objectives and the mission window.
+    // Dialog and objective state the verbs work on, closing dialogs, companions and the mission window.
     public partial class ScriptedInstanceRun
     {
-        public void Say(int room, short vNum, Game18NConstString line)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketsAsync(mapInstance.EnumerateMonsters()
-                .Where(m => m.VNum == vNum && m.IsAlive)
-                .Select(m => (IPacket)m.GenerateSayi(SayColorType.Default, line))
-                .ToList())));
-        }
+        public void Say(int room, short vNum, Game18NConstString line) => Do(new SayVerb(room, vNum, line));
 
         public Task DialogClosedAsync(long characterId) => RunAsync(() => CloseDialogAsync(characterId));
 
@@ -119,29 +114,18 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public void Dialog(int room, int dialog)
+        public void Dialog(int room, int dialog) => Do(new DialogVerb(room, dialog));
+
+        // The room's talk stays open until someone closes it, unless it was closed before.
+        internal void HoldRoomDialog(int room, int dialog)
         {
-            var mapInstance = _rooms[room];
             if (!_closedDialogs.Contains((room, dialog)))
             {
                 _roomDialogs[room] = dialog;
             }
-
-            if (PlayersOf(mapInstance).Any())
-            {
-                PauseClock();
-            }
-
-            _pending.Add(async () =>
-            {
-                foreach (var player in PlayersOf(mapInstance).ToList())
-                {
-                    await ShowDialogAsync(player, room, dialog);
-                }
-            });
         }
 
-        private Task ShowDialogAsync(PlayerComponentBundle player, int room, int dialog)
+        internal Task ShowDialogAsync(PlayerComponentBundle player, int room, int dialog)
         {
             _openDialogs[player.CharacterId] = (room, dialog);
             return player.SendPacketAsync(new NpcReqPacket
@@ -152,56 +136,30 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public void ShowCountdown(int room, TimeSpan length)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => _host.CountdownAsync(this, mapInstance, length));
-        }
+        public void ShowCountdown(int room, TimeSpan length) => Do(new ShowCountdownVerb(room, length));
 
         // Work a host starts from a script verb; it runs once the script's step has returned.
         public void Queue(Func<Task> work) => _pending.Add(work);
 
-        public void Message(Game18NConstString message)
-        {
-            _pending.Add(() => BroadcastAsync(I18NPackets.Msgi(MessageType.Default, message)));
-        }
+        public void Message(Game18NConstString message) => Do(new ClientMessageVerb(null, message));
 
-        public void Message(Game18NConstString message, long value)
-        {
-            _pending.Add(() => BroadcastAsync(I18NPackets.Msgi(MessageType.Default, message, 4, value)));
-        }
+        public void Message(Game18NConstString message, long value) => Do(new ClientMessageVerb(null, message, value));
 
-        public void Message(LanguageKey message, params object[] arguments)
-        {
-            _pending.Add(async () =>
-            {
-                foreach (var session in Players().ToList())
-                {
-                    // The client holds no text for these lines, so the i18n msgi cannot carry them.
-#pragma warning disable CS0618
-                    await session.SendPacketAsync(new MsgPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = _gameLanguage[message, session.Account.Language, arguments]
-                    });
-#pragma warning restore CS0618
-                }
-            });
-        }
+        public void Message(LanguageKey message, params object[] arguments) => Do(new TextMessageVerb(null, message, arguments));
 
-        public void Objective(int room, LanguageKey objective)
-        {
-            _roomObjectives[room] = objective;
-            StartMission(room, session => ShowObjectiveAsync(session, objective));
-        }
+        public void Message(int room, Game18NConstString message) => Do(new ClientMessageVerb(room, message));
 
-        public void Objective(int room)
-        {
-            _roomObjectives.Remove(room);
-            StartMission(room, HideObjectiveAsync);
-        }
+        public void Message(int room, LanguageKey message, params object[] arguments) => Do(new TextMessageVerb(room, message, arguments));
 
-        private void StartMission(int room, Func<ClientSession, Task> showObjective)
+        public void Objective(int room, LanguageKey objective) => Do(new ObjectiveVerb(room, objective));
+
+        public void Objective(int room) => Do(new ObjectiveVerb(room, null));
+
+        internal Dictionary<int, LanguageKey> RoomObjectives => _roomObjectives;
+
+        internal IGameLanguageLocalizer GameLanguage => _gameLanguage;
+
+        internal void StartMission(int room, Func<ClientSession, Task> showObjective)
         {
             var missionStarted = new RsfmPacket
             {
@@ -217,42 +175,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private IEnumerable<ClientSession> SessionsIn(int room) =>
+        internal IEnumerable<ClientSession> SessionsIn(int room) =>
             _sessionRegistry.GetClientSessionsByMapInstance(_rooms[room].MapInstanceId).Where(s => s.HasPlayerEntity).ToList();
 
-        private Task ShowObjectiveAsync(ClientSession session, LanguageKey objective)
+        internal Task ShowObjectiveAsync(ClientSession session, LanguageKey objective)
         {
             _showingObjective.Add(session.Character.CharacterId);
             return session.SendPacketAsync(new SinfoPacket { Message = _gameLanguage[objective, session.Account.Language] });
         }
 
-        private Task HideObjectiveAsync(ClientSession session)
+        internal Task HideObjectiveAsync(ClientSession session)
         {
             _showingObjective.Remove(session.Character.CharacterId);
             return session.SendPacketAsync(new SinfoPacket { Message = string.Empty });
-        }
-
-        public void Message(int room, Game18NConstString message)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message))));
-        }
-
-        public void Message(int room, LanguageKey message, params object[] arguments)
-        {
-            _pending.Add(async () =>
-            {
-                foreach (var session in SessionsIn(room))
-                {
-#pragma warning disable CS0618
-                    await session.SendPacketAsync(new MsgPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = _gameLanguage[message, session.Account.Language, arguments]
-                    });
-#pragma warning restore CS0618
-                }
-            });
         }
 
         // The window with the run's lives and objective counters. Packet traces show the kill-everything goal
