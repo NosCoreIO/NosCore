@@ -508,5 +508,6 @@ Log.txt
 /dats
 
 # Claude Code
-.claude/
+.claude/*
+!.claude/agents/
 coverage*.xml
