@@ -356,7 +356,7 @@ public class MapWorld : IDisposable
             new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
             new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue),
             new ChasePathComponent(null),
-            new SkillCooldownComponent(new ConcurrentDictionary<short, Instant>(), Instant.MinValue),
+            new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
             new HitListComponent(new ConcurrentDictionary<Entity, int>()),
             new RespawnComponent(null, respawns),
             new ScriptedMonsterComponent(false, null, null, [], false),
@@ -405,7 +405,7 @@ public class MapWorld : IDisposable
             new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
             new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue),
             new ChasePathComponent(null),
-            new SkillCooldownComponent(new ConcurrentDictionary<short, Instant>(), Instant.MinValue),
+            new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
             new HitListComponent(new ConcurrentDictionary<Entity, int>()),
             new RespawnComponent(null, respawns),
             new EscortComponent(false, 0),
@@ -443,7 +443,7 @@ public class MapWorld : IDisposable
             new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue),
             new ChasePathComponent(null),
             new SkillCooldownComponent(mate.SkillsReadyAt, Instant.MinValue),
-            new SkillResetComponent(new ConcurrentDictionary<long, Instant>()),
+            new SkillResetComponent(new Dictionary<long, Instant>()),
             new MateStateComponent(mate, mate.CharacterId),
             new FactionComponent(default),
             new HitListComponent(new ConcurrentDictionary<Entity, int>())
@@ -509,7 +509,7 @@ public class MapWorld : IDisposable
         );
         _world.Add(entity, new HitListComponent(new ConcurrentDictionary<Entity, int>()));
         _world.Add(entity, new BaseMapPositionComponent(0, 0, 0));
-        _world.Add(entity, new SkillResetComponent(new ConcurrentDictionary<long, Instant>()));
+        _world.Add(entity, new SkillResetComponent(new Dictionary<long, Instant>()));
         _world.Add(entity, new FactionComponent(default));
         _world.Add(entity, WalkTrailComponent.Fresh);
         _world.Add(entity, SkillComboComponent.Fresh);
