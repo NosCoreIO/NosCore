@@ -170,14 +170,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
             room.Sessions = new Mock<ISessionGroup>().Object;
-            var run = new ScriptedInstanceRun(
+            var run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new ScriptedInstance { MapId = 1, Logic = script, StoneVNum = GateVNum }),
                 script,
-                new Dictionary<int, MapInstance> { [script.Room] = room },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new Dictionary<int, MapInstance> { [script.Room] = room });
             _session.Character.MapInstance = room;
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, room.MapInstanceId);
             return run;

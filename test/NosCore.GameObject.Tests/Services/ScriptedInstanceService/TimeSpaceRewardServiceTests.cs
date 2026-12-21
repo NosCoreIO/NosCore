@@ -223,22 +223,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private async Task EndAsync(bool wins)
         {
-            var room = World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            var room = World.CreateTimeSpaceRoom();
             var script = new Script(_definition) { Wins = wins };
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
-                new Dictionary<int, MapInstance> { [1] = room },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new Dictionary<int, MapInstance> { [1] = room });
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, room.MapInstanceId);
             _instances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(_run);

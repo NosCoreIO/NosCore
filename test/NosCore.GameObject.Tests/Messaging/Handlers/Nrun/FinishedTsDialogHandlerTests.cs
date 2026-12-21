@@ -54,20 +54,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             World = await TestWorld.CreateAsync();
             var catalog = new NpcMonsterCatalog(new List<NpcMonsterDto>());
-            _room = World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 4107,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            _room = World.CreateTimeSpaceRoom(4107);
             _script = new Script();
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = _script }),
-                _script, new Dictionary<int, MapInstance> { [1] = _room }, catalog, new RandomProvider(), World.Clock,
-                World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                _script,
+                new Dictionary<int, MapInstance> { [1] = _room },
+                catalog);
             World.Freeze<Mock<IScriptedInstanceService>>()
                 .Setup(s => s.GetRun(_room.MapInstanceId)).Returns(_run);
 

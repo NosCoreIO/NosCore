@@ -491,6 +491,20 @@ namespace NosCore.Tests.Shared
             return Create<GameObject.Services.ScriptedInstanceService.TimeSpaceRunHost>();
         }
 
+        // A walkable 4x4 time-space room.
+        public MapInstance CreateTimeSpaceRoom(short mapId = 2004) =>
+            MapInstanceGeneratorService.CreateMapInstance(
+                new Map { MapId = mapId, NameI18NKey = "instanceRoom", Data = [4, 0, 4, 0, .. new byte[16]] },
+                Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+
+        public GameObject.Services.ScriptedInstanceService.ScriptedInstanceRun CreateInstanceRun(
+            GameObject.Services.ScriptedInstanceService.IInstanceRunHost host, Instances.Abstractions.IInstanceScript script,
+            IReadOnlyDictionary<int, MapInstance> rooms, GameObject.Services.BattleService.INpcMonsterCatalog? npcMonsters = null) =>
+            new(host, script, rooms, npcMonsters ?? new GameObject.Services.BattleService.NpcMonsterCatalog([]),
+                new GameObject.Services.BattleService.RandomProvider(), Clock, SessionRegistry,
+                Create<GameObject.Services.BattleService.AggroService>(), Create<ItemThrowService>(), NullLogger.Instance,
+                LogLanguageLocalizer, GameLanguageLocalizer, TimeSpan.FromSeconds(30), ScriptVerbs);
+
         public const byte UpgraderShopType = 3;
 
         public const byte AlchemistShopType = 7;

@@ -147,13 +147,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private MapInstance Room() =>
-            World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            World.CreateTimeSpaceRoom();
 
         private ScriptedInstanceRun Run(IInstanceScript script, TimeSpan? timeout = null) =>
             new(_host ?? World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, PositionX = 5, PositionY = 6, LevelMinimum = 1, Logic = script }),

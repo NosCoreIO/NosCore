@@ -153,25 +153,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void ATimeSpace(bool succeeds)
         {
-            _room = World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            _room = World.CreateTimeSpaceRoom();
             var script = new Script(succeeds);
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance
                     {
                         ScriptedInstanceId = 1, MapId = 1, LevelMinimum = LevelMinimum, Logic = script
                     }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = _room },
-                new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, Level = LevelMinimum + 1 }]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, Level = LevelMinimum + 1 }]));
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, _room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, _room.MapInstanceId);
         }

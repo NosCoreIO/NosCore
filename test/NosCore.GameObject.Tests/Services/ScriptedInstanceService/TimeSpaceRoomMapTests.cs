@@ -168,12 +168,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var host = new Mock<IInstanceRunHost>();
             host.SetupGet(h => h.RoomMarker).Returns(marker);
             var script = new Script(_definition.NotNull());
-            _run = new ScriptedInstanceRun(
-                host.Object,
-                script, _rooms, new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+            _run = World.CreateInstanceRun(host.Object, script, _rooms);
         }
 
         private void ThePlayerShouldNotBeMarked() => Assert.IsFalse(_session.LastPackets.OfType<RsfpPacket>().Any());
@@ -190,13 +185,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Build();
             foreach (var key in new[] { first, second, third })
             {
-                var room = World.MapInstanceGeneratorService.CreateMapInstance(
-                    new GameObject.Map.Map
-                    {
-                        MapId = 2004,
-                        NameI18NKey = "instanceRoom",
-                        Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                    }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+                var room = World.CreateTimeSpaceRoom();
                 _roomSessions[key] = new Mock<ISessionGroup>();
                 room.Sessions = _roomSessions[key].Object;
                 _rooms[key] = room;
@@ -204,12 +193,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             _definition = definition;
             var script = new Script(definition);
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
-                script, _rooms, new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                script,
+                _rooms);
         }
 
         private Task ThePlayerEntersRoom_(int room) => Enter(_session, room);

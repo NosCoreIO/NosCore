@@ -458,29 +458,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private void ATimeSpace(ScriptedInstanceDefinition definition, bool withExit, bool wonByPickUp = false,
             bool summonsBob = false, bool killsAllInTheFirstRoom = false, bool opensTheTalk = false)
         {
-            _room = World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            _room = World.CreateTimeSpaceRoom();
             _room.Sessions = _roomSessions.Object;
             var script = new Script(definition, withExit)
             {
                 WonByPickUp = wonByPickUp, SummonsBob = summonsBob, KillsAllInTheFirstRoom = killsAllInTheFirstRoom,
                 OpensTheTalk = opensTheTalk
             };
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = _room },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([
                     new NpcMonsterDto { NpcMonsterVNum = Bob, MaxHp = 10 },
-                    new NpcMonsterDto { NpcMonsterVNum = Boss, MaxHp = 10, IsHostile = true }]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                    new NpcMonsterDto { NpcMonsterVNum = Boss, MaxHp = 10, IsHostile = true }]));
             _session.Character.MapInstance = _room;
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, _room.MapInstanceId);
         }

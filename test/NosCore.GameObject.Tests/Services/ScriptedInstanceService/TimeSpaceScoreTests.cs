@@ -615,20 +615,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private async Task ATimeSpaceAsync(bool succeeds, bool hunts = false, short? stone = null, bool succeedsOnClear = false,
             TimeSpan? clock = null)
         {
-            _room = World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            _room = World.CreateTimeSpaceRoom();
             var script = new Script(succeeds, hunts, succeedsOnClear) { Clock = clock };
             var timeSpace = World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance
                 {
                     ScriptedInstanceId = 1, MapId = 1, LevelMinimum = LevelMinimum, Logic = script, StoneVNum = stone
                 });
             _watcher = new EndingWatcher(timeSpace, _session);
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 succeedsOnClear ? _watcher : timeSpace,
                 script,
                 new Dictionary<int, MapInstance> { [1] = _room },
@@ -636,10 +630,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 [
                     new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true, Level = LevelMinimum + 1 },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 }
-                ]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                ]));
             _outside = _session.Character.MapInstance;
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _outside, _room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, _room.MapInstanceId);

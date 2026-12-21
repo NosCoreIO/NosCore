@@ -268,10 +268,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
             _scriptedInstances.Setup(s => s.InstantiateAsync(script, MapInstanceType.NormalInstance, It.IsAny<IInstanceRunHost>()))
                 .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
                 {
-                    _run = new ScriptedInstanceRun(host, logic, new Dictionary<int, MapInstance> { [0] = _deck },
-                        new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.SessionRegistry,
-                        World.Create<AggroService>(), World.Create<ItemThrowService>(), NullLogger.Instance,
-                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                    _run = World.CreateInstanceRun(host, logic, new Dictionary<int, MapInstance> { [0] = _deck });
                     return _run;
                 });
             _scriptedInstances.Setup(s => s.GetRun(It.IsAny<Guid>()))
