@@ -20,6 +20,9 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NosCore.Core.Configuration;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.PenaltyService;
 using System;
 using System.Collections.Generic;
@@ -31,7 +34,8 @@ namespace NosCore.GameObject.Services.AuthService
     public class WorldEntryService(IDao<AccountDto, long> accountDao, ILogger<WorldEntryService> logger, IAuthHub authHub,
             IChannelHub channelHub, IPenaltyService penaltyService, ISessionRefHolder sessionRefHolder,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher, ICharacterListService characterList,
-            ICharacterSelectionService characterSelection)
+            ICharacterSelectionService characterSelection, ISessionRegistry sessionRegistry,
+            IOptions<WorldConfiguration> worldConfiguration)
         : IWorldEntryService
     {
         public async Task EnterAsync(ClientSession clientSession, string accountName, string? password)
@@ -123,6 +127,14 @@ namespace NosCore.GameObject.Services.AuthService
             if (account.Authority < AuthorityType.GameMaster && await channelHub.IsInMaintenanceAsync())
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_MAINTENANCE], accountName);
+                await clientSession.DisconnectAsync();
+                return;
+            }
+
+            if (account.Authority < AuthorityType.Moderator
+                && sessionRegistry.GetAllSessions().Count() >= worldConfiguration.Value.ConnectedAccountLimit)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL], accountName);
                 await clientSession.DisconnectAsync();
                 return;
             }

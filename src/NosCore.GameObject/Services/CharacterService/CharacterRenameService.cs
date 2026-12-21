@@ -43,7 +43,8 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            if (await characterDao.FirstOrDefaultAsync(s => (s.Name == name) && (s.State == CharacterState.Active)) != null)
+            if (await characterDao.FirstOrDefaultAsync(s => (s.Name == name) && (s.State == CharacterState.Active)
+                    && (s.ServerId == configuration.Value.ServerId)) != null)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
                 return;

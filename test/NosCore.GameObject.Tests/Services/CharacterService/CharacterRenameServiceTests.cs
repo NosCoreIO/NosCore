@@ -99,6 +99,24 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ANameTakenOnAnotherServerIsFree()
+        {
+            await new Spec("Renaming to the name of a character on another server succeeds")
+                .GivenAsync(ACharacterOnServer_IsNamedTheNewName, (byte)1)
+                .WhenAsync(RenamingCharacter)
+                .ThenAsync(CharacterShouldBeRenamed)
+                .ExecuteAsync();
+        }
+
+        private async Task ACharacterOnServer_IsNamedTheNewName(byte serverId)
+        {
+            var other = CharacterMapping.Save((await World.CreateSessionAsync()).Character);
+            other.ServerId = serverId;
+            other.Name = NewCharacterName;
+            await World.CharacterDao.TryInsertOrUpdateAsync(other).OrThrowAsync();
+        }
+
         private string OtherCharacterName = string.Empty;
 
         private async Task AnotherCharacterIsActive()
@@ -141,8 +159,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private async Task CharacterShouldBeRenamed()
         {
-            var character = await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == NewCharacterName);
-            Assert.IsNotNull(character);
+            var character = await World.CharacterDao.FirstOrDefaultAsync(s => s.CharacterId == ExistingCharacter.CharacterId);
+            Assert.AreEqual(NewCharacterName, character.NotNull().Name);
         }
 
         private async Task ShouldRenameFlagShouldBeCleared()

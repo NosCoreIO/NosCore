@@ -60,6 +60,7 @@ namespace NosCore.Tests.Shared.AutoFixture
             {
                 Database = new(),
                 MasterCommunication = new(),
+                ConnectedAccountLimit = 100,
                 BackpackSize = 2,
                 MaxItemAmount = 999,
                 MaxSpPoints = 10_000,

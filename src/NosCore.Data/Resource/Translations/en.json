@@ -284,6 +284,7 @@
   "WORLD_ENTRY_REFUSED_AUTHORITY": "World entry refused for {AccountName}: authority {Authority}",
   "WORLD_ENTRY_REFUSED_MAINTENANCE": "World entry refused for {AccountName}: the channel is in maintenance",
   "WORLD_ENTRY_REFUSED_BANNED": "World entry refused for {AccountName}: the account is banned",
+  "WORLD_ENTRY_REFUSED_FULL": "World entry refused for {AccountName}: the channel is full",
   "CHARACTER_CREATION_NOT_COMMITTED": "The creation of {Name} was not committed",
   "STARTER_ITEMS_FAILED": "The starter items of {Class} cannot be given; {Name} was not created",
   "CHARACTER_NOT_STORED": "{Name} could not be stored and was not created",
