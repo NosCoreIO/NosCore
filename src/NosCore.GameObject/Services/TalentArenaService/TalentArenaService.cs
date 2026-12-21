@@ -370,9 +370,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
             public async Task<bool> LaunchAsync(Pairing pairing)
             {
+                // One match failing to start must not strand the pairings after it, already told to wait for entry.
                 try
                 {
                     await service.CreateMatchAsync(kind, pairing.Zenas, pairing.Erenia);
+                }
+                catch (Exception exception)
+                {
+                    service.Failed(exception);
                 }
                 finally
                 {
