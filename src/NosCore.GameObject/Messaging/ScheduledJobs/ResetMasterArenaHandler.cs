@@ -16,19 +16,14 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class ResetMasterArenaHandler(IClock clock, ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
-        public async Task Handle(ResetMasterArenaMessage _)
+        public Task Handle(ResetMasterArenaMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
+            return sessionRegistry.ForEachPlayerAsync(session =>
             {
-                using (await session.PacketLock.AcquireAsync())
-                {
-                    if (session.HasPlayerEntity)
-                    {
-                        session.Character.ResetMasterArenaIfDue(now);
-                    }
-                }
-            }
+                session.Character.ResetMasterArenaIfDue(now);
+                return Task.CompletedTask;
+            });
         }
     }
 }

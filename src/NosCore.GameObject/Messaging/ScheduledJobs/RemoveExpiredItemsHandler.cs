@@ -15,20 +15,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class RemoveExpiredItemsHandler(ISessionRegistry sessionRegistry, IExpiredItemService expiredItemService)
     {
         [UsedImplicitly]
-        public async Task Handle(RemoveExpiredItemsMessage _)
-        {
-            foreach (var session in sessionRegistry.GetSessions())
-            {
-                using (await session.PacketLock.AcquireAsync())
-                {
-                    if (!session.HasPlayerEntity || !session.GameStarted)
-                    {
-                        continue;
-                    }
-
-                    await expiredItemService.RemoveExpiredAsync(session.Character);
-                }
-            }
-        }
+        public Task Handle(RemoveExpiredItemsMessage _) =>
+            sessionRegistry.ForEachPlayerAsync(session =>
+                session.GameStarted ? expiredItemService.RemoveExpiredAsync(session.Character) : Task.CompletedTask);
     }
 }
