@@ -60,6 +60,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _revival = World.Freeze<Mock<IPlayerRevivalService>>();
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            World.UseRealHandlersOf<PlayerFellEvent>();
             _handler = World.Create<PlayerRevivalHandler>();
         }
 
