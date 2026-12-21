@@ -503,5 +503,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && hit.VisualId == alice.CharacterId && hit.TargetId == bob.CharacterId || p is StatPacket { Hp: < MostHp }, TimeSpan.FromSeconds(2)),
                 "Bob is not hit");
         }
+
+        [TestMethod]
+        public async Task AMonsterStillHittingItsTargetKeepsItWithoutNoticingItAgain()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 70, 51, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            Func<EffectPacket, bool> noticed = p => p.EffectType == VisualType.Monster && p.VisualEntityId == WorldData.Pester && p.Id == 5000;
+            await alice.ExpectSinceAsync(0, noticed, "the pester noticing Alice");
+            await alice.ExpectSinceAsync<SuPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Pester
+                && p.TargetId == alice.CharacterId, "the pester hitting her");
+
+            for (var second = 0; second < 30; second++)
+            {
+                await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(1));
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            Assert.AreEqual(1, alice.Received.OfType<EffectPacket>().Count(noticed), "the pester noticed her once");
+        }
     }
 }

@@ -21,6 +21,8 @@ using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Packets.ClientPackets.Battle;
+using NosCore.Packets.ServerPackets.Battle;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -204,6 +206,53 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             Assert.Fail("Boarding did not open on the second channel.");
+        }
+
+        [TestMethod]
+        public async Task AGuardianLeavesItsOwnSideAloneAndFightsTheOther()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.AngelCitadel, 30, 22, c => c.Faction = FactionType.Angel);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.AngelCitadel, 30, 48, c => c.Faction = FactionType.Angel);
+            await using var alice = Harness.Client(alicePlayer);
+            await using var bob = Harness.Client(bobPlayer);
+            await alice.StartGameAsync(alicePlayer.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+            await bob.StartGameAsync(bobPlayer.Slot);
+            await bob.FollowAsync(await bob.ExpectAsync<MzPacket>());
+
+            for (var second = 0; second < 10; second++)
+            {
+                await Harness.Stack.AdvanceAct4ClockAsync(TimeSpan.FromSeconds(1));
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            await bob.ExpectSinceAsync<SuPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.DemonGuardian
+                && p.TargetId == bob.CharacterId, "the demons' guardian hitting an angel");
+            Assert.IsFalse(alice.Received.OfType<SuPacket>().Any(p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.AngelGuardian),
+                "the angels' guardian hits no one of its side");
+        }
+
+        [TestMethod]
+        public async Task NothingCanBeCapturedInGlacernon()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.AngelCitadel, 43, 20, c =>
+            {
+                c.Faction = FactionType.Angel;
+                c.Level = 20;
+            });
+            await Harness.TeachAsync(player, WorldData.CaptureSkill);
+            await using var alice = Harness.Client(player);
+            await alice.StartGameAsync(player.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+
+            var cast = alice.Mark();
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.CaptureSkillCastId, TargetVisualType = VisualType.Monster, TargetId = WorldData.CitadelCritter
+            });
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CanNotCaptureHere },
+                await alice.ExpectSinceAsync<MsgiPacket>(cast, p => p.Message == Game18NConstString.CanNotCaptureHere, "the refusal"));
         }
     }
 }
