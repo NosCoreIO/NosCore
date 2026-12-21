@@ -12,11 +12,13 @@ namespace NosCore.Parser.Parsers
     // in monster.dat, the female rider being the next vnum. A riding card is the buff the
     // description's properties give the rider, worded either "You receive the buff" or
     // "Guaranteed to trigger".
+    // NoPartyExperience marks a mount whose description warns that its rider gets no experience
+    // while in a party.
     public static class Mounts
     {
         public static readonly IReadOnlyDictionary<short, Mount> All = new Dictionary<short, Mount>
         {
-            [1618] = new(Speed: 23, Morph: 3763, RidingCard: 4248),
+            [1618] = new(Speed: 23, Morph: 3763, RidingCard: 4248, NoPartyExperience: true),
             [1906] = new(Speed: 20, Morph: 2368),
             [1907] = new(Speed: 20, Morph: 2370),
             [1965] = new(Speed: 20, Morph: 2406),
@@ -91,13 +93,13 @@ namespace NosCore.Parser.Parsers
             [9278] = new(Speed: 18, Morph: 3724),
             [9286] = new(Speed: 21, Morph: 3726, RidingCard: 939),
             [9443] = new(Speed: 23, Morph: 3728, RidingCard: 1438),
-            [9589] = new(Speed: 23, Morph: 3728, RidingCard: 1438),
+            [9589] = new(Speed: 23, Morph: 3728, RidingCard: 1438, NoPartyExperience: true),
             [13414] = new(Speed: 16, Morph: 3756),
-            [13415] = new(Speed: 24, Morph: 3758, RidingCard: 4222),
-            [13468] = new(Speed: 24, Morph: 3760, RidingCard: 4237),
-            [13752] = new(Speed: 24, Morph: 3770, RidingCard: 4328),
+            [13415] = new(Speed: 24, Morph: 3758, RidingCard: 4222, NoPartyExperience: true),
+            [13468] = new(Speed: 24, Morph: 3760, RidingCard: 4237, NoPartyExperience: true),
+            [13752] = new(Speed: 24, Morph: 3770, RidingCard: 4328, NoPartyExperience: true),
         };
     }
 
-    public sealed record Mount(byte Speed, short Morph, short RidingCard = 0);
+    public sealed record Mount(byte Speed, short Morph, short RidingCard = 0, bool NoPartyExperience = false);
 }

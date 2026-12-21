@@ -247,6 +247,9 @@ namespace NosCore.Database.Entities
         // A mount scroll that disappears once its rider is mounted.
         public bool ConsumedOnMount { get; set; }
 
+        // A mount whose rider earns no experience from kills while in a party.
+        public bool NoPartyExperienceWhileRidden { get; set; }
+
         // Negative on a mount its booster slows down.
         public short SpeedBoost { get; set; }
 

@@ -174,6 +174,10 @@ public sealed class RewardService(
         }
     }
 
+    private bool RidesWithoutPartyExperience(PlayerComponentBundle player) =>
+        player.IsVehicled && player.Group.Count > 1
+        && itemCatalog.GetItem(player.VehicleVNum) is { NoPartyExperienceWhileRidden: true };
+
     private static long PartyKey(PlayerComponentBundle player) =>
         player.Group.Count > 1 ? player.Group.GroupId : -player.CharacterId - 1;
 
@@ -223,7 +227,8 @@ public sealed class RewardService(
         }
 
         var gained = 0L;
-        if (!bonus.NoExperience && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
+        if (!bonus.NoExperience && !RidesWithoutPartyExperience(player)
+            && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
         {
             await experienceProgression.AddExperienceAsync(player, levelXp, jobXp, heroXp, spXp, fairyXp);
             gained = levelXp;

@@ -2225,6 +2225,9 @@ and 686):
 - [ ] Mount the Steam Motorbike (13415), a Rodeo Bull (9220), a Boxer Kangaroo (9276) and a Royal
       Rabbit Carriage (9443): each puts its own buff icon on the bar (Speed Burst, Raging Bull, Joey
       Pouch, Sense of Nobility); dismount and the icon goes
+- [ ] In a party, ride the Power Loader (1618), the Steam Motorbike (13415), Dasher (13468), Chi Tu
+      (13752) or the Royal Rabbit Carriage (9589) and help kill a monster: no experience comes in, while
+      the other members get theirs. Leave the party, or ride any other mount: experience comes in again
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up
 - [ ] Ride the camel of the Grenigas Relic (5914) on a desert map such as the Treasure Hunt Camp
       (200): it is clearly faster than on Chicken Farm Path, and back to its own speed after
