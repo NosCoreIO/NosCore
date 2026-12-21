@@ -46,6 +46,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task GlacerusCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-glacerus");
 
         [TestMethod]
+        public async Task LordDracoCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-lord-draco");
+
+        [TestMethod]
         public async Task GrenigasCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-grenigas");
 
         [TestMethod]

@@ -30,7 +30,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly string[] Scripts =
         [
             "raid-mother-cuby", "raid-ginseng", "raid-castra", "raid-chicken-king", "raid-glacerus", "raid-grenigas",
-            "raid-witch-laurena", "raid-zenas", "raid-erenia"
+            "raid-witch-laurena", "raid-zenas", "raid-erenia", "raid-lord-draco"
         ];
 
         public static string Source(string script) =>

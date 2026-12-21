@@ -1246,6 +1246,14 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] A second character next to you sees the same wind-up
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
+- [ ] A monster's cast time counts fifths of a second, less one: Lord Draco's breath (1223, cast time
+      10) lands 1.8 seconds after its `ct`, a fireball's blast (1231, cast time 15) 2.8 seconds after
+- [ ] A monster's cooldowns start as its blow lands, not as the cast begins: Lord Draco's next move
+      comes two seconds after a breath lands
+- [ ] A monster's basic attack skill reaches as far as its basic range when that is the longer: the
+      fireballs (2048, basic range 20, skill range 1) cast from where they stand at a player 20 cells away
+- [ ] A skill a monster casts on itself with an area (1231) shows on the monster and hurts whoever is
+      within that area of it; the player it was looking at, when further away, is untouched
 
 - [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
       defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
@@ -6599,8 +6607,8 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Grenigas,
-      Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Lord Draco,
+      Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
       waits for; the Piis and hamsters do not
@@ -6679,6 +6687,47 @@ to 99 first.
       Glacerus (4772)
 - [ ] Not verifiable yet: whether the ghosts the packet trace shows around Glacerus fight for or
       against the team, so the den has Glacerus alone
+
+#### Lord Draco
+
+Seal 5500, levels 75 to 99, gate on Dragon Cavern Path (2567 at 16,1), which opens off Volcano Gate
+(179 at 153,100). Raise A to E to levels 75 to 99 first. Lord Draco (2034) has ten million HP: drop
+his `MaxHp` to see the end, keep it to see his leaps.
+
+- [ ] On a freshly parsed database Volcano Gate has a portal at (153,100) that leads to Dragon Cavern
+      Path at (16,37), drawn as Kertos' Cave with its music, and the portal there at (16,37) leads back
+- [ ] A starts at the gate: the team lands at (16,38) of the cave (214) with a one-hour clock and as
+      many lives as it has members
+- [ ] The portal at the top (16,1) stays shut until the lever at (16,19) is pulled
+- [ ] Through it the team lands at (21,41) of the lair (220), on a portal that never opens; Lord Draco
+      waits at (22,13) with his HP bar shown
+- [ ] He hits with Dragon's Breath (1223) and his basic attack (1227) from up to 20 and 6 cells away:
+      each lands on everyone within 4 cells of the one he aimed at, the breath for 30% of maximum HP
+- [ ] His breath is heard as its cast begins and again as it lands
+- [ ] 25.5 seconds after the first player enters the lair, and every 25.3 seconds after that, he
+      leaps: the cast of 1224 shows at the player he was fighting, everyone loses him as a target and
+      no hit on him is accepted until he lands
+- [ ] Two seconds into a leap twenty fireballs (2048) appear over the lair; each goes within 20 cells
+      of a player, winds up 2.8 seconds, takes 20% of maximum HP from everyone within 4 cells of
+      itself and is gone
+- [ ] Four seconds into the first leap ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits
+      (2044) appear over the lair; a later leap brings them again only when none of them is left
+- [ ] Seven seconds into a leap a mark shows on the cell the player he leapt at stands on then; 8.65
+      seconds into it he lands there, everyone within 4 cells of the mark loses all their HP, and he
+      can be hit again
+- [ ] About two seconds after landing he casts 1226, which shows on him 8.2 seconds later and hurts
+      nobody
+- [ ] Killing him wins: his loot and eight piles of 20,000 gold scatter up to ten cells around the cell
+      he fell on, and every member still inside gets a Raid Box of Lord Draco (9871) and a Draco's Claw
+      (2522)
+- [ ] Not verifiable yet, as one trace with two leaps is all there is: what sets a leap off (taken to
+      be the clock above), whether the summons come at every leap or only while none is left, where
+      the fireballs and the summons appear (drawn at random; the trace shows a quarter of the summons on
+      one cell), what 1226 does beyond its animation, and whether he ever casts 1225, which his data
+      lists and the trace never shows (he is kept from it)
+- [ ] Not done: his loot comes as he falls, where the trace shows it six seconds later and the gold two
+      seconds after that; a breath or basic attack already winding up when a leap begins still lands;
+      the landing is shown as a blow on himself rather than on the marked cell
 
 #### Grenigas
 
