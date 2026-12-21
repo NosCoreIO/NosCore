@@ -131,8 +131,8 @@ namespace NosCore.GameObject.Services.AuthService
                 return;
             }
 
-            if (account.Authority < AuthorityType.Moderator
-                && sessionRegistry.GetAllSessions().Count() >= worldConfiguration.Value.ConnectedAccountLimit)
+            if (account.Authority < AuthorityType.Moderator && clientSession.Channel is { } channel
+                && !sessionRegistry.TryAdmit(channel.Id, worldConfiguration.Value.ConnectedAccountLimit))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL], accountName);
                 await clientSession.DisconnectAsync();
