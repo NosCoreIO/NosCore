@@ -5,154 +5,21 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
-using NosCore.Data.Enumerations;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.JobExperienceService;
-using NosCore.Core;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Networking;
-using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.RemoteCharacterService;
+using NosCore.Data.Enumerations;
 using NosCore.PacketHandlers.Command;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
-using NosCore.Tests.Shared;
-using SpecLight;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Command
 {
     [TestClass]
-    public class SetHeroLevelCommandPacketHandlerTests
+    public class SetHeroLevelCommandPacketHandlerTests : SelfOrRemoteStatHandlerTests<SetHeroLevelCommandPacketHandler, SetHeroLevelCommandPacket>
     {
-        private TestWorld World;
-        private SetHeroLevelCommandPacketHandler Handler;
-        private ClientSession Session;
-        private Mock<IRemoteCharacterService> RemoteCharacters;
-        private Mock<IExperienceService> ExperienceService;
-        private Mock<IJobExperienceService> JobExperienceService;
-        private Mock<IHeroExperienceService> HeroExperienceService;
+        protected override UpdateStatActionType Action => UpdateStatActionType.UpdateHeroLevel;
 
-        [TestInitialize]
-        public async Task SetupAsync()
-        {
-            World = await TestWorld.CreateAsync();
-            Session = await World.CreateSessionAsync();
-            RemoteCharacters = World.Freeze<Mock<IRemoteCharacterService>>();
-            ExperienceService = World.Freeze<Mock<IExperienceService>>();
-            JobExperienceService = World.Freeze<Mock<IJobExperienceService>>();
-            HeroExperienceService = World.Freeze<Mock<IHeroExperienceService>>();
+        protected override long Value => 50;
 
-            Handler = World.Create<SetHeroLevelCommandPacketHandler>();
-        }
+        protected override SetHeroLevelCommandPacket Packet(string name) => new() { Name = name, Level = 50 };
 
-        [TestMethod]
-        public async Task SettingOwnHeroLevelShouldChangeHeroLevel()
-        {
-            await new Spec("Setting own hero level should change hero level")
-                .Given(CharacterIsOnMap)
-                .WhenAsync(SettingOwnHeroLevel)
-                .Then(HeroLevelShouldBeChanged)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task SettingHeroLevelWithEmptyNameShouldChangeOwnHeroLevel()
-        {
-            await new Spec("Setting hero level with empty name should change own hero level")
-                .Given(CharacterIsOnMap)
-                .WhenAsync(SettingHeroLevelWithEmptyName)
-                .Then(HeroLevelShouldBeChanged)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task SettingHeroLevelForUnknownPlayerShouldShowError()
-        {
-            await new Spec("Setting hero level for unknown player should show error")
-                .Given(CharacterIsOnMap)
-                .WhenAsync(SettingHeroLevelForUnknownPlayer)
-                .Then(ShouldReceiveUnknownCharacterMessage)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task SettingHeroLevelForOnlinePlayerShouldSendStatData()
-        {
-            await new Spec("Setting hero level for online player should send stat data")
-                .Given(CharacterIsOnMap)
-                .And(TargetPlayerIsOnline)
-                .WhenAsync(SettingHeroLevelForTargetPlayer)
-                .Then(StatDataShouldBeSent)
-                .ExecuteAsync();
-        }
-
-        private void CharacterIsOnMap()
-        {
-            Session.Character.MapInstance = World.GetBaseMap(1);
-        }
-
-        private void TargetPlayerIsOnline()
-        {
-            RemoteCharacters.Setup(x => x.UpdateStatAsync("TargetPlayer", UpdateStatActionType.UpdateHeroLevel, It.IsAny<long>()))
-                .ReturnsAsync(true);
-        }
-
-        private async Task SettingOwnHeroLevel()
-        {
-            await Handler.ExecuteAsync(new SetHeroLevelCommandPacket
-            {
-                Level = 50,
-                Name = Session.Character.Name
-            }, Session);
-        }
-
-        private async Task SettingHeroLevelWithEmptyName()
-        {
-            await Handler.ExecuteAsync(new SetHeroLevelCommandPacket
-            {
-                Level = 50,
-                Name = ""
-            }, Session);
-        }
-
-        private async Task SettingHeroLevelForUnknownPlayer()
-        {
-            await Handler.ExecuteAsync(new SetHeroLevelCommandPacket
-            {
-                Level = 50,
-                Name = "UnknownPlayer123"
-            }, Session);
-        }
-
-        private async Task SettingHeroLevelForTargetPlayer()
-        {
-            await Handler.ExecuteAsync(new SetHeroLevelCommandPacket
-            {
-                Level = 50,
-                Name = "TargetPlayer"
-            }, Session);
-        }
-
-        private void HeroLevelShouldBeChanged()
-        {
-            RemoteCharacters.Verify(x => x.UpdateStatAsync(It.IsAny<string>(), It.IsAny<UpdateStatActionType>(), It.IsAny<long>()), Times.Never);
-        }
-
-        private void ShouldReceiveUnknownCharacterMessage()
-        {
-            var packet = Session.LastPackets.OfType<InfoiPacket>().FirstOrDefault();
-            Assert.IsNotNull(packet);
-            Assert.AreEqual(Game18NConstString.UnknownCharacter, packet.Message);
-        }
-
-        private void StatDataShouldBeSent()
-        {
-            RemoteCharacters.Verify(x => x.UpdateStatAsync("TargetPlayer", UpdateStatActionType.UpdateHeroLevel, It.IsAny<long>()), Times.Once);
-        }
+        protected override void ShouldHaveChangedTheCaller() => Assert.AreEqual(50, Session.Character.HeroLevel);
     }
 }
