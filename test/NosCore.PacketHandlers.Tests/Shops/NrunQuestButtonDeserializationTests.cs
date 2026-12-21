@@ -59,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
             {
                 Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = 6807, VisualType = VisualType.Npc, VisualId = 2001
             }));
-            World.Inject<IEnumerable<INrunEventHandler>>([World.Create<MerlingsCurseQuestHandler>()]);
+            World.Inject<IEnumerable<INrunEventHandler>>([World.Create<TakeQuestFromDialogHandler>()]);
             var handler = World.Create<NrunPacketHandler>();
             await World.Create<RequestNpcPacketHandler>()
                 .ExecuteAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = 2001 }, Session);
