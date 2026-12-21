@@ -642,26 +642,14 @@ public static class PlayerBundleExtensions
             await groupMember.SendPacketAsync(groupMember.GeneratePinit());
         }
 
-        var own = new Group(GroupType.Group, sessionGroupFactory);
-        own.JoinGroup(characterEntity);
-        await characterEntity.TakeGroupAsync(own);
-    }
-
-    // The player can stand on another map than the work moving them between groups, so the group is set on
-    // their own map. Callers let go of the membership lock first, since map work takes that lock too.
-    public static Task TakeGroupAsync(this PlayerComponentBundle player, Group group)
-    {
-        if (player.MapInstance is not { Executor.IsClosed: false })
+        // The leaver can stand on another map than the one whose work disbands the group, which that work may
+        // not write to, so a packet handler gives its own map back for the change.
+        await MapExecutor.StepAwayAsync(() =>
         {
-            player.Group = group;
+            characterEntity.Group = new Group(GroupType.Group, sessionGroupFactory);
+            characterEntity.Group.JoinGroup(characterEntity);
             return Task.CompletedTask;
-        }
-
-        return MapExecutor.StepAwayAsync(() => player.OnMapAsync(() =>
-        {
-            player.Group = group;
-            return Task.CompletedTask;
-        }));
+        });
     }
 
     public static async Task CloseShopAsync(this PlayerComponentBundle characterEntity)
