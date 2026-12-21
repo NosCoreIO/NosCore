@@ -4,18 +4,28 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
+using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -31,11 +41,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _friend;
         private GameObject.Services.ScriptedInstanceService.ScriptedInstance _entrance;
         private Mock<IScriptedInstanceService> _scriptedInstances;
+        private Mock<IMapChangeService> _mapChange;
+        private Script _script;
+        private MapInstance? _firstRoom;
 
         private sealed class Script : InstanceScript
         {
+            public readonly int Room;
+
             public Script() => Definition = InstanceDefinitionBuilder.Named(TimeSpaceId, "timespace", "timespace")
                 .ForTeams(1, 1)
+                .WithRoom(4100, out Room)
                 .Build();
         }
 
@@ -45,9 +61,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _friend = await World.CreateSessionAsync();
-            _entrance = new GameObject.Services.ScriptedInstanceService.ScriptedInstance { Logic = new Script() };
+            _script = new Script();
+            _entrance = new GameObject.Services.ScriptedInstanceService.ScriptedInstance { Logic = _script };
+            _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _scriptedInstances = World.Freeze<Mock<IScriptedInstanceService>>();
             _scriptedInstances.Setup(s => s.LoadAsync(_entrance)).ReturnsAsync(true);
+            _scriptedInstances.Setup(s => s.InstantiateAsync(_entrance)).ReturnsAsync(CreateRun);
         }
 
         [TestMethod]
@@ -58,16 +77,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerEnters)
                 .Then(ThePlayerShouldBeToldNotInAGroup_, true)
                 .And(ARunShouldHaveBeenOpened_Times, 0)
+                .And(ThePlayerShouldBeInTheFirstRoom_, false)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task EnteringASoloTimeSpaceAloneOpensARun()
         {
-            await new Spec("Entering a time-space played alone with no group opens a run")
+            await new Spec("Entering a time-space played alone with no group opens a run and takes the player to its first room")
                 .WhenAsync(ThePlayerEnters)
                 .Then(ThePlayerShouldBeToldNotInAGroup_, false)
                 .And(ARunShouldHaveBeenOpened_Times, 1)
+                .And(ThePlayerShouldBeInTheFirstRoom_, true)
                 .ExecuteAsync();
         }
 
@@ -86,5 +107,29 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void ARunShouldHaveBeenOpened_Times(int times) =>
             _scriptedInstances.Verify(s => s.InstantiateAsync(_entrance), Times.Exactly(times));
+
+        private void ThePlayerShouldBeInTheFirstRoom_(bool moved) =>
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(_session, It.Is<Guid>(id => _firstRoom != null && id == _firstRoom.MapInstanceId),
+                It.IsAny<int?>(), It.IsAny<int?>()), moved ? Times.Once() : Times.Never());
+
+        private ScriptedInstanceRun CreateRun()
+        {
+            _firstRoom = World.MapInstanceGeneratorService.CreateMapInstance(
+                new GameObject.Map.Map
+                {
+                    MapId = 4100,
+                    NameI18NKey = "room",
+                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            _firstRoom.Sessions = new Mock<ISessionGroup>().Object;
+            return new ScriptedInstanceRun(
+                World.CreateTimeSpaceRunHost(_entrance),
+                _script,
+                new Dictionary<int, MapInstance> { [_script.Room] = _firstRoom },
+                new NpcMonsterCatalog([]),
+                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
+                World.Create<ItemThrowService>(), NullLogger.Instance,
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+        }
     }
 }

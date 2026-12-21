@@ -129,7 +129,7 @@ namespace NosCore.Instances.Abstractions
         }
 
         // A monster's own OnDeath answers for its fall; the room answers for its count.
-        void IInstanceScript.OnMonsterKilled(IInstanceRun run, int room, short vNum) => RoomOf(room)?.MonsterKilled(run);
+        void IInstanceScript.OnMonsterKilled(IInstanceRun run, int room, short vNum) => RoomOf(room)?.MonsterKilled(run, vNum);
 
         void IInstanceScript.OnRoomCleared(IInstanceRun run, int room) => RoomOf(room)?.Cleared(run);
 

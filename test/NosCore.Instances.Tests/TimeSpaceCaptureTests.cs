@@ -2545,5 +2545,21 @@ namespace NosCore.Instances.Tests
 
             Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({lair},", StringComparison.Ordinal)));
         }
+
+        [TestMethod]
+        public async Task AchillesFallingAsTheThirdKillBringsNoReinforcements()
+        {
+            await LoadAsync("timespace-668");
+            var lair = Room(218, 4, 0);
+            _script.OnRoomEntered(_run, lair);
+            _script.OnDialogClosed(_run, lair, 9567);
+            KillInRoom(lair, 2037);
+            KillInRoom(lair, 2037);
+
+            var before = _run.Calls.Count;
+            KillInRoom(lair, 2035);
+
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({lair},", StringComparison.Ordinal)));
+        }
     }
 }

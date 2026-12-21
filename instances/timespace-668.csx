@@ -136,8 +136,8 @@ public class TimeSpace668 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal))
             .OnKills(3, r =>
             {
-                // A hit that fells Achilles among the first three ends the room before his reinforcements.
-                if (!r.WasCleared(lair))
+                // Achilles falling among the first three kills ends the room before his reinforcements.
+                if (r.Killed != 2035 && !r.WasCleared(lair))
                 {
                     r.Spawn(
                         Monster(2037).At(5, 11), Monster(2037).At(5, 14), Monster(2038).At(8, 6), Monster(2038).At(8, 9),
