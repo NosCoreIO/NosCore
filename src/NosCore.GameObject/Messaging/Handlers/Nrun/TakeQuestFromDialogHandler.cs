@@ -21,20 +21,30 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
-    // A dialog button whose argument is the id of the quest it hands out.
-    public abstract class NamedQuestDialogHandler(IQuestService questService, IQuestCatalog quests,
+    // A dialog button whose argument is the id of the quest it hands out; the NPC's dialog must offer
+    // that quest under the button's runner.
+    [UsedImplicitly]
+    public sealed class TakeQuestFromDialogHandler(IQuestService questService, IQuestCatalog quests,
         INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
     {
-        public abstract NrunRunnerType Runner { get; }
+        private static readonly HashSet<NrunRunnerType> Runners =
+        [
+            NrunRunnerType.GetXQuest,
+            NrunRunnerType.GetXSPQuest,
+            NrunRunnerType.GetQuestTheMerlingsCurse,
+            NrunRunnerType.GetQuestASpecialEnergy,
+            NrunRunnerType.GetQuestTheTalkingMouse,
+            NrunRunnerType.GetQuestACuriousRabbit,
+        ];
 
-        public bool Handles(NrunRunnerType runner) => runner == Runner;
+        public bool Handles(NrunRunnerType runner) => Runners.Contains(runner);
 
         public bool RequiresNpc => true;
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             if (packet.Type is not { } questId || quests.GetQuest(questId) is not { } quest
-                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, Runner, questId))
+                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, questId))
             {
                 return;
             }
@@ -53,23 +63,5 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             await questService.AddQuestAsync(session.Character, QuestActionType.Achieve, questId);
         }
-    }
-
-    // n_run 3006 {questId}: the NPC dialog button that hands the player a quest.
-    [UsedImplicitly]
-    public sealed class TakeQuestFromDialogHandler(IQuestService questService, IQuestCatalog quests,
-            INpcTalkButtonCatalog npcTalkButtons)
-        : NamedQuestDialogHandler(questService, quests, npcTalkButtons)
-    {
-        public override NrunRunnerType Runner => NrunRunnerType.GetXQuest;
-    }
-
-    // n_run 2000 {questId}: the NPC dialog button that starts a specialist card or seal quest.
-    [UsedImplicitly]
-    public sealed class TakeSpecialistQuestFromDialogHandler(IQuestService questService, IQuestCatalog quests,
-            INpcTalkButtonCatalog npcTalkButtons)
-        : NamedQuestDialogHandler(questService, quests, npcTalkButtons)
-    {
-        public override NrunRunnerType Runner => NrunRunnerType.GetXSPQuest;
     }
 }

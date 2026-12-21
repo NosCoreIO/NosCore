@@ -80,6 +80,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             .HandleAsync(Session, npc, new NrunPacket { Runner = NrunRunnerType.GetXQuest, Type = questId });
 
         [TestMethod]
+        public void EveryQuestButtonRunnerIsAnswered()
+        {
+            var handler = World.Create<TakeQuestFromDialogHandler>();
+
+            Assert.IsTrue(new[]
+            {
+                NrunRunnerType.GetXQuest, NrunRunnerType.GetXSPQuest, NrunRunnerType.GetQuestTheMerlingsCurse,
+                NrunRunnerType.GetQuestASpecialEnergy, NrunRunnerType.GetQuestTheTalkingMouse, NrunRunnerType.GetQuestACuriousRabbit,
+            }.All(handler.Handles));
+            Assert.IsFalse(handler.Handles(NrunRunnerType.Teleport));
+        }
+
+        [TestMethod]
+        public async Task AQuestOfferedUnderAnotherButtonIsRefused()
+        {
+            await World.Create<TakeQuestFromDialogHandler>()
+                .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = 6864 });
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task TheDialogButtonHandsOutItsQuest()
         {
             await TakeAsync(6864);
@@ -90,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheSpecialistQuestButtonHandsOutItsQuest()
         {
-            await World.Create<TakeSpecialistQuestFromDialogHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 6864 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6864), Times.Once);
@@ -99,7 +121,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheSpecialistQuestButtonWaitsForTheQuestBeforeIt()
         {
-            await World.Create<TakeSpecialistQuestFromDialogHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 5007 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -116,7 +138,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheSpecialistQuestButtonOfAnotherNpcHandsOutNothing()
         {
-            await World.Create<TakeSpecialistQuestFromDialogHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, NpcWithDialog(2, 12), new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 6864 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -125,7 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheMerlingsCurseButtonHandsOutTheQuestItNames()
         {
-            await World.Create<MerlingsCurseQuestHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = 6807 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 6807), Times.Once);
@@ -134,7 +156,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheMerlingsCurseButtonRefusesAnotherQuestsId()
         {
-            await World.Create<MerlingsCurseQuestHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = 6839 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -143,11 +165,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheSpecialistStoryButtonsHandOutTheQuestTheyName()
         {
-            await World.Create<SpecialEnergyQuestHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestASpecialEnergy, Type = 6332 });
-            await World.Create<TalkingMouseQuestHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestTheTalkingMouse, Type = 6839 });
-            await World.Create<CuriousRabbitQuestHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetQuestACuriousRabbit, Type = 7090 });
 
             foreach (short questId in new short[] { 6332, 6839, 7090 })
@@ -165,7 +187,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 Quest = new GameObject.Services.QuestService.Quest { QuestId = 6865, QuestLineId = 6864, QuestObjectives = [] },
             });
 
-            await World.Create<TakeSpecialistQuestFromDialogHandler>()
+            await World.Create<TakeQuestFromDialogHandler>()
                 .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 6864 });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
