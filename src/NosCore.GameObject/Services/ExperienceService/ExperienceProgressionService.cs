@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.FairyExperienceService;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
@@ -209,7 +211,17 @@ namespace NosCore.GameObject.Services.ExperienceService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
 
-                await player.SendPacketAsync(new LevelUpPacket { CharacterId = player.CharacterId });
+                // Everyone on the map sees a character level up; the other level kinds are not known to be shown.
+                var levelUp = new LevelUpPacket { CharacterId = player.CharacterId };
+                if (leveledUp)
+                {
+                    await mapInstance.SendPacketAsync(levelUp);
+                }
+                else
+                {
+                    await player.SendPacketAsync(levelUp);
+                }
+
                 await player.SendPacketAsync(player.GenerateStat());
                 await player.SendPacketAsync(player.GenerateStatInfo());
                 await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
@@ -280,6 +292,26 @@ namespace NosCore.GameObject.Services.ExperienceService
             }
 
             await player.SendPacketAsync(levelService.GenerateLev(player));
+
+            // Last, so that nothing the panel does can keep the level-up's own steps from running.
+            if (leveledUp)
+            {
+                await RefreshGroupPanelsAsync(player);
+            }
+        }
+
+        // The group panel lists each member's level, so every member is sent the panel again.
+        private async Task RefreshGroupPanelsAsync(PlayerComponentBundle player)
+        {
+            if (player.Group is not { Count: > 1 } group)
+            {
+                return;
+            }
+
+            foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
+            {
+                await member.SendPacketAsync(member.GeneratePinit());
+            }
         }
     }
 }

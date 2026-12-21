@@ -107,6 +107,8 @@ compute and will mask a regression.
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added
+- [ ] Level up next to another player: their client shows your level-up as yours does
+- [ ] Level up in a group: the other members' party panel shows your new level at once
 
 ### NPCs after an import
 

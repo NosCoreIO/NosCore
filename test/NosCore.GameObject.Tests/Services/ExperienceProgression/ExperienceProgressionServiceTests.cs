@@ -4,23 +4,29 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -52,12 +58,21 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         private ClientSession Session;
         private Mock<ISkillService> Skills;
         private ExperienceProgressionService Service;
+        private readonly List<IPacket> Broadcast = new();
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            var mapSessions = new Mock<ISessionGroup>();
+            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
+                .Callback<IPacket[]>(packets => Broadcast.AddRange(packets))
+                .Returns(Task.CompletedTask);
+            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
+                .Callback<IPacket[], ISessionMatcher>((packets, _) => Broadcast.AddRange(packets))
+                .Returns(Task.CompletedTask);
+            Session.Character.MapInstance.Sessions = mapSessions.Object;
             Skills = World.Freeze<Mock<ISkillService>>();
             Service = World.Create<ExperienceProgressionService>();
         }
@@ -84,6 +99,40 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.LevelIncreased)
                 .And(TheLevelUpShouldBeAnnounced)
                 .And(TheCharacterShouldBeFullyHealed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayersNearbySeeTheLevelUp()
+        {
+            await new Spec("Players nearby see a character level up")
+                .Given(TheCharacterIsLevel_, 10)
+                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(10))
+                .Then(TheMapShouldSeeTheLevelUp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGroupMemberLevellingUpRefreshesTheGroupPanel()
+        {
+            await new Spec("A group member levelling up refreshes everyone's group panel")
+                .GivenAsync(AnotherPlayerIsOnTheMap)
+                .And(TheTwoAreGrouped)
+                .And(TheCharacterIsLevel_, 10)
+                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(10))
+                .Then(TheOtherPlayerShouldSeeTheCharacterAtLevel_InTheGroupPanel, 11)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AJobLevelUpLeavesTheGroupPanelAlone()
+        {
+            await new Spec("A job level up leaves the group panel alone")
+                .GivenAsync(AnotherPlayerIsOnTheMap)
+                .And(TheTwoAreGrouped)
+                .And(TheCharacterIsA_AtJobLevel_, CharacterClassType.Swordsman, 20)
+                .WhenAsync(TheCharacterEarns_JobExperience, _jobLevels.GetJobExperience(CharacterClassType.Swordsman, 20))
+                .Then(TheOtherPlayerShouldReceiveNoGroupPanel)
                 .ExecuteAsync();
         }
 
@@ -202,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .Then(TheSpecialistShouldBeLevel_With_Experience, 11, 4L)
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.SpecialistLevelIncreased)
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelIncreased)
-                .And(TheLevelUpShouldBeAnnounced)
+                .And(TheLevelUpShouldBeShownToThePlayerOnly)
                 .And(TheCharacterShouldBeFullyHealed)
                 .ExecuteAsync();
         }
@@ -313,6 +362,32 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+
+        private ClientSession Other;
+
+        private async Task AnotherPlayerIsOnTheMap() => Other = await World.CreateSessionAsync();
+
+        private void TheTwoAreGrouped()
+        {
+            var group = new Group(GroupType.Group, World.SessionGroupFactory);
+            group.JoinGroup(Session.Character);
+            group.JoinGroup(Other.Character);
+            Session.Character.Group = group;
+            Other.Character.Group = group;
+        }
+
+        private void TheMapShouldSeeTheLevelUp() =>
+            Assert.AreEqual(Session.Character.CharacterId, Broadcast.OfType<LevelUpPacket>().Single().CharacterId);
+
+        private void TheOtherPlayerShouldSeeTheCharacterAtLevel_InTheGroupPanel(int level)
+        {
+            var entry = Other.LastPackets.OfType<PinitPacket>().Last().PinitSubPackets.NotNull()
+                .OfType<PinitSubPacket>().Single(p => p.VisualId == Session.Character.CharacterId);
+            Assert.AreEqual((byte)level, entry.Level);
+        }
+
+        private void TheOtherPlayerShouldReceiveNoGroupPanel() =>
+            Assert.IsFalse(Other.LastPackets.OfType<PinitPacket>().Any());
 
         private void TheCharacterWearsAFairyGrownBy_(int grown)
         {
@@ -442,7 +517,14 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
 
         private void TheLevelUpShouldBeAnnounced()
         {
+            Assert.AreEqual(Session.Character.CharacterId, Broadcast.OfType<LevelUpPacket>().Single().CharacterId);
+            Assert.IsInstanceOfType<LevPacket>(Session.LastPackets.Last());
+        }
+
+        private void TheLevelUpShouldBeShownToThePlayerOnly()
+        {
             Assert.AreEqual(Session.Character.CharacterId, Session.LastPackets.OfType<LevelUpPacket>().Single().CharacterId);
+            Assert.IsFalse(Broadcast.OfType<LevelUpPacket>().Any());
             Assert.IsInstanceOfType<LevPacket>(Session.LastPackets.Last());
         }
 
