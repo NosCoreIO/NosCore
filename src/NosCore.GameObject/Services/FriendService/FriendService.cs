@@ -123,8 +123,15 @@ namespace NosCore.GameObject.Services.FriendService
                 }
             }
 
-            friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
-            throw new ArgumentException();
+            // One of the two left the world: the request they shared can no longer be answered.
+            foreach (var stale in friendRequestRegistry.GetRequestsForCharacter(characterId)
+                .Where(s => (s.Value.SenderId, s.Value.ReceiverId) == (secondCharacterId, characterId)
+                    || (s.Value.SenderId, s.Value.ReceiverId) == (characterId, secondCharacterId)).ToList())
+            {
+                friendRequestRegistry.UnregisterRequest(stale.Key);
+            }
+
+            return LanguageKey.USER_NOT_CONNECTED;
         }
 
         public async Task<List<CharacterRelationStatus>> GetFriendsAsync(long id)
