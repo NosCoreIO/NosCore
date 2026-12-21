@@ -73,6 +73,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task TheSpeakerSeesTheirOwnLine()
+        {
+            await new Spec("The player who used the speaker sees their own line too")
+                .Given(ListenerAllowsHeroChat)
+                .WhenAsync(SpeakerIsUsed)
+                .Then(TheSpeakerShouldSeeTheirLine)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheAnswerUsesUpTheSpeakerWhoseWindowWasOpen()
         {
             await new Spec("The client's answer uses up the speaker whose window was open")
@@ -236,6 +246,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void ListenerShouldNotHearIt() =>
             Assert.IsFalse(_listener.LastPackets.OfType<SaytPacket>().Any());
+
+        private void TheSpeakerShouldSeeTheirLine() =>
+            Assert.AreEqual("hello", _speaker.LastPackets.OfType<SaytPacket>().Single().Message);
 
         private void ListenerShouldHearIt()
         {

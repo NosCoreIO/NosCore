@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
@@ -39,7 +40,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (packet.VisualId.GetValueOrDefault() != session.Character.CharacterId)
+            var visualId = packet.VisualId.GetValueOrDefault();
+            IAliveEntity? emoter = visualId == session.Character.CharacterId ? session.Character
+                : session.Character.Mates.TryGetValue(visualId, out var mate) ? mate.Entity : null;
+            if (emoter == null)
             {
                 return;
             }
@@ -53,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 .OfType<IChannel>()
                 .Select(channel => channel.Id));
             await mapInstance.SendPacketAsync(
-                session.Character.GenerateEff(Convert.ToInt32(packet.Data) + 4099), new EveryoneExcept(blocking));
+                emoter.GenerateEff(Convert.ToInt32(packet.Data) + 4099), new EveryoneExcept(blocking));
         }
     }
 }

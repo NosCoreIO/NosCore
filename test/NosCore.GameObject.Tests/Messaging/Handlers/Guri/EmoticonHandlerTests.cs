@@ -15,12 +15,15 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -33,7 +36,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private ClientSession _session;
         private ClientSession _onlooker;
         private EmoticonHandler _handler;
-        private ISessionMatcher _broadcastMatcher;
+        private ISessionMatcher? _broadcastMatcher;
+        private IPacket[]? _broadcastPackets;
         private Mock<IBlacklistCacheService> _blacklistCache;
 
         [TestInitialize]
@@ -57,7 +61,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             });
             var mapSessions = new Mock<ISessionGroup>();
             mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
-                .Callback<IPacket[], ISessionMatcher>((_, matcher) => _broadcastMatcher = matcher)
+                .Callback<IPacket[], ISessionMatcher>((packets, matcher) =>
+                {
+                    _broadcastPackets = packets;
+                    _broadcastMatcher = matcher;
+                })
                 .Returns(Task.CompletedTask);
             map.Sessions = mapSessions.Object;
             _blacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
@@ -148,6 +156,59 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 975, 999999L)
                 .Then(NoEffPacketShouldHaveBeenBroadcast)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEmoticonOnTheOwnPetIsShownAboveThePet()
+        {
+            await new Spec("An emoticon aimed at the player's own pet is shown above the pet")
+                .Given(EmoticonsAreAllowed)
+                .AndAsync(ThePlayerHasAPetOut)
+                .WhenAsync(EmotingOnThePet)
+                .Then(ThePetShouldShowTheEmoticon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEmoticonOnAnotherPlayersPetIsIgnored()
+        {
+            await new Spec("An emoticon aimed at someone else's pet is ignored")
+                .Given(EmoticonsAreAllowed)
+                .AndAsync(TheOnlookerHasAPetOut)
+                .WhenAsync(EmotingOnTheOnlookersPet)
+                .Then(NoEffPacketShouldHaveBeenBroadcast)
+                .ExecuteAsync();
+        }
+
+        private Mate? _pet;
+        private Mate? _onlookerPet;
+
+        private async Task ThePlayerHasAPetOut() => _pet = await PetOutFor(_session);
+
+        private async Task TheOnlookerHasAPetOut() => _onlookerPet = await PetOutFor(_onlooker);
+
+        private async Task<Mate> PetOutFor(ClientSession owner)
+        {
+            var pet = TestMates.Pet(owner.Character.CharacterId);
+            owner.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(owner.Character, owner.Character.MapInstance,
+                owner.Character.PositionX, owner.Character.PositionY, World.Create<PartnerSkillCatalog>());
+            _broadcastMatcher = null;
+            _broadcastPackets = null;
+            return pet;
+        }
+
+        private Task EmotingOnThePet() => HandlingGuri_(GuriPacketType.TextInput, 975, _pet.NotNull().MateTransportId);
+
+        private Task EmotingOnTheOnlookersPet() =>
+            HandlingGuri_(GuriPacketType.TextInput, 975, _onlookerPet.NotNull().MateTransportId);
+
+        private void ThePetShouldShowTheEmoticon()
+        {
+            var eff = _broadcastPackets.NotNull().OfType<EffectPacket>().Single();
+            Assert.AreEqual(VisualType.Npc, eff.EffectType);
+            Assert.AreEqual(_pet.NotNull().MateTransportId, eff.VisualEntityId);
+            Assert.AreEqual(975 + 4099, eff.Id);
         }
 
         private void OnlookerBlacklistedTheSender()

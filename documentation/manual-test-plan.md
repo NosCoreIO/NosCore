@@ -4548,6 +4548,8 @@ own message, in the client's language.
       gets no invite. Turn it back on and the invite arrives
 - [ ] A blocks emoticons ("Some visual effects will now be hidden."); B uses an emoticon: A
       does not see it, a third client on the map does. A cannot send emoticons while blocked
+- [ ] B selects B's own pet (then partner) and uses an emoticon: it appears above the pet, not
+      above B, for B and the third client
 - [ ] A blocks hero chat ("You cannot hear the speaker from now on."); B uses a speaker
       (`$CreateItem 2173`): A does not see the message, a third client does
 - [ ] With hero chat still blocked on A, a top-three player sends a hero message (see "Hero
@@ -4980,7 +4982,8 @@ Two characters, A and B, on the same channel. A has a Speaker (2173) in the Etc 
 in the Equipment pocket.
 
 - [ ] A uses the speaker with "Hello from the speaker": B's chat shows the client's own speaker
-      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up
+      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up. A's own
+      chat shows the same line
 - [ ] A uses the speaker again and links the weapon into the message: B's chat shows the weapon's
       name in braces where A put it, never a raw `{%s}`
 - [ ] B clicks the linked weapon in the chat line: its info window opens with A's upgrade and rarity
