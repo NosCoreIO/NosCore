@@ -249,27 +249,45 @@ public sealed class AttackBehaviour(
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
     {
+        var landed = false;
         try
         {
-            if (await battleService.Hit(entity, target, Arguments(skill)))
-            {
-                aggroService.KeepFighting(entity, target);
-            }
+            landed = await battleService.Hit(entity, target, Arguments(skill));
         }
         catch (Exception ex)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.MONSTER_CAST_FAILED], skill.SkillVnum, entity.VisualId);
             NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
         }
-        finally
+
+        // The cast ends outside the caster's map work, so its aggro and wind-up are written back there.
+        if (entity.MapInstance is not { } map)
         {
-            if (entity.MapInstance?.EcsWorld.IsAlive(entity.Entity) == true)
+            return;
+        }
+
+        try
+        {
+            await map.Executor.RunAsync(() =>
             {
+                if (!map.EcsWorld.IsAlive(entity.Entity))
+                {
+                    return Task.CompletedTask;
+                }
+
+                if (landed)
+                {
+                    aggroService.KeepFighting(entity, target);
+                }
+
                 entity.CastingUntil = Instant.MinValue;
-            }
+                return Task.CompletedTask;
+            });
+        }
+        catch (ObjectDisposedException) when (map.Executor.IsClosed)
+        {
         }
     }
-
 
     private static HitArguments Arguments(ChosenSkill skill) =>
         new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null };
