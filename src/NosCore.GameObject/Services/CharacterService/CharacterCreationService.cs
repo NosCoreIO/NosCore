@@ -131,6 +131,13 @@ namespace NosCore.GameObject.Services.CharacterService
             }
         }
 
+        private async Task<bool> IsNameTakenAsync(string name)
+        {
+            var serverId = _worldConfiguration.ServerId;
+            return await characterDao.FirstOrDefaultAsync(s =>
+                (s.Name == name) && (s.State == CharacterState.Active) && (s.ServerId == serverId)) != null;
+        }
+
         public async Task CreateFromJobAsync(ClientSession clientSession, CharacterCreationRequest request)
         {
             if (clientSession.HasSelectedCharacter)
@@ -184,10 +191,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             if (characterName != null && NameRules.HasOnlyAllowedCharacters(characterName))
             {
-                var character = await
-                    characterDao.FirstOrDefaultAsync(s =>
-                        (s.Name == characterName) && (s.State == CharacterState.Active) && (s.ServerId == _worldConfiguration.ServerId));
-                if (character == null)
+                if (!await IsNameTakenAsync(characterName))
                 {
                     var @class = packet.Class;
                     var level = ResolveCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
@@ -248,6 +252,13 @@ namespace NosCore.GameObject.Services.CharacterService
 
                     if (!await StoreAsync(chara, inventory, skillsToAdd))
                     {
+                        // Another channel may have taken the name between the check and the write.
+                        if (await IsNameTakenAsync(characterName))
+                        {
+                            await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
+                            return;
+                        }
+
                         logger.LogError(logLanguage[LogLanguageKey.CHARACTER_NOT_STORED], characterName);
                         await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CreationFailed));
                         return;

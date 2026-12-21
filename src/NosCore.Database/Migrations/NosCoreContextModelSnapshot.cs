@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221134722_MountNoPartyExperience";
+    public override string LastMigrationId => "20261221183037_UniqueActiveCharacterNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -639,11 +639,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("CharacterId");
 
-                b.HasIndex("AccountId");
-
                 b.HasIndex("CurrentScriptId");
 
                 b.HasIndex("MapId");
+
+                b.HasIndex("ServerId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"State\" = 1");
+
+                b.HasIndex("AccountId", "ServerId", "Slot")
+                    .IsUnique()
+                    .HasFilter("\"State\" = 1");
 
                 b.ToTable("Character");
             });

@@ -9,10 +9,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Configuration;
 using NosCore.Core.Services.IdService;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
@@ -36,6 +38,7 @@ using NosCore.Data.StaticEntities;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -186,6 +189,36 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ANameTakenOnAnotherChannelDuringTheWriteIsReportedAsTaken()
+        {
+            await new Spec("A creation that loses the name to another channel says the name is taken")
+                .Given(AnotherChannelTakesTheNameWhileTheCharacterIsWritten)
+                .WhenAsync(CreatingCharacter)
+                .Then(ThePlayerIsToldThe_, Game18NConstString.CharacterNameAlreadyTaken)
+                .ExecuteAsync();
+        }
+
+        private void AnotherChannelTakesTheNameWhileTheCharacterIsWritten()
+        {
+            var store = World.CharacterDao;
+            var dao = World.Freeze<Mock<IDao<CharacterDto, long>>>();
+            dao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
+                .Returns((Expression<Func<CharacterDto, bool>> predicate) => store.FirstOrDefaultAsync(predicate));
+            dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<CharacterDto>()))
+                .Returns(async (CharacterDto _) =>
+                {
+                    var rival = CharacterMapping.Save((await World.CreateSessionAsync()).Character);
+                    rival.Name = TestCharacterName;
+                    await store.TryInsertOrUpdateAsync(rival).OrThrowAsync();
+                    return null;
+                });
+            Service = World.Create<CharacterCreationService>();
+        }
+
+        private void ThePlayerIsToldThe_(Game18NConstString expected) =>
+            Assert.AreEqual(expected, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+
         private void TwoStarterItemsShareAnEquipmentSlot()
         {
             World.WorldConfiguration.Value.BasicEquipments["Adventurer"] = new Dictionary<StarterOrigin, List<BasicEquipment>>
@@ -203,7 +236,13 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private void TheDatabaseRefusesToCommit()
         {
             var transaction = new Mock<IDaoTransaction>();
-            transaction.Setup(t => t.CommitAsync()).ThrowsAsync(new CommitRefused());
+            // The in-memory store has no rollback, so the refused commit takes the written character back itself.
+            transaction.Setup(t => t.CommitAsync()).Returns(async () =>
+            {
+                var written = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
+                await World.CharacterDao.TryDeleteAsync(written.CharacterId).OrThrowAsync();
+                throw new CommitRefused();
+            });
             var scope = new Mock<IDaoTransactionScope>();
             scope.Setup(s => s.Begin()).Returns(transaction.Object);
             World.Inject(scope.Object);
