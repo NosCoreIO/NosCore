@@ -10,7 +10,7 @@ using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.ReputationRankingService;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.PacketHandlers.Chat;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
@@ -33,7 +33,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
         private HeroPacketHandler Handler;
         private ClientSession Session;
         private Mock<IPubSubHub> PubSubHub;
-        private Mock<IReputationRankingService> Ranking;
+        private Mock<ICharacterRankingService> Ranking;
         private readonly List<IPacket> Serialized = new();
         private readonly List<PostedPacket> Posted = new();
 
@@ -43,7 +43,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             PubSubHub = new Mock<IPubSubHub>();
-            Ranking = new Mock<IReputationRankingService>();
+            Ranking = new Mock<ICharacterRankingService>();
             var serializer = new Mock<ISerializer>();
 
             serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
@@ -101,25 +101,27 @@ namespace NosCore.PacketHandlers.Tests.Chat
         }
 
         [TestMethod]
-        public async Task RankingIsAskedForTheSenderLiveState()
+        public async Task UnrankedPlayerIsRefused()
         {
-            await new Spec("Ranking is asked for the sender live state")
-                .Given(SenderIsTopThree)
-                .And(SenderHasReputation_, 12345L)
+            await new Spec("Unranked player is refused")
+                .Given(SenderIsUnranked)
                 .WhenAsync(SendingAHeroMessage)
-                .Then(RankingShouldBeAskedWithReputation_, 12345L)
+                .Then(SenderShouldBeRefused)
+                .And(NothingShouldBePosted)
                 .ExecuteAsync();
         }
 
-        private void SenderIsTopThree() => SetRanking(true);
+        private void SenderIsTopThree() => SetPlace(3);
 
-        private void SenderIsNotTopThree() => SetRanking(false);
+        private void SenderIsNotTopThree() => SetPlace(4);
 
-        private void SenderHasReputation_(long reputation) => Session.Character.Reputation = reputation;
+        private void SenderIsUnranked() => SetPlace(null);
 
-        private void SetRanking(bool isTopThree) =>
-            Ranking.Setup(x => x.IsTopThreeAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<AuthorityType>()))
-                .ReturnsAsync(isTopThree);
+        private void SetPlace(int? place)
+        {
+            var characterId = Session.Character.CharacterId;
+            Ranking.Setup(x => x.GetReputationPlace(characterId)).Returns(place);
+        }
 
         private Task SendingAHeroMessage() =>
             Handler.ExecuteAsync(new HeroPacket { Message = "  Hello heroes  " }, Session);
@@ -140,13 +142,6 @@ namespace NosCore.PacketHandlers.Tests.Chat
 #pragma warning restore CS0618
             Assert.AreEqual(MessageType.Hero, msg.Type);
             Assert.AreEqual($"[{Session.Character.Name}]:Hello heroes", msg.Message);
-        }
-
-        private void RankingShouldBeAskedWithReputation_(long reputation)
-        {
-            var characterId = Session.Character.CharacterId;
-            var authority = Session.Account.Authority;
-            Ranking.Verify(x => x.IsTopThreeAsync(characterId, reputation, authority), Times.Once);
         }
 
         private void SenderShouldBeRefused()

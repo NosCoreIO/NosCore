@@ -75,7 +75,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await using var alice = await WithTitlesAsync(player, WorldData.Title);
 
-            await alice.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.TitleChangedOrHidden, "the title notice");
+            await alice.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.AddedNewTitle, "the new title notice");
         }
 
         [TestMethod]

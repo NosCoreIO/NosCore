@@ -8,7 +8,10 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
@@ -58,6 +61,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ABlockRepPenaltyKeepsTheMedal()
+        {
+            await new Spec("A medal used while a BlockRep penalty runs gives nothing and stays in the bag")
+                .Given(AMedal_WithEffect_Worth_, ItemType.Special, ItemEffectType.MedalOfHonour, 200)
+                .And(CharacterHasReputation_, 1000L)
+                .GivenAsync(TheAccountHasA_Penalty, PenaltyType.BlockRep)
+                .WhenAsync(UsingTheMedal)
+                .Then(ReputationShouldBe_, 1000L)
+                .And(MedalCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AHolderSharingTheEffectIsIgnored()
         {
             await new Spec("A card holder carries the same effect number but is a box, so the handler leaves it alone")
@@ -85,6 +101,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _medal.Type = NoscorePocketType.Main;
             _session.Character.Inventory[_medal.ItemInstanceId] = _medal;
         }
+
+        private Task TheAccountHasA_Penalty(PenaltyType penalty) =>
+            World.Create<IPenaltyService>().GiveAsync(_session.Account.AccountId, penalty,
+                World.Clock.GetCurrentInstant().Plus(Duration.FromHours(1)), "test", "moderator");
 
         private void CharacterHasReputation_(long reputation) => _session.Character.Reputation = reputation;
 

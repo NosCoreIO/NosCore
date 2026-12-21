@@ -89,7 +89,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         [TestMethod]
         public async Task EachListStopsAtItsLength()
         {
-            for (var i = 1; i <= 50; i++)
+            for (var i = 1; i <= 120; i++)
             {
                 await AddAsync("C" + i, compliment: (short)i, reputation: i, points: i);
             }
@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             Assert.AreEqual(RankingService.PopularityPlaces, rankings.Popularity.Count);
             Assert.AreEqual(RankingService.ReputationPlaces, rankings.Reputation.Count);
             Assert.AreEqual(RankingService.CombatPointsPlaces, rankings.CombatPoints.Count);
-            Assert.AreEqual("C50", rankings.Popularity[0].Name);
+            Assert.AreEqual("C120", rankings.Popularity[0].Name);
         }
 
         [TestMethod]

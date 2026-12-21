@@ -29,7 +29,7 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
     : ICharacterRankingService, ISingletonService
 {
     public const int PopularityPlaces = 30;
-    public const int ReputationPlaces = 43;
+    public const int ReputationPlaces = 100;
     public const int CombatPointsPlaces = 30;
 
     private static readonly LocalTime RefreshTime = new(5, 0);

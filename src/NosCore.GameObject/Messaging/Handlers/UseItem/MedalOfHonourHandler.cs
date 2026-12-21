@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -19,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.MedalOfHonour)]
-    public sealed class MedalOfHonourHandler(IInventoryService inventoryService)
+    public sealed class MedalOfHonourHandler(IInventoryService inventoryService, IPenaltyService penaltyService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -30,13 +31,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var session = evt.ClientSession;
-            var character = session.Character;
-            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+            var character = evt.ClientSession.Character;
+            // A medal used while reputation is blocked would be spent for nothing, so it stays in the bag.
+            if (!await character.MayGainReputationAsync(penaltyService))
+            {
+                return;
+            }
 
-            character.Reputation += item.EffectValue;
-            await session.SendPacketAsync(character.GenerateFd());
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReputationIncreased, 4, item.EffectValue));
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+            await character.SetReputationAsync(character.Reputation + item.EffectValue);
         }
     }
 }
