@@ -102,6 +102,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task WhatAMonsterLeavesBelongsToWhoeverHitItFirst()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 51);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 21, 50);
+            var first = await Steps.HitUntilAsync(alice, alice, WorldData.ContestedMonster, hit => hit.Damage != 0);
+            Assert.IsTrue(first.Hit.TargetIsAlive, "the first blow left the monster standing");
+
+            var kill = await Steps.KillAsync(bob, WorldData.ContestedMonster);
+
+            var drop = await bob.ExpectSinceAsync<DropPacket>(kill.Cast, p => p.VNum == WorldData.Seed, "what it left");
+            Assert.AreEqual(WorldData.ContestedDrop, drop.Amount);
+            Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the first to hit owns it, not the killer");
+        }
+
+        [TestMethod]
         public async Task AGroupLootingInTurnHandsEachDropToTheNextMember()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71);

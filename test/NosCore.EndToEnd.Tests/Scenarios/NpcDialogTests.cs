@@ -7,6 +7,9 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.MpService;
+using NosCore.Algorithm.SpeedService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -14,7 +17,9 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -70,6 +75,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var stored = await Harness.StoredAsync(player.CharacterId);
             Assert.AreEqual(CharacterClassType.Swordsman, stored.Class);
             Assert.AreEqual(1, stored.JobLevel, "the job level starts again");
+        }
+
+        [TestMethod]
+        public async Task ANewClassHasItsOwnHealthManaAndSpeedAtOnce()
+        {
+            var player = await ByTheBrokerAsync("Dora", c =>
+            {
+                c.Level = 15;
+                c.JobLevel = 20;
+            });
+            await using var dora = await TalkingToTheBrokerAsync(player);
+            var asked = dora.Mark();
+
+            await dora.SendAsync(ChangeClassTo(CharacterClassType.Archer));
+
+            var hp = (int)new HpService().GetHp(CharacterClassType.Archer, 15);
+            var mp = (int)new MpService().GetMp(CharacterClassType.Archer, 15);
+            await dora.ExpectSinceAsync<StatPacket>(asked, p => p.HpMaximum == hp && p.Hp == hp && p.MpMaximum == mp && p.Mp == mp,
+                "the archer's full bars");
+            await dora.ExpectSinceAsync<CondPacket>(asked, p => p.VisualType == VisualType.Player && p.VisualId == dora.CharacterId
+                && p.Speed == new SpeedService().GetSpeed(CharacterClassType.Archer), "the archer's speed");
+            await dora.ExpectSinceAsync<ScPacket>(asked, null, "the stats sent again");
         }
 
         [TestMethod]

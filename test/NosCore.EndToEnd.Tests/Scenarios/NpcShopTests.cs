@@ -147,7 +147,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Sold(PocketType.Etc, 2, WorldData.Token, (int)WorldData.TokenReputation),
                 Sold(PocketType.Etc, 3, WorldData.Gem, (int)WorldData.GemPrice),
             ], OnShelf(first));
-            PacketAssert.AreEqual<List<NInvItemSubPacket>>([Sold(PocketType.Etc, 4, WorldData.Trinket, (int)WorldData.TrinketPrice)], OnShelf(second));
+            PacketAssert.AreEqual<List<NInvItemSubPacket>>(
+            [
+                Sold(PocketType.Etc, 4, WorldData.Trinket, (int)WorldData.TrinketPrice),
+                Sold(PocketType.Equipment, 5, WorldData.ReputSword, (int)WorldData.ReputSwordReputation),
+            ], OnShelf(second));
         }
 
         [TestMethod]
@@ -326,6 +330,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(1000, await GoldOnEnteringAsync(back));
             Assert.AreEqual(1000 - 2 * WorldData.TokenReputation, await ReputationOnEnteringAsync(back), "the reputation shown on coming back");
             Assert.AreEqual(1000 - 2 * WorldData.TokenReputation, (await Harness.StoredAsync(player.CharacterId)).Reput, "the reputation stored");
+        }
+
+        [TestMethod]
+        public async Task EquipmentBoughtWithReputationComesWithARarity()
+        {
+            var player = await CustomerAsync(c => c.Reput = 10 * WorldData.ReputSwordReputation);
+            await using (var alice = await EnterAsync(player))
+            {
+                await TalkAsync(alice);
+                var asked = alice.Mark();
+                await alice.SendAsync(SecondShelf);
+                await alice.ExpectSinceAsync(asked, Shelf, "the second shelf");
+                var bought = alice.Mark();
+
+                await alice.SendAsync(Buy(5, 1));
+
+                var sword = (await alice.ExpectSinceAsync<IvnPacket>(bought, p => p.Type == PocketType.Equipment
+                    && p.IvnSubPackets?.Any(item => item.VNum == WorldData.ReputSword) == true, "the sword"))
+                    .IvnSubPackets?.Single(item => item.VNum == WorldData.ReputSword);
+                Assert.IsTrue(sword?.RareAmount is >= 1 and <= 7, $"the sword shows rarity {sword?.RareAmount}");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            await using var context = Harness.Database.CreateContext();
+            var rarity = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.CharacterId == player.CharacterId && i.ItemInstance.ItemVNum == WorldData.ReputSword)
+                .Select(i => i.ItemInstance.Rare)
+                .SingleAsync();
+            Assert.IsTrue(rarity is >= 1 and <= 7, $"the sword is stored with rarity {rarity}");
         }
 
         [TestMethod]

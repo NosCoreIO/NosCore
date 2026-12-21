@@ -74,6 +74,18 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && packet.Gold == gold && packet.BankGold == 0;
 
         [TestMethod]
+        public async Task OfferingATradeToYourselfSaysSo()
+        {
+            await using var alice = await EnterAsync(await Harness.AddPlayerAsync("Alice", x: 80, y: 122));
+            var offering = alice.Mark();
+
+            await alice.SendAsync(Request(RequestExchangeType.Requested, alice));
+
+            await alice.ExpectSinceAsync<InfoiPacket>(offering, p => p.Message == Game18NConstString.WantTradeYourself, "the notice that she asked herself");
+            Assert.IsTrue(await alice.NoneSinceAsync<Dlgi2Packet>(offering, null, TimeSpan.FromSeconds(1)), "no trade question");
+        }
+
+        [TestMethod]
         public async Task EachSideOfANewTradeIsShownItsOwnBankAndGold()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", x: 80, y: 120, configure: c => c.Gold = 700);

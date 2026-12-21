@@ -337,6 +337,36 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task SomeoneWithFiftyFriendsCannotAskForAnother()
+        {
+            var asker = await Harness.AddPlayerAsync("Alice", WorldData.Market, 60, 56);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                for (var i = 0; i < 50; i++)
+                {
+                    var friend = await Harness.AddPlayerAsync("Pal");
+                    context.Add(new CharacterRelation
+                    {
+                        CharacterRelationId = Guid.NewGuid(), CharacterId = asker.CharacterId, RelatedCharacterId = friend.CharacterId,
+                        RelationType = CharacterRelationType.Friend
+                    });
+                }
+
+                await context.SaveChangesAsync();
+            }
+
+            await using var alice = await EnterAsync(asker);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 56);
+            var asking = alice.Mark();
+            var request = bob.Mark();
+
+            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+
+            await alice.ExpectSinceAsync(asking, Told(Game18NConstString.MaxFriendReachedAdd), "the notice that her list is full");
+            Assert.IsTrue(await bob.NoneSinceAsync(request, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked");
+        }
+
+        [TestMethod]
         public async Task ABlacklistedPlayerIsListedAndStoredAndStillListedOnComingBack()
         {
             var lister = await Harness.AddPlayerAsync("Alice", WorldData.Market, 60, 54);

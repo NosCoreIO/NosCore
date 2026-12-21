@@ -54,6 +54,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short Hat = 4001;
         public const short Fairy = 4002;
         public const short FairyElementRate = 30;
+        public const short FairyMaxElementRate = 70;
         public const short CostumeHat = 4003;
 
         // Lasts an hour from when it is first worn.
@@ -95,7 +96,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short WeakVNum = 2;
         public const short SturdyVNum = 3;
 
-        // Takes several hits to fall, so two players can both hit it before it does.
+        // Takes several hits to fall, so two players can both hit it before it does, and leaves seeds.
+        public const int ContestedDrop = 3;
         public static readonly int ContestedMonster = CellId(Meadow, 20, 50);
         private const short ContestedVNum = 20;
 
@@ -235,7 +237,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MarketPortalY = 5;
 
         // Sells a seed, a blade, a token for reputation and a gem on its first shelf, and a
-        // trinket on its second.
+        // trinket and a sword for reputation on its second.
         private const short GrocerVNum = 8;
         public const short GrocerX = 20;
         public const short GrocerY = 20;
@@ -247,6 +249,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const long TokenReputation = 300;
         public const short Trinket = 2030;
         public const long TrinketPrice = 40;
+        public const short ReputSword = 4010;
+        public const long ReputSwordReputation = 500;
 
         // Worth something, yet neither sold to a shop nor handed to another player.
         public const short Keepsake = 2029;
@@ -495,6 +499,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PetSnack = 2034;
         public const short PetSnackExperience = 50;
 
+        // Pet food that fills loyalty, and the item that takes a summoning book's effect away.
+        public const short PremiumPetFood = 2040;
+        public const short SummoningBookRemover = 2041;
+
+        // Brings a knocked-out pet back beside its owner with half its health.
+        public const short PetGuardianAngel = 2042;
+
         // A mini pet worn for a limited time, shown in hours in its window.
         public const short MiniPet = 4008;
         public const long MiniPetSeconds = 5 * 3600;
@@ -623,7 +634,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MinigameScore { MinigameScoreId = 3, MinigameType = MinigameType.Quarry, Level = 2, MaximumScore = 2999 });
             context.Add(new MinigameReward { MinigameRewardId = 1, MinigameVNum = Quarry, Level = 0, ItemVNum = Seed, Amount = QuarrySeeds });
             context.Add(new MinigameReward { MinigameRewardId = 2, MinigameVNum = Quarry, Level = 1, ItemVNum = Pebble, Amount = QuarryPebbles });
-            context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
+            context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food, Hp = 300, Mp = 300 });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item
             {
@@ -649,7 +660,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Item
             {
                 VNum = Fairy, Name = "fairy", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
-                EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = FairyElementRate
+                EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = FairyElementRate, MaxElementRate = FairyMaxElementRate
             });
             context.Add(new Item
             {
@@ -670,6 +681,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = PetSnack, Name = "petsnack", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.PetFood, EffectValue = PetSnackExperience
+            });
+            context.Add(new Item
+            {
+                VNum = PremiumPetFood, Name = "premiumpetfood", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
+                Effect = (ItemEffectType)TeacherItemEffectType.PetLevelUp, EffectValue = 1
+            });
+            context.Add(new Item
+            {
+                VNum = SummoningBookRemover, Name = "summoningbookremover", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
+                Effect = (ItemEffectType)TeacherItemEffectType.MateSummoningBook, EffectValue = 1
+            });
+            context.Add(new Item
+            {
+                VNum = PetGuardianAngel, Name = "petguardianangel", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.PetGuardianAngel, EffectValue = 50
             });
             context.Add(new Item { VNum = Arrows, Name = "arrows", Type = NoscorePocketType.Main, ItemType = ItemType.Main });
             context.Add(new Item
@@ -987,6 +1013,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = ContestedVNum, Name = "contested", Level = 1, MaxHp = 150, Xp = 90, JobXp = 10 });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(ContestedMonster, ContestedVNum));
+            context.Add(new Drop { MonsterVNum = ContestedVNum, VNum = Seed, Amount = ContestedDrop, DropChance = 100000 });
 
             context.Add(new NpcMonster { NpcMonsterVNum = PreyVNum, Name = "prey", Level = 1, MaxHp = 1, Xp = 40, JobXp = 10 });
             await context.SaveChangesAsync();
@@ -1142,6 +1169,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = Trinket, Name = "trinket", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Price = TrinketPrice,
                 IsDroppable = true, IsSoldable = true, IsTradable = true
             });
+            context.Add(new Item
+            {
+                VNum = ReputSword, Name = "reputsword", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, ReputPrice = ReputSwordReputation, IsSoldable = true, IsTradable = true
+            });
             context.Add(new NpcMonster { NpcMonsterVNum = GrocerVNum, Name = "grocer", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Grocer, MapId = Market, MapX = GrocerX, MapY = GrocerY, VNum = GrocerVNum });
@@ -1153,6 +1185,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Token, Slot = 2, Type = 0 });
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Gem, Slot = 3, Type = 0 });
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Trinket, Slot = 4, Type = 1 });
+            context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = ReputSword, Slot = 5, Type = 1 });
             await context.SaveChangesAsync();
 
             context.Add(new Item { VNum = QuestItem, Name = "questitem", Type = NoscorePocketType.Main, ItemType = ItemType.Quest1 });

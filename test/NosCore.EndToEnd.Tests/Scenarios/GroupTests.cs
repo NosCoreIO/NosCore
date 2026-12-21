@@ -277,6 +277,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ABlankGroupLineReachesNoOne()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 118);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 118);
+            await InviteAsync(alice, bob, 2);
+            var said = bob.Mark();
+
+            await alice.SendAsync(new GroupTalkPacket { Message = "   " });
+            await alice.SendAsync(new GroupTalkPacket { Message = "after the blank" });
+
+            var first = await bob.ExpectSinceAsync<SpeakPacket>(said, null, "the first group line he hears");
+            StringAssert.EndsWith(first.Message, "after the blank");
+        }
+
+        [TestMethod]
         public async Task InAGroupOfThreeTheOthersStayTogetherWhenOneLeaves()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);

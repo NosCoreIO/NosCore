@@ -8,7 +8,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Microsoft.EntityFrameworkCore;
 using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Mates;
@@ -31,6 +33,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class PetTests
     {
         private const short SkillOfTheOwner = 200;
+        private const short MaxLoyalty = 3000;
         private const short ConfirmSendBack = 5;
         private const short SentBack = 6;
         private const short SendBackBar = 3000;
@@ -161,13 +164,58 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AMonsterHitByAPetHitsItBackAndKnocksItOut()
         {
-            // The pet comes in a cell down and right of her, beside the mauler.
-            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
-            await Harness.GivePetAsync(player);
-            await using var alice = Harness.Client(player, channel: OwnClock);
-            await alice.EnterWorldAsync(player.Slot);
+            await using var alice = await NextToTheMaulerAsync(angels: 0);
             var pet = await PetOfAsync(alice);
             var sent = alice.Mark();
+
+            await KnockOutAsync(alice, pet, sent);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.NosMateDeadMiniland,
+                "the owner told the pet went home");
+        }
+
+        [TestMethod]
+        public async Task AHeldGuardianAngelBringsAKnockedOutPetBack()
+        {
+            await using var alice = await NextToTheMaulerAsync(angels: 2);
+            var pet = await PetOfAsync(alice);
+            var sent = alice.Mark();
+
+            await KnockOutAsync(alice, pet, sent);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.GuardianProtectPet,
+                "the owner told the angel protected the pet");
+            await alice.ExpectSinceAsync<IvnPacket>(sent, p => p.Type == PocketType.Main
+                && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetGuardianAngel, RareAmount: 1 }, "one angel used");
+            Assert.IsFalse(alice.Since<MsgiPacket>(sent).Any(p => p.Message == Game18NConstString.NosMateDeadMiniland),
+                "the pet does not go home");
+        }
+
+        // The pet comes in a cell down and right of her, beside the mauler.
+        private static async Task<TestClient> NextToTheMaulerAsync(short angels)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
+            await Harness.GivePetAsync(player);
+            if (angels > 0)
+            {
+                await Harness.GiveAsync(player, WorldData.PetGuardianAngel, angels, pocket: NoscorePocketType.Main);
+            }
+
+            var client = Harness.Client(player, channel: OwnClock);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                return client;
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static async Task KnockOutAsync(TestClient alice, long pet, int sent)
+        {
 
             // A dodged blow deals nothing and draws no aggro, so the pet is sent again until one lands.
             for (var order = 1; ; order++)
@@ -191,8 +239,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     && p.TargetVisualType == VisualType.Npc && p.TargetId == pet && p.Damage != 0,
                 "the mauler hitting the pet back", TimeSpan.FromSeconds(20));
             Assert.IsFalse(blow.TargetIsAlive, "the blow knocks the pet out");
-            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.NosMateDeadMiniland,
-                "the owner told the pet went home");
         }
 
         [TestMethod]
@@ -251,6 +297,100 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the pet's aura");
             await fay.ExpectSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main
                 && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetSnack, RareAmount: 1 }, "one snack eaten");
+        }
+
+        private static async Task<(TestClient Owner, long Pet, Player Player)> OwnerFeedingAsync(short item, short loyalty = 1000)
+        {
+            var player = await Harness.AddPlayerAsync("Fay", WorldData.Meadow, 59, 59);
+            await Harness.GivePetAsync(player, loyalty: loyalty);
+            await Harness.GiveAsync(player, item, 2, pocket: NoscorePocketType.Main);
+            var client = Harness.Client(player);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                return (client, await PetOfAsync(client), player);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static Task UseOnAsync(TestClient owner, long pet) => owner.SendAsync(new UseItemPacket
+        {
+            VisualType = VisualType.Npc, VisualId = pet, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
+        });
+
+        private static async Task<Mate> StoredPetAsync(long characterId)
+        {
+            await using var context = Harness.Database.CreateContext();
+            return await context.Set<Mate>().AsNoTracking().SingleAsync(m => m.CharacterId == characterId);
+        }
+
+        [TestMethod]
+        public async Task PremiumPetFoodFillsLoyaltyWithoutRaisingTheLevel()
+        {
+            var (fay, pet, player) = await OwnerFeedingAsync(WorldData.PremiumPetFood, loyalty: 100);
+            await using (fay)
+            {
+                var fed = fay.Mark();
+
+                await UseOnAsync(fay, pet);
+
+                await fay.ExpectSinceAsync<SayiPacket>(fed, p => p.Message == Game18NConstString.PetEatenEverything, "the pet's meal");
+                await fay.ExpectSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main
+                    && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PremiumPetFood, RareAmount: 1 }, "one food eaten");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            var stored = await StoredPetAsync(player.CharacterId);
+            Assert.AreEqual(MaxLoyalty, stored.Loyalty, "loyalty filled");
+            Assert.AreEqual(1, stored.Level, "the level unchanged");
+        }
+
+        [TestMethod]
+        public async Task PremiumPetFoodIsRefusedWhenLoyaltyIsFull()
+        {
+            var (fay, pet, _) = await OwnerFeedingAsync(WorldData.PremiumPetFood, loyalty: MaxLoyalty);
+            await using var _ = fay;
+            var fed = fay.Mark();
+
+            await UseOnAsync(fay, pet);
+
+            Assert.IsTrue(await fay.NoneSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main, TimeSpan.FromSeconds(1)), "the food stays in the bag");
+            Assert.IsFalse(fay.Since<SayiPacket>(fed).Any(p => p.Message == Game18NConstString.PetEatenEverything), "the pet eats nothing");
+        }
+
+        [TestMethod]
+        public async Task TheSummoningBookRemoverTakesTheEffectAwayOnce()
+        {
+            var (fay, pet, player) = await OwnerFeedingAsync(WorldData.SummoningBookRemover);
+            await using (fay)
+            {
+                var removed = fay.Mark();
+                await UseOnAsync(fay, pet);
+
+                PacketAssert.AreEqual(new MsgiPacket
+                {
+                    Type = MessageType.Default, Message = Game18NConstString.RemovedNosMateSummoningBookEffect, ArgumentType = 8,
+                    Game18NArguments = { WorldData.PetVNum }
+                }, await fay.ExpectSinceAsync<MsgiPacket>(removed, p => p.Message == Game18NConstString.RemovedNosMateSummoningBookEffect,
+                    "the effect removed"));
+                await fay.ExpectSinceAsync<IvnPacket>(removed, p => p.Type == PocketType.Main
+                    && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.SummoningBookRemover, RareAmount: 1 }, "one remover used");
+
+                var again = fay.Mark();
+                await UseOnAsync(fay, pet);
+
+                await fay.ExpectSinceAsync<MsgiPacket>(again, p => p.Message == Game18NConstString.NosMateWithoutSummoningBookEffect,
+                    "the pet has no effect left");
+                Assert.IsTrue(await fay.NoneSinceAsync<IvnPacket>(again, p => p.Type == PocketType.Main, TimeSpan.FromSeconds(1)),
+                    "the second remover stays in the bag");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            Assert.IsFalse((await StoredPetAsync(player.CharacterId)).IsSummonable, "the effect stays removed");
         }
     }
 }

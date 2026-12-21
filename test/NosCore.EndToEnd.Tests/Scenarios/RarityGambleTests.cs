@@ -41,13 +41,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         };
 
         // A character by the gambler wearing the event amulet, with a blade, Cella Powder and gold.
-        private static async Task<Player> GamblerAsync(bool bladeIsBound)
+        private static async Task<Player> GamblerAsync(bool bladeIsBound, short rarity = 0)
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Town, WorldData.GamblerX, WorldData.GamblerY + 1,
                 c => c.Gold = Gold);
             await Harness.GiveAsync(player, new WearableInstance
             {
-                ItemVNum = WorldData.Blade, Amount = 1, BoundCharacterId = bladeIsBound ? player.CharacterId : null
+                ItemVNum = WorldData.Blade, Amount = 1, Rare = rarity, BoundCharacterId = bladeIsBound ? player.CharacterId : null
             }, NoscorePocketType.Equipment);
             await Harness.GiveAsync(player, new WearableInstance
             {
@@ -113,6 +113,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 p => p.Message is Game18NConstString.GambleSuccessful or Game18NConstString.ItemSurvivedWithProtection
                     or Game18NConstString.CanOnlyBeUsedOnBoundItems, "the gamble's outcome");
             Assert.AreNotEqual(Game18NConstString.CanOnlyBeUsedOnBoundItems, outcome.Message);
+            await alice.ExpectSinceAsync<GoldPacket>(gambled, p => p.Gold == Gold - 500, "the gamble's price");
+        }
+
+        [TestMethod]
+        public async Task ABladeOfNegativeRarityIsGambledLikeOneOfRarityZero()
+        {
+            var player = await GamblerAsync(bladeIsBound: true, rarity: -2);
+            await using var alice = await EnterAsync(player);
+            await OpenTheBetWindowAsync(alice);
+
+            var gambled = alice.Mark();
+            await alice.SendAsync(GambleTheBlade);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(gambled,
+                p => p.Message is Game18NConstString.GambleSuccessful or Game18NConstString.ItemSurvivedWithProtection, "the gamble's outcome");
             await alice.ExpectSinceAsync<GoldPacket>(gambled, p => p.Gold == Gold - 500, "the gamble's price");
         }
     }
