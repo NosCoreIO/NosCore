@@ -146,6 +146,12 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
+            if (origin is MonsterComponentBundle && StrikesAroundItsCaster(skill) && origin.MapInstance is { } ownMap)
+            {
+                await StrikeAroundAsync(origin, ownMap, skill);
+                return true;
+            }
+
             var targets = targetResolver.Resolve(origin, target, skill);
             var explosion = PrepareExplosion(origin, skill);
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
@@ -363,6 +369,14 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            await StrikeAroundAsync(origin, mapInstance, skill);
+            return true;
+        }
+
+        // A skill a monster casts on itself is shown on the monster, then lands on every enemy within its area of
+        // where the monster stands. Whoever the monster was fighting is struck only when caught in that area.
+        private async Task StrikeAroundAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill)
+        {
             await mapInstance.SendPacketAsync(new SuPacket
             {
                 VisualType = origin.VisualType,
@@ -380,15 +394,22 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetCurrentHp = origin.Hp,
                 TargetMaxHp = origin.MaxHp,
             });
-            var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
+            IReadOnlyList<IAliveEntity> targets = skill.TargetRange > 0
+                ? targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill)
+                : [];
             for (var i = 0; i < targets.Count; i++)
             {
                 await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
             }
 
             await FinishCastAsync(origin, skill);
-            return true;
         }
+
+        // A monster's own skill lands on itself and on whoever stands in its area, never on the
+        // one it was looking at; with a single hit and an area it is still a blow at that one.
+        private static bool StrikesAroundItsCaster(SkillInfo skill) =>
+            skill.SkillVnum != 0 && skill.TargetType == SkillReach.SelfSkill
+            && (skill.HitType != TargetHitType.SingleTargetHit || skill.TargetRange == 0);
 
         // A skill aimed at the caster or a friendly player: a buff for them, a buff for everyone
         // around, or a blow to every enemy around the caster, by its hit type.
@@ -804,6 +825,11 @@ namespace NosCore.GameObject.Services.BattleService
         private async Task<WindUp> CastAsync(IAliveEntity origin, IAliveEntity? target, SkillInfo skill)
         {
             var map = origin.MapInstance;
+            if (map != null && (origin as MonsterComponentBundle?)?.SkillSound(skill.SkillVnum, atBlow: false) is { } castSound)
+            {
+                await map.SendPacketAsync(castSound);
+            }
+
             if (target == null && map != null)
             {
                 await map.SendPacketAsync(new CtNPacket
@@ -837,7 +863,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return WindUp.Ready;
             }
 
-            var castTime = Duration.FromMilliseconds(skill.CastTime * 100);
+            var castTime = CastTimes.Of(origin, skill.CastTime);
             var caster = origin as PlayerComponentBundle?;
             if (caster is { } winding)
             {
@@ -858,10 +884,18 @@ namespace NosCore.GameObject.Services.BattleService
                 }
             }
 
-            return ReferenceEquals(origin.MapInstance, map) && !IsStunned(origin)
-                && (target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map))
-                ? WindUp.Ready
-                : WindUp.Refused;
+            if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin)
+                || !(target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map)))
+            {
+                return WindUp.Refused;
+            }
+
+            if (map != null && (origin as MonsterComponentBundle?)?.SkillSound(skill.SkillVnum, atBlow: true) is { } blowSound)
+            {
+                await map.SendPacketAsync(blowSound);
+            }
+
+            return WindUp.Ready;
         }
 
         private static async Task RefuseCastAsync(IAliveEntity origin, long castId, WindUp windUp, CancelPacketType refusal)

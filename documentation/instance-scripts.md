@@ -303,7 +303,8 @@ and `OnTimeout`.
 | Members | For |
 |---|---|
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
-| `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
+| `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
+| `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
 | `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
 | `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
 | `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc`, `RandomCell` | Levers, switches, fixed NPCs and the walkable cells to put them on |
@@ -320,6 +321,14 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
 | `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
+| `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
+| `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |
+
+A leap is three steps the script times itself. `Leap(room, vnum, skill)` has the monster wind the skill
+up at whoever it is fighting; from then on it does nothing, cannot be hit and is dropped as a target.
+`MarkLanding(room, vnum, effect)` settles the landing on the cell that player stands on at that moment
+and shows it with a ground effect. `Land(room, vnum)` puts the monster there and has the skill strike
+around it. `Cast(room, vnum, skill)` only asks for a skill on the monster's next move.
 
 `Say(room, vnum, line)` has every living monster of that vnum in the room speak a line, and
 `TeleportRandomPlayers` takes a line each player it moves says over their own head.
