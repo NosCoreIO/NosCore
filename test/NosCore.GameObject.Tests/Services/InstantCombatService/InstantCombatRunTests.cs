@@ -78,20 +78,10 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             _fighter.Character.Level = 10;
         }
 
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
-
         private async Task RunTheSignUpAsync(InstantCombat service, bool signUp = true)
         {
             Assert.IsTrue(service.TryStart(false));
-            await UntilAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+            await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
             if (signUp)
             {
                 service.SignUp(_fighter);
@@ -125,11 +115,11 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
 
             foreach (var (announced, wait) in new[] { (1, 4 * 60), (2, 30), (3, 20), (4, 10) })
             {
-                await UntilAsync(() => Announcements().Count() == announced && World.Clock.ArmedTimers > armed);
+                await Eventually.TrueAsync(() => Announcements().Count() == announced && World.Clock.ArmedTimers > armed);
                 World.Clock.AdvanceSeconds(wait);
             }
 
-            await UntilAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+            await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
 
             Assert.AreEqual(string.Join(" | ",
                     $"{(int)Game18NConstString.InMinutes},5", $"{(int)Game18NConstString.InMinutes},1",

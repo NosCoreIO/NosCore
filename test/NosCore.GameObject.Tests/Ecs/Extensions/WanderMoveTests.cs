@@ -63,7 +63,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             await World.Clock.WhenArmedAsync(armed);
             World.Clock.AdvanceSeconds(1);
-            await WaitUntilAsync(() => monster.PositionX == move.MapX && monster.PositionY == move.MapY);
+            await Eventually.TrueAsync(() => monster.PositionX == move.MapX && monster.PositionY == move.MapY, 200);
         }
 
         [TestMethod]
@@ -148,16 +148,6 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Home, Home, isMoving);
             monster.LastMove = World.Clock.GetCurrentInstant();
             return monster;
-        }
-
-        private static async Task WaitUntilAsync(System.Func<bool> condition)
-        {
-            for (var i = 0; i < 200 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
         }
 
         private static GameObject.Map.Map OpenMap() => Grid(_ => 0);

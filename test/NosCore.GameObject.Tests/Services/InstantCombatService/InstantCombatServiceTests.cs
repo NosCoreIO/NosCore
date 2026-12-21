@@ -161,14 +161,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             await TheRunEndsAsync();
         }
 
-        private async Task TheRunEndsAsync()
-        {
-            for (var i = 0; i < 200 && _failing.IsRunning; i++)
-            {
-                await Task.Delay(10);
-            }
-            Assert.IsFalse(_failing.IsRunning);
-        }
+        private Task TheRunEndsAsync() => Eventually.TrueAsync(() => !_failing.IsRunning, 200);
 
         private void TheFailureShouldBeCounted() => Assert.IsTrue(_failures.Count >= 1);
 
@@ -285,25 +278,15 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         private static int Starts(ClientSession session) => session.LastPackets.OfType<MsgiPacket>()
             .Count(p => p is { Type: MessageType.Notification, Message: Game18NConstString.InstantCombatStarted });
 
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
-
         private async Task OneSignsUpAndTheOtherWaitsSevenSeconds()
         {
             _service = World.Create<InstantCombat>();
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _absent.LastPackets.OfType<QnamliPacket>().Any());
+            await Eventually.TrueAsync(() => _absent.LastPackets.OfType<QnamliPacket>().Any());
             _service.SignUp(_joiner);
             await Task.Delay(50);
             World.Clock.AdvanceSeconds(7);
-            await UntilAsync(() => Starts(_absent) == 2);
+            await Eventually.TrueAsync(() => Starts(_absent) == 2);
         }
 
         private void OnlyTheOtherShouldSeeTheStartAgain() => Assert.AreEqual(1, Starts(_joiner));
@@ -311,7 +294,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         private async Task OnlyTheOtherShouldBeToldTheSignUpIsOver()
         {
             World.Clock.AdvanceSeconds(30);
-            await UntilAsync(() => !_service.IsRunning);
+            await Eventually.TrueAsync(() => !_service.IsRunning);
             PacketAssert.AreEqual(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }, _absent.LastPackets.OfType<EsfPacket>().Single());
             Assert.IsFalse(_joiner.LastPackets.OfType<EsfPacket>().Any());
         }
@@ -351,14 +334,14 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         {
             _service = World.Create<InstantCombat>();
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => Starts(_absent) == 1);
+            await Eventually.TrueAsync(() => Starts(_absent) == 1);
             for (var second = 1; second <= 29; second++)
             {
                 World.Clock.AdvanceSeconds(1);
                 await Task.Delay(15);
             }
 
-            await UntilAsync(() => _absent.LastPackets.OfType<EsfPacket>().Any());
+            await Eventually.TrueAsync(() => _absent.LastPackets.OfType<EsfPacket>().Any());
         }
 
         private void TheAbsentPlayerShouldHaveSeenTheStart_Times(int times) => Assert.AreEqual(times, Starts(_absent));
