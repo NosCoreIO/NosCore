@@ -15,7 +15,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Player;
@@ -98,14 +97,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Inventory[_firework.ItemInstanceId] = _firework;
         }
 
-        private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _firework, new UseItemPacket
-        {
-            VisualType = NosCore.Shared.Enumerations.VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = 5,
-            Mode = 1,
-            Parameter = 0,
-        }));
+        private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _firework, mode: 1, slot: 5));
     }
 }

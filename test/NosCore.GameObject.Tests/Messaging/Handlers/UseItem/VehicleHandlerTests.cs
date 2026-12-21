@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.TransformationService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -290,16 +289,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheVehicleWithMode_(byte mode)
         {
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = _vehicle.Type.ToPocketType(),
-                Slot = _vehicle.Slot,
-                Mode = mode,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _vehicle, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _vehicle, mode: mode, type: _vehicle.Type.ToPocketType(), slot: _vehicle.Slot));
         }
 
         private void ABarShouldHaveBeenSent() =>

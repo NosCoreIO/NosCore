@@ -17,7 +17,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bank;
 using NosCore.Packets.ServerPackets.Shop;
@@ -86,13 +85,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterHasBankGold_(long gold) => _session.Character.BankGold = gold;
 
         private Task UsingTheBook() =>
-            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-            }));
+            _handler.HandleRoutedAsync(ItemUse.By(_session, _item));
 
         private void NoBankWindowShouldOpen() =>
             Assert.IsFalse(_session.LastPackets.OfType<GbPacket>().Any());

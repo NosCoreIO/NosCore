@@ -16,7 +16,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistHolderService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -131,13 +130,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task TheHolderIsUsed() =>
-            _handler.HandleRoutedAsync(new ItemUsedEvent(Session, _holder, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = Session.Character.CharacterId,
-                Type = PocketType.Equipment,
-                Slot = HolderSlot,
-            }));
+            _handler.HandleRoutedAsync(ItemUse.By(Session, _holder, type: PocketType.Equipment, slot: HolderSlot));
 
         private async Task TheHolderIsUsedTwice()
         {

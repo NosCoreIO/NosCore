@@ -15,7 +15,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -114,13 +113,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task UsingTheItem() =>
-            new UseIntroductionHandler().HandleRoutedAsync(new ItemUsedEvent(_session, _introduction, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = _introduction.Slot,
-            }));
+            new UseIntroductionHandler().HandleRoutedAsync(ItemUse.By(_session, _introduction, slot: _introduction.Slot));
 
         private Task Typing_(string text) =>
             World.Create<TextReplyHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket

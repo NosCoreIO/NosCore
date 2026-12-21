@@ -129,15 +129,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheWingsWithMode_(byte mode)
         {
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _wings, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = mode,
-                Parameter = 0,
-            }));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _wings, mode: mode));
         }
 
         private void SpecialistDesignShouldBe_(short design) => Assert.AreEqual(design, _sp.ItemInstance.Design);

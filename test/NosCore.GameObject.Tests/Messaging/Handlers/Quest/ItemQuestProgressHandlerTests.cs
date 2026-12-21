@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Quest;
@@ -652,13 +651,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         private Task TheCharacterUses_(short vNum)
         {
             var item = _session.Character.Inventory.Values.First(s => s.ItemInstance.ItemVNum == vNum);
-            return _handler.HandleRoutedAsync(new ItemUsedEvent(_session, item, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = item.Type.ToPocketType(),
-                Slot = item.Slot
-            }));
+            return _handler.HandleRoutedAsync(ItemUse.By(_session, item, type: item.Type.ToPocketType(), slot: item.Slot));
         }
 
         private void TheObjectiveShouldRead_(int expected) =>

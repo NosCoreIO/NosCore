@@ -107,16 +107,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheItemWithMode_(byte mode)
         {
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = mode,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: mode));
         }
 
         private void RenameShouldBeFlagged_(bool expected) =>

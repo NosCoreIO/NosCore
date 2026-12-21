@@ -130,10 +130,7 @@ public class SuctionFunnelHandlerTests
     {
         _monster.Hp = 1;
 
-        await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
-        {
-            Type = PocketType.Main, Slot = 0, VisualType = VisualType.Player, VisualId = _session.Character.CharacterId,
-        }));
+        await _handler.HandleRoutedAsync(ItemUse.By(_session, _item));
 
         Assert.IsTrue(_monster.IsAlive);
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);

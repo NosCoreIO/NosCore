@@ -17,7 +17,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
@@ -155,15 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _monster.Hp = hp;
         }
 
-        private Task UsingTheItem() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _luinia, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = 5,
-            Mode = 1,
-            Parameter = 0,
-        }));
+        private Task UsingTheItem() => _handler.HandleRoutedAsync(ItemUse.By(_session, _luinia, mode: 1, slot: 5));
 
         private void TheNpcHas_Hp(int hp) => Assert.AreEqual(hp, _near.Hp);
 

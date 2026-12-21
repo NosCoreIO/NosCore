@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -397,15 +396,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         {
             _angel.LastPackets.Clear();
             _demon.LastPackets.Clear();
-            var evt = new ItemUsedEvent(_angel, _item, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _angel.Character.CharacterId,
-                Type = _item.Type.ToPocketType(),
-                Slot = 0,
-                Mode = mode,
-                Parameter = 0,
-            });
+            var evt = ItemUse.By(_angel, _item, mode: mode, type: _item.Type.ToPocketType());
             await _flags.HandleRoutedAsync(evt);
             await _scrolls.HandleRoutedAsync(evt);
         }

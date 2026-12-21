@@ -19,7 +19,6 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.UI;
@@ -128,16 +127,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheMedal()
         {
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = 1,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _medal, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _medal, mode: 1));
         }
 
         private void MedalStackCountShouldBe_(short expected) =>

@@ -15,7 +15,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
@@ -103,13 +102,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task UsingTheBubble() =>
-            new UseBubbleHandler().HandleRoutedAsync(new ItemUsedEvent(_session, _bubble, new UseItemPacket
-            {
-                VisualType = NosCore.Shared.Enumerations.VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Etc,
-                Slot = _bubble.Slot,
-            }));
+            new UseBubbleHandler().HandleRoutedAsync(ItemUse.By(_session, _bubble, type: PocketType.Etc, slot: _bubble.Slot));
 
         private Task Typing_(string text) =>
             World.Create<TextReplyHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket

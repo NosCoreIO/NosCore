@@ -15,7 +15,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -93,12 +92,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int BooksLeft() => _session.Character.Inventory.CountItem(_book.ItemInstance.ItemVNum);
 
         private Task UseAsync() =>
-            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _book, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-            }));
+            _handler.HandleRoutedAsync(ItemUse.By(_session, _book));
     }
 }

@@ -31,7 +31,6 @@ using NosCore.Packets.Interfaces;
 using NosCore.Networking.SessionGroup;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Character;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -708,16 +707,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private async Task DrinkingThePotion()
         {
             _session.LastPackets.Clear();
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = 1,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _potion, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _potion, mode: 1));
         }
 
         private void HpShouldBe_(int expected) => Assert.AreEqual(expected, _session.Character.Hp);

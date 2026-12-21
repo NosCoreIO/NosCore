@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.FamilyService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -229,13 +228,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             var scroll = Session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(_operations, World.NpcDialogService)
-                .HandleRoutedAsync(new ItemUsedEvent(Session, scroll, new UseItemPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = Session.Character.CharacterId,
-                    Type = PocketType.Main,
-                    Slot = slot,
-                }));
+                .HandleRoutedAsync(ItemUse.By(Session, scroll, slot: slot));
         }
 
         private void TheCardShouldBeAt_(byte upgrade) => Assert.AreEqual(upgrade, _card.Upgrade);

@@ -16,7 +16,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistHolderService;
 using NosCore.GameObject.Services.UpgradeService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -210,13 +209,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
             _result = _service.StoreFromEquipment(Session.Character, CardSlot, HolderSlot);
 
         private Task TheHolderIsUsed() =>
-            _takeOut.HandleRoutedAsync(new ItemUsedEvent(Session, _holder, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = Session.Character.CharacterId,
-                Type = PocketType.Equipment,
-                Slot = HolderSlot,
-            }));
+            _takeOut.HandleRoutedAsync(ItemUse.By(Session, _holder, type: PocketType.Equipment, slot: HolderSlot));
 
         private InventoryItemInstance? CardIn(NoscorePocketType pocket) =>
             Session.Character.Inventory.Values.FirstOrDefault(i => i.Type == pocket && i.ItemInstance.ItemVNum == CardVNum);

@@ -21,7 +21,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
@@ -265,16 +264,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             _session.LastPackets.Clear();
             _session.Character.MapInstance.LastPackets.Clear();
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = 1,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _food, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _food, mode: 1));
         }
 
         private void ItemCountShouldBe_(int expected) =>

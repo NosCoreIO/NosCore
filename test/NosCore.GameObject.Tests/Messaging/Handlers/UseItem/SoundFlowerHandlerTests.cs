@@ -16,7 +16,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -96,13 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             SoundFlowers.Setup(s => s.StartFlowerQuestAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(taken);
 
         private Task TheItemIsUsed() =>
-            World.Create<SoundFlowerHandler>().HandleRoutedAsync(new ItemUsedEvent(Session, Flower, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = Session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-            }));
+            World.Create<SoundFlowerHandler>().HandleRoutedAsync(ItemUse.By(Session, Flower));
 
         private void AFlowerQuestIsAskedFor_Times(int times) =>
             SoundFlowers.Verify(s => s.StartFlowerQuestAsync(It.IsAny<PlayerComponentBundle>()), Times.Exactly(times));

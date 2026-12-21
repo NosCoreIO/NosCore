@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -264,13 +263,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             var item = Session.Character.Inventory.LoadBySlotAndType(FusionSlot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(new IUpgradeOperation[] { _operation }, World.NpcDialogService)
-                .HandleRoutedAsync(new ItemUsedEvent(Session, item, new UseItemPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = Session.Character.CharacterId,
-                    Type = PocketType.Main,
-                    Slot = (byte)FusionSlot,
-                }));
+                .HandleRoutedAsync(ItemUse.By(Session, item, slot: (byte)FusionSlot));
         }
 
         private void TheEffectsCostumeShouldLookLike_(short vnum) => Assert.AreEqual(vnum, _effects.AppearanceVNum);

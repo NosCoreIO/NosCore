@@ -18,7 +18,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -88,15 +87,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
-        private Task WearingAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Equipment,
-            Slot = 0,
-            Mode = 1,
-            Parameter = 0,
-        }));
+        private Task WearingAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1, type: PocketType.Equipment));
 
         private bool WasWorn => _session.Character.Inventory.LoadBySlotAndType((short)_item.ItemInstance.Item.EquipmentSlot,
             NoscorePocketType.Wear)?.ItemInstanceId == _item.ItemInstanceId;

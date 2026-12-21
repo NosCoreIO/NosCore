@@ -15,7 +15,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -116,13 +115,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             }
         }
 
-        private Task OpeningIt() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _game, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = _game.Slot,
-        }));
+        private Task OpeningIt() => _handler.HandleRoutedAsync(ItemUse.By(_session, _game, slot: _game.Slot));
 
         private void TheCharacterHolds_SealedCards(int count) =>
             Assert.AreEqual(count, Deck.Sum(vnum => _session.Character.Inventory.CountItem(vnum)));
