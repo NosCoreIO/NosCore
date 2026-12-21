@@ -26,15 +26,33 @@ namespace NosCore.GameObject.Services.BroadcastService
         private readonly ConcurrentDictionary<string, SessionInfo> _sessionsByChannelId = new();
         private readonly ConcurrentDictionary<long, string> _channelIdByCharacterId = new();
         private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, SessionInfo>> _sessionsByMapInstanceId = new();
+        private readonly HashSet<string> _admitted = new();
         private readonly Lock _mapIndex = new();
 
         // Enumerating the dictionary itself takes no lock; its Values property copies every entry under all of them.
         private IEnumerable<SessionInfo> AllSessions => _sessionsByChannelId.Select(pair => pair.Value);
 
+        // An entrant is admitted before its account is claimed and registered, so it holds its place in
+        // the count from admission on; otherwise entrants that overlap could all pass a nearly full check.
+        public bool TryAdmit(string channelId, int limit)
+        {
+            lock (_mapIndex)
+            {
+                if (!_admitted.Contains(channelId) && _sessionsByChannelId.Count + _admitted.Count >= limit)
+                {
+                    return false;
+                }
+
+                _admitted.Add(channelId);
+                return true;
+            }
+        }
+
         public void Register(SessionInfo sessionInfo)
         {
             lock (_mapIndex)
             {
+                _admitted.Remove(sessionInfo.ChannelId);
                 if (_sessionsByChannelId.TryAdd(sessionInfo.ChannelId, sessionInfo))
                 {
                     NosCoreMetrics.SessionsOnline.Add(1);
@@ -86,6 +104,7 @@ namespace NosCore.GameObject.Services.BroadcastService
             SessionInfo? session;
             lock (_mapIndex)
             {
+                _admitted.Remove(channelId);
                 if (!_sessionsByChannelId.TryRemove(channelId, out session))
                 {
                     return;

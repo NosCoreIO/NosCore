@@ -16,6 +16,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 {
     public interface ISessionRegistry
     {
+        bool TryAdmit(string channelId, int limit);
         void Register(SessionInfo sessionInfo);
         void Unregister(string channelId);
         void UpdateCharacter(string channelId, long characterId, Guid? mapInstanceId);

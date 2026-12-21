@@ -99,6 +99,38 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnEntrantAdmittedButNotYetRegisteredHoldsItsPlace()
+        {
+            await new Spec("An entrant admitted but not yet registered holds its place in a channel of one")
+                .Given(TheFirstEntrantIsAdmitted)
+                .When(AnotherEntrantAsksToBeAdmitted)
+                .Then(TheOtherEntrantShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RegisteringAnAdmittedEntrantDoesNotCountItTwice()
+        {
+            await new Spec("Registering an admitted entrant does not count it twice")
+                .Given(TheFirstEntrantIsAdmitted)
+                .And(SessionIsRegistered)
+                .When(AnotherEntrantAsksToBeAdmittedToAChannelOfTwo)
+                .Then(TheOtherEntrantShouldBeAdmitted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEntrantLeavingBeforeRegisteringGivesItsPlaceBack()
+        {
+            await new Spec("An entrant leaving before it is registered gives its place back")
+                .Given(TheFirstEntrantIsAdmitted)
+                .And(UnregisteringSession)
+                .When(AnotherEntrantAsksToBeAdmitted)
+                .Then(TheOtherEntrantShouldBeAdmitted)
+                .ExecuteAsync();
+        }
+
         private const string TestChannelId = "channel-1";
         private const string TestChannelId2 = "channel-2";
         private const long TestCharacterId = 100;
@@ -109,6 +141,17 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private int SessionCount;
         private int FilteredSessionCount;
         private int SubscriberCount;
+        private bool OtherAdmitted;
+
+        private void TheFirstEntrantIsAdmitted() => Assert.IsTrue(Registry.TryAdmit(TestChannelId, 1));
+
+        private void AnotherEntrantAsksToBeAdmitted() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 1);
+
+        private void AnotherEntrantAsksToBeAdmittedToAChannelOfTwo() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 2);
+
+        private void TheOtherEntrantShouldBeRefused() => Assert.IsFalse(OtherAdmitted);
+
+        private void TheOtherEntrantShouldBeAdmitted() => Assert.IsTrue(OtherAdmitted);
 
         private void RegisteringSession()
         {
