@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.GameObject.Services.QuestService.Rewards;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Quest;
@@ -77,6 +78,14 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private Task GiveAsync() => World.Create<QuestRewardService>().GiveAsync(Character, Tracked);
 
         private QrPacket Window => Session.LastPackets.OfType<QrPacket>().Single();
+
+        [TestMethod]
+        public void EveryRewardTypeButNoneHasExactlyOneClass()
+        {
+            var types = World.Create<IEnumerable<IQuestReward>>().Select(r => r.Type).ToList();
+
+            CollectionAssert.AreEquivalent(System.Enum.GetValues<QuestRewardType>().Where(t => t != QuestRewardType.None).ToList(), types);
+        }
 
         [TestMethod]
         public void AQuestWhosePrizeIsOnlyNotRepeatableHasNoRewards()

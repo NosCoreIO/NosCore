@@ -16,6 +16,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
+using NosCore.GameObject.Services.QuestService.Rewards;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.WorldEntryService;
 using System;
@@ -80,6 +81,7 @@ namespace NosCore.GameObject.Tests
                 "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.QuestService.IQuestTypeHandler",
                 "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler",
+                "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward",
                 "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation",
                 "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep"
             };
@@ -161,6 +163,13 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(IMonsterBehaviour).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IMonsterBehaviour)), Name(impl), ServiceLifetime.Singleton));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IQuestReward).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IQuestReward)), Name(impl), ServiceLifetime.Transient));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()
