@@ -664,5 +664,61 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<MsgPacket>(visited, p => p is { Type: MessageType.Default, Message: "Greetings" }, "the owner's new message");
 #pragma warning restore CS0618
         }
+
+        [TestMethod]
+        public async Task OpeningALargeBatchOfBoxesGivesEveryItemTheyDrew()
+        {
+            const byte boxes = 200;
+            var owner = await QuarryOwnerAsync();
+            await using (var alice = await Harness.EnterAsync(owner))
+            {
+                await GoHomeAsync(alice);
+                await StandTheQuarryAsync(alice);
+            }
+
+            // The world saves what stands in the miniland once the owner has left.
+            MinilandObject? quarry = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; quarry == null && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                quarry = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            (quarry ?? throw new AssertFailedException("the quarry was saved")).Level1BoxAmount = boxes;
+            await context.SaveChangesAsync();
+
+            await using var back = await Harness.ComeBackAsync(owner);
+            await GoHomeAsync(back, 71);
+            var opened = back.Mark();
+
+            await back.SendAsync(Minigame(MinigamePacketType.OpenGiftBatch, 0));
+
+            var gifts = await back.ExpectSinceAsync<MloPmgPacket>(opened, null, "the opened boxes");
+            Assert.IsTrue(gifts.MloPmgSubPackets?.Any(gift => gift is { BoxVNum: WorldData.Seed, BoxAmount: boxes * WorldData.QuarrySeeds }) == true,
+                "every seed the boxes drew");
+            await back.ExpectSinceAsync<IvnPacket>(opened, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(item => item is { VNum: WorldData.Seed, RareAmount: boxes * WorldData.QuarrySeeds }) == true, "the seeds in her bag");
+        }
+
+        [TestMethod]
+        public async Task TheBusyPoseEndsWhenTheGameStops()
+        {
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await PlayAsync(alice, 1500);
+            var stopped = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.BroadcastEffect));
+
+            var poseEnded = new GuriPacket
+            {
+                Type = GuriPacketType.CharacterAnimation, Argument = (uint)VisualType.Player, EntityId = alice.CharacterId, Value = 0, SecondValue = 0
+            };
+            PacketAssert.AreEqual((GuriPacket)Wire.Deserialize(Wire.Serialize(poseEnded)), await alice.ExpectSinceAsync<GuriPacket>(stopped, p => p.Type == GuriPacketType.CharacterAnimation, "the pose ended"));
+        }
     }
 }
