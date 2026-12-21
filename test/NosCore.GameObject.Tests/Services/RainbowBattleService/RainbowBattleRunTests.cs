@@ -290,7 +290,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         {
             var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _red.LastPackets.OfType<QnamliPacket>().Any());
+            await Eventually.TrueAsync(() => _red.LastPackets.OfType<QnamliPacket>().Any());
             foreach (var session in new[] { _red, _blue, _blueMate })
             {
                 await _service.RegisterAsync(session);
@@ -299,7 +299,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
             await World.Clock.WhenArmedAsync(armed);
             World.Clock.AdvanceSeconds((int)RainbowBattle.SignUpTime.TotalSeconds + 1);
-            await UntilAsync(() => _blueMate.LastPackets.OfType<FbtWindowPacket>().Any(p => p.IsInBattle));
+            await Eventually.TrueAsync(() => _blueMate.LastPackets.OfType<FbtWindowPacket>().Any(p => p.IsInBattle));
             _map.MapInstanceType = MapInstanceType.RainbowBattleInstance;
         }
 
@@ -371,7 +371,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         private Task _ShouldEventuallyBeTold_(ClientSession session, Game18NConstString message) =>
-            UntilAsync(() => session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+            Eventually.TrueAsync(() => session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
 
         private void _ShouldSeeTheTeamHold_LargeCrystals(ClientSession session, int count) =>
             Assert.AreEqual(count, session.LastPackets.OfType<FbsPacket>().Last().BigFlags);
@@ -409,11 +409,11 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         private void TheEndShouldBePublished() =>
             _bus.Verify(b => b.PublishAsync(It.IsAny<RainbowBattleEndedEvent>(), It.IsAny<DeliveryOptions?>()), Times.Once);
 
-        private Task _ShouldEventuallyBeFrozen(ClientSession session) => UntilAsync(() =>
+        private Task _ShouldEventuallyBeFrozen(ClientSession session) => Eventually.TrueAsync(() =>
             session.Character.RainbowBattleThawsAt != null && session.Character.NoMove && session.Character.IsAlive
             && session.Character.Hp == session.Character.MaxHp);
 
-        private Task _ShouldEventuallyBeFree(ClientSession session) => UntilAsync(() =>
+        private Task _ShouldEventuallyBeFree(ClientSession session) => Eventually.TrueAsync(() =>
             session.Character.RainbowBattleThawsAt == null && !session.Character.NoMove && !session.Character.NoAttack);
 
         private void _ShouldHave_Kills(ClientSession session, int kills) => Assert.AreEqual(kills, session.Character.RainbowBattleKills);
@@ -429,14 +429,5 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             Assert.IsTrue(session.LastPackets.OfType<FbtLeavePacket>().Any());
         }
 
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }

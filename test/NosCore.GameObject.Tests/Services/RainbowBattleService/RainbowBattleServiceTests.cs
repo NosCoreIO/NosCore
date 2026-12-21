@@ -278,14 +278,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             await TheRunEndsAsync();
         }
 
-        private async Task TheRunEndsAsync()
-        {
-            for (var i = 0; i < 200 && _failing.IsRunning; i++)
-            {
-                await Task.Delay(10);
-            }
-            Assert.IsFalse(_failing.IsRunning);
-        }
+        private Task TheRunEndsAsync() => Eventually.TrueAsync(() => !_failing.IsRunning, 200);
 
         private void TheFailureShouldBeCounted() => Assert.IsTrue(_failures.Count >= 1);
 
@@ -346,14 +339,14 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         private async Task TheCountdownStarts()
         {
             Assert.IsTrue(_scheduled.TryStart(true));
-            await UntilAsync(() => _red.LastPackets.OfType<MsgiPacket>().Count() >= 2);
+            await Eventually.TrueAsync(() => _red.LastPackets.OfType<MsgiPacket>().Count() >= 2);
         }
 
         private async Task TheSignUpOpens()
         {
             var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_scheduled.TryStart(false));
-            await UntilAsync(() => _blue.LastPackets.OfType<QnamliPacket>().Any());
+            await Eventually.TrueAsync(() => _blue.LastPackets.OfType<QnamliPacket>().Any());
             await World.Clock.WhenArmedAsync(armed);
         }
 
@@ -400,19 +393,10 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             World.Clock.AdvanceSeconds(1);
             foreach (var session in new[] { _red, _blue })
             {
-                await UntilAsync(() => session.LastPackets.OfType<EsfPacket>().Any());
+                await Eventually.TrueAsync(() => session.LastPackets.OfType<EsfPacket>().Any());
                 PacketAssert.AreEqual(new EsfPacket { Event = EsfEventType.RainbowBattle }, session.LastPackets.OfType<EsfPacket>().Single());
             }
         }
 
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }

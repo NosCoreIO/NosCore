@@ -183,14 +183,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             await TheRunEndsAsync();
         }
 
-        private async Task TheRunEndsAsync()
-        {
-            for (var i = 0; i < 200 && _failing.IsRunning; i++)
-            {
-                await Task.Delay(10);
-            }
-            Assert.IsFalse(_failing.IsRunning);
-        }
+        private Task TheRunEndsAsync() => Eventually.TrueAsync(() => !_failing.IsRunning, 200);
 
         private void TheFailureShouldBeCounted() => Assert.IsTrue(_failures.Count >= 1);
 
@@ -256,14 +249,14 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         private async Task TheCountdownStarts()
         {
             Assert.IsTrue(_scheduled.TryStart(true));
-            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+            await Eventually.TrueAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
         }
 
         private async Task TheSignUpOpens()
         {
             var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_scheduled.TryStart(false));
-            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+            await Eventually.TrueAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
             await World.Clock.WhenArmedAsync(armed);
         }
 
@@ -280,24 +273,15 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             await Task.Delay(50);
             _defender.LastPackets.Clear();
             World.Clock.AdvanceSeconds(9);
-            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+            await Eventually.TrueAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
             TheDefenderShouldSeeOnly_(expected);
         }
 
         private async Task TheIcebreakerShouldBeFreeSinceNow()
         {
-            await UntilAsync(() => _scheduled.FreeSince != null);
+            await Eventually.TrueAsync(() => _scheduled.FreeSince != null);
             Assert.AreEqual(World.Clock.GetUtcNow(), _scheduled.FreeSince);
         }
 
-        private static async Task UntilAsync(Func<bool> condition)
-        {
-            for (var i = 0; i < 300 && !condition(); i++)
-            {
-                await Task.Delay(10);
-            }
-
-            Assert.IsTrue(condition());
-        }
     }
 }
