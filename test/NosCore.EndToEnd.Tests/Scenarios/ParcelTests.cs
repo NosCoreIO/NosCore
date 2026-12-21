@@ -56,22 +56,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<ParcelPacket, bool> Parcel(ParcelPacketType type, short id) =>
             packet => packet.Type == type && packet.Box == MailBoxType.Received && packet.Id == id;
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task<Player> GameMasterAsync()
         {
             var player = await Harness.AddPlayerAsync("Gm");
@@ -112,8 +96,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
-            await using var bob = await EnterAsync(receiver);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
 
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
 
@@ -137,7 +121,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
+            await using var alice = await Harness.EnterAsync(sender);
 
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
@@ -153,8 +137,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
-            await using var bob = await EnterAsync(receiver);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
             var sent = bob.Mark();
 
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
@@ -182,8 +166,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
-            await using var bob = await EnterAsync(receiver);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
 
@@ -198,8 +182,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
 
             var id = await GiftAsync(gm, bob, receiver, 3);
             var taken = bob.Mark();
@@ -220,8 +204,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(receiver, WorldData.Pebble, 1, slot);
             }
 
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var id = await GiftAsync(gm, bob, receiver, 3);
             var taken = bob.Mark();
 
@@ -239,8 +223,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using (var bob = await EnterAsync(receiver))
+            await using var gm = await Harness.EnterAsync(master);
+            await using (var bob = await Harness.EnterAsync(receiver))
             {
                 var id = await GiftAsync(gm, bob, receiver, 3);
                 await bob.SendAsync(Take(id));
@@ -267,8 +251,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var id = await GiftAsync(gm, bob, receiver, 3);
             await bob.SendAsync(Take(id));
             await bob.ExpectAsync(Parcel(ParcelPacketType.Received, id), "the parcel taken");
@@ -285,8 +269,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var id = await GiftAsync(gm, bob, receiver, 3);
             var thrown = bob.Mark();
 
@@ -302,8 +286,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var sent = bob.Mark();
 
             await GiftAsync(gm, bob, receiver, 3);
@@ -319,7 +303,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
             await using var alice = await Harness.EnterAsync("Alice");
-            await using var bob = await EnterAsync(receiver);
+            await using var bob = await Harness.EnterAsync(receiver);
             var sent = bob.Mark();
 
             await alice.SendAsync(new GiftPacket { VNum = WorldData.Seed, Amount = 3, Rare = 0, Upgrade = 0, CharacterName = receiver.Name });
@@ -333,7 +317,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
+            await using var alice = await Harness.EnterAsync(sender);
             var sent = alice.Mark();
 
             await alice.SendAsync(Note(receiver.Name, "", "noon"));
@@ -348,9 +332,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
             var stranger = await Harness.AddPlayerAsync("Carol", x: 83, y: 116);
-            await using var alice = await EnterAsync(sender);
-            await using var bob = await EnterAsync(receiver);
-            await using var carol = await EnterAsync(stranger);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
+            await using var carol = await Harness.EnterAsync(stranger);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
             var asked = carol.Mark();
@@ -371,7 +355,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
+            await using var alice = await Harness.EnterAsync(sender);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
             var read = alice.Mark();
@@ -387,7 +371,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
+            await using var alice = await Harness.EnterAsync(sender);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
             var deleted = alice.Mark();
@@ -399,7 +383,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsFalse(stored.Any(m => m.IsSenderCopy), "the copy is no longer stored");
             Assert.AreEqual("noon", stored.Single(m => !m.IsSenderCopy).Message, "the receiver's note is still stored");
 
-            await using var bob = await EnterAsync(receiver);
+            await using var bob = await Harness.EnterAsync(receiver);
             var note = await bob.ExpectSinceAsync(0, Listed(MailBoxType.Received), "the note");
             Assert.AreEqual((sender.Name, "Lunch", "noon"), (note.SenderName, note.Title, note.Message));
         }
@@ -409,8 +393,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
-            await using var bob = await EnterAsync(receiver);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
             var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
@@ -429,10 +413,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var sender = await Harness.AddPlayerAsync("Alice");
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(sender);
+            await using var alice = await Harness.EnterAsync(sender);
             await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
             await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
-            await using (var bob = await EnterAsync(receiver))
+            await using (var bob = await Harness.EnterAsync(receiver))
             {
                 var note = await bob.ExpectSinceAsync(0, Listed(MailBoxType.Received), "the note");
                 await bob.SendAsync(new PstClientPacket { ActionType = PostActionType.Read, Type = MailBoxType.Received, Id = note.Id });
@@ -451,8 +435,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var id = await GiftAsync(gm, bob, receiver, 3);
             var taken = bob.Mark();
 
@@ -474,8 +458,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var sent = gm.Mark();
 
             await GiftAsync(gm, bob, receiver, 3);
@@ -486,7 +470,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AGiftToNobodySaysSo()
         {
-            await using var gm = await EnterAsync(await GameMasterAsync());
+            await using var gm = await Harness.EnterAsync(await GameMasterAsync());
             var sent = gm.Mark();
 
             await gm.SendAsync(new GiftPacket { VNum = WorldData.Seed, Amount = 3, Rare = 0, Upgrade = 0, CharacterName = "Nobody" });
@@ -500,8 +484,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var first = await GiftAsync(gm, bob, receiver, 3);
             var second = bob.Mark();
             await gm.SendAsync(new GiftPacket { VNum = WorldData.Seed, Amount = 2, Rare = 0, Upgrade = 0, CharacterName = receiver.Name });
@@ -520,8 +504,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var master = await GameMasterAsync();
             var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
-            await using var gm = await EnterAsync(master);
-            await using var bob = await EnterAsync(receiver);
+            await using var gm = await Harness.EnterAsync(master);
+            await using var bob = await Harness.EnterAsync(receiver);
             var id = await GiftAsync(gm, bob, receiver, 3);
             await bob.SendAsync(new PclPacket { Type = 5, GiftId = id });
             await bob.ExpectAsync(Parcel(ParcelPacketType.Deleted, id), "the parcel removed");

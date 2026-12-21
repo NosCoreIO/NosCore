@@ -127,22 +127,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return finished;
         }
 
-        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
-        {
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         // The owner walks into the miniland through its portal: a portal only takes someone who
         // has moved since arriving, so she steps onto it or, standing on it already, beside it.
         private static async Task<int> GoHomeAsync(TestClient owner, short x = 70)
@@ -176,7 +160,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task TheOwnerWalksIntoTheMinilandAndIsShownItsState()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await Task.Delay(PortalRest);
             await alice.WalkAsync(70, 116);
             var entered = alice.Mark();
@@ -203,7 +187,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await context.SaveChangesAsync();
             }
 
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -219,7 +203,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AFriendWalksIntoAnOpenMinilandAndIsCountedAsAVisitor()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -238,7 +222,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AStrangerIsNotLetIntoAMiniland()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await GoHomeAsync(alice);
             var refused = bob.Mark();
@@ -252,7 +236,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ALockedMinilandRefusesEvenAFriend()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -273,7 +257,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task LockingAMinilandSendsItsVisitorsBackWhereTheyCameFrom()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -292,7 +276,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var owner = await OwnerAsync();
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             int sentOut;
-            await using (var alice = await EnterAsync(owner))
+            await using (var alice = await Harness.EnterAsync(owner))
             {
                 await BefriendAsync(alice, bob);
                 await GoHomeAsync(alice);
@@ -309,7 +293,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             var home = await GoHomeAsync(alice);
             Assert.IsTrue(FirstObjectIn(alice, home) is { Slot: 0, InUse: false, MlObjSubPacket: { MapX: 0, MapY: 0, Width: 1, Height: 1 } },
                 "the bench is put away");
@@ -338,7 +322,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -359,7 +343,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await GoHomeAsync(alice);
             await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
             await alice.SendAsync(StandTheBench);
@@ -384,7 +368,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
-            await using (var alice = await EnterAsync(owner))
+            await using (var alice = await Harness.EnterAsync(owner))
             {
                 await GoHomeAsync(alice);
                 await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
@@ -405,7 +389,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
-            await using (var alice = await EnterAsync(owner))
+            await using (var alice = await Harness.EnterAsync(owner))
             {
                 await GoHomeAsync(alice);
                 await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
@@ -432,7 +416,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.PowerSeed, 2);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             var bobName = NameOf(bob);
             await GoHomeAsync(alice);
@@ -458,7 +442,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.PowerSeed, 2);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             var bobName = NameOf(bob);
             await GoHomeAsync(alice);
@@ -477,7 +461,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnInvitationIsNotSentWithoutASeedOfPowerOrFromOutsideTheMiniland()
         {
             var owner = await OwnerAsync();
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             var bobName = NameOf(bob);
             var asked = bob.Mark();
@@ -498,7 +482,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task UsingAMinigameShowsItsScoreBands()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync());
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync());
             await GoHomeAsync(alice);
             await StandTheQuarryAsync(alice);
             var used = alice.Mark();
@@ -527,7 +511,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var owner = await OwnerAsync();
             await Harness.GiveAsync(owner, WorldData.Chest, 1, pocket: NoscorePocketType.Miniland);
-            await using var alice = await EnterAsync(owner);
+            await using var alice = await Harness.EnterAsync(owner);
             await GoHomeAsync(alice);
             await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
             await alice.SendAsync(StandTheBench);
@@ -543,7 +527,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AScoreEarnsItsRewardForProductionPointsAndDurability()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
             await GoHomeAsync(alice);
             await StandTheQuarryAsync(alice);
 
@@ -576,7 +560,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ARewardAboveTheLevelReachedIsRefused()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
             await GoHomeAsync(alice);
             await StandTheQuarryAsync(alice);
             var finished = await PlayAsync(alice, 1500);
@@ -591,7 +575,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AWornOutMinigameCannotBePlayedUntilItIsRefilled()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync(0, c => c.Gold = 1000));
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(0, c => c.Gold = 1000));
             await GoHomeAsync(alice);
             await StandTheQuarryAsync(alice);
             var refused = alice.Mark();
@@ -618,10 +602,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AVisitorsRewardLeavesABoxForTheOwner()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
             var visitor = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
             await GiveProductionPointsAsync(visitor);
-            await using var bob = await EnterAsync(visitor, ClockedChannel);
+            await using var bob = await Harness.EnterAsync(visitor, ClockedChannel);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
             await StandTheQuarryAsync(alice);
@@ -645,7 +629,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task OnlyTheOwnerManagesAMinigame()
         {
-            await using var alice = await EnterAsync(await QuarryOwnerAsync());
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);
@@ -662,7 +646,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task TheOwnersNewMessageGreetsTheNextVisitor()
         {
-            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
             await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
             await BefriendAsync(alice, bob);
             await GoHomeAsync(alice);

@@ -26,22 +26,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // Expired items are swept once a minute; this channel's clock is moved past that.
         private const int OwnClock = 1;
 
-        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
-        {
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task ExpectDisappearedAsync(TestClient client, int since, short vnum) =>
             PacketAssert.AreEqual(new SayiPacket
             {
@@ -58,7 +42,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 ItemVNum = WorldData.Amulet, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() - Duration.FromHours(1)
             }, NoscorePocketType.Equipment);
 
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             await ExpectDisappearedAsync(alice, 0, WorldData.Amulet);
             await alice.ExpectSinceAsync<IvnPacket>(0, p => p.Type == PocketType.Equipment
@@ -74,7 +58,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 ItemVNum = WorldData.Amulet, Amount = 1, ItemDeleteTime = Instant.FromDateTimeOffset(now) + Duration.FromMinutes(2)
             }, NoscorePocketType.Wear, (short)EquipmentType.Amulet);
-            await using var bob = await EnterAsync(player, OwnClock);
+            await using var bob = await Harness.EnterAsync(player, OwnClock);
             Assert.IsFalse(bob.Since<SayiPacket>(0).Any(p => p.Message == Game18NConstString.ItemDisappeared), "the amulet was gone at once");
             var worn = bob.Mark();
 

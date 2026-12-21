@@ -62,22 +62,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return player;
         }
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task OpenTheUpgradeWindowAsync(TestClient client)
         {
             await client.SendAsync(TalkToTheBlacksmith);
@@ -91,7 +75,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AFullGaugeMakesTheNextUpgradeSucceedAndChargesItsPrice()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -111,7 +95,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AFixedItemIsNotUpgradedAndTheSmithSaysSo()
         {
             var player = await SmithingAsync(b => b.IsFixed = true);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -128,7 +112,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnUpgradeWithoutTheGoldIsRefused()
         {
             var player = await SmithingAsync(gold: 0);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -143,7 +127,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnUpgradeWithoutTheMaterialsIsRefusedAndCostsNothing()
         {
             var player = await SmithingAsync(withMaterials: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -158,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnItemAtTheHighestLevelIsRefusedWithItsLine()
         {
             var player = await SmithingAsync(b => b.Upgrade = Costs.MaxUpgrade);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -173,7 +157,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task NothingIsUpgradedWithoutTheUpgradeWindowOpen()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             var upgraded = alice.Mark();
             await alice.SendAsync(UpgradeTheBlade);
@@ -186,7 +170,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnUpgradeIsStoredAtOnce()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenTheUpgradeWindowAsync(alice);
                 await alice.SendAsync(UpgradeTheBlade);
@@ -209,7 +193,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
             await Harness.GiveAsync(player, WorldData.EquipmentProtectionScroll, 2, slot: 2, pocket: NoscorePocketType.Etc);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -228,7 +212,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AProtectedUpgradeWithoutAScrollIsRefused()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
@@ -252,7 +236,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 b.Upgrade = level;
                 b.PityGauge = (short)Costs.PityGaugeMaximum;
             });
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();

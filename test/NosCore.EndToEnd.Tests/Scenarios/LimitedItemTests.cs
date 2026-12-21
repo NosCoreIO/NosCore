@@ -21,21 +21,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class LimitedItemTests
     {
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
 
         private static IEnumerable<IvnSubPacket?> Listed(TestClient client, PocketType pocket) =>
             client.Received.OfType<InvPacket>().Where(p => p.Type == pocket).SelectMany(p => p.IvnSubPackets ?? []);
@@ -53,7 +38,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Hat, Amount = 1, IsLimited = true },
                 NoscorePocketType.Wear, (short)EquipmentType.Hat);
 
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             var bag = Listed(alice, PocketType.Etc).ToList();
             Assert.IsTrue(bag.Single(i => i?.Slot == 0)?.IsLimited, "the limited seeds carry the mark");
@@ -68,7 +53,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Bob");
             await GiveSeedsAsync(player, 5, limited: true);
-            await using (var bob = await EnterAsync(player))
+            await using (var bob = await Harness.EnterAsync(player))
             {
                 var moved = bob.Mark();
                 await bob.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 2, DestinationSlot = 1 });
@@ -89,7 +74,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Carol");
             await GiveSeedsAsync(player, 5, limited: true);
             await GiveSeedsAsync(player, 7, limited: false, slot: 1);
-            await using var carol = await EnterAsync(player);
+            await using var carol = await Harness.EnterAsync(player);
             var moved = carol.Mark();
 
             await carol.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 5, DestinationSlot = 1 });

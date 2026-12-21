@@ -79,22 +79,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             HoursAgo = 0,
         };
 
-        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
-        {
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         // Kills the prey once it is on the map, however many hits that takes: its experience is what
         // takes the killer to the next level.
         private static async Task LevelUpAsync(TestClient killer)
@@ -135,8 +119,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 30, 71, AboutToLeave(RewardedLevel - 1));
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var earned = alice.Mark();
             var levelled = bob.Mark();
 
@@ -182,8 +166,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 30, 71, AboutToLeave(RewardedLevel - 1));
             var family = await Harness.AddFamilyAsync(f => f.FamilyExperience = bar - 200, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var earned = alice.Mark();
             var levelled = bob.Mark();
 
@@ -227,8 +211,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 30, 71, AboutToLeave(RewardedLevel - 1));
             var family = await Harness.AddFamilyAsync(f => f.FamilyExperience = bar - 200, head, member);
-            await using var alice = await EnterAsync(head, channel: 1);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head, channel: 1);
+            await using var bob = await Harness.EnterAsync(member);
             var earned = alice.Mark();
 
             await LevelUpAsync(bob);
@@ -245,8 +229,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 30, 71, AboutToLeave(RewardedLevel));
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var earned = alice.Mark();
 
             await LevelUpAsync(bob);
@@ -265,8 +249,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 76, y: 109, configure: c => c.Gold = WorldData.FamilyWarehousePrice);
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 30, 71, AboutToLeave(RewardedLevel - 1));
             var family = await Harness.AddFamilyAsync(f => f.FamilyExperience = bar - 200, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var refused = alice.Mark();
 
             await alice.SendAsync(TalkToTheManager);

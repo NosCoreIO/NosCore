@@ -51,22 +51,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return player;
         }
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task<int> ShootAsync(TestClient archer)
         {
             var shot = archer.Mark();
@@ -79,7 +63,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AnEmptyBowWithNoArrowsInTheBagDoesNotShoot()
         {
-            await using var alice = await EnterAsync(await ArcherAsync("Alice", 0, 0));
+            await using var alice = await Harness.EnterAsync(await ArcherAsync("Alice", 0, 0));
             var shot = alice.Mark();
 
             await alice.SendAsync(Shoot);
@@ -94,7 +78,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AnEmptyBowOpensABoxOfArrowsBeforeItShoots()
         {
-            await using var bob = await EnterAsync(await ArcherAsync("Bob", 0, 2));
+            await using var bob = await Harness.EnterAsync(await ArcherAsync("Bob", 0, 2));
 
             var shot = await ShootAsync(bob);
 
@@ -106,7 +90,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ABoxOfArrowsLastsAsManyShotsAsTheBowHolds()
         {
-            await using var carol = await EnterAsync(await ArcherAsync("Carol", 0, 2));
+            await using var carol = await Harness.EnterAsync(await ArcherAsync("Carol", 0, 2));
             var shots = Enumerable.Range(0, WorldData.BowShots + 1).ToList();
             var marks = new int[shots.Count];
 
@@ -124,7 +108,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ShotsLeftInTheBowAreKeptAcrossSessions()
         {
             var player = await ArcherAsync("Dave", 0, 2);
-            await using (var dave = await EnterAsync(player))
+            await using (var dave = await Harness.EnterAsync(player))
             {
                 await ShootAsync(dave);
             }

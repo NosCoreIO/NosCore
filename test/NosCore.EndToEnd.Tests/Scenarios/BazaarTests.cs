@@ -76,22 +76,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static CBListPacket SearchFor(short vnum) => new() { ItemVNumFilter = [vnum] };
 
-        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
-        {
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static Task<Player> AtTheBrokerAsync(string name, long gold) =>
             Harness.AddPlayerAsync(name, x: 76, y: 117, configure: c => c.Gold = gold);
 
@@ -153,7 +137,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AListingTakesTheItemAndTheTaxAndIsStored()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             var listed = alice.Mark();
 
@@ -175,7 +159,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ListingPartOfAStackLeavesTheRestInTheBag()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             var listed = alice.Mark();
 
@@ -191,11 +175,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ABuyerFindsAListingBuysFromItAndTheSellerCollects()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
 
             var found = await SearchAsync(bob, seller.CharacterId);
@@ -236,11 +220,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AListingIsFoundAndBoughtFromAnotherChannel()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer, channel: 1);
+            await using var bob = await Harness.EnterAsync(buyer, channel: 1);
             await OpenBazaarAsync(bob);
 
             var id = await FindAsync(bob, seller.CharacterId);
@@ -265,11 +249,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TheSellerIsToldWhatWasSold()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var selling = alice.Mark();
@@ -283,11 +267,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ASellerOnAnotherChannelIsToldWhatWasSold()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer, channel: 1);
+            await using var bob = await Harness.EnterAsync(buyer, channel: 1);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var selling = alice.Mark();
@@ -301,7 +285,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnUnsoldListingIsTakenBackWithoutTheTax()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var id = await FindAsync(alice, seller.CharacterId);
@@ -320,7 +304,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task NothingIsListedWithoutTheBazaarOpen()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             var asked = alice.Mark();
 
             await alice.SendAsync(Register(5, 100));
@@ -333,7 +317,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AListingNeedsTheGoldForItsTax()
         {
             var seller = await SellerAsync(ListingTax - 1, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             var asked = alice.Mark();
 
@@ -349,11 +333,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AListingSoldOutPaysTheSellerAndReturnsNothing()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var bought = bob.Mark();
@@ -378,12 +362,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var seller = await AtTheBrokerAsync("Alice", 1000);
             await Harness.GiveAsync(seller, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
                 NoscorePocketType.Equipment);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await alice.SendAsync(Register(1, 300, pocket: EquipmentPocket));
             await alice.ExpectAsync(Listed, "the listing confirmed");
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var asked = bob.Mark();
             await bob.SendAsync(SearchFor(WorldData.Blade));
@@ -413,7 +397,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(seller, WorldData.Seed, 1, slot);
             }
 
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             for (var slot = 0; slot < 10; slot++)
             {
@@ -434,7 +418,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AListingWorthMoreThanAMillionIsRefused()
         {
             var seller = await SellerAsync(100000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             var asked = alice.Mark();
 
@@ -451,7 +435,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ASellerCannotBuyTheirOwnListing()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var id = await FindAsync(alice, seller.CharacterId);
@@ -468,11 +452,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ABuyerWithoutTheGoldBuysNothing()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 199);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var asked = bob.Mark();
@@ -489,11 +473,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task APriceOtherThanTheListedOneBuysNothing()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var asked = bob.Mark();
@@ -510,11 +494,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task APackageIsOnlySoldWhole()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100, package: true);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var id = await FindAsync(bob, seller.CharacterId);
             var asked = bob.Mark();
@@ -536,7 +520,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AChangedPriceIsThePriceBuyersFindAndPay()
         {
             var seller = await SellerAsync(1000, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var id = await FindAsync(alice, seller.CharacterId);
@@ -545,7 +529,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectAsync<RcsListPacket>();
 
             var buyer = await AtTheBrokerAsync("Bob", 1000);
-            await using var bob = await EnterAsync(buyer);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenBazaarAsync(bob);
             var found = await SearchAsync(bob, seller.CharacterId);
             Assert.IsNotNull(found, "the listing is found");
@@ -580,7 +564,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await context.SaveChangesAsync();
             }
 
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             var asked = alice.Mark();
 
             await alice.SendAsync(new CSkillPacket());

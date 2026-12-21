@@ -25,21 +25,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class FamilyMissionTests
     {
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
 
         private static Func<Msgi2Packet, bool> Unlocked(string family, short nameItemVNum) =>
             p => p is { Type: MessageType.Default, Message: Game18NConstString.FamilyUnlockAchievement, ArgumentType: 5 }
@@ -79,8 +64,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var written = alice.Mark();
 
             await bob.SendAsync(new FamilyTodayPacket { Message = "first light" });
@@ -98,9 +83,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             var family = await Harness.AddFamilyAsync(head, member, other);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
-            await using var carol = await EnterAsync(other);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
+            await using var carol = await Harness.EnterAsync(other);
 
             await bob.SendAsync(new FamilyTodayPacket { Message = "first light" });
             await alice.ExpectAsync(Unlocked(family.Name, WorldData.FirstMessageAchievementName), "the first unlock");
@@ -119,7 +104,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyTodayPacket { Message = "first light" });
 
@@ -134,7 +119,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(f => f.FamilyLevel = WorldData.MessageAchievementFamilyLevel, head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyTodayPacket { Message = "first light" });
 

@@ -44,22 +44,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return player;
         }
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static readonly RequestNpcPacket TalkToTheBroker = new() { Type = VisualType.Npc, TargetId = WorldData.Broker };
 
         private static readonly NrunPacket OpenTheBank = new()
@@ -111,7 +95,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task OpeningTheBankShowsWhatIsInItAndWhatIsCarried()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 7_000_000);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             await alice.SendAsync(TalkToTheBroker);
             await alice.ExpectAsync(BrokersDialog, "the broker's dialog");
@@ -125,7 +109,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ADepositIsAskedAboutFirstAndThenMovesGoldToTheBank()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 var asked = alice.Mark();
@@ -151,7 +135,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AWithdrawalBringsGoldBackLessTheFee()
         {
             var player = await CustomerAsync(gold: 1_000_000, banked: 5_000_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var fee = await OpenBankAsync(alice);
                 Assert.IsTrue(fee > 0, "a withdrawal costs something");
@@ -179,7 +163,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task EverythingCarriedCanBeDepositedAndEverythingBankedWithdrawn()
         {
             var player = await CustomerAsync(gold: 2_000_000, banked: 0);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var fee = await OpenBankAsync(alice);
                 var deposited = alice.Mark();
@@ -200,7 +184,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ADepositOfMoreThanIsCarriedIsRefused()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 1_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 var refused = alice.Mark();
@@ -219,7 +203,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AWithdrawalOfMoreThanIsInTheBankIsRefused()
         {
             var player = await CustomerAsync(gold: 1_000_000, banked: 5_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 var refused = alice.Mark();
@@ -238,7 +222,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AWithdrawalIsRefusedToSomeoneWhoCannotPayTheFee()
         {
             var player = await CustomerAsync(gold: 10, banked: 5_000_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var fee = await OpenBankAsync(alice);
                 Assert.IsTrue(fee > 10, "the fee is more than she carries");
@@ -257,7 +241,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AWithdrawalThatWouldPassTheMostACharacterCarriesIsRefused()
         {
             var player = await CustomerAsync(gold: MostCarried - 1_000, banked: 5_000_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var fee = await OpenBankAsync(alice);
                 var units = (fee + 2_000) / Unit;
@@ -276,7 +260,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ADepositThatWouldPassTheMostTheBankHoldsIsRefused()
         {
             var player = await CustomerAsync(gold: 5_000, banked: MostInTheBank - 1_000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 var refused = alice.Mark();
@@ -299,7 +283,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TheBankDoesNothingForSomeoneWhoHasNotOpenedIt()
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var asked = alice.Mark();
 
@@ -318,7 +302,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);
             await using var bob = await Harness.EnterAsync("Bob", x: 76, y: 112);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 for (short y = 116; y >= 110; y--)
@@ -346,7 +330,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync(gold: 5_000, banked: 0);
             var other = await CustomerAsync(gold: 0, banked: 0);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await OpenBankAsync(alice);
                 await alice.SendAsync(Deposit(3));
