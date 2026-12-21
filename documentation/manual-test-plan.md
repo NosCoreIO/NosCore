@@ -5568,7 +5568,7 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 
 The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
 by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
-`$CreateItem 4494 1 0 10`, and stand on Chaos Environment (map 186).
+`$CreateItem 4494 10`, and stand on Chaos Environment (map 186).
 
 - [ ] Wearing the lent card and pressing the transform key outside the time-space says the character
       cannot transform here, with no transformation bar

@@ -11,7 +11,9 @@ using NosCore.GameObject.Services.TransformationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Map
 {
+    // Before the low-level buff refresh, so a buff the untransform lifts is put back.
     [UsedImplicitly]
+    [GameEventOrder(-1)]
     public sealed class TimeSpaceSpecialistExitHandler(ISpecialistTransformationService specialistTransformationService)
     {
         [UsedImplicitly]
