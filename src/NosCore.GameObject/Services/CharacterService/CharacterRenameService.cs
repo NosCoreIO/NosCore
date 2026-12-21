@@ -43,8 +43,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            if (await characterDao.FirstOrDefaultAsync(s => (s.Name == name) && (s.State == CharacterState.Active)
-                    && (s.ServerId == configuration.Value.ServerId)) != null)
+            if (await IsNameTakenAsync(name))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
                 return;
@@ -54,11 +53,24 @@ namespace NosCore.GameObject.Services.CharacterService
             chara.ShouldRename = false;
             if (await characterDao.TryInsertOrUpdateAsync(chara) == null)
             {
+                // Another channel may have taken the name between the check and the write.
+                if (await IsNameTakenAsync(name))
+                {
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
+                }
+
                 return;
             }
 
             await session.SendPacketAsync(new SuccessPacket());
             await characterList.SendAsync(session);
+        }
+
+        private async Task<bool> IsNameTakenAsync(string name)
+        {
+            var serverId = configuration.Value.ServerId;
+            return await characterDao.FirstOrDefaultAsync(s =>
+                (s.Name == name) && (s.State == CharacterState.Active) && (s.ServerId == serverId)) != null;
         }
     }
 }

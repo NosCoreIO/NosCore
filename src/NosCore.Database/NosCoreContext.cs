@@ -6,6 +6,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Extensions;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Database.Entities;
 using Npgsql;
 using System;
@@ -363,6 +364,18 @@ namespace NosCore.Database
             modelBuilder.Entity<Character>()
                 .Property(e => e.Name)
                 .IsUnicode(false);
+
+            // Deleted characters keep their name and slot, so only the active ones must be unique.
+            var activeCharacter = $"\"{nameof(Entities.Character.State)}\" = {(byte)CharacterState.Active}";
+            modelBuilder.Entity<Character>()
+                .HasIndex(e => new { e.ServerId, e.Name })
+                .IsUnique()
+                .HasFilter(activeCharacter);
+
+            modelBuilder.Entity<Character>()
+                .HasIndex(e => new { e.AccountId, e.ServerId, e.Slot })
+                .IsUnique()
+                .HasFilter(activeCharacter);
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.Inventory)
