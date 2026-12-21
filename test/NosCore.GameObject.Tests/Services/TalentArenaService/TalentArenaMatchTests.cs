@@ -127,6 +127,16 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task FightersEnterWithoutTheirMates()
+        {
+            await new Spec("A fighter's pets and partners go home before the fighter is taken into the ring")
+                .Given(TheFirstPlayerHasAPetAndAPartnerInTheTeam)
+                .WhenAsync(TheMatchIsMadeAsync)
+                .Then(NoMateOfTheFirstPlayerShouldBeInTheTeam)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task CallingFightersBringsTheFirstOfEachSide()
         {
             await new Spec("A bout brings the first fighter of each side into the ring, and only they can call in help")
@@ -550,6 +560,18 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             session.Character.MapInstanceId = _arena.MapInstanceId;
             return session;
         }
+
+        private void TheFirstPlayerHasAPetAndAPartnerInTheTeam()
+        {
+            var owner = _players[0].Character;
+            foreach (var mate in new[] { TestMates.Pet(owner.CharacterId), TestMates.Partner(owner.CharacterId) })
+            {
+                owner.Mates[mate.MateTransportId] = mate;
+            }
+        }
+
+        private void NoMateOfTheFirstPlayerShouldBeInTheTeam() =>
+            Assert.IsTrue(_players[0].Character.Mates.Values.All(m => !m.IsTeamMember));
 
         private async Task TheMatchIsMadeAsync()
         {

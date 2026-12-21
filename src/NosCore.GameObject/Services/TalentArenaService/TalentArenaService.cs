@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking;
@@ -60,7 +61,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
         ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
-        IOptions<WorldConfiguration> worldConfiguration, IItemDeliveryService itemDelivery, IBuffService buffService) : ITalentArenaService, ISingletonService
+        IOptions<WorldConfiguration> worldConfiguration, IItemDeliveryService itemDelivery, IBuffService buffService,
+        IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
+        IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -543,19 +546,34 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
                 }
 
-                // Fighters start even: nothing cast before the match comes in with them.
+                // Fighters start even: nothing cast before the match comes in with them, and the
+                // team's pets and partners go home.
                 await buffService.ClearAsync(player);
-                await player.OnMapAsync(() =>
+                var sentHome = await player.OnMapAsync(async () =>
                 {
+                    var team = player.Mates.Values.Where(m => m.IsTeamMember).ToList();
+                    foreach (var mate in team)
+                    {
+                        await partnerSpecialistService.UntransformAsync(player, mate);
+                        mate.IsTeamMember = false;
+                    }
+
                     player.Hp = player.MaxHp;
                     player.Mp = player.MaxMp;
                     player.TalentArenaTeam = fighter.Team;
                     player.InTalentArenaRing = false;
-                    return Task.CompletedTask;
+                    return team.Count > 0;
                 });
                 var entry = match.Side(fighter.Team).Entry;
                 await session.SendPacketAsync(new TeamArenaClosePacket());
                 await mapChangeService.ChangeMapInstanceAsync(session, ring, entry.X, (short)(entry.Y + fighter.Order * 2));
+                if (sentHome)
+                {
+                    await session.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));
+                    await petSkillBarService.RefreshAsync(player);
+                    await mateBlessingService.BlessAsync(player);
+                }
+
                 await session.SendPacketAsync(match.Scores(TaWindowMode.Open));
                 await session.SendPacketAsync(match.Lists(fighter.Team, TaWindowMode.Open));
                 await session.SendPacketAsync(new TaSvPacket { IsHidden = false });
