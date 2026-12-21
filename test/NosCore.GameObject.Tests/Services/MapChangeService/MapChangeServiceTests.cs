@@ -84,7 +84,6 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 minilandService.Object,
                 Logger,
                 World.LogLanguageLocalizer,
-                World.GameLanguageLocalizer,
                 World.SessionRegistry,
                 new Mock<IGameEventDispatcher>().Object,
                 ScriptedInstances.Object,

@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.MorphUpgrade = 7;
             _session.Character.MorphDesign = 2;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             Assert.AreEqual((short)3, sub.Morph);
             Assert.AreEqual((byte)7, sub.MorphUpgrade);
@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 new() { TitleType = 9300, Visible = true, Active = false },
             };
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             Assert.AreEqual((short)9300, sub.Title);
         }
@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.MorphUpgrade = 7;
             _session.Character.MorphDesign = 2;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             Assert.AreEqual((short)0, sub.Morph);
             Assert.AreEqual((byte)0, sub.MorphUpgrade);
@@ -82,8 +82,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.IsVehicled = true;
             _session.Character.Morph = 2369;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
-            var cInfo = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
+            var cInfo = _session.Character.GenerateCInfo();
 
             Assert.AreEqual((short)2369, sub.Morph);
             Assert.AreEqual((short)2369, cInfo.Morph);
@@ -94,8 +94,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             _session.Character.MonsterMorph = 1000446;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
-            var cInfo = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
+            var cInfo = _session.Character.GenerateCInfo();
             var cMode = _session.Character.GenerateCMode();
 
             Assert.AreEqual(1000446, sub.Morph);
@@ -108,8 +108,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             _session.Character.Family = new Family { FamilyId = 1, Name = "Testers", FamilyLevel = 7 };
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
-            var cInfo = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
+            var cInfo = _session.Character.GenerateCInfo();
 
             Assert.AreEqual((byte)7, sub.FamilyLevel);
             Assert.AreEqual((byte)7, cInfo.FamilyLevel);
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             fairy.Type = NoscorePocketType.Wear;
             fairy.Slot = (byte)EquipmentType.Fairy;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             Assert.AreEqual((byte)4, sub.Fairy);
             Assert.AreEqual((byte)fairy.ItemInstance.Item.Element, sub.FairyElement);

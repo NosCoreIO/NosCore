@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.Dignity = 100;
             _session.Character.Reputation = 5_000;
 
-            Assert.AreEqual((byte)ReputationType.RedExperienced, _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco);
+            Assert.AreEqual((byte)ReputationType.RedExperienced, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco);
         }
 
         [TestMethod]
@@ -44,10 +44,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.Dignity = 100;
 
             _session.Character.Reputation = 250;
-            var beginner = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco;
+            var beginner = _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco;
 
             _session.Character.Reputation = 251;
-            var trainee = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco;
+            var trainee = _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco;
 
             Assert.AreEqual((byte)ReputationType.RedBeginner, beginner);
             Assert.AreEqual((byte)ReputationType.GreenTrainee, trainee);
@@ -59,8 +59,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.Reputation = 5_000;
             _session.Character.Dignity = -300;
 
-            Assert.AreEqual((short)ExtendedReputationType.BluffedNameOnly, _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco);
-            Assert.AreEqual(ExtendedReputationType.BluffedNameOnly, _session.Character.GenerateCInfo(World.GameLanguageLocalizer).Icon);
+            Assert.AreEqual((short)ExtendedReputationType.BluffedNameOnly, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco);
+            Assert.AreEqual(ExtendedReputationType.BluffedNameOnly, _session.Character.GenerateCInfo().Icon);
         }
 
         [TestMethod]
@@ -69,10 +69,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session.Character.Reputation = 5_000;
 
             _session.Character.Dignity = -99;
-            var stillReputation = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco;
+            var stillReputation = _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco;
 
             _session.Character.Dignity = -100;
-            var nowDignity = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().ReputIco;
+            var nowDignity = _session.Character.GenerateIn().InCharacterSubPacket.NotNull().ReputIco;
 
             Assert.AreEqual((byte)ReputationType.RedExperienced, stillReputation);
             Assert.AreEqual((short)ExtendedReputationType.Suspected, nowDignity);

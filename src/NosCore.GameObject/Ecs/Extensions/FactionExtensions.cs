@@ -35,7 +35,7 @@ public static class FactionExtensions
         await character.SendPacketAsync(character.GenerateFaction());
         if (character.MapInstance != null)
         {
-            await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
+            await character.MapInstance.SendPacketAsync(character.GenerateIn());
         }
     }
 

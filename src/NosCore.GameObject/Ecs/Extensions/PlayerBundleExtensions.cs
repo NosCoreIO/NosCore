@@ -244,19 +244,19 @@ public static class PlayerBundleExtensions
             await player.SendPacketAsync(player.GenerateSayi(delta > 0 ? SayColorType.Green : SayColorType.Red,
                 delta > 0 ? Game18NConstString.ReputationIncreased : Game18NConstString.ReputationReduced, 4, Math.Abs(delta)));
         }
-        await player.MapInstance.SendPacketAsync(player.GenerateIn(""));
+        await player.MapInstance.SendPacketAsync(player.GenerateIn());
     }
 
     /// <summary>
     /// Builds the player's map appearance packet, including faction and visible equipment.
     /// </summary>
-    public static InPacket GenerateIn(this PlayerComponentBundle player, string prefix)
+    public static InPacket GenerateIn(this PlayerComponentBundle player)
     {
         var fairy = player.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
         return new InPacket
         {
             VisualType = VisualType.Player,
-            Name = prefix + player.Name,
+            Name = player.NamePrefix + player.Name,
             VisualId = player.VisualId,
             PositionX = player.PositionX,
             PositionY = player.PositionY,
@@ -406,7 +406,7 @@ public static class PlayerBundleExtensions
             return;
         }
 
-        await map.SendPacketAsync(player.GenerateIn(string.Empty), new EveryoneBut(channel.Id));
+        await map.SendPacketAsync(player.GenerateIn(), new EveryoneBut(channel.Id));
     }
 
     // The right-click info card for a player: class, level, family, worn gear, faction and PvP stats.
@@ -477,12 +477,11 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static CInfoPacket GenerateCInfo(this PlayerComponentBundle player, IGameLanguageLocalizer localizer)
+    public static CInfoPacket GenerateCInfo(this PlayerComponentBundle player)
     {
         return new CInfoPacket
         {
-            Name = player.Authority == AuthorityType.Moderator
-                ? $"[{localizer[LanguageKey.SUPPORT, player.AccountLanguage]}]" + player.Name : player.Name,
+            Name = player.NamePrefix + player.Name,
             Unknown1 = null,
             FamilyId = player.Family?.FamilyId,
             FamilyRank = player.FamilyRank(),

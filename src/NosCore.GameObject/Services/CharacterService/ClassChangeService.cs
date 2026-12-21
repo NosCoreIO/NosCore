@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             character = session.Character;
             var channelId = session.ConnectedChannel.Id;
-            var inPacket = character.GenerateIn("");
+            var inPacket = character.GenerateIn();
             var pidxPacket = group.GeneratePidx(character);
             var effPacket6 = character.GenerateEff(6);
             var effPacket198 = character.GenerateEff(198);

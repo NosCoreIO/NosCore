@@ -22,6 +22,8 @@ using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,6 +78,28 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(LoadingAndSavingIt)
                 .Then(TheStoredRowShouldBeUnchangedExceptFor_, Array.Empty<string>())
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AModeratorIsShownWithTheSupportTagInTheirOwnLanguage()
+        {
+            Session.Account.Authority = AuthorityType.Moderator;
+            Session.Account.Language = RegionType.FR;
+
+            var player = await LoadAsync();
+
+            // The test localizer answers with the key and the language.
+            Assert.AreEqual("[SUPPORTFR]", player.NamePrefix);
+            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.GenerateIn().Name);
+        }
+
+        [TestMethod]
+        public async Task APlayerIsShownWithoutATag()
+        {
+            var player = await LoadAsync();
+
+            Assert.AreEqual(string.Empty, player.NamePrefix);
+            Assert.AreEqual(player.Name, player.GenerateIn().Name);
         }
 
         [TestMethod]

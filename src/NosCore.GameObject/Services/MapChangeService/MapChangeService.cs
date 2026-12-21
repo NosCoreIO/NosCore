@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Services.MapChangeService
     public class MapChangeService(ILevelService levelService, IMapInstanceAccessorService mapInstanceAccessorService,
             IClock clock,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IMinilandService minilandProvider, ILogger<MapChangeService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguageLocalizer, IGameLanguageLocalizer gameLanguageLocalizer,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguageLocalizer,
             ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents,
             ScriptedInstanceService.IScriptedInstanceService scriptedInstanceService,
             BattleService.IBattleStatsProvider battleStatsProvider,
@@ -273,9 +273,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var accountLanguage = character.AccountLanguage;
                 var invisible = character.Invisible;
                 var arrivedAt = clock.GetCurrentInstant();
-                var authority = character.Authority;
 
-                await session.SendPacketAsync(character.GenerateCInfo(gameLanguageLocalizer));
+                await session.SendPacketAsync(character.GenerateCInfo());
                 if (!wasOnMap)
                 {
                     await session.SendPacketAsync(new CInfoResetPacket());
@@ -343,10 +342,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 IEnumerable<IPacket> DescribeTo(PlayerComponentBundle otherCharacter)
                 {
-                    var prefix = otherCharacter.Authority == AuthorityType.Moderator
-                        ? $"[{gameLanguageLocalizer[LanguageKey.SUPPORT, otherCharacter.AccountLanguage]}]"
-                        : string.Empty;
-                    yield return otherCharacter.GenerateIn(prefix);
+                    yield return otherCharacter.GenerateIn();
                     yield return otherCharacter.GenerateGidx();
 
                     if (!otherCharacter.Invisible)
@@ -396,10 +392,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 if (channelId != null)
                 {
                     // A hidden player still arrives, flagged so the others do not draw them until they are revealed.
-                    var prefix = authority == AuthorityType.Moderator
-                        ? $"[{gameLanguageLocalizer[LanguageKey.SUPPORT, accountLanguage]}]"
-                        : string.Empty;
-                    await newMapInstance.SendPacketAsync(character.GenerateIn(prefix), new EveryoneBut(channelId));
+                    await newMapInstance.SendPacketAsync(character.GenerateIn(), new EveryoneBut(channelId));
                     if (!invisible)
                     {
                         await newMapInstance.SendPacketAsync(character.GenerateGidx(), new EveryoneBut(channelId));

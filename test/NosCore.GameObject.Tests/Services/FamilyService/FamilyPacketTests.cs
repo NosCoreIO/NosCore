@@ -92,8 +92,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _session.Character.Family = Nemesis(_session.Character.CharacterId, authority);
 
             Assert.AreEqual(rank, _session.Character.GenerateGidx().FamilyRank);
-            Assert.AreEqual(rank, _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().FamilySubPacket.NotNull().FamilyRank);
-            Assert.AreEqual(rank, _session.Character.GenerateCInfo(World.GameLanguageLocalizer).FamilyRank);
+            Assert.AreEqual(rank, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().FamilySubPacket.NotNull().FamilyRank);
+            Assert.AreEqual(rank, _session.Character.GenerateCInfo().FamilyRank);
         }
 
         [TestMethod]
@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             // in 1 Alice - 6805743 ... 1618.917 Testers 27 ...
             _session.Character.Family = Nemesis(_session.Character.CharacterId);
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             PacketAssert.AreEqual(new FamilySubPacket { FamilyId = 5052, FamilyRank = Game18NConstString.Member },
                 sub.FamilySubPacket.NotNull());
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             // in 1 Bob - 12738248 ... -1 - 23 ...
             _session.Character.Family = null;
 
-            var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
+            var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
 
             Assert.IsNull(sub.FamilySubPacket, "the serializer writes an absent family as -1");
             Assert.IsNull(sub.FamilyName, "the serializer writes a null string as -");
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             _session.Character.Family = Nemesis(_session.Character.CharacterId, FamilyAuthority.Head);
 
-            var packet = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var packet = _session.Character.GenerateCInfo();
 
             Assert.AreEqual((5052, Game18NConstString.Familyhead, "-Nemesis-"),
                 (packet.FamilyId, packet.FamilyRank, packet.FamilyName));
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             // c_info Tester - -1 -1 - 14293841 ...
             _session.Character.Family = null;
 
-            var packet = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var packet = _session.Character.GenerateCInfo();
 
             Assert.AreEqual(((long?)null, (Game18NConstString?)null, (string?)null),
                 (packet.FamilyId, packet.FamilyRank, packet.FamilyName));

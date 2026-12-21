@@ -31,7 +31,7 @@ namespace NosCore.PacketHandlers.Command
             character.HairStyle = (HairStyleType)packet.Style;
 
             await session.SendPacketAsync(character.GenerateEq());
-            await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
+            await character.MapInstance.SendPacketAsync(character.GenerateIn());
         }
     }
 }

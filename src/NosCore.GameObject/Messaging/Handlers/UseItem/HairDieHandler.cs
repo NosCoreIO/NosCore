@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await session.SendPacketAsync(session.Character.GenerateEq());
-            await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateIn(string.Empty));
+            await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateIn());
 
             await session.Character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
