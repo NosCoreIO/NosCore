@@ -78,8 +78,12 @@ namespace NosCore.GameObject.Services.FamilyService
         public Task<bool> RemoveMemberAsync(long familyId, long actorId, long characterId) =>
             familyHub.RemoveMemberAsync(familyId, actorId, characterId);
 
-        public async Task<CharacterDto?> FindCharacterAsync(string name) =>
-            await characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active);
+        // Names are only unique per server, so the family's own members are searched.
+        public async Task<CharacterDto?> FindMemberAsync(Family family, string name)
+        {
+            var ids = family.Members.Select(s => s.CharacterId).ToHashSet();
+            return await characterDao.FirstOrDefaultAsync(s => s.Name == name && s.State == CharacterState.Active && ids.Contains(s.CharacterId));
+        }
 
         public async Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family)
         {
