@@ -140,6 +140,17 @@ namespace NosCore.GameObject.Services.SheepFarmService
             return run.RunHostAsync(() => host.CatchAsync(run, player, targetType, targetId));
         }
 
+        public Task PlayerDownAsync(PlayerComponentBundle player)
+        {
+            if (player.MapInstance is not { MapInstanceType: MapInstanceType.SheepFarmInstance } room
+                || scriptedInstanceService.GetRun(room.MapInstanceId) is not { Host: RunHost host } run)
+            {
+                return Task.CompletedTask;
+            }
+
+            return run.RunHostAsync(() => host.DownAsync(player));
+        }
+
         private sealed class Activity(SheepFarmService service) : ILobbyActivity<ClientSession, Flock>
         {
             public TimeSpan SignUpTime => SheepFarmService.SignUpTime;
@@ -417,6 +428,20 @@ namespace NosCore.GameObject.Services.SheepFarmService
                         await CaughtAsync(run, player, hunter with { Score = hunter.Score + PlayerPoints, Kills = hunter.Kills + 1 }, now);
                         break;
                 }
+            }
+
+            public async Task DownAsync(PlayerComponentBundle player)
+            {
+                if (player.SheepFarm is not { RevivesAt: null } hunter)
+                {
+                    return;
+                }
+
+                player.SheepFarm = hunter with
+                {
+                    RevivesAt = service.Clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(DownTime)),
+                };
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.WillReviveInTwentySeconds));
             }
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>

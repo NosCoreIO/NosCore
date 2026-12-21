@@ -294,6 +294,20 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         }
 
         [TestMethod]
+        public async Task APlayerWhoFallsToSomethingElseStandsUpAfterTwentySecondsWithTheirPoints()
+        {
+            await new Spec("A fall that is not a catch costs no points and ends twenty seconds later")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .AndAsync(_FallsAsync, _other)
+                .WhenAsync(TheDownTimePassesAsync)
+                .Then(_ShouldBeStanding, _other)
+                .And(_ShouldBeToldTheyStandUpInTwentySeconds, _other)
+                .And(_ShouldHave_Points_SheepAnd_Kills, _other, 0, 0, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheEndClosesTheRanking()
         {
             await new Spec("When the raid ends the farm is sent the final ranking and nothing more is caught")
@@ -412,6 +426,17 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             World.Clock.AdvanceSeconds((int)SheepFarm.CatchCooldown.TotalSeconds);
             return _run.NotNull().Host.HudTickAsync(_run.NotNull());
+        }
+
+        private async Task _FallsAsync(ClientSession session)
+        {
+            session.Character.Update(static (ref HealthComponent health) =>
+            {
+                health.Hp = 0;
+                health.IsAlive = false;
+            });
+            await _service.PlayerDownAsync(session.Character);
+            await UntilAsync(() => session.Character.SheepFarm is { RevivesAt: not null });
         }
 
         private Task TheDownTimePassesAsync()
