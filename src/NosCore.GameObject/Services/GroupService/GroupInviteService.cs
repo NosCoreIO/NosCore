@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
@@ -145,7 +146,9 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
-        var result = await JoinAsync(invited, inviter);
+        // The inviter can stand on another map and may be the one who joins, so the handler gives its own map back
+        // for the change: a map's work may not write another map's player.
+        var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter));
         switch (result.Outcome)
         {
             case GroupAcceptOutcome.GroupFull:
