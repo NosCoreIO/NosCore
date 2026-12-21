@@ -30,8 +30,9 @@ Rank by lines removed per unit of risk. In rough order of payoff:
 5. **Comments that restate the code**, narrate history, or are orphaned fragments left by an
    edit. Keep the ones that say *why*.
 6. **Long-hand constructs** where the language or the codebase already has a short form:
-   hand-rolled loops for one LINQ call, `if (x) return true; else return false;`, manual
-   null checks the nullable annotations already guarantee, duplicated guard clauses.
+   hand-rolled loops for one LINQ call, `if (x) return true; else return false;`, duplicated
+   guard clauses. Nullable annotations are not a runtime guarantee: keep a null check wherever
+   a null can still arrive (packets, deserialized data, scripts).
 7. **Test bulk.** Setup repeated across test classes that `TestWorld` or a shared helper
    could own; near-identical test classes for sibling handlers. Tests must stay readable on
    their own, so only fold what is truly identical.
