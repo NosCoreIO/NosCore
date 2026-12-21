@@ -23,18 +23,15 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // An NPC's teleport menu: the option index picks one of the destinations recorded for that NPC
-    // under this menu's runner, and that destination carries its fare.
-    public abstract class NpcTeleportHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
+    // under the menu's runner, and that destination carries its fare.
+    public sealed class NpcTeleportHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
         : INrunEventHandler
     {
-        public abstract NrunRunnerType Runner { get; }
+        public bool Handles(NrunRunnerType runner) => teleporters.Any(s => s.Runner == runner);
 
-        public bool Handles(NrunRunnerType runner) => runner == Runner;
+        public bool ServesFromData => true;
 
         public bool RequiresNpc => true;
-
-        protected virtual Task TravelAsync(ClientSession session, TeleporterDto destination) =>
-            mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
@@ -45,7 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             var index = packet.Type ?? 0;
             var destination = teleporters.FirstOrDefault(s =>
-                s.MapNpcId == npc.VisualId && s.Runner == Runner && s.Index == index);
+                s.MapNpcId == npc.VisualId && s.Runner == packet.Runner && s.Index == index);
             if (destination == null)
             {
                 return;
@@ -78,7 +75,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 await session.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, usedItem, 1));
             }
 
-            await TravelAsync(session, destination);
+            await mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
+            if (destination.ArrivalMessage is { } arrival)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, arrival));
+            }
         }
     }
 }

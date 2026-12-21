@@ -25,7 +25,7 @@ using SpecLight;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 {
     [TestClass]
-    public class TeleporterHandlerTests
+    public class NpcTeleportHandlerTests
     {
         private TestWorld World;
         private const int TeleporterNpcId = 100;
@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private Mock<IMapChangeService> _mapChangeService;
         private List<TeleporterDto> _teleporters;
         private NpcTeleportHandler _handler;
+        private NrunRunnerType _runner = NrunRunnerType.Teleport;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -55,21 +56,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     new() { MapNpcId = OtherNpcId, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1 },
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
-            _handler = new TeleporterHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
+            _handler = new NpcTeleportHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
         }
 
         [TestMethod]
-        public async Task RunnersMatchTheirMenus()
+        public async Task OnlyRecordedMenusAreAnswered()
         {
-            await new Spec("Each teleport menu answers its own n_run")
-                .Then(HandlerOf_ShouldAnswer_, typeof(TeleporterHandler), NrunRunnerType.Teleport)
-                .And(HandlerOf_ShouldAnswer_, typeof(ActVTeleporterHandler), NrunRunnerType.TeleportActV)
-                .And(HandlerOf_ShouldAnswer_, typeof(WeddingGazeboTeleporterHandler), NrunRunnerType.GoToWeddingGazebo)
-                .And(HandlerOf_ShouldAnswer_, typeof(GlacerusCaveTeleporterHandler), NrunRunnerType.GoToGlacerusCave)
-                .And(HandlerOf_ShouldAnswer_, typeof(ForgottenArchipelagoTeleporterHandler), NrunRunnerType.GoToForgottenArchipelago)
-                .And(HandlerOf_ShouldAnswer_, typeof(MortazDesertReturnHandler), NrunRunnerType.ReturnFromMortazDesert)
-                .And(HandlerOf_ShouldAnswer_, typeof(TartHapendamTeleporterHandler), NrunRunnerType.GoToTartHapendam)
-                .And(HandlerOf_ShouldAnswer_, typeof(TartHapendamReturnHandler), NrunRunnerType.ReturnFromTartHapendam)
+            await new Spec("The handler answers the menus its destinations were recorded under, and no other")
+                .Then(Runner_ShouldBeAnswered_, NrunRunnerType.Teleport, true)
+                .And(Runner_ShouldBeAnswered_, NrunRunnerType.GoToWeddingGazebo, false)
                 .ExecuteAsync();
         }
 
@@ -200,8 +195,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
-        private void TheMenuSentIsTheGlacerusCaveGuide() =>
-            _handler = new GlacerusCaveTeleporterHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
+        private void TheMenuSentIsTheGlacerusCaveGuide() => _runner = NrunRunnerType.GoToGlacerusCave;
 
         private void TheDestinationsOfNpc_HaveNoRecordedMenu(int npcId) =>
             _teleporters.Where(s => s.MapNpcId == npcId).ToList().ForEach(s => s.Runner = null);
@@ -213,43 +207,40 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 s.Fare = fare(s.Index);
             });
 
-        private void HandlerOf_ShouldAnswer_(System.Type type, NrunRunnerType runner)
-        {
-            var handler = ((NpcTeleportHandler)System.Activator.CreateInstance(type, World.InventoryService, _mapChangeService.Object, _teleporters).NotNull()).NotNull();
-            Assert.AreEqual(runner, handler.Runner);
-        }
+        private void Runner_ShouldBeAnswered_(NrunRunnerType runner, bool answered) =>
+            Assert.AreEqual(answered, _handler.Handles(runner));
 
         private void TheMenuIsTheActVTeleporter()
         {
-            _handler = new ActVTeleporterHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, index => 5000L * index);
+            _runner = NrunRunnerType.TeleportActV;
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _runner, index => 5000L * index);
         }
 
         private void TheMenuIsTheWeddingGazeboFerry()
         {
-            _handler = new WeddingGazeboTeleporterHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, _ => 500);
+            _runner = NrunRunnerType.GoToWeddingGazebo;
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _runner, _ => 500);
         }
 
         private void TheMenuIsTheGlacerusCaveGuide()
         {
-            _handler = new GlacerusCaveTeleporterHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, _ => 0);
+            _runner = NrunRunnerType.GoToGlacerusCave;
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _runner, _ => 0);
         }
 
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
 
         private Task Option_IsPickedAtNpc_(short index, int npcId) =>
             _handler.HandleAsync(_session, _session.Character.MapInstance.EnumerateNpcs().First(s => s.VisualId == npcId),
-                new NrunPacket { Runner = _handler.Runner, Type = index, VisualType = VisualType.Npc, VisualId = npcId });
+                new NrunPacket { Runner = _runner, Type = index, VisualType = VisualType.Npc, VisualId = npcId });
 
         private Task OptionIsPickedWithoutTarget_(short index) =>
             _handler.HandleAsync(_session, null,
-                new NrunPacket { Runner = _handler.Runner, Type = index, VisualType = VisualType.Npc, VisualId = TeleporterNpcId });
+                new NrunPacket { Runner = _runner, Type = index, VisualType = VisualType.Npc, VisualId = TeleporterNpcId });
 
         private Task OptionIsPickedOnAPlayer_(short index) =>
             _handler.HandleAsync(_session, new Mock<IAliveEntity>().Object,
-                new NrunPacket { Runner = _handler.Runner, Type = index, VisualType = VisualType.Npc, VisualId = TeleporterNpcId });
+                new NrunPacket { Runner = _runner, Type = index, VisualType = VisualType.Npc, VisualId = TeleporterNpcId });
 
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 

@@ -242,6 +242,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheGrenigasTempleTripTellsThePlayerTheyUsedARunePiece()
+        {
+            _existing.Add(new TeleporterDto { TeleporterId = 7, MapNpcId = 1899, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = 2539, MapX = 50, MapY = 70, FareItemVNum = TeleporterFares.RunePieceVNum });
+
+            await _parser.InsertTeleportersAsync([Captured.Npc(330, 1899, 10, 10), Captured.Talk(NrunRunnerType.GoToGrenigasTemple, 0, 1899), Captured.Arrival(2539, 50, 70)]);
+
+            var teleporter = _saved.Single(s => s.MapNpcId == 1899);
+            Assert.AreEqual((short)7, teleporter.TeleporterId);
+            Assert.AreEqual(Game18NConstString.UsedRunePieceToArriveAtTempleEntrance, teleporter.ArrivalMessage);
+            Assert.IsNull(TeleporterFares.ArrivalMessage(NrunRunnerType.Teleport));
+        }
+
+        [TestMethod]
         public void ChampionMenusAskForAChampionLevel()
         {
             Assert.AreEqual((byte)1, TeleporterFares.MinimumHeroLevel(NrunRunnerType.MoveToMap, 439));

@@ -150,6 +150,7 @@ namespace NosCore.Parser.Parsers
                 var dialog = npcs[teleporter.MapNpcId].Dialog;
                 (teleporter.Fare, teleporter.FareItemVNum) = TeleporterFares.Of(teleporter.Runner, teleporter.Index, dialog);
                 teleporter.MinimumHeroLevel = TeleporterFares.MinimumHeroLevel(teleporter.Runner, dialog);
+                teleporter.ArrivalMessage = TeleporterFares.ArrivalMessage(teleporter.Runner);
                 var row = stored.FirstOrDefault(s => !kept.Contains(s.TeleporterId) && s.MapNpcId == teleporter.MapNpcId && s.Runner == teleporter.Runner && s.Index == teleporter.Index)
                     ?? stored.FirstOrDefault(s => !kept.Contains(s.TeleporterId) && s.MapNpcId == teleporter.MapNpcId && s.Runner == null && s.Index == teleporter.Index);
                 if (row == null)
@@ -159,9 +160,10 @@ namespace NosCore.Parser.Parsers
                 }
 
                 kept.Add(row.TeleporterId);
-                if ((row.Runner, row.MapId, row.MapX, row.MapY, row.Type, row.Fare, row.FareItemVNum, row.MinimumHeroLevel)
-                    != (teleporter.Runner, teleporter.MapId, teleporter.MapX, teleporter.MapY, teleporter.Type, teleporter.Fare, teleporter.FareItemVNum, teleporter.MinimumHeroLevel))
+                if ((row.Runner, row.MapId, row.MapX, row.MapY, row.Type, row.Fare, row.FareItemVNum, row.MinimumHeroLevel, row.ArrivalMessage)
+                    != (teleporter.Runner, teleporter.MapId, teleporter.MapX, teleporter.MapY, teleporter.Type, teleporter.Fare, teleporter.FareItemVNum, teleporter.MinimumHeroLevel, teleporter.ArrivalMessage))
                 {
+                    row.ArrivalMessage = teleporter.ArrivalMessage;
                     row.MinimumHeroLevel = teleporter.MinimumHeroLevel;
                     row.Fare = teleporter.Fare;
                     row.FareItemVNum = teleporter.FareItemVNum;
