@@ -15,7 +15,6 @@ using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -98,12 +97,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int TicketsLeft() => _session.Character.Inventory.CountItem(_ticket.ItemInstance.ItemVNum);
 
         private Task UseAsync() =>
-            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _ticket, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-            }));
+            _handler.HandleRoutedAsync(ItemUse.By(_session, _ticket));
     }
 }

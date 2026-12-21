@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpeedCalculationService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
@@ -392,14 +391,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Inventory[_booster.ItemInstanceId] = _booster;
         }
 
-        private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _booster, new UseItemPacket
-        {
-            VisualType = NosCore.Shared.Enumerations.VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = 5,
-            Mode = 1,
-            Parameter = 0,
-        }));
+        private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _booster, mode: 1, slot: 5));
     }
 }

@@ -17,7 +17,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -127,13 +126,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private void _Gold(long gold) => _session.Character.Gold = gold;
 
         private Task UsingThePerfume() =>
-            World.Create<PerfumeWindowHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _perfume, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = _perfume.Slot,
-            }));
+            World.Create<PerfumeWindowHandler>().HandleRoutedAsync(ItemUse.By(_session, _perfume, slot: _perfume.Slot));
 
         private Task PerfumingTheWeapon() =>
             new PerfumeHandler(World.InventoryService, new Algorithm.ShellService.ShellService(),

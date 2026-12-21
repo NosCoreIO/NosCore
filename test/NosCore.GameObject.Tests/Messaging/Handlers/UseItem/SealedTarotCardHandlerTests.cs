@@ -17,7 +17,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
@@ -109,16 +108,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheItem()
         {
-            var packet = new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = 1,
-                Parameter = 0,
-            };
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, packet));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));
         }
 
         private async Task UsingTheItemTwice()

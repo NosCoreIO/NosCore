@@ -20,7 +20,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -177,13 +176,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheRefinerHasAnotherEffect() => _refiner.ItemInstance.Item.Effect = ItemEffectType.ItemPack;
 
-        private Task UsingTheRefiner() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _refiner, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = _refiner.Slot,
-        }));
+        private Task UsingTheRefiner() => _handler.HandleRoutedAsync(ItemUse.By(_session, _refiner, slot: _refiner.Slot));
 
         private void TheCharacterHolds__(short vnum, int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));

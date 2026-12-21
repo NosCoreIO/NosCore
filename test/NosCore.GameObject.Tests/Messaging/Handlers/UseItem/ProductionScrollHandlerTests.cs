@@ -14,7 +14,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ProductionService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -66,14 +65,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId)).NotNull()[0];
 
         private Task UsingTheItem() =>
-            World.Create<ProductionScrollHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _item,
-                new UseItemPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = _session.Character.CharacterId,
-                    Type = PocketType.Main,
-                    Slot = _item.Slot
-                }));
+            World.Create<ProductionScrollHandler>().HandleRoutedAsync(ItemUse.By(_session, _item, slot: _item.Slot));
 
         private void TheScrollWindowShouldOpenFor_(short vnum) =>
             _productionService.Verify(s => s.OpenScrollAsync(_session, _item.Slot, vnum), Times.Once);

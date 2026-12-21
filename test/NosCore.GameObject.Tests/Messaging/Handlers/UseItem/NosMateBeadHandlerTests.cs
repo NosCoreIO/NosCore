@@ -347,14 +347,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Inventory[_bead.ItemInstanceId] = _bead;
         }
 
-        private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bead, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = _bead.Type.ToPocketType(),
-            Slot = 0,
-            Mode = mode,
-        }));
+        private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(ItemUse.By(_session, _bead, mode: mode, type: _bead.Type.ToPocketType()));
 
         private int Remaining() => _session.Character.Inventory.CountItem(BeadVNum);
     }

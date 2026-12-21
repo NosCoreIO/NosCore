@@ -19,7 +19,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -105,14 +104,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void WearingHairStyle_(HairStyleType style) => _session.Character.HairStyle = style;
 
-        private Task UsingTheDyes() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _dyes, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Etc,
-            Slot = 0,
-            Mode = 1,
-        }));
+        private Task UsingTheDyes() => _handler.HandleRoutedAsync(ItemUse.By(_session, _dyes, mode: 1, type: PocketType.Etc));
 
         private void TheMapShouldSeeHairStyle_(HairStyleType style) =>
             Assert.AreEqual(style, _session.Character.GenerateEq().HairStyle);

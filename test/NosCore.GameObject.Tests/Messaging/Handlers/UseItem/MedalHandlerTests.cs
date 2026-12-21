@@ -18,7 +18,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -171,14 +170,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheClientAsksFirst() => Mode = 0;
 
-        private async Task UsingIt() => await World.Create<MedalHandler>().HandleRoutedAsync(new ItemUsedEvent(Session, Medal, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = Session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = 0,
-            Mode = Mode,
-        }));
+        private async Task UsingIt() => await World.Create<MedalHandler>().HandleRoutedAsync(ItemUse.By(Session, Medal, mode: Mode));
 
         private void TheBonusShouldBe_(StaticBonusType type) =>
             Assert.AreEqual(type, Session.Character.StaticBonusList.Single().StaticBonusType);

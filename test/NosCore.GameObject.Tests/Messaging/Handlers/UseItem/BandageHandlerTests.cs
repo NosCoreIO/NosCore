@@ -20,7 +20,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -142,15 +141,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCharacterIsDead() => _session.Character.IsAlive = false;
 
-        private Task UsingABandage() => World.Create<BandageHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _bandage, new UseItemPacket
-        {
-            VisualType = NosCore.Shared.Enumerations.VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Etc,
-            Slot = 0,
-            Mode = 1,
-            Parameter = 0,
-        }));
+        private Task UsingABandage() => World.Create<BandageHandler>().HandleRoutedAsync(ItemUse.By(_session, _bandage, mode: 1, type: PocketType.Etc));
 
         private void TheActiveCardsShouldBe_(short[] expected) =>
             CollectionAssert.AreEquivalent(expected, _buffs.GetActiveBuffs(_session.Character).Select(b => b.CardId).ToArray());

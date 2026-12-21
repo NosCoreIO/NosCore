@@ -19,7 +19,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -125,13 +124,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             }
         }
 
-        private Task OpeningThePack() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _pack, new UseItemPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Etc,
-            Slot = _pack.Slot,
-        }));
+        private Task OpeningThePack() => _handler.HandleRoutedAsync(ItemUse.By(_session, _pack, type: PocketType.Etc, slot: _pack.Slot));
 
         private void TheCharacterHolds__(short vnum, int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));

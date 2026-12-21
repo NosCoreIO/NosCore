@@ -16,7 +16,6 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using Moq;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -159,15 +158,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheSkin()
         {
-            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _skin, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-                Mode = 0,
-                Parameter = 0,
-            }));
+            await _handler.HandleRoutedAsync(ItemUse.By(_session, _skin));
         }
 
         private void TheCardShouldWear_(short look) => Assert.AreEqual(look, _card.Skin);

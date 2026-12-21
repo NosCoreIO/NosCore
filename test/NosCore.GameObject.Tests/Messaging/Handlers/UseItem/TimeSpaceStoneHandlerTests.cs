@@ -29,7 +29,6 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -203,12 +202,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int GatesLeft() => _session.Character.Inventory.CountItem(GateVNum);
 
         private Task UseAsync() =>
-            World.Create<TimeSpaceStoneHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _gate, new UseItemPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = _session.Character.CharacterId,
-                Type = PocketType.Main,
-                Slot = 0,
-            }));
+            World.Create<TimeSpaceStoneHandler>().HandleRoutedAsync(ItemUse.By(_session, _gate));
     }
 }
