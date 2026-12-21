@@ -36,8 +36,9 @@ public class DracoRaid : InstanceScript
 
     private static readonly ItemPile[] Loot =
     [
-        new(13268, 1, 1), new(1021, 3, 1), new(1022, 2, 1), new(1009, 5, 3), new(1010, 5, 1), new(1012, 5, 3),
-        new(1013, 5, 3), new(2511, 3, 1), new(2348, 3, 1), new(1046, 8, 20000)
+        new ItemPile(13268, 1, 1), new ItemPile(1021, 3, 1), new ItemPile(1022, 2, 1), new ItemPile(1009, 5, 3),
+        new ItemPile(1010, 5, 1), new ItemPile(1012, 5, 3), new ItemPile(1013, 5, 3), new ItemPile(2511, 3, 1),
+        new ItemPile(2348, 3, 1), new ItemPile(1046, 8, 20000)
     ];
 
     private readonly int _lobby;
