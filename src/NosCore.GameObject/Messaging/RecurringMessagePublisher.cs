@@ -7,6 +7,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Wolverine;
@@ -37,5 +38,12 @@ namespace NosCore.GameObject.Messaging
                 }
             }
         }
+    }
+
+    public static class RecurringMessageRegistration
+    {
+        public static IServiceCollection AddRecurringMessage<TMessage>(this IServiceCollection services, TimeSpan interval)
+            where TMessage : new() =>
+            services.AddHostedService(sp => ActivatorUtilities.CreateInstance<RecurringMessagePublisher<TMessage>>(sp, interval));
     }
 }
