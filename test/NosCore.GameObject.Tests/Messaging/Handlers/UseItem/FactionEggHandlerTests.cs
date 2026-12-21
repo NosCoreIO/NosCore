@@ -95,7 +95,7 @@ public class FactionEggHandlerTests
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.AreEqual(target, _session.LastPackets.OfType<FsPacket>().Single().Faction);
         Assert.AreEqual(target == FactionType.Angel ? InFactionType.Angel : InFactionType.Demon,
-            _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().Faction);
+            _session.Character.GenerateIn().InCharacterSubPacket.NotNull().Faction);
     }
 
     /// <summary>

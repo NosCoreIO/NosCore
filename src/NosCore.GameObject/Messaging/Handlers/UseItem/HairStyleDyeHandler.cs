@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.HairStyle = dye.DyedHairStyle;
             await session.SendPacketAsync(character.GenerateEq());
-            await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
+            await character.MapInstance.SendPacketAsync(character.GenerateIn());
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }

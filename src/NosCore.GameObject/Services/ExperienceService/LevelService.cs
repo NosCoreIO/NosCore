@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 {
     public sealed class LevelService(IExperienceService experienceService, IJobExperienceService jobExperienceService,
         IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService,
-        ISkillPointService skillPointService, ISessionRegistry sessionRegistry, IGameLanguageLocalizer localizer)
+        ISkillPointService skillPointService, ISessionRegistry sessionRegistry)
         : ILevelService
     {
         // Packet traces show 1 in the hero experience bar's size until the first hero level.
@@ -71,9 +71,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             await player.SendPacketAsync(GenerateLev(player));
 
             var visualId = player.VisualId;
-            var supportPrefix = player.Authority == AuthorityType.Moderator
-                ? localizer[LanguageKey.SUPPORT, player.AccountLanguage] : string.Empty;
-            var inPacket = player.GenerateIn(supportPrefix);
+            var inPacket = player.GenerateIn();
             var eff6 = player.GenerateEff(6);
             var eff198 = player.GenerateEff(198);
 

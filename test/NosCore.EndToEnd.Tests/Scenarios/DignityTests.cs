@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -65,6 +66,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId,
                 "Alice out of the low dignity band");
+        }
+
+        [TestMethod]
+        public async Task AModeratorsNewIconKeepsTheSupportTagForBystanders()
+        {
+            var player = await Harness.AddPlayerAsync("Mod", WorldData.Meadow, 95, 32, c =>
+            {
+                c.Level = 25;
+                c.Dignity = -100;
+            }, AuthorityType.Moderator);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 97, 32);
+            await using var moderator = Harness.Client(player);
+            await moderator.EnterWorldAsync(player.Slot);
+            await moderator.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.FourthElder,
+                "the elders on the map");
+            var (_, firstCast) = await Steps.KillAsync(moderator, WorldData.ThirdElder);
+            await moderator.ExpectSinceAsync<SkillResetPacket>(firstCast, p => p.CastId == 0, "the skill ready again");
+            var seen = bob.Mark();
+
+            await Steps.KillAsync(moderator, WorldData.FourthElder);
+
+            var refreshed = await bob.ExpectSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == moderator.CharacterId,
+                "the moderator out of the low dignity band");
+            Assert.AreEqual($"[Support]{player.Name}", refreshed.Name);
         }
     }
 }

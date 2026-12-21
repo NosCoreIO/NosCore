@@ -23,7 +23,7 @@ public static class GenderExtensions
 
         await session.SendPacketAsync(character.GenerateEq());
         await session.SendPacketAsync(new PSexPacket { Gender = character.Gender });
-        await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty), new EveryoneBut(session.ConnectedChannel.Id));
+        await character.MapInstance.SendPacketAsync(character.GenerateIn(), new EveryoneBut(session.ConnectedChannel.Id));
         await character.MapInstance.SendPacketAsync(character.GenerateCMode());
         await character.MapInstance.SendPacketAsync(character.GenerateEff(196));
     }

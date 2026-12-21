@@ -136,6 +136,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Two monsters far above a low character's level, each felled by one hit, that give no experience.
         public static readonly int FirstElder = CellId(Meadow, 70, 30);
         public static readonly int SecondElder = CellId(Meadow, 70, 34);
+        public static readonly int ThirdElder = CellId(Meadow, 95, 30);
+        public static readonly int FourthElder = CellId(Meadow, 95, 34);
         private const short ElderVNum = 9906;
 
         // Never hits back and is never pushed or pulled; a pushable twin stands beside it.
@@ -1134,6 +1136,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(MonsterOn(Pester, PesterVNum));
             context.Add(MonsterOn(FirstElder, ElderVNum));
             context.Add(MonsterOn(SecondElder, ElderVNum));
+            context.Add(MonsterOn(ThirdElder, ElderVNum));
+            context.Add(MonsterOn(FourthElder, ElderVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = AnchoredVNum, Name = "anchored", Level = 1, MaxHp = 100000, CantBeMoved = true });
             await context.SaveChangesAsync();

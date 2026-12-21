@@ -11,6 +11,7 @@ using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
 using NosCore.Algorithm.SpeedService;
 using NosCore.Core.Configuration;
+using NosCore.Core.I18N;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Group;
@@ -30,6 +31,7 @@ using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Networking.SessionGroup;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Concurrent;
@@ -43,7 +45,7 @@ namespace NosCore.GameObject.Services.CharacterService
             IMapInstanceAccessorService mapInstanceAccessorService, IDao<ScriptDto, Guid> scriptDao,
             IHpService hpService, IMpService mpService, ISpeedService speedService,
             IVitalityService vitalityService, ISessionGroupFactory sessionGroupFactory,
-            IEnumerable<ICharacterPart> parts, LadderCatalog ladders)
+            IEnumerable<ICharacterPart> parts, LadderCatalog ladders, IGameLanguageLocalizer gameLanguageLocalizer)
         : ICharacterLoadService
     {
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
@@ -74,7 +76,10 @@ namespace NosCore.GameObject.Services.CharacterService
                 character.MapY,
                 (int)hpService.GetHp(character.Class, character.Level),
                 (int)mpService.GetMp(character.Class, character.Level),
-                speedService.GetSpeed(character.Class)));
+                speedService.GetSpeed(character.Class),
+                session.Account.Authority == AuthorityType.Moderator
+                    ? $"[{gameLanguageLocalizer[LanguageKey.SUPPORT, session.Account.Language]}]"
+                    : string.Empty));
 
             var group = new Group(GroupType.Group, sessionGroupFactory);
             world.AddComponent(playerEntity, new PlayerNetworkComponent(session, session.Channel));

@@ -492,7 +492,7 @@ public class MapWorld : IDisposable
             new GoldComponent(0, spawn.Account.BankMoney),
             new ReputationComponent(0, 0, 0),
             new SpComponent(0, 0, 0),
-            new NameComponent(spawn.Character.Name ?? string.Empty),
+            new NameComponent(spawn.Character.Name ?? string.Empty, spawn.NamePrefix),
             new CombatComponent(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
             new PlayerComponent(spawn.Account.AccountId, characterId, authority >= AuthorityType.GameMaster, spawn.Character.ServerId),

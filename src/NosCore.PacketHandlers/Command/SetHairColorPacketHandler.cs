@@ -30,7 +30,7 @@ namespace NosCore.PacketHandlers.Command
             character.HairColor = (HairColorType)packet.Color;
 
             await session.SendPacketAsync(character.GenerateEq());
-            await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
+            await character.MapInstance.SendPacketAsync(character.GenerateIn());
         }
     }
 }
