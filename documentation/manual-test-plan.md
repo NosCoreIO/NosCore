@@ -6622,8 +6622,8 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Grenigas,
-      Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Lord Draco, Glacerus,
+      Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
       waits for; the Piis and hamsters do not
@@ -6702,6 +6702,26 @@ to 99 first.
       Glacerus (4772)
 - [ ] Not verifiable yet: whether the ghosts the packet trace shows around Glacerus fight for or
       against the team, so the den has Glacerus alone
+
+#### Lord Draco
+
+Seal 5500, levels 75 to 99, gate on the raid portal of Kertos' Cave (2553 at 16,1), reached from map
+179 at 153,100. Raise A to E to levels 75 to 99 first. Dropping `MaxHp` of Lord Draco (2034) makes
+the end quick.
+
+- [ ] A starts at the gate: the team lands in the lobby (214) at 16,38 with a one-hour clock, no
+      monsters, a lever at 16,19 and the portal at 16,1 shut
+- [ ] Pulling the lever shows "A door has opened" and opens the portal; it leads to Lord Draco's lair
+      (220) at 21,41, where Lord Draco waits at 22,13 with his HP bar shown
+- [ ] About 27 seconds after the team reaches the lair twenty Meteors (2048) fall around the room,
+      two seconds later ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits (2044) appear,
+      and about 53 seconds in twenty more Meteors fall
+- [ ] Killing Lord Draco wins: his loot and eight piles of 20 000 gold scatter around his cell, every
+      member of the level range gets a Raid Box (9871) with the red raid box line, a Draco's Claw
+      (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the
+      gate 30 seconds later
+- [ ] Not verifiable yet: Lord Draco taking flight before each wave and landing elsewhere, the burn
+      his strikes leave, the Meteors exploding on their own, waves after the second, and a lost run
 
 #### Grenigas
 
