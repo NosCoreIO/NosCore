@@ -347,7 +347,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.RainbowBattle });
             }
 
-            var registered = entrants
+            // Read again: someone may have cancelled while the others were told.
+            var registered = Lobby.Entrants
                 .Select(sessionRegistry.GetSessionByCharacterId)
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity)

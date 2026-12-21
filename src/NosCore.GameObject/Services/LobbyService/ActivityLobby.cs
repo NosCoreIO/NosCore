@@ -20,6 +20,7 @@ namespace NosCore.GameObject.Services.LobbyService
     {
         private readonly EventRunGuard _run = new();
         private readonly ConcurrentDictionary<long, TEntrant> _entrants = new();
+        private readonly Lock _signUp = new();
         private int _phase;
         private long _closesAt;
 
@@ -35,7 +36,14 @@ namespace NosCore.GameObject.Services.LobbyService
 
         public bool IsSignedUp(long characterId) => _entrants.ContainsKey(characterId);
 
-        public bool TrySignUp(long characterId, TEntrant entrant) => IsOpen && _entrants.TryAdd(characterId, entrant);
+        // Held against the phase change so nobody signs up after matching has begun.
+        public bool TrySignUp(long characterId, TEntrant entrant)
+        {
+            lock (_signUp)
+            {
+                return IsOpen && _entrants.TryAdd(characterId, entrant);
+            }
+        }
 
         public bool TryWithdraw(long characterId) => _entrants.TryRemove(characterId, out _);
 
@@ -89,6 +97,12 @@ namespace NosCore.GameObject.Services.LobbyService
             }
         }
 
-        private void Enter(LobbyPhase phase) => Volatile.Write(ref _phase, (int)phase);
+        private void Enter(LobbyPhase phase)
+        {
+            lock (_signUp)
+            {
+                Volatile.Write(ref _phase, (int)phase);
+            }
+        }
     }
 }
