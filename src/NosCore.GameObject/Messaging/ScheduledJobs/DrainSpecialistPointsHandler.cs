@@ -16,18 +16,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         ISpecialistTransformationService specialistTransformationService)
     {
         [UsedImplicitly]
-        public async Task Handle(DrainSpecialistPointsMessage _)
-        {
-            foreach (var session in sessionRegistry.GetSessions())
-            {
-                using (await session.PacketLock.AcquireAsync())
-                {
-                    if (session.HasPlayerEntity)
-                    {
-                        await specialistTransformationService.DrainPointsAsync(session);
-                    }
-                }
-            }
-        }
+        public Task Handle(DrainSpecialistPointsMessage _) =>
+            sessionRegistry.ForEachPlayerAsync(specialistTransformationService.DrainPointsAsync);
     }
 }

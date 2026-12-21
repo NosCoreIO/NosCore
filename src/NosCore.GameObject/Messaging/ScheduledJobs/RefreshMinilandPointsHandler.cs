@@ -23,31 +23,23 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         IPenaltyService penaltyService)
     {
         [UsedImplicitly]
-        public async Task Handle(RefreshMinilandPointsMessage _)
+        public Task Handle(RefreshMinilandPointsMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
+            return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                using (await session.PacketLock.AcquireAsync())
+                if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is not { } miniland
+                    || miniland.RefreshDailyPoints(now) is not { } earned)
                 {
-                    if (!session.HasPlayerEntity)
-                    {
-                        continue;
-                    }
-
-                    if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is not { } miniland
-                        || miniland.RefreshDailyPoints(now) is not { } earned)
-                    {
-                        continue;
-                    }
-
-                    await session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = miniland.MinilandPoint, Unknown = 100 });
-                    if (earned > 0)
-                    {
-                        await session.Character.GainReputationAsync(penaltyService, earned);
-                    }
+                    return;
                 }
-            }
+
+                await session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = miniland.MinilandPoint, Unknown = 100 });
+                if (earned > 0)
+                {
+                    await session.Character.GainReputationAsync(penaltyService, earned);
+                }
+            });
         }
     }
 }

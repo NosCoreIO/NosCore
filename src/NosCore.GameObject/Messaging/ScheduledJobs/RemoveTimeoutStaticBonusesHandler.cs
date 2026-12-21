@@ -24,39 +24,31 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
-        public async Task Handle(RemoveTimeoutStaticBonusesMessage _)
+        public Task Handle(RemoveTimeoutStaticBonusesMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
+            return sessionRegistry.ForEachPlayerAsync(async session =>
             {
-                using (await session.PacketLock.AcquireAsync())
+                var character = session.Character;
+                var expired = character.StaticBonusList.Where(s => s.DateEnd != null && s.DateEnd < now).ToList();
+                if (expired.Count == 0)
                 {
-                    if (!session.HasPlayerEntity)
-                    {
-                        continue;
-                    }
-
-                    var character = session.Character;
-                    var expired = character.StaticBonusList.Where(s => s.DateEnd != null && s.DateEnd < now).ToList();
-                    if (expired.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    character.StaticBonusList.RemoveAll(expired.Contains);
-                    foreach (var bonus in expired)
-                    {
-                        await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, bonus.StaticBonusType switch
-                        {
-                            StaticBonusType.MedalOfErenia => Game18NConstString.MedalEreniaExpired,
-                            StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
-                            _ => Game18NConstString.MagicItemExpired,
-                        }));
-                    }
-
-                    await session.SendPacketAsync(character.GenerateExts(inventoryService));
+                    return;
                 }
-            }
+
+                character.StaticBonusList.RemoveAll(expired.Contains);
+                foreach (var bonus in expired)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, bonus.StaticBonusType switch
+                    {
+                        StaticBonusType.MedalOfErenia => Game18NConstString.MedalEreniaExpired,
+                        StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
+                        _ => Game18NConstString.MagicItemExpired,
+                    }));
+                }
+
+                await session.SendPacketAsync(character.GenerateExts(inventoryService));
+            });
         }
     }
 }

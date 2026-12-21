@@ -20,19 +20,13 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         IOptions<WorldConfiguration> worldConfiguration)
     {
         [UsedImplicitly]
-        public async Task Handle(RefillSpecialistPointsMessage _)
+        public Task Handle(RefillSpecialistPointsMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
-            {
-                using (await session.PacketLock.AcquireAsync())
-                {
-                    if (session.HasPlayerEntity && session.Character.RefillSpPointsIfDue(now, worldConfiguration))
-                    {
-                        await session.SendPacketAsync(session.Character.GenerateSpPoint(worldConfiguration));
-                    }
-                }
-            }
+            return sessionRegistry.ForEachPlayerAsync(session =>
+                session.Character.RefillSpPointsIfDue(now, worldConfiguration)
+                    ? session.SendPacketAsync(session.Character.GenerateSpPoint(worldConfiguration))
+                    : Task.CompletedTask);
         }
     }
 }

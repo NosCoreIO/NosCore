@@ -17,21 +17,11 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class RemindTimedItemsHandler(IClock clock, ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
-        public async Task Handle(RemindTimedItemsMessage _)
+        public Task Handle(RemindTimedItemsMessage _)
         {
             var now = clock.GetCurrentInstant();
-            foreach (var session in sessionRegistry.GetSessions())
-            {
-                using (await session.PacketLock.AcquireAsync())
-                {
-                    if (!session.HasPlayerEntity)
-                    {
-                        continue;
-                    }
-
-                    await session.SendPacketsAsync(session.Character.GenerateTimedItemReminders(now));
-                }
-            }
+            return sessionRegistry.ForEachPlayerAsync(session =>
+                session.SendPacketsAsync(session.Character.GenerateTimedItemReminders(now)));
         }
     }
 }
