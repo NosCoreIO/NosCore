@@ -29,6 +29,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public abstract NrunRunnerType Runner { get; }
 
+        public bool Handles(NrunRunnerType runner) => runner == Runner;
+
         public bool RequiresNpc => true;
 
         protected virtual Task TravelAsync(ClientSession session, TeleporterDto destination) =>

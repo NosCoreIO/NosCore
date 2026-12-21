@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class SpecialistCardQuestEndHandler(IQuestService questService, INpcTalkButtonCatalog npcTalkButtons)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GetXSPCard;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetXSPCard;
 
         public bool RequiresNpc => false;
 
@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             var done = character.Quests.Values.FirstOrDefault(q => q.CompletedOn == null && q.ObjectivesCompletedOn != null
                 && q.Quest.EndDialogId is { } dialog
-                && npcTalkButtons.DialogOffers((short)dialog, Runner, packet.Type));
+                && npcTalkButtons.DialogOffers((short)dialog, packet.Runner, packet.Type));
             if (done != null)
             {
                 await questService.ClaimQuestAsync(character, done.Slot);

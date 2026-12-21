@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class BazaarHandler(IClock clock, INpcDialogService npcDialogService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.OpenNosBazaar;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.OpenNosBazaar;
 
         public bool RequiresNpc => true;
 

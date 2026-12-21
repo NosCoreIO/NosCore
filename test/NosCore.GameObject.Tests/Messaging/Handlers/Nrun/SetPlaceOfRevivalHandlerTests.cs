@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         private void RunnerShouldBe_(NrunRunnerType expected) =>
-            Assert.AreEqual(expected, _handler.Runner);
+            Assert.IsTrue(_handler.Handles(expected));
 
         private Task NrunIsHandledWithType_AndNullTarget(short type) =>
             _handler.HandleAsync(_session, null,

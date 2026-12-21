@@ -25,29 +25,32 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // held, or done today, stands for all of them, so the NPC gives one a day. A quest that follows
     // another is only offered once that one is done. Asking again the day a daily quest was done is
     // only told so.
-    public abstract class DialogQuestOfferHandler(
+    public sealed class DialogQuestOfferHandler(
         IQuestService questService,
         List<QuestDto> quests,
         IRandomProvider random,
         IClock clock,
         INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
     {
-        public abstract NrunRunnerType Runner { get; }
+        public bool Handles(NrunRunnerType runner) => quests.Any(q => q.OfferedBy == runner);
+
+        public bool ServesFromData => true;
 
         public bool RequiresNpc => true;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             var character = session.Character;
-            var offers = quests.Where(q => q.OfferedBy == Runner && character.HasDoneRequiredQuest(q)).ToList();
-            if (offers.Count == 0 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, Runner))
+            var runner = packet.Runner;
+            var offers = quests.Where(q => q.OfferedBy == runner && character.HasDoneRequiredQuest(q)).ToList();
+            if (offers.Count == 0 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, runner))
             {
                 return Task.CompletedTask;
             }
 
             var now = clock.GetCurrentInstant();
             var taken = character.Quests.Values.FirstOrDefault(q =>
-                q.Quest.OfferedBy == Runner && (q.CompletedOn == null || q.IsDoneAt(now)));
+                q.Quest.OfferedBy == runner && (q.CompletedOn == null || q.IsDoneAt(now)));
             if (taken is { CompletedOn: not null, Quest.IsDaily: true })
             {
                 return session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.DailyQuestAlredyCompleted));

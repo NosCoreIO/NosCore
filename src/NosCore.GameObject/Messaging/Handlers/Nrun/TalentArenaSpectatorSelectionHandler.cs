@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class TalentArenaSpectatorSelectionHandler : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.ArenaEnterAsSpectatorSelection;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ArenaEnterAsSpectatorSelection;
 
         public bool RequiresNpc => true;
 

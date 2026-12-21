@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class RainbowBattleRegisterHandler(IRainbowBattleService rainbowBattleService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.RainbowBattleRegistration;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.RainbowBattleRegistration;
 
         public bool RequiresNpc => true;
 

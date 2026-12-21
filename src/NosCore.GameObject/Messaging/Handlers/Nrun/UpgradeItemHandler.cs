@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class UpgradeItemHandler(INpcDialogService npcDialogService, INpcServiceCatalog npcServices) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.UpgradeItem;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.UpgradeItem;
 
         public bool RequiresNpc => true;
 

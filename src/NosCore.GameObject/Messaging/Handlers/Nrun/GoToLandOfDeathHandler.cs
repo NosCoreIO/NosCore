@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public const short ConfirmType = 1;
 
-        public NrunRunnerType Runner => NrunRunnerType.GoToLandOfDeath;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToLandOfDeath;
 
         public bool RequiresNpc => true;
 

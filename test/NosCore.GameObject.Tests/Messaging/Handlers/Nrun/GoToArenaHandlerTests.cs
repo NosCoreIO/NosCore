@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
-        private void RunnerShouldBeGoToArena() => Assert.AreEqual(NrunRunnerType.GoToArena, _handler.Runner);
+        private void RunnerShouldBeGoToArena() => Assert.IsTrue(_handler.Handles(NrunRunnerType.GoToArena));
 
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
 

@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         private const int BarDuration = 3000;
 
-        public NrunRunnerType Runner => NrunRunnerType.PetManagement;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.PetManagement;
 
         public bool RequiresNpc => false;
 

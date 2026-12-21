@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public const short Confirmed = 1;
 
-        public NrunRunnerType Runner => NrunRunnerType.GetQuestFromList;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetQuestFromList;
 
         public bool RequiresNpc => true;
 

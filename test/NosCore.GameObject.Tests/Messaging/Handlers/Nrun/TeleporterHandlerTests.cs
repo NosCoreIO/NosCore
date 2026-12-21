@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
         private List<TeleporterDto> _teleporters;
-        private INrunEventHandler _handler;
+        private NpcTeleportHandler _handler;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private void HandlerOf_ShouldAnswer_(System.Type type, NrunRunnerType runner)
         {
-            var handler = ((INrunEventHandler)System.Activator.CreateInstance(type, World.InventoryService, _mapChangeService.Object, _teleporters).NotNull()).NotNull();
+            var handler = ((NpcTeleportHandler)System.Activator.CreateInstance(type, World.InventoryService, _mapChangeService.Object, _teleporters).NotNull()).NotNull();
             Assert.AreEqual(runner, handler.Runner);
         }
 

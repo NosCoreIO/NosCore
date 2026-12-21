@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         [TestMethod]
         public void TheHandlerAnswersTheCompanionButton() =>
-            Assert.AreEqual(NrunRunnerType.GetXCompanion, _handler.Runner);
+            Assert.IsTrue(_handler.Handles(NrunRunnerType.GetXCompanion));
 
         [TestMethod]
         public async Task AnsweringTheTalkMakesTheCompanionALastingPartner()

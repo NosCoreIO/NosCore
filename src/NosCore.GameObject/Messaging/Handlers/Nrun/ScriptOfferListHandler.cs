@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class ScriptOfferListHandler(List<ScriptOfferDto> scriptOffers) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GetQuestListFromNPC;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetQuestListFromNPC;
 
         public bool RequiresNpc => true;
 

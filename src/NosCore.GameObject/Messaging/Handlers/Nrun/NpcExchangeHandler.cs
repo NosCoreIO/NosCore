@@ -5,7 +5,10 @@
 //
 
 
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -16,13 +19,15 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // An NPC dialog choice that hands over an item for materials, as recorded for its runner.
-    public abstract class NpcExchangeHandler(INpcExchangeService npcExchangeService) : INrunEventHandler
+    public sealed class NpcExchangeHandler(INpcExchangeService npcExchangeService, List<NpcExchangeDto> exchanges) : INrunEventHandler
     {
-        public abstract NrunRunnerType Runner { get; }
+        public bool Handles(NrunRunnerType runner) => exchanges.Any(e => e.Runner == runner);
+
+        public bool ServesFromData => true;
 
         public bool RequiresNpc => true;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            target is NpcComponentBundle npc ? npcExchangeService.ExchangeAsync(session, npc, Runner) : Task.CompletedTask;
+            target is NpcComponentBundle npc ? npcExchangeService.ExchangeAsync(session, npc, packet.Runner) : Task.CompletedTask;
     }
 }

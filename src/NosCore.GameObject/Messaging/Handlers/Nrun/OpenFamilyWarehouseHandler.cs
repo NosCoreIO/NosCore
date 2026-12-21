@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class OpenFamilyWarehouseHandler(IFamilyWarehouseService familyWarehouseService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.OpenFamilyWarehouse;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.OpenFamilyWarehouse;
 
         public bool RequiresNpc => false;
 
