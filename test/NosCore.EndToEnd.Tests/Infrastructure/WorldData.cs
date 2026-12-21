@@ -384,6 +384,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short DesertRobe = 6202;
         public const byte DesertRobeSpeed = 3;
         public const short HideCard = 90;
+        // A skill that casts only under a buff of the haste group, the way Reload needs its Heating card.
+        public const short HeatedSkill = 265;
+        public const short HeatedSkillCastId = 32;
+        // A training course: a passive that belongs to no class.
+        public const short TrainingCourse = 266;
+        // The cook card's basic attack, and a skill it unlocks at its second level.
+        public const short ChefSwing = 267;
+        public const short ChefLevelTwoSkill = 268;
+        private const byte ChefSkillClass = 33;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -872,6 +881,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
             context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
             context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
+            context.Add(SelfSkill(HeatedSkill, HeatedSkillCastId));
+            context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.FullMoonSkills, SubType = 51, FirstData = SprintCard });
+            context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BriefCard });
+            context.Add(new Skill
+            {
+                SkillVNum = TrainingCourse, Name = "skill266", CastId = 60, SkillType = 0, Effect = -1, AttackAnimation = -1, CastAnimation = -1,
+                CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ChefSwing, Name = "skill267", CastId = 0, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
+                Type = 0, Range = 1, CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ChefLevelTwoSkill, Name = "skill268", CastId = 1, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
+                LevelMinimum = 2, TargetType = 1, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
             context.Add(SelfSkill(SprintSkill, SprintSkillCastId));

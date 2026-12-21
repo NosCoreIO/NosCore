@@ -26,6 +26,9 @@ using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Algorithm.SpExperienceService;
+using NosCore.Packets.ServerPackets.Visibility;
+using System.Linq;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -345,6 +348,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await alice.NoneSinceAsync<SayiPacket>(tried, null, Quiet), "the blacksmith answered for the card");
             Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(tried, null, TimeSpan.Zero), "an attempt was rolled");
+        }
+
+        [TestMethod]
+        public async Task ACardLevellingUpWhileWornTeachesTheSkillsItsNewLevelUnlocks()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71, c => c.SpPoint = 10_000);
+            await Harness.GiveAsync(player, new SpecialistInstance
+            {
+                ItemVNum = WorldData.ChefCard, Amount = 1, SpLevel = 1, Xp = new SpExperienceService().GetSpExperience(1, false) - 1
+            }, NoscorePocketType.Wear, (short)EquipmentType.Sp);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey,
+                "the prey on the map");
+            await TransformAsync(alice);
+            var beforeTheKill = alice.Mark();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(beforeTheKill, p => p.Message == Game18NConstString.SpecialistLevelIncreased, "the card's level");
+            await alice.ExpectSinceAsync<MsgiPacket>(beforeTheKill, p => p.Message == Game18NConstString.SkillLearned, "the new skill announced");
+            await alice.ExpectSinceAsync<SkiPacket>(beforeTheKill, p => p.Skills?.Any(s => s?.SkillVnum == WorldData.ChefLevelTwoSkill) == true,
+                "the card's bar with the new skill");
         }
     }
 }
