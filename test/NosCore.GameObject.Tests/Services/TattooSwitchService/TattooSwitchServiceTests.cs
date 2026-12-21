@@ -180,10 +180,7 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
 
         private void TheCharacterHas_(Item item)
         {
-            var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, Session.Character.CharacterId);
-            inst.Slot = (short)_nextSlot++;
-            inst.Type = item.Type;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(new ItemInstance(item) { Amount = 1 }, item.Type, (short)_nextSlot++);
         }
 
         private void ASkillIsCoolingDown() =>

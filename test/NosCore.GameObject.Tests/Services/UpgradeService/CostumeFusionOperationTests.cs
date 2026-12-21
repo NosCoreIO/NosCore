@@ -213,21 +213,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Amount = 1,
                 BoundCharacterId = Session.Character.CharacterId,
             };
-            var inst = InventoryItemInstance.Create(costume, Session.Character.CharacterId);
-            inst.Slot = bagSlot;
-            inst.Type = NoscorePocketType.Equipment;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(costume, NoscorePocketType.Equipment, bagSlot);
             return costume;
         }
 
         private void FusionItems_(short vnum, short amount)
         {
-            var inst = InventoryItemInstance.Create(
-                new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Effect = ItemEffectType.CostumeFusion }) { Amount = amount },
-                Session.Character.CharacterId);
-            inst.Slot = FusionSlot;
-            inst.Type = NoscorePocketType.Main;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Effect = ItemEffectType.CostumeFusion }) { Amount = amount },
+                NoscorePocketType.Main, FusionSlot);
         }
 
         private void TheDesignCostumeExpires() => _design.Item.ItemValidTime = 30 * 24 * 3600;

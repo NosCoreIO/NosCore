@@ -85,10 +85,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            Flower = InventoryItemInstance.Create(flower, Session.Character.CharacterId);
-            Flower.Slot = 0;
-            Flower.Type = NoscorePocketType.Main;
-            Session.Character.Inventory[Flower.ItemInstanceId] = Flower;
+            Flower = Session.Character.Hold(flower, NoscorePocketType.Main, 0);
         }
 
         private void TheQuestCanBeTaken_(bool taken) =>

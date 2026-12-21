@@ -141,10 +141,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 LevelMinimum = 60,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            var relict = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            relict.Slot = 3;
-            relict.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[relict.ItemInstanceId] = relict;
+            _session.Character.Hold(instance, NoscorePocketType.Main, 3);
             _session.Character.Level = 70;
         }
 

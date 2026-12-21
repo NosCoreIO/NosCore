@@ -675,15 +675,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 EffectValue = 3,
                 OnlyForBoundItems = onlyForBoundItems,
             };
-            var amulet = InventoryItemInstance.Create(
-                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
+            _session.Character.Hold(new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
                 {
                     DurabilityPoint = uses,
-                },
-                _session.Character.CharacterId);
-            amulet.Slot = (short)EquipmentType.Amulet;
-            amulet.Type = NoscorePocketType.Wear;
-            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
+                }, NoscorePocketType.Wear, (short)EquipmentType.Amulet);
         }
 
         private void RingAtRarity_(sbyte rare) => PlaceWearable(rare, EquipmentType.Ring);
@@ -698,12 +693,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 EquipmentSlot = EquipmentType.Amulet,
                 Effect = effect,
             };
-            var amulet = InventoryItemInstance.Create(
-                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer),
-                _session.Character.CharacterId);
-            amulet.Slot = 1;
-            amulet.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
+            _session.Character.Hold(new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer),
+                NoscorePocketType.Equipment, 1);
         }
 
         private const short BettingGuardVNum = 258;
@@ -719,15 +710,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Effect = effect,
                 EffectValue = 3,
             };
-            var amulet = InventoryItemInstance.Create(
-                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
+            _session.Character.Hold(new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
                 {
                     DurabilityPoint = uses,
-                },
-                _session.Character.CharacterId);
-            amulet.Slot = 2;
-            amulet.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
+                }, NoscorePocketType.Equipment, 2);
         }
 
         private InventoryItemInstance? CarriedBettingGuard() => _session.Character.Inventory.GetAll()
@@ -752,10 +738,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             {
                 Rare = rare,
             };
-            _wearable = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
-            _wearable.Slot = 0;
-            _wearable.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_wearable.ItemInstanceId] = _wearable;
+            _wearable = _session.Character.Hold(wearable, NoscorePocketType.Equipment, 0);
         }
 
         private void SourceWearableHasPreExistingDefenseStats()
@@ -776,12 +759,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void AddStack(short vnum, short amount, short slot)
         {
-            var inst = InventoryItemInstance.Create(
-                new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
-                _session.Character.CharacterId);
-            inst.Slot = slot;
-            inst.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
+                NoscorePocketType.Main, slot);
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;

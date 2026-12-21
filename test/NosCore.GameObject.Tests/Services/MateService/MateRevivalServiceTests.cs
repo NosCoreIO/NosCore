@@ -285,10 +285,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 Effect = effect,
                 EffectValue = share,
             };
-            var stack = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
-            stack.Slot = 0;
-            stack.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[stack.ItemInstanceId] = stack;
+            _session.Character.Hold(new ItemInstance(item) { Amount = 1 }, NoscorePocketType.Etc, 0);
         }
 
         private void TheOwnerHasNo_Angel(ItemEffectType effect) =>
@@ -313,10 +310,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 Material = MaterialType.SeedOfPower,
             };
             var instance = new ItemInstance(item) { Amount = amount };
-            var stack = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            stack.Slot = 0;
-            stack.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[stack.ItemInstanceId] = stack;
+            _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private Task TheNosMateDies() => _service.KnockOutAsync(_session.Character, _pet);

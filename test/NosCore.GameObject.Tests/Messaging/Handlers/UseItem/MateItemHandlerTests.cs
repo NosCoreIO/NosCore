@@ -458,20 +458,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Morph = morph
             };
             var inst = new ItemInstance(item) { Amount = amount };
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Etc, 0);
         }
 
         private InventoryItemInstance Wearing(NoscorePocketType pocket)
         {
             const short gearVNum = 990;
             var inst = new ItemInstance(new Item { VNum = gearVNum, Type = NoscorePocketType.Equipment }) { Amount = 1 };
-            var gear = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            gear.Slot = (short)EquipmentType.MainWeapon;
-            gear.Type = pocket;
-            _session.Character.Inventory[gear.ItemInstanceId] = gear;
+            var gear = _session.Character.Hold(inst, pocket, (short)EquipmentType.MainWeapon);
             return gear;
         }
 

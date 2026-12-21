@@ -128,10 +128,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = value,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHairColorIs_(HairColorType color) => _session.Character.HairColor = color;

@@ -188,10 +188,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            var placed = InventoryItemInstance.Create(gate, _session.Character.CharacterId);
-            placed.Slot = 0;
-            placed.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[placed.ItemInstanceId] = placed;
+            var placed = _session.Character.Hold(gate, NoscorePocketType.Main, 0);
             return placed;
         }
 

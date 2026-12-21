@@ -127,10 +127,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 HealsNpcsWithin = reach,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _luinia = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _luinia.Slot = 5;
-            _luinia.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_luinia.ItemInstanceId] = _luinia;
+            _luinia = _session.Character.Hold(instance, NoscorePocketType.Main, 5);
         }
 
         private NpcComponentBundle PlaceNpc(short x, short y, int hp)

@@ -101,11 +101,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.PetNameTag
             };
-            var tag = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount },
-                _session.Character.CharacterId);
-            tag.Slot = 8;
-            tag.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[tag.ItemInstanceId] = tag;
+            _session.Character.Hold(new ItemInstance(item) { Amount = amount }, NoscorePocketType.Etc, 8);
         }
 
         private Task TypingAsync(long transportId, string name) =>

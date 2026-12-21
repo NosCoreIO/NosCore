@@ -117,10 +117,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            _stone = InventoryItemInstance.Create(stone, _session.Character.CharacterId);
-            _stone.Slot = 0;
-            _stone.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_stone.ItemInstanceId] = _stone;
+            _stone = _session.Character.Hold(stone, NoscorePocketType.Main, 0);
         }
 
         private void PlaceCard(sbyte rare)
@@ -135,10 +132,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Rare = rare,
                 Upgrade = 7,
             };
-            var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
-            inst.Slot = CardSlot;
-            inst.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(_card, NoscorePocketType.Equipment, CardSlot);
         }
 
         private int StonesLeft() => _session.Character.Inventory.CountItem(_stone.ItemInstance.ItemVNum);

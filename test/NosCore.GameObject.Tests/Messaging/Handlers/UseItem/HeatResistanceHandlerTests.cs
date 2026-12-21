@@ -147,10 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = seconds,
             };
             var instance = new ItemInstance(item) { Amount = amount };
-            _oil = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _oil.Slot = 5;
-            _oil.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_oil.ItemInstanceId] = _oil;
+            _oil = _session.Character.Hold(instance, NoscorePocketType.Main, 5);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _oil, mode: 1, slot: 5));

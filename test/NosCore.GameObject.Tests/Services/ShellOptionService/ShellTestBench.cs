@@ -96,11 +96,8 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         public static InventoryItemInstance Consumable(ClientSession session, short slot, short vnum, ItemEffectType effect, short amount)
         {
             var item = new Item { VNum = vnum, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect };
-            var inventoryItem = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount },
-                session.Character.CharacterId);
-            inventoryItem.Slot = slot;
-            inventoryItem.Type = NoscorePocketType.Main;
-            session.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
+            var inventoryItem = session.Character.Hold(new ItemInstance(item) { Amount = amount },
+                NoscorePocketType.Main, slot);
             return inventoryItem;
         }
 
@@ -126,10 +123,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 Rare = rare,
                 Upgrade = upgrade,
             };
-            var inventoryItem = InventoryItemInstance.Create(wearable, session.Character.CharacterId);
-            inventoryItem.Slot = slot;
-            inventoryItem.Type = NoscorePocketType.Equipment;
-            session.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
+            var inventoryItem = session.Character.Hold(wearable, NoscorePocketType.Equipment, slot);
             return inventoryItem;
         }
     }

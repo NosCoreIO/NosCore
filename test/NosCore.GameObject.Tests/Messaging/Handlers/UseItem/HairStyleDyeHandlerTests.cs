@@ -49,10 +49,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.MapInstance = World.GetBaseMap(1);
             _handler = World.Create<HairStyleDyeHandler>();
             var dyes = new Item { VNum = DyesVNum, Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = ItemEffectType.HairStyleDye };
-            var instance = InventoryItemInstance.Create(new ItemInstance(dyes) { Amount = 1 }, _session.Character.CharacterId);
-            instance.Slot = 0;
-            instance.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[instance.ItemInstanceId] = instance;
+            var instance = _session.Character.Hold(new ItemInstance(dyes) { Amount = 1 }, NoscorePocketType.Etc, 0);
             _dyes = instance;
         }
 

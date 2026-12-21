@@ -114,10 +114,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private InventoryItemInstance Place(Item item, NoscorePocketType pocket, short slot)
         {
-            var instance = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
-            instance.Slot = slot;
-            instance.Type = pocket;
-            _session.Character.Inventory[instance.ItemInstanceId] = instance;
+            var instance = _session.Character.Hold(new ItemInstance(item) { Amount = 1 }, pocket, slot);
             return instance;
         }
 

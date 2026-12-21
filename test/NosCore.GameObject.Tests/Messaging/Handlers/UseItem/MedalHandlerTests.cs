@@ -150,10 +150,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var days = effect switch { ItemEffectType.MimisMedal => 3, ItemEffectType.MedalOfFriendship => 10, _ => 30 };
             var item = new Item { VNum = MedalVNum, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect, EffectValue = days };
-            Medal = InventoryItemInstance.Create(new MedalInstance(MedalVNum) { Amount = 1, Item = item }, Session.Character.CharacterId);
-            Medal.Slot = 0;
-            Medal.Type = NoscorePocketType.Main;
-            Session.Character.Inventory[Medal.ItemInstanceId] = Medal;
+            Medal = Session.Character.Hold(new MedalInstance(MedalVNum) { Amount = 1, Item = item },
+                NoscorePocketType.Main, 0);
         }
 
         private void TheCharacterHas_(StaticBonusType type)

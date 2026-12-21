@@ -339,10 +339,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void Place(Item item, short amount)
         {
-            var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount }, Session.Character.CharacterId);
-            inst.Slot = (short)_nextSlot++;
-            inst.Type = item.Type;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(new ItemInstance(item) { Amount = amount }, item.Type, (short)_nextSlot++);
         }
 
         private void TheRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);

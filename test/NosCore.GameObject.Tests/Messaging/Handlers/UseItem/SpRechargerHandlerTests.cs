@@ -243,10 +243,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = effectValue,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _recharger = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _recharger.Slot = 0;
-            _recharger.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_recharger.ItemInstanceId] = _recharger;
+            _recharger = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHasSpAdditionPoint_(int points)

@@ -590,16 +590,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task ATimeSpaceOpenedWithAStoneThatSucceeds()
         {
-            var stone = InventoryItemInstance.Create(new ItemInstance(new Item
+            var stone = _session.Character.Hold(new ItemInstance(new Item
             {
                 VNum = Stone, Type = NoscorePocketType.Main, ItemType = ItemType.Special
             })
             {
                 Amount = 1,
-            }, _session.Character.CharacterId);
-            stone.Slot = 0;
-            stone.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[stone.ItemInstanceId] = stone;
+            }, NoscorePocketType.Main, 0);
             return ATimeSpaceAsync(true, stone: Stone);
         }
 

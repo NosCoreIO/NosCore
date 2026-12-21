@@ -61,10 +61,7 @@ public class SuctionFunnelHandlerTests
         _map = World.GetBaseMap(1);
         _session.Character.MapInstance = _map;
         _monster = Spawn(KenkoSwordsman);
-        _item = InventoryItemInstance.Create(new FunnelInstance { Amount = 2 }, _session.Character.CharacterId);
-        _item.Type = NoscorePocketType.Main;
-        _item.Slot = 0;
-        _session.Character.Inventory[_item.ItemInstanceId] = _item;
+        _item = _session.Character.Hold(new FunnelInstance { Amount = 2 }, NoscorePocketType.Main, 0);
     }
 
     [TestMethod]

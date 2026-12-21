@@ -140,10 +140,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = value,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _dignityItem = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _dignityItem.Slot = 0;
-            _dignityItem.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_dignityItem.ItemInstanceId] = _dignityItem;
+            _dignityItem = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private void TheLadderHasNoMaximum() => _session.Character.Ladders = new LadderCatalog([], new List<DignityLevelDto>

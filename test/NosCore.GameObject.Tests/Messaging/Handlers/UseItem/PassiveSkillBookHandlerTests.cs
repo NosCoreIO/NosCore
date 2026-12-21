@@ -83,10 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            _book = InventoryItemInstance.Create(book, _session.Character.CharacterId);
-            _book.Slot = 0;
-            _book.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_book.ItemInstanceId] = _book;
+            _book = _session.Character.Hold(book, NoscorePocketType.Main, 0);
         }
 
         private int BooksLeft() => _session.Character.Inventory.CountItem(_book.ItemInstance.ItemVNum);

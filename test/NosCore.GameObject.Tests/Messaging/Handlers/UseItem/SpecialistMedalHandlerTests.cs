@@ -113,10 +113,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = MedalValue,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _medal = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _medal.Slot = 0;
-            _medal.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_medal.ItemInstanceId] = _medal;
+            _medal = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHasSpPoint_AndSpAdditionPoint_(int basic, int additional)

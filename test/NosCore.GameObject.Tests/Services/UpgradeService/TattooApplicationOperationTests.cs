@@ -217,10 +217,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void Place(Item item, short amount, int slot)
         {
-            var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount }, Session.Character.CharacterId);
-            inst.Slot = (short)slot;
-            inst.Type = NoscorePocketType.Main;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(new ItemInstance(item) { Amount = amount }, NoscorePocketType.Main, (short)slot);
         }
 
         private void TheCharacterWears_(SkillDto tattoo) =>

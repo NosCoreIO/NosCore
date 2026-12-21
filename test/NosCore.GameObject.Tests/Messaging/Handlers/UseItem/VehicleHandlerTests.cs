@@ -76,10 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = ItemEffectType.Vehicle,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _vehicle = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _vehicle.Slot = 0;
-            _vehicle.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_vehicle.ItemInstanceId] = _vehicle;
+            _vehicle = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         [TestMethod]

@@ -690,10 +690,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mp = (short)mp,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _potion = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _potion.Slot = 0;
-            _potion.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_potion.ItemInstanceId] = _potion;
+            _potion = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHas_Hp_Mp(int hp, int mp)

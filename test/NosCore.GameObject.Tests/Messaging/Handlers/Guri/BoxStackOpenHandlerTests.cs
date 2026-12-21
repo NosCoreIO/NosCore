@@ -160,10 +160,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             {
                 Amount = (short)amount
             };
-            _box = InventoryItemInstance.Create(box, _session.Character.CharacterId);
-            _box.Type = NoscorePocketType.Main;
-            _box.Slot = BoxSlot;
-            _session.Character.Inventory[_box.ItemInstanceId] = _box;
+            _box = _session.Character.Hold(box, NoscorePocketType.Main, BoxSlot);
         }
 
         private void BoxesCannotOpen() => _boxesCanOpen = false;

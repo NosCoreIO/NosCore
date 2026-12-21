@@ -91,10 +91,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 UseSound = sound,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _firework = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _firework.Slot = 5;
-            _firework.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_firework.ItemInstanceId] = _firework;
+            _firework = _session.Character.Hold(instance, NoscorePocketType.Main, 5);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _firework, mode: 1, slot: 5));

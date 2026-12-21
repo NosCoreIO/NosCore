@@ -175,10 +175,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 ElementRate = 20,
                 Morph = 12,
             }, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer);
-            var worn = InventoryItemInstance.Create(fairy, Player.CharacterId);
-            worn.Slot = (short)EquipmentType.Fairy;
-            worn.Type = NoscorePocketType.Wear;
-            Player.Inventory[worn.ItemInstanceId] = worn;
+            Player.Hold(fairy, NoscorePocketType.Wear, (short)EquipmentType.Fairy);
         }
     }
 }

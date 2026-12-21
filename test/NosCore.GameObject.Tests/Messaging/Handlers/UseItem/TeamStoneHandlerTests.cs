@@ -154,10 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            _stone = InventoryItemInstance.Create(stone, _leader.Character.CharacterId);
-            _stone.Slot = 0;
-            _stone.Type = NoscorePocketType.Main;
-            _leader.Character.Inventory[_stone.ItemInstanceId] = _stone;
+            _stone = _leader.Character.Hold(stone, NoscorePocketType.Main, 0);
         }
 
         private int StonesLeft() => _leader.Character.Inventory.CountItem(StoneVNum);

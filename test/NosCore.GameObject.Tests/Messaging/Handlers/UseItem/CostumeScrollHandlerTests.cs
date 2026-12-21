@@ -55,10 +55,7 @@ public class CostumeScrollHandlerTests
             .Returns(Task.CompletedTask);
         _handler = World.Create<CostumeScrollHandler>();
         _session = await World.CreateSessionAsync();
-        _scroll = InventoryItemInstance.Create(new ScrollInstance { Amount = 2 }, _session.Character.CharacterId);
-        _scroll.Type = NoscorePocketType.Main;
-        _scroll.Slot = 0;
-        _session.Character.Inventory[_scroll.ItemInstanceId] = _scroll;
+        _scroll = _session.Character.Hold(new ScrollInstance { Amount = 2 }, NoscorePocketType.Main, 0);
     }
 
     [TestMethod]

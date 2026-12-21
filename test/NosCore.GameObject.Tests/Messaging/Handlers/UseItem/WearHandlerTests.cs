@@ -302,10 +302,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = ItemType.Fashion,
                 EquipmentSlot = EquipmentType.MiniPet,
             }, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer) { ItemVNum = MiniPetVNum };
-            _item = InventoryItemInstance.Create(miniPet, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(miniPet, NoscorePocketType.Equipment, 0);
         }
 
         private void AnAmuletWithEffect_InTheBag(short effect)
@@ -318,10 +315,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EquipmentSlot = EquipmentType.Amulet,
                 WornEffect = effect,
             }, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer) { ItemVNum = AmuletVNum };
-            _item = InventoryItemInstance.Create(amulet, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(amulet, NoscorePocketType.Equipment, 0);
         }
 
         private void TheWearersAmbientEffectShouldBe_(short effect) => Assert.AreEqual(effect, _session.Character.Effect);
@@ -441,10 +435,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EquipmentSlot = EquipmentType.Armor,
             };
             var inst = new ItemInstance(item);
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Equipment, 0);
         }
 
         private void ItemRequiresLevel_(byte level)

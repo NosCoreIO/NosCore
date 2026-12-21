@@ -117,10 +117,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             {
                 SpLevel = 40,
             };
-            var worn = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
-            worn.Type = NoscorePocketType.Wear;
-            worn.Slot = (short)EquipmentType.Sp;
-            _session.Character.Inventory[worn.ItemInstanceId] = worn;
+            _session.Character.Hold(_card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
         }
 
         private void CharacterIsTransformed()
@@ -137,10 +134,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             {
                 Amount = (short)amount
             };
-            var inv = InventoryItemInstance.Create(potion, _session.Character.CharacterId);
-            inv.Type = NoscorePocketType.Main;
-            inv.Slot = 0;
-            _session.Character.Inventory[inv.ItemInstanceId] = inv;
+            _session.Character.Hold(potion, NoscorePocketType.Main, 0);
         }
 
         private Task AskingForTheReset() =>
