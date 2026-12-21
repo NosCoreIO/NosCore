@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Services.ChannelService
         private async Task<bool> MoveAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
             (short MapId, short MapX, short MapY)? destination = null)
         {
-            if (clientSession.Account.Authority < AuthorityType.Moderator && await IsFullAsync(server))
+            if (!clientSession.IsClosing && clientSession.Account.Authority < AuthorityType.Moderator && await IsFullAsync(server))
             {
                 return false;
             }
