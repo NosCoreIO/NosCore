@@ -42,6 +42,16 @@ namespace NosCore.Instances.Tests
             Assert.IsTrue(script.Definition.Lives > 0);
         }
 
+        // A replacement character means the script was saved in the wrong encoding; the client draws it as a broken glyph.
+        [TestMethod]
+        [DynamicData(nameof(TimeSpaces))]
+        public async Task ATimeSpaceTitleHasNoBrokenCharacter(string name)
+        {
+            var script = await LoadAsync(name);
+
+            Assert.IsFalse(script.Definition.Title?.Contains('\uFFFD') ?? false, script.Definition.Title);
+        }
+
         // Kills of a kept map's own monsters count, but the Perfect stamp's total holds only the monsters a
         // script places, so such a room would let a run be stamped Perfect with a monster still alive.
         [TestMethod]
