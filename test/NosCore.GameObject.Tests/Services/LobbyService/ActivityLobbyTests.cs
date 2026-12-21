@@ -229,11 +229,12 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             activity.Lobby = lobby;
 
             Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => _clock.ArmedTimers > 0);
             Assert.IsTrue(lobby.TrySignUp(1, "a"));
-            await UntilAsync(() => activity.Calls.Contains("launch a"));
+            _clock.AdvanceSeconds(10);
+            await UntilAsync(() => activity.Calls.Contains("launch a") && _clock.ArmedTimers > 0);
             Assert.IsTrue(lobby.IsOpen);
             Assert.IsTrue(lobby.TrySignUp(2, "b"));
-            await UntilAsync(() => _clock.ArmedTimers > 0);
             _clock.AdvanceSeconds(10);
             await UntilAsync(() => activity.Calls.Contains("launch b"));
             await CloseAsync(lobby);

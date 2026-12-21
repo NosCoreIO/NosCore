@@ -20,7 +20,8 @@ namespace NosCore.GameObject.Services.LobbyService
         // Set for a lobby that matches its entrants as they come, this often, instead of once when it closes.
         TimeSpan? MatchEvery => null;
 
-        // Loads what a run needs before anything is announced; false keeps the lobby shut.
+        // Loads what a run needs before anything is announced; false keeps the lobby shut, or shuts a lobby
+        // opened without a countdown and hands whoever signed up meanwhile to ClosedAsync.
         Task<bool> PrepareAsync();
 
         Task AnnounceAsync(Game18NConstString delay, int amount);

@@ -80,6 +80,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private readonly SemaphoreSlim _lock = new(1, 1);
         private readonly ConcurrentDictionary<ScriptedInstanceRun, byte> _matches = new();
+        private readonly ConcurrentDictionary<long, ArenaKind> _launching = new();
         private IInstanceScript? _script;
         private int _nextTeam;
         private ActivityLobby<Registrant, Pairing>? _talents;
@@ -101,7 +102,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             : LazyInitializer.EnsureInitialized(ref _talents, () => new ActivityLobby<Registrant, Pairing>(new Activity(this, kind), time));
 
         private bool IsRegistered(long characterId) =>
-            Lobby(ArenaKind.Talents).IsSignedUp(characterId) || Lobby(ArenaKind.Masters).IsSignedUp(characterId);
+            _launching.ContainsKey(characterId) || Lobby(ArenaKind.Talents).IsSignedUp(characterId) || Lobby(ArenaKind.Masters).IsSignedUp(characterId);
 
         private bool TryOpen(ArenaKind kind)
         {
@@ -168,11 +169,15 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     return;
                 }
 
-                Lobby(ArenaKind.Talents).TrySignUp(player.CharacterId, new Registrant(player.CharacterId, player.MapInstanceId, player.PositionX, player.PositionY)
+                if (!Lobby(ArenaKind.Talents).TrySignUp(player.CharacterId, new Registrant(player.CharacterId, player.MapInstanceId, player.PositionX, player.PositionY)
+                    {
+                        Team = Interlocked.Increment(ref _nextTeam),
+                        SecondsLeft = (int)SearchTime.TotalSeconds,
+                    }))
                 {
-                    Team = Interlocked.Increment(ref _nextTeam),
-                    SecondsLeft = (int)SearchTime.TotalSeconds,
-                });
+                    return;
+                }
+
                 await player.SendPacketAsync(Search(ArenaKind.Talents, BsInfoMode.Open, (short)SearchTime.TotalSeconds, BsInfoText.SearchTeammates));
             }
             finally
@@ -233,15 +238,22 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 var team = Interlocked.Increment(ref _nextTeam);
-                foreach (var member in party)
-                {
-                    var character = member.Character;
-                    Lobby(ArenaKind.Masters).TrySignUp(character.CharacterId, new Registrant(character.CharacterId, character.MapInstanceId, character.PositionX, character.PositionY)
+                var lobby = Lobby(ArenaKind.Masters);
+                var signedUp = party.TakeWhile(m => lobby.TrySignUp(m.Character.CharacterId,
+                    new Registrant(m.Character.CharacterId, m.Character.MapInstanceId, m.Character.PositionX, m.Character.PositionY)
                     {
                         Kind = ArenaKind.Masters,
                         Team = team,
                         SecondsLeft = (int)SearchTime.TotalSeconds,
-                    });
+                    })).ToList();
+                if (signedUp.Count < party.Count)
+                {
+                    signedUp.ForEach(m => lobby.TryWithdraw(m.Character.CharacterId));
+                    return;
+                }
+
+                foreach (var member in party)
+                {
                     await member.SendPacketAsync(Search(ArenaKind.Masters, BsInfoMode.Open, (short)SearchTime.TotalSeconds,
                         BsInfoText.SearchOpposingTeam));
                 }
@@ -358,13 +370,23 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
             public async Task<bool> LaunchAsync(Pairing pairing)
             {
-                await service.CreateMatchAsync(kind, pairing.Zenas, pairing.Erenia);
+                try
+                {
+                    await service.CreateMatchAsync(kind, pairing.Zenas, pairing.Erenia);
+                }
+                finally
+                {
+                    service.Launched(pairing);
+                }
+
                 return true;
             }
 
             public Task ClosedAsync(IReadOnlyCollection<Registrant> leftOver) => service.CloseRegistrationAsync(leftOver);
 
             public void Failed(Exception exception) => service.Failed(exception);
+
+            public void Ended() => service.Ended(kind);
         }
 
         private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.TALENT_ARENA_FAILED]);
@@ -487,6 +509,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 teams.Remove(erenia);
                 foreach (var registrant in zenas.Concat(erenia))
                 {
+                    _launching[registrant.CharacterId] = kind;
                     Withdraw(registrant);
                     await SendAsync(registrant, Search(registrant.Kind, BsInfoMode.Update, null, BsInfoText.OpposingTeamFound));
                     await SendAsync(registrant, Search(registrant.Kind, BsInfoMode.Close, 0, BsInfoText.WaitForEntry));
@@ -496,6 +519,23 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
 
             return pairings;
+        }
+
+        // A run that failed mid-launch leaves its remaining pairings unlaunched; free those fighters.
+        private void Ended(ArenaKind kind)
+        {
+            foreach (var (characterId, _) in _launching.Where(l => l.Value == kind))
+            {
+                _launching.TryRemove(characterId, out _);
+            }
+        }
+
+        private void Launched(Pairing pairing)
+        {
+            foreach (var registrant in pairing.Zenas.Concat(pairing.Erenia))
+            {
+                _launching.TryRemove(registrant.CharacterId, out _);
+            }
         }
 
         private async Task CreateMatchAsync(ArenaKind kind, List<Registrant> zenas, List<Registrant> erenia)
