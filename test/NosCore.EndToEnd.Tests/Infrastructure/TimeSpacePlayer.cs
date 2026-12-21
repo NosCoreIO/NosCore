@@ -338,7 +338,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     // A player watching the room's red clock moves on when it runs out, not at their next look.
                     if (_redClockEnds is { } ends && ends > _elapsed && ends - _elapsed < IdlePause)
                     {
-                        var ticking = client.Mark();
+                        // From what was last read, so a stop that came in since is not missed.
+                        var ticking = _read;
                         await AdvanceAsync("waiting", ends - _elapsed + PastTheRedClock);
                         // The world runs out the clock on its own time, not in answer to a packet.
                         var looked = Stopwatch.StartNew();
