@@ -90,7 +90,8 @@ compute and will mask a regression.
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty
 - [ ] With `ConnectedAccountLimit` at 1 and one account already in that channel, pick the channel from a
-      second (non-moderator) account: it is sent back to the login screen; a moderator account still gets in
+      second (non-moderator) account: the client shows "Connection to the server was lost. NosTale will now
+      close."; a moderator account still gets in
 - [ ] Log in with an account that has characters on the server: the server list shows the server
       as `S1-NosCore (n)`, n being its number of characters; a server where it has none shows no count
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
