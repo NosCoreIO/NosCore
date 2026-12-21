@@ -83,7 +83,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task KeysAlreadyStoredForTheRegionAreSkipped()
+        public async Task KeysAlreadyStoredWithTheSameTextAreNotWrittenAgain()
         {
             _existing.Add(new I18NActDescDto { Key = "zts1e", RegionType = RegionType.DE, Text = "Hallo" });
             WriteFile("de", "zts1e\tHallo", "zts2e\tTschuss");
@@ -91,6 +91,29 @@ namespace NosCore.Parser.Tests
             await ParseAsync();
 
             Assert.AreEqual("zts2e", _saved.Single().Key);
+        }
+
+        [TestMethod]
+        public async Task AChangedTextUpdatesTheStoredRowInPlace()
+        {
+            _existing.Add(new I18NActDescDto { I18NActDescId = 7, Key = "zts1e", RegionType = RegionType.DE, Text = "Hallo" });
+            WriteFile("de", "zts1e\tGuten Tag");
+
+            await ParseAsync();
+
+            var saved = _saved.Single();
+            Assert.AreEqual((7, "zts1e", "Guten Tag"), (saved.I18NActDescId, saved.Key, saved.Text));
+        }
+
+        [TestMethod]
+        public async Task ALaterLineOfAStoredKeyDoesNotOverwriteTheFirst()
+        {
+            _existing.Add(new I18NActDescDto { I18NActDescId = 7, Key = "zts1e", RegionType = RegionType.DE, Text = "Hallo" });
+            WriteFile("de", "zts1e\tHallo", "zts1e\tServus");
+
+            await ParseAsync();
+
+            Assert.AreEqual(0, _saved.Count);
         }
 
         [TestMethod]
