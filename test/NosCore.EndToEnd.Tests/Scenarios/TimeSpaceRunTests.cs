@@ -24,6 +24,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Packets.ServerPackets.Inventory;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -220,6 +221,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await ace.ExpectSinceAsync<ScorePacket>(won, description: "the run's score");
             Assert.IsTrue(await ace.NoneSinceAsync<ScoreFailedPacket>(entering, null, TimeSpan.FromSeconds(1)), "the run did not fail");
+        }
+
+        [TestMethod]
+        public async Task LeavingAtTheStartingPointGivesTheEntryItemsBack()
+        {
+            const string script = "timespace-03";
+            const short seed = 1012;
+            var stoneX = PlayedTimeSpaces.StoneX(script);
+            var player = await Harness.AddPlayerAsync("Shy", PlayedTimeSpaces.Hall, stoneX, PlayedTimeSpaces.StoneY + 1, c => c.Level = 20);
+            await Harness.GiveAsync(player, seed, 1, 0);
+            await using var shy = Harness.Client(player);
+            await shy.EnterWorldAsync(player.Slot);
+            var entering = shy.Mark();
+            await shy.SendAsync(new TreqPacket { X = stoneX, Y = PlayedTimeSpaces.StoneY, StartPress = true });
+            await shy.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == shy.CharacterId && p.MapId != PlayedTimeSpaces.Hall,
+                "the character in the first room");
+            await shy.ExpectSinceAsync<IvnPacket>(entering, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(item => item.Slot == 0 && item.VNum is 0 or -1) == true, "the entry item taken on the way in");
+            var leaving = shy.Mark();
+
+            await shy.SendAsync(new EscapePacket());
+
+            await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == PlayedTimeSpaces.Hall,
+                "the character back at the stone");
+            await shy.ExpectSinceAsync<IvnPacket>(leaving, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(item => item.VNum == seed && item.RareAmount == 1) == true,
+                "the entry item given back");
         }
     }
 }
