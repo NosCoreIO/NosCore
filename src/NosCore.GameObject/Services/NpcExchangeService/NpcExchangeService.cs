@@ -91,7 +91,11 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             foreach (var (instance, (vNum, amount)) in instances.Zip(given))
             {
-                var received = inventoryService.AddItemToPocket(character, instance) ?? [];
+                if (inventoryService.AddItemToPocket(character, instance) is not { Count: > 0 } received)
+                {
+                    continue;
+                }
+
                 packets.AddRange(received.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
                 packets.Add(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
                     2, vNum.ToString(), amount));
