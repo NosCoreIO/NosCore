@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 EffectValue = Fee,
                 LevelMinimum = 60,
             };
-            var instance = new ItemInstanceForTest(UnknownRelict) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             var relict = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             relict.Slot = 3;
             relict.Type = NoscorePocketType.Main;
@@ -168,13 +168,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void TheCharacterIsTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == message));
-
-        private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = ChefMorph,
                 Morph = MasterchefLook,
             };
-            var inst = new ItemInstanceForTest(MasterchefSkinVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _skin = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _skin.Slot = 0;
             _skin.Type = NoscorePocketType.Main;
@@ -192,13 +192,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void Message_ShouldBeSent(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

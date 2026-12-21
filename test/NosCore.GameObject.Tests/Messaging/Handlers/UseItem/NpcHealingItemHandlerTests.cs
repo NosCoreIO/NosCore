@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = Heal,
                 HealsNpcsWithin = reach,
             };
-            var instance = new ItemInstanceForTest(LuiniaVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _luinia = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _luinia.Slot = 5;
             _luinia.Type = NoscorePocketType.Main;
@@ -179,13 +179,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheUserHolds_Items(int count) =>
             Assert.AreEqual(count, _session.Character.Inventory.CountItem(LuiniaVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

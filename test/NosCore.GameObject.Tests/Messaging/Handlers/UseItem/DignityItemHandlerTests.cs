@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
                 EffectValue = value,
             };
-            var instance = new ItemInstanceForTest(DignityItemVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _dignityItem = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _dignityItem.Slot = 0;
             _dignityItem.Type = NoscorePocketType.Main;
@@ -192,13 +192,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void DignityIsAtMaximumShouldBeShown() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
                 .Any(p => p.Message == Game18NConstString.DignityMaximum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

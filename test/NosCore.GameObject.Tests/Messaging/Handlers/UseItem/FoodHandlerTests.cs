@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Hp = (short)hp,
                 Mp = (short)mp,
             };
-            var instance = new ItemInstanceForTest(FoodVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _food = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _food.Slot = 0;
             _food.Type = NoscorePocketType.Main;
@@ -304,14 +304,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(Game18NConstString.IAmFull, say.Message);
             Assert.AreEqual(SayColorType.BubbleOnly, say.Type);
             Assert.AreEqual(_session.Character.CharacterId, say.VisualId);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

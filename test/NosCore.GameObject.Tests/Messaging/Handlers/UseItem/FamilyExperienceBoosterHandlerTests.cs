@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = ItemEffectType.FamilyExperienceBooster,
                 EffectValue = days,
             };
-            var instance = new ItemInstanceForTest(BoosterVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
@@ -130,13 +130,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheBoosterShouldBeUsedUp() =>
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(BoosterVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

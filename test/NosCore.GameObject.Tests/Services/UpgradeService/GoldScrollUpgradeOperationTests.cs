@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void AddStack(short vnum, short amount, short slot)
         {
             var instance = InventoryItemInstance.Create(
-                new ItemInstanceForTest(vnum) { Amount = amount },
+                new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
                 _session.Character.CharacterId);
             instance.Slot = slot;
             instance.Type = NoscorePocketType.Main;
@@ -191,13 +191,5 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void MissingIngredientsShouldBeReported() =>
             Assert.AreEqual(Game18NConstString.NotEnoughIngredients,
                 _result?.OfType<InfoiPacket>().Single().Message);
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

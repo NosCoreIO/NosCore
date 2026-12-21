@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Effect = ItemEffectType.SpeechBubble,
                 EffectValue = 30,
             };
-            _bubble = InventoryItemInstance.Create(new ItemInstanceForTest(BubbleVNum) { Amount = 1, Item = item },
+            _bubble = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 },
                 _session.Character.CharacterId);
             _bubble.Slot = 7;
             _bubble.Type = NoscorePocketType.Etc;
@@ -143,13 +143,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void BubblesLeftShouldBe_(int count) =>
             Assert.AreEqual(count, _session.Character.Inventory.CountItem(BubbleVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Etc };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

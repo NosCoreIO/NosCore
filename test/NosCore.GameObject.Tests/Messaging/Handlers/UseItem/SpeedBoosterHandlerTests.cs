@@ -385,7 +385,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = ItemType.Special,
                 Effect = ItemEffectType.SpeedBooster,
             };
-            var instance = new ItemInstanceForTest(BoosterVNum) { Amount = amount, Item = item };
+            var instance = new ItemInstance(item) { Amount = amount };
             _booster = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _booster.Slot = 5;
             _booster.Type = NoscorePocketType.Main;
@@ -401,13 +401,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Mode = 1,
             Parameter = 0,
         }));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

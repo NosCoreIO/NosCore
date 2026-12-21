@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = NoscorePocketType.Main,
                 Effect = ItemEffectType.Vehicle,
             };
-            var instance = new ItemInstanceForTest(BroomVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _vehicle = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _vehicle.Slot = 0;
             _vehicle.Type = NoscorePocketType.Main;
@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheItemIsAScroll_(byte speed)
         {
             _vehicle.ItemInstance.Item = new Item { VNum = ScrollVNum, Type = NoscorePocketType.Mount, Speed = speed, Morph = -1 };
-            ((ItemInstanceForTest)_vehicle.ItemInstance).ItemVNum = ScrollVNum;
+            _vehicle.ItemInstance.ItemVNum = ScrollVNum;
             _vehicle.Type = NoscorePocketType.Mount;
         }
 
@@ -312,13 +312,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCharacterShouldNotHaveMounted() =>
             _transformationService.Verify(t => t.ChangeVehicleAsync(It.IsAny<ClientSession>(), It.IsAny<ItemDto>(), It.IsAny<ItemDto>()), Times.Never);
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

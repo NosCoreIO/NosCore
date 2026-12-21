@@ -440,7 +440,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = itemType,
                 EquipmentSlot = EquipmentType.Armor,
             };
-            var inst = new ItemInstanceForTest(ArmorVNum) { Item = item };
+            var inst = new ItemInstance(item);
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Equipment;
@@ -548,14 +548,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsNotNull(yes);
             Assert.AreEqual(1, yes.Mode);
             Assert.IsFalse(_session.LastPackets.OfType<QnaPacket>().Any());
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Equipment };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

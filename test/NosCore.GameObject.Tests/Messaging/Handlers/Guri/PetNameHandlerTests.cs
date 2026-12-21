@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.PetNameTag
             };
-            var tag = InventoryItemInstance.Create(new ItemInstanceForTest(TagVNum) { Amount = amount, Item = item },
+            var tag = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount },
                 _session.Character.CharacterId);
             tag.Slot = 8;
             tag.Type = NoscorePocketType.Etc;
@@ -117,13 +117,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Data = transportId,
                 Value = name
             }));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Etc };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

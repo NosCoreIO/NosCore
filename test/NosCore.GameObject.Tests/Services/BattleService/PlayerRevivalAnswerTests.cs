@@ -571,7 +571,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 ItemType = ItemType.Main,
                 Material = MaterialType.SeedOfPower,
             };
-            var inst = new ItemInstanceForTest(SeedOfPowerVNum) { Amount = amount, Item = item };
+            var inst = new ItemInstance(item) { Amount = amount };
             var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             inv.Slot = 0;
             inv.Type = NoscorePocketType.Main;
@@ -612,7 +612,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 ItemType = ItemType.Main,
                 Material = MaterialType.Saver,
             };
-            var inst = new ItemInstanceForTest(vnum) { Amount = amount, Item = item };
+            var inst = new ItemInstance(item) { Amount = amount };
             var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             inv.Slot = 0;
             inv.Type = NoscorePocketType.Etc;
@@ -674,13 +674,5 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<short?>(v => v == expectedMapId),
                 It.Is<short?>(v => v == expectedX),
                 It.Is<short?>(v => v == expectedY)), Times.Once);
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

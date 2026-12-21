@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         public static InventoryItemInstance Consumable(ClientSession session, short slot, short vnum, ItemEffectType effect, short amount)
         {
             var item = new Item { VNum = vnum, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = effect };
-            var inventoryItem = InventoryItemInstance.Create(new ItemInstanceForTest(vnum) { Amount = amount, Item = item },
+            var inventoryItem = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount },
                 session.Character.CharacterId);
             inventoryItem.Slot = slot;
             inventoryItem.Type = NoscorePocketType.Main;
@@ -131,14 +131,6 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             inventoryItem.Type = NoscorePocketType.Equipment;
             session.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
             return inventoryItem;
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

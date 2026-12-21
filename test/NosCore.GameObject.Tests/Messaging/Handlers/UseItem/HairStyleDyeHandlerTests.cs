@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.MapInstance = World.GetBaseMap(1);
             _handler = World.Create<HairStyleDyeHandler>();
             var dyes = new Item { VNum = DyesVNum, Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = ItemEffectType.HairStyleDye };
-            var instance = InventoryItemInstance.Create(new ItemInstanceForTest(dyes) { Amount = 1 }, _session.Character.CharacterId);
+            var instance = InventoryItemInstance.Create(new ItemInstance(dyes) { Amount = 1 }, _session.Character.CharacterId);
             instance.Slot = 0;
             instance.Type = NoscorePocketType.Etc;
             _session.Character.Inventory[instance.ItemInstanceId] = instance;
@@ -123,13 +123,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheOnlyPunkAndBombMessageShouldBeSent() =>
             Assert.AreEqual(Game18NConstString.OnlyWithPunkAndBomb,
                 _session.LastPackets.OfType<MsgiPacket>().Single().Message);
-
-        private sealed class ItemInstanceForTest(Item item) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = item.VNum;
-            public Item Item { get; set; } = item;
-            public object Clone() => MemberwiseClone();
-        }
     }
 }
