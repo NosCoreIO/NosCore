@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private Mock<IAuthHub> AuthHub;
         private Mock<IChannelHub> ChannelHub;
         private Mock<ISaveService> SaveService;
+        private const int Room = 50;
         private ClientSession Session;
 
         [TestInitialize]
@@ -135,6 +136,30 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .Given(OnlyAnotherServerHasAnAct4Channel)
                 .WhenAsync(AskingWhoHostsGlacernon)
                 .Then(ThisChannelShouldKeepThePlayer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFullChannelIsNotMovedToAndNothingIsSaved()
+        {
+            await new Spec("A channel holding its account limit is not moved to, and nothing is saved")
+                .Given(TargetChannelExists)
+                .And(TheTargetChannelIsFull)
+                .WhenAsync(MovingToChannel)
+                .Then(NoPacketsShouldBeSent)
+                .And(CharacterShouldNotBeSaved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AModeratorMovesToAFullChannel()
+        {
+            await new Spec("A moderator moves to a channel holding its account limit")
+                .Given(TargetChannelExists)
+                .And(TheTargetChannelIsFull)
+                .And(TheAccountIsAModerator)
+                .WhenAsync(MovingToChannel)
+                .Then(MzPacketShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -594,9 +619,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             ChannelHub.Setup(s => s.GetCommunicationChannels())
                 .ReturnsAsync(new List<ChannelInfo>
                 {
-                    new() { Id = 3, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1339 },
-                    new() { Id = 51, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
-                    new() { Id = 2, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 3, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                    new() { Id = 51, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
                 });
         }
 
@@ -606,8 +631,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             ChannelHub.Setup(s => s.GetCommunicationChannels())
                 .ReturnsAsync(new List<ChannelInfo>
                 {
-                    new() { Id = 2, ServerId = 1, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1337 },
-                    new() { Id = 51, ServerId = 2, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 2, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 51, ServerId = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
                 });
         }
 
@@ -659,6 +684,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                     {
                         Id = 2,
                         Type = ServerType.WorldServer,
+                        ConnectedAccountLimit = Room,
                         Host = "127.0.0.1",
                         Port = 1234
                     }
@@ -690,6 +716,12 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                     }
                 });
         }
+
+        private void TheTargetChannelIsFull() =>
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync())
+                .ReturnsAsync(Enumerable.Range(0, Room).Select(i => new Subscriber { Id = i, ChannelId = 2 }).ToList());
+
+        private void TheAccountIsAModerator() => Session.Account.Authority = AuthorityType.Moderator;
 
         private async Task MovingToChannel()
         {
