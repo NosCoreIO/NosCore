@@ -963,6 +963,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] In a family that won Guardian Angel Preservation Boost (Level 2), hold five pet angels and let the
       pet fall again and again: about one fall in five leaves the angel count unchanged
 
+### Changing a partner's gear
+
+- [ ] Give a level 1 partner a piece of partner gear above its level: the client says the partner's
+      level is insufficient, and the piece stays in the bag
+- [ ] Hit a monster, then within 20 seconds put a specialist partner card on the partner or take it
+      off: the client says the card cannot be changed in combat, and nothing moves. Weapons, armour,
+      gloves and boots still change
+- [ ] Wait 20 seconds after the last hit: the card goes on and comes off again
+
 ### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
 
 - [ ] Put partner SP card 8718 on a partner, transform it and cast its first skill (Blood-Sucking) on a

@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { SkillVNum = 1000, CastId = 0, SkillType = 1, UpgradeType = SkillSet }
             });
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }
 
         [TestMethod]

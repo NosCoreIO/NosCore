@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<IPartnerSkillRankService>(new PartnerSkillRankService());
             _random = World.Random;
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }
 
         [TestMethod]
