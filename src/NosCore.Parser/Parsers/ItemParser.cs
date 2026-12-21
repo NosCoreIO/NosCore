@@ -145,6 +145,9 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[varies]", description: "Movement speed bonus / vehicle speed")
                 .Field(x => x.SpType, chunk => ImportSpType(chunk),
                     source: "DATA[varies] (SP only)", description: "SP transformation type")
+                .Field(x => x.TransformsOnlyInTimeSpace,
+                    chunk => TimeSpaceSpecialists.ByVNum.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var timeSpace) ? timeSpace : null,
+                    source: "TimeSpaceSpecialists", description: "Time-space a lent specialist card transforms in only")
                 .Field(x => x.SpecialistUpgradeMaterial, chunk => ImportSpecialistUpgradeMaterial(chunk),
                     source: "INDEX[7] (player SP only)", description: "Materials the SP upgrade window takes, by the card's morph")
                 .Field(x => x.PartnerSkillSet, chunk => ImportPartnerSkillSet(chunk),

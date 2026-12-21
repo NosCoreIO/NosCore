@@ -22,6 +22,7 @@ public static class SpecialistTransformationRefusals
         SpecialistTransformationOutcome.NoPoints => I18NPackets.Msgi(MessageType.Default, Game18NConstString.ZeroPointsTransformationCancelled),
         SpecialistTransformationOutcome.SkillsCoolingDown => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanTransformWithCooldownComplete),
         SpecialistTransformationOutcome.TransformWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTransfromWhileUsingSkill),
+        SpecialistTransformationOutcome.OutsideItsTimeSpace => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTransformHere),
         SpecialistTransformationOutcome.CancelWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantCancelWhileUsingSkill),
         _ => null,
     };

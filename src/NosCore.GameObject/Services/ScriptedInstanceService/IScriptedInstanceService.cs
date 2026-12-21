@@ -42,6 +42,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         ScriptedInstanceRun? GetRun(Guid mapInstanceId);
 
+        // The client's id of the time-space whose room this is; null outside a time-space.
+        short? TimeSpaceOf(Guid mapInstanceId);
+
         // True when the player stood on the open exit of the run they are in.
         Task<bool> UseExitAsync(ClientSession session);
 

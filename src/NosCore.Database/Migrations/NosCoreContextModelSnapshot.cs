@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220110913_HiddenTimeSpaceStones";
+    public override string LastMigrationId => "20261221011405_TimeSpaceSpecialistsAndExchangeBonus";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1915,6 +1915,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("SpeedBoostTeleportsRandomly")
                     .HasColumnType("boolean");
 
+                b.Property<short?>("TransformsOnlyInTimeSpace")
+                    .HasColumnType("smallint");
+
                 b.Property<byte>("Type")
                     .HasColumnType("smallint");
 
@@ -2571,6 +2574,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("Amount")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("BonusAmount")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("BonusItemVNum")
                     .HasColumnType("smallint");
 
                 b.Property<short?>("CardId")

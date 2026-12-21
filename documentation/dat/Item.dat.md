@@ -122,6 +122,7 @@
 | SpecialistUpgradeMaterial | SpecialistUpgradeMaterial | INDEX[7] (player SP only) | Materials the SP upgrade window takes, by the card's morph |
 | Speed | Byte | DATA[varies] | Movement speed bonus / vehicle speed |
 | SpType | Byte | DATA[varies] (SP only) | SP transformation type |
+| TransformsOnlyInTimeSpace | Nullable`1 | TimeSpaceSpecialists | Time-space a lent specialist card transforms in only |
 | Type | NoscorePocketType | DATA[0] + INDEX[0,1] | Pocket type: DATA[0]==1000 && INDEX[1]==4 -> Mount, else legacy INDEX[0] map |
 | WaitDelay | Int16 | DATA[varies] | Cooldown / use delay |
 | WaterResistance | Int16 | DATA[8] or DATA[16] | Water resistance; SP uses DATA[16] |

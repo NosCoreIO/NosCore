@@ -284,6 +284,9 @@ namespace NosCore.Database.Entities
 
         public byte SpType { get; set; }
 
+        // The time-space a specialist card lent for one run transforms in; null for a card that transforms anywhere.
+        public short? TransformsOnlyInTimeSpace { get; set; }
+
         public SpecialistUpgradeMaterial SpecialistUpgradeMaterial { get; set; }
 
         // The name shown above a partner transformed with this card; 0 for none.

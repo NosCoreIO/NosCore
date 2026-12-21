@@ -34,7 +34,8 @@ namespace NosCore.Parser.Parsers
             foreach (var exchange in NpcExchanges.All)
             {
                 exchangeId++;
-                if (!items.Contains(exchange.ItemVNum) || exchange.Materials.Any(m => !items.Contains(m.ItemVNum)))
+                if (!items.Contains(exchange.ItemVNum) || exchange.Materials.Any(m => !items.Contains(m.ItemVNum))
+                    || (exchange.Bonus is { } bonus && !items.Contains(bonus.ItemVNum)))
                 {
                     materialId += (short)exchange.Materials.Length;
                     continue;
@@ -49,6 +50,8 @@ namespace NosCore.Parser.Parsers
                     Dialog = exchange.Dialog,
                     Gold = exchange.Gold,
                     CardId = exchange.CardId,
+                    BonusItemVNum = exchange.Bonus?.ItemVNum,
+                    BonusAmount = exchange.Bonus?.Amount ?? 0,
                 });
                 materials.AddRange(exchange.Materials.Select(m => new NpcExchangeMaterialDto
                 {

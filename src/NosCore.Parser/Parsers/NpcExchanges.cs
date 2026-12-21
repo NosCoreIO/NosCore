@@ -10,9 +10,10 @@ using System.Collections.Generic;
 
 namespace NosCore.Parser.Parsers
 {
-    // What the NPC dialog exchanges take and give, as their option texts, dialog lines and the
-    // materials' descriptions state it. A choice listed several times gives the first item that fits
-    // the player's class and, for a row that names a dialog, is offered by that NPC's dialog.
+    // What the NPC dialog exchanges take and give, as their option texts, dialog lines, the
+    // materials' descriptions and packet traces show it. A choice listed several times gives the first
+    // item that fits the player's class, for a row that names a dialog is offered by that NPC's dialog,
+    // and whose materials the player holds.
     public static class NpcExchanges
     {
         private const short SeedOfPower = 1012;
@@ -64,6 +65,11 @@ namespace NosCore.Parser.Parsers
         private const short ThanksgivingGiftBox = 5040;
         private const short BagOfSweets = 1917;
         private const short HalloweenBlessing = 375;
+        private const short LentBattleMonkCard = 4494;
+        private const short LentScoutCard = 4495;
+        private const short LentTideLordCard = 4496;
+        private const short MysticalGlacierStone = 4504;
+        private const short ScrollOfIcyColdness = 5518;
         private const short MalcolmMixDialog = 6;
         private const short EvaEnergyDialog = 9;
         private const short SorayaStyleDialog = 10;
@@ -114,9 +120,12 @@ namespace NosCore.Parser.Parsers
             new(NrunRunnerType.ExchangeForHalloweenBox, EvasHalloweenBox, 1, [(Pumpkin, 10)], Dialog: EvaEnergyDialog),
             new(NrunRunnerType.ExchangeForHalloweenBox, SorayasHalloweenBox, 1, [(Pumpkin, 10)], Dialog: SorayaStyleDialog),
             new(NrunRunnerType.ExchangeForThanksgivingGiftBox, ThanksgivingGiftBox, 1, [(PotatoMonsterSeedling, 5)]),
+            new(NrunRunnerType.GetQuestReturnBorrowedPowder, MysticalGlacierStone, 1, [(LentBattleMonkCard, 1)], Bonus: (ScrollOfIcyColdness, 1)),
+            new(NrunRunnerType.GetQuestReturnBorrowedPowder, MysticalGlacierStone, 1, [(LentScoutCard, 1)], Bonus: (ScrollOfIcyColdness, 1)),
+            new(NrunRunnerType.GetQuestReturnBorrowedPowder, MysticalGlacierStone, 1, [(LentTideLordCard, 1)], Bonus: (ScrollOfIcyColdness, 1)),
         ];
     }
 
     public sealed record NpcExchange(NrunRunnerType Runner, short ItemVNum, short Amount, (short ItemVNum, short Amount)[] Materials,
-        short? Dialog = null, long Gold = 0, short? CardId = null);
+        short? Dialog = null, long Gold = 0, short? CardId = null, (short ItemVNum, short Amount)? Bonus = null);
 }

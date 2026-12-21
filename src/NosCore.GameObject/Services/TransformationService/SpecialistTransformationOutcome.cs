@@ -15,5 +15,6 @@ public enum SpecialistTransformationOutcome
     SkillsCoolingDown,
     TransformWhileCasting,
     CancelWhileCasting,
+    OutsideItsTimeSpace,
     Handled,
 }

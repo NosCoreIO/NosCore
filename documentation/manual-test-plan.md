@@ -1872,8 +1872,8 @@ Sacrifice (1095) is the Battle Monk's skill at specialist level 4. Its target ta
 circle (card 531) and card 4427, and its caster takes Spirit of Sacrifice (card 546, 30 s).
 
 Setup: a Swordsman at job level 70 with reputation above 0 (`$ChangeClass`, `$SetJobLevel 70`,
-`$SetReputation 1000`), the Battle Monk card `$CreateItem 4494`, raised to specialist level 4 or
-more while logged out (`UPDATE "ItemInstance" SET "SpLevel" = 4 WHERE "ItemVNum" = 4494;`), SP
+`$SetReputation 1000`), the Battle Monk card `$CreateItem 4497` (4494 is the card lent for the Glacerus time-space only), raised to specialist level 4 or
+more while logged out (`UPDATE "ItemInstance" SET "SpLevel" = 4 WHERE "ItemVNum" = 4497;`), SP
 points, and a second character standing next to them.
 
 - [ ] Transform and cast Sacrifice on the second character: the Spirit of Sacrifice icon appears
@@ -5563,6 +5563,30 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Another player clicking your stone gets nothing
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
+
+### Glacerus' Ice Seal time-space and the lent specialist card
+
+The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
+by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
+`$CreateItem 4494 10`, and stand on Chaos Environment (map 186).
+
+- [ ] Wearing the lent card and pressing the transform key outside the time-space says the character
+      cannot transform here, with no transformation bar
+- [ ] Double-clicking the stone 5513 on map 186 enters the first room; the clock waits until the
+      start is confirmed at the first room's door
+- [ ] Inside, the lent card transforms after the 5 s bar and shows its 15 skills
+- [ ] The second room opens the "only their power is effective" talk; each fight room opens its
+      talk, and closing it brings the guards and "Defeat all the enemies!"
+- [ ] In the first fight the fifth kill brings three more guards; the door on opens once all fall
+- [ ] The commander's fall clears the last room, takes the rest of his guard away, and closing
+      the ice storm talk wins the run; the stone is gone and quest 5999 is done
+- [ ] Back on map 186 the transformation ends by itself; the card stays worn and transforming
+      again is refused
+- [ ] With the card worn, Return Borrowed Power at the Frozen Soulstone says materials are
+      missing; with it taken off, it takes the card and gives the Mystical Glacier Stone (4504)
+      and the Scroll of Icy Coldness (5518)
+- [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
+      5998, so it is not coded), and whether the card transforms in other time-spaces
 
 ### Powerless Dust King time-spaces
 

@@ -14,7 +14,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace NosCore.Database.Entities
 {
     // An item an NPC dialog choice hands over for materials. A choice with several rows gives the
-    // first one whose item fits the player's class and whose dialog, when it names one, is the NPC's.
+    // first one whose item fits the player's class, whose dialog, when it names one, is the NPC's, and
+    // whose materials the player holds.
     public class NpcExchange : IStaticEntity
     {
         public NpcExchange()
@@ -39,6 +40,11 @@ namespace NosCore.Database.Entities
 
         // Gold taken along with the materials.
         public long Gold { get; set; }
+
+        // A second item handed over with the first; null for none.
+        public short? BonusItemVNum { get; set; }
+
+        public short BonusAmount { get; set; }
 
         // A buff the NPC casts on the player along with the item.
         public short? CardId { get; set; }

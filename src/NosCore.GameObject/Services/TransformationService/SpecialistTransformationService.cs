@@ -9,10 +9,12 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Specialists;
@@ -51,11 +53,15 @@ public interface ISpecialistTransformationService
     // Spends a second's worth of specialist points while the transformed character is fighting,
     // and ends the transformation once both pools are empty.
     Task DrainPointsAsync(ClientSession session);
+
+    // Ends the transformation of a card lent for one time-space once its wearer is no longer in that time-space.
+    Task EndOutsideItsTimeSpaceAsync(ClientSession session);
 }
 
 public sealed class SpecialistTransformationService(IClock clock, ITransformationService transformationService,
         ISpecialistCardService specialistCardService, IVitalityService vitalityService,
-        ISkillCastService skillCastService, IOptions<WorldConfiguration> worldConfiguration)
+        ISkillCastService skillCastService, IScriptedInstanceService scriptedInstanceService,
+        IOptions<WorldConfiguration> worldConfiguration)
     : ISpecialistTransformationService
 {
     private static readonly Duration CombatWindow = Duration.FromSeconds(15);
@@ -111,6 +117,11 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return new SpecialistOnCooldown((short)(character.SpCooldown - (int)Math.Round(currentRunningSeconds)));
         }
 
+        if (specialistInstance.Item.TransformsOnlyInTimeSpace is { } timeSpace && !IsIn(character, timeSpace))
+        {
+            return SpecialistTransformationOutcome.OutsideItsTimeSpace;
+        }
+
         if (barCompleted)
         {
             if (character.TryCompleteDelay(DelayPacketType.Locomotion, specialistInstance.Id, clock.GetCurrentInstant()))
@@ -128,6 +139,21 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             Packet = new SpTransformPacket { Type = SlPacketType.WearSpAndTransform }
         }, specialistInstance.Id, clock.GetCurrentInstant());
         return SpecialistTransformationOutcome.Handled;
+    }
+
+    public async Task EndOutsideItsTimeSpaceAsync(ClientSession session)
+    {
+        var character = session.Character;
+        if (!character.UseSp
+            || character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+                is not SpecialistInstance { Item.TransformsOnlyInTimeSpace: { } timeSpace }
+            || IsIn(character, timeSpace))
+        {
+            return;
+        }
+
+        character.LastSp = clock.GetCurrentInstant();
+        await transformationService.RemoveSpAsync(session);
     }
 
     public async Task<SpecialistTransformationResult> TakeOffCardAsync(ClientSession session)
@@ -210,4 +236,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
         character.UnsentDrainSeconds = 0;
         await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
     }
+
+    private bool IsIn(PlayerComponentBundle character, short timeSpace) =>
+        scriptedInstanceService.TimeSpaceOf(character.MapInstance.MapInstanceId) == timeSpace;
 }

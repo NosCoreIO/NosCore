@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Packets.ClientPackets.Specialists;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private SpecialistTransformationService Service;
         private SpecialistTransformationResult Toggle;
         private SpecialistPointsResult Points;
+        private Mock<IScriptedInstanceService> TimeSpaces;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -49,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             World = await TestWorld.CreateAsync();
             Item = World.GenerateItemProvider();
             Session = await World.CreateSessionAsync();
+            TimeSpaces = new Mock<IScriptedInstanceService>();
             Service = new SpecialistTransformationService(World.Clock,
                 new GameObject.Services.TransformationService.TransformationService(World.Clock,
                     World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
@@ -65,6 +68,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 new SpecialistCardService(new SpecialistPointService()),
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
+                TimeSpaces.Object,
                 World.WorldConfiguration);
         }
 
@@ -731,5 +735,68 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             var packet = (DelayPacket?)Session.LastPackets.FirstOrDefault(s => s is DelayPacket);
             Assert.IsTrue(packet?.Delay == 5000);
         }
+
+        [TestMethod]
+        public async Task TransformingWithALentCardOutsideItsTimeSpaceIsRefused()
+        {
+            await new Spec("Transforming with a card lent for a time-space is refused outside that time-space")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(TheCardIsLentForTimeSpace_, 670)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldEndWith_, SpecialistTransformationOutcome.OutsideItsTimeSpace)
+                .And(TheTransformationBarDoesNotStart)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingWithALentCardInItsTimeSpaceStartsTheBar()
+        {
+            await new Spec("Transforming with a card lent for a time-space starts the bar inside that time-space")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(TheCardIsLentForTimeSpace_, 670)
+                .And(CharacterIsInTimeSpace_, 670)
+                .WhenAsync(AttemptingToTransform)
+                .Then(TheTransformationBarStarts)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingItsTimeSpaceEndsTheLentCardsTransformation()
+        {
+            await new Spec("Leaving the time-space a card was lent for ends its transformation")
+                .Given(CharacterHasSpEquipped)
+                .And(TheCardIsLentForTimeSpace_, 670)
+                .And(CharacterIsTransformed)
+                .WhenAsync(EndingTransformationsOutsideTheirTimeSpace)
+                .Then(CharacterShouldNotBeTransformed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MovingWithinItsTimeSpaceKeepsTheLentCardsTransformation()
+        {
+            await new Spec("Moving between rooms of the time-space a card was lent for keeps its transformation")
+                .Given(CharacterHasSpEquipped)
+                .And(TheCardIsLentForTimeSpace_, 670)
+                .And(CharacterIsTransformed)
+                .And(CharacterIsInTimeSpace_, 670)
+                .WhenAsync(EndingTransformationsOutsideTheirTimeSpace)
+                .Then(CharacterShouldStayTransformed)
+                .ExecuteAsync();
+        }
+
+        private void TheCardIsLentForTimeSpace_(int timeSpace) => WornCard().Item.TransformsOnlyInTimeSpace = (short)timeSpace;
+
+        private void CharacterIsInTimeSpace_(int timeSpace)
+        {
+            var room = Session.Character.MapInstance.MapInstanceId;
+            TimeSpaces.Setup(s => s.TimeSpaceOf(room)).Returns((short)timeSpace);
+        }
+
+        private Task EndingTransformationsOutsideTheirTimeSpace() => Service.EndOutsideItsTimeSpaceAsync(Session);
+
+        private void CharacterShouldStayTransformed() => Assert.IsTrue(Session.Character.UseSp);
     }
 }

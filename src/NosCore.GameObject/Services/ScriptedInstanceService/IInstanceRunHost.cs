@@ -25,6 +25,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         string Name { get; }
 
+        // The client's id of the time-space the run plays; null for any other kind of run.
+        short? TimeSpaceId => null;
+
         IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
 
         Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
