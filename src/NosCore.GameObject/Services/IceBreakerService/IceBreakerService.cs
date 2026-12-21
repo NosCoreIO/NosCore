@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -61,15 +62,21 @@ namespace NosCore.GameObject.Services.IceBreakerService
         // "Icebreaker time has elapsed" follows the start by 9 s when nobody signs up.
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(9);
 
-        private readonly EventRunGuard _run = new();
         private IInstanceScript? _script;
+        private ActivityLobby<ClientSession, ScriptedInstanceRun>? _lobby;
         private int _bracket;
+        private int _runBracket;
+        private ScriptedInstanceRun? _signUpRun;
+        private bool _played;
         private volatile MapInstance? _signUpMap;
         private int _signUpBracket;
         private readonly Lock _endSync = new();
         private DateTimeOffset? _freeSince = time.GetUtcNow();
 
-        public bool IsRunning => _run.IsRunning;
+        private ActivityLobby<ClientSession, ScriptedInstanceRun> Lobby =>
+            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<ClientSession, ScriptedInstanceRun>(new Activity(this), time));
+
+        public bool IsRunning => Lobby.IsRunning;
 
         public static TimeSpan CountdownLength => EventCountdown.Length;
 
@@ -94,34 +101,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
         }
 
-        public bool TryStart(bool withCountdown)
-        {
-            if (!_run.TryEnter())
-            {
-                return false;
-            }
-
-            var bracket = _bracket;
-            _bracket = (_bracket + 1) % rewardService.BracketCount;
-            lock (_endSync)
-            {
-                _freeSince = null;
-            }
-
-            var played = false;
-            _run.Run(
-                async () => played = await RunAsync(bracket, withCountdown),
-                e => logger.LogError(e, logLanguage[LogLanguageKey.ICE_BREAKER_FAILED]),
-                () =>
-                {
-                    _signUpMap = null;
-                    if (!played)
-                    {
-                        Ended();
-                    }
-                });
-            return true;
-        }
+        public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
         public async Task JoinAsync(ClientSession session)
         {
@@ -176,32 +156,68 @@ namespace NosCore.GameObject.Services.IceBreakerService
             await player.SendPacketAsync(player.GenerateCond());
         }
 
-        // True once the run is under way, which then reports its own end.
-        private async Task<bool> RunAsync(int bracket, bool withCountdown)
+        private sealed class Activity(IceBreakerService service) : ILobbyActivity<ClientSession, ScriptedInstanceRun>
         {
+            public TimeSpan SignUpTime => IceBreakerService.SignUpTime;
+
+            public Task<bool> PrepareAsync() => service.PrepareAsync();
+
+            public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
+
+            public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.OpenAsync();
+
+            public Task<IReadOnlyList<ScriptedInstanceRun>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+                Task.FromResult<IReadOnlyList<ScriptedInstanceRun>>(service.CloseSignUp() is { } run ? [run] : []);
+
+            public Task<bool> LaunchAsync(ScriptedInstanceRun run) => service.LaunchAsync(run);
+
+            public void Failed(Exception exception) => service.Failed(exception);
+
+            public void Ended()
+            {
+                service.CloseSignUp();
+                if (!service._played)
+                {
+                    service.Ended();
+                }
+            }
+        }
+
+        private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.ICE_BREAKER_FAILED]);
+
+        private async Task<bool> PrepareAsync()
+        {
+            _runBracket = _bracket;
+            _bracket = (_bracket + 1) % rewardService.BracketCount;
+            _played = false;
+            lock (_endSync)
+            {
+                _freeSince = null;
+            }
+
             _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
-            if (_script is not { } script)
-            {
-                return false;
-            }
+            return _script != null;
+        }
 
-            var levelMinimum = rewardService.GetLevelMinimum(bracket);
-            var levelMaximum = rewardService.GetLevelMaximum(bracket);
-            if (withCountdown)
-            {
-                await EventCountdown.RunAsync(time, (delay, amount) => AnnounceAsync(delay, amount, levelMinimum, levelMaximum));
-            }
+        private Task AnnounceAsync(Game18NConstString delay, int amount) => AnnounceAsync(delay, amount,
+            rewardService.GetLevelMinimum(_runBracket), rewardService.GetLevelMaximum(_runBracket));
 
-            var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.IceBreakerInstance,
-                new RunHost(this, bracket));
-            if (run == null || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } mapInstance)
+        private async Task<bool> OpenAsync()
+        {
+            var bracket = _runBracket;
+            if (_script is not { } script
+                || await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.IceBreakerInstance, new RunHost(this, bracket)) is not { } run
+                || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } mapInstance)
             {
                 return false;
             }
 
             await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IcebreakerStarted));
             Volatile.Write(ref _signUpBracket, bracket);
+            _signUpRun = run;
             _signUpMap = mapInstance;
+            var levelMinimum = rewardService.GetLevelMinimum(bracket);
+            var levelMaximum = rewardService.GetLevelMaximum(bracket);
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
                          && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
                          && s.Character.MapInstance?.Kind.IsOpenWorld == true))
@@ -216,15 +232,26 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 });
             }
 
-            await Task.Delay(SignUpTime, time);
+            return true;
+        }
+
+        private ScriptedInstanceRun? CloseSignUp()
+        {
             _signUpMap = null;
+            return Interlocked.Exchange(ref _signUpRun, null);
+        }
+
+        // Once under way the run reports its own end.
+        private async Task<bool> LaunchAsync(ScriptedInstanceRun run)
+        {
             if (await scriptedInstanceService.DisposeIfEmptyAsync(run))
             {
                 await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IcebreakerTimeElapsed));
-                return false;
+                return true;
             }
 
             await run.StartAsync();
+            _played = true;
             return true;
         }
 
