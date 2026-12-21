@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Skills;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -30,6 +31,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public partial class ScriptedInstanceRun
     {
         public void Say(int room, short vNum, Game18NConstString line) => Do(new SayVerb(room, vNum, line));
+
+        public void Cast(int room, short vNum, short skill) => Do(new CastVerb(room, vNum, skill));
+
+        public void Leap(int room, short vNum, short skill) => Do(new LeapVerb(room, vNum, skill));
+
+        public void MarkLanding(int room, short vNum, short effect) => Do(new MarkLandingVerb(room, vNum, effect));
+
+        public void Land(int room, short vNum) => Do(new LandVerb(room, vNum));
 
         public Task DialogClosedAsync(long characterId) => RunAsync(() => CloseDialogAsync(characterId));
 

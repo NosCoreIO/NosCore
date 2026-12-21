@@ -10,7 +10,9 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Ecs.Components;
@@ -39,6 +41,19 @@ public static class MonsterBundleExtensions
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
     }
+
+    // The sound a script gave one of the monster's skills, for the start of its cast or for its blow.
+    public static GuriPacket? SkillSound(this MonsterComponentBundle monster, short skillVNum, bool atBlow) =>
+        monster.SkillSounds?.GetValueOrDefault(skillVNum) is { } sounds && (atBlow ? sounds.AtBlow : sounds.AtCast) is { } sound
+            ? new GuriPacket
+            {
+                Type = GuriPacketType.AfterSumming,
+                Argument = (uint)monster.VisualType,
+                EntityId = monster.VisualId,
+                Value = (uint)sound,
+                SecondValue = 0
+            }
+            : null;
 
     // Shown dying by its own hand. Nobody killed it, so nobody is rewarded for it.
     public static async Task DieByOwnHandAsync(this MonsterComponentBundle monster, IBuffService buffService,

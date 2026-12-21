@@ -933,6 +933,89 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CastsSkill(425, Times.Exactly(2));
         }
 
+        [TestMethod]
+        public async Task ABasicAttackSkillReachesAsFarAsTheMonstersBasicRange()
+        {
+            var skill = new SkillDto { SkillVNum = 1231, CastId = 0, Range = 1, Cooldown = 30 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1231, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 20);
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(1231, Times.Once());
+            Assert.AreEqual((short)1, monster.PositionY);
+        }
+
+        [TestMethod]
+        public async Task AMonsterCooldownsRunFromTheBlowOfASkillWithACastTime()
+        {
+            var skill = new SkillDto { SkillVNum = 503, CastId = 0, Range = 3, Cooldown = 10, CastTime = 6 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 503, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(2900));
+            await ai.TickAsync(monster);
+
+            CastsSkill(503, Times.Once());
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await ai.TickAsync(monster);
+            CastsSkill(503, Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task AMonsterNeverCastsAHeldSkillOfItsOwnAccord()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 1224, CastId = 2, Range = 5, Cooldown = 10 });
+            var monster = SpawnMonster(4, 1);
+            monster.HeldSkills = [1224];
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(1224, Times.Never());
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task AMonsterCastsAnOrderedSkillOnceOnItsNextMoveWhateverItsChance()
+        {
+            var skill = new SkillDto { SkillVNum = 1226, CastId = 2, Range = 1, TargetType = 1, Cooldown = 20 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1226, Rate = 0 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 6);
+            monster.HeldSkills = [1226];
+            monster.OrderedSkill = 1226;
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await ai.TickAsync(monster);
+
+            CastsSkill(1226, Times.Once());
+            Assert.IsNull(monster.OrderedSkill);
+        }
+
+        [TestMethod]
+        public async Task AnOrderedSkillWaitsForTheMonstersNextMove()
+        {
+            var skill = new SkillDto { SkillVNum = 1226, CastId = 2, Range = 1, TargetType = 1, Cooldown = 20 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1226, Rate = 0 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            monster.OrderedSkill = 1226;
+            World.Clock.Advance(Duration.FromMilliseconds(1900));
+            await ai.TickAsync(monster);
+            CastsSkill(1226, Times.Never());
+
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await ai.TickAsync(monster);
+            CastsSkill(1226, Times.Once());
+        }
+
         private MonsterAi AiWithSkill(SkillDto skill) =>
             AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
 

@@ -38,6 +38,8 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
                 monster.DeathStep = spawn.OnDeath;
                 monster.IsTarget = spawn.IsTarget;
+                monster.HeldSkills = spawn.OrderedSkills;
+                monster.SkillSounds = spawn.Sounds;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;

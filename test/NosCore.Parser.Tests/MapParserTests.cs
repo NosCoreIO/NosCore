@@ -146,6 +146,29 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task MapParser_AddsDragonCavernPathOnKertosCaveGridWithoutATrace()
+        {
+            WriteMapIdDat("2567 2567 1 -1 zts230e");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var grid = new byte[] { 2, 0, 1, 0, 0, 1 };
+            File.WriteAllBytes(Path.Combine(maps, "2553"), grid);
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>());
+
+            var path = saved.Single(m => m.MapId == 2567);
+            Assert.AreEqual((short)2553, path.GridMapId);
+            CollectionAssert.AreEqual(grid, path.Data);
+            Assert.AreEqual(66, path.Music);
+            Assert.AreEqual("zts230e", path.NameI18NKey);
+        }
+
+        [TestMethod]
         public async Task MapParser_ParsesSingleEntry()
         {
             WriteMapIdDat("1 1 0 0 nosvillage\r\nDATA 0\r\n");

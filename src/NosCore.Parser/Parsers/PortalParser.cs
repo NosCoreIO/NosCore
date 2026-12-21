@@ -102,6 +102,27 @@ namespace NosCore.Parser.Parsers
             };
             portals.Add(glacerusCavernPortal);
 
+            // Dragon Cavern Path opens off Volcano Gate.
+            foreach (var dragonCavernPortal in new[]
+                     {
+                         new PortalDto
+                         {
+                             SourceMapId = 179, SourceX = 153, SourceY = 100, DestinationMapId = 2567,
+                             DestinationX = 16, DestinationY = 37, Type = PortalType.MapPortal
+                         },
+                         new PortalDto
+                         {
+                             SourceMapId = 2567, SourceX = 16, SourceY = 37, DestinationMapId = 179,
+                             DestinationX = 153, DestinationY = 100, Type = PortalType.MapPortal
+                         },
+                     })
+            {
+                if (maps.Any(s => s.MapId == dragonCavernPortal.SourceMapId) && maps.Any(s => s.MapId == dragonCavernPortal.DestinationMapId))
+                {
+                    portals.Add(dragonCavernPortal);
+                }
+            }
+
             // The arenas and the soulstone rooms are entered through an NPC, so no portal of the capture
             // pairs with their way out. The Grey Soulstone's room (2112) is left by its portal to Fir
             // Forest, which lands next to the Mysterious Soulstone.
