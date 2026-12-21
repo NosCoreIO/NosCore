@@ -16,8 +16,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void FourHundredIsFortySecondsNotFourTenths()
         {
-            // monster.dat PREATT field five. An ordinary wolf carries 400, and the atlagaming
-            // API exposes the same field as respTimeSek = 40.0.
+            // monster.dat PREATT field five: an ordinary wolf carries 400 and respawns after 40 seconds.
             var delay = RespawnTiming.For(new NpcMonsterDto { RespawnTime = 400 });
 
             Assert.AreEqual(40, delay.TotalSeconds);

@@ -31,12 +31,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 {
     // The smallest world a server will run: no client files, only what the scenarios stand on.
     // Two open maps joined by a portal, a miniland, a shopkeeper with one item to sell, a broker
-    // to talk to, a chest and a weapon to hand out, what a new adventurer is given, a mount with its
-    // booster, creatures to hit, a market where players may keep a shop, with a grocer, and a
-    // gambler who rolls an item's rarity.
-
     // to talk to, a family manager, a chest and a weapon to hand out, what a new adventurer is
-    // given, creatures to hit, and a market where players may keep a shop, with a grocer.
+    // given, a mount with its booster, creatures to hit, a market where players may keep a shop,
+    // with a grocer, and a gambler who rolls an item's rarity.
     // Characters are added by the scenarios.
     public static class WorldData
     {
