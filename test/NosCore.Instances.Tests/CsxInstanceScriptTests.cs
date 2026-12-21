@@ -502,6 +502,29 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ASheepFarmOpensAfterFortySecondsAndRanksFiveMinutesLater()
+        {
+            var script = await LoadAsync("sheep-farm");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+            CollectionAssert.AreEqual(new[] { "countdown(1,40s)" }, run.Calls.ToArray());
+            CollectionAssert.AreEqual(new[] { 7d, 14, 21, 28, 35, 44, 49 },
+                run.Scheduled.Select(s => s.At.TotalSeconds).OrderBy(s => s).Take(7).ToArray());
+            Assert.AreEqual(340, run.Scheduled.Max(s => s.At.TotalSeconds));
+
+            while (run.Scheduled.Count > 0)
+            {
+                RunNextStep(run);
+            }
+
+            Assert.AreEqual("succeed", run.Calls[^1]);
+            Assert.AreEqual(8 + 60 * 4, run.Summoned.Count);
+            Assert.IsTrue(run.Summoned.All(sheep => sheep is { VNum: 9, IsHostile: false }));
+            Assert.AreEqual(2009, script.Definition.Rooms.Single().VNum);
+        }
+
+        [TestMethod]
         public async Task ALandOfDeathAdmitsLevelFiftyFiveAtItsEntrance()
         {
             var script = await LoadAsync("land-of-death");

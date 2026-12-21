@@ -27,6 +27,8 @@ public record struct PlayerStateComponent(
     // Set while a Rainbow Battle player is frozen: the moment they thaw on their own.
     Instant? RainbowBattleThawsAt = null,
     int RainbowBattleKills = 0,
+    // Set while the player is in a Sheep Farm raid.
+    SheepFarmHunter? SheepFarm = null,
     string? Biography = null,
     // Failed attempts per time-space since login.
     ImmutableDictionary<short, short>? TimeSpaceFailures = null,
