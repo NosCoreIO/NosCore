@@ -27,6 +27,7 @@ using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyQuestObjective = NosCore.Data.Enumerations.Family.FamilyQuestObjective;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using FamilyRight = NosCore.Data.Enumerations.Family.FamilyRight;
 
 namespace NosCore.PacketHandlers.Tests.Family
 {
@@ -155,7 +156,23 @@ namespace NosCore.PacketHandlers.Tests.Family
             await SetRight(Packets.Enumerations.FamilyAuthority.Manager, 1, 1);
 
             log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.RightChanged, name,
-                (byte)Packets.Enumerations.FamilyAuthority.Manager, 2, (byte)1), Times.Once);
+                (byte)Packets.Enumerations.FamilyAuthority.Manager, (byte)FamilyRight.Notice, (byte)1), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AMemberRightIsLoggedUnderTheHistorysOwnNumber()
+        {
+            var log = World.Freeze<Mock<IFamilyLogService>>();
+
+            var name = _head.Character.Name;
+
+            await SetRight(Packets.Enumerations.FamilyAuthority.Member, 0, 1);
+            await SetRight(Packets.Enumerations.FamilyAuthority.Member, 1, 2);
+
+            log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.RightChanged, name,
+                (byte)Packets.Enumerations.FamilyAuthority.Member, (byte)FamilyRight.History, (byte)1), Times.Once);
+            log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.RightChanged, name,
+                (byte)Packets.Enumerations.FamilyAuthority.Member, (byte)FamilyRight.Warehouse, (byte)2), Times.Once);
         }
 
         [TestMethod]

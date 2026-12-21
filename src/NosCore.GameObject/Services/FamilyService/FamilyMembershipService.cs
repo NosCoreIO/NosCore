@@ -224,21 +224,23 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var enabled = value == 1;
-            var change = (memberType, authorityId) switch
+            (FamilyChange Change, FamilyRight Right)? right = (memberType, authorityId) switch
             {
-                (Packets.Enumerations.FamilyAuthority.Manager, 0) => new FamilyChange { ManagerCanInvite = enabled },
-                (Packets.Enumerations.FamilyAuthority.Manager, 1) => new FamilyChange { ManagerCanNotice = enabled },
-                (Packets.Enumerations.FamilyAuthority.Manager, 2) => new FamilyChange { ManagerCanShout = enabled },
-                (Packets.Enumerations.FamilyAuthority.Manager, 3) => new FamilyChange { ManagerCanGetHistory = enabled },
-                (Packets.Enumerations.FamilyAuthority.Manager, 4) => new FamilyChange { ManagerAuthorityType = (FamilyAuthorityType)value },
-                (Packets.Enumerations.FamilyAuthority.Member, 0) => new FamilyChange { MemberCanGetHistory = enabled },
-                (Packets.Enumerations.FamilyAuthority.Member, 1) => new FamilyChange { MemberAuthorityType = (FamilyAuthorityType)value },
+                (Packets.Enumerations.FamilyAuthority.Manager, 0) => (new FamilyChange { ManagerCanInvite = enabled }, FamilyRight.Invite),
+                (Packets.Enumerations.FamilyAuthority.Manager, 1) => (new FamilyChange { ManagerCanNotice = enabled }, FamilyRight.Notice),
+                (Packets.Enumerations.FamilyAuthority.Manager, 2) => (new FamilyChange { ManagerCanShout = enabled }, FamilyRight.Shout),
+                (Packets.Enumerations.FamilyAuthority.Manager, 3) => (new FamilyChange { ManagerCanGetHistory = enabled }, FamilyRight.History),
+                (Packets.Enumerations.FamilyAuthority.Manager, 4) => (new FamilyChange { ManagerAuthorityType = (FamilyAuthorityType)value }, FamilyRight.Warehouse),
+                (Packets.Enumerations.FamilyAuthority.Member, 0) => (new FamilyChange { MemberCanGetHistory = enabled }, FamilyRight.History),
+                (Packets.Enumerations.FamilyAuthority.Member, 1) => (new FamilyChange { MemberAuthorityType = (FamilyAuthorityType)value }, FamilyRight.Warehouse),
                 _ => null
             };
-            if (change == null)
+            if (right == null)
             {
                 return;
             }
+
+            var (change, loggedRight) = right.Value;
 
             if (!await familyService.UpdateAsync(family.FamilyId, session.Character.CharacterId, change, []))
             {
@@ -247,9 +249,8 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             change.ApplyTo(family);
-            // The history numbers rights from one where f_auth numbers them from zero; unverified in a client.
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.RightChanged, session.Character.Name,
-                (byte)memberType, authorityId + 1, value);
+                (byte)memberType, (byte)loggedRight, value);
             await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 
