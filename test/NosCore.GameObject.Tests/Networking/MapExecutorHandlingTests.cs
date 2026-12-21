@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Tests.Networking
         private bool HeldItsMapAgain;
         private MapInstance? MapAfterwards;
         private Exception? Refused;
+        private Exception? Surfaced;
+        private bool HeldAnyMapAfterwards;
         private Task LeftBehind = Task.CompletedTask;
         private readonly TaskCompletionSource Unblock = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -134,6 +136,38 @@ namespace NosCore.GameObject.Tests.Networking
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task WorkOnOneMapCannotWaitOnAnotherMap()
+        {
+            await new Spec("Work on one map cannot wait on another map")
+                .WhenAsync(ThePlayersMapRunsWorkOnTheMiniland)
+                .Then(TheWaitShouldHaveBeenRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHandlerWhosePlayerCannotBePlacedAfterSteppingAwayHoldsNoMap()
+        {
+            await new Spec("A handler whose player cannot be placed after stepping away holds no map")
+                .Given(TheHandlerStepsAwayAndCannotTellWhereThePlayerIs)
+                .WhenAsync(APacketArrives)
+                .Then(TheHandlerShouldHaveBeenToldThePlayerCouldNotBePlaced)
+                .And(TheHandlerShouldHoldNoMapAfterwards)
+                .AndAsync(MapWorkShouldStillRun)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailureWhileSteppedAwayIsNotHiddenWhenThePlayerCannotBePlaced()
+        {
+            await new Spec("A failure while stepped away is not hidden when the player cannot be placed")
+                .Given(TheHandlerFailsWhileSteppedAwayAndCannotTellWhereThePlayerIs)
+                .WhenAsync(APacketArrives)
+                .Then(TheHandlerShouldHaveBeenToldOfTheFailure)
+                .AndAsync(MapWorkShouldStillRun)
+                .ExecuteAsync();
+        }
+
         private void TheHandlerNotesWhetherItHoldsThePlayersMap() =>
             OnGbox = session =>
             {
@@ -197,6 +231,46 @@ namespace NosCore.GameObject.Tests.Networking
                 HeldItsMapAgain = MapAfterwards.Executor.IsCurrent;
             };
         }
+
+        private void TheHandlerStepsAwayAndCannotTellWhereThePlayerIs() =>
+            OnGbox = async _ =>
+            {
+                try
+                {
+                    await MapExecutor.StepAwayAsync(() => Task.CompletedTask, () => throw new InvalidOperationException());
+                }
+                catch (InvalidOperationException exception)
+                {
+                    Surfaced = exception;
+                }
+
+                HeldAnyMapAfterwards = MapExecutor.IsInsideAny;
+            };
+
+        private void TheHandlerFailsWhileSteppedAwayAndCannotTellWhereThePlayerIs() =>
+            OnGbox = async _ =>
+            {
+                try
+                {
+                    await MapExecutor.StepAwayAsync(() => Task.FromException(new TimeoutException()), () => throw new InvalidOperationException());
+                }
+                catch (Exception exception)
+                {
+                    Surfaced = exception;
+                }
+            };
+
+        private async Task ThePlayersMapRunsWorkOnTheMiniland() =>
+            Refused = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Session.Character.MapInstance.Executor.RunAsync(() =>
+                World.GetMap(World.MinilandId).Executor.RunAsync(() => Task.CompletedTask)));
+
+        private void TheWaitShouldHaveBeenRefused() => Assert.IsNotNull(Refused);
+
+        private void TheHandlerShouldHaveBeenToldThePlayerCouldNotBePlaced() => Assert.IsInstanceOfType<InvalidOperationException>(Surfaced);
+
+        private void TheHandlerShouldHaveBeenToldOfTheFailure() => Assert.IsInstanceOfType<TimeoutException>(Surfaced);
+
+        private void TheHandlerShouldHoldNoMapAfterwards() => Assert.IsFalse(HeldAnyMapAfterwards);
 
         private async Task TheMinilandsWorkChangesThePlayersGold()
         {

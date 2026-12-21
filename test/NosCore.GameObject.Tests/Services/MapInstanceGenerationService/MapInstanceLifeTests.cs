@@ -252,6 +252,45 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
+        public async Task AMapStartedFromAnotherMapsWorkTicksWhileThatWorkRuns()
+        {
+            var map = NewMap();
+            var entry = NewMap();
+            map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10 } }));
+            var monster = map.GetMonsterById(1).NotNull();
+            monster.Hp = 0;
+            monster.IsAlive = false;
+            monster.RespawnAt = World.Clock.GetCurrentInstant();
+            map.IsSleeping = false;
+            var tickedWhileHeld = false;
+            using var stop = new CancellationTokenSource();
+            try
+            {
+                await entry.Executor.RunAsync(async () =>
+                {
+                    await map.StartLifeAsync();
+                    var respawned = Task.Run(async () =>
+                    {
+                        while (!monster.IsAlive)
+                        {
+                            await Task.Delay(50, stop.Token);
+                        }
+                    });
+                    tickedWhileHeld = await Task.WhenAny(respawned, Task.Delay(TimeSpan.FromSeconds(5))) == respawned;
+                });
+            }
+            finally
+            {
+                await stop.CancelAsync();
+                await map.DisposeAsync();
+                await entry.DisposeAsync();
+            }
+
+            Assert.IsTrue(tickedWhileHeld, "the map never ticked while the work that started it ran");
+        }
+
+        [TestMethod]
         public async Task AnAddedMapTakesItsMapsWorldPortals()
         {
             await World.PortalDao.TryInsertOrUpdateAsync(new PortalDto

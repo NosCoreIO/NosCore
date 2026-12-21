@@ -543,7 +543,14 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 if (_lifeLoop == null)
                 {
                     _lifeCts = new CancellationTokenSource();
-                    _lifeLoop = RunLifeLoopAsync(_lifeCts.Token);
+                    var token = _lifeCts.Token;
+
+                    // The loop must not inherit the work that started it, such as a handler on the
+                    // entry map, or its ticks would count as that map's work.
+                    using (ExecutionContext.SuppressFlow())
+                    {
+                        _lifeLoop = Task.Run(() => RunLifeLoopAsync(token));
+                    }
                 }
             }
 

@@ -7,6 +7,7 @@
 using NosCore.Core.Observability;
 using System;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,8 +19,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
     //
     // Work must not wait on another executor's work or on a session's packet lock while it
     // runs here; a map change takes two executors at once through RunExclusiveAsync, in a
-    // fixed order. A packet handler is the exception: it holds the map through StepAwayAsync
-    // and gives it back while it waits on the master or moves the player to another map.
+    // fixed order, and debug builds refuse any other wait. A packet handler is the exception:
+    // it holds the map through StepAwayAsync and gives it back while it waits on the master or
+    // moves the player to another map.
     public sealed class MapExecutor
     {
         private static readonly AsyncLocal<Scope?> Current = new();
@@ -73,7 +75,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             });
         }
 
-        public Task<T> RunAsync<T>(Func<Task<T>> work) => RunAsync(work, false);
+        public Task<T> RunAsync<T>(Func<Task<T>> work) => RunAsync(work, false, false);
 
         // Runs a packet handler: it holds this map like any other work, but may give it back
         // through StepAwayAsync while it waits on something outside the map.
@@ -88,14 +90,19 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             {
                 await work();
                 return true;
-            }, true);
+            }, true, false);
         }
 
-        private async Task<T> RunAsync<T>(Func<Task<T>> work, bool handler)
+        private async Task<T> RunAsync<T>(Func<Task<T>> work, bool handler, bool paired)
         {
             if (IsCurrent)
             {
                 return await work();
+            }
+
+            if (!paired)
+            {
+                GuardNoOtherHeld(this, this);
             }
 
             await AcquireAsync();
@@ -135,25 +142,46 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             }
 
             held._gate.Release();
-            try
-            {
-                return await work();
-            }
-            finally
-            {
-                var target = next == null ? held : next();
-                if (target != null)
-                {
-                    await target.AcquireAsync();
-                }
+            var running = InvokeAsync(work);
+            await Task.WhenAny(running);
 
-                // A handler that did not wait for this has finished; nobody is left to let go.
-                if (!scope.TryAttach(target))
+            // When next cannot say where the player is, the handler carries on holding no map
+            // rather than one the player may have left.
+            var target = held;
+            ExceptionDispatchInfo? unplaced = null;
+            if (next != null)
+            {
+                try
                 {
-                    target?._gate.Release();
+                    target = next();
+                }
+                catch (Exception exception)
+                {
+                    target = null;
+                    unplaced = ExceptionDispatchInfo.Capture(exception);
                 }
             }
+
+            if (target != null)
+            {
+                await target.AcquireAsync();
+            }
+
+            // A handler that did not wait for this has finished; nobody is left to let go.
+            if (!scope.TryAttach(target))
+            {
+                target?._gate.Release();
+            }
+
+            if (running.IsCompletedSuccessfully)
+            {
+                unplaced?.Throw();
+            }
+
+            return await running;
         }
+
+        private static async Task<T> InvokeAsync<T>(Func<Task<T>> work) => await work();
 
         public static async Task StepAwayAsync(Func<Task> work, Func<MapExecutor?>? next = null) =>
             await StepAwayAsync(async () =>
@@ -227,7 +255,29 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 throw new InvalidOperationException("A map executor cannot be taken while a later one is held");
             }
 
-            await outer.RunAsync(() => inner.RunAsync(work));
+            GuardNoOtherHeld(first, second);
+            await outer.RunAsync(() => inner.RunAsync(work, false, true), false, true);
+        }
+
+        private Task RunAsync(Func<Task> work, bool handler, bool paired) =>
+            RunAsync(async () =>
+            {
+                await work();
+                return true;
+            }, handler, paired);
+
+        // Work holding one map that waits on another map's executor can deadlock against a
+        // flow doing the reverse; only RunExclusiveAsync takes two maps, in a fixed order.
+        [Conditional("DEBUG")]
+        private static void GuardNoOtherHeld(MapExecutor first, MapExecutor second)
+        {
+            for (var scope = Current.Value; scope != null; scope = scope.Parent)
+            {
+                if (scope.Holds && !ReferenceEquals(scope.Executor, first) && !ReferenceEquals(scope.Executor, second))
+                {
+                    throw new InvalidOperationException("Work on one map waited on another map's executor");
+                }
+            }
         }
 
         // Refuses any later work; work already queued fails when its turn comes.
