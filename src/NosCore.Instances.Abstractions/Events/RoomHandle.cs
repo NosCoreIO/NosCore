@@ -211,8 +211,8 @@ namespace NosCore.Instances.Abstractions
 
         internal void OnCleared(Action<IInstanceRun> step) => _clearedForRun += step;
 
-        internal void MonsterKilled(IInstanceRun run) =>
-            _kills.GetValueOrDefault(run.KillsIn(Key))?.Invoke(new RoomEvent(run, this));
+        internal void MonsterKilled(IInstanceRun run, short vNum) =>
+            _kills.GetValueOrDefault(run.KillsIn(Key))?.Invoke(new RoomEvent(run, this, vNum));
 
         internal void DialogClosed(IInstanceRun run, int dialog) =>
             _dialogsClosed.GetValueOrDefault(dialog)?.Invoke(new RoomEvent(run, this));

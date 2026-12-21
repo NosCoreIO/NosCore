@@ -5588,6 +5588,27 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
 - [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
       5998, so it is not coded), and whether the card transforms in other time-spaces
 
+### Heroes of Fire time-space
+
+Time-space 668 is entered by using its stone, 5501, which quest 5966 hands out. Give a level 75+
+character `$CreateItem 5501` and stand anywhere on an open map.
+
+- [ ] Using the stone while in a group says it cannot be done in a group, and nothing happens
+- [ ] Alone, using the stone lands in the first room with the mission window's 13 rooms, a
+      20-minute clock and 3 lives; the start is confirmed at the first door
+- [ ] The second room opens the first Heroes of Fire talk; the third holds four skeletons, says
+      "Hunt all monsters!", brings two more on the third kill and opens the door on once all fall
+- [ ] In the fourth room Irene stands among skeletons: closing her talk brings four more
+      around her and "Save the surrounded Irene!"; she follows once reached, and from then on
+      the run fails if she falls
+- [ ] The two "Enemies are attacking!" rooms each bring four more on their fifth kill
+- [ ] Roberto and Harold join in the tenth room after its talk; the boss room's talk brings
+      Fiery Achilles and his guard, and three kills bring eight more
+- [ ] Achilles' fall takes the rest of his guard away and opens the last talk; closing it wins
+      the run, gives Roberto's Necklace, Irene's Bracelet and Harold's Ring, takes the stone and
+      completes quest 5967; leaving puts the player back where the stone was used
+- [ ] Losing all lives or an escort fails the run and leaves the stone in the bag
+
 ### Powerless Dust King time-spaces
 
 `timespace-519`, `-520` and `-521` are the three time-spaces of the level 36 Soulstone quests

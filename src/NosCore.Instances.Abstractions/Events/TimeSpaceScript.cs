@@ -38,6 +38,9 @@ namespace NosCore.Instances.Abstractions
 
         protected void Lives(byte lives) => _builder.WithLives(lives);
 
+        // Entered alone: a player still in a group is refused.
+        protected void Solo() => _builder.ForTeams(1, 1);
+
         protected void RecordCost(long gold) => _builder.WithRecordCost(gold);
 
         // The run's clock, started as the first player enters.
@@ -126,7 +129,7 @@ namespace NosCore.Instances.Abstractions
         }
 
         // A monster's own OnDeath answers for its fall; the room answers for its count.
-        void IInstanceScript.OnMonsterKilled(IInstanceRun run, int room, short vNum) => RoomOf(room)?.MonsterKilled(run);
+        void IInstanceScript.OnMonsterKilled(IInstanceRun run, int room, short vNum) => RoomOf(room)?.MonsterKilled(run, vNum);
 
         void IInstanceScript.OnRoomCleared(IInstanceRun run, int room) => RoomOf(room)?.Cleared(run);
 

@@ -118,6 +118,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            if (entrance.Definition?.TeamSizeMaximum == 1 && character.Group.Count > 1)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotContinueInGroup));
+                return;
+            }
+
             if (character.MissingRequiredItem(entrance) is { } missing)
             {
                 await RefuseMissingItemAsync(session, missing);
@@ -209,7 +215,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // A party member's unfinished run of the same time-space, if one is going on.
         private (long MemberId, ScriptedInstanceRun Run)? PartyRun(PlayerComponentBundle character, ScriptedInstance entrance)
         {
-            if (character.Group.Count <= 1 || entrance.Definition is not { } definition)
+            if (character.Group.Count <= 1 || entrance.Definition is not { TeamSizeMaximum: not 1 } definition)
             {
                 return null;
             }

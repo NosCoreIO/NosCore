@@ -128,7 +128,14 @@ namespace NosCore.Instances.Abstractions
     {
         private readonly RoomHandle _room;
 
-        internal RoomEvent(IInstanceRun run, RoomHandle room) : base(run) => _room = room;
+        internal RoomEvent(IInstanceRun run, RoomHandle room, short? killed = null) : base(run)
+        {
+            _room = room;
+            Killed = killed;
+        }
+
+        // The monster whose fall raised an OnKills step; null for any other event.
+        public short? Killed { get; }
 
         public RoomEvent Spawn(params IMonster[] monsters)
         {

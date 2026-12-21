@@ -72,6 +72,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | Call | Meaning |
 |---|---|
 | `Levels(min, max)`, `Start(x, y)`, `Requires(vnum, n)`, `Lives(n)` | Who may enter, where they land (each entry draws its own walkable cell within 4 of the start cell, so give the centre of the area), the stone's price, deaths the party can afford |
+| `Solo()` | Entered alone: a player still in a group is told so and stays outside |
 | `Clock(length)` | The run's clock, started as the first player enters |
 | `Objective(kind, vnum, n)` | A goal in the mission window; the exit stays shut until every one is met |
 | `Reward`, `Draw`, `Special` | The reward chest |
@@ -101,7 +102,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Exit(at, locked)` | The way out, at most one per room, with `OnReached(step)`; reaching it wins the run, or with `WinsAfterDialog(id)` opens that talk and wins once it is closed |
 | `OnEnter(step)` | The first time anyone enters |
 | `OnCleared(step)` | When its last monster falls |
-| `OnKills(n, step)` | On the kill that brings the room's count to n, whichever of its monsters falls; dismissed monsters do not count |
+| `OnKills(n, step)` | On the kill that brings the room's count to n, whichever of its monsters falls; dismissed monsters do not count; `Killed` on the event is the monster that fell, and the room's own clear has not been counted yet |
 | `OnDialogClosed(dialog, step)` | The first time that dialog is closed |
 | `Every(interval, step, from, times)` | While the room's clock runs: `from` after it starts (at once by default), then every interval, whenever someone is inside; only the first `times` calls when it is given |
 | `OnClockOut(step)` | When the room's clock runs out; the clock is taken down after the step |
