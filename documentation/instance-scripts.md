@@ -204,6 +204,10 @@ The other scripts derive from `InstanceScript`, set `Definition` in their constr
 either: a room is the key the builder handed back, and everything a run changes lives on the
 `IInstanceRun` each trigger receives.
 
+The four Glacernon boss raids (`act4-<raid>`) share one timeline, so they derive from `Act4BossRaidScript`
+instead: the constructor passes the rooms, start cell, boss door, boss and reward, and the script only
+supplies its entrance monsters, where the boss door lands players and each wave of guards.
+
 From `instances/raid-ginseng.csx`:
 
 ```csharp
