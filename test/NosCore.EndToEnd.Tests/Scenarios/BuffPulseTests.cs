@@ -146,5 +146,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(0, p => p.Hp < 150, TimeSpan.FromSeconds(5)), "no HP is lost");
         }
+
+        [TestMethod]
+        public async Task ACardThatHoldsEveryRecoveryStopsAMendingCard()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, c => c.Hp = 100);
+            await Harness.GiveBuffAsync(player, WorldData.MendCard, 600);
+            await Harness.GiveBuffAsync(player, WorldData.NoRecoveryCard, 600);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(0, p => p.Hp > 100, TimeSpan.FromSeconds(5)), "no HP comes back");
+        }
     }
 }

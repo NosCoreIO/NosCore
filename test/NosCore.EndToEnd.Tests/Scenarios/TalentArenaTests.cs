@@ -18,6 +18,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using EventPacket = NosCore.Data.CommandPackets.EventPacket;
+using NosCore.Data.CommandPackets;
+using NosCore.Packets.ServerPackets.Battle;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -133,7 +135,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         // Six players registered one after the other make two teams of three, in registration order, and
         // the first of each team opens the match in the ring.
-        private static async Task<TestClient[]> InAMatchAsync()
+        private static async Task<TestClient[]> InAMatchAsync(Func<TestClient, Task>? callerBeforeRegistering = null)
         {
             var fighters = new TestClient[6];
             try
@@ -142,6 +144,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 for (var i = 1; i < fighters.Length; i++)
                 {
                     fighters[i] = await ArenaTests.InTheArenaAsync($"Fighter{i}");
+                }
+
+                if (callerBeforeRegistering != null)
+                {
+                    await callerBeforeRegistering(fighters[0]);
                 }
 
                 var registered = fighters.Select(f => f.Mark()).ToArray();
@@ -250,6 +257,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new TawPacket("Nobody"));
 
             Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(asked, null, TimeSpan.FromSeconds(1)), "the request is ignored");
+        }
+
+        [TestMethod]
+        public async Task AFighterTakenIntoTheRingLosesTheBuffsCastBeforehand()
+        {
+            var hasted = 0;
+            var fighters = await InAMatchAsync(async caller =>
+            {
+                hasted = caller.Mark();
+                await caller.SendAsync(new BuffCommandPacket { CardId = WorldData.HasteCard });
+                await caller.ExpectSinceAsync<BfPacket>(hasted, p => p.VisualId == caller.CharacterId && p.Buff is { Duration: > 0 } buff
+                    && buff.BuffId == WorldData.HasteCard, "the haste before the match");
+            });
+            try
+            {
+                var caller = fighters[0];
+                await caller.ExpectSinceAsync<BfPacket>(hasted, p => p.VisualId == caller.CharacterId && p.Buff is { Duration: 0 } buff
+                    && buff.BuffId == WorldData.HasteCard, "the haste gone on entering the ring");
+            }
+            finally
+            {
+                await LeaveAsync(fighters);
+            }
         }
     }
 }

@@ -91,5 +91,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await carol.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
                 && p.InCharacterSubPacket?.Equipment?.CostumeHat == WorldData.CostumeHat, "Alice in her costume hat");
         }
+
+        [TestMethod]
+        public async Task ARobeThatSpeedsUpTheHiddenOnlyDoesSoWhileHidden()
+        {
+            var robed = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(robed, new WearableInstance { ItemVNum = WorldData.DesertRobe, Amount = 1 }, NoscorePocketType.Wear,
+                (short)EquipmentType.CostumeSuit);
+            await Harness.GiveBuffAsync(robed, WorldData.HideCard, 600);
+            var plain = await Harness.AddPlayerAsync("Bob");
+            await Harness.GiveBuffAsync(plain, WorldData.HideCard, 600);
+            var visible = await Harness.AddPlayerAsync("Carol");
+            await Harness.GiveAsync(visible, new WearableInstance { ItemVNum = WorldData.DesertRobe, Amount = 1 }, NoscorePocketType.Wear,
+                (short)EquipmentType.CostumeSuit);
+
+            await using var alice = await Harness.EnterAsync(robed);
+            await using var bob = await Harness.EnterAsync(plain);
+            await using var carol = await Harness.EnterAsync(visible);
+
+            Assert.AreEqual(bob.Speed + WorldData.DesertRobeSpeed, alice.Speed, "the robe speeds up its hidden wearer");
+            Assert.AreEqual(bob.Speed, carol.Speed, "the robe does nothing while its wearer is seen");
+        }
     }
 }

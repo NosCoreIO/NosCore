@@ -371,6 +371,28 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short BriefSkill = 243;
         public const short BriefSkillCastId = 21;
         public const short BriefCard = 85;
+        // Holds every HP and MP gain, the way 57/42 does.
+        public const short NoRecoveryCard = 87;
+        // Lands from its skill and takes away one debuff of level 1 or less, the way Letter Received! does.
+        public const short LetterSkill = 262;
+        public const short LetterSkillCastId = 31;
+        public const short LetterCard = 88;
+        // A Fairy Booster and the buff it gives, which keeps the worn fairy on.
+        public const short FairyBooster = 6201;
+        public const short FairyBoostCard = 89;
+        // A costume that speeds its wearer up only while hidden, the way the Desert Robe does.
+        public const short DesertRobe = 6202;
+        public const byte DesertRobeSpeed = 3;
+        public const short HideCard = 90;
+        // A skill that casts only under a buff of the haste group, the way Reload needs its Heating card.
+        public const short HeatedSkill = 265;
+        public const short HeatedSkillCastId = 32;
+        // A training course: a passive that belongs to no class.
+        public const short TrainingCourse = 266;
+        // The cook card's basic attack, and a skill it unlocks at its second level.
+        public const short ChefSwing = 267;
+        public const short ChefLevelTwoSkill = 268;
+        private const byte ChefSkillClass = 33;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -842,6 +864,41 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Card { CardId = HasteCard, Name = "haste", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
             context.Add(new Card { CardId = SprintCard, Name = "sprint", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
             context.Add(new Card { CardId = BriefCard, Name = "brief", Duration = 20, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = NoRecoveryCard, Name = "norecovery", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new BCard { CardId = NoRecoveryCard, Type = BCardType.CardType.SummonedMonsterAttack, SubType = 42 });
+            context.Add(SelfSkill(LetterSkill, LetterSkillCastId));
+            context.Add(new BCard { SkillVNum = LetterSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = LetterCard });
+            context.Add(new Card { CardId = LetterCard, Name = "letter", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { CardId = LetterCard, Type = BCardType.CardType.RaidAttackAndStoredDamage, SubType = 51, FirstData = 1, SecondData = 1 });
+            context.Add(new Item
+            {
+                VNum = FairyBooster, Name = "fairybooster", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.FairyBooster
+            });
+            context.Add(new Card { CardId = FairyBoostCard, Name = "fairyboost", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { ItemVNum = FairyBooster, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = FairyBoostCard });
+            context.Add(Worn(DesertRobe, EquipmentType.CostumeSuit, ItemType.Fashion));
+            context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
+            context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
+            context.Add(SelfSkill(HeatedSkill, HeatedSkillCastId));
+            context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.FullMoonSkills, SubType = 51, FirstData = SprintCard });
+            context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BriefCard });
+            context.Add(new Skill
+            {
+                SkillVNum = TrainingCourse, Name = "skill266", CastId = 60, SkillType = 0, Effect = -1, AttackAnimation = -1, CastAnimation = -1,
+                CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ChefSwing, Name = "skill267", CastId = 0, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
+                Type = 0, Range = 1, CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ChefLevelTwoSkill, Name = "skill268", CastId = 1, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
+                LevelMinimum = 2, TargetType = 1, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
             context.Add(SelfSkill(SprintSkill, SprintSkillCastId));
