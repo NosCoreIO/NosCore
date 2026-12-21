@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -36,8 +37,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
+using Lineup = System.Collections.Generic.List<(NosCore.GameObject.Networking.ClientSession.ClientSession Session, NosCore.Packets.Enumerations.RainbowBattleTeamType Team)>;
 using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.RainbowBattleService
@@ -73,13 +76,13 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
 
 
-        private readonly ConcurrentDictionary<long, byte> _registrants = new();
-        private readonly EventRunGuard _run = new();
-        private volatile bool _open;
-        private Instant _startsAt;
         private IInstanceScript? _script;
+        private ActivityLobby<long, Lineup>? _lobby;
 
-        public bool IsRunning => _run.IsRunning;
+        private ActivityLobby<long, Lineup> Lobby =>
+            LazyInitializer.EnsureInitialized(ref _lobby, () => new ActivityLobby<long, Lineup>(new Activity(this), time));
+
+        public bool IsRunning => Lobby.IsRunning;
 
         public static TimeSpan CountdownLength => EventCountdown.Length;
 
@@ -124,14 +127,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             return battles;
         }
 
-        public bool TryStart(bool withCountdown) => _run.TryStart(
-            () => RunAsync(withCountdown),
-            e => logger.LogError(e, logLanguage[LogLanguageKey.RAINBOW_BATTLE_FAILED]),
-            () =>
-            {
-                _open = false;
-                _registrants.Clear();
-            });
+        public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
         public async Task RegisterAsync(ClientSession session)
         {
@@ -141,7 +137,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var player = session.Character;
-            if (!_open)
+            if (!Lobby.IsOpen)
             {
                 if (IsRunning)
                 {
@@ -163,19 +159,19 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return;
             }
 
-            if (!_registrants.TryAdd(player.CharacterId, 0))
+            if (!Lobby.TrySignUp(player.CharacterId, player.CharacterId))
             {
                 return;
             }
 
-            var left = Math.Max(0, (_startsAt - clock.GetCurrentInstant()).TotalSeconds);
+            var left = Math.Max(0, (Lobby.ClosesAt - time.GetUtcNow()).TotalSeconds);
             await player.SendPacketAsync(Search(BsInfoMode.Open, (short)left));
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SignedToRainbowBattle));
         }
 
         public async Task CancelAsync(ClientSession session)
         {
-            if (session.HasPlayerEntity && _registrants.TryRemove(session.Character.CharacterId, out _))
+            if (session.HasPlayerEntity && Lobby.TryWithdraw(session.Character.CharacterId))
             {
                 await session.SendPacketAsync(Search(BsInfoMode.Close, 0));
             }
@@ -267,32 +263,59 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 ? (run, host)
                 : null;
 
-        private async Task RunAsync(bool withCountdown)
+        private sealed class Activity(RainbowBattleService service) : ILobbyActivity<long, Lineup>
+        {
+            public TimeSpan SignUpTime => RainbowBattleService.SignUpTime;
+
+            public Task<bool> PrepareAsync() => service.PrepareAsync();
+
+            public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
+
+            public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
+
+            public Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants) =>
+                service.MatchAsync(entrants);
+
+            public async Task<bool> LaunchAsync(Lineup match)
+            {
+                if (service._script is { } script)
+                {
+                    await service.LaunchAsync(script, match);
+                }
+
+                return true;
+            }
+
+            public void Failed(Exception exception) => service.Failed(exception);
+        }
+
+        private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.RAINBOW_BATTLE_FAILED]);
+
+        private async Task<bool> PrepareAsync()
         {
             _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
+            return _script != null;
+        }
+
+        private async Task AnnounceAsync(Game18NConstString delay, int amount)
+        {
+            foreach (var type in new[] { MessageType.Notification, MessageType.Default })
+            {
+                var line = I18NPackets.Msgi(type, Game18NConstString.TheRainbowBattleIsStarting, DelayThenMessage, (int)delay, amount);
+                foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+                {
+                    await session.SendPacketAsync(line);
+                }
+            }
+        }
+
+        private async Task<bool> InviteAsync()
+        {
             if (_script is not { } script)
             {
-                return;
+                return false;
             }
 
-            if (withCountdown)
-            {
-                await EventCountdown.RunAsync(time, async (delay, amount) =>
-                {
-                    foreach (var type in new[] { MessageType.Notification, MessageType.Default })
-                    {
-                        var line = I18NPackets.Msgi(type, Game18NConstString.TheRainbowBattleIsStarting, DelayThenMessage, (int)delay, amount);
-                        foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
-                        {
-                            await session.SendPacketAsync(line);
-                        }
-                    }
-                });
-            }
-
-            _registrants.Clear();
-            _startsAt = clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(SignUpTime));
-            _open = true;
             await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.CanSignUpForTheRainbowBattleNow));
 
             // Unlike the Instant Combat's, the question also reaches players inside a time-space.
@@ -307,15 +330,25 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 });
             }
 
-            await Task.Delay(SignUpTime, time);
-            _open = false;
+            return true;
+        }
+
+        private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<long> entrants)
+        {
+            if (_script is not { } script)
+            {
+                return [];
+            }
+
+            var signedUp = entrants.ToHashSet();
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
-                         && !_registrants.ContainsKey(s.Character.CharacterId)).ToList())
+                         && !signedUp.Contains(s.Character.CharacterId)).ToList())
             {
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.RainbowBattle });
             }
 
-            var registered = _registrants.Keys
+            // Read again: someone may have cancelled while the others were told.
+            var registered = Lobby.Entrants
                 .Select(sessionRegistry.GetSessionByCharacterId)
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity)
@@ -336,17 +369,14 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NobodyReadyRainbowBattle));
                 }
-
-                return;
             }
 
-            foreach (var battle in battles)
-            {
-                await LaunchAsync(script, battle.Select(p => (ready.First(s => s.Character.CharacterId == p.CharacterId), p.Team)).ToList());
-            }
+            return battles
+                .Select(battle => battle.Select(p => (ready.First(s => s.Character.CharacterId == p.CharacterId), p.Team)).ToList())
+                .ToList();
         }
 
-        private async Task LaunchAsync(IInstanceScript script, List<(ClientSession Session, RainbowBattleTeamType Team)> players)
+        private async Task LaunchAsync(IInstanceScript script, Lineup players)
         {
             var host = new RunHost(this, script.Definition);
             var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.RainbowBattleInstance, host);
