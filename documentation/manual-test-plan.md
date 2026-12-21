@@ -35,7 +35,7 @@ even when its packets are covered here.
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
-| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience, a party ending while a member is on another map | `GroupTests`, `PartyLocationTests` |
+| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
@@ -90,9 +90,6 @@ compute and will mask a regression.
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty
-- [ ] With `ConnectedAccountLimit` at 1 and one account already in that channel, pick the channel from a
-      second (non-moderator) account: the client shows "Connection to the server was lost. NosTale will now
-      close."; a moderator account still gets in
 - [ ] Log in with an account that has characters on the server: the server list shows the server
       as `S1-NosCore (n)`, n being its number of characters; a server where it has none shows no count
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
@@ -111,9 +108,6 @@ compute and will mask a regression.
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added
-- [ ] Level up next to another player: their client shows your level-up as yours does
-- [ ] Level up in a group: the other members' party panel shows your new level at once
-- [ ] A character flagged for a rename can take a name that only a character on another server holds
 
 ### NPCs after an import
 
@@ -121,8 +115,6 @@ Run the parser on an empty database, and again on a database an earlier parser f
 should give the same NPCs.
 
 - [ ] NosVille: the Mimi Mentor at (90, 45) is one NPC, and clicking it opens one dialog
-- [ ] NosVille: one Crusader Graham stands at the spawn, one Barni's Soul, and no snow monsters
-      from the Christmas event walk on or beside the map
 - [ ] Port Alveus Market (map 146): Sarakael, Leika Passage, Isalin, Lilith and the other stall
       keepers all stand on the map, and the minimap shows them
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
@@ -248,8 +240,6 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Arrive on a map full of monsters: they are simply standing there, none plays the summon
       animation; a monster that respawns while you watch still does
 - [ ] Drop an item, leave the map and come back: it still lies there and can be picked up
-- [ ] Kill monsters that drop weapons or armour and pick a few up: their rarity varies from -2 to 7, while
-      dropped rings, necklaces, bracelets, gloves, boots and shells always land at rarity 0
 - [ ] Stand in NosVille by Slugg's shop for a minute: Slugg stays at his door, while the villagers
       who walk about still do
 
@@ -392,10 +382,6 @@ same damage means only one of the two is being read.
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
       MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
 - [ ] A monster's MP is full again after it respawns
-- [ ] Kill a monster while it is winding up a skill with a cast time: no damage from that skill
-      reaches you after it falls
-- [ ] Take a portal while a monster is winding up a skill on you: no damage from it reaches you on
-      the new map
 
 ### An NPC killed by monsters
 
@@ -411,9 +397,6 @@ same damage means only one of the two is being read.
 
 ### A monster's hit on a player
 
-- [ ] In the Instant Combat (or `$SpawnMonster 1304 1`), stand 7-8 cells from a Shay's Guard
-      Hunter: it fires its long shot (skill 607) every few attacks. Walk up to 3 cells: it only
-      shoots plain blows. A melee monster with a longer-reaching skill still casts it beside you
 - [ ] A level 80 swordsman with no gear stands next to a level 60 monster (215): each of its
       non-critical hits is about 180 more than the same monster does at level 44 or below,
       roughly 460 to 560 instead of 265 to 390
@@ -482,8 +465,6 @@ same damage means only one of the two is being read.
 - [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
       enough Seed of Power) is sent and you wake up at your save point. The map change clears the
       centre line before it can be read, so check the packet log
-- [ ] Die on an Act 5 field map (Lost Desert) and go back to the save point: you wake up in Mortaz
-      Desert Port a few steps south of the harbour square (around 88, 60), not by the ship
 - [ ] Fall in an Instant Combat: the return-to-village line and the time-space UI clear are sent
       before you wake up in the village
 - [ ] With a second character watching, die often enough for the dignity to cross into a lower
@@ -569,13 +550,6 @@ quick bar.
 - [ ] Devil Lady's Teleport (481) and skill 489 carry the negated subtype with values (7, 20) and
       (7, 100): the caster stays where it is
 - [ ] Not verifiable yet: what the negated subtype's values (7, 20) and (7, 100) do
-
-### Monsters around one another
-
-- [ ] Stand among a group of Act 6 monsters (Hell's Gate 4, map 236, around 108,250) and let them
-      notice you: every hit goes to you, no damage number shows over a monster you never struck,
-      and no `su` line names one monster hitting another or itself
-- [ ] A monster's area skill still hits every player and mate in its area
 
 ### Monster cards on themselves and attack time — BCard type 41 subtypes 31/32
 
@@ -1042,18 +1016,6 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With the 100% angel (2664) the pet comes back with full health
 - [ ] In a family that won Guardian Angel Preservation Boost (Level 2), hold five pet angels and let the
       pet fall again and again: about one fall in five leaves the angel count unchanged
-- [ ] With automatic revival on and ten Seeds of Power, let a monster knock out both the pet and the
-      partner: three minutes later they come back on two different squares beside you, not one on
-      top of the other
-
-### Changing a partner's gear
-
-- [ ] Give a level 1 partner a piece of partner gear above its level: the client says the partner's
-      level is insufficient, and the piece stays in the bag
-- [ ] Hit a monster, then within 20 seconds put a specialist partner card on the partner or take it
-      off: the client says the card cannot be changed in combat, and nothing moves. Weapons, armour,
-      gloves and boots still change
-- [ ] Wait 20 seconds after the last hit: the card goes on and comes off again
 
 ### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
 
@@ -1096,11 +1058,6 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       card's 12/9/9/12 resistances on top of the gear's; turn it back and they go again
 - [ ] Note the blows a fire monster deals the untransformed partner, then transform it: the blows now
       follow the Shadow element's matchup against fire and the partner's added fire resistance together
-
-### New mates arrive healthy
-
-- [ ] Hatch a high-level pet or partner from a NosMate bead, capture a pet, or `$Mate 2105 Pet 90`:
-      its party panel bars and the bars above its head are full, not a sliver
 
 ### Pet food and the NosMate Summoning Book
 
@@ -1293,8 +1250,6 @@ parser) after a change to how these are read.
 
 - [ ] Wear a fairy and use a Fairy Booster (1296): the fairy floating behind the character
       switches to its boosted look at once, for you and for anyone on the map
-- [ ] With no fairy worn, use a Fairy Booster: "There is no fairy accompanying you." shows in the
-      middle of the screen, no buff icon appears and the booster stays in the bag
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
 - [ ] With the booster running, double-click the fairy in Character Info (P): it stays worn and the
       line "You cannot unequip fairies whilst a Fairy Booster is being used." shows. Once the booster
@@ -1347,6 +1302,14 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] A second character next to you sees the same wind-up
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
+- [ ] A monster's cast time counts fifths of a second, less one: Lord Draco's breath (1223, cast time
+      10) lands 1.8 seconds after its `ct`, a fireball's blast (1231, cast time 15) 2.8 seconds after
+- [ ] A monster's cooldowns start as its blow lands, not as the cast begins: Lord Draco's next move
+      comes two seconds after a breath lands
+- [ ] A monster's basic attack skill reaches as far as its basic range when that is the longer: the
+      fireballs (2048, basic range 20, skill range 1) cast from where they stand at a player 20 cells away
+- [ ] A skill a monster casts on itself with an area (1231) shows on the monster and hurts whoever is
+      within that area of it; the player it was looking at, when further away, is untouched
 
 - [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
       defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
@@ -2307,12 +2270,6 @@ and 686):
 - [ ] Sit down (`x`) and mount: you stand up first, then the bar runs
 - [ ] Open a personal shop and use the mount: nothing happens
 - [ ] Die while riding: you fall off the mount, and revive on foot at walking speed
-- [ ] Mount the Steam Motorbike (13415), a Rodeo Bull (9220), a Boxer Kangaroo (9276) and a Royal
-      Rabbit Carriage (9443): each puts its own buff icon on the bar (Speed Burst, Raging Bull, Joey
-      Pouch, Sense of Nobility); dismount and the icon goes
-- [ ] In a party, ride the Power Loader (1618), the Steam Motorbike (13415), Dasher (13468), Chi Tu
-      (13752) or the Royal Rabbit Carriage (9589) and help kill a monster: no experience comes in, while
-      the other members get theirs. Leave the party, or ride any other mount: experience comes in again
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up
 - [ ] Ride the camel of the Grenigas Relic (5914) on a desert map such as the Treasure Hunt Camp
       (200): it is clearly faster than on Chicken Farm Path, and back to its own speed after
@@ -3177,12 +3134,6 @@ Run the parser's map NPC import first: an NPC's aura now comes from its `monster
 - [ ] A Holy Altar (vnum 867) and an Easter Sack (vnum 985) play their own aura the same way
 - [ ] An ordinary NPC such as a NosVille guard plays nothing
 
-### Monster auras
-
-- [ ] `$SpawnMonster 2057 1` (Ice Cold Ice Witch): the witch plays its frosty aura about every five
-      seconds while it lives, also for a player who arrives later, and stops when it dies
-- [ ] `$SpawnMonster 5 1`: an ordinary monster plays nothing
-
 ### Changing map
 
 Two clients, A and B.
@@ -3200,10 +3151,6 @@ Two clients, A and B.
       `char_sc` and `gidx` naming you between your `cond` and the `c_map` that enters the map
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
-- [ ] A locks their miniland while B (a stranger) and C (A's friend) visit: both are sent back
-      and both get "You have left the Miniland because the owner
-      closed it."; set to private instead, only B is sent
-      back and told, C stays and A gets no message
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
       in: the object is not standing there, and it is still in the miniland inventory
 - [ ] Visit a miniland whose introduction has spaces in it: the line across the screen on
@@ -3249,21 +3196,6 @@ nearby.
 - [ ] Try to drop it, list it on the NosBazaar, put it in a private shop, deposit it in the family
       warehouse and delete it: each time the object stays in the bag and in the Miniland
 - [ ] Take the object down in the Miniland: it can now be sold to the shop
-
-### Minigame earnings and coupons
-
-One client with a minigame installed in its Miniland and a second player to visit it.
-
-- [ ] The visitor plays and takes a reward, so a gift box waits in the minigame. The owner locks
-      the Miniland and tries to take the minigame down: "You cannot delete the mini-game as long as
-      you still have earnings in it." and it stays. After the owner opens the boxes, it comes down
-- [ ] With the minigame's durability less than 300 below its maximum, press the coupon button while
-      holding a durability coupon: "Coupons can only be used for repairs of 300 points or more."
-      and the coupon stays in the bag
-- [ ] With 350 durability missing, use a 500 point coupon: the durability ends at its maximum
-- [ ] With 1 600 production points, use a 500 point production coupon: "You cannot use that because
-      it exceeds your maximum production points." and the coupon stays; at 1 500 it is used up
-      and the points reach 2 000
 - [ ] Sell a piece of worn equipment by any means the client allows: the shop refuses it while it is
       worn
 
@@ -4600,11 +4532,6 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
       both see the new looting mode
 - [ ] A third joins and A leaves: B is told they lead now
 - [ ] A party of two ends: each of the two sees the party-disbanded message once
-- [ ] A, alone on one map, invites B, who is in a party on another map; B accepts: A joins B's party and
-      the party panel lists everyone
-- [ ] B walks to another map, then A leaves the party of two: B still sees the party-disbanded
-      message and the party panel empties. In a raid team, the leader kicking or disbanding a member
-      who stands on another map tells that member the same way
 - [ ] A types `$Party B` (or the client language's alias, such as `$Invitation B`): B gets the
       party invite, the same as from the menu. `$Party Nobody` answers "Unknown person."
 - [ ] A types `$Partylocation` (or the client language's alias) alone: the chat says A is not in
@@ -4689,8 +4616,6 @@ own message, in the client's language.
       gets no invite. Turn it back on and the invite arrives
 - [ ] A blocks emoticons ("Some visual effects will now be hidden."); B uses an emoticon: A
       does not see it, a third client on the map does. A cannot send emoticons while blocked
-- [ ] B selects B's own pet (then partner) and uses an emoticon: it appears above the pet, not
-      above B, for B and the third client
 - [ ] A blocks hero chat ("You cannot hear the speaker from now on."); B uses a speaker
       (`$CreateItem 2173`): A does not see the message, a third client does
 - [ ] With hero chat still blocked on A, a top-three player sends a hero message (see "Hero
@@ -5123,8 +5048,7 @@ Two characters, A and B, on the same channel. A has a Speaker (2173) in the Etc 
 in the Equipment pocket.
 
 - [ ] A uses the speaker with "Hello from the speaker": B's chat shows the client's own speaker
-      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up. A's own
-      chat shows the same line
+      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up
 - [ ] A uses the speaker again and links the weapon into the message: B's chat shows the weapon's
       name in braces where A put it, never a raw `{%s}`
 - [ ] B clicks the linked weapon in the chat line: its info window opens with A's upgrade and rarity
@@ -5713,9 +5637,6 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
 
-- [ ] In the Basilisk's lair, the Basilisk (494) the room waits for pulses its target mark
-      (effect 824) about every five seconds
-
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
 The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
@@ -5730,8 +5651,6 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
 - [ ] The second room opens the "only their power is effective" talk; each fight room opens its
       talk, and closing it brings the guards and "Defeat all the enemies!"
 - [ ] In the first fight the fifth kill brings three more guards; the door on opens once all fall
-- [ ] Glacerus' Ice Seal (2060), the monster the mission window counts, pulses its target mark
-      (effect 824) about every five seconds until it falls; no other monster of the run does
 - [ ] The commander's fall clears the last room, takes the rest of his guard away, and closing
       the ice storm talk wins the run; the stone is gone and quest 5999 is done
 - [ ] Back on map 186 the transformation ends by itself; the card stays worn and transforming
@@ -5741,27 +5660,6 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
       and the Scroll of Icy Coldness (5518)
 - [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
       5998, so it is not coded), and whether the card transforms in other time-spaces
-
-### Heroes of Fire time-space
-
-Time-space 668 is entered by using its stone, 5501, which quest 5966 hands out. Give a level 75+
-character `$CreateItem 5501` and stand anywhere on an open map.
-
-- [ ] Using the stone while in a group says it cannot be done in a group, and nothing happens
-- [ ] Alone, using the stone lands in the first room with the mission window's 13 rooms, a
-      20-minute clock and 3 lives; the start is confirmed at the first door
-- [ ] The second room opens the first Heroes of Fire talk; the third holds four skeletons, says
-      "Hunt all monsters!", brings two more on the third kill and opens the door on once all fall
-- [ ] In the fourth room Irene stands among skeletons: closing her talk brings four more
-      around her and "Save the surrounded Irene!"; she follows once reached, and from then on
-      the run fails if she falls
-- [ ] The two "Enemies are attacking!" rooms each bring four more on their fifth kill
-- [ ] Roberto and Harold join in the tenth room after its talk; the boss room's talk brings
-      Fiery Achilles and his guard, and three kills bring eight more
-- [ ] Achilles' fall takes the rest of his guard away and opens the last talk; closing it wins
-      the run, gives Roberto's Necklace, Irene's Bracelet and Harold's Ring, takes the stone and
-      completes quest 5967; leaving puts the player back where the stone was used
-- [ ] Losing all lives or an escort fails the run and leaves the stone in the bag
 
 ### Powerless Dust King time-spaces
 
@@ -6689,8 +6587,6 @@ confirms "Do you want to create the raid map?".
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
-- [ ] The box comes at a rarity between -2 and 6: hovering it in the EQUIP tab shows its rarity before the
-      name (e.g. "Excellent: Raid Box of Mother Cuby"), and a weapon or armour opened from it carries that rarity
 - [ ] After that win, A uses another seal: right after the team window opens, A is asked "Do you
       want to invite the members of the last raid again?". Yes sends an invitation to every member of
       the team that just won, and each of them is asked to join A's new team as for a normal invite
@@ -6776,7 +6672,7 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Lord Draco, Glacerus,
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Lord Draco,
       Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
@@ -6859,28 +6755,44 @@ to 99 first.
 
 #### Lord Draco
 
-Seal 5500, levels 75 to 99, gate on the raid portal of Kertos' Cave (2553 at 16,1), reached from map
-179 at 153,100. Raise A to E to levels 75 to 99 first. Dropping `MaxHp` of Lord Draco (2034) makes
-the end quick.
+Seal 5500, levels 75 to 99, gate on Dragon Cavern Path (2567 at 16,1), which opens off Volcano Gate
+(179 at 153,100). Raise A to E to levels 75 to 99 first. Lord Draco (2034) has ten million HP: drop
+his `MaxHp` to see the end, keep it to see his leaps.
 
-- [ ] A starts at the gate: the team lands in the lobby (214) at 16,38 with a one-hour clock, no
-      monsters, a lever at 16,19 and the portal at 16,1 shut
-- [ ] Pulling the lever shows "A door has opened" and opens the portal; it leads to Lord Draco's lair
-      (220) at 21,41, where Lord Draco waits at 22,13 with his HP bar shown
-- [ ] About 27 seconds after the team reaches the lair twenty Meteors (2048) fall around the room,
-      two seconds later ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits (2044) appear,
-      and about 53 seconds in twenty more Meteors fall
-- [ ] Killing Lord Draco wins: his loot and eight piles of 20 000 gold scatter around his cell, every
-      member of the level range gets a Raid Box (9871) with the red raid box line, a Draco's Claw
-      (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the
-      gate 30 seconds later
-- [ ] On entering the lobby every member reads a red line saying Lord Draco can be won 5 more times
-      today; after the win it says 4
-- [ ] After a member's fifth win of the day, starting again from the gate is refused and that member
-      reads the yellow line that the raid's daily limit is reached; nobody enters. The next UTC day
-      the start goes through again
-- [ ] Not verifiable yet: Lord Draco taking flight before each wave and landing elsewhere, the burn
-      his strikes leave, the Meteors exploding on their own, waves after the second, and a lost run
+- [ ] On a freshly parsed database Volcano Gate has a portal at (153,100) that leads to Dragon Cavern
+      Path at (16,37), drawn as Kertos' Cave with its music, and the portal there at (16,37) leads back
+- [ ] A starts at the gate: the team lands at (16,38) of the cave (214) with a one-hour clock and as
+      many lives as it has members
+- [ ] The portal at the top (16,1) stays shut until the lever at (16,19) is pulled
+- [ ] Through it the team lands at (21,41) of the lair (220), on a portal that never opens; Lord Draco
+      waits at (22,13) with his HP bar shown
+- [ ] He hits with Dragon's Breath (1223) and his basic attack (1227) from up to 20 and 6 cells away:
+      each lands on everyone within 4 cells of the one he aimed at, the breath for 30% of maximum HP
+- [ ] His breath is heard as its cast begins and again as it lands
+- [ ] 25.5 seconds after the first player enters the lair, and every 25.3 seconds after that, he
+      leaps: the cast of 1224 shows at the player he was fighting, everyone loses him as a target and
+      no hit on him is accepted until he lands
+- [ ] Two seconds into a leap twenty fireballs (2048) appear over the lair; each goes within 20 cells
+      of a player, winds up 2.8 seconds, takes 20% of maximum HP from everyone within 4 cells of
+      itself and is gone
+- [ ] Four seconds into the first leap ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits
+      (2044) appear over the lair; a later leap brings them again only when none of them is left
+- [ ] Seven seconds into a leap a mark shows on the cell the player he leapt at stands on then; 8.65
+      seconds into it he lands there, everyone within 4 cells of the mark loses all their HP, and he
+      can be hit again
+- [ ] About two seconds after landing he casts 1226, which shows on him 8.2 seconds later and hurts
+      nobody
+- [ ] Killing him wins: his loot and eight piles of 20,000 gold scatter up to ten cells around the cell
+      he fell on, and every member still inside gets a Raid Box of Lord Draco (9871) and a Draco's Claw
+      (2522)
+- [ ] Not verifiable yet, as one trace with two leaps is all there is: what sets a leap off (taken to
+      be the clock above), whether the summons come at every leap or only while none is left, where
+      the fireballs and the summons appear (drawn at random; the trace shows a quarter of the summons on
+      one cell), what 1226 does beyond its animation, and whether he ever casts 1225, which his data
+      lists and the trace never shows (he is kept from it)
+- [ ] Not done: his loot comes as he falls, where the trace shows it six seconds later and the gold two
+      seconds after that; a breath or basic attack already winding up when a leap begins still lands;
+      the landing is shown as a blow on himself rather than on the marked cell
 
 #### Grenigas
 
@@ -7173,8 +7085,6 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       an item blessing such as a Guardian Angel's Blessing keeps its icon
 - [ ] After the match a fighter buffed during it is back where they registered with no buff icon
       left, while a spectator keeps the buffs they had
-- [ ] A fighter who had a pet and a partner out arrives alone: the mate panel is empty, the pets
-      are back in the Miniland list, out of the team, and stay there after the match
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
       top) and "Zenas" or "Erenia" in the chat
 - [ ] After 15 seconds the first fighter of each team is put in the ring, a countdown and
@@ -8260,16 +8170,3 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
       nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
-
-## A channel that stops after a sale or a claim
-
-Stop the world server process (kill it, no clean shutdown) right after each step, then start it and log
-both characters in again.
-
-- [ ] Buy part of a stack from another player's private shop: the buyer keeps what was bought and paid,
-      and the owner keeps the gold and has only what was left
-- [ ] Take an item out of a parcel: it is in the bag and the parcel is gone
-- [ ] Finish a quest or a raid with a full bag, so the reward goes to the parcel box: the quest is done
-      or the raid seal spent, and the reward waits in the parcel box once
-- [ ] Not verifiable from a stock client: a save the database refuses during a bazaar listing, purchase
-      or collection, which the unit tests cover
