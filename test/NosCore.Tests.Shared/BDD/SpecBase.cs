@@ -76,9 +76,6 @@ namespace NosCore.Tests.Shared.BDD
         protected void InventoryShouldBeEmpty() =>
             Assert.AreEqual(0, Session.Character.Inventory.Count);
 
-        protected void InventoryShouldHaveCount(int count) =>
-            Assert.AreEqual(count, Session.Character.Inventory.Count);
-
         protected void InventoryShouldContainItem(short vnum, short amount)
         {
             var item = Session.Character.Inventory.FirstOrDefault();
