@@ -129,6 +129,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Brute = CellId(Meadow, 80, 80);
         private const short BruteVNum = 9902;
 
+        // Notices whoever comes near and keeps hitting them for next to nothing.
+        public static readonly int Pester = CellId(Meadow, 70, 50);
+        private const short PesterVNum = 9905;
+
+        // Two monsters far above a low character's level, each felled by one hit, that give no experience.
+        public static readonly int FirstElder = CellId(Meadow, 70, 30);
+        public static readonly int SecondElder = CellId(Meadow, 70, 34);
+        private const short ElderVNum = 9906;
+
         // Never hits back and is never pushed or pulled; a pushable twin stands beside it.
         public static readonly int Anchored = CellId(Meadow, 46, 90);
         private const short AnchoredVNum = 1102;
@@ -495,6 +504,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // act4-ship script opens. The shipmaster in town takes passengers.
         public const short AngelCitadel = 130;
         public const short DemonCitadel = 131;
+        // Each side's guardian in the Angel citadel, and an animal there for a capture to be tried on.
+        public static readonly int AngelGuardian = CellId(AngelCitadel, 30, 20);
+        public static readonly int DemonGuardian = CellId(AngelCitadel, 30, 50);
+        public static readonly int CitadelCritter = CellId(AngelCitadel, 45, 20);
+        private const short AngelGuardianVNum = 9907;
+        private const short DemonGuardianVNum = 9908;
+        private const short CritterVNum = 9909;
+        public const short CaptureSkill = 269;
+        public const short CaptureSkillCastId = 33;
         public const short ShipDeck = 148;
         private const short ShipmasterVNum = 14;
         public const short ShipmasterX = 90;
@@ -1106,6 +1124,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Brute, BruteVNum));
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = PesterVNum, Name = "pester", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+            });
+            context.Add(new NpcMonster { NpcMonsterVNum = ElderVNum, Name = "elder", Level = 99, MaxHp = 1, NoticeRange = 0 });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(Pester, PesterVNum));
+            context.Add(MonsterOn(FirstElder, ElderVNum));
+            context.Add(MonsterOn(SecondElder, ElderVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = AnchoredVNum, Name = "anchored", Level = 1, MaxHp = 100000, CantBeMoved = true });
             await context.SaveChangesAsync();
@@ -1422,7 +1450,26 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             context.Add(new NpcTalk { DialogId = ShipmasterDialog, Name = "shipmaster" });
             context.Add(new NpcMonster { NpcMonsterVNum = ShipmasterVNum, Name = "shipmaster", Level = 1, MaxHp = 100 });
+            foreach (var (vnum, side) in new[] { (AngelGuardianVNum, NosCore.Packets.Enumerations.FactionType.Angel), (DemonGuardianVNum, NosCore.Packets.Enumerations.FactionType.Demon) })
+            {
+                context.Add(new NpcMonster
+                {
+                    NpcMonsterVNum = vnum, Name = "guardian" + vnum, Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
+                    Concentrate = 2000, BasicRange = 12, BasicCooldown = 5, IsHostile = true, NoticeRange = 3, Faction = side
+                });
+            }
+
+            context.Add(new NpcMonster { NpcMonsterVNum = CritterVNum, Name = "critter", Level = 1, MaxHp = 100, NoticeRange = 0, CanCatch = true });
+            context.Add(new Skill
+            {
+                SkillVNum = CaptureSkill, IsAdventurerSkill = true, Name = "skill269", CastId = CaptureSkillCastId, SkillType = 1, Type = 0,
+                TargetType = 0, Range = 5, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
             await context.SaveChangesAsync();
+            context.Add(new BCard { SkillVNum = CaptureSkill, Type = BCardType.CardType.Capture, SubType = 11 });
+            context.Add(MonsterOn(AngelGuardian, AngelGuardianVNum));
+            context.Add(MonsterOn(DemonGuardian, DemonGuardianVNum));
+            context.Add(MonsterOn(CitadelCritter, CritterVNum));
             context.Add(new MapTypeMap { MapId = AngelCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = DemonCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36 });

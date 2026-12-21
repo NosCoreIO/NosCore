@@ -14,6 +14,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using System.Linq;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -37,6 +38,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync<FdPacket>(cast, p => p.Dignity == 100, "dignity back at the maximum", TimeSpan.FromSeconds(10));
             Assert.IsTrue(await alice.NoneSinceAsync<SayiPacket>(cast, p => p.Message == Game18NConstString.DignityIncreased, TimeSpan.FromSeconds(1)));
+        }
+
+        [TestMethod]
+        public async Task EverySecondKillAboveTheCharactersLevelRaisesTheDignityAndBystandersSeeItsIconChange()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 70, 32, c =>
+            {
+                c.Level = 25;
+                c.Dignity = -100;
+            });
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 72, 32);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.SecondElder,
+                "the elders on the map");
+            var seen = bob.Mark();
+
+            await Steps.KillAsync(alice, WorldData.FirstElder);
+
+            Assert.IsTrue(await bob.NoneSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId,
+                TimeSpan.FromSeconds(1)), "half a point moves nothing");
+            seen = bob.Mark();
+
+            await Steps.KillAsync(alice, WorldData.SecondElder);
+
+            await bob.ExpectSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId,
+                "Alice out of the low dignity band");
         }
     }
 }

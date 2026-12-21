@@ -42,6 +42,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // The world started as the Act 4 channel; it is not in the channel list.
         public int Act4Port { get; private set; }
 
+        private ServerProcess? _act4;
+
         // One world server per channel, on one master and one login server.
         private const string WorldServer = "NosCore.WorldServer";
         private const string MasterServer = "NosCore.MasterServer";
@@ -77,7 +79,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 }
 
                 await login;
-                await act4;
+                stack._act4 = await act4;
             }
             catch
             {
@@ -120,9 +122,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Moves a channel's clock forward, with every timer and countdown on it, and returns the
         // time the channel reads afterwards.
-        public async Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by)
+        public Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by) =>
+            AdvanceClockAsync(_channels[channel], $"Channel {channel}", by);
+
+        public Task<DateTimeOffset> AdvanceAct4ClockAsync(TimeSpan by) =>
+            AdvanceClockAsync(_act4 ?? throw new InvalidOperationException("The Act 4 channel is not running."), "The Act 4 channel", by);
+
+        private static async Task<DateTimeOffset> AdvanceClockAsync(ServerProcess world, string name, TimeSpan by)
         {
-            var world = _channels[channel];
             while (world.ClockMoves.TryRead(out _))
             {
             }
@@ -135,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
             catch (OperationCanceledException)
             {
-                throw new TimeoutException($"Channel {channel} did not move its clock forward.");
+                throw new TimeoutException($"{name} did not move its clock forward.");
             }
         }
 
