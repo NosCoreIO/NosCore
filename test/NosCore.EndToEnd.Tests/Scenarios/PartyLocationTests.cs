@@ -64,6 +64,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task LeavingAPartyOfTwoDisbandsItForAMemberOnAnotherMap()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var bob = await Harness.EnterAsync(bobPlayer);
+            await GroupAsync(alice, bob, 2);
+            var heard = bob.Mark();
+
+            await alice.SendAsync(new PleavePacket());
+
+            await bob.ExpectSinceAsync<MsgiPacket>(heard, p => p.Message == Game18NConstString.PartyDisbanded, "Bob told the party is gone");
+        }
+
+        [TestMethod]
         public async Task ANamedMemberIsTheOnlyOneLocated()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);

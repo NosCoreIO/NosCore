@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -641,9 +642,19 @@ public static class PlayerBundleExtensions
             await groupMember.SendPacketAsync(groupMember.GeneratePinit());
         }
 
-        characterEntity.Group = new Group(GroupType.Group, sessionGroupFactory);
-        characterEntity.Group.JoinGroup(characterEntity);
+        var own = new Group(GroupType.Group, sessionGroupFactory);
+        own.JoinGroup(characterEntity);
+        await characterEntity.TakeGroupAsync(own);
     }
+
+    // The player can stand on another map than the work moving them between groups, so the group is set on
+    // their own map. Callers let go of the membership lock first, since map work takes that lock too.
+    public static Task TakeGroupAsync(this PlayerComponentBundle player, Group group) =>
+        MapExecutor.StepAwayAsync(() => player.OnMapAsync(() =>
+        {
+            player.Group = group;
+            return Task.CompletedTask;
+        }));
 
     public static async Task CloseShopAsync(this PlayerComponentBundle characterEntity)
     {

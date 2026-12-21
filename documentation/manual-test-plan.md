@@ -34,7 +34,7 @@ even when its packets are covered here.
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
 | The bank: depositing, withdrawing and its fee, every limit, a window that is not open | `BankTests` |
-| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience | `GroupTests` |
+| Groups: inviting, declining, leaving, disbanding, a full group, a member leaving the world, shared experience, a party ending while a member is on another map | `GroupTests`, `PartyLocationTests` |
 | Fights: a monster hitting back, death and what the dead cannot do, both revivals, range, cooldown and MP, an attack on an NPC, a taunt drawing a monster off another player, a charge sliding its caster | `FightTests` |
 | Sacrifice cast on a friendly player: the card for its target and the one for its caster | `SacrificeTests` |
 | Loot: whose a drop is, loot in turn and shared loot, how far a drop can be picked up from | `LootTests` |
@@ -4503,6 +4503,9 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
       both see the new looting mode
 - [ ] A third joins and A leaves: B is told they lead now
 - [ ] A party of two ends: each of the two sees the party-disbanded message once
+- [ ] B walks to another map, then A leaves the party of two: B still sees the party-disbanded
+      message and the party panel empties. In a raid team, the leader kicking or disbanding a member
+      who stands on another map tells that member the same way
 - [ ] A types `$Party B` (or the client language's alias, such as `$Invitation B`): B gets the
       party invite, the same as from the menu. `$Party Nobody` answers "Unknown person."
 - [ ] A types `$Partylocation` (or the client language's alias) alone: the chat says A is not in

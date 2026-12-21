@@ -588,6 +588,7 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task<bool> LeaveOverAsync(ClientSession member, Group team)
         {
             var character = member.Character;
+            Group own;
             using (await Group.MembershipLock.AcquireAsync())
             {
                 if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
@@ -596,8 +597,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 team.LeaveGroup(character);
-                character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                character.Group.JoinGroup(character);
+                own = OwnGroup(character);
                 if (team.Count == 0)
                 {
                     team.Invited.Clear();
@@ -605,6 +605,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             }
 
+            await character.TakeGroupAsync(own);
             return true;
         }
 
@@ -862,6 +863,7 @@ namespace NosCore.GameObject.Services.RaidService
             var character = member.Character;
             ScriptedInstanceRun? run;
             bool wasLeader;
+            Group own;
             using (await Group.MembershipLock.AcquireAsync())
             {
                 if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
@@ -872,13 +874,14 @@ namespace NosCore.GameObject.Services.RaidService
                 run = team.RaidRun;
                 wasLeader = team.Leader?.VisualId == character.CharacterId;
                 team.LeaveGroup(character);
-                character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                character.Group.JoinGroup(character);
+                own = OwnGroup(character);
                 if (wasLeader)
                 {
                     team.Invited.Clear();
                 }
             }
+
+            await character.TakeGroupAsync(own);
 
             if (team.Count == 0)
             {
@@ -920,17 +923,22 @@ namespace NosCore.GameObject.Services.RaidService
             return true;
         }
 
+        private Group OwnGroup(PlayerComponentBundle character)
+        {
+            var own = new Group(GroupType.Group, sessionGroupFactory);
+            own.JoinGroup(character);
+            return own;
+        }
+
         private async Task DissolveAsync(Group team, Game18NConstString? told)
         {
-            List<ClientSession> members;
+            List<(ClientSession Member, Group Own)> members;
             using (await Group.MembershipLock.AcquireAsync())
             {
-                members = Sessions(team).ToList();
-                foreach (var member in members)
+                members = Sessions(team).Select(member => (member, OwnGroup(member.Character))).ToList();
+                foreach (var (member, _) in members)
                 {
                     team.LeaveGroup(member.Character);
-                    member.Character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                    member.Character.Group.JoinGroup(member.Character);
                 }
 
                 team.Clear();
@@ -939,8 +947,9 @@ namespace NosCore.GameObject.Services.RaidService
                 groupIdService.Items.TryRemove(team.GroupId, out _);
             }
 
-            foreach (var member in members)
+            foreach (var (member, own) in members)
             {
+                await member.Character.TakeGroupAsync(own);
                 if (told != null)
                 {
                     await MessageAsync(member, told.Value);
