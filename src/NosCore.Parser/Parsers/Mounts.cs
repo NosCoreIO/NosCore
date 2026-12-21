@@ -10,7 +10,8 @@ namespace NosCore.Parser.Parsers
     // The riding speed and the look of each mount. Item.dat has neither: the speed is the one the
     // mount's English description gives, and the look is 1000 + the vnum of the mount's male rider
     // in monster.dat, the female rider being the next vnum. A riding card is the buff the
-    // description says the rider receives.
+    // description's properties give the rider, worded either "You receive the buff" or
+    // "Guaranteed to trigger".
     public static class Mounts
     {
         public static readonly IReadOnlyDictionary<short, Mount> All = new Dictionary<short, Mount>
@@ -83,16 +84,16 @@ namespace NosCore.Parser.Parsers
             [9146] = new(Speed: 20, Morph: 2448, RidingCard: 764),
             [9149] = new(Speed: 20, Morph: 3711),
             [9150] = new(Speed: 20, Morph: 3711),
-            [9220] = new(Speed: 21, Morph: 3717),
-            [9221] = new(Speed: 21, Morph: 3717),
+            [9220] = new(Speed: 21, Morph: 3717, RidingCard: 852),
+            [9221] = new(Speed: 21, Morph: 3717, RidingCard: 852),
             [9274] = new(Speed: 18, Morph: 3724),
-            [9276] = new(Speed: 21, Morph: 3726),
+            [9276] = new(Speed: 21, Morph: 3726, RidingCard: 939),
             [9278] = new(Speed: 18, Morph: 3724),
-            [9286] = new(Speed: 21, Morph: 3726),
-            [9443] = new(Speed: 23, Morph: 3728),
-            [9589] = new(Speed: 23, Morph: 3728),
+            [9286] = new(Speed: 21, Morph: 3726, RidingCard: 939),
+            [9443] = new(Speed: 23, Morph: 3728, RidingCard: 1438),
+            [9589] = new(Speed: 23, Morph: 3728, RidingCard: 1438),
             [13414] = new(Speed: 16, Morph: 3756),
-            [13415] = new(Speed: 24, Morph: 3758),
+            [13415] = new(Speed: 24, Morph: 3758, RidingCard: 4222),
             [13468] = new(Speed: 24, Morph: 3760, RidingCard: 4237),
             [13752] = new(Speed: 24, Morph: 3770, RidingCard: 4328),
         };

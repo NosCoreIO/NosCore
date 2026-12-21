@@ -2209,6 +2209,9 @@ and 686):
 - [ ] Sit down (`x`) and mount: you stand up first, then the bar runs
 - [ ] Open a personal shop and use the mount: nothing happens
 - [ ] Die while riding: you fall off the mount, and revive on foot at walking speed
+- [ ] Mount the Steam Motorbike (13415), a Rodeo Bull (9220), a Boxer Kangaroo (9276) and a Royal
+      Rabbit Carriage (9443): each puts its own buff icon on the bar (Speed Burst, Raging Bull, Joey
+      Pouch, Sense of Nobility); dismount and the icon goes
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up
 - [ ] Ride the camel of the Grenigas Relic (5914) on a desert map such as the Treasure Hunt Camp
       (200): it is clearly faster than on Chicken Farm Path, and back to its own speed after
