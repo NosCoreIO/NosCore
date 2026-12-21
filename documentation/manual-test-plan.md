@@ -4503,6 +4503,8 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
       both see the new looting mode
 - [ ] A third joins and A leaves: B is told they lead now
 - [ ] A party of two ends: each of the two sees the party-disbanded message once
+- [ ] A, alone on one map, invites B, who is in a party on another map; B accepts: A joins B's party and
+      the party panel lists everyone
 - [ ] B walks to another map, then A leaves the party of two: B still sees the party-disbanded
       message and the party panel empties. In a raid team, the leader kicking or disbanding a member
       who stands on another map tells that member the same way
