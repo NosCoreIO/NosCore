@@ -2276,7 +2276,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_HoldsABoxOfRarity_(int player, sbyte rare)
         {
-            var boxes = _players[player].Character.InventoryService.Values.Where(s => s.ItemInstance.ItemVNum == EquipmentBox).ToList();
+            var boxes = _players[player].Character.Inventory.Values.Where(s => s.ItemInstance.ItemVNum == EquipmentBox).ToList();
             Assert.IsTrue(boxes.Count > 0);
             Assert.IsTrue(boxes.All(s => s.ItemInstance.Rare == rare));
         }
