@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
                 EffectValue = points,
             };
-            var instance = new ItemInstanceForTest(CouponVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _coupon = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _coupon.Slot = 2;
             _coupon.Type = NoscorePocketType.Main;
@@ -111,13 +111,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Mode = 1,
             Parameter = 0,
         }));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 ItemType = ItemType.Magical,
                 Effect = ItemEffectType.Speaker,
             };
-            var instance = new ItemInstanceForTest(SpeakerVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             var inventoryItem = InventoryItemInstance.Create(instance, _speaker.Character.CharacterId);
             inventoryItem.Slot = SpeakerSlot;
             inventoryItem.Type = NoscorePocketType.Etc;
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void TheSpeakerHasAnItemToLink()
         {
-            var instance = new ItemInstanceForTest(LinkedVNum) { Amount = 1 };
+            var instance = new ItemInstance(new Item { VNum = LinkedVNum, Type = NoscorePocketType.Etc }) { Amount = 1 };
             var inventoryItem = InventoryItemInstance.Create(instance, _speaker.Character.CharacterId);
             inventoryItem.Slot = LinkedSlot;
             inventoryItem.Type = NoscorePocketType.Etc;
@@ -255,14 +255,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var said = _listener.LastPackets.OfType<SaytPacket>().Single();
             Assert.AreEqual(_speaker.Character.Name, said.VisualName);
             Assert.AreEqual("hello", said.Message);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Etc };
-            public object Clone() => MemberwiseClone();
         }
     }
 }
