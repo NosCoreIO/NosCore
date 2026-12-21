@@ -371,6 +371,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short BriefSkill = 243;
         public const short BriefSkillCastId = 21;
         public const short BriefCard = 85;
+        // Holds every HP and MP gain, the way 57/42 does.
+        public const short NoRecoveryCard = 87;
+        // Lands from its skill and takes away one debuff of level 1 or less, the way Letter Received! does.
+        public const short LetterSkill = 262;
+        public const short LetterSkillCastId = 31;
+        public const short LetterCard = 88;
+        // A Fairy Booster and the buff it gives, which keeps the worn fairy on.
+        public const short FairyBooster = 6201;
+        public const short FairyBoostCard = 89;
+        // A costume that speeds its wearer up only while hidden, the way the Desert Robe does.
+        public const short DesertRobe = 6202;
+        public const byte DesertRobeSpeed = 3;
+        public const short HideCard = 90;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -842,6 +855,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Card { CardId = HasteCard, Name = "haste", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
             context.Add(new Card { CardId = SprintCard, Name = "sprint", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
             context.Add(new Card { CardId = BriefCard, Name = "brief", Duration = 20, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = NoRecoveryCard, Name = "norecovery", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new BCard { CardId = NoRecoveryCard, Type = BCardType.CardType.SummonedMonsterAttack, SubType = 42 });
+            context.Add(SelfSkill(LetterSkill, LetterSkillCastId));
+            context.Add(new BCard { SkillVNum = LetterSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = LetterCard });
+            context.Add(new Card { CardId = LetterCard, Name = "letter", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { CardId = LetterCard, Type = BCardType.CardType.RaidAttackAndStoredDamage, SubType = 51, FirstData = 1, SecondData = 1 });
+            context.Add(new Item
+            {
+                VNum = FairyBooster, Name = "fairybooster", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.FairyBooster
+            });
+            context.Add(new Card { CardId = FairyBoostCard, Name = "fairyboost", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { ItemVNum = FairyBooster, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = FairyBoostCard });
+            context.Add(Worn(DesertRobe, EquipmentType.CostumeSuit, ItemType.Fashion));
+            context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
+            context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
             context.Add(SelfSkill(SprintSkill, SprintSkillCastId));

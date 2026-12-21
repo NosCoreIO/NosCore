@@ -847,5 +847,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(held.All(i => i.VNum == WorldData.CostumeHat));
             await alice.ExpectSinceAsync<InvPacket>(sorted, p => p.Type == PocketType.Specialist, "the sorted specialist pocket");
         }
+
+        [TestMethod]
+        public async Task APotionUnderACardThatHoldsEveryRecoveryStaysInTheBag()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 100);
+            await Harness.GiveAsync(player, WorldData.Potion, 2, pocket: NoscorePocketType.Main);
+            await Harness.GiveBuffAsync(player, WorldData.NoRecoveryCard, 600);
+            await using var alice = await Harness.EnterAsync(player);
+            var drunk = alice.Mark();
+
+            await alice.SendAsync(Use(alice, PocketType.Main));
+            await alice.HandledAsync();
+
+            Assert.IsTrue(await alice.NoneSinceAsync(drunk, Slot(PocketType.Main, 0, WorldData.Potion, 1), TimeSpan.FromSeconds(1)),
+                "both potions stay in the bag");
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(drunk, p => p.Hp > 100, TimeSpan.Zero), "no HP comes back");
+        }
+
+        [TestMethod]
+        public async Task AFairyCannotBeTakenOffWhileAFairyBoosterIsAtWork()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Fairy, Amount = 1 }, NoscorePocketType.Wear,
+                (short)EquipmentType.Fairy);
+            await Harness.GiveBuffAsync(player, WorldData.FairyBoostCard, 600);
+            await using var alice = await Harness.EnterAsync(player);
+            var removed = alice.Mark();
+
+            await alice.SendAsync(new RemovePacket { InventorySlot = EquipmentType.Fairy, Type = 0 });
+
+            await alice.ExpectSinceAsync<MsgiPacket>(removed, p => p.Type == MessageType.Default
+                && p.Message == Game18NConstString.CannotUnequipWhileFairyBoosted, "the line saying a boosted fairy stays on");
+            Assert.IsTrue(await alice.NoneSinceAsync(removed, Slot(PocketType.Equipment, 0, WorldData.Fairy, 0), TimeSpan.FromSeconds(1)),
+                "the fairy stays worn");
+        }
     }
 }

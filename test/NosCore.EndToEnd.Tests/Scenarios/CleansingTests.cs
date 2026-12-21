@@ -76,5 +76,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await alice.NoneSinceAsync(bandaged, Bleeding(alice, WorldData.HeavyBleeding, false), TimeSpan.FromSeconds(1)),
                 "the heavy bleeding goes on");
         }
+
+        [TestMethod]
+        public async Task ALetterTakesAwayTheDebuffsUpToItsLevelAndLeavesTheHeavierOnes()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 61);
+            await Harness.TeachAsync(player, WorldData.WoundSkill);
+            await Harness.TeachAsync(player, WorldData.LetterSkill);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            var wounded = alice.Mark();
+            await alice.SendAsync(OnHerself(alice, WorldData.WoundSkillCastId));
+            await alice.ExpectSinceAsync(wounded, Bleeding(alice, WorldData.LightBleeding, true), "the light bleeding");
+            await alice.ExpectSinceAsync(wounded, Bleeding(alice, WorldData.HeavyBleeding, true), "the heavy bleeding");
+
+            var read = alice.Mark();
+            await alice.SendAsync(OnHerself(alice, WorldData.LetterSkillCastId));
+
+            await alice.ExpectSinceAsync(read, Bleeding(alice, WorldData.LightBleeding, false), "the light bleeding taken away");
+            Assert.IsTrue(await alice.NoneSinceAsync(read, Bleeding(alice, WorldData.HeavyBleeding, false), TimeSpan.FromSeconds(1)),
+                "the heavy bleeding goes on");
+        }
     }
 }

@@ -20,6 +20,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Packets.ClientPackets.Movement;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -202,5 +203,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await rider.SendAsync(Use(rider, PocketType.Mount, mode: 2));
             await rider.ExpectAsync(Riding(rider, WorldData.SteedSpeed), "the mount's speed");
         }
+
+        [TestMethod]
+        public async Task AWalkSentAtTheMountsSpeedJustAfterGettingOffIsAccepted()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0);
+            await MountAsync(alice);
+            var walked = alice.Mark();
+
+            await alice.SendAsync(AtSpeed(81, 116, WorldData.SteedSpeed));
+            await alice.SendAsync(Use(alice, PocketType.Mount));
+            await alice.ExpectSinceAsync<CondPacket>(walked, p => p.VisualId == alice.CharacterId && p.Speed < WorldData.SteedSpeed,
+                "the walking speed again");
+            await alice.SendAsync(AtSpeed(82, 116, WorldData.SteedSpeed));
+            await alice.HandledAsync();
+
+            Assert.IsTrue(await alice.NoneSinceAsync<TpPacket>(walked, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "neither walk is sent back");
+        }
+
+        private static WalkPacket AtSpeed(short x, short y, short speed) => new()
+        {
+            XCoordinate = x, YCoordinate = y, CheckSum = (byte)((x + y) % 3 % 2), Speed = speed,
+        };
     }
 }
