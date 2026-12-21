@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private Mock<IMapChangeService> _mapChangeService;
         private List<TeleporterDto> _teleporters;
         private IItemGenerationService _itemProvider;
-        private INrunEventHandler _handler;
+        private NpcTeleportHandler _handler;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -315,10 +315,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private MapNpcDto Npc(int id, short dialog) =>
             new() { MapNpcId = id, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1, Dialog = dialog };
 
-        private void HandlerOf_ShouldAnswer_<T>(NrunRunnerType runner) where T : INrunEventHandler =>
+        private void HandlerOf_ShouldAnswer_<T>(NrunRunnerType runner) where T : NpcTeleportHandler =>
             Assert.AreEqual(runner, World.Create<T>().Runner);
 
-        private void TheMenuIs_<T>() where T : INrunEventHandler => _handler = World.Create<T>();
+        private void TheMenuIs_<T>() where T : NpcTeleportHandler => _handler = World.Create<T>();
 
         private void ChampionLevelIs_(byte level) => _session.Character.HeroLevel = level;
 

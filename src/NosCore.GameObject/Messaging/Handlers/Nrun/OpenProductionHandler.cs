@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class OpenProductionHandler(IProductionService productionService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.OpenProduction;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.OpenProduction;
 
         public bool RequiresNpc => true;
 

@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         IGameLanguageLocalizer localizer)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.SetPlaceOfRevival;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.SetPlaceOfRevival;
 
         public bool RequiresNpc => true;
 

@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private Task AskAsync() => AskAsync(NpcWithDialog(1, EngineerDialog));
 
-        private Task AskAsync(NpcComponentBundle npc) => World.Create<BurningSwordMonstersDailyQuestHandler>()
+        private Task AskAsync(NpcComponentBundle npc) => World.Create<DialogQuestOfferHandler>()
             .HandleAsync(Session, npc, new NrunPacket { Runner = Engineer, VisualType = VisualType.Npc, VisualId = npc.VisualId });
 
         private void Holds(short questId, Instant? completedOn) =>
@@ -175,7 +175,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task AStoryButtonHandsOutItsOneQuest()
         {
-            await World.Create<GinsengDiggerQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(2, DiggerDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestGingsengDagger });
 
             Offered(6036);
@@ -184,7 +184,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task AnNpcWhoseDialogDoesNotOfferTheButtonHandsOutNothing()
         {
-            await World.Create<GinsengDiggerQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(3, OtherDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestGingsengDagger });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task AnAcceptButtonSentWithoutArgumentHandsOutItsQuest()
         {
-            await World.Create<FoxHuntQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(5, FoxHuntDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestFoxHunt, Type = 0 });
 
             Offered(6004);
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task ADailyQuestWaitsForTheQuestBeforeIt()
         {
-            await World.Create<ReturnOfTheMelonLordDailyQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(6, FroxDialog), new NrunPacket { Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -226,7 +226,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 Quest = new GameObject.Services.QuestService.Quest { QuestId = 7163, QuestObjectives = [] },
             });
 
-            await World.Create<ReturnOfTheMelonLordDailyQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(6, FroxDialog), new NrunPacket { Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord });
 
             Offered(7724);
@@ -247,7 +247,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             Session.Character.Level = 55;
 
-            await World.Create<SantaClausRequestQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(7, SantaDialog), new NrunPacket { Runner = NrunRunnerType.OldGetQuestChristmasEliminateMonsters });
 
             Offered(2225);
@@ -256,7 +256,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task GrahamsMissingScoutWaitsForTheLastAngelsVsDemonsQuest()
         {
-            await World.Create<MissingPatrolQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
@@ -272,7 +272,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 Quest = new GameObject.Services.QuestService.Quest { QuestId = 6072, QuestObjectives = [] },
             });
 
-            await World.Create<MissingPatrolQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
 
             Offered(6077);
@@ -283,7 +283,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             var ragnar = NpcWithDialog(9, RagnarDialog);
 
-            await World.Create<RagnarQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, ragnar, new NrunPacket { Runner = NrunRunnerType.GetQuestFromRagnar });
 
             Offered(6166);
@@ -294,7 +294,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             var frigg = NpcWithDialog(10, FriggDialog);
 
-            await World.Create<FriggQuestHandler>()
+            await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, frigg, new NrunPacket { Runner = NrunRunnerType.GetQuestFromFrigg });
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);

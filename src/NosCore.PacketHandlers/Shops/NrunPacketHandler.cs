@@ -31,7 +31,7 @@ namespace NosCore.PacketHandlers.Shops
     {
         public override Task ExecuteAsync(NrunPacket packet, ClientSession session)
         {
-            var handler = handlers.FirstOrDefault(h => h.Runner == packet.Runner);
+            var handler = handlers.Where(h => h.Handles(packet.Runner)).MinBy(h => h.ServesFromData);
             if (handler is null)
             {
                 logger.LogDebug(logLanguage[LogLanguageKey.UNHANDLED_NRUN_RUNNER], packet.Runner);

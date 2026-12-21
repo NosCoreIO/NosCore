@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class GetSavingsBookHandler(IItemGenerationService itemProvider, IItemCatalog itemCatalog,
         IItemDeliveryService itemDelivery) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GetSavingsBook;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetSavingsBook;
 
         public bool RequiresNpc => true;
 

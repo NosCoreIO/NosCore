@@ -35,6 +35,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private ClientSession _session;
         private Mock<INrunEventHandler> _fakeHandlerMock;
         private Mock<INrunEventHandler> _npcHandlerMock;
+        private readonly Mock<INrunEventHandler> _dataHandlerMock = new();
         private RequestNpcPacketHandler _requestNpcPacketHandler;
 
         [TestInitialize]
@@ -43,12 +44,12 @@ namespace NosCore.PacketHandlers.Tests.Shops
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _fakeHandlerMock = new Mock<INrunEventHandler>();
-            _fakeHandlerMock.SetupGet(h => h.Runner).Returns(NrunRunnerType.ChangeClass);
+            _fakeHandlerMock.Setup(h => h.Handles(NrunRunnerType.ChangeClass)).Returns(true);
             _fakeHandlerMock
                 .Setup(h => h.HandleAsync(It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()))
                 .Returns(Task.CompletedTask);
             _npcHandlerMock = new Mock<INrunEventHandler>();
-            _npcHandlerMock.SetupGet(h => h.Runner).Returns(NrunRunnerType.OpenBankFacilities);
+            _npcHandlerMock.Setup(h => h.Handles(NrunRunnerType.OpenBankFacilities)).Returns(true);
             _npcHandlerMock.SetupGet(h => h.RequiresNpc).Returns(true);
             _npcHandlerMock
                 .Setup(h => h.HandleAsync(It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()))
@@ -87,6 +88,17 @@ namespace NosCore.PacketHandlers.Tests.Shops
             await new Spec("Nrun with a runner no handler declares is silently dropped")
                 .WhenAsync(ExecutingNrunPacketWithUnregisteredRunner)
                 .Then(HandlerShouldNotBeCalled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHandlerWrittenForTheRunnerWinsOverOneServingItFromData()
+        {
+            await new Spec("A handler written for a runner is picked over one serving it from game data")
+                .Given(ADataHandlerAlsoServesChangeClass)
+                .WhenAsync(ExecutingNrunPacketWithNullType)
+                .Then(HandlerShouldBeCalled)
+                .And(DataHandlerShouldNotBeCalled)
                 .ExecuteAsync();
         }
 
@@ -257,6 +269,18 @@ namespace NosCore.PacketHandlers.Tests.Shops
 
         private Task ExecutingNrunPacketWithUnregisteredRunner() => _nrunPacketHandler.ExecuteAsync(
             new NrunPacket { Runner = NrunRunnerType.OpenProduction, VisualType = null, VisualId = 0, Type = 0 }, _session);
+
+        private void ADataHandlerAlsoServesChangeClass()
+        {
+            _dataHandlerMock.Setup(h => h.Handles(NrunRunnerType.ChangeClass)).Returns(true);
+            _dataHandlerMock.SetupGet(h => h.ServesFromData).Returns(true);
+            _nrunPacketHandler = new NrunPacketHandler(Logger, World.LogLanguageLocalizer, World.SessionRegistry,
+                World.NpcDialogService, new[] { _dataHandlerMock.Object, _fakeHandlerMock.Object });
+        }
+
+        private void DataHandlerShouldNotBeCalled() =>
+            _dataHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Never);
 
         private void HandlerShouldBeCalled()
         {

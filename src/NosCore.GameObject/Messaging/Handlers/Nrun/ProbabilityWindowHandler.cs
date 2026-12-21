@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class ProbabilityWindowHandler(IEnumerable<IUpgradeOperation> operations,
         INpcDialogService npcDialogService, INpcServiceCatalog npcServices) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.ProbabilityUIs;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ProbabilityUIs;
 
         public bool RequiresNpc => true;
 

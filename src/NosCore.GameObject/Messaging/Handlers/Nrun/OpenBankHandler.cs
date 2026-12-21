@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class OpenBankHandler(IBankService bankService, INpcDialogService npcDialogService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.OpenBankFacilities;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.OpenBankFacilities;
 
         public bool RequiresNpc => true;
 

@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
-        private void RunnerShouldBe_(NrunRunnerType expected) => Assert.AreEqual(expected, _handler.Runner);
+        private void RunnerShouldBe_(NrunRunnerType expected) => Assert.IsTrue(_handler.Handles(expected));
 
         private static NrunPacket Packet => new()
         {

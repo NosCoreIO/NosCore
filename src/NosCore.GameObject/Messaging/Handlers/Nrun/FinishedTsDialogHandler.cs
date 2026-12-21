@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class FinishedTsDialogHandler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.FinishedTSDialog;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog;
 
         public bool RequiresNpc => false;
 
@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class FinishedTsDialog2Handler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.FinishedTSDialog2;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog2;
 
         public bool RequiresNpc => false;
 
@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class FinishedTsHandler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.FinishedTs;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTs;
 
         public bool RequiresNpc => false;
 
@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class FinishedTs2Handler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.FinishedTS2;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTS2;
 
         public bool RequiresNpc => false;
 

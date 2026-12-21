@@ -25,13 +25,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         private const int CellAttempts = 100;
 
-        public NrunRunnerType Runner => NrunRunnerType.GoToSPStone;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToSPStone;
 
         public bool RequiresNpc => true;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
-            if (packet.Type is not { } mapId || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, Runner, mapId)
+            if (packet.Type is not { } mapId || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, mapId)
                 || mapInstances.GetBaseMapById(mapId)?.Map.RandomWalkableCell(random, CellAttempts) is not { } cell)
             {
                 return Task.CompletedTask;

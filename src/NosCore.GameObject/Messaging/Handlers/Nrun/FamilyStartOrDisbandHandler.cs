@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class FamilyStartOrDisbandHandler(IFamilyManagementService familyManagementService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.FamilyStartOrDisband;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FamilyStartOrDisband;
 
         public bool RequiresNpc => false;
 

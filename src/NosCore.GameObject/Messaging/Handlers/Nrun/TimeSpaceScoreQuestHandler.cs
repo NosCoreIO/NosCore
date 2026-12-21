@@ -24,15 +24,15 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class TimeSpaceScoreQuestHandler(IQuestService questService, List<QuestDto> quests,
         INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GetQuestHigherTimeSpaceScore;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetQuestHigherTimeSpaceScore;
 
         public bool RequiresNpc => true;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             if (packet.Type is not { } option
-                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, Runner, option)
-                || quests.FirstOrDefault(q => q.OfferedBy == Runner && q.OfferOption == option) is not { } quest)
+                || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, option)
+                || quests.FirstOrDefault(q => q.OfferedBy == packet.Runner && q.OfferOption == option) is not { } quest)
             {
                 return Task.CompletedTask;
             }

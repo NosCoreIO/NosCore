@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         ILogLanguageLocalizer<LogLanguageKey> languageLocalizer,
         IClassChangeService classChangeService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.ChangeClass;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ChangeClass;
 
         public bool RequiresNpc => true;
 

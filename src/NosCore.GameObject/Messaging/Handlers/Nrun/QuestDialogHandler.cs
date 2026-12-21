@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         IQuestService questService,
         IEnumerable<IQuestTypeHandler> questTypeHandlers) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GetXQuestFromDialog2Quest;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetXQuestFromDialog2Quest;
 
         public bool RequiresNpc => true;
 

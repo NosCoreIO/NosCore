@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class CellonItemHandler(INpcDialogService npcDialogService, INpcServiceCatalog npcServices) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.CellonItem;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.CellonItem;
 
         public bool RequiresNpc => true;
 

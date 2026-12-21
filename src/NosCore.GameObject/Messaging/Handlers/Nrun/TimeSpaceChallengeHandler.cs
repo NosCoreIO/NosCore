@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class TimeSpaceChallengeHandler(ITimeSpaceEntryService timeSpaceEntryService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GoToXTimeSpace;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToXTimeSpace;
 
         public bool RequiresNpc => false;
 

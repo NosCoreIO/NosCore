@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class MasterArenaRankingHandler(IMasterArenaRankingService rankingService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.ArenaGetRecordMaster;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ArenaGetRecordMaster;
 
         public bool RequiresNpc => true;
 

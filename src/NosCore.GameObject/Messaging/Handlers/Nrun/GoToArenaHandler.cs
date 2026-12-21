@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         private const short Confirmed = 1;
 
-        public NrunRunnerType Runner => NrunRunnerType.GoToArena;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToArena;
 
         public bool RequiresNpc => true;
 

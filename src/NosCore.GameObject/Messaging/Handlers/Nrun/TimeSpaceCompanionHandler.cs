@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         private const int JoinedEffect = 198;
         private const byte NpcNameArgument = 8;
 
-        public NrunRunnerType Runner => NrunRunnerType.GetXCompanion;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetXCompanion;
 
         public bool RequiresNpc => false;
 

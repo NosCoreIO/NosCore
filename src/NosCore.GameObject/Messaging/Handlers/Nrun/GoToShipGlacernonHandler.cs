@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class GoToShipGlacernonHandler(IAct4ShipService act4ShipService) : INrunEventHandler
     {
-        public NrunRunnerType Runner => NrunRunnerType.GoToShipGlacernon;
+        public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToShipGlacernon;
 
         public bool RequiresNpc => true;
 

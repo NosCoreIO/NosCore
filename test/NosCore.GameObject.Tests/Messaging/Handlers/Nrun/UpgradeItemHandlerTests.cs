@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         private void RunnerShouldBeUpgradeItem() =>
-            Assert.AreEqual(NrunRunnerType.UpgradeItem, _handler.Runner);
+            Assert.IsTrue(_handler.Handles(NrunRunnerType.UpgradeItem));
 
         private Task NrunUpgradeItemWithGenericAliveTargetIsHandled() =>
             _handler.HandleAsync(_session,

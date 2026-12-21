@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
-        private void RunnerShouldBe_(NrunRunnerType expected) => Assert.AreEqual(expected, _handler.Runner);
+        private void RunnerShouldBe_(NrunRunnerType expected) => Assert.IsTrue(_handler.Handles(expected));
 
         private void CharacterHasGold_AndBankGold_(long gold, long bankGold)
         {
