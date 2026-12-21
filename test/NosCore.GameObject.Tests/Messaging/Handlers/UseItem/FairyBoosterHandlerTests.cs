@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -22,6 +23,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -54,6 +56,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task TheBoosterLastsAnHourAndUsesTheItemUp()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.FairyBooster, 1);
 
             await UseAsync();
@@ -67,6 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ABoostedCharacterKeepsTheSecondBooster()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.FairyBooster, 2);
             await UseAsync();
             World.Clock.Advance(Duration.FromMinutes(10));
@@ -79,12 +83,39 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task AnotherEffectIsLeftToItsOwnHandler()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.AncelloansBlessing, 1);
 
             await UseAsync();
 
             Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+        }
+
+        [TestMethod]
+        public async Task WithoutAFairyTheBoosterIsKeptAndTheClientIsTold()
+        {
+            GiveBoosters(ItemEffectType.FairyBooster, 1);
+
+            await UseAsync();
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoFairyWithYou },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+            Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+        }
+
+        private void WearFairy()
+        {
+            var item = new Item
+            {
+                VNum = 254,
+                Type = NoscorePocketType.Equipment,
+                ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Fairy,
+            };
+            _session.Character.Hold(new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer),
+                NoscorePocketType.Wear, (short)EquipmentType.Fairy);
         }
 
         private void GiveBoosters(ItemEffectType effect, short amount)
@@ -96,29 +127,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = ItemType.Special,
                 Effect = effect,
             };
-            var instance = new ItemInstanceForTest(BoosterVNum) { Amount = amount, Item = item };
-            _booster = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _booster.Slot = 5;
-            _booster.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_booster.ItemInstanceId] = _booster;
+            _booster = _session.Character.Hold(new ItemInstance(item) { Amount = amount }, NoscorePocketType.Main, 5);
         }
 
-        private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _booster, new UseItemPacket
-        {
-            VisualType = NosCore.Shared.Enumerations.VisualType.Player,
-            VisualId = _session.Character.CharacterId,
-            Type = PocketType.Main,
-            Slot = 5,
-            Mode = 1,
-            Parameter = 0,
-        }));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
+        private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _booster, mode: 1, slot: 5));
     }
 }
