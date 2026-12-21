@@ -249,6 +249,16 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnAnswerToAPlayerWhoLeftTellsNobody()
+        {
+            await new Spec("An answer to a player who left the world tells nobody")
+                .Given(TheHubAnswers_, LanguageKey.USER_NOT_CONNECTED)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
         private void TheHubAnswers_(LanguageKey result)
         {
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>())).ReturnsAsync(result);

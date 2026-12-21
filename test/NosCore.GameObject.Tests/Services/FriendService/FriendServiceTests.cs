@@ -298,6 +298,24 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        public async Task AnsweringARequestFromAPlayerWhoLeftDropsTheRequest()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+            PubSubHub.Setup(s => s.GetSubscribersAsync())
+                .ReturnsAsync(new List<Subscriber>
+                {
+                    new Subscriber { ChannelId = 1, ConnectedCharacter = new Character { Id = CharacterId, FriendRequestBlocked = false } }
+                });
+
+            var result = await Service.AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Accepted);
+
+            Assert.AreEqual(LanguageKey.USER_NOT_CONNECTED, result);
+            Assert.IsEmpty(FriendRequestHolder.GetRequestsForCharacter(CharacterId));
+            Assert.AreEqual(0, (await World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend).ToListAsync()).Count());
+        }
+
+        [TestMethod]
         public async Task AOneSidedFriendshipIsNotDeleted()
         {
             await BothPlayersAreOnlineSameChannel();

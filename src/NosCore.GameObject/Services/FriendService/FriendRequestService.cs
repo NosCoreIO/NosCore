@@ -142,6 +142,10 @@ namespace NosCore.GameObject.Services.FriendService
                     await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreBlocked));
                     break;
 
+                // The other character left the world before the answer reached the friend service.
+                case LanguageKey.USER_NOT_CONNECTED:
+                    break;
+
                 default:
                     throw new ArgumentException();
             }
