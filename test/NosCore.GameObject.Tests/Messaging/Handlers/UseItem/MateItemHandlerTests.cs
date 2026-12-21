@@ -457,7 +457,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = value,
                 Morph = morph
             };
-            var inst = new ItemInstanceForTest(ItemVNum) { Amount = amount, Item = item };
+            var inst = new ItemInstance(item) { Amount = amount };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Etc;
@@ -467,7 +467,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private InventoryItemInstance Wearing(NoscorePocketType pocket)
         {
             const short gearVNum = 990;
-            var inst = new ItemInstanceForTest(gearVNum) { Amount = 1 };
+            var inst = new ItemInstance(new Item { VNum = gearVNum, Type = NoscorePocketType.Equipment }) { Amount = 1 };
             var gear = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             gear.Slot = (short)EquipmentType.MainWeapon;
             gear.Type = pocket;
@@ -492,13 +492,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private Game18NConstString? LastMessage() =>
             _session.LastPackets.OfType<MsgiPacket>().LastOrDefault()?.Message;
-
-        private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Equipment };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

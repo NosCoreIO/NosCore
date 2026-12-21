@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
                 EffectValue = 0,
             };
-            var inst = new ItemInstanceForTest(BackpackVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
@@ -196,14 +196,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var say = _session.LastPackets.OfType<SayiPacket>()
                 .FirstOrDefault(p => p.Message == Game18NConstString.NotInPair);
             Assert.IsNotNull(say);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

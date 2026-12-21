@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = NoscorePocketType.Main,
                 Effect = effect,
             };
-            var inst = new ItemInstanceForTest(GenderScrollVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterHasAnEquippedItem()
         {
             var armorItem = new Item { VNum = 1, Type = NoscorePocketType.Equipment };
-            var armor = new ItemInstanceForTest(1) { Amount = 1, Item = armorItem };
+            var armor = new ItemInstance(armorItem) { Amount = 1 };
             var worn = InventoryItemInstance.Create(armor, _session.Character.CharacterId);
             worn.Slot = 0;
             worn.Type = NoscorePocketType.Wear;
@@ -186,13 +186,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void ItemStackCountShouldBe_(short expected) =>
             Assert.AreEqual(expected, _session.Character.Inventory.CountItem(GenderScrollVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

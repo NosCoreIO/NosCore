@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void BookInInventoryWithEffect_(ItemEffectType effect)
         {
             var item = new Item { VNum = BookVNum, Type = NoscorePocketType.Main, Effect = effect };
-            var inst = new ItemInstanceForTest(BookVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
@@ -113,13 +113,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void BookCountShouldBe_(int expected) =>
             Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BookVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

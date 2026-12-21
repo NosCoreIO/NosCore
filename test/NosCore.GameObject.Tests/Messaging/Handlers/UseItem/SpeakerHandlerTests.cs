@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = itemType,
                 Effect = effect,
             };
-            var inst = new ItemInstanceForTest(SpeakerVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 7;
             _item.Type = NoscorePocketType.Main;
@@ -122,13 +122,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheOpenSpeakerSlotIsKept() =>
             Assert.AreEqual((short)7, _session.Character.OpenSpeakerSlot);
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

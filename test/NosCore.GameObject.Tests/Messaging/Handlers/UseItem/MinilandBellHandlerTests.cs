@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
                 EffectValue = value,
             };
-            var instance = new ItemInstanceForTest(BellVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _bell = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bell.Slot = 0;
             _bell.Type = NoscorePocketType.Main;
@@ -225,14 +225,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             _mapChangeService.Verify(m => m.ChangeMapInstanceAsync(
                 It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

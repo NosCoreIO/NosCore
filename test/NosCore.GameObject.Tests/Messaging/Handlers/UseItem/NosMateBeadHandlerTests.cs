@@ -340,7 +340,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = MonsterVNum,
                 LevelMinimum = 53,
             };
-            var instance = new ItemInstanceForTest(BeadVNum) { Amount = 1, Item = item };
+            var instance = new ItemInstance(item) { Amount = 1 };
             _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bead.Slot = 0;
             _bead.Type = NoscorePocketType.Main;
@@ -357,13 +357,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }));
 
         private int Remaining() => _session.Character.Inventory.CountItem(BeadVNum);
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

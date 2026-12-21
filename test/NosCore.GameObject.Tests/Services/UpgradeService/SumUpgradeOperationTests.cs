@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void EnoughSandIsInInventory()
         {
             var sand = InventoryItemInstance.Create(
-                new ItemInstanceForTest(SandVNum) { Amount = 99 },
+                new ItemInstance(new Item { VNum = SandVNum, Type = NoscorePocketType.Main }) { Amount = 99 },
                 _session.Character.CharacterId);
             sand.Slot = 0;
             sand.Type = NoscorePocketType.Main;
@@ -304,12 +304,5 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         // Tiny stand-in so we don't need the full ItemGenerationService just to put a stack of sand in inventory.
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

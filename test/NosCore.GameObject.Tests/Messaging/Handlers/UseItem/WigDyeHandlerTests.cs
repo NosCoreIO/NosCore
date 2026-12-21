@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private InventoryItemInstance Place(Item item, NoscorePocketType pocket, short slot)
         {
-            var instance = InventoryItemInstance.Create(new ItemInstanceForTest(item) { Amount = 1 }, _session.Character.CharacterId);
+            var instance = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
             instance.Slot = slot;
             instance.Type = pocket;
             _session.Character.Inventory[instance.ItemInstanceId] = instance;
@@ -144,13 +144,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheNotWearingMessageShouldBeSent() =>
             Assert.AreEqual(Game18NConstString.YouAreNotWearingItem,
                 _session.LastPackets.OfType<MsgiPacket>().Single().Message);
-
-        private sealed class ItemInstanceForTest(Item item) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = item.VNum;
-            public Item Item { get; set; } = item;
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

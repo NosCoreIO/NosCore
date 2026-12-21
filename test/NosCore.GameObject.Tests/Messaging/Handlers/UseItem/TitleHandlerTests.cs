@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = NoscorePocketType.Main,
                 ItemType = itemType,
             };
-            var inst = new ItemInstanceForTest(TitleVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 4;
             _item.Type = NoscorePocketType.Main;
@@ -105,14 +105,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(GuriPacketType.Title, guri.Type);
             Assert.AreEqual((uint)TitleVNum, guri.Argument);
             Assert.AreEqual(4L, guri.EntityId);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

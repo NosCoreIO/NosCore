@@ -121,7 +121,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
                 EffectValue = ImmunityCardId,
             };
-            var instance = new ItemInstanceForTest(AntibioticsVNum) { Amount = amount, Item = item };
+            var instance = new ItemInstance(item) { Amount = amount };
             _antibiotics = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _antibiotics.Slot = 0;
             _antibiotics.Type = NoscorePocketType.Etc;
@@ -137,13 +137,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Mode = 1,
             Parameter = 0,
         }));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Etc };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Effect = ItemEffectType.SelfIntroduction,
             };
             _introduction = InventoryItemInstance.Create(
-                new ItemInstanceForTest(IntroductionVNum) { Amount = 1, Item = item }, _session.Character.CharacterId);
+                new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
             _introduction.Slot = 3;
             _introduction.Type = NoscorePocketType.Main;
             _session.Character.Inventory[_introduction.ItemInstanceId] = _introduction;
@@ -151,13 +151,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void ItemsLeftShouldBe_(int count) =>
             Assert.AreEqual(count, _session.Character.Inventory.CountItem(IntroductionVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

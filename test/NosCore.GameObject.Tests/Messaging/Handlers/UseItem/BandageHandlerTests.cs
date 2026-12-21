@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheCharacterHas_ItemsWithEffect_(int amount, ItemEffectType effect)
         {
             var item = new Item { VNum = BandageVNum, Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = effect };
-            var instance = new ItemInstanceForTest(BandageVNum) { Amount = (short)amount, Item = item };
+            var instance = new ItemInstance(item) { Amount = (short)amount };
             _bandage = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bandage.Slot = 0;
             _bandage.Type = NoscorePocketType.Etc;
@@ -157,13 +157,5 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCharacterShouldHave_Bandages(int expected) =>
             Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BandageVNum));
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Etc };
-            public object Clone() => MemberwiseClone();
-        }
     }
 }

@@ -322,20 +322,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         private static InventoryItemInstance Give(ClientSession session, short vnum, ItemEffectType effect)
         {
             var item = new Item { VNum = vnum, Type = NoscorePocketType.Main, Effect = effect };
-            var instance = InventoryItemInstance.Create(new ItemInstanceForTest(vnum) { Amount = 1, Item = item },
+            var instance = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 },
                 session.Character.CharacterId);
             instance.Slot = 0;
             instance.Type = NoscorePocketType.Main;
             session.Character.Inventory[instance.ItemInstanceId] = instance;
             return instance;
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }

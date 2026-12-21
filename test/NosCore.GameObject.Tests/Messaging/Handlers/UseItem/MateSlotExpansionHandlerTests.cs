@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = ItemEffectType.PetSpaceUpgrade,
                 EffectValue = 10,
             };
-            var inst = new ItemInstanceForTest(ExpansionVNum) { Amount = 1, Item = item };
+            var inst = new ItemInstance(item) { Amount = 1 };
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
@@ -171,14 +171,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var qna = _session.LastPackets.OfType<QnaiPacket>().Single();
             Assert.AreEqual(Game18NConstString.AskIncreasePetSlots, qna.Question);
             Assert.AreEqual((byte)1, ((UseItemPacket)qna.YesPacket.NotNull()).Mode);
-        }
-
-        private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
-        {
-            public new Guid Id { get; set; } = Guid.NewGuid();
-            public new short ItemVNum { get; set; } = vnum;
-            public Item Item { get; set; } = new() { VNum = vnum, Type = NoscorePocketType.Main };
-            public object Clone() => MemberwiseClone();
         }
     }
 }
