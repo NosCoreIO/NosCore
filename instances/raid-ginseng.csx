@@ -49,7 +49,7 @@ public class GinsengRaid : InstanceScript
             .StartingAt(23, 179)
             .WithRoom(2521, out _field, 0, 1)
             .WithRoom(2522, out _farm, 0, 0)
-            .WithReward(4685, 1)
+            .WithReward(4685, 1, randomRare: true)
             .WithHelperReward(2320, 1)
             .WithReputation(1200)
             .Build();
