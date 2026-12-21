@@ -50,6 +50,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan PickUpLock = TimeSpan.FromSeconds(1);
         private const int MaxPickUpTries = 3;
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
+        // Past the room's red clock, so that what it runs at its end has run when the wait is over.
+        private static readonly TimeSpan PastTheRedClock = TimeSpan.FromMilliseconds(100);
         private const int RetraceAfter = 6;
 
         private short _map;
@@ -78,6 +80,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private TimeSpan _lastHit = TimeSpan.MinValue;
         private TimeSpan _lastDoor = TimeSpan.MinValue;
         private TimeSpan _lockWaitedFor = TimeSpan.MinValue;
+        private TimeSpan? _redClockEnds;
 
         private Task AdvanceAsync(string what, TimeSpan by)
         {
@@ -318,7 +321,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     // An objective met while waiting, such as a talk a room clock brings, lets the exit through.
                     exitRefused = 0;
                     _log.Add("waiting");
-                    await AdvanceAsync("waiting", IdlePause);
+                    // A player watching the room's red clock moves on when it runs out, not at their next look.
+                    if (_redClockEnds is { } ends && ends > _elapsed && ends - _elapsed < IdlePause)
+                    {
+                        var ticking = client.Mark();
+                        await AdvanceAsync("waiting", ends - _elapsed + PastTheRedClock);
+                        // The world runs out the clock on its own time, not in answer to a packet.
+                        var looked = Stopwatch.StartNew();
+                        while (looked.Elapsed < TimeSpan.FromSeconds(3)
+                            && !client.Since<EventPacket>(ticking).Any(e => e.Type == EventPacketType.RedTimer && e.State == EventTimerState.Stopped))
+                        {
+                            await Task.Delay(50);
+                        }
+                    }
+                    else
+                    {
+                        await AdvanceAsync("waiting", IdlePause);
+                    }
+
                     await SettleAsync();
                     continue;
                 }
@@ -431,6 +451,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                             _room = (at.MapId, 0);
                         }
 
+                        _redClockEnds = null;
                         _monsters.Clear();
                         _unreachable.Clear();
                         _retried.Clear();
@@ -468,6 +489,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         break;
                     case SuPacket hit when hit.TargetVisualType == VisualType.Monster && !hit.TargetIsAlive:
                         _monsters.Remove(hit.TargetId);
+                        break;
+                    case EventPacket { Type: EventPacketType.RedTimer } red:
+                        _redClockEnds = red.State != EventTimerState.Stopped && red.Parameter is { } deciseconds
+                            ? _elapsed + TimeSpan.FromMilliseconds(deciseconds * 100)
+                            : null;
                         break;
                     case DropPacket drop:
                         _drops[drop.VisualId] = drop;
