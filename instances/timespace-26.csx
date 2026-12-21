@@ -1,6 +1,6 @@
 public class TimeSpace26 : TimeSpaceScript
 {
-    public TimeSpace26() : base(26, "La bataille des d�mons")
+    public TimeSpace26() : base(26, "La bataille des démons")
     {
         Levels(36, 99);
         Start(9, 10);
