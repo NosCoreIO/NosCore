@@ -134,9 +134,16 @@ public class TimeSpace668 : TimeSpaceScript
                     Monster(2037).At(5, 8))
                 .Objective()
                 .Say(Game18NConstString.NewGoal))
-            .OnKills(3, r => r.Spawn(
-                Monster(2037).At(5, 11), Monster(2037).At(5, 14), Monster(2038).At(8, 6), Monster(2038).At(8, 9),
-                Monster(2036).At(12, 8), Monster(2036).At(12, 12), Monster(2039).At(14, 10), Monster(2039).At(14, 14)))
+            .OnKills(3, r =>
+            {
+                // A hit that fells Achilles among the first three ends the room before his reinforcements.
+                if (!r.WasCleared(lair))
+                {
+                    r.Spawn(
+                        Monster(2037).At(5, 11), Monster(2037).At(5, 14), Monster(2038).At(8, 6), Monster(2038).At(8, 9),
+                        Monster(2036).At(12, 8), Monster(2036).At(12, 12), Monster(2039).At(14, 10), Monster(2039).At(14, 14));
+                }
+            })
             .OnCleared(r => r
                 .Dismiss()
                 .Dialog(9568)
