@@ -229,6 +229,17 @@ namespace NosCore.Instances.Tests
 
         public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
+        public void Cast(int room, short vNum, short skill) => Calls.Add($"cast({room},{vNum},{skill})");
+
+        public void Leap(int room, short vNum, short skill) => Calls.Add($"leap({room},{vNum},{skill})");
+
+        public void MarkLanding(int room, short vNum, short effect) => Calls.Add($"mark({room},{vNum},{effect})");
+
+        public void Land(int room, short vNum) => Calls.Add($"land({room},{vNum})");
+
+        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
+            Calls.Add($"throwWhereFell({room},{vNum},{piles.Sum(p => p.Piles)})");
+
         public void StartClock(TimeSpan limit) => Calls.Add($"clock({limit.TotalMinutes}m)");
 
         public void ShowCountdown(int room, TimeSpan length) => Calls.Add($"countdown({room},{length.TotalSeconds}s)");

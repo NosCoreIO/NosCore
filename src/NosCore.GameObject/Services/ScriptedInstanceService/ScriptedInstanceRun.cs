@@ -86,6 +86,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
         private readonly List<(Duration At, Action<IInstanceRun> Step)> _scheduled = [];
         private readonly List<(Instant At, Action Work)> _delayed = [];
+        private readonly Dictionary<(int Room, short VNum), Spot> _lastFalls = [];
         private Instant? _scriptStartedAt;
         private int _chain;
         private bool _started;
@@ -210,7 +211,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // party member's kills never move another player's running score.
         public Task MonsterKilledAsync(Guid mapInstanceId, short vNum, bool isBonus = false,
             Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null, long? scorer = null,
-            bool isTarget = false)
+            bool isTarget = false, Spot? fellAt = null)
         {
             return RunAsync(async () =>
             {
@@ -227,6 +228,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
 
                 MonstersKilled++;
+                if (fellAt is { } cell)
+                {
+                    _lastFalls[(room.Value, vNum)] = cell;
+                }
+
                 _killedByRoom[room.Value] = _killedByRoom.GetValueOrDefault(room.Value) + 1;
                 Advance(ObjectiveKind.KillMonster, vNum);
                 _chain = isBonus && killerLevel != null ? _chain + 1 : 0;

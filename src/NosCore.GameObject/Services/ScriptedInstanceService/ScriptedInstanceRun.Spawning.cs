@@ -47,6 +47,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public int PlayersIn(int room) => Ask<PlayersInQuery, int>(new PlayersInQuery(room));
 
+        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
+            Do(new ThrowWhereFellVerb(room, vNum, spread, piles));
+
+        internal Dictionary<(int Room, short VNum), Spot> LastFalls => _lastFalls;
+
         public int KillsIn(int room) => Ask<KillsInQuery, int>(new KillsInQuery(room));
 
         public bool OneSideStanding(int room) => Ask<OneSideStandingQuery, bool>(new OneSideStandingQuery(room));
