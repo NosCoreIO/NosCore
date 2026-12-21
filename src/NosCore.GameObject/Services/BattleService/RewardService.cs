@@ -35,6 +35,7 @@ using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.MonsterGoldService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
+using NosCore.Algorithm.DropRarityService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // mode hands them to.
 public sealed class RewardService(
     IItemGenerationService itemGenerationService,
+    IDropRarityService dropRarity,
     IItemCatalog itemCatalog,
     IMapItemGenerationService mapItemGenerationService,
     INpcCombatCatalog catalog,
@@ -327,6 +329,12 @@ public sealed class RewardService(
     private long? NextOwner(IAliveEntity victim, PlayerComponentBundle? lootOwner) =>
         lootOwner is { } dealer ? groupLootService.AssignOwner(dealer, victim) : null;
 
+    // Only weapons and armour roll a rarity when they drop; whether other wearables do is unknown (#4893).
+    private IItemInstance CreateDrop(short vnum, short amount) =>
+        itemCatalog.GetItem(vnum) is { ItemType: ItemType.Weapon or ItemType.Armor }
+            ? itemGenerationService.Create(vnum, amount, dropRarity.GetRarity(random.NextDouble() * dropRarity.RollRange))
+            : itemGenerationService.Create(vnum, amount);
+
     private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? lootOwner, int doubleChance)
     {
         foreach (var drop in RolledDrops(mob, mapInstance))
@@ -334,7 +342,7 @@ public sealed class RewardService(
 
             try
             {
-                var item = itemGenerationService.Create(drop.VNum, (short)drop.Amount);
+                var item = CreateDrop(drop.VNum, (short)drop.Amount);
                 var owner = mapInstance.Kind.ReservesDrops ? NextOwner(victim, lootOwner) : null;
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
                 if (owner != null && lootOwner is { } hunter)
@@ -348,7 +356,7 @@ public sealed class RewardService(
                 if (owner is { } ownerId && ownerId == lootOwner?.CharacterId && random.RollsPercent(doubleChance))
                 {
                     var again = mapItemGenerationService.Create(mapInstance,
-                        itemGenerationService.Create(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
+                        CreateDrop(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
                     if (lootOwner is { } twiceHunter)
                     {
                         await groupLootService.AnnounceDropAsync(twiceHunter, victim, drop.VNum);
