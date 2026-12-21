@@ -51,11 +51,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
             }
 
             await GiveRaidBoxAsync(character, raid);
-            foreach (var special in raid.Definition?.SpecialItems ?? [])
-            {
-                await DeliverAsync(character, raid, special,
-                    character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedItem, 2, special.VNum));
-            }
 
             var extraBoxChance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
                 .Concat(passiveSkillService.GetBCards(character))
@@ -65,6 +60,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
             if (random.RollsPercent(extraBoxChance))
             {
                 await GiveRaidBoxAsync(character, raid);
+            }
+
+            foreach (var special in raid.Definition?.SpecialItems ?? [])
+            {
+                await DeliverAsync(character, raid, special,
+                    character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedItem, 2, special.VNum));
             }
         }
 
