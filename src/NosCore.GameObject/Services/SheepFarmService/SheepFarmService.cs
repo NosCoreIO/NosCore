@@ -39,7 +39,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using Flock = System.Collections.Generic.IReadOnlyList<NosCore.GameObject.Networking.ClientSession.ClientSession>;
 
 namespace NosCore.GameObject.Services.SheepFarmService
@@ -86,9 +85,6 @@ namespace NosCore.GameObject.Services.SheepFarmService
         // The client puts the number that follows into the line.
         private const byte NumberArgument = 4;
 
-        private const QnamlType JoinQuestion = (QnamlType)4;
-
-        public const GuriPacketType JoinAnswer = (GuriPacketType)514;
 
         private const uint CatchAnimation = 11;
 
@@ -195,12 +191,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
         {
             foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
             {
-                await session.SendPacketAsync(new QnamliPacket
-                {
-                    Type = JoinQuestion,
-                    YesPacket = new ClientGuriPacket { Type = JoinAnswer },
-                    Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
-                });
+                await session.SendPacketAsync(new SheepFarmQuestionPacket());
             }
 
             return true;

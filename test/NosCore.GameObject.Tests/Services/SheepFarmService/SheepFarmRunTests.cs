@@ -350,7 +350,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             _armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _other.LastPackets.OfType<QnamliPacket>().Any());
+            await UntilAsync(() => _other.LastPackets.OfType<SheepFarmQuestionPacket>().Any());
         }
 
         private Task _SignsUpAsync(ClientSession session) => _service.SignUpAsync(session);
@@ -455,11 +455,10 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void _ShouldBeAskedToJoin(ClientSession session)
         {
-            var question = session.LastPackets.OfType<QnamliPacket>().Single();
+            var question = session.LastPackets.OfType<SheepFarmQuestionPacket>().Single();
+            Assert.IsTrue(question.IsValid);
+            Assert.IsInstanceOfType<SheepFarmJoinPacket>(question.YesPacket);
             Assert.AreEqual(Game18NConstString.WantToJoinTheSheepFarmRaid, question.Question);
-            Assert.AreEqual(4, (short)question.Type);
-            Assert.AreEqual((GuriPacketType)514,
-                ((NosCore.Packets.ClientPackets.UI.GuriPacket)question.YesPacket.NotNull()).Type);
         }
 
         private void _ShouldSeeTheWaitWindow_(ClientSession session, BsInfoMode mode)

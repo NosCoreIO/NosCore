@@ -8,7 +8,9 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.EventPackets;
 using NosCore.GameObject.Networking;
-using NosCore.Packets;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -18,8 +20,8 @@ namespace NosCore.GameObject.Tests.Networking
     [TestClass]
     public class SheepFarmPacketTests
     {
-        private readonly Serializer _serializer = new(PacketTypes.World());
-        private readonly Deserializer _deserializer = new(PacketTypes.World());
+        private readonly ISerializer _serializer = PacketTypes.WorldSerializer();
+        private readonly IDeserializer _deserializer = PacketTypes.WorldDeserializer();
 
         [TestMethod]
         [DataRow(SrlstPacketType.Open, "srlst 0")]
@@ -27,11 +29,11 @@ namespace NosCore.GameObject.Tests.Networking
         [DataRow(SrlstPacketType.Start, "srlst 3")]
         [DataRow(SrlstPacketType.End, "srlst 4")]
         public void ARankingLineWithoutAPlayerHasOnlyItsType(SrlstPacketType type, string line) =>
-            Assert.AreEqual(line, _serializer.Serialize(new SrlstPacket { Type = type }));
+            Assert.AreEqual(line, Sent(new SrlstPacket { Type = type }));
 
         [TestMethod]
         public void AScoreLineNamesThePlayerAndTheirCounts() =>
-            Assert.AreEqual("srlst 2 1234 Shepherd -15 1 2", _serializer.Serialize(new SrlstPacket
+            Assert.AreEqual("srlst 2 1234 Shepherd -15 1 2", Sent(new SrlstPacket
             {
                 Type = SrlstPacketType.Score,
                 CharacterId = 1234,
@@ -44,9 +46,18 @@ namespace NosCore.GameObject.Tests.Networking
         [TestMethod]
         public void OpeningAndClosingTheCatchingAreBareHeaders()
         {
-            Assert.AreEqual("sh_o", _serializer.Serialize(new ShOpenPacket()));
-            Assert.AreEqual("sh_c", _serializer.Serialize(new ShClosePacket()));
+            Assert.AreEqual("sh_o", Sent(new ShOpenPacket()));
+            Assert.AreEqual("sh_c", Sent(new ShClosePacket()));
         }
+
+        [TestMethod]
+        public void TheQuestionIsThePacketLibrarysLineWithTheRaidsOwnTypeAndAnswer() =>
+            Assert.AreEqual(_serializer.Serialize(new QnamliPacket
+            {
+                Type = (QnamlType)4,
+                YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = (GuriPacketType)514 },
+                Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
+            }), Sent(new SheepFarmQuestionPacket()));
 
         [TestMethod]
         [DataRow("sh 3 10931685", VisualType.Monster, 10931685L)]
@@ -54,5 +65,12 @@ namespace NosCore.GameObject.Tests.Networking
         public void ACatchNamesItsTarget(string line, VisualType type, long id) =>
             PacketAssert.AreEqual(new ShPacket { TargetVisualType = type, TargetId = id },
                 (ShPacket)_deserializer.Deserialize(line));
+
+        // The line as the world writes it, for a packet the world does not log as invalid when it sends it.
+        private string Sent(IPacket packet)
+        {
+            Assert.IsTrue(packet.IsValid, string.Join("; ", packet.ValidationResult.Select(result => result.ErrorMessage)));
+            return _serializer.Serialize(packet);
+        }
     }
 }

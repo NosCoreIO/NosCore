@@ -1,0 +1,77 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.Event;
+using NosCore.Data.EventPackets;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+using EventPacket = NosCore.Data.CommandPackets.EventPacket;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    // The Sheep Farm raid asks who joins; a player who says yes is taken to the farm when the sign-up closes
+    // and catches sheep there once the wait is over.
+    [TestClass]
+    public class SheepFarmTests
+    {
+        private const int Channel = 0;
+        private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(29);
+        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(40);
+
+        [TestMethod]
+        public async Task APlayerWhoSaysYesIsTakenToTheFarmAndCatchesASheepThere()
+        {
+            var player = await Harness.AddPlayerAsync("Shepherd", authority: AuthorityType.GameMaster);
+            await using var client = Harness.Client(player, channel: Channel);
+            await client.EnterWorldAsync(player.Slot);
+            var started = client.Mark();
+            await client.SendAsync(new EventPacket { EventType = EventType.SheepFarm });
+            await client.ExpectSinceAsync<QnamliPacket>(started, q => q.Question == Game18NConstString.WantToJoinTheSheepFarmRaid,
+                "the question");
+
+            await client.SendAsync(new SheepFarmJoinPacket());
+            await client.ExpectSinceAsync<BSInfoPacket>(started, null, "the wait window");
+            var closed = client.Mark();
+            await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
+            var arrived = await client.ExpectSinceAsync<AtPacket>(closed, p => p.MapId == WorldData.SheepFarm, "the player on the farm",
+                TimeSpan.FromSeconds(20));
+            await client.ExpectSinceAsync<SrlstPacket>(closed, p => p.Type == SrlstPacketType.Open, "the ranking opened");
+
+            // The farm's script starts once the player has finished entering, so the last seconds are stepped
+            // until the catching opens rather than assumed to be enough.
+            await Harness.Stack.AdvanceClockAsync(Channel, Wait - TimeSpan.FromSeconds(1));
+            for (var late = 0; late < 30 && await client.NoneSinceAsync<ShOpenPacket>(closed, null, TimeSpan.FromMilliseconds(500)); late++)
+            {
+                await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
+            }
+
+            await client.ExpectSinceAsync<ShOpenPacket>(closed, null, "the catching opened");
+            var sheep = client.Since<InPacket>(closed)
+                .Where(p => p.VisualType == VisualType.Monster && p.VNum == WorldData.Sheep.ToString())
+                .MinBy(p => Math.Max(Math.Abs(p.PositionX - arrived.PositionX), Math.Abs(p.PositionY - arrived.PositionY)));
+            Assert.IsNotNull(sheep, "a sheep on the farm");
+            Assert.AreEqual((byte)2, sheep.Direction);
+            Assert.AreEqual(SpawnEffectType.NoEffect, sheep.InNonPlayerSubPacket?.SpawnEffect);
+            Assert.IsTrue(sheep.InNonPlayerSubPacket?.IsRaidTarget);
+
+            await Steps.WalkToAsync(client, arrived.PositionX, arrived.PositionY, sheep.PositionX, sheep.PositionY);
+            var caught = client.Mark();
+            await client.SendAsync(new ShPacket { TargetVisualType = VisualType.Monster, TargetId = sheep.VisualId });
+
+            var score = await client.ExpectSinceAsync<SrlstPacket>(caught, p => p.Type == SrlstPacketType.Score, "the catch on the ranking");
+            Assert.AreEqual((5, 1, 0), (score.Score, score.Sheep, score.Kills));
+            await client.ExpectSinceAsync<ShClosePacket>(caught, null, "the catching closed for the player");
+        }
+    }
+}

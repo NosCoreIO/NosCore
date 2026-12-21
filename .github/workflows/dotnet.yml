@@ -51,6 +51,7 @@ env:
     TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 90
     TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 70
     TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 35
+    SheepFarmTests.APlayerWhoSaysYesIsTakenToTheFarmAndCatchesASheepThere 40
     RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 30
     Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 25
     Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 25
