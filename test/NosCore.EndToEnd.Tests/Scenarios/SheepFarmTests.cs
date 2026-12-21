@@ -11,7 +11,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Event;
 using NosCore.Data.EventPackets;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -63,7 +65,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsNotNull(sheep, "a sheep on the farm");
             Assert.AreEqual((byte)2, sheep.Direction);
             Assert.AreEqual(SpawnEffectType.NoEffect, sheep.InNonPlayerSubPacket?.SpawnEffect);
-            Assert.IsTrue(sheep.InNonPlayerSubPacket?.IsRaidTarget);
+            Assert.IsFalse(sheep.InNonPlayerSubPacket?.IsRaidTarget);
+            var selected = client.Mark();
+            await client.SendAsync(new NcifPacket { Type = VisualType.Monster, TargetId = sheep.VisualId });
+            await client.ExpectSinceAsync<StPacket>(selected, p => p.VisualId == sheep.VisualId, "the selected sheep's state");
 
             await Steps.WalkToAsync(client, arrived.PositionX, arrived.PositionY, sheep.PositionX, sheep.PositionY);
             var caught = client.Mark();

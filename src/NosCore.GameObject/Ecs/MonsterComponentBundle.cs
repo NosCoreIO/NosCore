@@ -38,6 +38,9 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
         if (packet.InNonPlayerSubPacket is { } nonPlayer)
         {
             nonPlayer.IsRaidTarget = IsTarget;
+            // The field a pet shows its stars in. Packet traces show 1 there for every kind of monster that can be
+            // caught, each of which starts as a pet of one star, and 0 for the kinds that cannot.
+            nonPlayer.Unknow7 = NpcMonster.CanCatch ? NpcMonster.BaseStarRating : (byte)0;
             if (Morph != 0)
             {
                 nonPlayer.Morph = Morph;
