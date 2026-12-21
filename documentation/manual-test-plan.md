@@ -350,6 +350,10 @@ same damage means only one of the two is being read.
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
       MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
 - [ ] A monster's MP is full again after it respawns
+- [ ] Kill a monster while it is winding up a skill with a cast time: no damage from that skill
+      reaches you after it falls
+- [ ] Take a portal while a monster is winding up a skill on you: no damage from it reaches you on
+      the new map
 
 ### An NPC killed by monsters
 
