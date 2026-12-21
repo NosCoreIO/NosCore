@@ -23,6 +23,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string WorldEntryStep = "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep";
     private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
+    private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
     private const string HubClientSuffix = "HubClient";
     private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
 
@@ -73,6 +74,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var worldEntryStep = compilation.GetTypeByMetadataName(WorldEntryStep);
         var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
+        var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
 
         var registrations = new List<Registration>();
         var diagnostics = new List<DiagnosticInfo>();
@@ -152,6 +154,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (scriptVerbHandler is not null && Implements(type, scriptVerbHandler))
             {
                 registrations.Add(new Registration(Display(scriptVerbHandler), Display(type), Lifetime.Singleton));
+            }
+
+            if (monsterBehaviour is not null && Implements(type, monsterBehaviour))
+            {
+                registrations.Add(new Registration(Display(monsterBehaviour), Display(type), Lifetime.Singleton));
             }
 
             if (!matchesSuffix)

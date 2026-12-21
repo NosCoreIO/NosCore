@@ -7,12 +7,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -22,8 +20,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SkillService;
-using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -167,12 +163,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void _MillisecondsPass(int milliseconds) => World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
 
-        private Task TheMeteoriteTakesItsTurn() => new MonsterAi(_battle.Object, World.Create<AggroService>(),
-            World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
-            World.DistanceCalculator, World.Create<INpcCombatCatalog>(), new Mock<IRandomProvider>().Object,
-            new Mock<IMonsterChatterService>().Object, World.Clock, World.Create<ISkillCatalog>(),
-            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, TestLocalizers.Log)
-            .TickAsync(_meteorite);
+        private Task TheMeteoriteTakesItsTurn() => Ai().TickAsync(_meteorite);
+
+        private MonsterAi Ai()
+        {
+            World.Inject(_battle.Object);
+            World.UseReal<IAggroService, AggroService>()
+                .UseReal<IBuffService, BuffService>()
+                .UseReal<GameObject.Services.PathfindingService.IPathfindingService, GameObject.Services.PathfindingService.PathfindingService>();
+            World.Inject(new Mock<IMonsterChatterService>().Object);
+            return World.Create<MonsterAi>();
+        }
 
         private List<MonsterComponentBundle> Meteorites() => _map.EnumerateMonsters()
             .Where(m => m.VNum is FirstMeteorite or SecondMeteorite).ToList();

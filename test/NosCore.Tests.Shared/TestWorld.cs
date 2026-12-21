@@ -212,6 +212,15 @@ namespace NosCore.Tests.Shared
                     .Select(t => (GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
             Fixture.UseReal<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog, GameObject.Services.ScriptedInstanceService.Verbs.ScriptVerbCatalog>();
+            Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IMonsterTargetResolver, GameObject.Services.BattleService.MonsterBehaviours.MonsterTargetResolver>();
+            Fixture.UseReal<GameObject.Services.BattleService.MonsterBehaviours.IChasePathService, GameObject.Services.BattleService.MonsterBehaviours.ChasePathService>();
+            // Every AI behaviour, built when asked for so a service injected later still reaches it.
+            Fixture.Register<IEnumerable<GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour>>(() =>
+                typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
