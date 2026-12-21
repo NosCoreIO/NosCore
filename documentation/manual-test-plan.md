@@ -7009,7 +7009,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 ### Sheep Farm
 
 Run `$Event SheepFarm` as a GM to skip the countdown, or wait for a quarter past any hour (the
-countdown starts five minutes before). Use at least two characters standing on a world map, one of
+countdown starts five minutes before; from then until the raid is over `$Event SheepFarm` answers
+that the event is already running). Use at least two characters standing on a world map, one of
 them on a specialist card. The map (2009) and the sheep (monster 9) come from a parse.
 
 - [ ] At the slot the question "Do you want to join the Sheep Farm raid?" opens; a character inside a
@@ -7023,7 +7024,10 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       and 1; 40 seconds after the arrival the line shows in red and in the middle of the screen
 - [ ] A few sheep walk about during the wait and four more appear every five seconds once the
       catching is open; they wander and never attack
-- [ ] Clicking a sheep during the wait catches nothing
+- [ ] A click on a sheep selects it, as on any monster, instead of walking the character there
+- [ ] When the catching opens a catch button (key Y) shows beside the character; it goes for the ten
+      seconds after a catch and comes back
+- [ ] Not verifiable yet: that the catch button on a selected sheep is what sends the catch
 - [ ] A skill used on a sheep or on a player does nothing and says "Can't be used here"
 - [ ] Clicking a sheep from three cells or more says it is too far away; from two cells or less the
       character plays its catch, the sheep falls and the ranking shows 5 points and one sheep more

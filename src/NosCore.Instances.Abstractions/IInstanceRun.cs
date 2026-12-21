@@ -26,10 +26,11 @@ namespace NosCore.Instances.Abstractions
     // attacked. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
     // its HP bar to the players in its room. A monster that Hatches turns into another once its time is up. A target
     // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
+    // It faces Direction and appears with Effect.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
         IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false,
-        Game18NConstString? Says = null);
+        Game18NConstString? Says = null, byte Direction = 0, SpawnEffectType Effect = SpawnEffectType.Summon);
 
     // A monster still alive that long after it came is replaced, on the cell it stands on, by the Into monster.
     public readonly record struct Hatching(TimeSpan After, short Into);

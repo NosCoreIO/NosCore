@@ -24,7 +24,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private TestWorld World;
         private ClientSession _session;
         private Mock<IInstantCombatService> _instantCombat;
-        private Mock<NosCore.GameObject.Services.SheepFarmService.ISheepFarmService> _sheepFarm;
         private InstantCombatSignUpHandler _handler;
 
         [TestInitialize]
@@ -33,7 +32,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _instantCombat = World.Freeze<Mock<IInstantCombatService>>();
-            _sheepFarm = World.Freeze<Mock<NosCore.GameObject.Services.SheepFarmService.ISheepFarmService>>();
             _handler = World.Create<InstantCombatSignUpHandler>();
         }
 
@@ -55,18 +53,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .Then(ThePlayerShouldBeSignedUp_Times, 1)
                 .ExecuteAsync();
         }
-
-        [TestMethod]
-        public async Task TheSameAnswerSignsUpForTheSheepFarm()
-        {
-            await new Spec("The Sheep Farm raid's question is answered with the same packet, so the raid is offered the sign-up too")
-                .WhenAsync(TheClientSends_, GuriPacketType.EventInWaiting)
-                .Then(ThePlayerShouldBeOfferedToTheSheepFarm)
-                .ExecuteAsync();
-        }
-
-        private void ThePlayerShouldBeOfferedToTheSheepFarm() =>
-            _sheepFarm.Verify(s => s.SignUpAsync(_session), Times.Once);
 
         private Task TheClientSends_(GuriPacketType type) =>
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));

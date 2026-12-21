@@ -1,10 +1,12 @@
 // Everyone for themselves on the farm: a sheep caught is worth points, and so is another player. The
 // catching opens after the wait and the ranking closes it five minutes later. A few sheep stray in during
 // the wait, then a flock every five seconds; a packet trace shows flocks of three to five, so four here.
+// Every sheep of the trace is a marked target that faces south and is simply there, with no summoning effect.
 public class SheepFarm : InstanceScript
 {
     private const short Sheep = 9;
     private const int FlockSize = 4;
+    private const byte SheepFacing = 2;
 
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(40);
     private static readonly TimeSpan Length = TimeSpan.FromMinutes(5);
@@ -43,7 +45,8 @@ public class SheepFarm : InstanceScript
     {
         for (var i = 0; i < count; i++)
         {
-            run.Summon(_farm, new MonsterSpawn(Sheep, run.RandomCell(_farm), IsHostile: false));
+            run.Summon(_farm, new MonsterSpawn(Sheep, run.RandomCell(_farm), IsHostile: false, IsTarget: true,
+                Direction: SheepFacing, Effect: SpawnEffectType.NoEffect));
         }
     }
 }

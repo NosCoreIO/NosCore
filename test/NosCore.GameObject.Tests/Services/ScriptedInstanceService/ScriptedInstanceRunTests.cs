@@ -530,6 +530,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AMonsterAppearsFacingWhereItsSpawnSaysWithItsEffectAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Direction: 2, Effect: SpawnEffectType.NoEffect),
+                    new MonsterSpawn(Grunt, new Spot(2, 1)))
+            });
+
+            await run.StartAsync();
+
+            var appearing = _first.LastPackets.OfType<InPacket>().OrderBy(p => p.PositionX)
+                .Select(p => ((int?)p.Direction, p.InNonPlayerSubPacket.NotNull().SpawnEffect)).ToArray();
+            CollectionAssert.AreEqual(new (int?, SpawnEffectType)[] { (2, SpawnEffectType.NoEffect), (0, SpawnEffectType.Summon) }, appearing);
+        }
+
+        [TestMethod]
         public async Task AMonsterLeftAliveHatchesIntoAnotherAsync()
         {
             var run = Run(new Script

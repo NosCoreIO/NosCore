@@ -520,7 +520,8 @@ namespace NosCore.Instances.Tests
 
             Assert.AreEqual("succeed", run.Calls[^1]);
             Assert.AreEqual(8 + 60 * 4, run.Summoned.Count);
-            Assert.IsTrue(run.Summoned.All(sheep => sheep is { VNum: 9, IsHostile: false }));
+            Assert.IsTrue(run.Summoned.All(sheep => sheep is
+                { VNum: 9, IsHostile: false, IsTarget: true, Direction: 2, Effect: SpawnEffectType.NoEffect }));
             Assert.AreEqual(2009, script.Definition.Rooms.Single().VNum);
         }
 

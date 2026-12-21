@@ -458,7 +458,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             var question = session.LastPackets.OfType<QnamliPacket>().Single();
             Assert.AreEqual(Game18NConstString.WantToJoinTheSheepFarmRaid, question.Question);
             Assert.AreEqual(4, (short)question.Type);
-            Assert.AreEqual(GuriPacketType.EventInWaiting,
+            Assert.AreEqual((GuriPacketType)514,
                 ((NosCore.Packets.ClientPackets.UI.GuriPacket)question.YesPacket.NotNull()).Type);
         }
 

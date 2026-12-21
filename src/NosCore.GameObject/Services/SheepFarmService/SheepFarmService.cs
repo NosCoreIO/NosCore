@@ -88,6 +88,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
         private const QnamlType JoinQuestion = (QnamlType)4;
 
+        public const GuriPacketType JoinAnswer = (GuriPacketType)514;
+
         private const uint CatchAnimation = 11;
 
         private IInstanceScript? _script;
@@ -196,7 +198,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 await session.SendPacketAsync(new QnamliPacket
                 {
                     Type = JoinQuestion,
-                    YesPacket = new ClientGuriPacket { Type = GuriPacketType.EventInWaiting },
+                    YesPacket = new ClientGuriPacket { Type = JoinAnswer },
                     Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
                 });
             }
