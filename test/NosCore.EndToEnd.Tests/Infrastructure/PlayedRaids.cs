@@ -30,7 +30,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly string[] Scripts =
         [
             "raid-mother-cuby", "raid-ginseng", "raid-castra", "raid-chicken-king", "raid-glacerus", "raid-grenigas",
-            "raid-witch-laurena", "raid-zenas", "raid-erenia"
+            "raid-witch-laurena", "raid-zenas", "raid-erenia", "raid-draco"
         ];
 
         public static string Source(string script) =>
@@ -71,7 +71,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         private static IEnumerable<short> Items(string source) =>
-            Regex.Matches(source, @"(?:Requiring|WithReward|WithHelperReward|ItemPile)\((\d+),")
+            Regex.Matches(source, @"(?:Requiring|WithReward|WithSpecialReward|WithHelperReward|ItemPile)\((\d+),")
                 .Select(m => short.Parse(m.Groups[1].Value));
 
         private static IEnumerable<short> Rooms(string source) =>

@@ -65,6 +65,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Certificate = 1015;
         private const short HardcoreSeal = 1016;
         private const short Amulet = 1017;
+        private const short Claw = 1258;
         private const short Boss = 282;
         // Leaving clears the leader with an explicit -1, not an empty field.
         private const long NoLeader = -1;
@@ -83,7 +84,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             private readonly int _room;
 
-            public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false, short map = TestWorld.TestMapId)
+            public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false, short map = TestWorld.TestMapId,
+                bool paysClaw = false)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -101,6 +103,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 if (needsAmulet)
                 {
                     builder.RequiringWornAmulet(Amulet, Game18NConstString.GlacerusAmuletNeeded);
+                }
+
+                if (paysClaw)
+                {
+                    builder.WithSpecialReward(Claw, 1);
                 }
 
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
@@ -798,6 +805,26 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     VisualId = _players[0].Character.CharacterId,
                     Type = SayColorType.Red,
                     Message = Game18NConstString.RaidBoxReceived
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemGivenBesideTheBoxComesWithTheReceivedItemLine()
+        {
+            await new Spec("A raid that pays an item beside its box gives it to each winner and names it in the chat")
+                .Given(TheRaidPaysAClaw)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_HoldsAClaw, 1)
+                .And(Player_LastSawInTheChat_, 1, new SayiPacket
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = _players[1].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.ReceivedItem,
+                    ArgumentType = 2,
+                    Game18NArguments = { Claw }
                 })
                 .ExecuteAsync();
         }
@@ -2441,6 +2468,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 World.GetBaseMap(TestWorld.TestMapId).Map, Guid.NewGuid(), false, NosCore.Data.Enumerations.Map.MapInstanceType.BaseMapInstance);
 
         private void TheRaidsRoomIsOnAMissingMap() => _raid = new Raid(map: 9999);
+
+        private void TheRaidPaysAClaw() => _raid = new Raid(paysClaw: true);
+
+        private void Player_HoldsAClaw(int player) =>
+            Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Claw));
 
         private void Player_sBagIsFull(int player)
         {

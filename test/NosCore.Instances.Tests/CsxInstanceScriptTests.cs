@@ -881,6 +881,7 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
         [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
         [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
+        [DataRow("raid-draco", 16, 5500, 75, 99, 9871)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
         [DataRow("raid-zenas", 23, 5883, 85, 99, 9844)]
@@ -894,6 +895,61 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(minimum, definition.LevelMinimum);
             Assert.AreEqual(maximum, definition.LevelMaximum);
             Assert.AreEqual(box, definition.GiftItems.Single().VNum);
+        }
+
+        [TestMethod]
+        public async Task TheDracoLairStaysShutUntilTheLobbyLeverIsPulled()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            CollectionAssert.IsSubsetOf(new[]
+            {
+                "clock(60m)", "button(1,1,16,19,1000,1045,False)", "portal(1->2,locked)", "portal(2->1,locked)", "summon(2,2034)"
+            }, run.Calls);
+            run.Calls.Clear();
+
+            script.OnButtonUsed(run, 1, 1);
+            script.OnButtonUsed(run, 1, 1);
+
+            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task LordDracoCallsTwoMeteorWavesAndHisGuardsOnceTheTeamReachesHisLair()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(17) };
+
+            script.OnRoomEntered(run, 1);
+            Assert.AreEqual(0, run.Scheduled.Count);
+
+            script.OnRoomEntered(run, 2);
+            CollectionAssert.AreEqual(new[] { 44.5, 46.5, 70.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
+            foreach (var (_, step) in run.Scheduled)
+            {
+                step(run);
+            }
+
+            Assert.AreEqual(40, run.Summoned.Count(m => m.VNum == 2048));
+            Assert.AreEqual(10, run.Summoned.Count(m => m.VNum == 2043));
+            Assert.AreEqual(10, run.Summoned.Count(m => m.VNum == 2044));
+        }
+
+        [TestMethod]
+        public async Task KillingLordDracoThrowsHisLootAndWinsTheRaid()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 2, 2048);
+            script.OnMonsterKilled(run, 2, 2034);
+
+            CollectionAssert.AreEqual(new[] { "throw(2,10)", "succeed" }, run.Calls);
+            Assert.AreEqual(2522, script.Definition.SpecialItems.Single().VNum);
+            Assert.AreEqual(2250, script.Definition.Reputation);
         }
 
         [TestMethod]

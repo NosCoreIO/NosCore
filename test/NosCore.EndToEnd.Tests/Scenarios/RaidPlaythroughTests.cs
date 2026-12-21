@@ -57,6 +57,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task EreniaCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-erenia");
 
+        [TestMethod]
+        public async Task LordDracoCanBePlayedToTheBoss() => await PlayToTheBossAsync("raid-draco");
+
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
         private static async Task PlayToTheBossAsync(string script)

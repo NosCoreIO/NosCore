@@ -20,7 +20,9 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Messaging.Handlers.Raid
@@ -49,6 +51,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
             }
 
             await GiveRaidBoxAsync(character, raid);
+            foreach (var special in raid.Definition?.SpecialItems ?? [])
+            {
+                await DeliverAsync(character, raid, special,
+                    character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ReceivedItem, 2, special.VNum));
+            }
+
             var extraBoxChance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
                 .Concat(passiveSkillService.GetBCards(character))
                 .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
@@ -64,13 +72,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
         {
             foreach (var gift in raid.Definition?.GiftItems ?? [])
             {
-                if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
-                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived))
-                    != DeliveryResult.Inventory)
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
-                        raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
-                }
+                await DeliverAsync(character, raid, gift, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
+            }
+        }
+
+        private async Task DeliverAsync(PlayerComponentBundle character, ScriptedInstance raid, InstanceGift gift, SayiPacket line)
+        {
+            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+                    ItemOverflow.Refuse, line) != DeliveryResult.Inventory)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
+                    raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
             }
         }
     }
