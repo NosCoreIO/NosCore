@@ -45,19 +45,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 DarkResistance = 0
             };
 
-            var entity = new Mock<INonPlayableEntity>();
-            entity.SetupGet(e => e.NpcMonster).Returns(monster);
-            entity.SetupGet(e => e.Level).Returns((byte)1);
-            entity.SetupGet(e => e.HeroLevel).Returns((byte)0);
-
-            var buffs = new Mock<IBuffService>();
-            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
-            {
-                new(CardId: 1, BuffType: BuffType.Good, Caster: null,
-                    StartedAt: Instant.MinValue, ExpiresAt: Instant.MaxValue, BCards: bCards)
-            });
-
-            return BattleStats.Provider(buffs.Object, NoEquipment()).GetStats(entity.Object);
+            return MonsterUnderBuff.Stats(monster, bCards);
         }
 
         private static IEquipmentStatsService NoEquipment()
