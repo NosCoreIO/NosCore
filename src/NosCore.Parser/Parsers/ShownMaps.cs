@@ -16,6 +16,14 @@ namespace NosCore.Parser.Parsers
     // chicken place (at 2104, c_map 2110). What the capture sees there belongs to the shown map.
     public static class ShownMaps
     {
+        // Shown maps that exist even when the packet trace never enters them, with the grid each is drawn on
+        // and its music: Dragon Cavern Path, where Lord Draco's raid gate stands.
+        public static readonly IReadOnlyDictionary<short, (short GridMapId, int Music)> Known =
+            new Dictionary<short, (short GridMapId, int Music)>
+            {
+                [2567] = (2553, 66),
+            };
+
         // Moves map along the capture; true when the packet was an arrival.
         public static bool Follow(IPacket packet, ref short map)
         {

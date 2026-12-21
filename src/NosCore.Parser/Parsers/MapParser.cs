@@ -102,6 +102,25 @@ namespace NosCore.Parser.Parsers
                 });
             }
 
+            foreach (var (shown, (gridMapId, music)) in ShownMaps.Known)
+            {
+                if (maps.Any(m => m.MapId == shown) || !files.TryGetValue(gridMapId, out var gridMap))
+                {
+                    continue;
+                }
+
+                maps.Add(new MapDto
+                {
+                    NameI18NKey = dictionaryId.FirstOrDefault(s => s.MapId == shown)?.NameI18NKey ?? string.Empty,
+                    Music = music,
+                    MapType = gridMap.MapType,
+                    MapId = shown,
+                    GridMapId = gridMapId,
+                    Data = gridMap.Data,
+                    Arena = ArenaType.None
+                });
+            }
+
             await mapDao.TryInsertOrUpdateAsync(maps).OrThrowAsync();
             _logger.LogInformation(logLanguage[LogLanguageKey.MAPS_PARSED], maps.Count);
         }
