@@ -15,6 +15,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 
 namespace NosCore.EndToEnd.Tests.Infrastructure
@@ -122,23 +123,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public async Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by)
         {
             var world = _channels[channel];
-            var before = world.Output.Count(line => line.Contains(ClockAdvanced, StringComparison.Ordinal));
-            await world.WriteLineAsync($"advance {by:c}");
-            var waited = Stopwatch.StartNew();
-            while (waited.Elapsed < TimeSpan.FromSeconds(10))
+            while (world.ClockMoves.TryRead(out _))
             {
-                var moved = world.Output.Where(line => line.Contains(ClockAdvanced, StringComparison.Ordinal)).ToList();
-                if (moved.Count > before)
-                {
-                    var line = moved[^1];
-                    return DateTimeOffset.Parse(line[(line.IndexOf(ClockAdvanced, StringComparison.Ordinal) + ClockAdvanced.Length)..].Trim(),
-                        System.Globalization.CultureInfo.InvariantCulture);
-                }
-
-                await Task.Delay(50);
             }
 
-            throw new TimeoutException($"Channel {channel} did not move its clock forward.");
+            await world.WriteLineAsync($"advance {by:c}");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                return await world.ClockMoves.ReadAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new TimeoutException($"Channel {channel} did not move its clock forward.");
+            }
         }
 
         // A connection the server closed is rarely explained by an error line, so that case also
@@ -313,6 +311,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private sealed class ServerProcess
         {
             private readonly Process _process;
+            private readonly Channel<DateTimeOffset> _clockMoves = Channel.CreateUnbounded<DateTimeOffset>();
 
             public ServerProcess(string name, Process process)
             {
@@ -333,6 +332,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             public int ExitCode => _process.ExitCode;
 
             public ConcurrentQueue<string> Output { get; } = new();
+
+            // The time each "advance" left the clock at, read as the server reports it.
+            public ChannelReader<DateTimeOffset> ClockMoves => _clockMoves.Reader;
 
             // The last lines at every level, for the report on a closed connection.
             public ConcurrentQueue<string> Recent { get; } = new();
@@ -411,6 +413,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 if (!debug)
                 {
                     Output.Enqueue(line);
+                    var moved = line.IndexOf(ClockAdvanced, StringComparison.Ordinal);
+                    if (moved >= 0)
+                    {
+                        _clockMoves.Writer.TryWrite(DateTimeOffset.Parse(line[(moved + ClockAdvanced.Length)..].Trim(),
+                            System.Globalization.CultureInfo.InvariantCulture));
+                    }
                 }
 
                 if (debug && BusChatter.Any(phrase => line.Contains(phrase, StringComparison.Ordinal)))

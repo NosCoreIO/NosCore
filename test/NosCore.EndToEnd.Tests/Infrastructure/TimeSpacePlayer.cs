@@ -372,9 +372,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         private int Distance(short x, short y) => Math.Max(Math.Abs(x - _position.X), Math.Abs(y - _position.Y));
 
+        // What the server answers to a packet is sent while it handles it, so once it has handled
+        // everything sent so far, the answers are in.
         private async Task SettleAsync()
         {
-            await Task.Delay(200);
+            await client.HandledAsync();
             Read();
         }
 
@@ -395,6 +397,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         (short)(_position.Y + Math.Clamp(y - _position.Y, -Stride, Stride)));
                     await AdvanceAsync("walking", StrideTime);
                     await client.WalkAsync(_position.X, _position.Y);
+                    // The next advance has to come after this step is handled, or the server sees two
+                    // strides in the time of one.
+                    await client.HandledAsync();
                 }
 
                 await SettleAsync();

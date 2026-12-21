@@ -19,8 +19,10 @@ using NosCore.Packets.ClientPackets.Infrastructure;
 using NosCore.Packets.ClientPackets.Login;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Player;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Player;
@@ -47,7 +49,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private readonly string _host;
         private readonly int _loginPort;
         private readonly List<Arrival> _received = new();
-        private readonly SemaphoreSlim _arrived = new(0);
+        private TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly CancellationTokenSource _closing = new();
         private TcpClient? _world;
         private Task? _reading;
@@ -205,6 +207,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             Speed = (short)Speed,
         });
 
+        // Returns once the server has handled every packet sent before this call: it handles one
+        // client's packets in order, and a character's info card is only ever sent when asked for.
+        public async Task HandledAsync()
+        {
+            var asked = Mark();
+            await SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = CharacterId });
+            await ExpectSinceAsync<TcInfoPacket>(asked, null, "own info card");
+        }
+
         public Task SendAsync(IPacket packet) => SendLineAsync(Wire.Serialize(packet));
 
         private async Task SendLineAsync(string line)
@@ -261,12 +272,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public async Task<bool> ClosedWithinAsync(TimeSpan timeout)
         {
             var waited = Stopwatch.StartNew();
-            while (!Volatile.Read(ref _disconnected) && waited.Elapsed < timeout)
+            while (true)
             {
-                await Task.Delay(50);
-            }
+                var (_, next) = ArrivalsAndNext(int.MaxValue);
+                if (Volatile.Read(ref _disconnected))
+                {
+                    return true;
+                }
 
-            return Volatile.Read(ref _disconnected);
+                if (!await ArrivesWithinAsync(next, timeout - waited.Elapsed))
+                {
+                    return Volatile.Read(ref _disconnected);
+                }
+            }
         }
 
         private static Func<Arrival, bool> Is<T>(Func<T, bool>? matches) where T : class, IPacket =>
@@ -284,18 +302,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var waited = Stopwatch.StartNew();
             while (true)
             {
-                var found = Arrivals(mark).FirstOrDefault(matches);
+                var (arrivals, next) = ArrivalsAndNext(mark);
+                var found = arrivals.FirstOrDefault(matches);
                 if (found != null)
                 {
                     return found;
                 }
 
-                if (limit - waited.Elapsed <= TimeSpan.Zero)
+                if (!await ArrivesWithinAsync(next, limit - waited.Elapsed))
                 {
                     throw NotReceived(description, limit, "Received since", Arrivals(mark).TakeLast(15));
                 }
-
-                await Task.Delay(50);
             }
         }
 
@@ -310,8 +327,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var waited = Stopwatch.StartNew();
             while (true)
             {
+                Task next;
                 lock (_received)
                 {
+                    next = _arrived.Task;
                     for (; _cursor < _received.Count; _cursor++)
                     {
                         if (matches(_received[_cursor]))
@@ -321,20 +340,53 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     }
                 }
 
-                var left = timeout - waited.Elapsed;
-                if (left <= TimeSpan.Zero || !await _arrived.WaitAsync(left))
+                if (!await ArrivesWithinAsync(next, timeout - waited.Elapsed))
                 {
                     return null;
                 }
             }
         }
 
-        private List<Arrival> Arrivals(int mark)
+        private List<Arrival> Arrivals(int mark) => ArrivalsAndNext(mark).Arrivals;
+
+        // What has come since the mark, and a task that completes when anything more comes.
+        private (List<Arrival> Arrivals, Task Next) ArrivalsAndNext(int mark)
         {
             lock (_received)
             {
-                return _received.Skip(mark).ToList();
+                return (_received.Skip(mark).ToList(), _arrived.Task);
             }
+        }
+
+        private static async Task<bool> ArrivesWithinAsync(Task next, TimeSpan left)
+        {
+            if (left <= TimeSpan.Zero)
+            {
+                return false;
+            }
+
+            try
+            {
+                await next.WaitAsync(left);
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
+        }
+
+        private void Signal(Action? record = null)
+        {
+            TaskCompletionSource arrived;
+            lock (_received)
+            {
+                record?.Invoke();
+                arrived = _arrived;
+                _arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+
+            arrived.TrySetResult();
         }
 
         private TimeoutException NotReceived(string description, TimeSpan limit, string listed, IEnumerable<Arrival> arrivals) =>
@@ -366,12 +418,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     }
 
                     var arrivals = packets.Select(Arrival.Of).ToList();
-                    lock (_received)
-                    {
-                        _received.AddRange(arrivals);
-                    }
-
-                    _arrived.Release();
+                    Signal(() => _received.AddRange(arrivals));
                 }
             }
             catch (Exception ex) when (ex is OperationCanceledException or System.IO.IOException or ObjectDisposedException)
@@ -379,7 +426,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _disconnected = true;
-            _arrived.Release();
+            Signal();
         }
 
         public async ValueTask DisposeAsync()
@@ -392,7 +439,6 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _closing.Dispose();
-            _arrived.Dispose();
         }
     }
 
