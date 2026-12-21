@@ -263,8 +263,13 @@ namespace NosCore.GameObject.Services.MapChangeService
                     await scriptedInstanceService.DisposeIfEmptyAsync(abandonedRun);
                 }
 
-                character.Group.LeaveGroup(character);
-                character.Group.JoinGroup(character);
+                // Under the membership lock, so a kick or disband running meanwhile cannot have the player
+                // rejoin a team that has just dropped them.
+                using (await Group.MembershipLock.AcquireAsync())
+                {
+                    character.Group.LeaveGroup(character);
+                    character.Group.JoinGroup(character);
+                }
 
                 var fairy = character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
                 var group = character.Group;
