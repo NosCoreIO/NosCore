@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -641,8 +642,14 @@ public static class PlayerBundleExtensions
             await groupMember.SendPacketAsync(groupMember.GeneratePinit());
         }
 
-        characterEntity.Group = new Group(GroupType.Group, sessionGroupFactory);
-        characterEntity.Group.JoinGroup(characterEntity);
+        // The leaver can stand on another map than the one whose work disbands the group, which that work may
+        // not write to, so a packet handler gives its own map back for the change.
+        await MapExecutor.StepAwayAsync(() =>
+        {
+            characterEntity.Group = new Group(GroupType.Group, sessionGroupFactory);
+            characterEntity.Group.JoinGroup(characterEntity);
+            return Task.CompletedTask;
+        });
     }
 
     public static async Task CloseShopAsync(this PlayerComponentBundle characterEntity)

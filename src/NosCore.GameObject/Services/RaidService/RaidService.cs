@@ -588,21 +588,30 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task<bool> LeaveOverAsync(ClientSession member, Group team)
         {
             var character = member.Character;
-            using (await Group.MembershipLock.AcquireAsync())
+            var left = await OffMapAsync(async () =>
             {
-                if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
+                using (await Group.MembershipLock.AcquireAsync())
                 {
-                    return false;
-                }
+                    if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
+                    {
+                        return false;
+                    }
 
-                team.LeaveGroup(character);
-                character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                character.Group.JoinGroup(character);
-                if (team.Count == 0)
-                {
-                    team.Invited.Clear();
-                    groupIdService.Items.TryRemove(team.GroupId, out _);
+                    team.LeaveGroup(character);
+                    character.Group = new Group(GroupType.Group, sessionGroupFactory);
+                    character.Group.JoinGroup(character);
+                    if (team.Count == 0)
+                    {
+                        team.Invited.Clear();
+                        groupIdService.Items.TryRemove(team.GroupId, out _);
+                    }
+
+                    return true;
                 }
+            });
+            if (!left)
+            {
+                return false;
             }
 
             return true;
@@ -860,25 +869,34 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task<bool> RemoveAsync(ClientSession member, Group team, Game18NConstString told, bool online)
         {
             var character = member.Character;
-            ScriptedInstanceRun? run;
-            bool wasLeader;
-            using (await Group.MembershipLock.AcquireAsync())
+            var removed = await OffMapAsync(async () =>
             {
-                if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
+                using (await Group.MembershipLock.AcquireAsync())
                 {
-                    return false;
-                }
+                    if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
+                    {
+                        return ((ScriptedInstanceRun? Run, bool WasLeader)?)null;
+                    }
 
-                run = team.RaidRun;
-                wasLeader = team.Leader?.VisualId == character.CharacterId;
-                team.LeaveGroup(character);
-                character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                character.Group.JoinGroup(character);
-                if (wasLeader)
-                {
-                    team.Invited.Clear();
+                    var wasLeader = team.Leader?.VisualId == character.CharacterId;
+                    var run = team.RaidRun;
+                    team.LeaveGroup(character);
+                    character.Group = new Group(GroupType.Group, sessionGroupFactory);
+                    character.Group.JoinGroup(character);
+                    if (wasLeader)
+                    {
+                        team.Invited.Clear();
+                    }
+
+                    return (run, wasLeader);
                 }
+            });
+            if (removed is not { } done)
+            {
+                return false;
             }
+
+            var (run, wasLeader) = done;
 
             if (team.Count == 0)
             {
@@ -920,24 +938,31 @@ namespace NosCore.GameObject.Services.RaidService
             return true;
         }
 
+        // Leaving a team writes the group of members who can stand on other maps, which a map's work may not do,
+        // so a packet handler gives its own map back for the change.
+        private static Task<T> OffMapAsync<T>(Func<Task<T>> change) => MapExecutor.StepAwayAsync(change);
+
         private async Task DissolveAsync(Group team, Game18NConstString? told)
         {
-            List<ClientSession> members;
-            using (await Group.MembershipLock.AcquireAsync())
+            var members = await OffMapAsync(async () =>
             {
-                members = Sessions(team).ToList();
-                foreach (var member in members)
+                using (await Group.MembershipLock.AcquireAsync())
                 {
-                    team.LeaveGroup(member.Character);
-                    member.Character.Group = new Group(GroupType.Group, sessionGroupFactory);
-                    member.Character.Group.JoinGroup(member.Character);
-                }
+                    var left = Sessions(team).ToList();
+                    foreach (var member in left)
+                    {
+                        team.LeaveGroup(member.Character);
+                        member.Character.Group = new Group(GroupType.Group, sessionGroupFactory);
+                        member.Character.Group.JoinGroup(member.Character);
+                    }
 
-                team.Clear();
-                team.Invited.Clear();
-                team.Listed = false;
-                groupIdService.Items.TryRemove(team.GroupId, out _);
-            }
+                    team.Clear();
+                    team.Invited.Clear();
+                    team.Listed = false;
+                    groupIdService.Items.TryRemove(team.GroupId, out _);
+                    return left;
+                }
+            });
 
             foreach (var member in members)
             {

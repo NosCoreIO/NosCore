@@ -291,7 +291,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         private static async Task<(TestClient Leader, TestClient Member, Player MemberPlayer)> TeamOfTwoAsync(string leaderName,
-            string memberName, short memberX = 22)
+            string memberName, short memberX = 22, bool inTown = false)
         {
             var leaderPlayer = await AtTheGateAsync(leaderName, WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
@@ -299,7 +299,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             TestClient? member = null;
             try
             {
-                var memberPlayer = await AtTheGateAsync(memberName, memberX);
+                var memberPlayer = inTown
+                    ? await Harness.AddPlayerAsync(memberName, WorldData.Town, 80, 116, RaidLevel)
+                    : await AtTheGateAsync(memberName, memberX);
                 member = await EnterAsync(memberPlayer);
                 await OpenTeamAsync(leader);
                 await JoinAsync(leader, member);
@@ -338,6 +340,36 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
                 await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
                     "the leader reads who was kicked"));
+        }
+
+        [TestMethod]
+        public async Task AMemberOnAnotherMapCanBeKicked()
+        {
+            var (leader, member, memberPlayer) = await TeamOfTwoAsync("Sender", "Wanderer", inTown: true);
+            await using var _l = leader;
+            await using var _m = member;
+
+            var kicked = leader.Mark();
+            var told = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId });
+
+            await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member away told they were kicked");
+            PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
+                await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
+                    "the leader reads who was kicked"));
+        }
+
+        [TestMethod]
+        public async Task DisbandingReachesAMemberOnAnotherMap()
+        {
+            var (leader, member, _) = await TeamOfTwoAsync("Closer", "Roamer", inTown: true);
+            await using var _l = leader;
+            await using var _m = member;
+
+            var heard = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Disband });
+
+            await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member away told the team is gone");
         }
 
         [TestMethod]
