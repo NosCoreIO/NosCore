@@ -38,6 +38,9 @@ namespace NosCore.Instances.Abstractions
 
         protected void Lives(byte lives) => _builder.WithLives(lives);
 
+        // Entered alone: a player still in a group is refused.
+        protected void Solo() => _builder.ForTeams(1, 1);
+
         protected void RecordCost(long gold) => _builder.WithRecordCost(gold);
 
         // The run's clock, started as the first player enters.

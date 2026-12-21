@@ -2478,5 +2478,54 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_run.Calls, $"dialog({sealChamber},9615)");
             Assert.AreEqual("succeed", CallsSince(before)[^1]);
         }
+
+        [TestMethod]
+        public async Task TheHeroesOfFireLastAttackRoomCallsFourMoreOnItsFifthKill()
+        {
+            await LoadAsync("timespace-668");
+            var secondAttack = Room(218, 5, 4);
+            _script.OnRoomEntered(_run, secondAttack);
+
+            for (var kill = 1; kill <= 4; kill++)
+            {
+                KillInRoom(secondAttack, 2037);
+            }
+
+            var before = _run.Calls.Count;
+            KillInRoom(secondAttack, 2037);
+
+            CollectionAssert.AreEqual(new[] { $"summon({secondAttack},2037,2038,2039,2039)" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheHeroesOfFireRoomSpawnsOnlyOnceItsTalkIsClosed()
+        {
+            await LoadAsync("timespace-668");
+            var heroes = Room(218, 5, 2);
+            Assert.IsTrue(_run.Calls.Contains($"npcs({heroes},2042,2040)"));
+
+            _script.OnRoomEntered(_run, heroes);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({heroes},", StringComparison.Ordinal)));
+            CollectionAssert.Contains(_run.Calls, $"dialog({heroes},9564)");
+
+            _script.OnDialogClosed(_run, heroes, 9564);
+            Assert.AreEqual(1, _run.Calls.Count(c => c.StartsWith($"summon({heroes},", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public async Task FieryAchillesFallingEndsTheLairAndItsTalkWinsTheRun()
+        {
+            await LoadAsync("timespace-668");
+            var lair = Room(218, 4, 0);
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({lair},1,2035)");
+
+            _script.OnRoomCleared(_run, lair);
+            CollectionAssert.Contains(_run.Calls, $"dismiss({lair})");
+            CollectionAssert.Contains(_run.Calls, $"dialog({lair},9568)");
+            var before = _run.Calls.Count;
+            _script.OnDialogClosed(_run, lair, 9568);
+
+            Assert.AreEqual("succeed", CallsSince(before)[^1]);
+        }
     }
 }
