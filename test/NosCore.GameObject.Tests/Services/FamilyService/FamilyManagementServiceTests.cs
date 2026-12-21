@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 new() { CharacterId = DeputyId, Name = DeputyName },
                 new() { CharacterId = MemberId, Name = "Member" }
             });
-            _familyService.Setup(s => s.FindCharacterAsync(DeputyName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), DeputyName))
                 .ReturnsAsync(new CharacterDto { CharacterId = DeputyId, Name = DeputyName });
             _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
                 .ReturnsAsync(true);

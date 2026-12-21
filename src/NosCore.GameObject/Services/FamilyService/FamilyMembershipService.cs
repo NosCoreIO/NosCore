@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (target == null || membership == null)
             {

@@ -41,12 +41,12 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task ChangeAuthorityAsync(ClientSession session, string? characterName, FamilyAuthority authority)
         {
-            if (session.Character.Family == null || string.IsNullOrWhiteSpace(characterName))
+            if (session.Character.Family is not { } family || string.IsNullOrWhiteSpace(characterName))
             {
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             if (target == null || await ChangeAuthorityAsync(session, target.CharacterId, authority) == FamilyAuthorityChange.NotInFamily)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
@@ -350,7 +350,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (membership == null)
             {
