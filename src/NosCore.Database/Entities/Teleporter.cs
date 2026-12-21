@@ -41,6 +41,9 @@ namespace NosCore.Database.Entities
         // Champion level the trip asks for; 0 lets anyone travel.
         public byte MinimumHeroLevel { get; set; }
 
+        // Shown once the player lands.
+        public Game18NConstString? ArrivalMessage { get; set; }
+
         [Key]
         public short TeleporterId { get; set; }
     }

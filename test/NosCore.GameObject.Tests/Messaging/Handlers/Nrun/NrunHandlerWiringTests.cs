@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .Select(x => $"{x.Runner}: {string.Join(", ", x.Names)}")
                 .ToList();
 
-            Assert.IsTrue(handlers.Count > 50);
+            Assert.IsTrue(handlers.Count > 30);
             Assert.AreEqual(0, shared.Count, string.Join("; ", shared));
         }
 

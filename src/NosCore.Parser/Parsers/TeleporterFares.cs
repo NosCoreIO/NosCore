@@ -8,7 +8,7 @@ using NosCore.Packets.Enumerations;
 
 namespace NosCore.Parser.Parsers
 {
-    // What each teleport menu charges and asks of the player, as its buttons and the NPC's lines name it.
+    // What each teleport menu charges, asks of the player and tells them, as its buttons and the NPC's lines name it.
     // The town and Act V teleporter menus label every destination "(Free)" in npctalk.dat, so they are not listed.
     public static class TeleporterFares
     {
@@ -30,6 +30,12 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.EnterAdvancedLandOfLife => AdvancedLandOfLifeChampionLevel,
             NrunRunnerType.EnterExpertLandOfLife => ExpertLandOfLifeChampionLevel,
             _ => 0,
+        };
+
+        public static Game18NConstString? ArrivalMessage(NrunRunnerType? runner) => runner switch
+        {
+            NrunRunnerType.GoToGrenigasTemple => Game18NConstString.UsedRunePieceToArriveAtTempleEntrance,
+            _ => null,
         };
 
         public static (long Gold, short? ItemVNum) Of(NrunRunnerType? runner, short index, short? npcDialog) => runner switch

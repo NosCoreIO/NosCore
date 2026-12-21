@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private List<TeleporterDto> _teleporters;
         private IItemGenerationService _itemProvider;
         private NpcTeleportHandler _handler;
+        private NrunRunnerType _runner = NrunRunnerType.MoveToMap;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -74,7 +75,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { MapNpcId = GuardNpcId, Runner = NrunRunnerType.MoveToMap, Index = InvadedWesternMinePlains, MapId = InvadedWesternMinePlains, MapX = 30, MapY = 40, MinimumHeroLevel = 60, Fare = 25_000 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.TravelToMap, Index = 279, MapId = 279, MapX = 10, MapY = 20 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.GoToNextDimension, Index = 296, MapId = 296, MapX = 15, MapY = 25 },
-                new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70, FareItemVNum = RunePiece },
+                new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70, FareItemVNum = RunePiece, ArrivalMessage = Game18NConstString.UsedRunePieceToArriveAtTempleEntrance },
                 new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterLandOfLife, Index = 0, MapId = LandOfLife, MapX = 35, MapY = 45, MinimumHeroLevel = 30 },
                 new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterAdvancedLandOfLife, Index = 0, MapId = AdvancedLandOfLife, MapX = 36, MapY = 46, MinimumHeroLevel = 60 },
                 new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterExpertLandOfLife, Index = 0, MapId = ExpertLandOfLife, MapX = 37, MapY = 47, MinimumHeroLevel = 80 },
@@ -92,20 +93,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     Npc(LandOfLifeNpcId, LandOfLifeDialog),
                 },
                 World.Create<INpcMonsterCatalog>());
-            _handler = World.Create<MoveToMapHandler>();
+            _handler = World.Create<NpcTeleportHandler>();
         }
 
         [TestMethod]
-        public async Task RunnersMatchTheirMenus()
+        public async Task EveryRecordedMenuIsAnswered()
         {
-            await new Spec("Each travel menu answers its own n_run")
-                .Then(HandlerOf_ShouldAnswer_<MoveToMapHandler>, NrunRunnerType.MoveToMap)
-                .And(HandlerOf_ShouldAnswer_<TravelToMapHandler>, NrunRunnerType.TravelToMap)
-                .And(HandlerOf_ShouldAnswer_<NextDimensionHandler>, NrunRunnerType.GoToNextDimension)
-                .And(HandlerOf_ShouldAnswer_<GrenigasTempleTeleporterHandler>, NrunRunnerType.GoToGrenigasTemple)
-                .And(HandlerOf_ShouldAnswer_<LandOfLifeEntryHandler>, NrunRunnerType.EnterLandOfLife)
-                .And(HandlerOf_ShouldAnswer_<AdvancedLandOfLifeEntryHandler>, NrunRunnerType.EnterAdvancedLandOfLife)
-                .And(HandlerOf_ShouldAnswer_<ExpertLandOfLifeEntryHandler>, NrunRunnerType.EnterExpertLandOfLife)
+            await new Spec("Each travel menu with a recorded destination is answered")
+                .Then(Runner_ShouldBeAnswered, NrunRunnerType.MoveToMap)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.TravelToMap)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.GoToNextDimension)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.GoToGrenigasTemple)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.EnterLandOfLife)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.EnterAdvancedLandOfLife)
+                .And(Runner_ShouldBeAnswered, NrunRunnerType.EnterExpertLandOfLife)
                 .ExecuteAsync();
         }
 
@@ -201,7 +202,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("The railway trip to the Undercity under Biaron's rule is free")
                 .Given(CharacterGoldIs_, 0L)
-                .And(TheMenuIs_<TravelToMapHandler>)
+                .And(TheMenuIs_, NrunRunnerType.TravelToMap)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)279, TowerNpcId)
                 .Then(PlayerShouldBeSentTo_At_, (short)279, (short)10, (short)20)
                 .ExecuteAsync();
@@ -212,7 +213,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Doctor Dimensio sends the player on to the next dimension for free")
                 .Given(CharacterGoldIs_, 0L)
-                .And(TheMenuIs_<NextDimensionHandler>)
+                .And(TheMenuIs_, NrunRunnerType.GoToNextDimension)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)296, TowerNpcId)
                 .Then(PlayerShouldBeSentTo_At_, (short)296, (short)15, (short)25)
                 .ExecuteAsync();
@@ -223,7 +224,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Serizad uses one Rune Piece and the client says the player arrived at the temple entrance")
                 .Given(TheCharacterHas_RunePieces, (short)2)
-                .And(TheMenuIs_<GrenigasTempleTeleporterHandler>)
+                .And(TheMenuIs_, NrunRunnerType.GoToGrenigasTemple)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, SerizadNpcId)
                 .Then(TheCharacterShouldHave_RunePieces, 1)
                 .And(PlayerShouldBeSentTo_At_, GrenigasTemple, (short)50, (short)70)
@@ -235,7 +236,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task WithoutARunePieceSerizadSendsNobody()
         {
             await new Spec("Without a Rune Piece the player stays")
-                .Given(TheMenuIs_<GrenigasTempleTeleporterHandler>)
+                .Given(TheMenuIs_, NrunRunnerType.GoToGrenigasTemple)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, SerizadNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .ExecuteAsync();
@@ -247,7 +248,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await new Spec("At champion level 30 the player is sent to the Land of Life for free")
                 .Given(ChampionLevelIs_, (byte)30)
                 .And(CharacterGoldIs_, 0L)
-                .And(TheMenuIs_<LandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(PlayerShouldBeSentTo_At_, LandOfLife, (short)35, (short)45)
                 .And(CharacterGoldShouldBe_, 0L)
@@ -259,7 +260,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Below champion level 30 the player is told the requirement and stays")
                 .Given(ChampionLevelIs_, (byte)29)
-                .And(TheMenuIs_<LandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .And(PlayerShouldBeToldTheChampionLevel_, 30)
@@ -271,7 +272,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("At champion level 60 the player is sent to the Advanced Land of Life")
                 .Given(ChampionLevelIs_, (byte)60)
-                .And(TheMenuIs_<AdvancedLandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterAdvancedLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(PlayerShouldBeSentTo_At_, AdvancedLandOfLife, (short)36, (short)46)
                 .ExecuteAsync();
@@ -282,7 +283,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Below champion level 60 the Advanced Land of Life tells the requirement")
                 .Given(ChampionLevelIs_, (byte)59)
-                .And(TheMenuIs_<AdvancedLandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterAdvancedLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .And(PlayerShouldBeToldTheChampionLevel_, 60)
@@ -294,7 +295,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("At champion level 80 the player is sent to the Expert Land of Life")
                 .Given(ChampionLevelIs_, (byte)80)
-                .And(TheMenuIs_<ExpertLandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterExpertLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(PlayerShouldBeSentTo_At_, ExpertLandOfLife, (short)37, (short)47)
                 .ExecuteAsync();
@@ -305,7 +306,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Below champion level 80 the Expert Land of Life tells the requirement")
                 .Given(ChampionLevelIs_, (byte)79)
-                .And(TheMenuIs_<ExpertLandOfLifeEntryHandler>)
+                .And(TheMenuIs_, NrunRunnerType.EnterExpertLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .And(PlayerShouldBeToldTheChampionLevel_, 80)
@@ -315,10 +316,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private MapNpcDto Npc(int id, short dialog) =>
             new() { MapNpcId = id, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1, Dialog = dialog };
 
-        private void HandlerOf_ShouldAnswer_<T>(NrunRunnerType runner) where T : NpcTeleportHandler =>
-            Assert.AreEqual(runner, World.Create<T>().Runner);
+        private void Runner_ShouldBeAnswered(NrunRunnerType runner) => Assert.IsTrue(_handler.Handles(runner));
 
-        private void TheMenuIs_<T>() where T : NpcTeleportHandler => _handler = World.Create<T>();
+        private void TheMenuIs_(NrunRunnerType runner) => _runner = runner;
 
         private void ChampionLevelIs_(byte level) => _session.Character.HeroLevel = level;
 
@@ -332,7 +332,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             _session.LastPackets.Clear();
             return _handler.HandleAsync(_session, _session.Character.MapInstance.EnumerateNpcs().First(s => s.VisualId == npcId),
-                new NrunPacket { Runner = _handler.Runner, Type = type, VisualType = VisualType.Npc, VisualId = npcId });
+                new NrunPacket { Runner = _runner, Type = type, VisualType = VisualType.Npc, VisualId = npcId });
         }
 
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
