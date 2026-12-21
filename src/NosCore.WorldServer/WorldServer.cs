@@ -10,7 +10,9 @@ using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
@@ -20,6 +22,7 @@ using NosCore.Networking;
 using NosCore.Shared.Helpers;
 using NosCore.Shared.I18N;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,7 +33,7 @@ namespace NosCore.WorldServer
             ILogger<WorldServer> logger, IMapInstanceGeneratorService mapInstanceGeneratorService,
             ISaveService saveService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
-            ISessionRegistry sessionRegistry)
+            ISessionRegistry sessionRegistry, IPubSubHub pubSubHub)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -39,8 +42,55 @@ namespace NosCore.WorldServer
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
 
             ConsoleHelper.AppendTitle($@" - Port : {worldConfiguration.Value.Port}");
-            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, logger, logLanguage);
+            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, logger, logLanguage, PublishSessionsAsync);
             await Task.WhenAny(connectTask, networkManager.RunServerAsync(stoppingToken));
+        }
+
+        // The master drops the accounts of a channel it forgets, so the sessions that survived are
+        // published again once the channel is back: discovery, remote kicks and the double login claim
+        // all read them from the master.
+        private async Task PublishSessionsAsync()
+        {
+            List<Exception>? failures = null;
+            foreach (var session in sessionRegistry.GetSessions(session => session.HasAccount))
+            {
+                try
+                {
+                    await pubSubHub.SubscribeAsync(SubscriberOf(session));
+                }
+                catch (Exception exception)
+                {
+                    (failures ??= []).Add(exception);
+                }
+            }
+
+            if (failures != null)
+            {
+                throw new AggregateException("Some live sessions could not be published on the master server.", failures);
+            }
+        }
+
+        private static Subscriber SubscriberOf(ClientSession session)
+        {
+            var subscriber = new Subscriber
+            {
+                Id = session.SessionId,
+                Name = session.Account.Name,
+                Language = session.Account.Language,
+            };
+
+            if (session.TryGetCharacter(out var character))
+            {
+                subscriber.ConnectedCharacter = new Data.WebApi.Character
+                {
+                    Id = character.CharacterId,
+                    Name = character.Name,
+                    FriendRequestBlocked = character.FriendRequestBlocked,
+                    WhisperBlocked = character.WhisperBlocked,
+                };
+            }
+
+            return subscriber;
         }
 
         public override async Task StopAsync(CancellationToken cancellationToken)
