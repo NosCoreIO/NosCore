@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(1600, _miniland.MinilandPoint);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(CouponVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(CouponVNum));
             Assert.AreEqual(Game18NConstString.ExceedMaxProductionLevel, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
