@@ -54,7 +54,15 @@ namespace NosCore.WorldServer
             finally
             {
                 await playerActionLog.FlushAsync();
-                await base.StopAsync(cancellationToken);
+                try
+                {
+                    await base.StopAsync(cancellationToken);
+                }
+                finally
+                {
+                    // Packets still running while the sockets close can record actions after the first flush.
+                    await playerActionLog.FlushAsync();
+                }
             }
         }
 

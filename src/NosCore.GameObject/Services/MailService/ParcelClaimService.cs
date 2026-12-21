@@ -107,8 +107,11 @@ public sealed class ParcelClaimService(IInventoryService inventoryService, IMail
             }
         }
 
-        playerActionLog.Record(character, PlayerAction.OfItem(PlayerActionType.ParcelClaimed, placed[0].Stack.ItemInstance, amount)
-            with { OtherCharacterId = mail.MailDto.SenderId });
+        foreach (var action in PlayerAction.OfPlaced(PlayerActionType.ParcelClaimed, placed, mail.MailDto.SenderId))
+        {
+            playerActionLog.Record(character, action);
+        }
+
         return new ParcelClaim(ParcelClaimOutcome.Claimed, placed, item.ItemVNum, amount);
     }
 

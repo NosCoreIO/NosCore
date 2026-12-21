@@ -5,8 +5,11 @@
 //
 
 using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.GameObject.Services.PlayerActionLogService
 {
@@ -30,5 +33,14 @@ namespace NosCore.GameObject.Services.PlayerActionLogService
             ItemInstanceId = item.Id,
             Amount = amount
         };
+
+        // One row per stack the items went into; the gold is one payment, so it goes on the first row only.
+        public static IEnumerable<PlayerAction> OfPlaced(PlayerActionType type, IEnumerable<PlacedStack> placed,
+            long? otherCharacterId = null, long? gold = null) =>
+            placed.Select((stack, i) => OfItem(type, stack.Stack.ItemInstance, stack.Added) with
+            {
+                OtherCharacterId = otherCharacterId,
+                Gold = i == 0 ? gold : null
+            });
     }
 }

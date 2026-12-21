@@ -271,7 +271,7 @@ namespace NosCore.GameObject.Services.BazaarService
             item.Id = Guid.NewGuid();
             item.Amount = purchase.Amount;
 
-            List<InventoryItemInstance>? newInv = null;
+            List<PlacedStack>? placed = null;
             var (state, _) = await TradeAsync(session, LogLanguageKey.BAZAAR_BUY_ERROR,
                 operationId => bazaarHub.BuyBazaarAsync(operationId, purchase.BazaarId, purchase.Amount, purchase.Price,
                     session.Character.CharacterId),
@@ -284,9 +284,9 @@ namespace NosCore.GameObject.Services.BazaarService
                         return false;
                     }
 
-                    newInv = inventoryService.AddItemToPocket(session.Character,
+                    placed = inventoryService.PlaceItem(session.Character,
                         InventoryItemInstance.Create(item, session.Character.CharacterId));
-                    if (newInv is not { Count: > 0 })
+                    if (placed is not { Count: > 0 })
                     {
                         await BazaarHubOperations.DropAsync(itemInstanceDao, item);
                         return false;
@@ -298,9 +298,13 @@ namespace NosCore.GameObject.Services.BazaarService
 
             switch (state)
             {
-                case TradeState.Settled when newInv is { Count: > 0 }:
-                    playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.BazaarBought, newInv[0].ItemInstance, purchase.Amount)
-                        with { OtherCharacterId = bz.BazaarItem.SellerId, Gold = price });
+                case TradeState.Settled when placed is { Count: > 0 }:
+                    foreach (var action in PlayerAction.OfPlaced(PlayerActionType.BazaarBought, placed, bz.BazaarItem.SellerId, price))
+                    {
+                        playerActionLog.Record(session.Character, action);
+                    }
+
+                    var newInv = placed.Select(p => p.Stack).ToList();
                     // The client asks for the list again by itself.
                     await session.SendPacketAsync(newInv.GeneratePocketChange());
                     await session.SendPacketAsync(session.Character.GenerateGold());
@@ -365,7 +369,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            List<InventoryItemInstance>? newInv = null;
+            List<PlacedStack>? placed = null;
             var (state, claim) = await TradeAsync(session, LogLanguageKey.BAZAAR_DELETE_ERROR,
                 operationId => bazaarHub.ClaimBazaarAsync(operationId, claimPacket.BazaarId, session.Character.CharacterId),
                 answer => answer != null,
@@ -389,9 +393,9 @@ namespace NosCore.GameObject.Services.BazaarService
                             return false;
                         }
 
-                        newInv = inventoryService.AddItemToPocket(session.Character,
+                        placed = inventoryService.PlaceItem(session.Character,
                             InventoryItemInstance.Create(item, session.Character.CharacterId));
-                        if (newInv is not { Count: > 0 })
+                        if (placed is not { Count: > 0 })
                         {
                             await BazaarHubOperations.DropAsync(itemInstanceDao, item);
                             return false;
@@ -412,13 +416,22 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.BazaarClaimed)
+            // A sold-out listing hands back gold only; its row keeps the listed instance to tie it to the listing.
+            var claimed = placed is { Count: > 0 }
+                ? PlayerAction.OfPlaced(PlayerActionType.BazaarClaimed, placed, gold: claim.Gold)
+                : [new PlayerAction(PlayerActionType.BazaarClaimed)
+                {
+                    ItemVNum = bz.ItemInstance.ItemVNum,
+                    ItemInstanceId = bz.ItemInstance.Id,
+                    Amount = claim.ReturnedAmount,
+                    Gold = claim.Gold
+                }];
+            foreach (var action in claimed)
             {
-                ItemVNum = bz.ItemInstance.ItemVNum,
-                ItemInstanceId = newInv?[0].ItemInstance.Id,
-                Amount = claim.ReturnedAmount,
-                Gold = claim.Gold
-            });
+                playerActionLog.Record(session.Character, action);
+            }
+
+            var newInv = placed?.Select(p => p.Stack).ToList();
             var listing = claim.Listing;
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
                 2, bz.ItemInstance.ItemVNum.ToString(), claim.ReturnedAmount));

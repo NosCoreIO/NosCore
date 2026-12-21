@@ -17,10 +17,12 @@ namespace NosCore.Data.Enumerations.Audit
         NpcShopBought,
         NpcShopSold,
         PlayerShopBought,
+        // Gold is the asking total of the listing, not money that changed hands.
         BazaarListed,
         BazaarBought,
         BazaarClaimed,
         ParcelClaimed,
-        CommandUsed
+        CommandUsed,
+        GoldPickedUp
     }
 }

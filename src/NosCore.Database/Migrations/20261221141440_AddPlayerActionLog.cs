@@ -8,7 +8,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261221135211_AddPlayerActionLog : Migration
+public partial class _20261221141440_AddPlayerActionLog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -55,7 +55,7 @@ public partial class _20261221135211_AddPlayerActionLog : Migration
             .Annotation("Npgsql:Enum:noscore_pocket_type", "equipment,main,etc,miniland,specialist,costume,wear,mount,raid,first_partner_inventory,second_partner_inventory,third_partner_inventory")
             .Annotation("Npgsql:Enum:npc_service", "equipment_upgrade,equipment_rarify,accessory_option,resistance_sum,specialist_card_upgrade,relict_examination,family_manager,specialist_card_perfection,tattoo_application,tattoo_upgrade")
             .Annotation("Npgsql:Enum:penalty_type", "muted,banned,block_exp,block_f_exp,block_rep,warning")
-            .Annotation("Npgsql:Enum:player_action_type", "trade_item_given,trade_gold_given,trade_bank_gold_given,item_dropped,item_picked_up,item_destroyed,npc_shop_bought,npc_shop_sold,player_shop_bought,bazaar_listed,bazaar_bought,bazaar_claimed,parcel_claimed,command_used")
+            .Annotation("Npgsql:Enum:player_action_type", "trade_item_given,trade_gold_given,trade_bank_gold_given,item_dropped,item_picked_up,item_destroyed,npc_shop_bought,npc_shop_sold,player_shop_bought,bazaar_listed,bazaar_bought,bazaar_claimed,parcel_claimed,command_used,gold_picked_up")
             .Annotation("Npgsql:Enum:portal_type", "ts_normal,closed,open,miniland,ts_end,ts_end_closed,exit,exit_closed,raid,effect,blue_raid,dark_raid,time_space,shop_teleport,map_portal")
             .Annotation("Npgsql:Enum:quest_reward_type", "none,gold,gold_per_monster,experience,experience_per_monster,job_experience,consecutive_item,etc_main_item,wear_item,reputation,gold_per_kill,experience_per_kill,job_experience_per_kill,not_repeatable,class_item,hero_experience,level,level_and_job_level")
             .Annotation("Npgsql:Enum:quest_type", "hunt,special_collect,collect_in_raid,brings,capture_without_getting_the_monster,capture,times_space,product,number_of_kill,target_reput,ts_point,dialog1,collect_in_ts,required,wear,needed,collect,transmit_gold,go_to,collect_map_entity,use,dialog2,un_know,inspect,win_raid,flower_quest,defeat_enemies")
@@ -266,7 +266,7 @@ public partial class _20261221135211_AddPlayerActionLog : Migration
             .OldAnnotation("Npgsql:Enum:noscore_pocket_type", "equipment,main,etc,miniland,specialist,costume,wear,mount,raid,first_partner_inventory,second_partner_inventory,third_partner_inventory")
             .OldAnnotation("Npgsql:Enum:npc_service", "equipment_upgrade,equipment_rarify,accessory_option,resistance_sum,specialist_card_upgrade,relict_examination,family_manager,specialist_card_perfection,tattoo_application,tattoo_upgrade")
             .OldAnnotation("Npgsql:Enum:penalty_type", "muted,banned,block_exp,block_f_exp,block_rep,warning")
-            .OldAnnotation("Npgsql:Enum:player_action_type", "trade_item_given,trade_gold_given,trade_bank_gold_given,item_dropped,item_picked_up,item_destroyed,npc_shop_bought,npc_shop_sold,player_shop_bought,bazaar_listed,bazaar_bought,bazaar_claimed,parcel_claimed,command_used")
+            .OldAnnotation("Npgsql:Enum:player_action_type", "trade_item_given,trade_gold_given,trade_bank_gold_given,item_dropped,item_picked_up,item_destroyed,npc_shop_bought,npc_shop_sold,player_shop_bought,bazaar_listed,bazaar_bought,bazaar_claimed,parcel_claimed,command_used,gold_picked_up")
             .OldAnnotation("Npgsql:Enum:portal_type", "ts_normal,closed,open,miniland,ts_end,ts_end_closed,exit,exit_closed,raid,effect,blue_raid,dark_raid,time_space,shop_teleport,map_portal")
             .OldAnnotation("Npgsql:Enum:quest_reward_type", "none,gold,gold_per_monster,experience,experience_per_monster,job_experience,consecutive_item,etc_main_item,wear_item,reputation,gold_per_kill,experience_per_kill,job_experience_per_kill,not_repeatable,class_item,hero_experience,level,level_and_job_level")
             .OldAnnotation("Npgsql:Enum:quest_type", "hunt,special_collect,collect_in_raid,brings,capture_without_getting_the_monster,capture,times_space,product,number_of_kill,target_reput,ts_point,dialog1,collect_in_ts,required,wear,needed,collect,transmit_gold,go_to,collect_map_entity,use,dialog2,un_know,inspect,win_raid,flower_quest,defeat_enemies")

@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 [DbContext(typeof(NosCoreContext))]
-[Migration("20261221135211_AddPlayerActionLog")]
-partial class _20261221135211_AddPlayerActionLog
+[Migration("20261221141440_AddPlayerActionLog")]
+partial class _20261221141440_AddPlayerActionLog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -62,7 +62,7 @@ partial class _20261221135211_AddPlayerActionLog
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "noscore_pocket_type", new[] { "equipment", "main", "etc", "miniland", "specialist", "costume", "wear", "mount", "raid", "first_partner_inventory", "second_partner_inventory", "third_partner_inventory" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "npc_service", new[] { "equipment_upgrade", "equipment_rarify", "accessory_option", "resistance_sum", "specialist_card_upgrade", "relict_examination", "family_manager", "specialist_card_perfection", "tattoo_application", "tattoo_upgrade" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "penalty_type", new[] { "muted", "banned", "block_exp", "block_f_exp", "block_rep", "warning" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "player_action_type", new[] { "trade_item_given", "trade_gold_given", "trade_bank_gold_given", "item_dropped", "item_picked_up", "item_destroyed", "npc_shop_bought", "npc_shop_sold", "player_shop_bought", "bazaar_listed", "bazaar_bought", "bazaar_claimed", "parcel_claimed", "command_used" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "player_action_type", new[] { "trade_item_given", "trade_gold_given", "trade_bank_gold_given", "item_dropped", "item_picked_up", "item_destroyed", "npc_shop_bought", "npc_shop_sold", "player_shop_bought", "bazaar_listed", "bazaar_bought", "bazaar_claimed", "parcel_claimed", "command_used", "gold_picked_up" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "portal_type", new[] { "ts_normal", "closed", "open", "miniland", "ts_end", "ts_end_closed", "exit", "exit_closed", "raid", "effect", "blue_raid", "dark_raid", "time_space", "shop_teleport", "map_portal" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_reward_type", new[] { "none", "gold", "gold_per_monster", "experience", "experience_per_monster", "job_experience", "consecutive_item", "etc_main_item", "wear_item", "reputation", "gold_per_kill", "experience_per_kill", "job_experience_per_kill", "not_repeatable", "class_item", "hero_experience", "level", "level_and_job_level" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_type", new[] { "hunt", "special_collect", "collect_in_raid", "brings", "capture_without_getting_the_monster", "capture", "times_space", "product", "number_of_kill", "target_reput", "ts_point", "dialog1", "collect_in_ts", "required", "wear", "needed", "collect", "transmit_gold", "go_to", "collect_map_entity", "use", "dialog2", "un_know", "inspect", "win_raid", "flower_quest", "defeat_enemies" });

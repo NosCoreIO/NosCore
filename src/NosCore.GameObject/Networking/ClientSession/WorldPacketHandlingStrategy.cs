@@ -95,13 +95,6 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             var header = new KeyValuePair<string, object?>("packet.header", packetHeader);
             NosCoreMetrics.PacketsHandled.Add(1, header);
             NosCoreMetrics.PacketDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, header);
-            if (isFromNetwork && attr is CommandPacketHeaderAttribute && session.HasPlayerEntity)
-            {
-                playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.CommandUsed)
-                {
-                    Command = packetSerializer.Serialize(processedPacket)
-                });
-            }
         }
     }
 
@@ -301,7 +294,21 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     return false;
                 }
 
-                return await ExecuteOnMapAsync(handler, packet, session, attr);
+                if (!await ExecuteOnMapAsync(handler, packet, session, attr))
+                {
+                    return false;
+                }
+
+                // Recorded under the lock, while the character that ran the command is still the session's.
+                if (attr is CommandPacketHeaderAttribute && session.HasPlayerEntity)
+                {
+                    playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.CommandUsed)
+                    {
+                        Command = packetSerializer.Serialize(packet)
+                    });
+                }
+
+                return true;
             }
         }
 

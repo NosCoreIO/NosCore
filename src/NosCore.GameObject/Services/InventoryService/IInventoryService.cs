@@ -45,6 +45,9 @@ namespace NosCore.GameObject.Services.InventoryService
         // Places the item like AddItemToPocket and says how much went into each stack.
         List<PlacedStack>? PlaceItem(InventoryHolder holder, InventoryItemInstance newItem);
 
+        // Places every item or none, like AddItemsToPocket, and says how much went into each stack.
+        List<PlacedStack>? PlaceItems(InventoryHolder holder, IReadOnlyCollection<InventoryItemInstance> newItems);
+
         // Returns the entries that now hold it, which may not be its old slot, and the amount that fits
         // nowhere without going over the stack limit.
         (List<InventoryItemInstance> Restored, short Left) RestoreConsumed(InventoryHolder holder, InventoryItemInstance source, short amount);
