@@ -649,12 +649,20 @@ public static class PlayerBundleExtensions
 
     // The player can stand on another map than the work moving them between groups, so the group is set on
     // their own map. Callers let go of the membership lock first, since map work takes that lock too.
-    public static Task TakeGroupAsync(this PlayerComponentBundle player, Group group) =>
-        MapExecutor.StepAwayAsync(() => player.OnMapAsync(() =>
+    public static Task TakeGroupAsync(this PlayerComponentBundle player, Group group)
+    {
+        if (player.MapInstance is not { Executor.IsClosed: false })
+        {
+            player.Group = group;
+            return Task.CompletedTask;
+        }
+
+        return MapExecutor.StepAwayAsync(() => player.OnMapAsync(() =>
         {
             player.Group = group;
             return Task.CompletedTask;
         }));
+    }
 
     public static async Task CloseShopAsync(this PlayerComponentBundle characterEntity)
     {
