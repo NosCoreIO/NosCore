@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
@@ -23,7 +24,9 @@ namespace NosCore.GameObject.Services.AuthService
         private readonly ConcurrentDictionary<string, Expiring<string>> _authCodes = new();
         private readonly ConcurrentDictionary<string, Expiring<long>> _readyForAuth = new();
         private readonly ConcurrentDictionary<string, Expiring<ChannelChangeEntry>> _channelChanges = new();
-        private readonly ConcurrentDictionary<string, string> _sessionIps = new();
+        // Each entry names the world session that registered it, so a channel's late release cannot wipe the IP
+        // the next channel has registered since.
+        private readonly ConcurrentDictionary<string, (Guid Registration, string IpAddress)> _sessionIps = new();
 
         public void StoreAuthCode(string authCode, string accountName)
         {
@@ -71,19 +74,22 @@ namespace NosCore.GameObject.Services.AuthService
                     : null;
         }
 
-        public void RegisterSessionIp(string accountName, string ipAddress)
+        public void RegisterSessionIp(string accountName, Guid registration, string ipAddress)
         {
-            _sessionIps[accountName] = ipAddress;
+            _sessionIps[accountName] = (registration, ipAddress);
         }
 
-        public void UnregisterSessionIp(string accountName)
+        public void UnregisterSessionIp(string accountName, Guid registration)
         {
-            _sessionIps.TryRemove(accountName, out _);
+            if (_sessionIps.TryGetValue(accountName, out var entry) && entry.Registration == registration)
+            {
+                _sessionIps.TryRemove(new KeyValuePair<string, (Guid, string)>(accountName, entry));
+            }
         }
 
         public string? GetSessionIp(string accountName)
         {
-            return _sessionIps.TryGetValue(accountName, out var ip) ? ip : null;
+            return _sessionIps.TryGetValue(accountName, out var entry) ? entry.IpAddress : null;
         }
 
         private bool TryConsume(ConcurrentDictionary<string, Expiring<long>> entries, string accountName, long expected)

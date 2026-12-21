@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+
 namespace NosCore.GameObject.Services.AuthService
 {
     public interface IAuthCodeService
@@ -17,8 +19,8 @@ namespace NosCore.GameObject.Services.AuthService
         void MarkReadyForChannelChange(string accountName, long channelId, bool mfaValidated);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId);
 
-        void RegisterSessionIp(string accountName, string ipAddress);
-        void UnregisterSessionIp(string accountName);
+        void RegisterSessionIp(string accountName, Guid registration, string ipAddress);
+        void UnregisterSessionIp(string accountName, Guid registration);
         string? GetSessionIp(string accountName);
     }
 }

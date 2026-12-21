@@ -32,6 +32,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private WorldEntryGrant? Grant;
         private FakeClock Clock;
         private string? SessionIp;
+        private static readonly Guid FirstSession = Guid.NewGuid();
+        private static readonly Guid NextSession = Guid.NewGuid();
         private Exception? Failure;
 
         [TestInitialize]
@@ -220,6 +222,18 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task ALateReleaseOfTheOldChannelKeepsTheNextChannelsSessionIp()
+        {
+            await new Spec("A late release of the old channel keeps the next channel's session ip")
+                .GivenAsync(TheWorldRegistersTheSessionIp)
+                .AndAsync(TheWorldRegistersAnotherSessionIp)
+                .AndAsync(TheWorldUnregistersTheSessionIp)
+                .WhenAsync(TheSessionIpIsAsked)
+                .Then(TheSessionIpShouldBe, "10.0.0.8")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAccountThatNeverEnteredHasNoSessionIp()
         {
             await new Spec("An account that never entered has no session ip")
@@ -334,11 +348,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .ExecuteAsync();
         }
 
-        private Task TheWorldRegistersTheSessionIp() => Hub.RegisterSessionIpAsync(AccountName, "10.0.0.7");
+        private Task TheWorldRegistersTheSessionIp() => Hub.RegisterSessionIpAsync(AccountName, FirstSession, "10.0.0.7");
 
-        private Task TheWorldRegistersAnotherSessionIp() => Hub.RegisterSessionIpAsync(AccountName, "10.0.0.8");
+        private Task TheWorldRegistersAnotherSessionIp() => Hub.RegisterSessionIpAsync(AccountName, NextSession, "10.0.0.8");
 
-        private Task TheWorldUnregistersTheSessionIp() => Hub.UnregisterSessionIpAsync(AccountName);
+        private Task TheWorldUnregistersTheSessionIp() => Hub.UnregisterSessionIpAsync(AccountName, FirstSession);
 
         private async Task TheSessionIpIsAsked() => SessionIp = await Hub.GetSessionIpAsync(AccountName);
 
