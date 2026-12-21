@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Threading;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -213,7 +214,13 @@ public sealed class AttackBehaviour(
 
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
             entity.CastingUntil = Instant.MaxValue;
-            _ = HitAfterCastAsync(entity, target, skill);
+            // The hit must not inherit the tick's map scope, or it would run beside the tick
+            // instead of queueing on the target's map like any other work.
+            using (ExecutionContext.SuppressFlow())
+            {
+                _ = Task.Run(() => HitAfterCastAsync(entity, target, skill));
+            }
+
             return;
         }
 
