@@ -69,11 +69,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _rooms = script.Definition.Rooms.ToDictionary(room => room.Key, room => Room(room.VNum));
             _second = script.Definition.Rooms[1].Key;
             _last = script.Definition.Rooms[^1].Key;
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new ScriptedInstance { ScriptedInstanceId = 15, MapId = 1, PositionX = 9, PositionY = 7, LevelMinimum = 1, Logic = script }),
-                script, _rooms, catalog, new RandomProvider(), World.Clock, World.SessionRegistry,
-                World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                script,
+                _rooms,
+                catalog);
             var instances = World.Freeze<Mock<IScriptedInstanceService>>();
             instances.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(_run);
             _handler = World.Create<TimeSpaceCompanionHandler>();

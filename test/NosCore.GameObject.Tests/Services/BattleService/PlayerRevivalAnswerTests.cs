@@ -587,15 +587,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var room = _session.Character.MapInstance.MapInstanceId;
             var script = new RunScript();
-            var run = new ScriptedInstanceRun(
+            var run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
-                new Dictionary<int, GameObject.Services.MapInstanceGenerationService.MapInstance> { [1] = _session.Character.MapInstance },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new Dictionary<int, GameObject.Services.MapInstanceGenerationService.MapInstance> { [1] = _session.Character.MapInstance });
             _scriptedInstances.Setup(s => s.GetRun(room)).Returns(run);
         }
 

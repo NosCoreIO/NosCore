@@ -73,13 +73,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             new() { ScriptedInstanceId = id, Logic = new Script(id), LevelMinimum = 1 };
 
         private MapInstance Room() =>
-            World.MapInstanceGeneratorService.CreateMapInstance(
-                new GameObject.Map.Map
-                {
-                    MapId = 2004,
-                    NameI18NKey = "instanceRoom",
-                    Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-                }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+            World.CreateTimeSpaceRoom();
 
         [TestMethod]
         public async Task TheStoneAsksToJoinAPartyMemberInsideAsync()
@@ -200,11 +194,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var script = new Script(timeSpaceId);
             var entrance = new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = timeSpaceId, Logic = script, LevelMinimum = 1 };
-            _run = new ScriptedInstanceRun(World.CreateTimeSpaceRunHost(entrance), script,
-                new Dictionary<int, MapInstance> { [1] = _firstRoom, [2] = Room() },
-                new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.SessionRegistry,
-                World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+            _run = World.CreateInstanceRun(
+                World.CreateTimeSpaceRunHost(entrance),
+                script,
+                new Dictionary<int, MapInstance> { [1] = _firstRoom, [2] = Room() });
             _leader.Character.MapInstance = _firstRoom;
             World.SessionRegistry.UpdateCharacter(_leader.Channel?.Id ?? string.Empty, _leader.Character.CharacterId, _firstRoom.MapInstanceId);
             _scripted.Setup(s => s.GetRun(_firstRoom.MapInstanceId)).Returns(_run);

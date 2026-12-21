@@ -122,14 +122,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
             _firstRoom.Sessions = new Mock<ISessionGroup>().Object;
-            return new ScriptedInstanceRun(
+            return World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(_entrance),
                 _script,
-                new Dictionary<int, MapInstance> { [_script.Room] = _firstRoom },
-                new NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new Dictionary<int, MapInstance> { [_script.Room] = _firstRoom });
         }
     }
 }

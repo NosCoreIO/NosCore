@@ -311,14 +311,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     Data = [20, 0, 20, 0, .. new byte[400]]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
             _script = script;
-            _run = new ScriptedInstanceRun(
+            _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = _script }),
                 _script,
-                new Dictionary<int, MapInstance> { [1] = _room },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                new Dictionary<int, MapInstance> { [1] = _room });
             _session.Character.MapInstance = _room;
             _room.Sessions = _roomSessions.Object;
             _session.Character.PositionX = 2;

@@ -239,12 +239,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
                     NameI18NKey = "raid",
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.Act4Instance);
-            var run = new ScriptedInstanceRun(host, script,
-                new Dictionary<int, MapInstance> { [0] = room },
-                new NpcMonsterCatalog([]),
-                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
-                World.Create<ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+            var run = World.CreateInstanceRun(host, script, new Dictionary<int, MapInstance> { [0] = room });
             _runs.Add(run);
             return run;
         }

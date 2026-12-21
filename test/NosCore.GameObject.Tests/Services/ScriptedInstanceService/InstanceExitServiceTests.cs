@@ -44,10 +44,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Raids = World.Freeze<Mock<IRaidService>>();
             Session = await World.CreateSessionAsync();
             Host = new Mock<IInstanceRunHost>();
-            Run = new ScriptedInstanceRun(Host.Object, new EmptyScript(),
-                new Dictionary<int, MapInstance> { [1] = Session.Character.MapInstance },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.SessionRegistry,
-                World.Create<AggroService>(), World.Create<ItemThrowService>(), NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+            Run = World.CreateInstanceRun(
+                Host.Object,
+                new EmptyScript(),
+                new Dictionary<int, MapInstance> { [1] = Session.Character.MapInstance });
             Service = World.Create<InstanceExitService>();
         }
 

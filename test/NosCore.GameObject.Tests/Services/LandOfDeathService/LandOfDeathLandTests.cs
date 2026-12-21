@@ -61,12 +61,10 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
             _instances.Setup(s => s.InstantiateAsync(script, MapInstanceType.LodInstance, It.IsAny<IInstanceRunHost>()))
                 .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
                 {
-                    var run = new ScriptedInstanceRun(
-                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
-                        new GameObject.Services.BattleService.NpcMonsterCatalog([]), new GameObject.Services.BattleService.RandomProvider(), World.Clock,
-                        World.SessionRegistry, World.Create<GameObject.Services.BattleService.AggroService>(),
-                        World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
+                    var run = World.CreateInstanceRun(
+                        host,
+                        logic,
+                        new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map });
                     _runs.Add(run);
                     return run;
                 });
