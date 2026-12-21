@@ -3145,6 +3145,21 @@ nearby.
 - [ ] Try to drop it, list it on the NosBazaar, put it in a private shop, deposit it in the family
       warehouse and delete it: each time the object stays in the bag and in the Miniland
 - [ ] Take the object down in the Miniland: it can now be sold to the shop
+
+### Minigame earnings and coupons
+
+One client with a minigame installed in its Miniland and a second player to visit it.
+
+- [ ] The visitor plays and takes a reward, so a gift box waits in the minigame. The owner locks
+      the Miniland and tries to take the minigame down: "You cannot delete the mini-game as long as
+      you still have earnings in it." and it stays. After the owner opens the boxes, it comes down
+- [ ] With the minigame's durability less than 300 below its maximum, press the coupon button while
+      holding a durability coupon: "Coupons can only be used for repairs of 300 points or more."
+      and the coupon stays in the bag
+- [ ] With 350 durability missing, use a 500 point coupon: the durability ends at its maximum
+- [ ] With 1 600 production points, use a 500 point production coupon: "You cannot use that because
+      it exceeds your maximum production points." and the coupon stays; at 1 500 it is used up
+      and the points reach 2 000
 - [ ] Sell a piece of worn equipment by any means the client allows: the shop refuses it while it is
       worn
 

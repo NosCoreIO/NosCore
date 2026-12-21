@@ -67,6 +67,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 100, IsWarehouse = true },
             new Item { Type = NoscorePocketType.Main, VNum = 1269, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 300 },
             new Item { Type = NoscorePocketType.Main, VNum = 1271, Effect = ItemEffectType.ProductionCoupon, EffectValue = 500 },
+            new Item { Type = NoscorePocketType.Main, VNum = 1272, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 500 },
             new Item { Type = NoscorePocketType.Etc, VNum = 393, Effect = ItemEffectType.MinigameChest, EffectValue = 1 },
             new Item { Type = NoscorePocketType.Etc, VNum = 392, Effect = ItemEffectType.MinigameChest, EffectValue = 0 },
         };
@@ -219,6 +220,31 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .WhenAsync(UsingACoupon)
                 .Then(DurabilityShouldBe_, 1300)
                 .And(CharacterShouldHold_Of_, 0, (short)1269)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACouponIsRefusedWhenLessThanItsMinimumRepairIsMissing()
+        {
+            await new Spec("A coupon is kept when less than 300 durability is missing")
+                .Given(MinigameObjectExistsAndPlacedWithDurability_, 1800)
+                .And(CharacterHolds_, (short)1269)
+                .WhenAsync(UsingACoupon)
+                .Then(DurabilityShouldBe_, 1800)
+                .And(CharacterShouldHold_Of_, 1, (short)1269)
+                .And(CouponRefusedMessageShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACouponDoesNotRepairPastTheMaximum()
+        {
+            await new Spec("A coupon stops at the minigame's maximum durability")
+                .Given(MinigameObjectExistsAndPlacedWithDurability_, 1650)
+                .And(CharacterHolds_, (short)1272)
+                .WhenAsync(UsingACoupon)
+                .Then(DurabilityShouldBe_, 2000)
+                .And(CharacterShouldHold_Of_, 0, (short)1272)
                 .ExecuteAsync();
         }
 
@@ -794,6 +820,11 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void NoCouponsMessageShouldBeSent() =>
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.NoCoupons));
+
+        private void CouponRefusedMessageShouldBeSent() =>
+            Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.CanNotUseCouponNow));
+
+        private void MinigameObjectExistsAndPlacedWithDurability_(int durability) => PlaceMinigame(_session.Character.CharacterId, durability);
 
         private void MinigameObjectExistsAndPlaced() => PlaceMinigame(_session.Character.CharacterId, 1000);
 
