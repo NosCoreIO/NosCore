@@ -231,90 +231,20 @@ namespace NosCore.WorldServer
                     services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(60));
                     services.AddHostedService<WorldServer>();
                     services.AddHostedService<NosCore.GameObject.Services.EventService.EventSchedule>();
-                    services.AddHostedService(sp => new RecurringMessagePublisher<SaveAllSessionsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<SaveAllSessionsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(5)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RemindTimedItemsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemindTimedItemsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(10)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RemoveTimeoutStaticBonusesMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemoveTimeoutStaticBonusesMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(5)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RemoveExpiredItemsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemoveExpiredItemsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RefreshMinilandPointsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefreshMinilandPointsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<ResetMasterArenaMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<ResetMasterArenaMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RefillSpecialistPointsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefillSpecialistPointsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<ResetGlacernonSeasonMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<ResetGlacernonSeasonMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RefreshGroupBarsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefreshGroupBarsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromSeconds(2)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<DrainSpecialistPointsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<DrainSpecialistPointsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromSeconds(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<TickFactionWarMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<TickFactionWarMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromSeconds(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<TickMaintenanceMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<TickMaintenanceMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromSeconds(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<RetryHeldParcelsMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RetryHeldParcelsMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromMinutes(1)));
-                    services.AddHostedService(sp => new RecurringMessagePublisher<TickTimeSpacesMessage>(
-                        sp.GetRequiredService<IMessageBus>(),
-                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<TickTimeSpacesMessage>>>(),
-                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
-                        sp.GetRequiredService<TimeProvider>(),
-                        TimeSpan.FromSeconds(1)));
+                    services.AddRecurringMessage<SaveAllSessionsMessage>(TimeSpan.FromMinutes(5));
+                    services.AddRecurringMessage<RemindTimedItemsMessage>(TimeSpan.FromMinutes(10));
+                    services.AddRecurringMessage<RemoveTimeoutStaticBonusesMessage>(TimeSpan.FromMinutes(5));
+                    services.AddRecurringMessage<RemoveExpiredItemsMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<RefreshMinilandPointsMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<ResetMasterArenaMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<RefillSpecialistPointsMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<ResetGlacernonSeasonMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<RefreshGroupBarsMessage>(TimeSpan.FromSeconds(2));
+                    services.AddRecurringMessage<DrainSpecialistPointsMessage>(TimeSpan.FromSeconds(1));
+                    services.AddRecurringMessage<TickFactionWarMessage>(TimeSpan.FromSeconds(1));
+                    services.AddRecurringMessage<TickMaintenanceMessage>(TimeSpan.FromSeconds(1));
+                    services.AddRecurringMessage<RetryHeldParcelsMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<TickTimeSpacesMessage>(TimeSpan.FromSeconds(1));
                 })
                 .Build();
         }
