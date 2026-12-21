@@ -502,8 +502,14 @@ namespace NosCore.Instances.Tests
                     script.OnDialogClosed(run, room, dialog);
                 }
 
+                var dialogsBeforeClear = run.Dialogs.Count;
                 script.OnRoomCleared(run, room);
                 run.Cleared.Add(room);
+                foreach (var (_, dialog) in run.Dialogs.Skip(dialogsBeforeClear).Where(d => d.Room == room).ToList())
+                {
+                    script.OnDialogClosed(run, room, dialog);
+                }
+
                 foreach (var (_, button) in run.Buttons.Where(b => b.Room == room).ToList())
                 {
                     run.Used.Add((room, button));

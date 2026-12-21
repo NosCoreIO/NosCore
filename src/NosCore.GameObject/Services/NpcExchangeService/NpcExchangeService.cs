@@ -39,16 +39,20 @@ namespace NosCore.GameObject.Services.NpcExchangeService
             }
 
             var character = session.Character;
-            var exchange = exchanges.FirstOrDefault(s => s.Runner == runner
+            bool Holds(NpcExchangeMaterialDto material) => character.Inventory.CountItem(material.ItemVNum) >= material.Amount;
+
+            var offered = exchanges.Where(s => s.Runner == runner
                 && (s.Dialog == null || s.Dialog == npc.Dialog)
-                && itemCatalog.GetItem(s.ItemVNum) is { } item && item.FitsClass(character.Class));
+                && itemCatalog.GetItem(s.ItemVNum) is { } item && item.FitsClass(character.Class)).ToList();
+            var exchange = offered.FirstOrDefault(s => _materials[s.NpcExchangeId].All(m => Holds(m)))
+                ?? offered.FirstOrDefault();
             var cost = exchange == null ? new List<NpcExchangeMaterialDto>() : _materials[exchange.NpcExchangeId].ToList();
             if (exchange == null || cost.Count == 0)
             {
                 return;
             }
 
-            if (cost.Any(s => character.Inventory.CountItem(s.ItemVNum) < s.Amount))
+            if (!cost.All(Holds))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
                 return;
@@ -59,9 +63,16 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 return;
             }
 
-            var received = inventoryService.AddItemToPocket(character,
-                InventoryItemInstance.Create(itemProvider.Create(exchange.ItemVNum, exchange.Amount), character.CharacterId));
-            if (received == null || received.Count == 0)
+            var given = new List<(short VNum, short Amount)> { (exchange.ItemVNum, exchange.Amount) };
+            if (exchange.BonusItemVNum is { } bonus)
+            {
+                given.Add((bonus, exchange.BonusAmount));
+            }
+
+            var instances = given.Select(g => InventoryItemInstance.Create(itemProvider.Create(g.VNum, g.Amount), character.CharacterId))
+                .ToList();
+            if (instances.GroupBy(i => i.ItemInstance.Item.Type)
+                .Any(pocket => !inventoryService.EnoughPlace(character, pocket.Select(i => i.ItemInstance).ToList(), pocket.Key)))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
@@ -78,9 +89,14 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 packets.Add(character.TakeGold(exchange.Gold));
             }
 
-            packets.AddRange(received.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
-            packets.Add(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                2, exchange.ItemVNum.ToString(), exchange.Amount));
+            foreach (var (instance, (vNum, amount)) in instances.Zip(given))
+            {
+                var received = inventoryService.AddItemToPocket(character, instance) ?? [];
+                packets.AddRange(received.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
+                packets.Add(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
+                    2, vNum.ToString(), amount));
+            }
+
             await session.SendPacketsAsync(packets);
             if (exchange.CardId is { } cardId && cardCatalog.GetCard(cardId) is { } card)
             {

@@ -242,6 +242,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AnItemPrizeComesAtItsUpgrade()
+        {
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 912, Upgrade = 10, Amount = 1 });
+
+            await GiveAsync();
+
+            Assert.AreEqual(10, Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 912).ItemInstance.Upgrade);
+        }
+
+        [TestMethod]
         public async Task ALevelRewardNeverLowersTheLevel()
         {
             Character.Level = 30;

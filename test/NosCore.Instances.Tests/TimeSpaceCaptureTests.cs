@@ -2443,5 +2443,40 @@ namespace NosCore.Instances.Tests
             }, summons);
             CollectionAssert.Contains(_run.Calls, $"dismiss({siege})");
         }
+    
+        [TestMethod]
+        public async Task TheIceSealGuardPostCallsThreeMoreGuardsOnItsFifthKill()
+        {
+            await LoadAsync("timespace-670");
+            var guardPost = Room(4680, 3, 5);
+            _script.OnRoomEntered(_run, guardPost);
+            _script.OnDialogClosed(_run, guardPost, 9611);
+
+            for (var kill = 1; kill <= 4; kill++)
+            {
+                KillInRoom(guardPost, 2055);
+            }
+
+            var before = _run.Calls.Count;
+            KillInRoom(guardPost, 2055);
+
+            CollectionAssert.AreEqual(new[] { $"summon({guardPost},2055,2055,2055)" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheIceSealFallsWithItsCommanderAndTheLastTalkWinsTheRun()
+        {
+            await LoadAsync("timespace-670");
+            var sealChamber = Room(4683, 2, 8);
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({sealChamber},1,2060)");
+
+            _script.OnRoomCleared(_run, sealChamber);
+            var before = _run.Calls.Count;
+            _script.OnDialogClosed(_run, sealChamber, 9615);
+
+            CollectionAssert.Contains(_run.Calls, $"dismiss({sealChamber})");
+            CollectionAssert.Contains(_run.Calls, $"dialog({sealChamber},9615)");
+            Assert.AreEqual("succeed", CallsSince(before)[^1]);
+        }
     }
 }

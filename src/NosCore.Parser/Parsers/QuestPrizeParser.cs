@@ -66,6 +66,7 @@ namespace NosCore.Parser.Parsers
                 SecondData = p.ItemVNums.ElementAtOrDefault(1) is > 0 and var second ? second : null,
                 ThirdData = p.ItemVNums.ElementAtOrDefault(2) is > 0 and var third ? third : null,
                 FourthData = p.ItemVNums.ElementAtOrDefault(3) is > 0 and var fourth ? fourth : null,
+                Upgrade = p.Upgrade,
                 Amount = 1,
             }).ToList()).OrThrowAsync();
 

@@ -167,6 +167,24 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ReturningTheLentGlacerusCardGivesTheStoneAndTheScroll()
+        {
+            AllItemsExist();
+
+            await _parser.InsertNpcExchangesAsync();
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                "4504x1 + 5518x1 <- 4494x1",
+                "4504x1 + 5518x1 <- 4495x1",
+                "4504x1 + 5518x1 <- 4496x1",
+            }, _exchanges.Where(s => s.Runner == NrunRunnerType.GetQuestReturnBorrowedPowder)
+                .Select(s => $"{s.ItemVNum}x{s.Amount} + {s.BonusItemVNum}x{s.BonusAmount} <- " + string.Join(' ', _materials
+                    .Where(m => m.NpcExchangeId == s.NpcExchangeId).Select(m => $"{m.ItemVNum}x{m.Amount}")))
+                .ToList());
+        }
+
+        [TestMethod]
         public async Task ImportingTwiceKeepsOneRowPerExchange()
         {
             AllItemsExist();
@@ -202,7 +220,8 @@ namespace NosCore.Parser.Tests
         }
 
         private void AllItemsExist() =>
-            _items.AddRange(NpcExchanges.All.SelectMany(s => s.Materials.Select(m => m.ItemVNum).Append(s.ItemVNum))
+            _items.AddRange(NpcExchanges.All.SelectMany(s => s.Materials.Select(m => m.ItemVNum).Append(s.ItemVNum)
+                    .Concat(s.Bonus is { } bonus ? [bonus.ItemVNum] : []))
                 .Distinct().Select(v => new ItemDto { VNum = v }));
 
         private static void Upsert<T>(List<T> stored, IEnumerable<T> rows, System.Func<T, short> key)

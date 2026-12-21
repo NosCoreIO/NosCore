@@ -5564,6 +5564,32 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
 
+### Glacerus' Ice Seal time-space and the lent specialist card
+
+Quest 5998 of the "Glacerus the Ice Cold" line (handing Elisia's Hair Accessory, 5516, to the Frozen
+Soulstone on Chaos Environment, map 186) gives the stone 5513 and lends the +10 Battle Monk, Scout or
+Tide Lord card of the character's class (4494-4496). To skip the line, give a level 80+ swordsman
+`$CreateItem 5513` and `$CreateItem 4494 1 0 10`, and stand on map 186.
+
+- [ ] Wearing the lent card and pressing the transform key outside the time-space says the character
+      cannot transform here, with no transformation bar
+- [ ] Double-clicking the stone 5513 on map 186 enters the first room; the clock waits until the
+      start is confirmed at the first room's door
+- [ ] Inside, the lent card transforms after the 5 s bar and shows its 15 skills
+- [ ] The second room opens the "only their power is effective" talk; each fight room opens its
+      talk, and closing it brings the guards and "Defeat all the enemies!"
+- [ ] In the first fight the fifth kill brings three more guards; the door on opens once all fall
+- [ ] The commander's fall clears the last room, takes the rest of his guard away, and closing
+      the ice storm talk wins the run; the stone is gone and quest 5999 is done
+- [ ] Back on map 186 the transformation ends by itself; the card stays worn and transforming
+      again is refused
+- [ ] With the card worn, Return Borrowed Power at the Frozen Soulstone says materials are
+      missing; with it taken off, it takes the card and gives the Mystical Glacier Stone (4504)
+      and the Scroll of Icy Coldness (5518)
+- [ ] Not verifiable yet: how and when quests 5996 to 5998 hand the card over (whether it is put
+      on by itself, and at which step), since no capture covers them; and whether the card
+      transforms in other time-spaces
+
 ### Powerless Dust King time-spaces
 
 `timespace-519`, `-520` and `-521` are the three time-spaces of the level 36 Soulstone quests

@@ -56,6 +56,10 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         private const short BagOfSweets = 1917;
         private const short JackOLanternRaidSeal = 1916;
         private const short HalloweenBlessing = 375;
+        private const short LentSwordsmanCard = 4494;
+        private const short LentArcherCard = 4495;
+        private const short GlacierStone = 4504;
+        private const short IcyScroll = 5518;
 
         private TestWorld World;
         private ClientSession _session;
@@ -90,6 +94,10 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new Item { VNum = RaidSealOfGrasslin, Type = NoscorePocketType.Main },
                 new Item { VNum = BagOfSweets, Type = NoscorePocketType.Main },
                 new Item { VNum = JackOLanternRaidSeal, Type = NoscorePocketType.Main },
+                new Item { VNum = LentSwordsmanCard, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist, Class = 2 },
+                new Item { VNum = LentArcherCard, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist, Class = 4 },
+                new Item { VNum = GlacierStone, Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery },
+                new Item { VNum = IcyScroll, Type = NoscorePocketType.Main },
             };
             World.Inject(items);
             World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
@@ -107,6 +115,8 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new() { NpcExchangeId = 8, Runner = NrunRunnerType.ExchangeForHalloweenBox, ItemVNum = EvasHalloweenBox, Amount = 1, Dialog = EvaEnergyDialog },
                 new() { NpcExchangeId = 9, Runner = NrunRunnerType.ExchangeForEasterGrasslinSeal, ItemVNum = RaidSealOfGrasslin, Amount = 1, Gold = 20000 },
                 new() { NpcExchangeId = 10, Runner = NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing, ItemVNum = JackOLanternRaidSeal, Amount = 1, CardId = HalloweenBlessing },
+                new() { NpcExchangeId = 11, Runner = NrunRunnerType.GetQuestReturnBorrowedPowder, ItemVNum = GlacierStone, Amount = 1, BonusItemVNum = IcyScroll, BonusAmount = 1 },
+                new() { NpcExchangeId = 12, Runner = NrunRunnerType.GetQuestReturnBorrowedPowder, ItemVNum = GlacierStone, Amount = 1, BonusItemVNum = IcyScroll, BonusAmount = 1 },
             });
             World.Inject(new List<NpcExchangeMaterialDto>
             {
@@ -120,12 +130,15 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new() { NpcExchangeMaterialId = 8, NpcExchangeId = 8, ItemVNum = Pumpkin, Amount = 10 },
                 new() { NpcExchangeMaterialId = 9, NpcExchangeId = 9, ItemVNum = Rice, Amount = 3 },
                 new() { NpcExchangeMaterialId = 10, NpcExchangeId = 10, ItemVNum = BagOfSweets, Amount = 1 },
+                new() { NpcExchangeMaterialId = 11, NpcExchangeId = 11, ItemVNum = LentSwordsmanCard, Amount = 1 },
+                new() { NpcExchangeMaterialId = 12, NpcExchangeId = 12, ItemVNum = LentArcherCard, Amount = 1 },
             });
             World.Inject(new[]
             {
                 NrunRunnerType.ExchangeForGrenigasRaidSeal, NrunRunnerType.ExchangeForSP5, NrunRunnerType.ExchangeForSP6,
                 NrunRunnerType.ExchangeForHalloweenCostumeScroll, NrunRunnerType.ExchangeForHappyNewYearGoldenBox_x10,
                 NrunRunnerType.ExchangeForEasterGrasslinSeal, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing,
+                NrunRunnerType.GetQuestReturnBorrowedPowder,
             }.Select(runner => new NpcTalkButtonDto { NpcTalkButtonId = Guid.NewGuid(), DialogId = ExchangeDialog, Runner = runner })
                 .Concat(new[] { MalcolmMixDialog, EvaEnergyDialog }.Select(dialog => new NpcTalkButtonDto
                 {
@@ -192,6 +205,39 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .And(TheCharacterShouldHave__, SwordsmanCard, 0)
                 .And(TheCharacterShouldHave__, Claw, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ReturningTheLentCardGivesTheStoneAndTheScroll()
+        {
+            await new Spec("An archer returning the lent card receives the glacier stone and the scroll")
+                .Given(TheCharacterIsA_, CharacterClassType.Archer)
+                .And(TheCharacterHas__, LentArcherCard, (short)1)
+                .WhenAsync(Exchanging_, NrunRunnerType.GetQuestReturnBorrowedPowder)
+                .Then(TheCharacterShouldHave__, LentArcherCard, 0)
+                .And(TheCharacterShouldHave__, GlacierStone, 1)
+                .And(TheCharacterShouldHave__, IcyScroll, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWornLentCardCannotBeReturned()
+        {
+            await new Spec("A lent card still worn is not taken back")
+                .Given(TheCharacterHas__, LentSwordsmanCard, (short)1)
+                .And(TheCharacterWearsItsCard)
+                .WhenAsync(Exchanging_, NrunRunnerType.GetQuestReturnBorrowedPowder)
+                .Then(TheCharacterShouldHave__, GlacierStone, 0)
+                .And(TheCharacterShouldHave__, IcyScroll, 0)
+                .And(RawMaterialsMissingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterWearsItsCard()
+        {
+            var card = _session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == LentSwordsmanCard);
+            card.Type = NoscorePocketType.Wear;
+            card.Slot = (byte)EquipmentType.Sp;
         }
 
         [TestMethod]

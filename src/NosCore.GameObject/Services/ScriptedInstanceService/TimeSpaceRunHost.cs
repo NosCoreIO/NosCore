@@ -62,6 +62,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public string Name => $"scripted instance {entrance.ScriptedInstanceId}";
 
+        public short? TimeSpaceId => entrance.Definition?.Id;
+
         // The window keeps the time-space's lives after a death; what is left is told to the fallen player.
         public int? MissionLives => entrance.Definition?.Lives ?? 0;
 
