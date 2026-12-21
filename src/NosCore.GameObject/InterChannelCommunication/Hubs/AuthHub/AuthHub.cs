@@ -82,15 +82,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.CompletedTask;
         }
 
-        public Task RegisterSessionIpAsync(string accountName, string ipAddress)
+        public Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress)
         {
-            authCodeService.RegisterSessionIp(accountName, ipAddress);
+            authCodeService.RegisterSessionIp(accountName, registration, ipAddress);
             return Task.CompletedTask;
         }
 
-        public Task UnregisterSessionIpAsync(string accountName)
+        public Task UnregisterSessionIpAsync(string accountName, Guid registration)
         {
-            authCodeService.UnregisterSessionIp(accountName);
+            authCodeService.UnregisterSessionIp(accountName, registration);
             return Task.CompletedTask;
         }
 

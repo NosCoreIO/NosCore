@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.AuthService;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
@@ -28,7 +29,7 @@ public interface IAuthHub
     /// </summary>
     Task StoreAuthCodeAsync(string authCode, string accountName);
 
-    Task RegisterSessionIpAsync(string accountName, string ipAddress);
-    Task UnregisterSessionIpAsync(string accountName);
+    Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress);
+    Task UnregisterSessionIpAsync(string accountName, Guid registration);
     Task<string?> GetSessionIpAsync(string accountName);
 }

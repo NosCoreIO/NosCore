@@ -29,6 +29,7 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private AccountDto? _account;
         private long? _subscribedSessionId;
+        private readonly Guid _ipRegistration = Guid.NewGuid();
         private Task? _release;
 
         [AllowNull]
@@ -61,7 +62,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public void RegisterIp(string remoteAddress) =>
-            _ = authHub.RegisterSessionIpAsync(Account.Name, remoteAddress);
+            _ = authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
 
         // Runs once; a caller arriving while it runs waits for the same release.
         public Task ReleaseAsync()
@@ -76,7 +77,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if (_account is { } account)
                 {
-                    try { await authHub.UnregisterSessionIpAsync(account.Name); }
+                    try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
                     catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
                 }
                 if (_subscribedSessionId is { } subscribedSessionId)
