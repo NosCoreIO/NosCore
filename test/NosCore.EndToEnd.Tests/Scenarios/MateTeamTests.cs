@@ -31,22 +31,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short SummonBar = 3000;
         private const short SecondPetVNum = WorldData.PetVNum;
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task<ScpPacket> PetInSlotAsync(TestClient owner, byte slot) =>
             await owner.ExpectSinceAsync<ScpPacket>(0, p => p.PetId == slot, $"the pet in slot {slot}");
 
@@ -64,7 +48,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player, inTeam: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var pet = (await PetInSlotAsync(alice, 0)).TransportId;
             Assert.IsFalse(alice.Received.OfType<InPacket>().Any(Appearing(pet)), "a pet left at home does not come into the world");
             var summoning = alice.Mark();
@@ -84,7 +68,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player, inTeam: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var pet = (await PetInSlotAsync(alice, 0)).TransportId;
             var summoning = alice.Mark();
 
@@ -101,7 +85,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player);
             await Harness.GivePetAsync(player, SecondPetVNum, inTeam: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var second = (await PetInSlotAsync(alice, 1)).TransportId;
             var summoning = alice.Mark();
 
@@ -117,7 +101,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player, inTeam: false, level: 90);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var pet = (await PetInSlotAsync(alice, 0)).TransportId;
             var summoning = alice.Mark();
 
@@ -134,7 +118,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player);
             await Harness.GivePetAsync(player, SecondPetVNum, inTeam: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var first = (await PetInSlotAsync(alice, 0)).TransportId;
             var second = (await PetInSlotAsync(alice, 1)).TransportId;
             await alice.ExpectSinceAsync(0, Appearing(first), "the first pet at her side");
@@ -151,7 +135,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player, loyalty: 0);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var pet = (await PetInSlotAsync(alice, 0)).TransportId;
             var sent = alice.Mark();
 

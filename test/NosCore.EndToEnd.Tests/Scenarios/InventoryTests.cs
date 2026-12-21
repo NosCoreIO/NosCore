@@ -63,22 +63,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static EquipmentSubPacket Blade(short rare, short upgrade) =>
             new() { EquipmentType = EquipmentType.MainWeapon, VNum = WorldData.Blade, Rare = rare, Upgrade = upgrade, Unknown = 0 };
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         // What a pocket holds as the server lists it on entering, the amount being the rarity in the
         // equipment pocket.
         private static (int Slot, int VNum, int Amount)[] Listed(TestClient client, PocketType pocket) =>
@@ -113,7 +97,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -132,7 +116,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -154,7 +138,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await Harness.GiveAsync(player, WorldData.Seed, 7, slot: 1);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -175,7 +159,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await Harness.GiveAsync(player, WorldData.Pebble, 3, slot: 1);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -198,7 +182,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 2, Upgrade = 1 },
                 NoscorePocketType.Equipment);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var worn = alice.Mark();
 
@@ -220,7 +204,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await Harness.GiveAsync(player, WorldData.Seed, 7, slot: 1);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var moved = alice.Mark();
 
             await alice.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 2, DestinationSlot = 1 });
@@ -235,7 +219,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 600);
             await Harness.GiveAsync(player, WorldData.Seed, 700, slot: 1);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -256,7 +240,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 600);
             await Harness.GiveAsync(player, WorldData.Seed, 990, slot: 1);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var moved = alice.Mark();
 
             // Five are asked for and nine would fit.
@@ -271,7 +255,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -290,7 +274,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -311,7 +295,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, WorldData.Pebble, 3, slot: 5);
             await Harness.GiveAsync(player, WorldData.PowerSeed, 2, slot: 7);
             await Harness.GiveAsync(player, WorldData.Seed, 5, slot: 9);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await alice.SendAsync(new ISortPacket { PocketType = PocketType.Etc });
 
@@ -336,7 +320,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Steed, 1, slot: 2, pocket: NoscorePocketType.Mount);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -361,7 +345,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5 },
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 // 8 is no pocket a client names.
                 await alice.SendAsync(new MviPacket { InventoryType = (PocketType)8, Slot = (short)EquipmentType.MainWeapon, Amount = 1, DestinationSlot = (byte)EquipmentType.Hat });
@@ -380,9 +364,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(owner, WorldData.Seed, MostInASlot - 2);
             var dropper = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
             await Harness.GiveAsync(dropper, WorldData.Seed, 5);
-            await using var bob = await EnterAsync(dropper);
+            await using var bob = await Harness.EnterAsync(dropper);
             IReadOnlyList<IPacket> told;
-            await using (var alice = await EnterAsync(owner))
+            await using (var alice = await Harness.EnterAsync(owner))
             {
                 await bob.SendAsync(new PutPacket { PocketType = PocketType.Etc, Slot = 0, Amount = 5 });
                 var drop = await alice.ExpectAsync(SeedsDropped, "the drop");
@@ -412,8 +396,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var dropper = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
             await Harness.GiveAsync(dropper, WorldData.Seed, 5);
-            await using var bob = await EnterAsync(dropper);
-            await using var alice = await EnterAsync(owner);
+            await using var bob = await Harness.EnterAsync(dropper);
+            await using var alice = await Harness.EnterAsync(owner);
             await bob.SendAsync(new PutPacket { PocketType = PocketType.Etc, Slot = 0, Amount = 5 });
             var dropId = (await alice.ExpectAsync(SeedsDropped, "the drop")).VisualId;
             var refused = alice.Mark();
@@ -455,7 +439,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
                 NoscorePocketType.Equipment);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var worn = alice.Mark();
 
@@ -481,7 +465,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
                 NoscorePocketType.Equipment);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var worn = alice.Mark();
 
             await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
@@ -508,7 +492,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 PacketAssert.AreEqual(Blade(5, 7), alice.Received.OfType<EquipPacket>().Single().MainWeapon);
                 var arrival = await bob.ExpectAsync<InPacket>(p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId, "Alice arriving");
@@ -535,7 +519,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Hat, Amount = 1 }, NoscorePocketType.Equipment);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
 
@@ -555,7 +539,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Fairy, Amount = 1, ElementRate = 12 },
                 NoscorePocketType.Equipment);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
 
             await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
 
@@ -578,7 +562,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var worn = bob.Mark();
 
@@ -602,7 +586,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Hat, Amount = 1 }, NoscorePocketType.Equipment, slot);
             }
 
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var removed = alice.Mark();
 
@@ -622,7 +606,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Equipment);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -655,7 +639,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Costume);
             (int, int)[] toldBag;
             (int, int)[] toldCostumes;
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var moved = alice.Mark();
 
@@ -684,7 +668,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 100);
             await Harness.GiveAsync(player, WorldData.Potion, 3, pocket: NoscorePocketType.Main);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 Assert.AreEqual(100, alice.Received.OfType<StatPacket>().Last().Hp);
                 var drunk = alice.Mark();
@@ -707,7 +691,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 100);
             await Harness.GiveAsync(player, WorldData.Potion, 1, pocket: NoscorePocketType.Main);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var drunk = alice.Mark();
             var seen = bob.Mark();
 
@@ -724,7 +708,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 200);
             await Harness.GiveAsync(player, WorldData.Potion, 2, pocket: NoscorePocketType.Main);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var most = (int)alice.Received.OfType<StatPacket>().Last().HpMaximum;
             Assert.IsTrue(most < 200 + WorldData.PotionHp, "the potion would overfill");
             var drunk = alice.Mark();
@@ -741,7 +725,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Hp = 100);
             await Harness.GiveAsync(player, WorldData.Potion, 1, pocket: NoscorePocketType.Main);
             IvnPacket told;
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var drunk = alice.Mark();
 
@@ -760,7 +744,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Potion, 3, pocket: NoscorePocketType.Main);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var drunk = alice.Mark();
 
@@ -780,7 +764,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var dropped = alice.Mark();
                 var seen = bob.Mark();
@@ -802,7 +786,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
             await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var dropped = alice.Mark();
 
@@ -823,7 +807,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Seed, 5);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var asked = alice.Mark();
 
@@ -852,7 +836,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Costume, slot: 3);
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Costume, slot: 7);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var sorted = alice.Mark();
 
             await alice.SendAsync(new SortOpenPacket());

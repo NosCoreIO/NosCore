@@ -22,21 +22,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class FamilyRightsTests
     {
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
 
         private static async Task<FamilyCharacter> StoredMembershipAsync(long characterId)
         {
@@ -64,8 +49,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var appointed = bob.Mark();
 
             await AppointKeeperAsync(alice, member);
@@ -81,10 +66,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(f => f.ManagerCanInvite = false, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var invited = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
-            await using var carol = await EnterAsync(invited);
+            await using var carol = await Harness.EnterAsync(invited);
             await AppointKeeperAsync(alice, member);
 
             await bob.SendAsync(new FamilyInvitePacket { CharacterName = invited.Name });
@@ -106,8 +91,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(f => f.ManagerCanInvite = false, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var changed = bob.Mark();
 
             await bob.SendAsync(LetKeepersInvite());
@@ -123,9 +108,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var listener = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             await Harness.AddFamilyAsync(f => f.ManagerCanShout = false, head, member, listener);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
-            await using var carol = await EnterAsync(listener);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
+            await using var carol = await Harness.EnterAsync(listener);
             await AppointKeeperAsync(alice, member);
             var refused = carol.Mark();
 

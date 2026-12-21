@@ -46,22 +46,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<MsgPacket, bool> Shouted(string words) => packet => packet.Message?.EndsWith(words, StringComparison.Ordinal) == true;
 #pragma warning restore CS0618
 
-        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
-        {
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task<FamilyCharacter?> StoredMembershipAsync(long characterId)
         {
             await using var context = Harness.Database.CreateContext();
@@ -80,8 +64,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var dismissed = alice.Mark();
 
             await alice.SendAsync(new FamilyDismissPacket { CharacterName = member.Name });
@@ -102,8 +86,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var bob = await EnterAsync(member, channel: 1);
-            await using var alice = await EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member, channel: 1);
+            await using var alice = await Harness.EnterAsync(head);
             var dismissed = alice.Mark();
             var told = bob.Mark();
 
@@ -128,7 +112,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             await Harness.AddFamilyAsync(head, member, other);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyDismissPacket { CharacterName = other.Name });
             await bob.ExpectAsync(Told(Game18NConstString.NotAuthorizedToAcceptFamily), "the not-authorised notice");
@@ -142,8 +126,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var later = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             var family = await Harness.AddFamilyAsync(head, member, later);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var noticed = bob.Mark();
 
             await alice.SendAsync(new FamilyNoticePacket { Message = "raid at nine" });
@@ -164,7 +148,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyNoticePacket { Message = "mine now" });
             await bob.ExpectAsync(Told(Game18NConstString.NotAuthorizedToChangeNoticed), "the not-authorised notice");
@@ -178,9 +162,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
             var away = await Harness.AddPlayerAsync("Dave", x: 83, y: 116);
             await Harness.AddFamilyAsync(head, member, away);
-            await using var dave = await EnterAsync(away, channel: 1);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var dave = await Harness.EnterAsync(away, channel: 1);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
             var shouted = carol.Mark();
 
@@ -197,8 +181,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var shouted = alice.Mark();
 
             await bob.SendAsync(new FamilyShoutPacket { Message = "listen to me" });
@@ -212,10 +196,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             var invited = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
-            await using var carol = await EnterAsync(invited);
+            await using var carol = await Harness.EnterAsync(invited);
             var appointed = bob.Mark();
 
             await alice.SendAsync(new FamilyDeputyPacket { CharacterName = member.Name });
@@ -237,8 +221,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
 
             await alice.SendAsync(new FamilyManagementPacket { FamilyAuthorityType = FamilyAuthority.Manager, TargetId = member.CharacterId });
 
@@ -253,7 +237,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             await Harness.AddFamilyAsync(head, member, other);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyManagementPacket { FamilyAuthorityType = FamilyAuthority.Assistant, TargetId = other.CharacterId });
 
@@ -267,8 +251,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
 
             await alice.SendAsync(new FamilyHeadPacket { CharacterName = member.Name });
             await alice.ExpectAsync(Told(Game18NConstString.OnlyFamilyDeputyCanBecomeHEad), "the only-a-deputy notice");
@@ -292,10 +276,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Dave", x: 83, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var dave = await EnterAsync(member, channel: 1);
-            await using var alice = await EnterAsync(head);
+            await using var dave = await Harness.EnterAsync(member, channel: 1);
+            await using var alice = await Harness.EnterAsync(head);
             var invited = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
-            await using var bob = await EnterAsync(invited);
+            await using var bob = await Harness.EnterAsync(invited);
             await alice.SendAsync(new FamilyInvitePacket { CharacterName = invited.Name });
             await bob.ExpectAsync<Dlgi2Packet>();
             var joined = dave.Mark();

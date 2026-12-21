@@ -78,6 +78,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return client;
         }
 
+        public static async Task<TestClient> EnterAsync(Player player, int channel = 0)
+        {
+            var client = Client(player, channel: channel);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+
+            return client;
+        }
+
         // A character that has just left, in the world again: its account is refused until the
         // servers have let go of the session it had.
         public static async Task<TestClient> ComeBackAsync(Player player, int channel = 0)

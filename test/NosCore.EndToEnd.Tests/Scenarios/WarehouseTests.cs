@@ -91,7 +91,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // The pet basket opens the warehouse from anywhere, which spares the scenarios a trip to the miniland.
         private static async Task<TestClient> EnterWithWarehouseOpenAsync(Player player)
         {
-            var client = await EnterAsync(player);
+            var client = await Harness.EnterAsync(player);
             try
             {
                 await OpenWarehouseAsync(client);
@@ -115,22 +115,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await client.SendAsync(new NrunPacket { Runner = NrunRunnerType.OpenFamilyWarehouse });
             await client.ExpectAsync<FStashAllPacket>(description: "the opened family warehouse");
-        }
-
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
         }
 
         private static async Task<(short Slot, short Amount)[]> StoredInWarehouseAsync(long characterId)
@@ -323,8 +307,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 f.WarehouseSize = 4;
                 f.MemberAuthorityType = FamilyAuthorityType.ALL;
             }, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             await OpenFamilyWarehouseAsync(alice);
             var deposited = alice.Mark();
 
@@ -350,7 +334,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await OwnerAsync(5, chest: false);
             await Harness.GiveAsync(head, WorldData.QuestItem, 1, pocket: NoscorePocketType.Main);
             var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await OpenFamilyWarehouseAsync(alice);
             var deposited = alice.Mark();
 
@@ -372,8 +356,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 f.WarehouseSize = 4;
                 f.MemberAuthorityType = FamilyAuthorityType.PUT;
             }, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(FamilyDeposit(0, 5, 0));
             await alice.ExpectAsync(FamilyStored(0, 5), "the five in the family warehouse");
@@ -392,7 +376,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await OwnerAsync(5, chest: false);
             var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(FamilyDeposit(0, 5, 0));
@@ -411,7 +395,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task NothingIsDepositedWhileNoWarehouseIsOpen()
         {
             var player = await OwnerAsync(5);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             var asked = alice.Mark();
 
             await alice.SendAsync(Deposit(0, 5, 0));
@@ -518,7 +502,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await OwnerAsync(5, chest: false);
             var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(new FStashEndPacket());
             var asked = alice.Mark();
@@ -534,7 +518,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await OwnerAsync(5, chest: false);
             var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(FamilyDeposit(0, 5, 0));
             await alice.ExpectAsync(FamilyStored(0, 5), "the five in the family warehouse");
@@ -556,8 +540,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 f.WarehouseSize = 4;
                 f.MemberAuthorityType = FamilyAuthorityType.PUT;
             }, head, member);
-            await using var alice = await EnterAsync(head);
-            await using var bob = await EnterAsync(member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(FamilyDeposit(0, 5, 0));
             await alice.ExpectAsync(FamilyStored(0, 5), "the five in the family warehouse");
@@ -577,7 +561,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await OwnerAsync(5, chest: false);
             await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await OpenFamilyWarehouseAsync(alice);
             await alice.SendAsync(FamilyDeposit(0, 3, 0));
             await alice.ExpectAsync(FamilyStored(0, 3), "the three in the family warehouse");
@@ -608,7 +592,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 f.WarehouseSize = 4;
                 f.MemberCanGetHistory = false;
             }, head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
             var asked = bob.Mark();
 
             await bob.SendAsync(new FslogCtsPacket());

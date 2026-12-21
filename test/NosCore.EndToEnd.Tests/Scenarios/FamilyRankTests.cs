@@ -24,21 +24,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class FamilyRankTests
     {
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
 
         private static async Task<FamilyCharacter> StoredMembershipAsync(long characterId)
         {
@@ -67,7 +52,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
 
             await alice.SendAsync(new FamilyTitlePacket { CharacterName = member.Name, Rank = FamilyMemberRank.Uncle });
 
@@ -82,7 +67,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
             await Harness.AddFamilyAsync(head, member, other);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyTitlePacket { CharacterName = other.Name, Rank = FamilyMemberRank.Aunt });
 
@@ -97,7 +82,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var stranger = await Harness.AddPlayerAsync("Dave", x: 83, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
 
             await alice.SendAsync(new FamilyTitlePacket { CharacterName = stranger.Name, Rank = FamilyMemberRank.Brother });
 
@@ -111,7 +96,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await alice.SendAsync(new FamilyTitlePacket { CharacterName = member.Name, Rank = FamilyMemberRank.Father });
             await ListsAsync(alice, member.CharacterId, FamilyMemberRank.Father);
 
@@ -128,7 +113,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(f => f.FamilyHeadGender = GenderType.Female, head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyGenderPacket { Gender = GenderType.Male });
             await ListsAsync(bob, member.CharacterId, FamilyMemberRank.Nothing);
@@ -142,7 +127,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             await Harness.AddFamilyAsync(head, member);
-            await using var bob = await EnterAsync(member);
+            await using var bob = await Harness.EnterAsync(member);
 
             await bob.SendAsync(new FamilyTodayPacket { Message = "fished all morning" });
             await bob.SendAsync(new FamilyTodayPacket { Message = "and all afternoon" });
@@ -156,7 +141,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.AddFamilyAsync(head);
-            await using var alice = await EnterAsync(head);
+            await using var alice = await Harness.EnterAsync(head);
             await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
             var opened = carol.Mark();
 

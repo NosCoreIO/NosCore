@@ -34,22 +34,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await inviter.ExpectSinceAsync<PinitPacket>(joined, p => p.GroupSize == size, $"the group of {size}");
         }
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static Func<Sayi2Packet, bool> Located(string name) =>
             packet => packet.Message == Game18NConstString.MapNo && Equals(packet.Game18NArguments[0], name);
 
@@ -57,11 +41,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AMemberIsToldWhichMapEachOtherMemberIsOn()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
-            await using var alice = await EnterAsync(alicePlayer);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
             var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 89, 116);
-            await using var bob = await EnterAsync(bobPlayer);
+            await using var bob = await Harness.EnterAsync(bobPlayer);
             var carolPlayer = await Harness.AddPlayerAsync("Carol", WorldData.Town, 82, 116);
-            await using var carol = await EnterAsync(carolPlayer);
+            await using var carol = await Harness.EnterAsync(carolPlayer);
             await GroupAsync(alice, bob, 2);
             await GroupAsync(bob, carol, 3);
             await Task.Delay(TimeSpan.FromSeconds(4.2));
@@ -83,11 +67,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ANamedMemberIsTheOnlyOneLocated()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
-            await using var alice = await EnterAsync(alicePlayer);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
             var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
-            await using var bob = await EnterAsync(bobPlayer);
+            await using var bob = await Harness.EnterAsync(bobPlayer);
             var carolPlayer = await Harness.AddPlayerAsync("Carol", WorldData.Town, 82, 116);
-            await using var carol = await EnterAsync(carolPlayer);
+            await using var carol = await Harness.EnterAsync(carolPlayer);
             await GroupAsync(alice, bob, 2);
             await GroupAsync(bob, carol, 3);
             var asked = alice.Mark();
@@ -102,7 +86,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task SomeoneOutsideAGroupIsToldSo()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
-            await using var alice = await EnterAsync(alicePlayer);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
 
             await alice.SendAsync(new PartyLocationPacket());
 
