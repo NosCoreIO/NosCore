@@ -38,21 +38,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 ElementRate = 10
             };
 
-            var entity = new Mock<INonPlayableEntity>();
-            entity.SetupGet(e => e.NpcMonster).Returns(monster);
-            entity.SetupGet(e => e.Level).Returns((byte)1);
-            entity.SetupGet(e => e.HeroLevel).Returns((byte)0);
-
-            var buffs = new Mock<IBuffService>();
-            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
-            {
-                new(CardId: 69, BuffType: BuffType.Bad, Caster: null,
-                    StartedAt: Instant.MinValue, ExpiresAt: Instant.MaxValue, BCards: bCards)
-            });
-
-            var equipment = new Mock<IEquipmentStatsService>();
-            equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            return BattleStats.Provider(buffs.Object, equipment.Object).GetStats(entity.Object);
+            return MonsterUnderBuff.Stats(monster, bCards, cardId: 69, buffType: BuffType.Bad);
         }
 
         [TestMethod]
