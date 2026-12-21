@@ -386,10 +386,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 VNum = 901, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
             }) { SpLevel = 20 };
-            var worn = InventoryItemInstance.Create(card, _session.Character.CharacterId);
-            worn.Type = NoscorePocketType.Wear;
-            worn.Slot = (short)EquipmentType.Sp;
-            _session.Character.Inventory[worn.ItemInstanceId] = worn;
+            _session.Character.Hold(card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
         }
 
         private void JoinGroup(params ClientSession[] members)

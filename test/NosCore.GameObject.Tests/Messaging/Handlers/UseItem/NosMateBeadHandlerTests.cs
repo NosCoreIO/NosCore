@@ -305,10 +305,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 HoldsOnlyTopStarPets = holdsOnlyTopStarPets,
             };
             var instance = new BoxInstance(item) { Amount = 1 };
-            _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _bead.Slot = 0;
-            _bead.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_bead.ItemInstanceId] = _bead;
+            _bead = _session.Character.Hold(instance, NoscorePocketType.Equipment, 0);
             return instance;
         }
 
@@ -341,10 +338,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 LevelMinimum = 53,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _bead.Slot = 0;
-            _bead.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_bead.ItemInstanceId] = _bead;
+            _bead = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(ItemUse.By(_session, _bead, mode: mode, type: _bead.Type.ToPocketType()));

@@ -109,20 +109,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = DevilWings,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _wings = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _wings.Slot = 0;
-            _wings.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_wings.ItemInstanceId] = _wings;
+            _wings = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void ASpecialistUpgradedTo_IsWorn(byte upgrade)
         {
             var spInstance = World.GenerateItemProvider().Create(912, 1);
             spInstance.Upgrade = upgrade;
-            _sp = InventoryItemInstance.Create(spInstance, _session.Character.CharacterId);
-            _sp.Type = NoscorePocketType.Wear;
-            _sp.Slot = (byte)EquipmentType.Sp;
-            _session.Character.Inventory[_sp.ItemInstanceId] = _sp;
+            _sp = _session.Character.Hold(spInstance, NoscorePocketType.Wear, (byte)EquipmentType.Sp);
         }
 
         private void CharacterIsTransformed() => _session.Character.UseSp = true;

@@ -94,11 +94,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Effect = ItemEffectType.SpeechBubble,
                 EffectValue = 30,
             };
-            _bubble = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 },
-                _session.Character.CharacterId);
-            _bubble.Slot = 7;
-            _bubble.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[_bubble.ItemInstanceId] = _bubble;
+            _bubble = _session.Character.Hold(new ItemInstance(item) { Amount = 1 }, NoscorePocketType.Etc, 7);
         }
 
         private Task UsingTheBubble() =>

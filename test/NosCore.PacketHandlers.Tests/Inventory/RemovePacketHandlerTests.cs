@@ -205,10 +205,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterIsTransformedWithASpecialistCard()
         {
             var card = new SpecialistInstance(new Item { VNum = 912, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
-            var worn = InventoryItemInstance.Create(card, Session.Character.CharacterId);
-            worn.Type = NoscorePocketType.Wear;
-            worn.Slot = (short)EquipmentType.Sp;
-            Session.Character.Inventory[worn.ItemInstanceId] = worn;
+            Session.Character.Hold(card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
             Session.Character.UseSp = true;
         }
 

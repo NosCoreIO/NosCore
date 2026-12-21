@@ -203,10 +203,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
             };
             var inst = new ItemInstance(item) { Amount = 1, Rare = 0, Design = 0 };
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void RollPoolIs_(List<RollGeneratedItemDto> pool) =>

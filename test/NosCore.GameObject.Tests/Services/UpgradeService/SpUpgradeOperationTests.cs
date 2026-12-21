@@ -302,10 +302,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Upgrade = upgrade,
                 SpLevel = spLevel,
             };
-            var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
-            inst.Slot = 0;
-            inst.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(_card, NoscorePocketType.Equipment, 0);
         }
 
         private void AddMaterials()
@@ -320,12 +317,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                          UpgradeMaterials.VNum(MaterialType.DimensiolithShard), UpgradeMaterials.VNum(MaterialType.OrcSoulstone),
                      })
             {
-                var inst = InventoryItemInstance.Create(
-                    new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = 100 },
-                    _session.Character.CharacterId);
-                inst.Slot = slot++;
-                inst.Type = NoscorePocketType.Main;
-                _session.Character.Inventory[inst.ItemInstanceId] = inst;
+                _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = 100 },
+                    NoscorePocketType.Main, slot++);
             }
         }
 

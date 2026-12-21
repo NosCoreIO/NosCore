@@ -217,10 +217,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mp = (short)mp,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _food = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _food.Slot = 0;
-            _food.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_food.ItemInstanceId] = _food;
+            _food = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private void _FoodsOf_PerTickAreDigesting(int count, int perTick)

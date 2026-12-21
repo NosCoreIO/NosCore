@@ -214,12 +214,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void EnoughSandIsInInventory()
         {
-            var sand = InventoryItemInstance.Create(
-                new ItemInstance(new Item { VNum = SandVNum, Type = NoscorePocketType.Main }) { Amount = 99 },
-                _session.Character.CharacterId);
-            sand.Slot = 0;
-            sand.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[sand.ItemInstanceId] = sand;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = SandVNum, Type = NoscorePocketType.Main }) { Amount = 99 },
+                NoscorePocketType.Main, 0);
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;

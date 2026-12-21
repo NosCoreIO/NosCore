@@ -411,10 +411,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             {
                 VNum = 4575, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist, Morph = 38
             }) { Skin = MasterchefLook, SpLevel = 1 };
-            var worn = InventoryItemInstance.Create(card, Session.Character.CharacterId);
-            worn.Type = NoscorePocketType.Wear;
-            worn.Slot = (short)EquipmentType.Sp;
-            Session.Character.Inventory[worn.ItemInstanceId] = worn;
+            Session.Character.Hold(card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
             Session.Character.MapInstance.Sessions = Onlookers.Object;
         }
 

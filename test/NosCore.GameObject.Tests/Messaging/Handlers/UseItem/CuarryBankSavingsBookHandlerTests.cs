@@ -76,10 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var item = new Item { VNum = BookVNum, Type = NoscorePocketType.Main, Effect = effect };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHasBankGold_(long gold) => _session.Character.BankGold = gold;

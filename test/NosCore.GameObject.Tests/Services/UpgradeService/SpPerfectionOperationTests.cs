@@ -201,20 +201,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 SpLevel = 50,
                 SpStoneUpgrade = perfection,
             };
-            var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
-            inst.Slot = 0;
-            inst.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(_card, NoscorePocketType.Equipment, 0);
         }
 
         private void AddStones(short vnum)
         {
-            var inst = InventoryItemInstance.Create(
-                new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Etc }) { Amount = 100 },
-                _session.Character.CharacterId);
-            inst.Slot = 0;
-            inst.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Etc }) { Amount = 100 },
+                NoscorePocketType.Etc, 0);
         }
 
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);

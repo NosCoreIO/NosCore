@@ -189,20 +189,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Upgrade = upgrade,
                 SpLevel = 99,
             };
-            var inst = InventoryItemInstance.Create(_card, Session.Character.CharacterId);
-            inst.Slot = 0;
-            inst.Type = NoscorePocketType.Equipment;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(_card, NoscorePocketType.Equipment, 0);
         }
 
         private void Scrolls_(short vnum, short amount)
         {
-            var inst = InventoryItemInstance.Create(
-                new ItemInstance(ScrollItem(vnum)) { Amount = amount },
-                Session.Character.CharacterId);
-            inst.Slot = ScrollSlot;
-            inst.Type = NoscorePocketType.Main;
-            Session.Character.Inventory[inst.ItemInstanceId] = inst;
+            Session.Character.Hold(new ItemInstance(ScrollItem(vnum)) { Amount = amount },
+                NoscorePocketType.Main, ScrollSlot);
         }
 
         private static Item ScrollItem(short vnum) => new()

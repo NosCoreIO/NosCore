@@ -70,10 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private WearableInstance InTheBag(ItemType type, EquipmentType slot, ElementType element = ElementType.Neutral)
         {
             var wearable = NewWearable(BagVNum, type, slot, element);
-            _item = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(wearable, NoscorePocketType.Equipment, 0);
             return wearable;
         }
 
@@ -81,10 +78,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var sp = NewWearable(WornSpVNum, ItemType.Specialist, EquipmentType.Sp, element);
             sp.Item.SecondaryElement = secondary;
-            var worn = InventoryItemInstance.Create(sp, _session.Character.CharacterId);
-            worn.Slot = (short)EquipmentType.Sp;
-            worn.Type = NoscorePocketType.Wear;
-            _session.Character.Inventory[worn.ItemInstanceId] = worn;
+            _session.Character.Hold(sp, NoscorePocketType.Wear, (short)EquipmentType.Sp);
         }
 
         private Task WearingAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1, type: PocketType.Equipment));

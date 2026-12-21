@@ -121,10 +121,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = ImmunityCardId,
             };
             var instance = new ItemInstance(item) { Amount = amount };
-            _antibiotics = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _antibiotics.Slot = 0;
-            _antibiotics.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[_antibiotics.ItemInstanceId] = _antibiotics;
+            _antibiotics = _session.Character.Hold(instance, NoscorePocketType.Etc, 0);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _antibiotics, mode: 1, type: PocketType.Etc));

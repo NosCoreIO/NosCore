@@ -132,10 +132,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterGenderIs_(GenderType gender) => _session.Character.Gender = gender;
@@ -145,10 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var armorItem = new Item { VNum = 1, Type = NoscorePocketType.Equipment };
             var armor = new ItemInstance(armorItem) { Amount = 1 };
-            var worn = InventoryItemInstance.Create(armor, _session.Character.CharacterId);
-            worn.Slot = 0;
-            worn.Type = NoscorePocketType.Wear;
-            _session.Character.Inventory[worn.ItemInstanceId] = worn;
+            _session.Character.Hold(armor, NoscorePocketType.Wear, 0);
         }
 
         private Task UsingTheItem() => UsingTheItemWithMode_(1);

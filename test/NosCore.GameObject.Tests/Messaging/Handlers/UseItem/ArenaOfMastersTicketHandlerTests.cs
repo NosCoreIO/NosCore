@@ -88,10 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = amount,
             };
-            _ticket = InventoryItemInstance.Create(ticket, _session.Character.CharacterId);
-            _ticket.Slot = 0;
-            _ticket.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_ticket.ItemInstanceId] = _ticket;
+            _ticket = _session.Character.Hold(ticket, NoscorePocketType.Main, 0);
         }
 
         private int TicketsLeft() => _session.Character.Inventory.CountItem(_ticket.ItemInstance.ItemVNum);

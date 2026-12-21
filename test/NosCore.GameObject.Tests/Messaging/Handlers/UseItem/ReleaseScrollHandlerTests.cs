@@ -116,10 +116,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Amount = 1,
             };
-            _scroll = InventoryItemInstance.Create(scroll, _session.Character.CharacterId);
-            _scroll.Slot = 0;
-            _scroll.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_scroll.ItemInstanceId] = _scroll;
+            _scroll = _session.Character.Hold(scroll, NoscorePocketType.Main, 0);
         }
 
         private void PlaceWeapon(bool isFixed)
@@ -134,10 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Upgrade = 7,
                 IsFixed = isFixed,
             };
-            var inst = InventoryItemInstance.Create(_weapon, _session.Character.CharacterId);
-            inst.Slot = WeaponSlot;
-            inst.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[inst.ItemInstanceId] = inst;
+            _session.Character.Hold(_weapon, NoscorePocketType.Equipment, WeaponSlot);
         }
 
         private int ScrollsLeft() => _session.Character.Inventory.CountItem(_scroll.ItemInstance.ItemVNum);

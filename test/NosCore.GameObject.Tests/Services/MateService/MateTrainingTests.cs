@@ -67,10 +67,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _map = _session.Character.MapInstance;
             _session.Character.PositionX = 5;
             _session.Character.PositionY = 7;
-            _item = InventoryItemInstance.Create(new TrainerInstance { Amount = 2 }, _session.Character.CharacterId);
-            _item.Type = NoscorePocketType.Etc;
-            _item.Slot = 0;
-            _session.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _session.Character.Hold(new TrainerInstance { Amount = 2 }, NoscorePocketType.Etc, 0);
 
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;

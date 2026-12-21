@@ -572,10 +572,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Material = MaterialType.SeedOfPower,
             };
             var inst = new ItemInstance(item) { Amount = amount };
-            var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            inv.Slot = 0;
-            inv.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[inv.ItemInstanceId] = inv;
+            _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void CharacterHasGold_(long gold)
@@ -608,10 +605,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Material = MaterialType.Saver,
             };
             var inst = new ItemInstance(item) { Amount = amount };
-            var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            inv.Slot = 0;
-            inv.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[inv.ItemInstanceId] = inv;
+            _session.Character.Hold(inst, NoscorePocketType.Etc, 0);
         }
 
         private void SaverStackShouldBe_(short expected) =>

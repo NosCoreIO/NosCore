@@ -53,10 +53,7 @@ public class FactionEggHandlerTests
         _session.Character.Faction = FactionType.Neutral;
         _session.Character.Act4Points = 123;
         var instance = new EggInstance { Amount = 2 };
-        _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-        _item.Type = NoscorePocketType.Main;
-        _item.Slot = 0;
-        _session.Character.Inventory[_item.ItemInstanceId] = _item;
+        _item = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         _familyService = World.Freeze<Mock<IFamilyService>>();
         _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);

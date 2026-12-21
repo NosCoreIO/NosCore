@@ -154,10 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = effect,
             };
             var instance = new ItemInstance(item) { Amount = amount };
-            _blessing = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _blessing.Slot = 0;
-            _blessing.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_blessing.ItemInstanceId] = _blessing;
+            _blessing = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _blessing, mode: 1));

@@ -133,10 +133,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var item = new Item { VNum = BandageVNum, Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = effect };
             var instance = new ItemInstance(item) { Amount = (short)amount };
-            _bandage = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _bandage.Slot = 0;
-            _bandage.Type = NoscorePocketType.Etc;
-            _session.Character.Inventory[_bandage.ItemInstanceId] = _bandage;
+            _bandage = _session.Character.Hold(instance, NoscorePocketType.Etc, 0);
         }
 
         private void TheCharacterIsDead() => _session.Character.IsAlive = false;

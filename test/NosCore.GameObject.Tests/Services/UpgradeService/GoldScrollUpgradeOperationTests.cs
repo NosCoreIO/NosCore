@@ -128,10 +128,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             {
                 Upgrade = upgrade,
             };
-            var instance = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
-            instance.Slot = 0;
-            instance.Type = NoscorePocketType.Equipment;
-            _session.Character.Inventory[instance.ItemInstanceId] = instance;
+            _session.Character.Hold(wearable, NoscorePocketType.Equipment, 0);
         }
 
         private void MaterialsAndBothScrolls()
@@ -150,12 +147,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void AddStack(short vnum, short amount, short slot)
         {
-            var instance = InventoryItemInstance.Create(
-                new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
-                _session.Character.CharacterId);
-            instance.Slot = slot;
-            instance.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[instance.ItemInstanceId] = instance;
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
+                NoscorePocketType.Main, slot);
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;

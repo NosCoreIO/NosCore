@@ -227,10 +227,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Effect = ItemEffectType.FriendshipWings,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            var wings = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            wings.Slot = 0;
-            wings.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[wings.ItemInstanceId] = wings;
+            _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         [TestMethod]

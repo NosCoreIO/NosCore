@@ -385,10 +385,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Effect = ItemEffectType.SpeedBooster,
             };
             var instance = new ItemInstance(item) { Amount = amount };
-            _booster = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _booster.Slot = 5;
-            _booster.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_booster.ItemInstanceId] = _booster;
+            _booster = _session.Character.Hold(instance, NoscorePocketType.Main, 5);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _booster, mode: 1, slot: 5));

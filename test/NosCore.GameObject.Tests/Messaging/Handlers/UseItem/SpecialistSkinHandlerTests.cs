@@ -126,10 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Morph = MasterchefLook,
             };
             var inst = new ItemInstance(item) { Amount = 1 };
-            _skin = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
-            _skin.Slot = 0;
-            _skin.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_skin.ItemInstanceId] = _skin;
+            _skin = _session.Character.Hold(inst, NoscorePocketType.Main, 0);
         }
 
         private void TheCard_WithMorph_IsWorn(short vnum, short morph)
@@ -142,10 +139,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EquipmentSlot = EquipmentType.Sp,
                 Morph = morph,
             });
-            var worn = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
-            worn.Type = NoscorePocketType.Wear;
-            worn.Slot = (byte)EquipmentType.Sp;
-            _session.Character.Inventory[worn.ItemInstanceId] = worn;
+            _session.Character.Hold(_card, NoscorePocketType.Wear, (byte)EquipmentType.Sp);
         }
 
         private void TheCardAlreadyWearsTheSkin() => _card.Skin = MasterchefLook;

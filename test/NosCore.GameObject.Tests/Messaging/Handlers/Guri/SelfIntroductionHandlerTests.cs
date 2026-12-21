@@ -105,11 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 ItemType = ItemType.Special,
                 Effect = ItemEffectType.SelfIntroduction,
             };
-            _introduction = InventoryItemInstance.Create(
-                new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
-            _introduction.Slot = 3;
-            _introduction.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_introduction.ItemInstanceId] = _introduction;
+            _introduction = _session.Character.Hold(new ItemInstance(item) { Amount = 1 }, NoscorePocketType.Main, 3);
         }
 
         private Task UsingTheItem() =>

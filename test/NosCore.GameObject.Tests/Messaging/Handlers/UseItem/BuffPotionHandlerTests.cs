@@ -122,10 +122,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 EffectValue = 1,
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _potion = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
-            _potion.Slot = 0;
-            _potion.Type = NoscorePocketType.Main;
-            _session.Character.Inventory[_potion.ItemInstanceId] = _potion;
+            _potion = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(ItemUse.By(_session, _potion, mode: 1));

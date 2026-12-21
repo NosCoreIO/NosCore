@@ -370,10 +370,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 _ => new Item { VNum = vnum, Type = NoscorePocketType.Etc, Effect = ItemEffectType.Teleport, EffectValue = (short)TeleportEffectValue.BaseCamp },
             };
             var instance = new ItemInstance(item) { Amount = 1 };
-            _item = InventoryItemInstance.Create(instance, _angel.Character.CharacterId);
-            _item.Slot = 0;
-            _item.Type = item.Type;
-            _angel.Character.Inventory[_item.ItemInstanceId] = _item;
+            _item = _angel.Character.Hold(instance, item.Type, 0);
         }
 
         private void TheAngelIsOutsideGlacernon() => _glacernon.IsAct4 = false;
