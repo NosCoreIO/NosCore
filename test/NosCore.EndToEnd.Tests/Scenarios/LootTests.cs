@@ -17,6 +17,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
@@ -39,11 +40,15 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && packet.VisualId == WorldData.Prey;
 
         // Kills the prey once it is on the map, however many hits that takes, and returns what it left.
+        // The skill is only spent once the hit has gone out, so the drop can arrive before the pick-up lock
+        // starts; its reset shows it has.
         private static async Task<DropPacket> KillPreyAsync(TestClient killer, int since)
         {
             await killer.ExpectSinceAsync(since, PreyOnTheMap, "the prey on the map");
             var (_, cast) = await Steps.KillAsync(killer, WorldData.Prey);
-            return await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            var drop = await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            await killer.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill spent and ready again");
+            return drop;
         }
 
         // Nothing can be picked up within a second of a skill.
