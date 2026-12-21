@@ -1872,8 +1872,8 @@ Sacrifice (1095) is the Battle Monk's skill at specialist level 4. Its target ta
 circle (card 531) and card 4427, and its caster takes Spirit of Sacrifice (card 546, 30 s).
 
 Setup: a Swordsman at job level 70 with reputation above 0 (`$ChangeClass`, `$SetJobLevel 70`,
-`$SetReputation 1000`), the Battle Monk card `$CreateItem 4494`, raised to specialist level 4 or
-more while logged out (`UPDATE "ItemInstance" SET "SpLevel" = 4 WHERE "ItemVNum" = 4494;`), SP
+`$SetReputation 1000`), the Battle Monk card `$CreateItem 4497` (4494 is the card lent for the Glacerus time-space only), raised to specialist level 4 or
+more while logged out (`UPDATE "ItemInstance" SET "SpLevel" = 4 WHERE "ItemVNum" = 4497;`), SP
 points, and a second character standing next to them.
 
 - [ ] Transform and cast Sacrifice on the second character: the Spirit of Sacrifice icon appears
@@ -5566,10 +5566,9 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
-Quest 5998 of the "Glacerus the Ice Cold" line (handing Elisia's Hair Accessory, 5516, to the Frozen
-Soulstone on Chaos Environment, map 186) gives the stone 5513 and lends the +10 Battle Monk, Scout or
-Tide Lord card of the character's class (4494-4496). To skip the line, give a level 80+ swordsman
-`$CreateItem 5513` and `$CreateItem 4494 1 0 10`, and stand on map 186.
+The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
+by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
+`$CreateItem 4494 1 0 10`, and stand on Chaos Environment (map 186).
 
 - [ ] Wearing the lent card and pressing the transform key outside the time-space says the character
       cannot transform here, with no transformation bar
@@ -5586,9 +5585,8 @@ Tide Lord card of the character's class (4494-4496). To skip the line, give a le
 - [ ] With the card worn, Return Borrowed Power at the Frozen Soulstone says materials are
       missing; with it taken off, it takes the card and gives the Mystical Glacier Stone (4504)
       and the Scroll of Icy Coldness (5518)
-- [ ] Not verifiable yet: how and when quests 5996 to 5998 hand the card over (whether it is put
-      on by itself, and at which step), since no capture covers them; and whether the card
-      transforms in other time-spaces
+- [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
+      5998, so it is not coded), and whether the card transforms in other time-spaces
 
 ### Powerless Dust King time-spaces
 
