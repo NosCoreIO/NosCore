@@ -54,6 +54,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
         // Past the room's red clock, so that what it runs at its end has run when the wait is over.
         private static readonly TimeSpan PastTheRedClock = TimeSpan.FromMilliseconds(100);
+        private static readonly TimeSpan RedClockStopWait = TimeSpan.FromSeconds(30);
         private const int RetraceAfter = 6;
         // A skill with a cast time has its ct sent as soon as its use is handled.
         private static readonly TimeSpan CastAnnounced = TimeSpan.FromSeconds(1);
@@ -377,14 +378,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     exitRefused = 0;
                     _log.Add("waiting");
                     // A player watching the room's red clock moves on when it runs out, not at their next look.
-                    if (_redClockEnds is { } ends && ends > _elapsed && ends - _elapsed < IdlePause)
+                    if (_redClockEnds is { } ends && ends - _elapsed < IdlePause)
                     {
                         // From what was last read, so a stop that came in since is not missed.
                         var ticking = _read;
-                        await AdvanceAsync("waiting", ends - _elapsed + PastTheRedClock);
-                        // The world runs out the clock on its own time, not in answer to a packet.
+                        if (ends + PastTheRedClock > _elapsed)
+                        {
+                            await AdvanceAsync("waiting", ends + PastTheRedClock - _elapsed);
+                        }
+
+                        // The world runs out the clock on its own time, not in answer to a packet, and time moved on
+                        // before it has would come off the run's own clock.
                         var looked = Stopwatch.StartNew();
-                        while (looked.Elapsed < TimeSpan.FromSeconds(3)
+                        while (looked.Elapsed < RedClockStopWait
                             && !client.Since<EventPacket>(ticking).Any(e => e.Type == EventPacketType.RedTimer && e.State == EventTimerState.Stopped))
                         {
                             await Task.Delay(50);
