@@ -448,6 +448,27 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ACharacterStoredDeadInGlacernonComesBackAtItsCitadel()
+        {
+            await new Spec("A character stored dead in Glacernon enters the world where its side revives, not at its save point")
+                .Given(CharacterIsReadyToStart)
+                .And(CharacterHasZeroHp)
+                .And(TheSavePointIsMap_At_, (short)1, (short)79, (short)116)
+                .And(TheAngelsReviveAtMap_At_, (short)130, (short)39, (short)42)
+                .WhenAsync(ExecutingGameStart)
+                .Then(TheCharacterShouldBeAliveWithOneHpAndMp)
+                .And(TheCharacterShouldEnterMap_At_, (short)130, (short)39, (short)42)
+                .ExecuteAsync();
+        }
+
+        private void TheAngelsReviveAtMap_At_(short mapId, short x, short y)
+        {
+            RespawnService.Setup(s => s.ResolveRevivalMapTypeId(It.IsAny<PlayerComponentBundle>())).Returns(RespawnType.Act4Angel);
+            RespawnService.Setup(s => s.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), RespawnType.Act4Angel))
+                .Returns((mapId, x, y));
+        }
+
         private void TheSavePointIsMap_At_(short mapId, short x, short y) =>
             RespawnService.Setup(s => s.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), It.IsAny<RespawnType?>()))
                 .Returns((mapId, x, y));

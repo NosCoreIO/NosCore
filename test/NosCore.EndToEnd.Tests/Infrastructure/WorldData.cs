@@ -524,6 +524,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // act4-ship script opens. The shipmaster in town takes passengers.
         public const short AngelCitadel = 130;
         public const short DemonCitadel = 131;
+        public const short Battlefield = 134;
+        public const short CitadelReviveX = 39;
+        public const short CitadelReviveY = 42;
         // Each side's guardian in the Angel citadel, and an animal there for a capture to be tried on.
         public static readonly int AngelGuardian = CellId(AngelCitadel, 30, 20);
         public static readonly int DemonGuardian = CellId(AngelCitadel, 30, 50);
@@ -1514,6 +1517,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             context.Add(OpenMap(AngelCitadel, 60, 60));
             context.Add(OpenMap(DemonCitadel, 60, 60));
+            context.Add(OpenMap(Battlefield, 60, 60));
             context.Add(OpenMap(ShipDeck, 60, 60));
             context.Add(new MapType { MapTypeId = MapTypeType.Act4, MapTypeName = "act4" });
             foreach (short vnum in new short[] { 540, 613 })
@@ -1543,8 +1547,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(MonsterOn(AngelGuardian, AngelGuardianVNum));
             context.Add(MonsterOn(DemonGuardian, DemonGuardianVNum));
             context.Add(MonsterOn(CitadelCritter, CritterVNum));
+            context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.Act4Angel, MapId = AngelCitadel, DefaultX = CitadelReviveX, DefaultY = CitadelReviveY, Name = "act4angel" });
+            context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.Act4Demon, MapId = DemonCitadel, DefaultX = CitadelReviveX, DefaultY = CitadelReviveY, Name = "act4demon" });
             context.Add(new MapTypeMap { MapId = AngelCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = DemonCitadel, MapTypeId = MapTypeType.Act4 });
+            context.Add(new MapTypeMap { MapId = Battlefield, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36 });
             context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36 });
             context.Add(new MapNpc
