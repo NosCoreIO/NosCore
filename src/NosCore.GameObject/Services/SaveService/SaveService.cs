@@ -58,6 +58,13 @@ namespace NosCore.GameObject.Services.SaveService
                     character.MapY = character.PositionY;
                 }
                 var characterDto = CharacterMapping.Save(character);
+                // A fall in an instance is the instance's to deal with, and leaving it stands the player up;
+                // stored dead, they would come back at their save point instead of where they went in.
+                if (character.MapInstance is { Kind.IsOpenWorld: false } && characterDto.Hp <= 0)
+                {
+                    characterDto.Hp = 1;
+                    characterDto.Mp = 1;
+                }
 
                 // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
                 await using var transaction = daoTransactionScope.Begin();

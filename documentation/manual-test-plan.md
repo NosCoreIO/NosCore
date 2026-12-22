@@ -44,6 +44,7 @@ even when its packets are covered here.
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
 | Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board | `RaidTests` |
+| Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
@@ -1109,6 +1110,12 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       and do not join
 - [ ] With a two-player team that both wear the stone, have the member take it off, then start the
       raid at the gate: it does not start and the member is told the line
+
+### Dropping out of a raid while down
+
+- [ ] In a raid, fall (`$Kill`) and close the client before the 20 s revival. Log back in: the
+      character stands on the raid gate's map, on its feet, and the team shows one life fewer
+- [ ] Close the client while standing in the raid instead: the character comes back at the same spot
 
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
