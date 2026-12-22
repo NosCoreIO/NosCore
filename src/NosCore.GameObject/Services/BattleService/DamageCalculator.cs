@@ -145,7 +145,10 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private DamageResult PlayerHit(CombatStats attacker, CombatStats defender, SkillInfo skill,
         AttackProfile context, int levelDifference)
     {
-        var weapon = RollBaseDamage(context.MainWeaponMin, context.MainWeaponMax);
+        var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
+        // A critical hit rolls the upper half of the weapon's range.
+        var lowestWeapon = criticalBonus == null ? context.MainWeaponMin : (context.MainWeaponMin + context.MainWeaponMax + 1) / 2;
+        var weapon = RollBaseDamage(lowestWeapon, context.MainWeaponMax);
         // Signed: an attack debuff can take the rest below zero, and it must still count.
         var attack = RollSigned(context.MainMinDmg - context.MainWeaponMin, context.MainMaxDmg - context.MainWeaponMax);
         if (context.Kind == AttackKind.Magical)
@@ -171,7 +174,6 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);
 
-        var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
         if (criticalBonus is { } bonus)
         {
             damage += (int)(Math.Max(0, damage) * bonus);
