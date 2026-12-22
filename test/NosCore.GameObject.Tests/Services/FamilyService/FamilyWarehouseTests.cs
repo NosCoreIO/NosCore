@@ -384,6 +384,42 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task NothingIsDepositedWhileTheOwnShopIsOpen()
+        {
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
+            _session.Character.InShop = true;
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
+
+            Assert.AreEqual(0, _stored.Count);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task NothingIsWithdrawnWhileTheOwnShopIsOpen()
+        {
+            Store(1012, 5, 3);
+            _session.Character.InShop = true;
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(5, At(3).Amount);
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task NothingIsMovedWhileTheOwnShopIsOpen()
+        {
+            Store(1012, 5, 3);
+            _session.Character.InShop = true;
+
+            await Service().MoveAsync(_session, 3, 5, 4);
+
+            Assert.AreEqual(5, At(3).Amount);
+        }
+
+        [TestMethod]
         public async Task JoiningAnotherFamilyClosesTheWarehouseOpenedForTheFirst()
         {
             World.InventoryService.AddItemToPocket(_session.Character,
