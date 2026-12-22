@@ -69,22 +69,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private readonly Mock<IEquipmentStatsService> Gear = new();
 
         [TestMethod]
-        public async Task UsingSkillOnUnknownVisualTypeShouldBeIgnored()
+        public async Task UsingSkillOnUnknownVisualTypeShouldBeCancelled()
         {
-            await new Spec("Using skill on unknown visual type should be ignored")
+            await new Spec("Using skill on unknown visual type should be cancelled")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(UsingSkillOnUnknownVisualType)
-                .Then(NoPacketShouldBeSent)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task UsingSkillOnNonExistentPlayerShouldBeIgnored()
+        [DataRow(VisualType.Player)]
+        [DataRow(VisualType.Npc)]
+        [DataRow(VisualType.Monster)]
+        public async Task UsingSkillOnATargetThatIsGoneShouldBeCancelled(VisualType target)
         {
-            await new Spec("Using skill on nonexistent player should be ignored")
+            await new Spec("Using a skill on a target that is no longer on the map should be cancelled")
                 .Given(CharacterIsOnMap)
-                .WhenAsync(UsingSkillOnNonExistentPlayer)
-                .Then(NoPacketShouldBeSent)
+                .WhenAsync(UsingSkillOnATargetThatIsGone, target)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
 
@@ -741,12 +746,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
         }
 
-        private async Task UsingSkillOnNonExistentPlayer()
+        private async Task UsingSkillOnATargetThatIsGone(VisualType target)
         {
             await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
-                TargetVisualType = VisualType.Player,
+                TargetVisualType = target,
                 TargetId = 99999
             });
         }
@@ -768,11 +773,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheAutoAttackShouldBeStopped() =>
             PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 1 },
                 Session.LastPackets.OfType<CancelPacket>().Single());
-
-        private void NoPacketShouldBeSent()
-        {
-            Assert.AreEqual(0, Session.LastPackets.Count);
-        }
 
         private void BattleServiceShouldBeCalled()
         {
