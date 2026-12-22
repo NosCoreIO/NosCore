@@ -402,6 +402,32 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task TheRegularSaveKeepsWhatStandsInAMinilandWhileItsOwnerStaysOnline()
+        {
+            var owner = await OwnerAsync();
+            await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
+            await using var alice = await Harness.EnterAsync(owner, ClockedChannel);
+            await GoHomeAsync(alice);
+            await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
+            await alice.SendAsync(StandTheBench);
+            await alice.ExpectAsync(BenchStood, "the bench where she stood it");
+
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, TimeSpan.FromMinutes(5));
+
+            MinilandObject? bench = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; bench == null && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                bench = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            Assert.IsTrue(bench is { MapX: 10, MapY: 12 }, "the bench stored where she stood it, with her still online");
+        }
+
+        [TestMethod]
         public async Task WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack()
         {
             var owner = await OwnerAsync();
