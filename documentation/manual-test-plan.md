@@ -466,6 +466,9 @@ same damage means only one of the two is being read.
       non-critical hits is about 180 more than the same monster does at level 44 or below,
       roughly 460 to 560 instead of 265 to 390
 - [ ] A monster below level 45 adds nothing on top of its usual hit
+- [ ] The same amount comes off a player's own hits: with the same weapon and skill, a level 90
+      monster takes 450 less than its defence and level alone explain, critical or not. A very weak
+      hit still does 1 to 5
 - [ ] A level 60 monster hitting another monster or an NPC adds nothing either
 - [ ] Stand between two or three Fire Vampies (58) or Strong Fire Vampies (59) and let them hit
       you: no hit paralyses you (no `cond` with no-attack and no `bf` with card 194), and you can
