@@ -827,7 +827,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         [DataRow(MapInstanceType.RaidInstance)]
         [DataRow(MapInstanceType.ArenaInstance)]
-        public async Task NoGoldDropsOutsideTheWorldAndTimeSpaces(MapInstanceType type)
+        [DataRow(MapInstanceType.TimeSpaceInstance)]
+        public async Task NoGoldDropsOutsideTheOpenWorld(MapInstanceType type)
         {
             _map.MapInstanceType = type;
 

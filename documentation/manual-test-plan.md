@@ -2139,6 +2139,8 @@ with Volcanic Roar on the quicklist:
       level 30 monster in Act 1 still drops at most 359 gold on the ground; picking it up adds
       the bonus and the chat reads "You have received: <dropped> + <bonus> Gold"
 - [ ] Without a gold bonus the line reads "You have received: <amount> Gold"
+- [ ] Kill the monsters of a time-space: their items fall but never gold, and the reward window at the
+      end still pays its gold
 
 ### Items left on the ground
 
