@@ -45,9 +45,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         FamilyService.IFamilyContributionService familyContributionService,
         IPubSubHub pubSubHub) : IExperienceProgressionService
     {
-        private const byte MaxSpLevel = 99;
         private const byte ItemNameArgument = 2;
-        private const byte HeroicStartLevel = 88;
 
         public async Task AddExperienceAsync(PlayerComponentBundle player,
             long levelXpDelta, long jobXpDelta, long heroXpDelta,
@@ -72,12 +70,6 @@ namespace NosCore.GameObject.Services.ExperienceService
                     player.LevelXp -= threshold;
                     player.Level = (byte)(player.Level + 1);
                     leveledUp = true;
-                    // Crossing level 88 unlocks hero XP.
-                    if (player.Level == HeroicStartLevel && player.HeroLevel == 0)
-                    {
-                        player.HeroLevel = 1;
-                        player.HeroLevelXp = 0;
-                    }
                 }
                 if (player.Level >= experienceService.MaxLevel)
                 {
@@ -133,10 +125,10 @@ namespace NosCore.GameObject.Services.ExperienceService
                 spInstance = player.Inventory
                     .LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)
                     ?.ItemInstance as SpecialistInstance;
-                if (spInstance != null && spInstance.SpLevel < MaxSpLevel)
+                if (spInstance != null && spInstance.SpLevel < spExperienceService.MaxLevel)
                 {
                     spInstance.Xp = (spInstance.Xp ?? 0) + spXpDelta;
-                    while (spInstance.SpLevel < MaxSpLevel)
+                    while (spInstance.SpLevel < spExperienceService.MaxLevel)
                     {
                         var threshold = spExperienceService.GetSpExperience(spInstance.SpLevel, isSecondarySp: false);
                         if (threshold <= 0 || (spInstance.Xp ?? 0) < threshold)
@@ -147,7 +139,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         spInstance.SpLevel = (byte)(spInstance.SpLevel + 1);
                         spLeveledUp = true;
                     }
-                    if (spInstance.SpLevel >= MaxSpLevel)
+                    if (spInstance.SpLevel >= spExperienceService.MaxLevel)
                     {
                         spInstance.Xp = 0;
                     }

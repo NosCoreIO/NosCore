@@ -138,12 +138,13 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
-        public async Task ReachingLevelEightyEightUnlocksTheHeroLevel()
+        public async Task ReachingTheChampionStartingLevelOpensNoChampionLevelYet()
         {
-            await new Spec("Reaching level 88 unlocks the hero level")
-                .Given(TheCharacterIsLevel_, 87)
-                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(87))
-                .Then(TheHeroLevelShouldBe_, 1)
+            await new Spec("Reaching the level champion levels start at does not open them by itself")
+                .Given(TheCharacterIsLevel_, 84)
+                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(84))
+                .Then(TheCharacterShouldBeLevel_With_Experience, 85, 0L)
+                .And(TheHeroLevelShouldBe_, 0)
                 .ExecuteAsync();
         }
 
