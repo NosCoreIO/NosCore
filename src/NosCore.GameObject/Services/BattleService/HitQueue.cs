@@ -124,7 +124,7 @@ public sealed class HitQueue(
             }
 
             var blow = await RollAsync(request);
-            if (blow.Damage.HitMode == SuPacketHitMode.Miss || (blow.Damage.Damage <= 0 && !blow.DebuffOnly))
+            if ((blow.Damage.HitMode == SuPacketHitMode.Miss && !blow.Blocked) || (blow.Damage.Damage <= 0 && !blow.DebuffOnly))
             {
                 if (blow.Damage.HitMode == SuPacketHitMode.Miss)
                 {
@@ -208,7 +208,16 @@ public sealed class HitQueue(
             damage = damage with { Damage = cap };
         }
 
-        return new Blow(damage, attackerStats, defenderStats, debuffOnly, isPvp);
+        var critical = damage.HitMode == SuPacketHitMode.CriticalAttack;
+
+        // The client draws a blocked blow as a miss; the line still carries what it would have dealt.
+        var blocked = defenderStats.KeepsHp && !debuffOnly && damage.HitMode != SuPacketHitMode.Miss && damage.Damage > 0;
+        if (blocked)
+        {
+            damage = damage with { HitMode = SuPacketHitMode.Miss, OnyxDragon = false };
+        }
+
+        return new Blow(damage, attackerStats, defenderStats, debuffOnly, isPvp, blocked, critical);
     }
 
     // Takes the blow off the target's HP through its shields and settles whether it died.
@@ -217,6 +226,11 @@ public sealed class HitQueue(
         var target = request.Target;
         var damage = blow.Damage;
         var hpBefore = target.Hp;
+        if (blow.Blocked)
+        {
+            return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, false);
+        }
+
         var absorbed = blow.DebuffOnly ? null : damageAbsorptionService.Absorb(target, damage.Damage);
         if (absorbed != null)
         {
@@ -286,7 +300,7 @@ public sealed class HitQueue(
         // Track contribution per attacker so reward distribution can weight by
         // damage dealt. Overkill damage is clipped so late arrivals don't get
         // credit for more than the target actually had.
-        var credited = landing.Damage + landing.OnyxDamage - landing.Overkill;
+        var credited = blow.Blocked ? 0 : landing.Damage + landing.OnyxDamage - landing.Overkill;
         if (credited > 0)
         {
             var creditedHandle = request.Origin.CreditedHandle();
@@ -299,6 +313,8 @@ public sealed class HitQueue(
         }
 
         var dealt = landing.Dealt;
+        // Cards that answer a hit answer a blocked one too, by the damage it would have dealt.
+        var received = blow.Blocked ? landing.Damage : dealt;
         raidDamage.Landed(request.Origin, target, dealt + landing.Overkill);
         if (!killed && dealt > 0 && !ReferenceEquals(request.Origin, target))
         {
@@ -309,7 +325,7 @@ public sealed class HitQueue(
         if (!killed)
         {
             await buffService.ShakeOffDebuffAsync(target);
-            await damageReflectionService.ReflectAsync(target, request.Origin, dealt, blow.Damage.HitMode == SuPacketHitMode.CriticalAttack);
+            await damageReflectionService.ReflectAsync(target, request.Origin, received, blow.Critical);
         }
 
         // Players get no standing regen and mates no regen until 4s after being hit. Monster damage doesn't need
@@ -328,7 +344,7 @@ public sealed class HitQueue(
             await buffService.InflictCardsAsync(target, request.Origin, request.Skill.BCards);
         }
 
-        if (blow.IsPvp && !killed && blow.Attacker.PvpShell.MpDrain > 0 && !blow.Defender.PvpShell.ProtectedFromManaDrain)
+        if (blow.IsPvp && !killed && !blow.Blocked && blow.Attacker.PvpShell.MpDrain > 0 && !blow.Defender.PvpShell.ProtectedFromManaDrain)
         {
             target.Mp = Math.Max(0, target.Mp - blow.Attacker.PvpShell.MpDrain);
         }
@@ -338,12 +354,15 @@ public sealed class HitQueue(
         await damageLeechService.ApplyAsync(request.Origin, dealt);
         if (!killed)
         {
-            await damageLeechService.ReceiveAsync(target, dealt);
-            await damageLeechService.DrainAsync(request.Origin, target, request.Skill.BCards);
+            await damageLeechService.ReceiveAsync(target, received);
+            if (!blow.Blocked)
+            {
+                await damageLeechService.DrainAsync(request.Origin, target, request.Skill.BCards);
+            }
         }
     }
 
-    private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp);
+    private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp, bool Blocked, bool Critical);
 
     private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, bool Killed)
     {

@@ -61,7 +61,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         var decrease = Math.Clamp(equipment.MpConsumptionDecrease, 0, 100);
         var percent = Percent(character, equipment.BCards, BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
         mpCost = skill.Skill.MpCost * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
-        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpConsumption))
+        if (buffService.KeepsMp(character))
         {
             mpCost = 0;
         }

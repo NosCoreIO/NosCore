@@ -55,11 +55,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task NoHpConsumptionKeepsPoisonFromTakingHp()
+        [DataRow(BCardEffect.TimeCircleSkillsDisableHpConsumption)]
+        [DataRow(BCardEffect.HideBarrelSkillNoHpConsumption)]
+        [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption)]
+        public async Task NoHpConsumptionKeepsPoisonFromTakingHp(BCardEffect effect)
         {
             await new Spec("A poisoned character under a no-HP-consumption card keeps its HP")
                 .Given(TheCharacterHas_Hp, 500)
-                .AndAsync(TheCharacterHolds_, TimeCircle(BCardEffect.TimeCircleSkillsDisableHpConsumption))
+                .AndAsync(TheCharacterHolds_, TimeCircle(effect))
                 .AndAsync(TheCharacterIsPoisonedAsync)
                 .WhenAsync(FourSecondsPassAsync)
                 .Then(TheCharacterShouldHaveLost_Hp, 0)
@@ -161,11 +164,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task NoMpConsumptionMakesSkillsFree()
+        [DataRow(BCardEffect.TimeCircleSkillsDisableMpConsumption)]
+        [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption)]
+        public async Task NoMpConsumptionMakesSkillsFree(BCardEffect effect)
         {
             await new Spec("Under a no-MP-consumption card a skill costs no MP")
                 .Given(TheCharacterHas_Mp, 1000)
-                .AndAsync(TheCharacterHolds_, TimeCircle(BCardEffect.TimeCircleSkillsDisableMpConsumption))
+                .AndAsync(TheCharacterHolds_, TimeCircle(effect))
                 .When(CheckingASkillThatCosts_Mp, 50)
                 .Then(TheSkillShouldCost_Mp, 0)
                 .ExecuteAsync();

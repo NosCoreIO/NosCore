@@ -21,8 +21,8 @@ namespace NosCore.GameObject.Services.BattleService;
 // cast, and to a killer.
 public sealed class BuffVitals(IBuffService buffService)
 {
-    private int Held(IAliveEntity target, int current, int next, BCardEffect noLoss, bool noGain) =>
-        next < current && buffService.HasEffect(target, noLoss) || next > current && noGain ? current : next;
+    private static int Held(int current, int next, bool noLoss, bool noGain) =>
+        next < current && noLoss || next > current && noGain ? current : next;
 
     // Type 57 subtype 42 holds both bars the way the Time Circle's two cards hold one each.
     public bool BlocksHpRecovery(IAliveEntity target) =>
@@ -38,10 +38,10 @@ public sealed class BuffVitals(IBuffService buffService)
             return;
         }
 
-        var newHp = Held(entity, entity.Hp, Math.Min(entity.MaxHp, entity.Hp + hp),
-            BCardEffect.TimeCircleSkillsDisableHpConsumption, BlocksHpRecovery(entity));
-        var newMp = Held(entity, entity.Mp, Math.Min(entity.MaxMp, entity.Mp + mp),
-            BCardEffect.TimeCircleSkillsDisableMpConsumption, BlocksMpRecovery(entity));
+        var newHp = Held(entity.Hp, Math.Min(entity.MaxHp, entity.Hp + hp),
+            buffService.KeepsHp(entity), BlocksHpRecovery(entity));
+        var newMp = Held(entity.Mp, Math.Min(entity.MaxMp, entity.Mp + mp),
+            buffService.KeepsMp(entity), BlocksMpRecovery(entity));
         var hpChange = newHp - entity.Hp;
         if (hpChange == 0 && newMp == entity.Mp)
         {
@@ -85,7 +85,7 @@ public sealed class BuffVitals(IBuffService buffService)
             }
         }
 
-        if (loss == 0 || !caster.IsAlive || buffService.HasEffect(caster, BCardEffect.TimeCircleSkillsDisableHpConsumption))
+        if (loss == 0 || !caster.IsAlive || buffService.KeepsHp(caster))
         {
             return;
         }

@@ -401,6 +401,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.SpecialDefenceNoDefence, nameof(CombatStats.CannotDodge))]
         [DataRow(BCardEffect.GuarantedDodgeRangedAttackNoPenalty, nameof(CombatStats.NoCloseRangePenalty))]
         [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoDeath, nameof(CombatStats.CannotDie))]
+        [DataRow(BCardEffect.HideBarrelSkillNoHpConsumption, nameof(CombatStats.KeepsHp))]
+        [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption, nameof(CombatStats.KeepsHp))]
         [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, nameof(CombatStats.CannotKill))]
         [DataRow(BCardEffect.MoraleIgnoreEnemyMorale, nameof(CombatStats.IgnoresEnemyMorale))]
         public void SwitchCardsTurnTheirFlagOn(BCardEffect effect, string property)

@@ -9,8 +9,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | Type | Subtype | Effect | Client text | Used by |
 |---:|---:|---|---|---|
 | 76 | 41 | FairyXpIncreaseFullnessIncreased | Increases fullness points by %s. Can only be used when satiety is lower than %s. | 60 items |
-| 57 | 41 | SummonedMonsterAttackNoHpMpConsumption | No HP/MP consumption | 15 cards, 11 monsters |
-| 62 | 11 | HideBarrelSkillNoHpConsumption | No HP consumption | 20 cards, 6 monsters |
 | 63 | 52 | FocusEnemyAttentionSkillExtraMealsChance | Provides a %s%% chance to receive extra meals. | 1 card, 19 items |
 | 96 | 41 | ExtraFishChance | Provides a %s%% chance when catching a fish to catch an extra fish. | 3 cards, 16 items |
 | 114 | 51 | EnemySoftCritDamageReduced | Reduces enemies' soft crit damage by %s%%. | 11 cards, 6 items |

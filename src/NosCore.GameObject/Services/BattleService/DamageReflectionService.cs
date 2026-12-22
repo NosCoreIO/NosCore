@@ -44,7 +44,7 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
         }
 
         // The attacker is left standing: a reflected blow is not a kill to reward.
-        var hp = (int)Math.Clamp(attacker.Hp + totals.HpGain - totals.HpLoss, 1, attacker.MaxHp);
+        var hp = (int)Math.Clamp(attacker.Hp + totals.HpGain - (buffService.KeepsHp(attacker) ? 0 : totals.HpLoss), 1, attacker.MaxHp);
         var mp = (int)Math.Clamp(attacker.Mp + totals.MpChange, 0, attacker.MaxMp);
         if (hp == attacker.Hp && mp == attacker.Mp)
         {
