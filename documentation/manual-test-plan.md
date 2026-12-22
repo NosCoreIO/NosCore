@@ -4770,6 +4770,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] At level 88+, finish The Survivor by finding the Wounded Crusader: its closing talk offers "Save
       him!" and "He needs to get back to town as quickly as possible.". The first hands out Ouch!, the
       second No Time to Lose!; once one is taken, the other adds nothing.
+- [ ] At level 88+, finish Crusader Graham's Act 6 quest (6040): "To the Forgotten Archipelago" in its closing
+      talk takes you to Cylloan.
 - [ ] At level 50+, Barni's Soul's "Get Quest" in NosVille hands out An Unexpected Reunion. At level 80+,
       once Yertirand's Missing (3) is done, Jennifer's "Get Quest" hands out A Source of Information.
 - [ ] During Easter, at level 20+, Slugg's "Story of the March Hare" page and "Great, I'll collect them
