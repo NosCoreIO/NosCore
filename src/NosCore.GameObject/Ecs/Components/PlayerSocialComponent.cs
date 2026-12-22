@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.FamilyService;
@@ -24,4 +25,5 @@ public record struct PlayerSocialComponent(
     Dictionary<(InviteType Type, long TargetId), Instant> LastInvites,
     ConcurrentDictionary<long, long> MarriageProposalCharacterIds,
     ConcurrentDictionary<long, long> ReturnPointShareCharacterIds,
-    ExchangeData? Exchange = null);
+    ExchangeData? Exchange = null,
+    IReadOnlyList<CharacterRelationStatus>? Blacklist = null);

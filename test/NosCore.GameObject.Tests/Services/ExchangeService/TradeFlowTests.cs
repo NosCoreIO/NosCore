@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         private TradeService TradeWith(ITransferService transfer) =>
-            new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock), World.LogLanguageLocalizer,
+            new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock, World.SessionRegistry), World.LogLanguageLocalizer,
                 World.SessionRegistry, transfer, Clock, World.Create<IBankService>(), World.ActionLog.Object);
 
 

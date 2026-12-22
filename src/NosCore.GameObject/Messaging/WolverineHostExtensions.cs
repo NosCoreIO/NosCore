@@ -26,6 +26,11 @@ namespace NosCore.GameObject.Messaging
 {
     public static class WolverineHostExtensions
     {
+        // A queue that hands over a full batch waits 250 ms before reading again, so the batch
+        // size caps how many requests a node takes per second: Wolverine's 20 lets the master fall
+        // behind once a channel has a few hundred players.
+        private const int MessagesPerPoll = 1000;
+
         // Pinning ApplicationAssembly scopes Wolverine's default scan so it doesn't
         // sweep every loaded native runtime DLL looking for IWolverineExtension impls
         // — that's what produced the "To disable automatic Wolverine extension finding"
@@ -94,6 +99,7 @@ namespace NosCore.GameObject.Messaging
             opts.Durability.Mode = DurabilityMode.Solo;
             opts.ListenToPostgresqlQueue(node.QueueName)
                 .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
+                .MaximumMessagesToReceive(MessagesPerPoll)
                 .BufferedInMemory();
             opts.Publish(rule =>
             {

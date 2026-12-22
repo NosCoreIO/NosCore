@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.WorldEntryService;
 
 public sealed class RelationListStep(IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
-    IBlacklistHub blacklistHub, IFriendStatusService friendStatus) : IWorldEntryStep
+    IBlacklistCacheService blacklistCache, IFriendStatusService friendStatus) : IWorldEntryStep
 {
     public int Order => 1700;
 
@@ -25,6 +25,6 @@ public sealed class RelationListStep(IFriendHub friendHub, IChannelHub channelHu
     {
         await friendStatus.NotifyFriendsAsync(session.Character, true);
         await session.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
-        await session.SendPacketAsync(await session.Character.GenerateBlinitAsync(blacklistHub));
+        await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
     }
 }
