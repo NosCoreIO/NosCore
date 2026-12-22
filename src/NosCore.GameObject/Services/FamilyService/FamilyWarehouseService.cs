@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task DepositAsync(ClientSession session, PocketType pocket, short slot, short amount, short warehouseSlot)
         {
-            if (!session.Character.IsWarehouseOpen(WarehouseType.FamilyWareHouse))
+            if (!CanUse(session))
             {
                 return;
             }
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task WithdrawAsync(ClientSession session, short warehouseSlot, short amount)
         {
-            if (!session.Character.IsWarehouseOpen(WarehouseType.FamilyWareHouse))
+            if (!CanUse(session))
             {
                 return;
             }
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task MoveAsync(ClientSession session, short sourceSlot, short amount, short destinationSlot)
         {
-            if (!session.Character.IsWarehouseOpen(WarehouseType.FamilyWareHouse))
+            if (!CanUse(session))
             {
                 return;
             }
@@ -182,6 +182,10 @@ namespace NosCore.GameObject.Services.FamilyService
             var day = local.TimeOfDay >= DailyReset ? local.Date : local.Date.PlusDays(-1);
             return zone.AtLeniently(day + DailyReset).ToInstant();
         }
+
+        // As with the personal warehouse, nothing moves while a trade or the player's own shop could be holding it.
+        private static bool CanUse(ClientSession session) =>
+            session.Character.IsWarehouseOpen(WarehouseType.FamilyWareHouse) && !session.Character.InExchangeOrShop;
 
         private static WarehouseSlots Slots(Family family) =>
             new(family.FamilyId, WarehouseType.FamilyWareHouse, family.WarehouseSize);
