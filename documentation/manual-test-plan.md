@@ -188,6 +188,9 @@ several times.
       next one back
 - [ ] On quest 1655 (Whirl of War, chapter 6) click the Broken Red Plate at Mount Krem (5) 102,154 carrying the
       Magic Powder: the powder is taken and the quest completes; without it nothing happens
+- [ ] On quest 5499 (The Burning Sword, chapter 23) talk to Priestess Serizad in Aster Temple (179) carrying the
+      Raid Seals of Kertos and Valakus: the quest completes and both seals stay in the bag; without them
+      the quest stays open
 
 ### Quest counts and links from quest.dat
 
