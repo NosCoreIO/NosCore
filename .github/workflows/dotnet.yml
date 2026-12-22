@@ -125,10 +125,16 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
       run: |
         projects=$(awk '{ print $2 }' <<< "$UNIT_TESTS" | sort)
         affected=$(printf '%s\n' $projects NosCore.EndToEnd.Tests)
-        if [ -n "$PR" ] && files=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
+        # The file list describes the pull request as it is now, so it is only used while the run checks
+        # that head and the list is complete (the files endpoint stops at 3000).
+        if [ -n "$PR" ] && pull=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '"\(.head.sha) \(.changed_files)"') \
+          && listed=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[] | [.filename, .previous_filename // ""] | @tsv') \
+          && [ -n "$listed" ] && [ "$pull" = "$HEAD $(grep -c . <<< "$listed")" ]; then
+          files=$(tr '\t' '\n' <<< "$listed" | grep .)
           changed=; everything=false
           while read -r file; do
             # Parser tests read the dat documentation, and the analyzer release notes are build inputs.
