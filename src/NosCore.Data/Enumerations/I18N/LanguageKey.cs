@@ -134,6 +134,7 @@ namespace NosCore.Data.Enumerations.I18N
         UNABLE_TO_REQUEST_GROUP,
         USER_IS_NOT_A_FRIEND,
         BAZAAR_DELETE_ERROR,
+        BAZAAR_RESOLVE_ERROR,
         BAZAAR_BUY_ERROR,
         BAZAAR_MOD_ERROR,
         BAZAAR_ADD_ERROR,

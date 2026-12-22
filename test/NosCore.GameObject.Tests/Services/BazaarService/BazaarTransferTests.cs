@@ -341,6 +341,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        public async Task TheSaveThatStoresABuyRecordsItAndLaterSavesDoNot()
+        {
+            await new Spec("The save that stores a buy records it with the buyer, and later saves do not")
+                .GivenAsync(AListingOf_At_, (short)10, 50L)
+                .And(TheBuyerHas_Gold, 1000L)
+                .And(SavesNoteTheBazaarOperationsTheyStore)
+                .WhenAsync(TheBuyerBuys_, (short)3)
+                .Then(TheBuyersSaveShouldHaveRecorded_Operations, 1)
+                .And(TheBuyerShouldHoldNoUnsettledOperation)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABuyWhoseSaveFailsIsCompensated()
         {
             await new Spec("A buy the database will not save is taken back and the listing keeps its stock")
@@ -373,6 +386,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .And(TheListingShouldBeGone)
                 .ExecuteAsync();
         }
+
+        private readonly List<Guid> _recordedOperations = [];
+
+        private void SavesNoteTheBazaarOperationsTheyStore() =>
+            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
+                .Callback<ClientSession>(session => _recordedOperations.AddRange(session.Character.AppliedBazaarOperations ?? []))
+                .ReturnsAsync(true);
+
+        private void TheBuyersSaveShouldHaveRecorded_Operations(int count) =>
+            Assert.AreEqual(count, _recordedOperations.Distinct().Count());
+
+        private void TheBuyerShouldHoldNoUnsettledOperation() =>
+            Assert.AreEqual(0, _buyer.Character.AppliedBazaarOperations?.Count ?? 0);
 
         private void TheDatabaseRefusesEverySave() =>
             _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
