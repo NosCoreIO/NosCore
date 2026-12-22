@@ -136,6 +136,22 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
 
+It also serves the player action log (trades, shops, bazaar, drops, parcels, upgrades, warehouse
+moves and GM commands) to accounts of game master rank and above. Sign in, then send the token:
+
+```bash
+TOKEN=$(curl -s localhost:8080/api/v1/auth/sessions -H 'Content-Type: application/json' \
+  -d '{"identity":"admin","password":"...","gfLang":"EN","locale":"en-GB"}' | jq -r .token)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  'localhost:8080/api/v1/player-actions?characterName=Tester&from=2026-12-01T00:00:00Z&type=TradeItemGiven&type=TradeGoldGiven'
+```
+
+Every filter is optional: `characterId` or `characterName` (rows the character recorded and rows
+naming them as the other party), `from` and `to` (`to` is exclusive), `type` (repeat it for several
+actions), `itemVNum`, `itemInstanceId` (follows one item from owner to owner), `skip` and `take`
+(100 by default, at most 1000). Rows come newest first. The rank is read from the account on every
+request, so a demoted account loses access at once.
+
 Stop the world server with Ctrl+C rather than killing it: it saves its characters on the way
 out.
 

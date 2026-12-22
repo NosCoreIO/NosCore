@@ -26,10 +26,12 @@ using NosCore.Database.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using System;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace NosCore.WebApi
@@ -44,7 +46,8 @@ namespace NosCore.WebApi
         private static WebApplication BuildApp(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddRazorPages();
             builder.Services.AddHealthChecks()
                 .AddDbContextCheck<NosCoreContext>("database");
@@ -78,6 +81,7 @@ namespace NosCore.WebApi
                     // otherwise codes stored here never reach the LoginServer
                     // process that has to validate them.
                     containerBuilder.RegisterType<AuthHubClient>().AsImplementedInterfaces();
+                    containerBuilder.RegisterType<PlayerActionLogSearch>().AsImplementedInterfaces();
                     containerBuilder.RegisterModule(new PersistenceModule { LoadsStaticList = static _ => false });
 
                     containerBuilder.RegisterHasher();
