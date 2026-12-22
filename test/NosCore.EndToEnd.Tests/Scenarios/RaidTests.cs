@@ -106,6 +106,37 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ATeamForARaidLimitedPerDayTellsEachMemberTheirWinsLeft()
+        {
+            var leaderPlayer = await Harness.AddPlayerAsync("Lead", WorldData.JellyEntrance, WorldData.RaidGateX,
+                WorldData.RaidGateY + 1, c => c.Level = WorldData.DracoLevel);
+            await Harness.GiveAsync(leaderPlayer, WorldData.DracoSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
+            await using var bob = await Harness.EnterAsync(await Harness.AddPlayerAsync("Bob", WorldData.JellyEntrance, 22,
+                WorldData.RaidGateY + 1, c => c.Level = WorldData.DracoLevel));
+
+            var opened = leader.Mark();
+            await OpenTeamAsync(leader);
+            PacketAssert.AreEqual(WinsLeft(leader.CharacterId), await leader.ExpectSinceAsync<SayiPacket>(opened,
+                p => p.Message == Game18NConstString.DailyEntriesLimitInfo, "the leader told their wins left"));
+
+            var joined = bob.Mark();
+            await JoinAsync(leader, bob);
+            PacketAssert.AreEqual(WinsLeft(bob.CharacterId), await bob.ExpectSinceAsync<SayiPacket>(joined,
+                p => p.Message == Game18NConstString.DailyEntriesLimitInfo, "the joiner told their wins left"));
+        }
+
+        private static SayiPacket WinsLeft(long reader) => new()
+        {
+            VisualType = VisualType.Player,
+            VisualId = reader,
+            Type = SayColorType.Red,
+            Message = Game18NConstString.DailyEntriesLimitInfo,
+            ArgumentType = 8,
+            Game18NArguments = { WorldData.LordDraco, WorldData.DracoWinsPerDay }
+        };
+
+        [TestMethod]
         public async Task ARaidMemberNeitherOffersNorIsOfferedATrade()
         {
             var leaderPlayer = await AtTheGateAsync("Lead", WorldData.RaidGateX);

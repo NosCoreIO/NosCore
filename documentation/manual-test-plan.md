@@ -43,7 +43,7 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
-| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board | `RaidTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left | `RaidTests` |
 | Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
@@ -6913,7 +6913,9 @@ his `MaxHp` to see the end, keep it to see his leaps.
       he fell on, and every member still inside gets a Raid Box of Lord Draco (9871), a Draco's Claw
       (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the gate 30
       seconds later
-- [ ] On entering the cave every member reads a red line saying Lord Draco can be won 5 more times today;
+- [ ] A uses the seal and B joins: each reads, in the chat, a red line saying Lord Draco can be won 5 more
+      times today
+- [ ] On entering the cave every member reads that line again;
       after the win it says 4. After a member's fifth win of the day, starting again from the gate is
       refused with the yellow line that the raid's daily limit is reached
 - [ ] Over two runs, the fireballs and the summons land on different cells each leap and each run
