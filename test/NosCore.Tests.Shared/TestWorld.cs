@@ -231,6 +231,14 @@ namespace NosCore.Tests.Shared
                         && typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
+            Fixture.UseReal<GameObject.Services.BattleService.KillRewards.IKillExperienceService, GameObject.Services.BattleService.KillRewards.KillExperienceService>();
+            Fixture.UseReal<GameObject.Services.BattleService.KillRewards.ILootBonusService, GameObject.Services.BattleService.KillRewards.LootBonusService>();
+            Fixture.Register<IEnumerable<GameObject.Services.BattleService.KillRewards.IKillLoot>>(() =>
+                typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.BattleService.KillRewards.IKillLoot)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestGoldService, GameObject.Services.QuestService.Rewards.QuestGoldService>();
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestItemRewardService, GameObject.Services.QuestService.Rewards.QuestItemRewardService>();
             Fixture.Register<IEnumerable<GameObject.Services.QuestService.Rewards.IQuestReward>>(() =>

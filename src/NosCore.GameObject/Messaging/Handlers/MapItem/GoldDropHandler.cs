@@ -20,7 +20,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
-using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Audit;
 using NosCore.GameObject.Services.PlayerActionLogService;
@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
     public sealed class GoldDropHandler(IOptions<WorldConfiguration> worldConfiguration, IItemCatalog itemCatalog,
-        IRewardService rewardService, IPlayerActionLogService playerActionLog)
+        ILootBonusService lootBonus, IPlayerActionLogService playerActionLog)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 return;
             }
 
-            var bonus = rewardService.GoldBonus(character, amount);
+            var bonus = lootBonus.GoldBonus(character, amount);
             var goldBefore = character.Gold;
             if (character.Gold + amount + bonus <= maxGold)
             {

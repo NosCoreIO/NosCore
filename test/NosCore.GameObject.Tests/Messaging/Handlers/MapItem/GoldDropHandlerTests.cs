@@ -18,7 +18,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Shared.Enumerations;
 using Moq;
-using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Chats;
 using System.Linq;
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         private const short GoldAmount = 1000;
         private ClientSession _session;
         private GoldDropHandler _handler;
-        private Mock<IRewardService> _rewards;
+        private Mock<ILootBonusService> _lootBonus;
         private MapItemPickedUpEvent _event;
 
         [TestInitialize]
@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 Name = new I18NString { [RegionType.EN] = "Gold" }
             };
             World.Inject<IItemCatalog>(new ItemCatalog(new List<ItemDto> { gold }));
-            _rewards = World.Freeze<Mock<IRewardService>>();
+            _lootBonus = World.Freeze<Mock<ILootBonusService>>();
             _handler = World.Create<GoldDropHandler>();
             var mapItem = World.MapItemProvider.NotNull().Create(_session.Character.MapInstance,
                 new ItemInstance(gold) { Amount = GoldAmount }, _session.Character.PositionX, _session.Character.PositionY);
@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task AGoldBonusIsAddedAndShownApart()
         {
             _session.Character.Gold = 0;
-            _rewards.Setup(r => r.GoldBonus(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), GoldAmount)).Returns(200);
+            _lootBonus.Setup(r => r.GoldBonus(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), GoldAmount)).Returns(200);
 
             await _handler.Handle(_event);
 

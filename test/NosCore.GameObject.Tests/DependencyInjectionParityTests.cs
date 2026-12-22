@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using Microsoft.Extensions.DependencyInjection;
@@ -79,6 +80,7 @@ namespace NosCore.GameObject.Tests
             var expected = new[]
             {
                 "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler",
+                "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot",
                 "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour",
                 "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.EventService.IScheduledEvent",
@@ -174,6 +176,13 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(IMonsterBehaviour).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IMonsterBehaviour)), Name(impl), ServiceLifetime.Singleton));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IKillLoot).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IKillLoot)), Name(impl), ServiceLifetime.Singleton));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()

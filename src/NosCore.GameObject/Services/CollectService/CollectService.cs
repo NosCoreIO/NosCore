@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -87,7 +88,7 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
         }
 
         var drop = catalog.GetDrops(mapObject.NpcMonsterVNum).FirstOrDefault();
-        if (drop is { DropChance: > 0 } && random.Next(0, RewardService.DropChanceScale) >= drop.DropChance)
+        if (drop is { DropChance: > 0 } && random.Next(0, ItemKillLoot.DropChanceScale) >= drop.DropChance)
         {
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AttemptFailed));
             return false;
