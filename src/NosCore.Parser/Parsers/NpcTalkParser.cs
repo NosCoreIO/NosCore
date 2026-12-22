@@ -97,9 +97,14 @@ namespace NosCore.Parser.Parsers
             while (await stream.ReadLineAsync() is { } line)
             {
                 var split = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                // "% c" lines sit inside a dialog's pages and do not open a new one.
                 if (split is ["%", var id, ..])
                 {
-                    dialog = short.TryParse(id, out var header) ? header : null;
+                    if (short.TryParse(id, out var header))
+                    {
+                        dialog = header;
+                    }
+
                     continue;
                 }
 
