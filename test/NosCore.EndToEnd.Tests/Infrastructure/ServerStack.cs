@@ -352,6 +352,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 if (Path.GetFileName(file) == "world.yml")
                 {
                     text = ScheduledEventsButTheShip.Replace(text, string.Empty);
+
+                    // A test client fights without ever pausing, far faster than a player.
+                    text = text.Replace("  PerSecond: 100", "  PerSecond: 500");
                 }
 
                 if (testClock && Path.GetFileName(file) == "world.yml")

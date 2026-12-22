@@ -24,14 +24,16 @@ servers to produce them; reading them takes one of the two tools below.
 | `noscore.pathfinding.searches` | counter | `found` | Monster path searches, and whether they found a path |
 | `noscore.pathfinding.duration` | histogram, ms | | One monster path search |
 
-The refusal reasons are `keepalive`, `corrupt`, `no_handler`, `invalid`, `in_shop`,
+The refusal reasons are `flood`, `keepalive`, `corrupt`, `no_handler`, `invalid`, `in_shop`,
 `before_mfa`, `without_character`, `in_game`, `authority`, `dead` and `sender_state`. Each
 matches a log line of the world server, so a rise in one points to the lines to read.
 
 Instances of one map (time-spaces, raids) share its `map.id`, so their gauges overwrite each
 other; the tick histogram adds them up.
 
-The runtime, HTTP client and ASP.NET Core instruments are published as well.
+The runtime, HTTP client and ASP.NET Core instruments are published as well. Among them,
+`aspnetcore.rate_limiting.requests` counts the web API requests refused by `RequestLimit`
+(`configuration/api.yml`); its log line is written once a minute per address.
 
 ## Watching a running server
 

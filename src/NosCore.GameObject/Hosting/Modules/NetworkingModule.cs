@@ -30,6 +30,7 @@ public sealed class NetworkingModule : Module
     protected override void Load(ContainerBuilder builder)
     {
         builder.RegisterType<ClientSession>().AsSelf().AsImplementedInterfaces();
+        builder.RegisterType<PacketLimiter>().SingleInstance();
         builder.RegisterType<SessionRefHolder>().AsImplementedInterfaces().SingleInstance();
         builder.RegisterType<SessionRegistry>().As<ISessionRegistry>().SingleInstance();
         builder.RegisterType<PacketHandlerRegistry>().As<IPacketHandlerRegistry>().SingleInstance();

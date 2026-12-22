@@ -100,6 +100,7 @@ namespace NosCore.WorldServer
             services.AddNosCoreContext(worldConfiguration.Database.ConnectionString, model);
             services.AddOptions<WorldConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
+            services.AddOptions<PacketLimitConfiguration>().Bind(conf.GetSection("PacketLimit")).ValidateDataAnnotations();
             services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
 
             Logger.PrintHeader(ConsoleText);

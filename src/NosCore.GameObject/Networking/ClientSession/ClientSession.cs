@@ -40,12 +40,15 @@ namespace NosCore.GameObject.Networking.ClientSession
         IPacketHandlingStrategy packetHandlingStrategy,
         IEnumerable<ISessionDisconnectHandler> disconnectHandlers,
         ISessionRegistry sessionRegistry,
-        IAuthHub authHub)
+        IAuthHub authHub,
+        PacketLimiter packetLimiter)
         : NetworkClient(logger, networkingLogLanguage, encoder), IPacketSender
     {
         private readonly ILogger<ClientSession> _logger = logger;
 
         private readonly TaskCompletionSource _disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private bool _isFlooding;
 
         public SessionPacketLock PacketLock { get; } = new();
 
@@ -171,8 +174,23 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public async Task HandlePacketAsync(NosPackageInfo package)
         {
+            // Frames already read when the connection was closed still arrive here.
+            if (_isFlooding)
+            {
+                return;
+            }
+
             try
             {
+                if (!packetLimiter.TryAccept(SessionKey, package.Packets.Count()))
+                {
+                    _isFlooding = true;
+                    NosCoreMetrics.PacketsRefused.Add(1, new KeyValuePair<string, object?>("reason", "flood"));
+                    _logger.LogWarning(logLanguage[LogLanguageKey.PACKET_LIMIT_REACHED], SessionId, Channel?.RemoteAddress);
+                    await DisconnectAsync();
+                    return;
+                }
+
                 await HandlePacketsAsync(package.Packets, true);
             }
             catch (Exception ex)

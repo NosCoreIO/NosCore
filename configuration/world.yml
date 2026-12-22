@@ -36,6 +36,10 @@ Database:
   Database: noscore
   Username: ${DB_USER,postgres}
   Password: ${DB_PASSWORD,password}
+# A connection that sends more than this is disconnected. The busiest play sends about ten packets a second.
+PacketLimit:
+  PerSecond: 100
+  Burst: 5000
 Messaging:
   Transport: ${MESSAGING_TRANSPORT,Postgresql}
   PollingIntervalMs: 1000
