@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,6 +36,7 @@ namespace NosCore.Parser.Tests
         private List<TeleporterDto> _existing;
         private List<TeleporterDto> _saved;
         private TeleporterParser _parser;
+        private List<NpcTalkButtonDto> _buttons;
 
         [TestInitialize]
         public void Setup()
@@ -52,13 +54,18 @@ namespace NosCore.Parser.Tests
                 new() { MapNpcId = 1899, MapId = 1, VNum = 330, Dialog = 11 },
                 new() { MapNpcId = 2022, MapId = 1, VNum = 330, Dialog = 11 },
                 new() { MapNpcId = 9821, MapId = 177, VNum = 955, Dialog = 453 },
+                new() { MapNpcId = 1903, MapId = 1, VNum = 331, Dialog = 12 },
+                new() { MapNpcId = 3963, MapId = 20, VNum = 956, Dialog = 440 },
                 new() { MapNpcId = 5980, MapId = 49, VNum = 856, Dialog = 1, MapX = 21, MapY = 56 },
                 new() { MapNpcId = 5981, MapId = 49, VNum = 856, Dialog = 1, MapX = 113, MapY = 54 },
                 new() { MapNpcId = 6103, MapId = 49, VNum = 856, Dialog = 1, MapX = 21, MapY = 56 },
                 new() { MapNpcId = 6104, MapId = 49, VNum = 856, Dialog = 1, MapX = 113, MapY = 54 },
                 new() { MapNpcId = 6105, MapId = 49, VNum = 856, Dialog = 1, MapX = 60, MapY = 60 },
             });
-            _parser = new TeleporterParser(_teleporterDao.Object, mapNpcDao.Object,
+            _buttons = [];
+            var buttonDao = DaoMock.Create<NpcTalkButtonDto, Guid>();
+            buttonDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => _buttons);
+            _parser = new TeleporterParser(_teleporterDao.Object, mapNpcDao.Object, buttonDao.Object,
                 new Mock<ILogger<TeleporterParser>>().Object, TestLocalizers.Log);
         }
 
@@ -140,6 +147,30 @@ namespace NosCore.Parser.Tests
             ]);
 
             Assert.AreEqual(0, _saved.Count);
+        }
+
+        [TestMethod]
+        public async Task AnOptionNeverTakenAtOneNpcLeadsWhereTheSameOptionLedAtAnother()
+        {
+            _buttons.Add(new NpcTalkButtonDto { DialogId = 12, Runner = NrunRunnerType.Teleport, Argument = 1 });
+            _buttons.Add(new NpcTalkButtonDto { DialogId = 440, Runner = NrunRunnerType.Teleport, Argument = 1 });
+
+            await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 8, 87)]);
+
+            var trip = _saved.Single(s => s.MapNpcId == 1903);
+            Assert.AreEqual(((short)20, (short)8, (short)87), (trip.MapId, trip.MapX, trip.MapY));
+            Assert.AreEqual(TeleporterType.Teleporter, trip.Type);
+            Assert.AreEqual(TeleporterType.TeleporterOnMap, _saved.Single(s => s.MapNpcId == 3963).Type);
+        }
+
+        [TestMethod]
+        public async Task AMapIdMenuOptionIsNotSharedBetweenNpcs()
+        {
+            _buttons.Add(new NpcTalkButtonDto { DialogId = 12, Runner = NrunRunnerType.MoveToMap, Argument = 2700 });
+
+            await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.MoveToMap, 2700, 1899), Captured.Arrival(2700, 80, 60)]);
+
+            Assert.IsFalse(_saved.Any(s => s.MapNpcId == 1903));
         }
 
         [TestMethod]

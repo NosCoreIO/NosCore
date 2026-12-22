@@ -127,6 +127,7 @@ should give the same NPCs.
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
 - [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes no gold for
       any destination, as its menu's "(Free)" labels say
+- [ ] NosVille's Time Circle (50, 65): Teleport > To Western Krem (Free) carries you to Western Krem
 - [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
       player stays
 - [ ] The champion area tower does not answer a player without a champion level; the volunteers'
