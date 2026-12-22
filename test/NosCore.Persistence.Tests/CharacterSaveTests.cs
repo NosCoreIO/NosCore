@@ -141,44 +141,6 @@ namespace NosCore.Persistence.Tests
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AnUnsettledBazaarOperationIsStoredWithTheCharacter()
-        {
-            await new Spec("A save stores the bazaar operations the character holds unsettled, in the same transaction")
-                .Given(TheCharacterHoldsAnUnsettledBazaarOperation)
-                .WhenAsync(SavingTheCharacter)
-                .Then(TheSaveSucceeds)
-                .AndAsync(TheBazaarOperationIs_Stored, true)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ARefusedSaveStoresNoBazaarOperation()
-        {
-            await new Spec("A save the database refuses stores no bazaar operation either")
-                .Given(TheCharacterHoldsAnUnsettledBazaarOperation)
-                .And(TheCharacterGainsARespawnOfAnUnknownType)
-                .WhenAsync(SavingTheCharacter)
-                .Then(TheSaveFails)
-                .AndAsync(TheBazaarOperationIs_Stored, false)
-                .ExecuteAsync();
-        }
-
-        private readonly Guid _bazaarOperation = Guid.NewGuid();
-
-        private void TheCharacterHoldsAnUnsettledBazaarOperation()
-        {
-            World.Inject(Dao<Entities.AppliedBazaarOperation, AppliedBazaarOperationDto, Guid>());
-            Session.Character.AppliedBazaarOperations = [_bazaarOperation];
-        }
-
-        private async Task TheBazaarOperationIs_Stored(bool stored)
-        {
-            await using var context = _database.CreateContext();
-            Assert.AreEqual(stored, await context.Set<Entities.AppliedBazaarOperation>()
-                .AnyAsync(s => s.BazaarOperationId == _bazaarOperation && s.CharacterId == CharacterId));
-        }
-
         private void TheCharacterHoldsAnUpgradedSwordAndAStack()
         {
             var items = World.GenerateItemProvider();

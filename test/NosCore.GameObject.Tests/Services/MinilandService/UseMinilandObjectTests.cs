@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao.Interfaces;
@@ -14,24 +13,18 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.Warehouse;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
-using NosCore.GameObject.Services.UpgradeService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -78,10 +71,10 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _itemInstanceDaoMock = DaoMock.Create<IItemInstanceDto?, Guid>();
             _itemProvider = World.CreateItemGenerator(MinilandItems);
             _minilandObjects = new MinilandObjectService(_minilandProvider,
-                new PersonalWarehouseService(new WarehouseTransferService(World.InventoryService, _warehouseHubMock.Object,
-                    new Mock<IWarehouseService>().Object, _itemInstanceDaoMock.Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
-                    World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration, World.ActionLog.Object)),
+                new PersonalWarehouseService(new WarehouseTransferService(new Mock<IBagTransferService>().Object, _warehouseHubMock.Object,
+                    new Mock<IWarehouseService>().Object, _itemInstanceDaoMock.Object, _itemProvider,
+                    World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(), World.Clock, World.WorldConfiguration,
+                    World.ActionLog.Object)),
                 MinigameRewards);
         }
 

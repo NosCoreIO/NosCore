@@ -4,24 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.WebApi;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using NosCore.Data.WebApi;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
     public interface IBazaarRegistry
     {
         Task LoadAsync();
+        Task<bool> RefreshAsync(long bazaarItemId);
         IEnumerable<BazaarLink> GetAll();
         BazaarLink? GetById(long bazaarItemId);
         IEnumerable<BazaarLink> GetBySellerId(long sellerId);
-        void Register(long bazaarItemId, BazaarLink bazaarLink);
-        bool Unregister(long bazaarItemId);
-        void Update(long bazaarItemId, BazaarLink bazaarLink);
-        int CountBySellerId(long sellerId);
-        void Hide(long bazaarItemId);
-        void Show(long bazaarItemId);
-        bool IsHidden(long bazaarItemId);
     }
 }

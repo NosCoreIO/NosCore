@@ -45,7 +45,5 @@ public record struct PlayerStateComponent(
     bool MagicWindUp = false,
     bool WindUpInterrupted = false,
     // How far a player who is not alive is on the way back; meaningless while they are.
-    LifeState DownState = LifeState.Fallen,
-    // Bazaar operations applied to the character and not yet settled: every save stores them with the character.
-    ImmutableHashSet<System.Guid>? AppliedBazaarOperations = null
+    LifeState DownState = LifeState.Fallen
 );

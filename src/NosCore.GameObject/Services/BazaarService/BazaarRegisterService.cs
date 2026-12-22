@@ -4,22 +4,20 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
@@ -41,11 +39,10 @@ namespace NosCore.GameObject.Services.BazaarService
     }
 
     // A seller putting an item up for sale, and changing the price of a listing nothing was sold from yet.
-    public class BazaarRegisterService(IBazaarTradeService trade, IBazaarHub bazaarHub, IOptions<WorldConfiguration> configuration,
-            IDao<IItemInstanceDto?, Guid> itemInstanceDao, ILogger<BazaarRegisterService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
-            IBazaarListService bazaarList, IMinilandService minilandService, IPlayerActionLogService playerActionLog,
-            IItemDeliveryService itemDelivery)
+    public class BazaarRegisterService(IBagTransferService bag, IBazaarHub bazaarHub, IBazaarListingService listings,
+            IOptions<WorldConfiguration> configuration, ILogger<BazaarRegisterService> logger,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
+            IMinilandService minilandService, IPlayerActionLogService playerActionLog, IClock clock)
         : IBazaarRegisterService
     {
         public async Task ListAsync(ClientSession session, CRegPacket listing)
@@ -85,80 +82,41 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            // The listing gets its own instance holding the listed amount; the stack in the
-            // inventory is only reduced once the master accepted the listing.
+            if (await listings.IsAtLimitAsync(session.Character.CharacterId, medal != null))
+            {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.ListedMaxItemsNumber));
+                return;
+            }
+
             var listed = (IItemInstance)bazar.ItemInstance.Clone();
             listed.Id = Guid.NewGuid();
             listed.Amount = listing.Amount;
-            if (listed is WearableInstance)
+            var stored = new BazaarItemDto
             {
-                if (!await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, listed,
-                        bazar.ItemInstance.Id))
-                {
-                    return;
-                }
-            }
-            else if (await itemInstanceDao.TryInsertOrUpdateAsync(listed) == null)
+                Amount = listing.Amount,
+                DateStart = clock.GetCurrentInstant(),
+                Duration = duration,
+                IsPackage = listing.IsPackage,
+                MedalUsed = medal != null,
+                Price = listing.Price,
+                SellerId = session.Character.CharacterId,
+                ItemInstanceId = listed.Id
+            };
+            if (!await bag.TakeOutAsync(session, bazar, listing.Amount, () => listings.AddAsync(stored, listed, bazar.ItemInstanceId), tax))
             {
                 return;
             }
 
-            InventoryItemInstance? left = null;
-            var (state, result) = await trade.TradeAsync(session, LogLanguageKey.BAZAAR_ADD_ERROR,
-                operationId => bazaarHub.AddBazaarAsync(new BazaarRequest
-                {
-                    OperationId = operationId,
-                    ItemInstanceId = listed.Id,
-                    CharacterId = session.Character.CharacterId,
-                    CharacterName = session.Character.Name,
-                    HasMedal = medal != null,
-                    Price = listing.Price,
-                    IsPackage = listing.IsPackage,
-                    Duration = duration,
-                    Amount = listing.Amount
-                }),
-                answer => answer == LanguageKey.OBJECT_IN_BAZAAR,
-                _ =>
-                {
-                    if (!BazaarHubOperations.CanApply(session)
-                        || !session.Character.Inventory.TryGetValue(bazar.ItemInstanceId, out var stack)
-                        || (session.Character.Gold < tax)
-                        || !session.Character.Inventory.TryConsume(stack, listing.Amount))
-                    {
-                        return Task.FromResult<Func<Task>?>(null);
-                    }
-
-                    left = session.Character.Inventory.ContainsKey(stack.ItemInstanceId) ? stack : null;
-                    session.Character.Gold -= tax;
-                    return Task.FromResult<Func<Task>?>(async () =>
-                    {
-                        session.Character.Gold += tax;
-                        await itemDelivery.ReturnConsumedAsync(session.Character, stack, listing.Amount);
-                    });
-                });
-
-            switch (state)
-            {
-                case BazaarTradeState.Unreachable:
-                    _ = await itemInstanceDao.TryDeleteAsync(listed.Id);
-                    break;
-
-                case BazaarTradeState.Refused when result == LanguageKey.LIMIT_EXCEEDED:
-                    _ = await itemInstanceDao.TryDeleteAsync(listed.Id);
-                    await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.ListedMaxItemsNumber));
-                    break;
-
-                case BazaarTradeState.Settled:
-                    playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.BazaarListed, bazar.ItemInstance, listing.Amount)
-                        with { Gold = price });
-                    await session.SendPacketAsync(left.GeneratePocketChange(
-                        listing.Inventory == 4 ? PocketType.Equipment : (PocketType)listing.Inventory, listing.Slot));
-                    await session.SendPacketAsync(session.Character.GenerateGold());
-                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ItemAddedToBazar));
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemAddedToBazar));
-                    await session.SendPacketAsync(new RCRegPacket { Type = VisualType.Player });
-                    break;
-            }
+            await bazaarList.RefreshAsync(stored.BazaarItemId);
+            var left = session.Character.Inventory.ContainsKey(bazar.ItemInstanceId) ? bazar : null;
+            playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.BazaarListed, bazar.ItemInstance, listing.Amount)
+                with { Gold = price });
+            await session.SendPacketAsync(left.GeneratePocketChange(
+                listing.Inventory == 4 ? PocketType.Equipment : (PocketType)listing.Inventory, listing.Slot));
+            await session.SendPacketAsync(session.Character.GenerateGold());
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ItemAddedToBazar));
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemAddedToBazar));
+            await session.SendPacketAsync(new RCRegPacket { Type = VisualType.Player });
         }
 
         public async Task ChangePriceAsync(ClientSession session, CModPacket packet)
@@ -194,24 +152,13 @@ namespace NosCore.GameObject.Services.BazaarService
 
             if (bz.BazaarItem?.Amount == packet.Amount)
             {
-                BazaarLink? bzMod;
-                try
-                {
-                    var operationId = Guid.NewGuid();
-                    bzMod = await BazaarHubOperations.RequestAsync(() => bazaarHub.ModifyBazaarAsync(
-                        operationId, packet.BazaarId, session.Character.CharacterId, packet.NewPrice));
-                }
-                catch (MasterUnreachableException e)
-                {
-                    logger.LogError(e, logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
-                    bzMod = null;
-                }
-
-                if ((bzMod != null) && (bzMod.BazaarItem?.Price == packet.NewPrice))
+                var changed = await listings.ChangePriceAsync(packet.BazaarId, session.Character.CharacterId, packet.NewPrice);
+                await bazaarList.RefreshAsync(packet.BazaarId);
+                if (changed)
                 {
                     await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
                     await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewSellingPrice,
-                        4, bzMod.BazaarItem?.Price ?? 0));
+                        4, packet.NewPrice));
                     return;
                 }
             }

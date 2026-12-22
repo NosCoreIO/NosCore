@@ -4,22 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.WebApi;
-using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
     public interface IBazaarService
     {
-        Task<LanguageKey> AddBazaarAsync(Guid operationId, Guid itemInstanceId, long characterId, string? characterName,
-            bool hasMedal, long price, bool isPackage, short duration, short amount);
+        // Shows a listing as it is stored now; false when it is no longer there.
+        Task<bool> RefreshAsync(long id);
 
-        Task<bool> BuyBazaarAsync(Guid operationId, long id, short count, long price, long buyerId);
+        // Refreshes the listings whose channel stopped, or could not reach the master, after changing them.
+        Task RefreshMissedAsync();
 
-        Task<BazaarLink?> ModifyBazaarAsync(Guid operationId, long id, long sellerId, long price);
-
-        Task<BazaarClaim?> ClaimBazaarAsync(Guid operationId, long id, long sellerId);
+        Task<int> DeleteUncollectedAsync();
     }
 }

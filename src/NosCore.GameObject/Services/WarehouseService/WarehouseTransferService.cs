@@ -8,14 +8,10 @@ using NosCore.GameObject.Mapping;
 using NodaTime;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
-using Microsoft.Extensions.Logging;
-using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Miniland;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,12 +19,10 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.I18N;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Warehouse;
 using System;
 using System.Collections.Generic;
-using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShellOptionService;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,10 +31,9 @@ using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
-    public class WarehouseTransferService(IInventoryService inventoryService, IWarehouseHub warehouseHub,
+    public class WarehouseTransferService(IBagTransferService bag, IWarehouseHub warehouseHub,
         IWarehouseService warehouseService, IDao<IItemInstanceDto?, Guid> itemInstanceDao, IItemGenerationService itemProvider,
-        ISaveService saveService, IItemDeliveryService itemDelivery, IShellOptionService shellOptionService,
-        ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock,
+        IShellOptionService shellOptionService, IClock clock,
         IOptions<WorldConfiguration> worldConfiguration, IPlayerActionLogService playerActionLog)
         : IWarehouseTransferService
     {
@@ -134,7 +127,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             var stored = (IItemInstance)source.ItemInstance.Clone();
             stored.Id = Guid.NewGuid();
             stored.Amount = amount;
-            if (!await MoveOutOfBagAsync(session, source, amount, async () =>
+            if (!await bag.TakeOutAsync(session, source, amount, async () =>
                     await itemInstanceDao.TryInsertOrUpdateAsync(stored) != null
                     && await CopyOptionsAsync(source.ItemInstanceId, stored)
                     && await warehouseService.DepositItemAsync(warehouse.OwnerId, warehouse.Type,
@@ -148,32 +141,6 @@ namespace NosCore.GameObject.Services.WarehouseService
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
             return new Deposit(stored, amount);
-        }
-
-        // The warehouse row and the character are stored in one transaction, so a refusal, a failed save or a stopped
-        // channel leaves the items in the bag and a success leaves them in the warehouse, never in both or neither.
-        private async Task<bool> MoveOutOfBagAsync(ClientSession session, InventoryItemInstance source, short amount,
-            Func<Task<bool>> store)
-        {
-            if (!session.Character.Inventory.TryConsume(source, amount))
-            {
-                return false;
-            }
-
-            var stored = false;
-            try
-            {
-                stored = await saveService.SaveAsync(session, store);
-            }
-            finally
-            {
-                if (!stored)
-                {
-                    await itemDelivery.ReturnConsumedAsync(session.Character, source, amount);
-                }
-            }
-
-            return stored;
         }
 
         // The bag stack is named rather than the warehouse copy, so the row joins that stack's other actions.
@@ -190,7 +157,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         {
             var maxAmount = worldConfiguration.Value.MaxItemAmount;
             var moved = (short)Math.Min(amount, maxAmount - stack.Item.Amount);
-            if (moved <= 0 || !await MoveOutOfBagAsync(session, source, moved, () => warehouseService.StackItemAsync(
+            if (moved <= 0 || !await bag.TakeOutAsync(session, source, moved, () => warehouseService.StackItemAsync(
                     warehouse.OwnerId, warehouse.Type, stack.Slot, stack.Item.ItemVNum, moved, maxAmount)))
             {
                 return null;
@@ -227,7 +194,13 @@ namespace NosCore.GameObject.Services.WarehouseService
             var taken = (IItemInstance)stored.Item.Clone();
             taken.Id = Guid.NewGuid();
             taken.Amount = amount;
-            if (await MoveIntoBagAsync(session, stored.Item.Id, taken) is not { } placed)
+            var (state, placed) = await bag.PutInAsync(session, () => TakeAsync(stored.Item.Id, taken));
+            if (state == BagTransferState.NoRoom)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
+            }
+
+            if (state != BagTransferState.Stored)
             {
                 return null;
             }
@@ -251,45 +224,13 @@ namespace NosCore.GameObject.Services.WarehouseService
             return taken;
         }
 
-        // As for a deposit, the warehouse and the bag are stored in one transaction. Null when nothing was withdrawn.
-        private async Task<List<PlacedStack>?> MoveIntoBagAsync(ClientSession session, Guid storedId, IItemInstance taken)
-        {
-            var amount = taken.Amount;
-            List<PlacedStack>? placed = null;
-            var saved = false;
-            try
-            {
-                saved = await saveService.SaveAsync(session, async () =>
-                {
-                    // Taking the last of the original deletes its options, so the copy gets its own first.
-                    if (taken is WearableInstance && (await itemInstanceDao.TryInsertOrUpdateAsync(taken) == null
-                            || !await CopyOptionsAsync(storedId, taken))
-                        || !await warehouseService.TakeItemAsync(storedId, amount))
-                    {
-                        return false;
-                    }
-
-                    placed = inventoryService.PlaceItem(session.Character,
-                        InventoryItemInstance.Create(taken, session.Character.CharacterId));
-                    return placed is { Count: > 0 };
-                });
-            }
-            finally
-            {
-                if (!saved && placed is { Count: > 0 } && !session.Character.Inventory.TryUndoPlacement(placed))
-                {
-                    logger.LogError(logLanguage[LogLanguageKey.WITHDRAWAL_NOT_SAVED], session.Character.CharacterId,
-                        taken.ItemVNum, amount);
-                }
-            }
-
-            if (placed is { Count: 0 })
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
-            }
-
-            return saved ? placed : null;
-        }
+        // Taking the last of the original deletes its options, so the copy gets its own first.
+        private async Task<BagArrival?> TakeAsync(Guid storedId, IItemInstance taken) =>
+            (taken is not WearableInstance || (await itemInstanceDao.TryInsertOrUpdateAsync(taken) != null
+                && await CopyOptionsAsync(storedId, taken)))
+            && await warehouseService.TakeItemAsync(storedId, taken.Amount)
+                ? new BagArrival(taken)
+                : null;
 
         public async Task MoveAsync(ClientSession session, WarehouseSlots warehouse, short sourceSlot, short amount,
             short destinationSlot)

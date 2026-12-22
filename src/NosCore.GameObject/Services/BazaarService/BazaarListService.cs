@@ -4,11 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Shared.I18N;
+using System;
 using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
@@ -24,9 +27,13 @@ namespace NosCore.GameObject.Services.BazaarService
         Task SearchAsync(ClientSession session, CBListPacket packet);
 
         Task SendOwnListingsAsync(ClientSession session, CSListPacket packet);
+
+        // Has the master show a listing this channel changed, or found changed.
+        Task RefreshAsync(long bazaarItemId);
     }
 
-    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock, IBazaarListingInfoService listingInfoService)
+    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock, IBazaarListingInfoService listingInfoService,
+            ILogger<BazaarListService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IBazaarListService
     {
         // The client shows three pages of ten rows per request and drops anything past that.
@@ -110,6 +117,18 @@ namespace NosCore.GameObject.Services.BazaarService
                     EInfo = infos.GetValueOrDefault(s.Link.ItemInstance.Id)
                 }).ToList<RcsListPacket.RcsListElementPacket?>()
             });
+        }
+
+        public async Task RefreshAsync(long bazaarItemId)
+        {
+            try
+            {
+                await bazaarHttpClient.RefreshBazaarAsync(bazaarItemId);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e, logLanguage[LogLanguageKey.BAZAAR_LISTING_NOT_REFRESHED], bazaarItemId);
+            }
         }
 
         private static BazaarStatusType StatusOf(BazaarLink link, Instant now) =>

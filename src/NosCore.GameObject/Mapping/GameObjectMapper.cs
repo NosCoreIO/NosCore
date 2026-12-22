@@ -63,10 +63,6 @@ public static partial class GameObjectMapper
 
     public static partial CharacterSkillDto ToCharacterSkillDto(CharacterSkillDto row);
 
-    public static partial BazaarItemDto ToBazaarItemDto(BazaarItemDto row);
-
-    public static partial BazaarOperationDto ToBazaarOperationDto(BazaarOperationDto row);
-
     // Every item, row or game object, extends ItemInstanceDto; the copy keeps only its columns.
     public static ItemInstanceDto ToItemInstanceDto(IItemInstanceDto row) => row is ItemInstanceDto item
         ? CopyAsItemInstanceDto(item)

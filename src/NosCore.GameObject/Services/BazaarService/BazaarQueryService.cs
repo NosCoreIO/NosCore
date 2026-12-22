@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 bzlinks = sellerFilter != null
                     ? bazaarRegistry.GetBySellerId(sellerFilter.Value)
-                    : bazaarRegistry.GetAll().Where(s => !bazaarRegistry.IsHidden(s.BazaarItem?.BazaarItemId ?? 0));
+                    : bazaarRegistry.GetAll();
             }
 
             if (typeFilter is { } type && type != BazaarListType.Default)

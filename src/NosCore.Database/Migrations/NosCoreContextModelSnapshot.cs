@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222233120_WarehouseWritesWithTheCharacter";
+    public override string LastMigrationId => "20261222233656_BazaarWritesWithTheCharacter";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -30,8 +30,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "attack_type", new[] { "melee", "ranged", "magical" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authority_type", new[] { "user", "moderator", "game_master", "administrator", "root", "closed", "banned", "unconfirmed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "bazaar_operation_state", new[] { "pending", "settled", "compensated" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "bazaar_operation_type", new[] { "register", "buy", "modify", "claim" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "buff_type", new[] { "good", "neutral", "bad" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended" });
@@ -195,20 +193,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("ActPart");
             });
 
-        modelBuilder.Entity("NosCore.Database.Entities.AppliedBazaarOperation", b =>
-            {
-                b.Property<Guid>("BazaarOperationId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<long>("CharacterId")
-                    .HasColumnType("bigint");
-
-                b.HasKey("BazaarOperationId");
-
-                b.ToTable("AppliedBazaarOperation");
-            });
-
         modelBuilder.Entity("NosCore.Database.Entities.BCard", b =>
             {
                 var bCardId = b.Property<int>("BCardId")
@@ -318,6 +302,10 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<long>("Price")
                     .HasColumnType("bigint");
 
+                b.Property<int>("Revision")
+                    .IsConcurrencyToken()
+                    .HasColumnType("integer");
+
                 b.Property<long>("SellerId")
                     .HasColumnType("bigint");
 
@@ -328,51 +316,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SellerId");
 
                 b.ToTable("BazaarItem");
-            });
-
-        modelBuilder.Entity("NosCore.Database.Entities.BazaarOperation", b =>
-            {
-                b.Property<Guid>("BazaarOperationId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<short>("Amount")
-                    .HasColumnType("smallint");
-
-                b.Property<long>("BazaarItemId")
-                    .HasColumnType("bigint");
-
-                b.Property<long>("CharacterId")
-                    .HasColumnType("bigint");
-
-                b.Property<Instant>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<long>("Gold")
-                    .HasColumnType("bigint");
-
-                b.Property<long>("Price")
-                    .HasColumnType("bigint");
-
-                b.Property<short>("SoldAmount")
-                    .HasColumnType("smallint");
-
-                b.Property<byte>("State")
-                    .HasColumnType("smallint");
-
-                b.Property<long>("Taxes")
-                    .HasColumnType("bigint");
-
-                b.Property<byte>("Type")
-                    .HasColumnType("smallint");
-
-                b.HasKey("BazaarOperationId");
-
-                b.HasIndex("BazaarItemId", "State");
-
-                b.HasIndex("State", "CreatedAt");
-
-                b.ToTable("BazaarOperation");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Card", b =>

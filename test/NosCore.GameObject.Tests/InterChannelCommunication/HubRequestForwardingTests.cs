@@ -8,7 +8,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
@@ -33,7 +32,6 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
     {
         private const long CharacterId = 1;
         private const long TargetId = 2;
-        private readonly Guid OperationId = Guid.NewGuid();
         private readonly ItemInstanceDto Item = new() { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = 3 };
         private readonly MailDto Mail = new() { MailId = 1, SenderId = CharacterId, ReceiverId = TargetId, Title = "note" };
         private readonly Mock<IFriendService> FriendService = new();
@@ -84,12 +82,12 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
-        public async Task BazaarListingReachesTheBazaarService()
+        public async Task BazaarRefreshReachesTheBazaarService()
         {
-            await new Spec("Bazaar listing reaches the bazaar service")
-                .Given(BazaarServiceAcceptsTheListing)
-                .WhenAsync(ListingAnItem)
-                .Then(ResultShouldBe_, (object)LanguageKey.OBJECT_IN_BAZAAR)
+            await new Spec("A bazaar refresh reaches the bazaar service")
+                .Given(TheListingIsStillStored)
+                .WhenAsync(RefreshingAListing)
+                .Then(ResultShouldBe_, (object)true)
                 .ExecuteAsync();
         }
 
@@ -106,9 +104,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void MailServiceAcceptsTheMail() =>
             MailService.Setup(s => s.SendMailAsync(Mail, 1012, 5, 2, 3)).ReturnsAsync(true);
 
-        private void BazaarServiceAcceptsTheListing() =>
-            BazaarService.Setup(s => s.AddBazaarAsync(OperationId, Item.Id, CharacterId, "seller", true, 500, true, 7, 10))
-                .ReturnsAsync(LanguageKey.OBJECT_IN_BAZAAR);
+        private void TheListingIsStillStored() => BazaarService.Setup(s => s.RefreshAsync(7)).ReturnsAsync(true);
 
         private async Task SendingAFriendRequest() =>
             Result = await new FriendHub(FriendService.Object).AddFriendAsync(new FriendShipRequest
@@ -137,19 +133,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 Upgrade = 3
             });
 
-        private async Task ListingAnItem() =>
-            Result = await new BazaarHub(new Mock<IBazaarQueryService>().Object, BazaarService.Object, new Mock<IBazaarSettlementService>().Object).AddBazaarAsync(new BazaarRequest
-            {
-                OperationId = OperationId,
-                ItemInstanceId = Item.Id,
-                CharacterId = CharacterId,
-                CharacterName = "seller",
-                HasMedal = true,
-                Price = 500,
-                IsPackage = true,
-                Duration = 7,
-                Amount = 10
-            });
+        private async Task RefreshingAListing() =>
+            Result = await new BazaarHub(new Mock<IBazaarQueryService>().Object, BazaarService.Object).RefreshBazaarAsync(7);
 
         private void ResultShouldBe_(object expected) => Assert.AreEqual(expected, Result);
     }

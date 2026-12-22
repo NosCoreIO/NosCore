@@ -8,12 +8,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.Data.WebApi;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.FamilyService;
@@ -24,14 +22,12 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.ClientPackets.Bazaar;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
 using SpecLight;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 
@@ -164,7 +160,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .ExecuteAsync();
         }
 
-        private Mock<IBazaarHub>? Bazaar;
+        private Mock<IBazaarListingService>? Bazaar;
         private Mock<IWarehouseTransferService>? Warehouse;
 
         private void TheObjectIsInstalled() => Installed = true;
@@ -186,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private Task ListingTheObject()
         {
-            Bazaar = World.Freeze<Mock<IBazaarHub>>();
+            Bazaar = World.Freeze<Mock<IBazaarListingService>>();
             return World.Create<BazaarDesk>().ListAsync(Session, new CRegPacket
             {
                 Inventory = (byte)PocketType.Miniland,
@@ -234,7 +230,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void NothingLiesOnTheMap() => Assert.AreEqual(0, Session.Character.MapInstance.MapItemCount);
 
         private void TheBazaarWasNotAsked() =>
-            Bazaar?.Verify(s => s.AddBazaarAsync(It.IsAny<BazaarRequest>()), Times.Never);
+            Bazaar?.Verify(s => s.AddAsync(It.IsAny<BazaarItemDto>(), It.IsAny<IItemInstance>(), It.IsAny<System.Guid>()), Times.Never);
 
         private void NoShopIsOpen() => Assert.IsNull(Session.Character.Shop);
 
