@@ -29,6 +29,10 @@ namespace NosCore.GameObject.Tests.Networking
         private readonly Mock<IAuthHub> AuthHub = new();
         private SessionAuth Auth;
         private bool Answer;
+        private bool MasterHoldsTheAccount;
+        private bool MasterHoldsTheAddress;
+        private TaskCompletionSource<bool> MasterAnswer = new();
+        private Task<bool> Reclaim = Task.FromResult(false);
 
         [TestInitialize]
         public void Setup()
@@ -74,10 +78,54 @@ namespace NosCore.GameObject.Tests.Networking
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASessionLeavingWhileItReclaimsLeavesNothingClaimed()
+        {
+            await new Spec("A session leaving while it reclaims leaves nothing claimed")
+                .GivenAsync(TheSessionHasClaimedItsAccountFrom_, Address)
+                .And(TheMasterTracksWhatItHolds)
+                .And(TheSessionStartsReclaimingItsAccount)
+                .AndAsync(TheSessionLeaves)
+                .WhenAsync(TheMasterAcceptsTheReclaim)
+                .Then(TheMasterShouldHoldNeitherTheAccountNorItsAddress)
+                .ExecuteAsync();
+        }
+
         private async Task TheSessionHasClaimedItsAccountFrom_(string address)
         {
             Assert.IsTrue(await Auth.ClaimAsync(1, Auth.Account));
             Auth.RegisterIp(address);
+        }
+
+        private void TheMasterTracksWhatItHolds()
+        {
+            MasterHoldsTheAccount = true;
+            MasterHoldsTheAddress = true;
+            PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+                .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
+            PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
+                .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
+            AuthHub.Setup(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), It.IsAny<string>()))
+                .Callback(() => MasterHoldsTheAddress = true).Returns(Task.CompletedTask);
+            AuthHub.Setup(h => h.UnregisterSessionIpAsync("alpha", It.IsAny<Guid>()))
+                .Callback(() => MasterHoldsTheAddress = false).Returns(Task.CompletedTask);
+        }
+
+        private void TheSessionStartsReclaimingItsAccount() =>
+            Reclaim = Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
+
+        private Task TheSessionLeaves() => Auth.ReleaseAsync();
+
+        private async Task TheMasterAcceptsTheReclaim()
+        {
+            MasterAnswer.SetResult(true);
+            await Reclaim;
+        }
+
+        private void TheMasterShouldHoldNeitherTheAccountNorItsAddress()
+        {
+            Assert.IsFalse(MasterHoldsTheAccount);
+            Assert.IsFalse(MasterHoldsTheAddress);
         }
 
         private void TheMasterGaveTheAccountToAnotherSession() =>

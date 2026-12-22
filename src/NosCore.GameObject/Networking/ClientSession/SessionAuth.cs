@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         // knows them. False when the account went to another session meanwhile.
         public async Task<bool> ReclaimAsync(Subscriber subscriber)
         {
-            if (_subscribedSessionId == null)
+            if (_subscribedSessionId == null || Volatile.Read(ref _release) != null)
             {
                 return true;
             }
@@ -85,6 +85,14 @@ namespace NosCore.GameObject.Networking.ClientSession
             if (_remoteAddress is { } remoteAddress)
             {
                 await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+            }
+
+            // A release that ran while the master answered may have taken back less than this claimed.
+            if (Volatile.Read(ref _release) is { } release)
+            {
+                await release;
+                await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
+                await pubSubHub.UnsubscribeAsync(subscriber.Id);
             }
 
             return true;
