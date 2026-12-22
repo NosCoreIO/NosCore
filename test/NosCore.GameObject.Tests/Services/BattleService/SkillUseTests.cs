@@ -569,9 +569,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsRefused()
+        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsStillCast()
         {
-            await new Spec("A skill centred on the caster is refused when the target it names stands outside its area")
+            await new Spec("A skill cast around the caster goes off whatever far target the client has selected")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)15, (short)1)
@@ -580,9 +580,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
                 .And(TargetIsAt_, (short)10)
                 .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheAutoAttackShouldBeStopped)
-                .And(BattleServiceShouldNotBeCalled)
-                .And(CharacterMpShouldBe_, 50)
+                .Then(BattleServiceShouldBeCalled)
                 .ExecuteAsync();
         }
 

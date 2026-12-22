@@ -187,7 +187,10 @@ namespace NosCore.GameObject.Services.BattleService
             itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
             var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
-            if (!SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
+            // A skill cast on oneself still names whatever the client has selected, however far that stands.
+            var onSelf = skill.Skill.TargetType == SkillReach.SelfSkill
+                || (target.VisualType == VisualType.Player && target.VisualId == character.VisualId);
+            if (!onSelf && !SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
                     SkillReach.AreaOf(buffService, character, skill.Skill.Kind, skill.Skill.TargetRange), distance, targetArea,
                     SkillReach.RangeBonus(buffService, character)))
             {
@@ -195,7 +198,6 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             // The client walks closer instead of casting while the line to its target is blocked.
-            var onSelf = target.VisualType == VisualType.Player && target.VisualId == character.VisualId;
             if (!onSelf && !character.MapInstance.Map.HasLineOfSight(character.PositionX, character.PositionY,
                     target.PositionX, target.PositionY))
             {

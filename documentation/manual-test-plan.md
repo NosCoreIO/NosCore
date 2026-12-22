@@ -2066,6 +2066,8 @@ screen is expected to change; these checks are for a regression.
 - [ ] Cast an area skill around yourself (Spinning Hit, 204) next to two monsters, then a buff on
       yourself: the same `0 0` and `0` on every line, the area hits still play on the monsters, and
       the self line still plays on the character
+- [ ] Select a monster ten cells away and use a buff on yourself (Frozen Shield, 938): the buff goes off and
+      the monster is left alone
 - [ ] Cast a ground skill: its hits still play on the clicked cell, and their `su` lines name it
 - [ ] Use Rocket Jump on a monster a few cells away: the leap ends next to the monster, a second player
       sees the character land there, and its next skill or step starts from that cell
