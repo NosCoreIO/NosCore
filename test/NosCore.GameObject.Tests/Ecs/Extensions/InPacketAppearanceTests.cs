@@ -7,13 +7,18 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -101,6 +106,17 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             Assert.AreEqual(1000446, sub.Morph);
             Assert.AreEqual(1000446, cMode.Morph);
             Assert.AreEqual((short)0, cInfo.Morph);
+        }
+
+        [TestMethod]
+        public void AWornWingSkinStaysOnWhenTheLookChanges()
+        {
+            var wings = new Item { Type = NoscorePocketType.Equipment, EquipmentSlot = EquipmentType.WingSkin, Morph = 7551 };
+            _session.Character.Hold(
+                new WearableInstance(wings, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer),
+                NoscorePocketType.Wear, (short)EquipmentType.WingSkin);
+
+            Assert.AreEqual((short)7551, _session.Character.GenerateCMode().MorphSkin);
         }
 
         [TestMethod]

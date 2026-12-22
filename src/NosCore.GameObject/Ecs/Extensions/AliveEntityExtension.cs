@@ -407,7 +407,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 MorphDesign = aliveEntity.MorphDesign,
                 MorphBonus = isPlayer ? aliveEntity.MorphBonus : null,
                 Size = isPlayer ? aliveEntity.Size : null,
-                MorphSkin = isPlayer ? (short)0 : null
+                MorphSkin = (aliveEntity as PlayerComponentBundle?)?.WingSkinMorph
             };
         }
 

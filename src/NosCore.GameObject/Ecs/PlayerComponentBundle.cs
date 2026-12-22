@@ -147,6 +147,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
     public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;
 
+    public short WingSkinMorph => Worn(EquipmentType.WingSkin)?.Item.Morph ?? 0;
+
     // A worn wig is drawn in its own colour instead of the hair's.
     public HairColorType ShownHairColor
     {
