@@ -44,14 +44,16 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             }
 
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
-            var hidden = buffService.HasEffect(aliveEntity, BCardEffect.SpecialActionsHide)
-                || buffService.HasEffect(aliveEntity, BCardEffect.FalconSkillHide);
+            var hidden = buffService.IsHidden(aliveEntity);
             var totals = new SpeedTotals(inRainbowBattle, hidden);
             Add(totals, modeCards, aliveEntity.Level);
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
+                totals.Buff = buff;
                 Add(totals, buff.BCards, aliveEntity.Level);
             }
+
+            totals.Buff = null;
 
             if (aliveEntity is PlayerComponentBundle character)
             {

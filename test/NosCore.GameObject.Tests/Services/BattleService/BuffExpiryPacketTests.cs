@@ -98,6 +98,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASpeedCardThatGrowsRefreshesTheSpeedAtEachInterval()
+        {
+            var gallop = new[]
+            {
+                new BCardDto
+                {
+                    Type = BCardEffect.SummonedMonsterAttackMovementSpeedCapped.Type(),
+                    SubType = BCardEffect.SummonedMonsterAttackMovementSpeedCapped.SubType(), FirstData = 1, SecondData = 3, ThirdData = 1,
+                },
+            };
+            await _service.ApplyAsync(_session.Character, Card, gallop, null);
+            _clock.Advance(Duration.FromSeconds(2));
+            await _service.TickAsync(_session.Character);
+
+            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MovementConditionChangedEvent>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task HidingAndComingOutOfHidingBothRefreshTheSpeed()
         {
             var hide = new[] { new BCardDto { Type = BCardEffect.SpecialActionsHide.Type(), SubType = BCardEffect.SpecialActionsHide.SubType() } };

@@ -17,8 +17,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 72 | 41 | FearSkillMoveAgainstWill | Move in a different direction against the player's will for %s seconds. | 15 cards |
 | 67 | 51 | DamageConvertingSkillReflectMaximumReceivedDamage | Reflects the maximum received damage from %s. | 12 cards |
 | 130 | 11 | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |  | 12 cards |
-| 46 | 31 | SpecialBehaviourInflictOnTeam | At a distance of %s, inflict %s on our team. | 11 cards |
-| 16 | 51 | GuarantedDodgeRangedAttackFairyDamagePerDebuff | The damage from the equipped fairy is increased by %s per debuff. | 10 cards |
 | 1 | 51 | SpecialAttackFailIfMiss | The attack fails if you miss the target. (Excluding magic attacks.) | 9 cards |
 | 23 | 51 | HpmpReceiveAdditionalHp | You receive an additional %s HP. (Cannot exceed %s%% of your maximum HP.) | 1 card, 8 items |
 | 38 | 51 | CountSummonsNpcs | Summons %s NPCs (%s) | 9 monsters |
@@ -66,8 +64,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 27 | 31 | SpecialEffectsGibberish | gibberish is spoken. | 3 cards |
 | 36 | 41 | TimeCircleSkillsCancelAllBuff | Cancels all buffs. | 3 monsters |
 | 52 | 31 | BossMonstersSkillSunWolfAndCasterBuffChance | The Sun Wolf and caster have a %s%% chance to receive %s. | 3 skills |
-| 53 | 51 | LordHatusNamedEffectCriticalChance | Provides a %s%% chance that %s causes a critical hit. | 3 cards |
-| 56 | 51 | FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked | You are invisible. This state will not change if you are attacked. | 3 cards |
 | 59 | 31 | SummonSkillSummon | Summons 1 %s with a probability of %s%%. | 1 skill, 2 monsters |
 | 63 | 11 | FocusEnemyAttentionSkillFocusEnemyAttention | Attracts nearby enemies' attention to you. | 3 cards |
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
@@ -91,7 +87,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 49 | 21 | SpCardUpgradeHigherSpScroll | Use Higher SP Protection Scroll. | 2 items |
 | 49 | 51 | SpCardUpgradePetTrainerExperience | The Pet Trainer specialist gains %s%% more experience. | 2 items |
 | 51 | 41 | DrainSunWolfCastsEffectChance | If you are attacked by the Sun Wolf, there's a %s%% chance %s is cast. | 2 cards |
-| 57 | 52 | SummonedMonsterAttackMovementSpeedCappedNegated | Movement speed is reduced by %s (max. %s). | 2 cards |
 | 59 | 51 | SummonSkillDamageFromRageBarAtWaterfallFrenzy | If you have reached Waterfall Frenzy, damage increases by %s%% of the current Rage bar while this in turn drops by %s%%. | 2 skills |
 | 60 | 11 | InflictSkillInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 2 skills |
 | 63 | 21 |  |  | 2 cards |
@@ -148,7 +143,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 55 | 41 | SeSpecialistLowerHpStrongerEffect | The lower your HP, the stronger the effect. | 1 skill |
 | 55 | 51 | SeSpecialistSummonLightDragonChance | While you're attacking, there is a %s%% chance that a light dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
 | 56 | 41 | FourthGlacernonFamilyRaidPvpResistancesIncreased | In PvP all elemental resistances are increased by %s. | 1 monster |
-| 57 | 51 | SummonedMonsterAttackMovementSpeedCapped | Movement speed is increased by %s (max. %s). | 1 card |
 | 58 | 42 | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
 | 58 | 51 | BearSpiritDamageAgainstMonsters | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | 1 card |
 | 60 | 31 | InflictSkillCooldownResetOnHitChance | When hit by another character's skill, there is a %s%% chance to reset the cooldown of the skill used. | 1 card |

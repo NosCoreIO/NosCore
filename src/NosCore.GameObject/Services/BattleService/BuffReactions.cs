@@ -219,21 +219,24 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
     }
 
     public static bool IsSpread(BCardEffect effect) => effect is BCardEffect.ApplyToAllianceChance
-        or BCardEffect.RemoveFromAllianceChance or BCardEffect.ApplyToNearbyAllyChance or BCardEffect.RemoveFromNearbyAllyChance;
+        or BCardEffect.RemoveFromAllianceChance or BCardEffect.ApplyToNearbyAllyChance or BCardEffect.RemoveFromNearbyAllyChance
+        or BCardEffect.SpecialBehaviourInflictOnTeam;
 
     // Type 86 subtypes 2 and 5: each ally within 5 cells, or one ally within 2 cells, rolls to receive or
-    // lose the named card.
+    // lose the named card. Type 46 subtype 31: every ally within FirstData cells receives it.
     public async Task SpreadAsync(IAliveEntity bearer, BCardDto bCard, long times)
     {
         var effect = bCard.Effect();
-        var toAll = effect is BCardEffect.ApplyToAllianceChance or BCardEffect.RemoveFromAllianceChance;
+        var inflictsOnTeam = effect == BCardEffect.SpecialBehaviourInflictOnTeam;
+        var toAll = inflictsOnTeam || effect is BCardEffect.ApplyToAllianceChance or BCardEffect.RemoveFromAllianceChance;
         if (!bearer.IsAlive || bearer.MapInstance is not { } map
             || cardCatalog.GetCard((short)bCard.SecondData) is not { } card)
         {
             return;
         }
 
-        var allies = targetResolver.ResolveAlliesAround(bearer, map, toAll ? AllianceRange : NearbyAllyRange);
+        var allies = targetResolver.ResolveAlliesAround(bearer, map,
+            inflictsOnTeam ? bCard.FirstData : toAll ? AllianceRange : NearbyAllyRange);
         if (allies.Count == 0)
         {
             return;
@@ -244,12 +247,12 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             var reached = toAll ? allies : [allies[randomProvider.Next(0, allies.Count)]];
             foreach (var ally in reached)
             {
-                if (!randomProvider.RollsPercent(bCard.FirstData))
+                if (!inflictsOnTeam && !randomProvider.RollsPercent(bCard.FirstData))
                 {
                     continue;
                 }
 
-                if (effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
+                if (inflictsOnTeam || effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
                 {
                     // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
                     if (buffService.GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))

@@ -145,6 +145,22 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.SummonedMonsterAttackMovementSpeedCapped, 0, 12)]
+        [DataRow(BCardEffect.SummonedMonsterAttackMovementSpeedCapped, 4, 14)]
+        [DataRow(BCardEffect.SummonedMonsterAttackMovementSpeedCapped, 20, 15)]
+        [DataRow(BCardEffect.SummonedMonsterAttackMovementSpeedCappedNegated, 4, 10)]
+        public async Task ASpeedCardGrowsAtEachIntervalUpToItsMaximum(BCardEffect effect, int seconds, int expected)
+        {
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            var buff = Buff(4329, new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 1, SecondData = 3, ThirdData = 1 });
+            Buffs.Setup(b => b.GetActiveBuffs(character)).Returns([buff with { PulsedUntil = buff.StartedAt + NodaTime.Duration.FromSeconds(seconds) }]);
+
+            Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
         public async Task APercentSlowCutsTheSpeedByItsShare()
         {
             SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);

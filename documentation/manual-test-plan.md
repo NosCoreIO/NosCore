@@ -777,6 +777,18 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under such a card poison and bleeding take no HP; under 57/41 skills cost no MP either
 - [ ] A shield that reflects (card 1486) still hurts the attacker while it blocks the blow
 
+### Spreading cards, marks, lasting hiding and speed over time — BCard types 16, 46, 53, 56 and 57
+
+- [ ] As the Fog Hunter, cast Rising Fog until a monster gets Black Fog: every 2 seconds the monsters
+      within 3 cells of it, outside the skill's own reach, get Deadly Fog and lose HP
+- [ ] Cast Impenetrable Fog: you turn see-through, other players stop seeing you, a monster's blow does
+      not bring you back, and your own attack does
+- [ ] Hit a player with Sea of Fog (card 4372): they slow down by 2 more every 2 seconds, up to 6, and
+      walk normally once it ends
+- [ ] Under Curse Power (cards 1800 to 1809) each debuff on you raises your fairy's element by the card's value
+- [ ] Spirit Splitter always lands a critical hit on a target under Mark of Death (card 597), and Sniper on
+      one under Under Sniper's Gaze (card 577); other skills roll as usual
+
 ### Skill bonuses, low-HP cards, debuff growth and hidden fighters — BCard types 70, 78, 88 and 97
 
 - [ ] Under a card with 70/41 (e.g. "Bad Boy's Strike", card 2013) the named skill deals its

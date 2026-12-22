@@ -48,6 +48,7 @@ public sealed class CardStatTotals
     public List<RaceAttack>? RaceAttack;
     public List<RaceDamage>? RaceDamage;
     public List<SkillBonus>? SkillBonuses;
+    public List<SkillBonus>? CriticalFromSkills;
     public List<LowHpTargetDamage>? LowHpTargetDamage;
 
     // The bearer attacks with one element, so lines for the others add nothing.

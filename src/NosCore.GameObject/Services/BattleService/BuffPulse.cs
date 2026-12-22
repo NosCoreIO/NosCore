@@ -181,6 +181,11 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, (int)pulse.GaugePoints));
         }
 
+        if (pulse.SpeedChanged)
+        {
+            await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
+        }
+
         tally.Add(pulse);
         var mpLosses = pulse.MpLosses;
         if ((tally.IsEmpty && drains == null && mpLosses == null) || !target.IsAlive)
