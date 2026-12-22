@@ -11,8 +11,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
-using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
@@ -38,62 +38,19 @@ public sealed class VitalityService(
         var hp = baseHp + gear.Hp;
         var mp = baseMp + gear.Mp;
 
-        int hpPercent = gear.SpecialistHpMpPercent, mpPercent = gear.SpecialistHpMpPercent;
-
-        int additionalHpPercent = 0, additionalHpCap = 0;
-        int additionalMpPercent = 0, additionalMpCap = 0;
-
+        var totals = new VitalityTotals { HpPercent = gear.SpecialistHpMpPercent, MpPercent = gear.SpecialistHpMpPercent };
         foreach (var card in cards)
         {
-            var type = card.Type;
-            if (type != BCardType.CardType.Quest && type != BCardType.CardType.MaxHpmp && type != BCardType.CardType.Recovery
-                && type != BCardType.CardType.DodgeRecoveryAndMaxHpMp && type != BCardType.CardType.NoDefeatAndNoDamage)
-            {
-                continue;
-            }
-
-            var value = BattleStatsProvider.ScaleByLevel(card, character.Level);
-            switch (card.Effect())
-            {
-                case BCardEffect.QuestAdditionalHpPercent:
-                    additionalHpPercent += value;
-                    additionalHpCap = Math.Max(additionalHpCap, card.SecondData);
-                    break;
-                case BCardEffect.QuestAdditionalMpPercent:
-                    additionalMpPercent += value;
-                    additionalMpCap = Math.Max(additionalMpCap, card.SecondData);
-                    break;
-
-                case BCardEffect.MaxHpmpMaximumHpIncreased: hp += value; break;
-                case BCardEffect.MaxHpmpMaximumHpDecreased: hp -= value; break;
-                case BCardEffect.MaxHpmpMaximumMpIncreased: mp += value; break;
-                case BCardEffect.MaxHpmpMaximumMpDecreased: mp -= value; break;
-                case BCardEffect.MaxHpmpIncreasesMaximumHp: hpPercent += value; break;
-                case BCardEffect.MaxHpmpDecreasesMaximumHp: hpPercent -= value; break;
-                case BCardEffect.MaxHpmpIncreasesMaximumMp: mpPercent += value; break;
-                case BCardEffect.MaxHpmpDecreasesMaximumMp: mpPercent -= value; break;
-                case BCardEffect.RecoveryMaxHpIncreased: hpPercent += value; break;
-                case BCardEffect.RecoveryMaxHpDecreased: hpPercent -= value; break;
-                case BCardEffect.NoDefeatAndNoDamageMaxHpIncreased: hpPercent += value; break;
-                case BCardEffect.NoDefeatAndNoDamageMaxHpDecreased: hpPercent -= value; break;
-                case BCardEffect.RecoveryMaxMpIncreased: mpPercent += value; break;
-                case BCardEffect.RecoveryMaxMpDecreased: mpPercent -= value; break;
-                case BCardEffect.MaxHpIncreased: hpPercent += value; break;
-                case BCardEffect.MaxHpDecreased: hpPercent -= value; break;
-                case BCardEffect.MaxMpIncreased: mpPercent += value; break;
-                case BCardEffect.MaxMpDecreased: mpPercent -= value; break;
-
-                // Subtype 51 moves both maxima together.
-                case BCardEffect.MaxHpmpMaximumHpmpIncreased: hp += value; mp += value; break;
-                case BCardEffect.MaxHpmpMaximumHpmpDecreased: hp -= value; mp -= value; break;
-            }
+            BCardEffectDispatch.ApplyVitality(new BCardLineContext<VitalityTotals>(totals, card, character.Level));
         }
 
-        hp += hp * hpPercent / 100;
-        mp += mp * mpPercent / 100;
+        hp += totals.Hp;
+        mp += totals.Mp;
+        hp += hp * totals.HpPercent / 100;
+        mp += mp * totals.MpPercent / 100;
 
-        hp += BoostedAddition(hp - baseHp, hp, additionalHpPercent, additionalHpCap);
-        mp += BoostedAddition(mp - baseMp, mp, additionalMpPercent, additionalMpCap);
+        hp += BoostedAddition(hp - baseHp, hp, totals.AdditionalHpPercent, totals.AdditionalHpCap);
+        mp += BoostedAddition(mp - baseMp, mp, totals.AdditionalMpPercent, totals.AdditionalMpCap);
 
         hp = Math.Max(1, hp);
         mp = Math.Max(1, mp);
