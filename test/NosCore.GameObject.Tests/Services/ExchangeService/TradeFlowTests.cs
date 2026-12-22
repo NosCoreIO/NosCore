@@ -415,6 +415,31 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task AConfirmationWaitingForThePartnersPacketLetsTheMapRunIt()
+        {
+            await new Spec("A confirmation waiting for a partner packet that needs the map lets the map run it")
+                .GivenAsync(ExchangeIsOpened)
+                .AndAsync(TargetConfirms)
+                .And(ATargetPacketHoldsItsLockAndWaitsForTheMap)
+                .WhenAsync(RequesterConfirmsInAHandlerOnTheMap)
+                .Then(TheTargetPacketShouldHaveRunBeforeTheHandlerEnded)
+                .And(RequesterWasToldTheTradeSucceeded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACancellationWaitingForThePartnersPacketLetsTheMapRunIt()
+        {
+            await new Spec("A cancellation waiting for a partner packet that needs the map lets the map run it")
+                .GivenAsync(ExchangeIsOpened)
+                .And(ATargetPacketHoldsItsLockAndWaitsForTheMap)
+                .WhenAsync(RequesterCancelsInAHandlerOnTheMap)
+                .Then(TheTargetPacketShouldHaveRunBeforeTheHandlerEnded)
+                .And(NoExchangeIsOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LeavingWaitsForASlowSettlement()
         {
             await new Spec("A player leaving while a slow settlement writes waits for its real outcome")
@@ -561,6 +586,47 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             await _settlement.WaitAsync(TimeSpan.FromSeconds(5));
             await _disconnect.WaitAsync(TimeSpan.FromSeconds(5));
         }
+
+        private readonly TaskCompletionSource _handlerHoldsTheMap = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Task _targetPacket = Task.CompletedTask;
+        private bool _targetPacketRan;
+        private bool _targetPacketRanBeforeTheHandlerEnded;
+
+        private void ATargetPacketHoldsItsLockAndWaitsForTheMap()
+        {
+            var held = Target.PacketLock.AcquireAsync().AsTask();
+            Assert.IsTrue(held.IsCompleted);
+            _targetPacket = Task.Run(async () =>
+            {
+                using (await held)
+                {
+                    await _handlerHoldsTheMap.Task;
+                    await Requester.Character.MapInstance.Executor.RunAsync(() =>
+                    {
+                        _targetPacketRan = true;
+                        return Task.CompletedTask;
+                    });
+                }
+            });
+        }
+
+        private Task RequesterConfirmsInAHandlerOnTheMap() => InAHandlerOnTheMap(() => Requests.ConfirmAsync(Requester));
+
+        private Task RequesterCancelsInAHandlerOnTheMap() => InAHandlerOnTheMap(() => Exchange.CancelExchangeAsync(Requester));
+
+        private async Task InAHandlerOnTheMap(Func<Task> work)
+        {
+            await Requester.Character.MapInstance.Executor.RunHandlerAsync(async () =>
+            {
+                _handlerHoldsTheMap.SetResult();
+                await work();
+                _targetPacketRanBeforeTheHandlerEnded = _targetPacketRan;
+            });
+            await _targetPacket.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        private void TheTargetPacketShouldHaveRunBeforeTheHandlerEnded() =>
+            Assert.IsTrue(_targetPacketRanBeforeTheHandlerEnded);
 
         private void RequesterWasToldTheTradeSucceeded() =>
             Assert.IsTrue(Requester.LastPackets.OfType<ExcClosePacket>().Any(p => p.Type == ExchangeResultType.Success));

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -228,7 +229,10 @@ namespace NosCore.GameObject.Services.ExchangeService
                 using var timeout = new CancellationTokenSource(PartnerLockWait);
                 try
                 {
-                    partnerLock = await partnerSession.PacketLock.AcquireAsync(timeout.Token);
+                    // Asked for here so this flow records the hold; the map is let go while it is waited for, as a
+                    // packet of the partner's holding that lock waits for this map.
+                    var acquiring = partnerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
+                    partnerLock = await MapExecutor.StepAwayAsync(() => acquiring);
                 }
                 catch (OperationCanceledException)
                 {

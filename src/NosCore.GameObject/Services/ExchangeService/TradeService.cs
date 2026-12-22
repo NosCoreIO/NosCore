@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Audit;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BlackListService;
@@ -228,7 +229,10 @@ namespace NosCore.GameObject.Services.ExchangeService
                 if (partnerSession != null)
                 {
                     using var timeout = new CancellationTokenSource(ExchangeService.PartnerLockWait);
-                    using (await partnerSession.PacketLock.AcquireAsync(timeout.Token))
+                    // Asked for here so this flow records the hold; the map is let go while it is waited for, as a
+                    // packet of the partner's holding that lock waits for this map.
+                    var acquiring = partnerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
+                    using (await MapExecutor.StepAwayAsync(() => acquiring))
                     {
                         result = await SettleAsync(clientSession, exchangeTarget, claim);
                     }
