@@ -8206,7 +8206,10 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
 - [ ] A player who falls in the raid stands up again where they fell 20 seconds later
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
-      raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100
+      raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100 30 seconds later
+- [ ] In those 30 seconds the thrown gold and items can be picked up: each gold pile adds 20 000
+- [ ] A player who is down when the boss falls stands up 20 seconds after their fall, in this raid and
+      in one opened with a seal, and can still pick up loot
 - [ ] The family cannot go back in until the next raid opens
 - [ ] The family history (Family tab > Update) gains "Raid  Mastered family raid: [Shadow]" for
       Hatus ([Fire] Morcos, [Water] Calvinas, [Light] Berios), once per win however many members
