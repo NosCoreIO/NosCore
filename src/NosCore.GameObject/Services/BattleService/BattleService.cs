@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
-            skill = await SkillCharge.SpendAsync(origin, skill);
+            skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
             if (origin is MonsterComponentBundle && StrikesAroundItsCaster(skill) && origin.MapInstance is { } ownMap)
             {
                 await StrikeAroundAsync(origin, ownMap, skill);
@@ -331,7 +331,7 @@ namespace NosCore.GameObject.Services.BattleService
             skill = await specialistGauges.SpendTokensAsync(origin, skill);
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
-            skill = await SkillCharge.SpendAsync(origin, skill);
+            skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
 
             if (skill.BCards.Any(b => b.Effect() == BCardEffect.FairyXpIncreaseTeleportToLocation)
@@ -476,7 +476,7 @@ namespace NosCore.GameObject.Services.BattleService
                 await RevealAsync(origin);
                 await RevealHiddenAroundAsync(origin, skill);
                 await summonService.SummonAlliesAsync(origin);
-                skill = await SkillCharge.SpendAsync(origin, skill);
+                skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
                 for (var i = 0; i < targets.Count; i++)
                 {
@@ -606,6 +606,8 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 return;
             }
+
+            StoredDamage.Store(origin, skill, outcome.Damage);
 
             // stat goes to the target before su: the client paints the damage number first and
             // re-reads its cached HP for the bar, so a stat arriving later leaves the bar frozen.

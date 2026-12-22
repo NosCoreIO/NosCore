@@ -42,6 +42,8 @@ public sealed record SkillInfo(
     int? FixedDamage = null,
     // Added to every landed blow because the caster struck from hiding.
     int AmbushDamage = 0,
+    // Added to every landed blow from what the caster stored with an earlier skill.
+    int StoredDamage = 0,
     // The caster was hidden when the attack started, before it was revealed.
     bool FromHiding = false,
     // A follow-up blow, such as the second basic attack of 78/31, deals this share of a normal one.

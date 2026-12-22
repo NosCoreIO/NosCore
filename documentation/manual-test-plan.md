@@ -2042,6 +2042,16 @@ as card 0 carrying the bonus, and the next attack spends it.
 - [ ] Not verifiable yet: whether the value the live game shows for a charge matches the skill's
       flat bonus. A trace of a level 92 character shows a charge of 2724, far above any of these
 
+### Stored damage (Soulripper)
+
+Soulripper (1649, specialist card 4583) puts aside 30% of what it does to each target, at most 3000
+a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
+
+- [ ] As a Mage wearing card 4583, use Soulripper on a sturdy monster: the icon appears. Use another
+      attack: it deals about 30% of the Soulripper hit more than usual (300 at the least), and the
+      icon goes away. The attack after it is back to the usual damage
+- [ ] Use Soulripper, then walk through a portal: the icon is gone on the new map
+
 ### Skills that use up an item
 
 Four skills name an item in the client data and take one from the bag on every cast: Stop

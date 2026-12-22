@@ -153,7 +153,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 55 | 51 | SeSpecialistSummonLightDragonChance | While you're attacking, there is a %s%% chance that a light dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
 | 56 | 41 | FourthGlacernonFamilyRaidPvpResistancesIncreased | In PvP all elemental resistances are increased by %s. | 1 monster |
 | 57 | 51 | SummonedMonsterAttackMovementSpeedCapped | Movement speed is increased by %s (max. %s). | 1 card |
-| 58 | 41 | BearSpiritNextSkillDamageFromStored | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
 | 58 | 42 | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
 | 58 | 51 | BearSpiritDamageAgainstMonsters | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | 1 card |
 | 60 | 31 | InflictSkillCooldownResetOnHitChance | When hit by another character's skill, there is a %s%% chance to reset the cooldown of the skill used. | 1 card |
@@ -165,7 +164,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 62 | 31 | HideBarrelSkillChanceNoDebuffPerStack | Provides a %s%% chance per stack never to receive a debuff up to level %s (max. 30%%). | 1 card |
 | 62 | 42 | HideBarrelSkillHpPerBuffStackReduced | Reduces %s HP per buff stack (max. %s). | 1 card |
 | 65 | 31 | FireCannoneerRangeBuffTeleportToFishingSpot | If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location. | 1 card |
-| 65 | 41 | FireCannoneerRangeBuffStoresDamage | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |
 | 67 | 11 | DamageConvertingSkillTransferInflictedDamage | Reduces %s%% of the damage that another player within range receives. Instead you take %s%% of that player's damage. | 1 card |
