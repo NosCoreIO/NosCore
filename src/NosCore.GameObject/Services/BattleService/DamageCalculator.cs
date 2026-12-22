@@ -294,18 +294,23 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return (int)Math.Min((long)damage * Math.Max(0, 100 + percent) / 100, int.MaxValue);
     }
 
-    public static AttackKind KindOf(SkillInfo skill, CharacterClassType attackerClass) => KindOf(skill.Type, attackerClass);
+    public static AttackKind KindOf(SkillInfo skill, CharacterClassType attackerClass) =>
+        KindOf(skill.Type, attackerClass, skill.UsesSecondaryWeapon);
 
-    public static AttackKind KindOf(byte skillType, CharacterClassType attackerClass) => skillType switch
+    public static AttackKind KindOf(byte skillType, CharacterClassType attackerClass, bool usesSecondaryWeapon = false) => skillType switch
     {
         1 => AttackKind.Ranged,
         2 => AttackKind.Magical,
-        3 or 5 => attackerClass switch
-        {
-            CharacterClassType.Archer => AttackKind.Ranged,
-            CharacterClassType.Mage => AttackKind.Magical,
-            _ => AttackKind.Melee,
-        },
+        3 or 5 => WeaponKind(attackerClass, usesSecondaryWeapon),
+        _ => AttackKind.Melee,
+    };
+
+    // An archer's secondary weapon is a dagger; every other class shoots with its own.
+    private static AttackKind WeaponKind(CharacterClassType attackerClass, bool secondary) => attackerClass switch
+    {
+        CharacterClassType.Archer => secondary ? AttackKind.Melee : AttackKind.Ranged,
+        _ when secondary => AttackKind.Ranged,
+        CharacterClassType.Mage => AttackKind.Magical,
         _ => AttackKind.Melee,
     };
 

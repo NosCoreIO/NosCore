@@ -748,6 +748,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(Hit(archer, Chicken(), MeleeSkill) < 100);
         }
 
+        [TestMethod]
+        [DataRow(CharacterClassType.Swordsman, false, AttackKind.Melee)]
+        [DataRow(CharacterClassType.Swordsman, true, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.Archer, false, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.Archer, true, AttackKind.Melee)]
+        [DataRow(CharacterClassType.Mage, false, AttackKind.Magical)]
+        [DataRow(CharacterClassType.Mage, true, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.MartialArtist, false, AttackKind.Melee)]
+        [DataRow(CharacterClassType.MartialArtist, true, AttackKind.Ranged)]
+        public void ASkillThatFollowsTheClassUsesTheWeaponItIsFiredWith(CharacterClassType attackerClass, bool secondary,
+            AttackKind kind)
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                IsPlayer = true, Class = attackerClass, HitRate = 999, DistanceRate = 999,
+                MinHit = 100, MaxHit = 100, MinDistance = 500, MaxDistance = 500,
+            };
+            var skill = MeleeSkill with { Type = 5, UsesSecondaryWeapon = secondary };
+
+            Assert.AreEqual(kind, DamageCalculator.KindOf(skill, attackerClass));
+            Assert.AreEqual(secondary, Hit(attacker, Chicken(), skill) > 400);
+        }
+
         // A 70% critical adds 70% of attack less defence, 159, and not of the 29 level gap.
         [TestMethod]
         public void ACriticalHitLeavesTheLevelGapOutOfItsBonus()
