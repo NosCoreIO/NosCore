@@ -15,7 +15,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
@@ -42,8 +41,7 @@ namespace NosCore.Parser.Parsers
                 var seen = new HashSet<string>();
                 try
                 {
-                    using var stream = new StreamReader(I18NTextFileName(file, region),
-                        Encoding.Default);
+                    using var stream = new StreamReader(I18NTextFileName(file, region), region.GetEncoding());
                     var lines = (await stream.ReadToEndAsync()).Split(
                         new[] { "\r\n", "\r", "\n" },
                         StringSplitOptions.None
