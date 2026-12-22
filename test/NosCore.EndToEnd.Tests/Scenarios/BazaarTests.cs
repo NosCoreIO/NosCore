@@ -172,6 +172,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ANameSearchFindsAListingThatIsNotTheFirstItemItMatched()
+        {
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await Harness.EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            await using var bob = await Harness.EnterAsync(await AtTheBrokerAsync("Bob", 1000));
+            await OpenBazaarAsync(bob);
+            var asked = bob.Mark();
+
+            await bob.SendAsync(new CBListPacket { Unknown1 = 7, Unknown2 = 2, ItemVNumFilter = [WorldData.Blade, WorldData.Seed] });
+
+            var found = Listing(await bob.ExpectSinceAsync<RcbListPacket>(asked, null, "rc_blist"), seller.CharacterId);
+            Assert.IsNotNull(found, "the listing is found");
+            Assert.AreEqual((long)WorldData.Seed, found.ItemId);
+        }
+
+        [TestMethod]
         public async Task ABuyerFindsAListingBuysFromItAndTheSellerCollects()
         {
             var seller = await SellerAsync(1000, 5);

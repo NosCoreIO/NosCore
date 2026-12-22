@@ -4232,6 +4232,8 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Weapon and armour: the class drop-down, the level band (1-10 ... 81-90, Heroic), rarity and
       upgrade each narrow the list; Equipment and Jewellery: the slot drop-down picks the slot
 - [ ] Searching an item by name shows only that item; searching with no name never empties the window
+- [ ] A name that several items share (such as "Seed") finds a listing of any of them, not only of
+      the first item the name matches
 - [ ] With more than 50 listings, page 2 continues the price order of page 1 instead of repeating it
 - [ ] Listings come in item-name order (in the client's language), then by the chosen price or
       amount order; an expired or sold-out listing does not show; the last page holds only the
