@@ -73,7 +73,8 @@ public sealed class KillExperienceService(
             // The first hitter may have left the map since, but their party still counts as first.
             var landedFirst = kill.FirstHitCharacterId is not { } first
                 || members.Any(m => m.CharacterId == first || m.Group.IsMember(first));
-            foreach (var member in members)
+            // A member lying dead still counts towards the split but earns nothing from it.
+            foreach (var member in members.Where(m => m.Hp > 0))
             {
                 await AwardMemberAsync(member, kill.Mob,
                     share * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
@@ -106,9 +107,9 @@ public sealed class KillExperienceService(
         // below it in a trace, while every character without one lost the same share as its level
         // experience; that single character is all that backs the exemption.
         var jobLevelGapPenalty = player.HeroLevel > 0 ? 1 : levelGapPenalty;
-        var jobXp = bonus.ApplyToJobExperience((long)(mob.JobXp * share * jobLevelGapPenalty
-            * lowLevelBoostService.GetJobExperienceBoost(player.Level) * rate));
-        var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share));
+        var baseJobXp = mob.JobXp * share * jobLevelGapPenalty * rate;
+        var jobXp = bonus.ApplyToJobExperience((long)(baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level)));
+        var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * rate));
 
         var spXp = 0L;
         if (player.UseSp)
@@ -118,7 +119,7 @@ public sealed class KillExperienceService(
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)
             {
-                spXp = (long)(mob.JobXp * share * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
+                spXp = (long)(baseJobXp * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
                 jobXp /= spExperienceService.GetJobExperienceDivisor(spInstance.SpLevel);
             }
         }

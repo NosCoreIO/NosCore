@@ -195,6 +195,81 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task SpecialistExperienceShrinksWithTheLevelGapLikeJobExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 30;
+            _first.Character.JobLevel = 25;
+            WearSpecialist(_first, spLevel: 30);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            // Twenty levels above the monster keeps a tenth: 100 job experience becomes 10, halved for the wearer.
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 100, 5, 0, 10, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TheMapsExperienceRateRaisesSpecialistAndHeroExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            _first.Character.HeroLevel = 1;
+            _monster.NpcMonster.HeroXp = 50;
+            _map.XpRate = 2;
+            WearSpecialist(_first, spLevel: 30);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 4000, 300, 100, 200, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task HeroExperienceShrinksWithTheLevelGap()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 30;
+            _first.Character.HeroLevel = 1;
+            _monster.NpcMonster.HeroXp = 50;
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 100, It.IsAny<long>(), 5, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ADeadPartyMemberEarnsNoExperience()
+        {
+            BothPlayersAreInAParty();
+            _second.Character.Hp = 0;
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            TheFirstPlayerShouldEarnExperience();
+            var secondId = _second.Character.VisualId;
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        private void WearSpecialist(ClientSession session, byte spLevel)
+        {
+            var card = World.InventoryService
+                .AddItemToPocket(session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), session.Character.CharacterId))
+                .NotNull().First();
+            card.Type = NoscorePocketType.Wear;
+            card.Slot = (byte)EquipmentType.Sp;
+            ((SpecialistInstance)card.ItemInstance).SpLevel = spLevel;
+            session.Character.UseSp = true;
+        }
+
+        [TestMethod]
         public async Task ABlockRepPenaltyKeepsTheKillsReputationFromItsAccountOnly()
         {
             await new Spec("A BlockRep penalty keeps the kill's reputation from its account only")
