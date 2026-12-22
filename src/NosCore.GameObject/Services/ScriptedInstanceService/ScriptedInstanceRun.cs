@@ -810,7 +810,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        private int? RoomOf(Guid mapInstanceId)
+        internal int? RoomOf(Guid mapInstanceId)
         {
             foreach (var (key, room) in _rooms)
             {

@@ -360,6 +360,7 @@ public class MapWorld : IDisposable
             new HitListComponent(new ConcurrentDictionary<Entity, int>()),
             new RespawnComponent(null, respawns),
             new ScriptedMonsterComponent(false, null, null, [], false),
+            new ObjectiveMarkComponent(false),
             new FactionComponent(npcMonster.Faction)
         );
         return entity;

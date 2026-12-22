@@ -5633,6 +5633,9 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
 
+- [ ] In the Basilisk's lair, the Basilisk (494) the room waits for pulses its target mark
+      (effect 824) about every five seconds
+
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
 The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
@@ -5647,6 +5650,8 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
 - [ ] The second room opens the "only their power is effective" talk; each fight room opens its
       talk, and closing it brings the guards and "Defeat all the enemies!"
 - [ ] In the first fight the fifth kill brings three more guards; the door on opens once all fall
+- [ ] Glacerus' Ice Seal (2060), the monster the mission window counts, pulses its target mark
+      (effect 824) about every five seconds until it falls; no other monster of the run does
 - [ ] The commander's fall clears the last room, takes the rest of his guard away, and closing
       the ice storm talk wins the run; the stone is gone and quest 5999 is done
 - [ ] Back on map 186 the transformation ends by itself; the card stays worn and transforming

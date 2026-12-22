@@ -87,6 +87,25 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         }
 
         [TestMethod]
+        public void AMonsterATimeSpaceWaitsForPulsesItsMarkEveryFiveSeconds()
+        {
+            var entity = _map.EcsWorld.CreateMonster(305, _tower, _map, 12, 14, 2, 12, 14, false, true, false);
+            new GameObject.Ecs.MonsterComponentBundle(entity, _map.EcsWorld).IsObjective = true;
+
+            var first = TakeDue();
+            Assert.AreEqual(1, first.Count);
+            Assert.AreEqual(VisualType.Monster, first[0].EffectType);
+            Assert.AreEqual(305, first[0].VisualEntityId);
+            Assert.AreEqual(824, first[0].Id);
+
+            World.Clock.Advance(Duration.FromMilliseconds(4999));
+            Assert.AreEqual(0, TakeDue().Count);
+
+            World.Clock.Advance(Duration.FromMilliseconds(1));
+            Assert.AreEqual(1, TakeDue().Count);
+        }
+
+        [TestMethod]
         public void APetThatPicksUpShowsItEveryFiveSeconds()
         {
             var pet = TestMates.Pet(1);
