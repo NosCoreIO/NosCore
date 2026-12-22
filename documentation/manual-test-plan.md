@@ -348,6 +348,14 @@ same damage means only one of the two is being read.
 - [ ] Kill a monster with a death effect (a Neil's Patrol Bomber, a Bomber Mummy): the effect plays
       where it fell; an ordinary monster plays none
 
+### Where a monster comes back
+
+- [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it
+      come back: each time on a random open cell up to five cells from its spawn point on each
+      axis (the same cell twice is possible), then it drifts back toward that point as it wanders
+- [ ] Kill a monster that never moves (a Mandra or a training dummy) several times: it comes back
+      on exactly the same cell every time
+
 ### A hostile monster noticing a player
 
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an

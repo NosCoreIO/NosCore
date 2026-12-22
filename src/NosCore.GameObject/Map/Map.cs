@@ -89,6 +89,25 @@ namespace NosCore.GameObject.Map
             return false;
         }
 
+        // A walker comes back on any open cell up to RespawnSpread cells from home on each axis.
+        private const int RespawnSpread = 5;
+        private const int RespawnTries = 10;
+
+        public (short X, short Y) RespawnCell(short homeX, short homeY, IRandomProvider random)
+        {
+            for (var i = 0; i < RespawnTries; i++)
+            {
+                var x = (short)(homeX + random.Next(-RespawnSpread, RespawnSpread + 1));
+                var y = (short)(homeY + random.Next(-RespawnSpread, RespawnSpread + 1));
+                if (IsWalkable(x, y))
+                {
+                    return (x, y);
+                }
+            }
+
+            return (homeX, homeY);
+        }
+
         public bool IsBlockedZone(short firstX, short firstY, short mapX, short mapY)
         {
             var posX = (short)Math.Abs(mapX - firstX);
