@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCharacterKnowsAGroundSkillOfRange_MpCost_Cooldown_, (byte)5, (short)20, (short)50)
                 .And(TheCharacterIsVehicled)
                 .WhenAsync(CastingAt_, (short)4)
-                .Then(TheAutoAttackShouldBeStopped)
+                .Then(TheCastShouldBeCancelled)
                 .And(TheAreaShouldNotBeHit)
                 .ExecuteAsync();
         }

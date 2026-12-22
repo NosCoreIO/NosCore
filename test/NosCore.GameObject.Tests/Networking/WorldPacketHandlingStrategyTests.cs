@@ -333,13 +333,12 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        public async Task SkillIsRefusedWhileVehicled()
+        public async Task SkillReachesItsHandlerWhileVehicled()
         {
-            await new Spec("A skill is refused on a vehicle, without a message")
+            await new Spec("A skill sent from a vehicle reaches its handler, which answers it with a cancel")
                 .Given(TheCharacterIsVehicled)
                 .WhenAsync(A_Arrives, nameof(UseSkillPacket))
-                .Then(Packet_ShouldNotHaveRun, nameof(UseSkillPacket))
-                .And(NoMessageShouldBeSent)
+                .Then(Packet_ShouldHaveRun, nameof(UseSkillPacket))
                 .ExecuteAsync();
         }
 

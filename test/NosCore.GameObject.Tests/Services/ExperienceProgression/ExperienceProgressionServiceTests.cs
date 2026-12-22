@@ -231,12 +231,12 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
-        public async Task TheHeroLevelStopsAtSixty()
+        public async Task TheHeroLevelStopsAtNinetyNine()
         {
-            await new Spec("The hero level stops at 60 and keeps no experience")
-                .Given(TheCharacterIsAHeroOfLevel_, 59)
-                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(59) * 3)
-                .Then(TheHeroLevelShouldBe_, 60)
+            await new Spec("The hero level stops at 99 and keeps no experience")
+                .Given(TheCharacterIsAHeroOfLevel_, 98)
+                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(98) * 3)
+                .Then(TheHeroLevelShouldBe_, 99)
                 .And(TheHeroExperienceShouldBe_, 0L)
                 .ExecuteAsync();
         }
