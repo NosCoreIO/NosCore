@@ -7900,6 +7900,8 @@ Give yourself the quest through its script, or by walking the quest line that le
       does not
 - [ ] For a quest with a `q_pay` step, the reward is only given once the objectives above are
       met, and for Brings and Required only after the hand-in
+- [ ] With a story quest and two ordinary quests open, the story quest is at the top of the quest
+      window; relog and it is still at the top
 - [ ] Relog halfway through a Collect or Product quest: the counter comes back where it was
 
 ## Miniland minigames

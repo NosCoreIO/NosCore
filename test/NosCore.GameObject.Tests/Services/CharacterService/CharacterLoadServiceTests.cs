@@ -48,6 +48,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             .Where(p => p.SetMethod?.IsPublic == true)
             .ToArray();
 
+        private const short StoryQuest = 900;
+
         private TestWorld World;
         private ClientSession Session;
         private CharacterDto Stored;
@@ -166,6 +168,20 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task AStoryQuestComesBackInTheStorySlot()
+        {
+            var story = Guid.NewGuid();
+            var other = Guid.NewGuid();
+            await StoreQuestAsync(story, StoryQuest, completed: false);
+            await StoreQuestAsync(other, 1000, completed: false);
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(CharacterQuest.StorySlot, player.Quests[story].Slot);
+            Assert.AreEqual((byte)0, player.Quests[other].Slot);
+        }
+
+        [TestMethod]
         public async Task AQuestTheDataNoLongerHasStopsTheLoad()
         {
             await StoreQuestAsync(Guid.NewGuid(), 4242, completed: false);
@@ -274,11 +290,13 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private async Task<PlayerComponentBundle> LoadAsync()
         {
+            World.Inject(new List<ScriptDto> { new() { StepType = "quest", Argument1 = StoryQuest } });
             World.Inject<IQuestCatalog>(new QuestCatalog(
                 [
                     new QuestDto { QuestId = 1000 },
                     new QuestDto { QuestId = 1001 },
                     new QuestDto { QuestId = 1002 },
+                    new QuestDto { QuestId = StoryQuest },
                     new QuestDto { QuestId = 2000, IsSecondary = true },
                 ],
                 [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }]));

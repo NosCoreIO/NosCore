@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 [
                     new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider, World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                         NullLogger<InventoryPart>.Instance, World.LogLanguageLocalizer),
-                    new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), World.LogLanguageLocalizer),
+                    new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), [], World.LogLanguageLocalizer),
                     new QuicklistPart(quicklistEntriesDao),
                     new StaticBonusPart(staticBonusDao),
                     new TitlePart(titles),

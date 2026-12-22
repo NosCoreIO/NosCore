@@ -154,9 +154,6 @@ namespace NosCore.GameObject.Services.QuestService
             return true;
         }
 
-        private bool IsStoryQuest(short questId) => scripts.Any(s =>
-            string.Equals(s.StepType, "quest", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
-
         private bool HasQPayStep(short questId) => scripts.Any(s =>
             string.Equals(s.StepType, "q_pay", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
 
@@ -204,7 +201,7 @@ namespace NosCore.GameObject.Services.QuestService
             var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(questId).ToList() };
             GameObjectMapper.CopyTo(questDto, quest);
 
-            if (quest.QuestType != QuestType.WinRaid && !IsStoryQuest(questId)
+            if (quest.QuestType != QuestType.WinRaid && !scripts.HandOut(questId)
                 && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TooManyQuests));
@@ -236,7 +233,7 @@ namespace NosCore.GameObject.Services.QuestService
                 Id = Guid.NewGuid(),
                 Quest = quest,
                 QuestId = quest.QuestId,
-                Slot = IsStoryQuest(quest.QuestId)
+                Slot = scripts.HandOut(quest.QuestId)
                     ? CharacterQuest.StorySlot
                     : CharacterQuest.FreeSlot(character.Quests.Values, quest.IsSecondary,
                         character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestFor(character.Class) == quest.QuestId)
