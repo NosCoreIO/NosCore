@@ -543,7 +543,33 @@ public class MapWorld : IDisposable
             }
 
             _world.Destroy(entity);
+            ClearVacatedRows();
             return true;
+        }
+    }
+
+    // Arch moves the last row into a removed one but leaves the old copy behind the chunk's count,
+    // so a player who left would keep their session and map reachable until another entity took
+    // that row.
+    private void ClearVacatedRows()
+    {
+        foreach (var archetype in _world.Archetypes.AsSpan())
+        {
+            var chunks = archetype.Chunks;
+            for (var index = 0; index < chunks.Count; index++)
+            {
+                ref var chunk = ref chunks[index];
+                var vacated = chunk.Capacity - chunk.Count;
+                if (vacated == 0)
+                {
+                    continue;
+                }
+
+                foreach (var components in chunk.Components)
+                {
+                    Array.Clear(components, chunk.Count, vacated);
+                }
+            }
         }
     }
 
