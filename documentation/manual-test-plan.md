@@ -403,6 +403,9 @@ same damage means only one of the two is being read.
 - [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
+- [ ] Let your pet or partner kill a monster of your level on its own, without hitting it yourself: your
+      experience and job bars move as much as when you kill the same monster alone. Whatever it drops
+      belongs to nobody
 
 ### What a kill drops
 
