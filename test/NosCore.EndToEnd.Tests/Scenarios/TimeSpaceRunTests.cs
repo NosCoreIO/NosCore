@@ -19,6 +19,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -113,15 +114,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var buddy = await Harness.EnterAsync("Buddy", WorldData.Meadow, WorldData.SampleTimeSpaceX,
                 (short)(WorldData.SampleTimeSpaceY + 1));
-            var player = await Harness.AddPlayerAsync("Leader", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+            await using var leader = await Harness.EnterAsync("Leader", WorldData.Meadow, WorldData.SampleTimeSpaceX,
                 (short)(WorldData.SampleTimeSpaceY + 1));
-            await using var leader = Harness.Client(player);
-            await leader.EnterWorldAsync(player.Slot);
-            await leader.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = buddy.CharacterId });
-            await buddy.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted }, "the invitation");
-            var grouped = leader.Mark();
-            await buddy.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = leader.CharacterId });
-            await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == 2, "the group of two");
+            await GroupAsync(leader, buddy);
 
             var entering = leader.Mark();
             await leader.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
@@ -144,6 +139,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Message == Game18NConstString.MissionAlreadyStarted2, "the refusal");
             Assert.IsTrue(await buddy.NoneSinceAsync<AtPacket>(joining, p => p.CharacterId == buddy.CharacterId, TimeSpan.FromSeconds(1)),
                 "Buddy stays outside");
+        }
+
+        [TestMethod]
+        public async Task AMemberInTheFirstRoomSharesTheExperienceOfAKillInTheNext()
+        {
+            await using var buddy = await Harness.EnterAsync("Buddy", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                (short)(WorldData.SampleTimeSpaceY + 1));
+            await using var leader = await Harness.EnterAsync("Leader", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                (short)(WorldData.SampleTimeSpaceY + 1));
+            await GroupAsync(leader, buddy);
+            var entering = leader.Mark();
+            await leader.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            var arrived = await leader.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == leader.CharacterId,
+                "the leader in the first room");
+            await buddy.WalkAsync(WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY);
+            var joining = buddy.Mark();
+            await buddy.SendAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = leader.CharacterId });
+            await buddy.ExpectSinceAsync<AtPacket>(joining, p => p.CharacterId == buddy.CharacterId, "the buddy in the first room");
+            await StartTheClockAsync(leader, arrived, entering);
+            var lair = await leader.ExpectSinceAsync<InPacket>(entering,
+                p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
+            await Steps.WalkToAsync(leader, LairX, LairY, (short)(lair.PositionX - 1), lair.PositionY);
+            var killing = buddy.Mark();
+
+            await Steps.KillAsync(leader, lair.VisualId);
+
+            await buddy.ExpectSinceAsync<LevPacket>(killing, p => p.Level > 1, "the levels the buddy's share is worth");
+        }
+
+        private static async Task GroupAsync(TestClient leader, TestClient buddy)
+        {
+            await leader.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = buddy.CharacterId });
+            await buddy.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted }, "the invitation");
+            var grouped = leader.Mark();
+            await buddy.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = leader.CharacterId });
+            await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == 2, "the group of two");
         }
 
         // Clears the first room, walks to the way out and says yes to starting the clock.

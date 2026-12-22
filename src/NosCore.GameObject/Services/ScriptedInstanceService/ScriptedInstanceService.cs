@@ -300,6 +300,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return _runsByRoom.TryGetValue(mapInstanceId, out var run) ? run : null;
         }
 
+        public bool AreInOneRun(Guid mapInstanceId, Guid otherMapInstanceId) =>
+            GetRun(mapInstanceId) is { } run && GetRun(otherMapInstanceId) == run;
+
         public short? TimeSpaceOf(Guid mapInstanceId) => GetRun(mapInstanceId)?.Host.TimeSpaceId;
 
         public async Task<bool> UseExitAsync(ClientSession session)

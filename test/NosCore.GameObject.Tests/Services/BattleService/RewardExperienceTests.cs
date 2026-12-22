@@ -4,10 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BattleService.KillRewards;
+using NosCore.GameObject.Messaging.Events;
+using System;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NodaTime;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.MateService;
@@ -57,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private readonly Dictionary<long, (long Xp, long JobXp)> _awarded = new();
         private readonly Dictionary<long, long> _heroAwarded = new();
         private readonly Dictionary<long, long> _spAwarded = new();
+        private readonly TaskCompletionSource<PartyKillExperienceElsewhereEvent> _handed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -322,6 +327,43 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMemberInAnotherRoomOfTheTimeSpaceEarnsTheirShare()
+        {
+            var elsewhere = await CreateMemberElsewhereAsync(sameTimeSpace: true);
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((500L, 50L), _awarded[_session.Character.CharacterId]);
+            var handed = await _handed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.AreEqual((elsewhere.Character.CharacterId, 0.5, true), (handed.Character.CharacterId, handed.Share, handed.LandedFirst));
+            await World.Create<KillExperienceService>().AwardMemberAsync(handed.Character, handed.Mob, handed.Share, handed.LandedFirst);
+            Assert.AreEqual((500L, 50L), _awarded[elsewhere.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AFallenMemberInAnotherRoomOfTheTimeSpaceTakesTheirShareButEarnsNothing()
+        {
+            var elsewhere = await CreateMemberElsewhereAsync(sameTimeSpace: true);
+            elsewhere.Character.Hp = 0;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((500L, 50L), _awarded[_session.Character.CharacterId]);
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => _handed.Task.WaitAsync(TimeSpan.FromMilliseconds(200)));
+        }
+
+        [TestMethod]
+        public async Task AMemberOutsideTheTimeSpaceNeitherCountsNorEarns()
+        {
+            await CreateMemberElsewhereAsync(sameTimeSpace: false);
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => _handed.Task.WaitAsync(TimeSpan.FromMilliseconds(200)));
+        }
+
+        [TestMethod]
         public async Task EqualLevelsSplitTheKillEvenly()
         {
             var second = await World.CreateSessionAsync();
@@ -413,6 +455,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 member.Character.JoinGroup(group);
             }
+        }
+
+        private async Task<ClientSession> CreateMemberElsewhereAsync(bool sameTimeSpace)
+        {
+            var member = await World.CreateSessionAsync();
+            JoinGroup(_session, member);
+            foreach (var character in new[] { _session.Character, member.Character })
+            {
+                character.Level = 30;
+                character.JobLevel = 30;
+            }
+
+            var here = _session.Character.MapInstanceId;
+            var other = World.GetBaseMap(TestWorld.ShopMapId).MapInstanceId;
+            await World.MapChangeService.ChangeMapInstanceAsync(member, other, 1, 1);
+            World.Freeze<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.AreInOneRun(here, other)).Returns(sameTimeSpace);
+            World.Inject(new InlineGameEvents<PartyKillExperienceElsewhereEvent>(handed =>
+            {
+                _handed.TrySetResult(handed);
+                return Task.CompletedTask;
+            }).Object);
+            World.UseReal<IKillExperienceService, KillExperienceService>();
+            _service = World.Create<RewardService>();
+            return member;
         }
 
         private void WearBCards(params BCardDto[] bCards)

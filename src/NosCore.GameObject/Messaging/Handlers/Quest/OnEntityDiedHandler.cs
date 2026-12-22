@@ -24,7 +24,6 @@ using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
 
@@ -62,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
 
                 if (character.World != map.EcsWorld)
                 {
-                    CountElsewhere(character, mob);
+                    gameEvents.RaiseElsewhere(new PartyKillElsewhereEvent(character, mob));
                     continue;
                 }
 
@@ -83,21 +82,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             {
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.KILL_QUEST_PROGRESS_FAILED], character.VisualId);
                 NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
-            }
-        }
-
-        // Work on this map does not wait for another, so the member's count is left to their own map.
-        private void CountElsewhere(PlayerComponentBundle member, NpcMonsterDto mob)
-        {
-            if (ExecutionContext.IsFlowSuppressed())
-            {
-                _ = Task.Run(() => gameEvents.RaiseAsync(new PartyKillElsewhereEvent(member, mob)));
-                return;
-            }
-
-            using (ExecutionContext.SuppressFlow())
-            {
-                _ = Task.Run(() => gameEvents.RaiseAsync(new PartyKillElsewhereEvent(member, mob)));
             }
         }
 

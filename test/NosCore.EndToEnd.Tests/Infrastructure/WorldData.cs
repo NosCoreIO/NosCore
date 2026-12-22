@@ -1533,10 +1533,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static async Task SeedSampleTimeSpaceAsync(NosCoreContext context)
         {
             context.Add(OpenMap(SampleRoomMap, 60, 60));
-            foreach (short vnum in new short[] { 58, 59, 60 })
+            foreach (short vnum in new short[] { 58, 59 })
             {
                 context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "sample" + vnum, Level = 1, MaxHp = 1 });
             }
+
+            context.Add(new NpcMonster { NpcMonsterVNum = 60, Name = "sample60", Level = 1, MaxHp = 1, Xp = 2000 });
 
             await context.SaveChangesAsync();
             context.Add(new ScriptedInstance
