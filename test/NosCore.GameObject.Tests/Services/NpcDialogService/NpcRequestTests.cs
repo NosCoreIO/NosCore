@@ -13,7 +13,6 @@ using Moq;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Dto;
@@ -62,7 +61,7 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             new(NullLogger<NosCore.GameObject.Services.NpcDialogService.NpcRequestService>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleFieldService>().Object,
+                GameEvents.Object, World.NpcDialogService,
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
                 World.Create<MinilandSignpostService>(),
                 shopOpening);
