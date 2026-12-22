@@ -389,5 +389,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
         }
+
+        [TestMethod]
+        public async Task ASpecialistSkillGivesAMonsterItsMonsterCard()
+        {
+            RollGives(99);
+
+            await Inflict(MonsterAndPlayerCards(StunCardId, BlessingCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+            Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        private static BCardDto MonsterAndPlayerCards(short monsterCard, short playerCard) => new()
+        {
+            Type = BCardEffect.SpCardUpgradeMonsterAndPlayerEffect.Type(),
+            SubType = BCardEffect.SpCardUpgradeMonsterAndPlayerEffect.SubType(),
+            FirstData = monsterCard,
+            SecondData = playerCard,
+        };
     }
 }

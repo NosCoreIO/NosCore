@@ -534,6 +534,14 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] A skill whose cells lie around the caster, such as Piercing Shot (244), still hits the line
       between you and the target
 
+### Monster and PvP versions of a debuff — BCard type 49 subtype 3
+
+- [ ] Wearing the specialist that has Flashbang (837), hit a monster with it: the monster gets
+      Flashbang (card 76)
+- [ ] Hit another player with it in the arena: they get Flashbang (PvP) (card 4439) instead
+- [ ] Illusion (1133), Armour Piercing Round (1857) and Words of Binding (1980) do the same with
+      their own pair of cards
+
 ### Teleport skills — BCard type 30 subtype 2
 
 - [ ] As a Magician, walk east and cast Teleport (277): you land 8 cells further east, on a `tp` line
