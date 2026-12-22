@@ -25,6 +25,7 @@ using System.Linq;
 using NosCore.Packets.ServerPackets.Inventory;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
@@ -44,6 +45,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             ItemInstanceDao = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
             BazaarHttpClient.Setup(s => s.AddBazaarAsync(It.IsAny<BazaarRequest>()))
                 .ReturnsAsync(LanguageKey.OBJECT_IN_BAZAAR);
+            World.Freeze<Mock<NosCore.GameObject.Services.SaveService.ISaveService>>()
+                .Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
             ItemInstanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .Returns<IItemInstanceDto?>(Task.FromResult);

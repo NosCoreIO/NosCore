@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Tests.Shared;
 using System;
 using System.Collections.Generic;
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         private ClientSession _session;
         private ParcelRegistry _parcels;
         private ItemDeliveryService _delivery;
+        private Mock<ISaveService> _saves;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -59,7 +61,25 @@ namespace NosCore.GameObject.Tests.Services.MailService
             await _parcels.LoadAsync();
             World.Inject<IParcelRegistry>(_parcels);
             World.Inject<IMailHub>(new MailHub(World.Create<NosCore.GameObject.Services.MailService.MailService>()));
+            _saves = World.Freeze<Mock<ISaveService>>();
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _delivery = World.Create<ItemDeliveryService>();
+        }
+
+        [TestMethod]
+        public async Task AnItemSentToTheParcelBoxSavesTheCharacterAtOnce()
+        {
+            await ReturnedToAFullBagAndTakenOutAsync(Holds(WeaponVNum));
+
+            _saves.Verify(s => s.SaveAsync(_session), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnItemThatFitsInTheBagSavesNothing()
+        {
+            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(SeedVNum, 1));
+
+            _saves.Verify(s => s.SaveAsync(It.IsAny<ClientSession>()), Times.Never);
         }
 
         [TestMethod]
