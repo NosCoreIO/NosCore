@@ -315,6 +315,7 @@ namespace NosCore.Data.Enumerations.I18N
         DROP_MAP_FULL,
         BAD_DROP_AMOUNT,
         FRIENDLIST_FULL,
+        FRIENDLIST_FULL_FOR_TARGET,
         ALREADY_FRIEND,
         FRIEND_REQUEST_BLOCKED,
         FRIEND_REQUEST_SENT,
