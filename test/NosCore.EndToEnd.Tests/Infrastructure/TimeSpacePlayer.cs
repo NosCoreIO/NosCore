@@ -81,6 +81,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private TimeSpan _lastDoor = TimeSpan.MinValue;
         private TimeSpan _lockWaitedFor = TimeSpan.MinValue;
         private TimeSpan? _redClockEnds;
+        private TimeSpan? _runClockEnds;
 
         private Task AdvanceAsync(string what, TimeSpan by)
         {
@@ -504,6 +505,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         break;
                     case SuPacket hit when hit.TargetVisualType == VisualType.Monster && !hit.TargetIsAlive:
                         _monsters.Remove(hit.TargetId);
+                        break;
+                    // Logged when it moves by more than a second, so a run out of time shows where its time went.
+                    case EventPacket { Type: EventPacketType.TSTimer, State: EventTimerState.Running, Parameter: { } left }:
+                        var ends = _elapsed + TimeSpan.FromMilliseconds(left * 100);
+                        if (_runClockEnds is not { } known || (ends - known).Duration() > TimeSpan.FromSeconds(1))
+                        {
+                            _log.Add($"run clock {left / 10}s");
+                        }
+
+                        _runClockEnds = ends;
                         break;
                     case EventPacket { Type: EventPacketType.RedTimer } red:
                         _redClockEnds = red.State != EventTimerState.Stopped && red.Parameter is { } deciseconds
