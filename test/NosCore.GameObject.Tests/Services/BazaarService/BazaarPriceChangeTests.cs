@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     {
         private TestWorld World;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.BazaarTradeService Trade;
+        private BazaarDesk Trade;
         private ClientSession Session;
 
         [TestInitialize]
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
-            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
+            Trade = World.Create<BazaarDesk>();
 
             BazaarHttpClient.Setup(b => b.GetBazaar(0, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink>() {new()

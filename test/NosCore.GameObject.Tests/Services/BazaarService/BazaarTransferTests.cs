@@ -418,9 +418,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void TheBuyerShouldHoldNoWeapon() =>
             Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == 1));
 
-        private NosCore.GameObject.Services.BazaarService.BazaarTradeService NewTrade(IShellOptionService options) =>
-            new(World.InventoryService, World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
-                NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
+        private BazaarDesk NewTrade(IShellOptionService options) =>
+            BazaarDesk.Of(World.InventoryService, World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
+                World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
                 new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object,
                 World.Create<ItemDeliveryService>());

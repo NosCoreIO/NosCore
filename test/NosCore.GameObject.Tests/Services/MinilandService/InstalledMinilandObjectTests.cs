@@ -187,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private Task ListingTheObject()
         {
             Bazaar = World.Freeze<Mock<IBazaarHub>>();
-            return World.Create<BazaarTradeService>().ListAsync(Session, new CRegPacket
+            return World.Create<BazaarDesk>().ListAsync(Session, new CRegPacket
             {
                 Inventory = (byte)PocketType.Miniland,
                 Slot = 0,

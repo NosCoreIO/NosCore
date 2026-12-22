@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Bazaar
 {
-    public class CRegPacketHandler(INpcDialogService npcDialogService, IBazaarTradeService bazaarTrade)
+    public class CRegPacketHandler(INpcDialogService npcDialogService, IBazaarRegisterService bazaarRegister)
         : PacketHandler<CRegPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CRegPacket packet, ClientSession clientSession)
@@ -26,7 +26,7 @@ namespace NosCore.PacketHandlers.Bazaar
                 return;
             }
 
-            await bazaarTrade.ListAsync(clientSession, packet);
+            await bazaarRegister.ListAsync(clientSession, packet);
         }
     }
 }

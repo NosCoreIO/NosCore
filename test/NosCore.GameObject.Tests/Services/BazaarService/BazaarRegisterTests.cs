@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     public class BazaarRegisterTests : SpecBase
     {
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
+        private BazaarDesk Trade;
         private Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao;
 
         [TestInitialize]
@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ReturnsAsync(LanguageKey.OBJECT_IN_BAZAAR);
             World.Freeze<Mock<NosCore.GameObject.Services.SaveService.ISaveService>>()
                 .Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
-            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
+            Trade = World.Create<BazaarDesk>();
             ItemInstanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .Returns<IItemInstanceDto?>(Task.FromResult);
         }
