@@ -226,7 +226,7 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         // Taking the last of the original deletes its options, so the copy gets its own first.
         private async Task<BagArrival?> TakeAsync(Guid storedId, IItemInstance taken) =>
-            (taken is not WearableInstance || (await itemInstanceDao.TryInsertOrUpdateAsync(taken) != null
+            (taken is not IItemWithOptions || (await itemInstanceDao.TryInsertOrUpdateAsync(taken) != null
                 && await CopyOptionsAsync(storedId, taken)))
             && await warehouseService.TakeItemAsync(storedId, taken.Amount)
                 ? new BagArrival(taken)
@@ -307,7 +307,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         // Options are stored against one instance id, so a copy under a new id needs rows of its own.
         private async Task<bool> CopyOptionsAsync(Guid fromItemInstanceId, IItemInstance copy)
         {
-            if (copy is not WearableInstance wearable)
+            if (copy is not IItemWithOptions wearable)
             {
                 return true;
             }

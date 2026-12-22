@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
-            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
+            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao, World.ItemInstanceDao);
 
             _buyer.Character.Gold = 10_000;
             _secondBuyer.Character.Gold = 10_000;

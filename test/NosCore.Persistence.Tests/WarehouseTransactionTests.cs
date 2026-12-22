@@ -39,6 +39,7 @@ namespace NosCore.Persistence.Tests
         private const short Deposited = 4;
         private const short Withdrawn = 3;
         private const short Weapon = 1;
+        private const short FairyBead = 4194;
         private const short Slot = 2;
         private const int Rounds = 20;
 
@@ -145,12 +146,14 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
-        public async Task AWithdrawnWeaponKeepsItsShellOptions()
+        [DataRow(Weapon)]
+        [DataRow(FairyBead)]
+        public async Task AWithdrawnItemKeepsItsOptions(short vnum)
         {
-            await new Spec("A weapon taken out of the warehouse keeps the options of its shell")
-                .GivenAsync(TheWarehouseHoldsAWeaponWithAShellOption)
+            await new Spec("A weapon or a fairy bead taken out of the warehouse keeps its options")
+                .GivenAsync(TheWarehouseHolds_WithAnOption, vnum)
                 .WhenAsync(TheFirstMemberWithdraws_, (short)1)
-                .ThenAsync(TheOnlyStoredOptionBelongsToTheWeaponIn_, true)
+                .ThenAsync(TheOnlyStoredOptionBelongsToTheItemIn_, true)
                 .ExecuteAsync();
         }
 
@@ -158,10 +161,10 @@ namespace NosCore.Persistence.Tests
         public async Task AWeaponThatDoesNotFitInTheBagStaysInTheWarehouseWithItsShellOptions()
         {
             await new Spec("A weapon the bag has no room for stays in the warehouse with the options of its shell")
-                .GivenAsync(TheWarehouseHoldsAWeaponWithAShellOption)
+                .GivenAsync(TheWarehouseHolds_WithAnOption, Weapon)
                 .And(TheEquipmentPocketIsFull)
                 .WhenAsync(TheFirstMemberWithdraws_, (short)1)
-                .ThenAsync(TheOnlyStoredOptionBelongsToTheWeaponIn_, false)
+                .ThenAsync(TheOnlyStoredOptionBelongsToTheItemIn_, false)
                 .ExecuteAsync();
         }
 
@@ -196,15 +199,15 @@ namespace NosCore.Persistence.Tests
             Assert.AreEqual(0, await StoredInWarehouseAsync(), "every item was taken out in the end");
         }
 
-        private async Task TheWarehouseHoldsAWeaponWithAShellOption()
+        private async Task TheWarehouseHolds_WithAnOption(short vnum)
         {
             First.Character.Inventory.Clear();
-            var weapon = World.GenerateItemProvider().Create(Weapon, 1);
-            World.InventoryService.AddItemToPocket(First.Character, InventoryItemInstance.Create(weapon, First.Character.CharacterId));
+            var item = World.GenerateItemProvider().Create(vnum, 1);
+            World.InventoryService.AddItemToPocket(First.Character, InventoryItemInstance.Create(item, First.Character.CharacterId));
             Assert.IsTrue(await World.Create<SaveService>().SaveAsync(First));
             await using (var context = _database.CreateContext())
             {
-                context.Add(new Entities.EquipmentOption { Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 3, Value = 40 });
+                context.Add(new Entities.EquipmentOption { Id = Guid.NewGuid(), WearableInstanceId = item.Id, Level = 1, Type = 3, Value = 40 });
                 await context.SaveChangesAsync();
             }
 
@@ -220,7 +223,7 @@ namespace NosCore.Persistence.Tests
             }
         }
 
-        private async Task TheOnlyStoredOptionBelongsToTheWeaponIn_(bool theBag)
+        private async Task TheOnlyStoredOptionBelongsToTheItemIn_(bool theBag)
         {
             await using var context = _database.CreateContext();
             var option = await context.Set<Entities.EquipmentOption>().SingleAsync();

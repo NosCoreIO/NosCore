@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ShellOptionService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -19,7 +20,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // An empty fairy bead opens the window the fairy is dropped into; a full one gives the fairy back.
     [UsedImplicitly]
-    public sealed class FairyBeadHandler(IInventoryService inventoryService, IFairyBeadService fairyBeadService)
+    public sealed class FairyBeadHandler(IInventoryService inventoryService, IFairyBeadService fairyBeadService,
+        IShellOptionService shellOptionService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -61,6 +63,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
+            }
+
+            if (fairy.EquipmentOptions is { Count: > 0 } options)
+            {
+                await shellOptionService.ReplaceAsync(fairy, options);
             }
 
             foreach (var inv in added)

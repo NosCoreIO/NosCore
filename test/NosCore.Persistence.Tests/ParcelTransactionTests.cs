@@ -33,6 +33,7 @@ namespace NosCore.Persistence.Tests
     {
         private const short Potion = 1012;
         private const short Weapon = 1;
+        private const short FairyBead = 4194;
         private const short Sent = 5;
 
         private PostgresDatabase _database;
@@ -113,12 +114,14 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
-        public async Task AWeaponThatWentThroughTheParcelBoxKeepsItsShellOptions()
+        [DataRow(Weapon)]
+        [DataRow(FairyBead)]
+        public async Task AnItemThatWentThroughTheParcelBoxKeepsItsOptions(short vnum)
         {
-            await new Spec("A weapon that went through the parcel box keeps the options of its shell")
-                .GivenAsync(AWeaponWithAShellOptionWaits)
+            await new Spec("A weapon or a fairy bead that went through the parcel box keeps its options")
+                .GivenAsync(AnItem_WithAnOptionWaits, vnum)
                 .WhenAsync(ThePlayerClaimsIt)
-                .ThenAsync(TheWeaponInTheStoredBagHasItsShellOption)
+                .ThenAsync(TheItemInTheStoredBagHasItsOption)
                 .ExecuteAsync();
         }
 
@@ -144,12 +147,12 @@ namespace NosCore.Persistence.Tests
             await TheStoredBoxHolds_(1);
         }
 
-        private async Task AWeaponWithAShellOptionWaits()
+        private async Task AnItem_WithAnOptionWaits(short vnum)
         {
-            var weapon = World.GenerateItemProvider().Create(Weapon, 1);
-            ((WearableInstance)weapon).EquipmentOptions =
-                [new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 3, Value = 40 }];
-            await Post.SendAsync(Player.Character, weapon, 1);
+            var item = World.GenerateItemProvider().Create(vnum, 1);
+            ((IItemWithOptions)item).EquipmentOptions =
+                [new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = item.Id, Level = 1, Type = 3, Value = 40 }];
+            await Post.SendAsync(Player.Character, item, 1);
         }
 
         private void TheBagAlreadyHoldsPotions() => World.InventoryService.AddItemToPocket(Player.Character,
@@ -200,11 +203,11 @@ namespace NosCore.Persistence.Tests
                 && !context.Set<Entities.Mail>().Any(m => m.ItemInstanceId == i.Id)));
         }
 
-        private async Task TheWeaponInTheStoredBagHasItsShellOption()
+        private async Task TheItemInTheStoredBagHasItsOption()
         {
             await using var context = _database.CreateContext();
-            var weapon = (await context.Set<Entities.InventoryItemInstance>().SingleAsync()).ItemInstanceId;
-            Assert.AreEqual(40, (await context.Set<Entities.EquipmentOption>().SingleAsync(o => o.WearableInstanceId == weapon)).Value);
+            var item = (await context.Set<Entities.InventoryItemInstance>().SingleAsync()).ItemInstanceId;
+            Assert.AreEqual(40, (await context.Set<Entities.EquipmentOption>().SingleAsync(o => o.WearableInstanceId == item)).Value);
         }
     }
 }

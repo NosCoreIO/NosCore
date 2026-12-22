@@ -114,7 +114,7 @@ public class BazaarListingService(IDao<BazaarItemDto, long> bazaarItemDao, IDao<
             return false;
         }
 
-        if (copy is not WearableInstance wearable)
+        if (copy is not IItemWithOptions wearable)
         {
             return true;
         }

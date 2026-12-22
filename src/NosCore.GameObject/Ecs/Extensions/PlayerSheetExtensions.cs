@@ -55,8 +55,7 @@ public static class PlayerSheetExtensions
                 FairyElement = (byte)look.FairyElement,
                 FairyBooster = false,
                 FairyMorph = (byte)look.FairyMorph,
-                // The client plays the summon circle while this is 0: on logging in, not on walking in.
-                ShowInEffect = fromAnotherMap,
+                HideSummonCircle = fromAnotherMap,
                 Morph = look.Morph,
                 WeaponUpgradeRareSubPacket = look.Weapon,
                 ArmorUpgradeRareSubPacket = look.Armor,

@@ -12,4 +12,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 public interface IItemOpenedUpgradeOperation : IUpgradeOperation
 {
     bool IsOpenedBy(ItemDto item);
+
+    // Tells the window which kind of item opened it.
+    short? WindowArgument => null;
 }

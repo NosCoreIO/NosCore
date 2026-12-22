@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Services.TransferService
             }
 
             var wearableIds = sides.SelectMany(s => s.Offer.Items.Keys)
-                .Where(i => i.ItemInstance is WearableInstance)
+                .Where(i => i.ItemInstance is IItemWithOptions)
                 .Select(i => i.ItemInstanceId)
                 .ToHashSet();
             var stored = (await equipmentOptionDao.Where(o => wearableIds.Contains(o.WearableInstanceId)).ToListAsync())
@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Services.TransferService
             var clone = (IItemInstance)source.Clone();
             clone.Id = Guid.NewGuid();
             clone.Amount = amount;
-            if (clone is WearableInstance { EquipmentOptions: { } equipmentOptions } wearable)
+            if (clone is IItemWithOptions { EquipmentOptions: { } equipmentOptions } wearable)
             {
                 wearable.EquipmentOptions = equipmentOptions.Select(o => o.CopyFor(clone.Id)).ToList();
             }

@@ -48,9 +48,9 @@ namespace NosCore.GameObject.Services.MailService
             var parcel = (IItemInstance)item.Clone();
             parcel.Id = Guid.NewGuid();
             parcel.Amount = amount;
-            if (parcel is WearableInstance wearable)
+            if (parcel is IItemWithOptions wearable)
             {
-                wearable.EquipmentOptions = (item as WearableInstance)?.EquipmentOptions?.Select(o => o.CopyFor(parcel.Id)).ToList();
+                wearable.EquipmentOptions = (item as IItemWithOptions)?.EquipmentOptions?.Select(o => o.CopyFor(parcel.Id)).ToList();
             }
 
             var held = new HeldParcel(player.CharacterId, parcel, item.Id, GiftHelper.GenerateMailRequest(clock, player,
@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Services.MailService
             _held[parcel.Id] = held;
             logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
                 player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
-                JsonSerializer.Serialize((parcel as WearableInstance)?.EquipmentOptions, DetailJson));
+                JsonSerializer.Serialize((parcel as IItemWithOptions)?.EquipmentOptions, DetailJson));
         }
 
         public async Task RetryAsync()
@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Services.MailService
 
         private async Task<HeldParcel> StoreAsync(HeldParcel held, Func<Func<Task<bool>>, Task<bool>> save)
         {
-            if (held.Parcel is WearableInstance { EquipmentOptions: null } wearable)
+            if (held.Parcel is IItemWithOptions { EquipmentOptions: null } wearable)
             {
                 wearable.EquipmentOptions = (await equipmentOptionDao.Where(o => o.WearableInstanceId == held.OptionsOf).ToListAsync())
                     .Select(o => o.CopyFor(held.Parcel.Id)).ToList();
@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Services.MailService
                 return stored.MailId;
             }
 
-            var options = (parcel as WearableInstance)?.EquipmentOptions ?? [];
+            var options = (parcel as IItemWithOptions)?.EquipmentOptions ?? [];
             if (await itemInstanceDao.TryInsertOrUpdateAsync(parcel) == null
                 || options.Count > 0 && !await equipmentOptionDao.TryInsertOrUpdateAsync(options))
             {

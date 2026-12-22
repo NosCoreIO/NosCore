@@ -37,6 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             return evt.ClientSession.SendPacketAsync(new WopenPacket
             {
                 Type = (WindowType)operation.Kind,
+                Argument = operation.WindowArgument ?? 0,
             });
         }
     }

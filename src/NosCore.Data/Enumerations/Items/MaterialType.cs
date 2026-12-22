@@ -50,5 +50,11 @@ namespace NosCore.Data.Enumerations.Items
         FernonMagicCrystal = 38,
         SpiritKingFragment = 39,
         TattooRemover = 40,
+        MysticPowerCrystal = 41,
+        TimeSpaceShard = 42,
+        PowerfulTimeSpaceShard = 43,
+        FairyProtectionScroll = 44,
+        FairyConverter = 45,
+        FairyEffectSelectionScroll = 46,
     }
 }

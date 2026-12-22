@@ -33,7 +33,9 @@ namespace NosCore.PacketHandlers.Upgrades
     {
         public override async Task ExecuteAsync(UpgradePacket packet, ClientSession session)
         {
-            var operation = operations.FirstOrDefault(o => o.Kind == packet.UpgradeType);
+            var operation = operations.Where(o => o.Kind == packet.UpgradeType)
+                .OrderByDescending(o => npcDialogService.IsOpen(session.Character, o.Window))
+                .FirstOrDefault();
             if (operation == null)
             {
                 if (npcDialogService.IsOpen(session.Character, NpcDialogWindow.Upgrade))

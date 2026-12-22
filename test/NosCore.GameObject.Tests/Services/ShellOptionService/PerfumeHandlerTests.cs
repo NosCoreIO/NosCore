@@ -130,7 +130,8 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
 
         private Task PerfumingTheWeapon() =>
             new PerfumeHandler(World.InventoryService, new Algorithm.ShellService.ShellService(),
-                    new ItemCatalog([new Item { VNum = PerfumeVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.Perfume }]))
+                    new ItemCatalog([new Item { VNum = PerfumeVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.Perfume }]),
+                    new Algorithm.FairyUpgradeService.FairyUpgradeService())
                 .HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
                     Type = GuriPacketType.Perfume,

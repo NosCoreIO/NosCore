@@ -31,6 +31,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
+using NosCore.Algorithm.FairyUpgradeService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Algorithm.SpPerfectionService;
 using NosCore.Packets.Enumerations;
@@ -530,6 +531,33 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             _session.Character.Transform();
 
             Assert.AreEqual(17, provider.GetStats(_session.Character).ElementRateSp);
+        }
+
+        [TestMethod]
+        public void AWornFairysOptionsBecomeEffectsForItsOwner()
+        {
+            var fairy = Wear(EquipmentType.Fairy, FairyVnum);
+            AddOption(fairy, (byte)FairyOptionType.HpIncreased, 500);
+            AddOption(fairy, (byte)FairyOptionType.DebuffResistance, 5);
+            AddOption(fairy, (byte)FairyOptionType.PvpEnemyResistancesReduced, 8);
+
+            var stats = _service.Resolve(_session.Character);
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (BCardEffect.MaxHpmpMaximumHpIncreased, 500, 0), (BCardEffect.DebuffResistanceNeverBadEffectChance, -4, 5)
+            }, stats.BCards.NotNull().Select(b => (b.Effect(), (int)b.FirstData, (int)b.SecondData)).ToArray());
+            Assert.AreEqual((-8, -8), (stats.PvpShell.EnemyFireResistance, stats.PvpShell.EnemyDarkResistance));
+        }
+
+        [TestMethod]
+        public void AFairyBoundToSomeoneElseGivesNoneOfItsOptions()
+        {
+            var fairy = Wear(EquipmentType.Fairy, FairyVnum);
+            fairy.BoundCharacterId = 999;
+            AddOption(fairy, (byte)FairyOptionType.HpIncreased, 500);
+
+            Assert.AreEqual(0, _service.Resolve(_session.Character).BCards.NotNull().Count);
         }
 
         [TestMethod]

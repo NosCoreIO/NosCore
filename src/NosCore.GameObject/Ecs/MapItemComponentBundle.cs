@@ -24,7 +24,7 @@ public partial struct MapItemComponentBundle
         InItemSubPacket = new InItemSubPacket
         {
             Amount = Amount,
-            IsQuestRelative = false,
+            IsQuestRelative = ForQuest,
             Owner = ShownOwnerId ?? -1
         }
     };

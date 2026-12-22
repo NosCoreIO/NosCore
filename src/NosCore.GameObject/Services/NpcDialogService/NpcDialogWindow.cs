@@ -18,6 +18,8 @@ namespace NosCore.GameObject.Services.NpcDialogService
         LandOfDeathQuestion,
         RelictExamination,
         ArenaEntryQuestion,
-        ShopMenu
+        ShopMenu,
+        FairyConverter,
+        FairyEffectSelection
     }
 }

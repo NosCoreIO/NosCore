@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ShellOptionService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -19,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The fairy bead window's confirmation: guri 209 0 <bead slot> <pocket> <fairy slot>.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.StoreFairyInPearl)]
-    public sealed class FairyBeadStoreHandler(IFairyBeadService fairyBeadService)
+    public sealed class FairyBeadStoreHandler(IFairyBeadService fairyBeadService, IShellOptionService shellOptionService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -38,6 +40,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 is not { } stored)
             {
                 return;
+            }
+
+            if (stored.Bead.ItemInstance is BoxInstance { EquipmentOptions: { Count: > 0 } options } bead)
+            {
+                await shellOptionService.ReplaceAsync(bead, options);
             }
 
             await session.SendPacketAsync(stored.Remaining.GeneratePocketChange(stored.Fairy.Type.ToPocketType(), stored.Fairy.Slot));

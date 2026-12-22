@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FairyUpgradeService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.ShellService;
@@ -21,7 +22,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The item put in the perfume window becomes the player's own, for the perfume and gold the window showed.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.Perfume)]
-    public sealed class PerfumeHandler(IInventoryService inventoryService, IShellService shellService, IItemCatalog itemCatalog)
+    public sealed class PerfumeHandler(IInventoryService inventoryService, IShellService shellService, IItemCatalog itemCatalog,
+        IFairyUpgradeService fairyUpgradeService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -37,15 +39,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var session = evt.ClientSession;
             var character = session.Character;
             var inventory = character.Inventory;
-            if (inventory.LoadBySlotAndType((short)slot, ((PocketType)pocket).ToNoscorePocketType())?.ItemInstance
-                    is not WearableInstance equipment
+            if (inventory.LoadBySlotAndType((short)slot, ((PocketType)pocket).ToNoscorePocketType()) is not
+                    { ItemInstance: WearableInstance equipment } perfumed
                 || equipment.BoundCharacterId is not { } owner || owner == character.CharacterId)
             {
                 return;
             }
 
             var level = equipment.Item.LevelMinimum;
-            var cost = shellService.GetPerfumeCost(level, unchecked((byte)equipment.Rare), equipment.Item.IsHeroic);
+            var cost = equipment.IsFairy()
+                ? fairyUpgradeService.GetPerfumeCost(equipment.Upgrade)
+                : shellService.GetPerfumeCost(level, unchecked((byte)equipment.Rare), equipment.Item.IsHeroic);
             var gold = shellService.GetPerfumeGoldCost(level);
             if (inventory.CountItem(perfume.VNum) < cost)
             {
@@ -63,6 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             equipment.BoundCharacterId = character.CharacterId;
             await session.SendPacketsAsync(packets);
             await session.SendPacketAsync(goldLeft);
+            await session.SendPacketAsync(perfumed.GeneratePocketChange(perfumed.Type.ToPocketType(), perfumed.Slot));
             await SendAsync(evt, Game18NConstString.EquipmentPerfumed);
         }
 

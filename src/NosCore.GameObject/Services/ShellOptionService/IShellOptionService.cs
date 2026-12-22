@@ -20,7 +20,10 @@ public interface IShellOptionService
     Task AttachAsync(IEnumerable<IItemInstance?> items);
 
     // After its option rows changed.
-    Task ReloadAsync(WearableInstance wearable);
+    Task ReloadAsync(IItemWithOptions piece);
+
+    // Stores these options as the only ones of a piece, together with the piece itself: its row may not be written yet.
+    Task ReplaceAsync(IItemWithOptions piece, IReadOnlyCollection<EquipmentOptionDto> options);
 
     // Empty when the shell has no kind or rarity a shell table covers.
     IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell);

@@ -6,10 +6,11 @@
 
 using NosCore.Data.Dto;
 using System;
+using System.Collections.Generic;
 
 namespace NosCore.GameObject.Services.ItemGenerationService.Item
 {
-    public class BoxInstance : BoxInstanceDto, IItemInstance
+    public class BoxInstance : BoxInstanceDto, IItemWithOptions
     {
         public BoxInstance(Item item)
         {
@@ -20,6 +21,9 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
 
         public Item Item { get; set; }
+
+        // Those of the fairy it holds.
+        public List<EquipmentOptionDto>? EquipmentOptions { get; set; }
 
         public object Clone()
         {
