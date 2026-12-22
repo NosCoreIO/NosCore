@@ -68,13 +68,6 @@ public sealed class PersistenceModule : Autofac.Module
             })
             .As<IDaoTransactionScope>().SingleInstance();
 
-        builder.Register(c => c.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>().ToDictionary(
-                x => x.GetType().GetGenericArguments()[1], y => y.LoadAll().GroupBy(x => x.Key ?? "")
-                    .ToDictionary(x => x.Key,
-                        x => x.ToList().ToDictionary(o => o.RegionType, o => o))))
-            .AsImplementedInterfaces()
-            .SingleInstance();
-
         DaoPairs.Visit(new AutofacRegistration(builder, LoadsStaticList));
 
         builder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>()
@@ -121,11 +114,11 @@ public sealed class PersistenceModule : Autofac.Module
         var staticMetaDataAttribute = typeof(TDb).GetCustomAttribute<StaticMetaDataAttribute>();
         builder.Register(c =>
         {
-            var dic = c.Resolve<IDictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>>>();
             var items = c.Resolve<IDao<TDto, TPk>>().LoadAll().ToList();
             var props = StaticDtoExtension.GetI18NProperties(typeof(TDto));
             if (props.Count > 0)
             {
+                var dic = LoadTranslations(c, props.Values);
                 var regions = Enum.GetValues(typeof(RegionType));
                 var accessors = MemberAccessor.For(typeof(TDto));
                 Parallel.ForEach(items.OfType<IStaticDto>(), s => s.InjectI18N(props, dic, regions, accessors));
@@ -153,6 +146,20 @@ public sealed class PersistenceModule : Autofac.Module
             .As<List<TDto>>()
             .SingleInstance()
             .AutoActivate();
+    }
+
+    // The translations are copied into each DTO of the list, so the list reads only the tables it
+    // takes text from and nothing holds on to them once it is built.
+    private static Dictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>> LoadTranslations(
+        IComponentContext context, IEnumerable<Tuple<PropertyInfo, Type>> sources)
+    {
+        var tables = sources.Select(source => source.Item2).ToHashSet();
+        return context.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>()
+            .Select(dao => (Table: dao.GetType().GetGenericArguments()[1], Dao: dao))
+            .Where(source => tables.Contains(source.Table))
+            .ToDictionary(source => source.Table, source => source.Dao.LoadAll()
+                .GroupBy(translation => translation.Key ?? "")
+                .ToDictionary(group => group.Key, group => group.ToDictionary(translation => translation.RegionType, translation => translation)));
     }
 
     private sealed class AutofacRegistration(ContainerBuilder builder, Func<Type, bool> loadsStaticList) : IDaoPairVisitor
