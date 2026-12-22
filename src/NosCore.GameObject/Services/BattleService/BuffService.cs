@@ -43,7 +43,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     private static readonly IReadOnlyCollection<BuffInstance> EmptyBuffs = Array.Empty<BuffInstance>();
     private static readonly IReadOnlyList<BuffInstance> EmptyExpired = Array.Empty<BuffInstance>();
 
-    public async Task ApplyAsync(IAliveEntity target, CardDto card, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster, int overrideDuration = -1)
+    public Task ApplyAsync(IAliveEntity target, CardDto card, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster, int overrideDuration = -1) =>
+        ApplyAsync(target, card, bCards, caster, caster?.Level, overrideDuration);
+
+    private async Task ApplyAsync(IAliveEntity target, CardDto card, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster,
+        byte? casterLevel, int overrideDuration = -1)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -65,7 +69,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             Level = card.Level,
-            CasterLevel = caster?.Level,
+            CasterLevel = casterLevel,
             HasLastingEffect = card.HasLastingEffect,
             PendingSideEffects = sideEffects,
             SideEffectsAt = now.Plus(Duration.FromMilliseconds(card.Delay * 100)),
@@ -85,7 +89,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // BuffLevel is the caster's level so the icon shows the effect tier.
         if (target.MapInstance != null)
         {
-            var level = caster?.Level ?? 0;
+            var level = casterLevel ?? 0;
             await target.MapInstance.SendPacketAsync(new BfPacket
             {
                 VisualType = target.VisualType,
@@ -584,7 +588,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        await ApplyAsync(target, followUp, cardCatalog.GetCardBCards(followUp.CardId), expired.Caster);
+        // The caster may have died or left since, and reads back as nobody then.
+        await ApplyAsync(target, followUp, cardCatalog.GetCardBCards(followUp.CardId), expired.Caster, expired.CasterLevel);
     }
 
     // Each BCard with a chance is rolled once when its card lands and stays out of this application if it misses.
