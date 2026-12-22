@@ -246,15 +246,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             var home = Add(TestMates.Partner(_session.Character.CharacterId, false));
 
             await RunAsync(7, home);
-            Assert.AreEqual((short)9, ((NrunPacket)_session.LastPackets.OfType<DelayPacket>().Single().Packet.NotNull()).Type);
+            var bar = _session.LastPackets.OfType<DelayPacket>().Single();
+            Assert.AreEqual(DelayPacketType.Invocation, bar.Type);
+            Assert.AreEqual((short)8, ((NrunPacket)bar.Packet.NotNull()).Type);
             BarRanOut();
-            await RunAsync(9, home);
+            await RunAsync(8, home);
 
             Assert.IsTrue(home.IsTeamMember);
             Assert.IsNotNull(home.Entity);
             Assert.IsTrue(Math.Abs(home.Entity.NotNull().PositionX - _session.Character.PositionX) <= 1);
             Assert.AreEqual(Game18NConstString.MateSummoned,
                 _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(Game18NConstString.MateSummoned,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
         }
 
         [TestMethod]
