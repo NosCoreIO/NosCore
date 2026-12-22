@@ -355,6 +355,8 @@ same damage means only one of the two is being read.
 - [ ] A Martial Artist's Fluid Reload and Power Charge (card 8715) grow with the token in the
       secondary slot and not with the fist; Sonic Rush (card 911) with the bow,
       and Ocean Slash (card 8890) with the dagger
+- [ ] With a weapon of a wide range, critical hits stay in the upper half of it: a 100 to 1,100
+      sword's never fall near the damage a 100 roll would give
 - [ ] A level 30 swordsman with a +0 Crossbow (68) fires Crossbow Shot at a level 30 Baby Dander
       from range: every non-critical hit is between 132 and 137
 - [ ] A level 80 swordsman holding a Beginner's Sword (18) and a Ballista (761) fires Stun Shot (298)

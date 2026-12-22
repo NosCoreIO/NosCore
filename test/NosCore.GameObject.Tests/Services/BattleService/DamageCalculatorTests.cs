@@ -783,6 +783,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(299, Hit(attacker, Chicken(), MeleeSkill, roll: 0.5));
         }
 
+        // The lowest roll of a 100 to 1100 weapon is 600 on a critical: (600 + 62 + 15 - 18) x 1.7 + 29.
+        [TestMethod]
+        public void ACriticalHitRollsTheUpperHalfOfTheWeapon()
+        {
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.NextDouble()).Returns(0.5);
+            random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int _) => min);
+            var attacker = Player(CharacterClassType.Swordsman, 30, attack: 62) with
+            {
+                MinHit = 162, MaxHit = 1162, WeaponMinHit = 100, WeaponMaxHit = 1100, CriticalRate = 70,
+            };
+
+            int LowestHit(int criticalChance) => TestDamageCalculator.With(random.Object)
+                .Calculate(attacker with { CriticalChance = criticalChance }, Chicken(), MeleeSkill).Damage;
+
+            Assert.AreEqual(188, LowestHit(criticalChance: 0));
+            Assert.AreEqual(1149, LowestHit(criticalChance: 100));
+        }
+
         private static readonly SkillInfo RangedSkill = MeleeSkill with { Type = 1 };
 
         private static CombatStats Archer() => Player(CharacterClassType.Archer, 30, attack: 0) with
