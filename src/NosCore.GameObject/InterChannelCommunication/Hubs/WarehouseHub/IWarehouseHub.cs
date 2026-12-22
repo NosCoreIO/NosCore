@@ -17,6 +17,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 
 public interface IWarehouseHub
 {
+    [RetrySafe]
     Task<List<WarehouseLink>> GetWarehouseItems(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot);
     Task<bool> DeleteWarehouseItemAsync(Guid id);
     Task<bool> AddWarehouseItemAsync(WareHouseDepositRequest depositRequest);

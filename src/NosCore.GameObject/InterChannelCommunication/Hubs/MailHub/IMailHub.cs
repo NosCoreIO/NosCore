@@ -16,6 +16,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 
 public interface IMailHub
 {
+    [RetrySafe]
     Task<List<MailData>> GetMails(long id, long characterId, bool senderCopy);
     Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy);
     Task<bool> DeleteStoredMailAsync(long id, long characterId, bool senderCopy, long storedMailId);

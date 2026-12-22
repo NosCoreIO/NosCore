@@ -73,6 +73,7 @@ namespace NosCore.GameObject.Messaging
                 opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
                 opts.Policies.Add<RecurringMessageLoggingPolicy>();
                 opts.Policies.Add<ResolveHandlerDependenciesPolicy>();
+                opts.Policies.Add<TransientFailureRetryPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
                 configure?.Invoke(opts);

@@ -17,8 +17,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 
 public interface IBazaarHub
 {
+    [RetrySafe]
     Task<List<BazaarLink>> GetBazaar(long id, byte? index, byte? pageSize, BazaarListType? typeFilter,
         byte? subTypeFilter, byte? levelFilter, byte? rareFilter, byte? upgradeFilter, long? sellerFilter);
+    [RetrySafe]
     Task<List<BazaarLink>> SearchBazaarAsync(BazaarSearch search);
     Task<LanguageKey> AddBazaarAsync(BazaarRequest bazaarRequest);
     Task<bool> BuyBazaarAsync(Guid operationId, long id, short count, long price, long buyerId);

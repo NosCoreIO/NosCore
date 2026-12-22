@@ -42,5 +42,6 @@ public interface IAuthHub
 
     Task RegisterSessionIpAsync(string accountName, Guid registration, string ipAddress);
     Task UnregisterSessionIpAsync(string accountName, Guid registration);
+    [RetrySafe]
     Task<string?> GetSessionIpAsync(string accountName);
 }

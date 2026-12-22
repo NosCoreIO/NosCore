@@ -16,6 +16,7 @@ public interface IChannelHub
     [CallerChannel]
     Task Bind(Channel data);
 
+    [RetrySafe]
     Task<List<ChannelInfo>> GetCommunicationChannels();
 
     [CallerChannel]
@@ -25,5 +26,6 @@ public interface IChannelHub
     Task<PingChannelReply> Ping();
 
     [CallerChannel]
+    [RetrySafe]
     Task<bool> IsInMaintenanceAsync();
 }
