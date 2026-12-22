@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using NosCore.Database.Entities;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Event;
@@ -53,6 +55,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Past the room's red clock, so that what it runs at its end has run when the wait is over.
         private static readonly TimeSpan PastTheRedClock = TimeSpan.FromMilliseconds(100);
         private const int RetraceAfter = 6;
+        // A skill with a cast time has its ct sent as soon as its use is handled.
+        private static readonly TimeSpan CastAnnounced = TimeSpan.FromSeconds(1);
+        private TimeSpan? _castTime;
+        private int _uncast;
 
         private short _map;
         private (short X, short Y) _position;
@@ -110,6 +116,38 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 _lockWaitedFor = _lastHit;
                 await AdvanceAsync("skill lock", PickUpLock);
             }
+        }
+
+        // The server holds a hit back for its skill's cast time, announced by a ct, and every later packet of the
+        // client waits behind it, so the cast is waited out on the channel's clock instead. A hit the server refuses
+        // has no ct; waiting for one no longer than the cast lasts costs no more than the cast would have.
+        private async Task WaitOutCastAsync(int sent)
+        {
+            if (_castTime == TimeSpan.Zero)
+            {
+                return;
+            }
+
+            var cast = await client.WaitSinceAsync<CtPacket>(sent, p => p.VisualType == VisualType.Player && p.VisualId == client.CharacterId,
+                _castTime ?? CastAnnounced);
+            if (cast == null)
+            {
+                if (_castTime == null && ++_uncast >= 3)
+                {
+                    _castTime = TimeSpan.Zero;
+                }
+
+                return;
+            }
+
+            if (_castTime == null)
+            {
+                await using var context = Harness.Database.CreateContext();
+                var tenths = await context.Set<Skill>().AsNoTracking().Where(s => s.SkillVNum == cast.SkillId).Select(s => s.CastTime).SingleAsync();
+                _castTime = TimeSpan.FromMilliseconds(tenths * 100);
+            }
+
+            await AdvanceAsync("casting", _castTime.Value);
         }
 
         // Moves the clock only as far as it takes for that much time to have passed since the mark.
@@ -248,7 +286,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     {
                         await WaitOutAsync("hits", _lastHit, HitPause);
                         _lastHit = _elapsed;
+                        var casting = client.Mark();
                         await client.SendAsync(new UseSkillPacket { CastId = 0, TargetVisualType = VisualType.Monster, TargetId = monster.VisualId });
+                        await WaitOutCastAsync(casting);
                         await SettleAsync();
                     }
 
