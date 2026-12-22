@@ -28,6 +28,7 @@ public class BCardEffectGenerator : IIncrementalGenerator
         new("NosCore.GameObject.BCardEffects.IBCardLandingEffect", PartShape.Event, "", "", ""),
         new("NosCore.GameObject.BCardEffects.IBCardVitalityEffect", PartShape.Apply, "ApplyVitality", "BCardLineContext<VitalityTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardExperienceEffect", PartShape.Apply, "ApplyExperience", "BCardLineContext<ExperienceTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardSpeedEffect", PartShape.Apply, "ApplySpeed", "BCardLineContext<SpeedTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardOnHitEffect", PartShape.Lookup, "OnHitTriggerOf", "OnHitTrigger", "Trigger"),
     ];
 

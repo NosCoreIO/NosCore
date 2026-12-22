@@ -8,6 +8,7 @@ using NosCore.GameObject.Services.InventoryService;
 using System;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using System.Collections.Generic;
 using NosCore.Algorithm.SpeedService;
@@ -43,12 +44,11 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
             var hidden = buffService.HasEffect(aliveEntity, BCardEffect.SpecialActionsHide)
                 || buffService.HasEffect(aliveEntity, BCardEffect.FalconSkillHide);
-            var bonus = SpeedBonus(modeCards, inRainbowBattle, hidden);
-            var percent = SpeedPercent(modeCards);
+            var totals = new SpeedTotals(inRainbowBattle, hidden);
+            Add(totals, modeCards, aliveEntity.Level);
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
-                bonus += SpeedBonus(buff.BCards, inRainbowBattle, hidden);
-                percent += SpeedPercent(buff.BCards);
+                Add(totals, buff.BCards, aliveEntity.Level);
             }
 
             if (aliveEntity is PlayerComponentBundle character)
@@ -58,35 +58,21 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                     if (character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
                         is { } worn)
                     {
-                        var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
-                        bonus += SpeedBonus(cards, inRainbowBattle, hidden);
-                        percent += SpeedPercent(cards);
+                        Add(totals, cardCatalog.GetItemBCards(worn.ItemVNum), aliveEntity.Level);
                     }
                 }
             }
 
-            return (byte)Math.Clamp((baseSpeed + bonus) * Math.Max(0, 100 + percent) / 100, 0, maxSpeed);
+            return (byte)Math.Clamp((baseSpeed + totals.Bonus) * Math.Max(0, 100 + totals.Percent) / 100, 0, maxSpeed);
         }
 
-        private static int SpeedBonus(IEnumerable<BCardDto> bCards, bool inRainbowBattle, bool hidden) =>
-            bCards.Sum(bCard => bCard.Effect() switch
+        private static void Add(SpeedTotals totals, IEnumerable<BCardDto> bCards, byte level)
+        {
+            foreach (var bCard in bCards)
             {
-                BCardEffect.MoveMovementSpeedIncreased => bCard.FirstData,
-                BCardEffect.MoveMovementSpeedDecreased => -bCard.FirstData,
-                BCardEffect.RainbowBattleDamageAndSpeedBoost when inRainbowBattle => bCard.SecondData,
-                BCardEffect.RainbowBattleDamageAndSpeedReduced when inRainbowBattle => -bCard.SecondData,
-                BCardEffect.MoveSpeedWhileHiddenIncreased when hidden => bCard.FirstData,
-                BCardEffect.MoveSpeedWhileHiddenDecreased when hidden => -bCard.FirstData,
-                _ => 0,
-            });
-
-        private static int SpeedPercent(IEnumerable<BCardDto> bCards) =>
-            bCards.Sum(bCard => bCard.Effect() switch
-            {
-                BCardEffect.MoveMoveSpeedIncreased => bCard.FirstData,
-                BCardEffect.MoveMoveSpeedDecreased => -bCard.FirstData,
-                _ => 0,
-            });
+                BCardEffectDispatch.ApplySpeed(new BCardLineContext<SpeedTotals>(totals, bCard, level));
+            }
+        }
 
         // A monster in its mode look moves as its mode's Move cards say: a Wiggler speeds up, a Ginseng
         // stands still.

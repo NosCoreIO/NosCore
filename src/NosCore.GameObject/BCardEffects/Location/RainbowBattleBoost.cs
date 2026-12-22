@@ -9,9 +9,10 @@ using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.BCardEffects.Location;
 
+// Counts only in a Rainbow Battle: FirstData on PvP attack, SecondData on movement speed.
 [HandlesBCard(BCardEffect.RainbowBattleDamageAndSpeedBoost)]
 [HandlesBCard(BCardEffect.RainbowBattleDamageAndSpeedReduced, Reduces = true)]
-public sealed class RainbowBattleAttack : IBCardStatEffect
+public sealed class RainbowBattleBoost : IBCardStatEffect, IBCardSpeedEffect
 {
     public static void Apply(in BCardStatContext context)
     {
@@ -20,4 +21,7 @@ public sealed class RainbowBattleAttack : IBCardStatEffect
             context.Totals.PvpAttack += context.First;
         }
     }
+
+    public static void Apply(in BCardLineContext<SpeedTotals> context) =>
+        context.Totals.Bonus += context.Totals.InRainbowBattle ? context.Second : 0;
 }
