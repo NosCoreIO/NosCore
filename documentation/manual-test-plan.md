@@ -358,8 +358,10 @@ same damage means only one of the two is being read.
 
 ### An NPC killed by monsters
 
-- [ ] On a field map, let hostile monsters kill an NPC standing among them: once it is down,
-      it is back at its spawn point with full HP after its respawn time
+- [ ] On a field map, stand near a shopkeeper or quest NPC with hostile monsters around it: the
+      monsters come for you and never hit the NPC
+- [ ] On a field map, let a guard NPC that attacks monsters be killed by the monsters it hits:
+      once it is down, it is back at its spawn point with full HP after its respawn time
 - [ ] The killing blow takes it off the screen (a `die` line naming the NPC as its own killer);
       clicking where it stood opens nothing until it is back
 - [ ] When it comes back, a client that had it selected loses the selection (`guri 11`) before
