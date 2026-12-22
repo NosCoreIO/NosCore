@@ -219,7 +219,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             Grant = Service.ConsumeReadyForAuth(TestAccountName, TestChannelId);
 
         private void AccountIsChangingChannelWithoutMfa() =>
-            Service.MarkReadyForChannelChange(TestAccountName, TestChannelId, false);
+            Service.TryReserveChannelChange(TestAccountName, TestChannelId, false, [], 1);
 
         private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId);
 

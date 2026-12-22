@@ -120,24 +120,11 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ConnectionToAFullChannelShouldFail()
+        public async Task AMoveArrivingOnAFullChannelIsLetIn()
         {
-            await new Spec("Connection to a channel holding its account limit should fail")
+            await new Spec("A move arriving on a channel holding its account limit is let in, its place having been reserved before it left")
                 .Given(AccountIsInWaitingState)
                 .And(TheChannelIsFull)
-                .WhenAsync(ConnectingWithAccount)
-                .Then(FullChannelShouldBeLogged)
-                .And(AccountShouldBeNull)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AModeratorEntersAFullChannel()
-        {
-            await new Spec("A moderator enters a channel holding its account limit")
-                .Given(AccountIsInWaitingState)
-                .And(TheChannelIsFull)
-                .AndAsync(TheAccountIsAModerator)
                 .WhenAsync(ConnectingWithAccount)
                 .Then(AccountShouldBeSet)
                 .ExecuteAsync();
@@ -154,25 +141,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 AccountName = "someone-else",
                 Disconnect = () => Task.CompletedTask,
             });
-        }
-
-        private async Task TheAccountIsAModerator()
-        {
-            var account = (await World.AccountDao.FirstOrDefaultAsync(s => s.Name == AccountName)).NotNull();
-            account.Authority = AuthorityType.Moderator;
-            await World.AccountDao.TryInsertOrUpdateAsync(account).OrThrowAsync();
-        }
-
-        private void FullChannelShouldBeLogged()
-        {
-            var expected = (string)World.LogLanguageLocalizer[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL];
-            Logger.Verify(o => o.Log(
-                    LogLevel.Warning,
-                    It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, _) => v != null && v.ToString().NotNull().Contains(expected)),
-                    It.IsAny<System.Exception?>(),
-                    It.IsAny<System.Func<It.IsAnyType, System.Exception?, string>>()),
-                Times.Once);
         }
 
         private void AccountIsAlreadyConnected()

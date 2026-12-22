@@ -52,6 +52,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
             SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
                 .ReturnsAsync(true);
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync(true);
 
             Service = World.Create<GameObject.Services.ChannelService.ChannelService>();
         }
@@ -228,7 +230,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(SailingToTheAngelCitadel)
                 .Then(ThePlayerShouldHaveStayed)
                 .And(TheCharacterShouldStillStandInPortAlveus)
-                .And(NoChannelChangeShouldBeAwaited)
+                .And(TheReservationShouldBeCancelled)
                 .ExecuteAsync();
         }
 
@@ -251,19 +253,19 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(TheSaveFails)
                 .WhenAsync(MovingToChannel)
                 .Then(NoPacketsShouldBeSent)
-                .And(NoChannelChangeShouldBeAwaited)
+                .And(TheReservationShouldBeCancelled)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task TheAccountIsReleasedAndAwaitedBeforeTheClientIsToldToReconnect()
+        public async Task ThePlaceIsReservedAndTheAccountReleasedBeforeTheClientIsToldToReconnect()
         {
-            await new Spec("The account is released and awaited before the client is told to reconnect")
+            await new Spec("The place is reserved before the save and the account released before the client is told to reconnect")
                 .GivenAsync(TheSessionClaimedItsAccount)
                 .And(BothKindsOfChannelRun)
-                .And(TheReleaseAndTheAwaitAreRecorded)
+                .And(TheReservationTheSaveAndTheReleaseAreRecorded)
                 .WhenAsync(SailingToTheAngelCitadel)
-                .Then(TheClaimShouldBeReleasedThenAwaitedBeforeAnyMz)
+                .Then(ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz)
                 .And(TheClientShouldShowTheCrossing)
                 .ExecuteAsync();
         }
@@ -462,7 +464,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             Assert.IsFalse(Session.IsClosing);
             Assert.IsFalse(Session.IsHandedOver);
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         }
 
         private readonly TaskCompletionSource SaveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -535,18 +537,21 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
         }
 
-        private void TheReleaseAndTheAwaitAreRecorded()
+        private void TheReservationTheSaveAndTheReleaseAreRecorded()
         {
             World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
                 .ReturnsAsync(true);
-            AuthHub.Setup(s => s.SetAwaitingChannelChangeAsync(Session.Account.Name, 51, It.IsAny<bool>()))
-                .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "await after mz" : "await"))
-                .Returns(Task.CompletedTask);
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, 51, It.IsAny<bool>(), false))
+                .Callback(() => Steps.Add("reserve"))
+                .ReturnsAsync(true);
+            SaveService.Setup(s => s.SaveAsync(Session))
+                .Callback(() => Steps.Add("save"))
+                .ReturnsAsync(true);
         }
 
-        private void TheClaimShouldBeReleasedThenAwaitedBeforeAnyMz() =>
-            CollectionAssert.AreEqual(new List<string> { "release", "await" }, Steps);
+        private void ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz() =>
+            CollectionAssert.AreEqual(new List<string> { "reserve", "save", "release" }, Steps);
 
         private void ThePlayerStandsInPortAlveus()
         {
@@ -568,9 +573,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             Assert.AreEqual((short)42, Session.Character.MapY);
         }
 
-        private void NoChannelChangeShouldBeAwaited()
+        private void TheReservationShouldBeCancelled()
         {
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name), Times.Once);
             Assert.IsFalse(Session.LastPackets.OfType<ItPacket>().Any());
         }
 
@@ -718,8 +723,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         private void TheTargetChannelIsFull() =>
-            World.PubSubHub.Setup(s => s.GetSubscribersAsync())
-                .ReturnsAsync(Enumerable.Range(0, Room).Select(i => new Subscriber { Id = i, ChannelId = 2 }).ToList());
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), 2, It.IsAny<bool>(), false))
+                .ReturnsAsync(false);
 
         private void TheAccountIsAModerator() => Session.Account.Authority = AuthorityType.Moderator;
 
@@ -743,7 +748,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void ChannelChangeShouldBeAwaitedOnTargetChannel()
         {
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(Session.Account.Name, 2, true), Times.Once);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, 2, true, false), Times.Once);
         }
 
         private void NoPacketsShouldBeSent()

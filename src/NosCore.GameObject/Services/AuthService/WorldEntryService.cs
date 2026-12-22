@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.AuthService
                             clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
                             return grant != null;
                         }
-                        : account => Task.FromResult(account.MatchesPassword(hasher, secret)));
+                        : account => Task.FromResult(account.MatchesPassword(hasher, secret)), false);
                 if (!clientSession.HasAccount)
                 {
                     return;
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Services.AuthService
                 var grant = await authHub.RedeemChannelChangeAsync(accountName);
                 clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
                 return grant != null;
-            });
+            }, true);
             if (!clientSession.HasAccount)
             {
                 return;
@@ -92,7 +92,8 @@ namespace NosCore.GameObject.Services.AuthService
                 clientSession.Account.Name);
         }
 
-        private async Task VerifyConnectionAsync(ClientSession clientSession, string accountName, Func<AccountDto, Task<bool>> authorize)
+        private async Task VerifyConnectionAsync(ClientSession clientSession, string accountName, Func<AccountDto, Task<bool>> authorize,
+            bool placeReserved)
         {
             var account = await accountDao.FirstOrDefaultAsync(s => s.Name == accountName);
 
@@ -132,7 +133,8 @@ namespace NosCore.GameObject.Services.AuthService
             }
 
             if (account.Authority < AuthorityType.Moderator && clientSession.Channel is { } channel
-                && !sessionRegistry.TryAdmit(channel.Id, worldConfiguration.Value.ConnectedAccountLimit))
+                // A channel change reserved its place on the master before the source let the player go.
+                && !sessionRegistry.TryAdmit(channel.Id, placeReserved ? int.MaxValue : worldConfiguration.Value.ConnectedAccountLimit))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL], accountName);
                 await clientSession.DisconnectAsync();

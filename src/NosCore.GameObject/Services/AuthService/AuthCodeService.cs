@@ -8,6 +8,7 @@ using NodaTime;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.GameObject.Services.AuthService
 {
@@ -24,6 +25,9 @@ namespace NosCore.GameObject.Services.AuthService
         private readonly ConcurrentDictionary<string, Expiring<string>> _authCodes = new();
         private readonly ConcurrentDictionary<string, Expiring<long>> _readyForAuth = new();
         private readonly ConcurrentDictionary<string, Expiring<ChannelChangeEntry>> _channelChanges = new();
+        // Outlives the redeem, so a player still on the way from the redeem to their subscription keeps the place.
+        private readonly ConcurrentDictionary<string, Expiring<long>> _channelPlaces = new();
+        private readonly object _reserving = new();
         // Each entry names the world session that registered it, so a channel's late release cannot wipe the IP
         // the next channel has registered since.
         private readonly ConcurrentDictionary<string, (Guid Registration, string IpAddress)> _sessionIps = new();
@@ -54,11 +58,35 @@ namespace NosCore.GameObject.Services.AuthService
                 : null;
         }
 
-        public void MarkReadyForChannelChange(string accountName, long channelId, bool mfaValidated)
+        public bool TryReserveChannelChange(string accountName, long channelId, bool mfaValidated,
+            IEnumerable<string> connectedAccounts, int limit)
         {
-            RemoveExpired(_channelChanges);
-            _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(
-                new ChannelChangeEntry(channelId, mfaValidated), clock.GetCurrentInstant() + ChannelChangeLifetime);
+            lock (_reserving)
+            {
+                RemoveExpired(_channelChanges);
+                RemoveExpired(_channelPlaces);
+                var occupants = _channelPlaces.Where(p => p.Value.Value == channelId).Select(p => p.Key)
+                    .Union(connectedAccounts)
+                    .Count(name => name != accountName);
+                if (occupants >= limit)
+                {
+                    return false;
+                }
+
+                var expiresAt = clock.GetCurrentInstant() + ChannelChangeLifetime;
+                _channelPlaces[accountName] = new Expiring<long>(channelId, expiresAt);
+                _channelChanges[accountName] = new Expiring<ChannelChangeEntry>(new ChannelChangeEntry(channelId, mfaValidated), expiresAt);
+                return true;
+            }
+        }
+
+        public void CancelChannelChange(string accountName)
+        {
+            lock (_reserving)
+            {
+                _channelChanges.TryRemove(accountName, out _);
+                _channelPlaces.TryRemove(accountName, out _);
+            }
         }
 
         public WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId)
