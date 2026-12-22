@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.Shared.I18N;
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Diagnostics;
@@ -28,10 +29,12 @@ namespace NosCore.GameObject.Services.SaveService
     {
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
-        public async Task<bool> SaveAsync(ClientSession session)
+        public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
+
+        public async Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside)
         {
             var started = Stopwatch.GetTimestamp();
-            var saved = await TrySaveAsync(session);
+            var saved = await TrySaveAsync(session, alongside);
             NosCoreMetrics.SaveDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             if (!saved)
             {
@@ -41,7 +44,7 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(ClientSession session)
+        private async Task<bool> TrySaveAsync(ClientSession session, Func<Task<bool>> alongside)
         {
             var character = session.Character;
             try
@@ -68,6 +71,11 @@ namespace NosCore.GameObject.Services.SaveService
 
                 // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
                 await using var transaction = daoTransactionScope.Begin();
+                if (!await alongside())
+                {
+                    return false;
+                }
+
                 await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");
                 await characterDao.TryInsertOrUpdateAsync(characterDto).OrFailAsync("Character upsert");
                 foreach (var part in _parts)

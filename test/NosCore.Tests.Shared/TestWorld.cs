@@ -144,6 +144,8 @@ namespace NosCore.Tests.Shared
             // Saves go through unless a test makes them fail: a refused save undoes what it was meant to store.
             var saves = new Mock<GameObject.Services.SaveService.ISaveService>();
             saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+            saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
             Fixture.Inject(saves.Object);
 
             AccountDao = Dao<Account, AccountDto, long>();

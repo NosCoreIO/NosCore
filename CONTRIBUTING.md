@@ -12,6 +12,7 @@ rather than adding a lock next to it.
 | The packets of one session | `AsyncLock _handlingPacketLock` | `ClientSession` |
 | Everything that changes one map: the life-loop tick, the packet handlers of the players on it, hits, vitals, entering and leaving | `MapExecutor`, taken by the packet strategy or reached with `entity.OnMapAsync(...)` | `MapInstance` |
 | Rows several channels share: bazaar listings, warehouses, family rows | the master server is their only writer, and takes a lock around each change | the master-side service (`BazaarService`, `WarehouseService`, `FamilyRecordService`) |
+| An item going from a bag into a warehouse | one database transaction holds the warehouse row and the character (`ISaveService.SaveAsync(session, alongside)`), and the database refuses whichever of two conflicting changes commits last | `WarehouseTransferService` on the channel |
 
 ### Rules
 
@@ -34,7 +35,8 @@ rather than adding a lock next to it.
    Debug builds check this: a component write, an added or removed component or a destroyed entity
    from inside another map's work throws. A test that puts a player on another map moves the entity
    with `MapChangeService.MovePlayer` rather than setting `MapInstance`.
-2. **State shared between channels is written by the master.** A channel asks through a hub
+2. **State shared between channels is written by the master**, except what must be stored together with a
+   character: a warehouse deposit writes both in one transaction. A channel asks through a hub
    (`IBazaarHub`, `IWarehouseHub`, `IFamilyHub`) and the master re-reads the row, checks and writes
    under its lock. A lock in a channel does not stop another channel.
 3. **One purpose per lock.** A lock guards exactly one mutable resource. Don't reuse an existing one
