@@ -6792,6 +6792,11 @@ the end quick.
       member of the level range gets a Raid Box (9871) with the red raid box line, a Draco's Claw
       (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the
       gate 30 seconds later
+- [ ] On entering the lobby every member reads a red line saying Lord Draco can be won 5 more times
+      today; after the win it says 4
+- [ ] After a member's fifth win of the day, starting again from the gate is refused and that member
+      reads the yellow line that the raid's daily limit is reached; nobody enters. The next UTC day
+      the start goes through again
 - [ ] Not verifiable yet: Lord Draco taking flight before each wave and landing elsewhere, the burn
       his strikes leave, the Meteors exploding on their own, waves after the second, and a lost run
 

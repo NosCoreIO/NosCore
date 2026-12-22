@@ -81,6 +81,9 @@ namespace NosCore.Instances.Abstractions
 
         public WornRequirement? RequiredWorn { get; init; }
 
+        // How many times a day a character may win the raid; 0 when it has no limit.
+        public byte WinsPerDay { get; init; }
+
         public IReadOnlyList<InstanceGift> GiftItems { get; init; } = [];
 
         public IReadOnlyList<InstanceGift> ConsolationItems { get; init; } = [];

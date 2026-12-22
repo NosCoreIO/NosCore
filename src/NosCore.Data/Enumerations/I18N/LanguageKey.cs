@@ -297,6 +297,7 @@ namespace NosCore.Data.Enumerations.I18N
         SESSION_TAKEN_OVER,
         COMPLETED_TIME_SPACE_NOT_SAVED,
         RAID_HELP_NOT_SAVED,
+        RAID_WIN_NOT_SAVED,
     }
 
     [SuppressMessage("ReSharper", "InconsistentNaming")]

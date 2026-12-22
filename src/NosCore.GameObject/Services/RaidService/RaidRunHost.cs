@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.RaidService
     public sealed class RaidRunHost(Group team, ScriptedInstance raid, ISessionRegistry sessionRegistry,
         IRaidTeamService raidTeams, IRaidTeamBroadcastService teamBroadcast, IMapChangeService mapChangeService,
         IRaidHelpService raidHelpService, IItemDeliveryService itemDelivery, IItemGenerationService itemProvider,
-        IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents) : IInstanceRunHost
+        IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, IRaidWinService raidWins) : IInstanceRunHost
     {
         private static readonly Duration BossRush = Duration.FromMinutes(5);
         // Raid helpers are only paid when this many winners were of the recommended level.
@@ -113,6 +113,11 @@ namespace NosCore.GameObject.Services.RaidService
                 .ToList();
             foreach (var member in winners)
             {
+                if (raid.Definition is { } limited)
+                {
+                    await raidWins.CountWinAsync(member, limited);
+                }
+
                 member.Character.HasWonRaid = true;
                 await gameEvents.RaiseAsync(new RaidMemberWonEvent(member.Character, raid));
                 if (raid.Definition is { } definition)

@@ -23,10 +23,10 @@ namespace NosCore.GameObject.Services.RaidService
     public sealed class RaidRunHostProvider(ISessionRegistry sessionRegistry, IRaidTeamService raidTeams,
         IRaidTeamBroadcastService teamBroadcast, IMapChangeService mapChangeService, IRaidHelpService raidHelpService,
         IItemDeliveryService itemDelivery, IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus,
-        IGameEventDispatcher gameEvents) : IRaidRunHostProvider
+        IGameEventDispatcher gameEvents, IRaidWinService raidWins) : IRaidRunHostProvider
     {
         public RaidRunHost For(Group team, ScriptedInstance raid) =>
             new(team, raid, sessionRegistry, raidTeams, teamBroadcast, mapChangeService, raidHelpService, itemDelivery,
-                itemProvider, clock, messageBus, gameEvents);
+                itemProvider, clock, messageBus, gameEvents, raidWins);
     }
 }

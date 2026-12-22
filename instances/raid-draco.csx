@@ -50,6 +50,7 @@ public class DracoRaid : RaidScript
             .WithBoss(LordDraco)
             .ForLevels(75, 99)
             .ForTeams(5, 15)
+            .LimitedToWinsPerDay(5)
             .Requiring(5500, 1)
             .StartingAt(16, 38)
             .WithRoom(214, out _lobby, 0, 1)

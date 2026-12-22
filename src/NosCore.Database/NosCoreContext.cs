@@ -59,6 +59,8 @@ namespace NosCore.Database
 
         public virtual DbSet<RaidHelp>? RaidHelp { get; set; }
 
+        public virtual DbSet<RaidWin>? RaidWin { get; set; }
+
 
         public virtual DbSet<CharacterSkill>? CharacterSkill { get; set; }
 
@@ -345,6 +347,10 @@ namespace NosCore.Database
                 .HasIndex(e => new { e.CharacterId, e.RaidId })
                 .IsUnique();
 
+            modelBuilder.Entity<RaidWin>()
+                .HasIndex(e => new { e.CharacterId, e.RaidId })
+                .IsUnique();
+
             modelBuilder.Entity<Map>()
                 .HasMany(e => e.MapTypeMap)
                 .WithOne(e => e.Map)
@@ -437,6 +443,12 @@ namespace NosCore.Database
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.RaidHelp)
+                .WithOne(e => e.Character)
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Character>()
+                .HasMany(e => e.RaidWin)
                 .WithOne(e => e.Character)
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);

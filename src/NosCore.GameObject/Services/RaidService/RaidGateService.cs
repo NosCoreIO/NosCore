@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.RaidService
     }
 
     public sealed class RaidGateService(IScriptedInstanceService scriptedInstanceService, IMapChangeService mapChangeService,
-            IRaidTeamBroadcastService teamBroadcast, IRaidRunHostProvider raidRunHosts)
+            IRaidTeamBroadcastService teamBroadcast, IRaidRunHostProvider raidRunHosts, IRaidWinService raidWins)
         : IRaidGateService
     {
         // Stepping on the gate asks the leader whether to open the raid, and the answer sends mkraid.
@@ -102,6 +102,11 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (await raidWins.RefuseSpentMembersAsync(teamBroadcast.Members(team).ToList(), definition))
+            {
+                return;
+            }
+
             var host = raidRunHosts.For(team, raid);
             var run = raid.Logic is { } logic
                 ? await scriptedInstanceService.InstantiateAsync(logic, MapInstanceType.RaidInstance, host)
@@ -145,6 +150,7 @@ namespace NosCore.GameObject.Services.RaidService
 
                 var start = definition.StartOf(i);
                 await mapChangeService.ChangeMapInstanceAsync(members[i], firstRoom, start.X, start.Y);
+                await raidWins.TellWinsLeftAsync(members[i], definition);
             }
 
             await run.StartAsync();
