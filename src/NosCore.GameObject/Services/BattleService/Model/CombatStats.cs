@@ -85,6 +85,8 @@ public readonly record struct CombatStats(
     int WeaponMinDistance = 0,
     int WeaponMaxDistance = 0,
     bool IsPlayer = false,
+    // Set on players only: wearing the specialist, whose skills carry its own element.
+    bool IsTransformed = false,
     IReadOnlyList<ChanceDamage>? ChanceDamage = null,
     IReadOnlyList<ChanceDamageTaken>? ChanceDamageTaken = null,
     IReadOnlyList<LowLevelDamageTaken>? LowLevelDamageTaken = null,

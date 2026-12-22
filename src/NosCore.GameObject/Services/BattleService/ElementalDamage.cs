@@ -27,16 +27,12 @@ public static class ElementalDamage
 
     public static int Compute(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack)
     {
-        if (skill.Element == 0)
-        {
-            return 0;
-        }
-        if (skill.Element != attacker.Element)
+        var attackElement = HitElement(attacker, skill);
+        if (attackElement == 0)
         {
             return 0;
         }
 
-        var attackElement = attacker.Element;
         var elementalBoost = ElementalBoost[Math.Min(attackElement, (byte)4), Math.Min(defender.Element, (byte)4)];
 
         // The defender's own resistance, plus what the attacker does to it (type 14). A
@@ -50,12 +46,17 @@ public static class ElementalDamage
             _ => 0,
         };
 
-        var elementalDamage = (attack + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0) + attacker.ElementalAttack;
+        // A neutral skill borrows the fairy's element without its rate, so only flat points count.
+        var rate = skill.Element == 0 ? 0 : attacker.ElementRate + attacker.ElementRateSp;
+        var elementalDamage = (attack + 100) * (rate / 100.0) + attacker.ElementalAttack;
         elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }
 
-    // Only a skill of the attacker's own element carries it, as in Compute.
+    // A skill carries the attacker's element when it has the same one, and so does a neutral skill of a
+    // player who is not transformed.
     public static byte HitElement(CombatStats attacker, SkillInfo skill) =>
-        skill.Element != 0 && skill.Element == attacker.Element ? attacker.Element : (byte)0;
+        skill.Element == attacker.Element || (skill.Element == 0 && attacker is { IsPlayer: true, IsTransformed: false })
+            ? attacker.Element
+            : (byte)0;
 }

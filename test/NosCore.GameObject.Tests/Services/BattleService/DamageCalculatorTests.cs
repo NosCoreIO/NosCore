@@ -602,6 +602,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, false, 1, 400)]
+        [DataRow(true, false, 0, 0)]
+        [DataRow(true, true, 1, 0)]
+        [DataRow(false, false, 1, 0)]
+        public void ANeutralSkillCarriesTheFairysElementWithoutItsRate(bool isPlayer, bool isTransformed, int fairyElement, int expected)
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                IsPlayer = isPlayer, IsTransformed = isTransformed, HitRate = 100, MinHit = 100, MaxHit = 100,
+                Element = (byte)fairyElement, ElementRate = 85, ElementalAttack = 200,
+            };
+            var water = StatsBuilder.Default() with { Element = 2 };
+            int Hit(CombatStats with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object).Calculate(with, water, MeleeSkill).Damage;
+
+            Assert.AreEqual(expected, Hit(attacker) - Hit(attacker with { Element = 0 }));
+            Assert.AreEqual(Hit(attacker), Hit(attacker with { ElementRate = 0 }));
+        }
+
+        [TestMethod]
         public void AnArmouredPlayerStillTakesAMonstersElementalShare()
         {
             var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };

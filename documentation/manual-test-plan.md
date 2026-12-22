@@ -1364,6 +1364,9 @@ parser) after a change to how these are read.
 - [ ] Take the fairy off with the effect still running: the hits drop back to no elemental
       bonus at all, the effect does not stand in for a fairy
 - [ ] An effect that lowers the fairy's element makes the same skill hit softer
+- [ ] Without a specialist, wear a fairy and gear that adds element points (Magmaros' Gloves): the basic attack and
+      the class skills without an element hit harder than with the fairy off, and a higher fairy rate changes nothing
+- [ ] Transformed, a skill without an element gains nothing from the fairy
 
 ### Fairy Booster look and the info card
 
