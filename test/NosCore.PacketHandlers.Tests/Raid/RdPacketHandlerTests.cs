@@ -24,7 +24,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         private const long Other = 99;
 
         private TestWorld World;
-        private Mock<IRaidService> _raids;
+        private Mock<IRaidTeamService> _raids;
         private ClientSession _session;
         private RdPacketHandler _handler;
 
@@ -32,7 +32,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            _raids = World.Freeze<Mock<IRaidService>>();
+            _raids = World.Freeze<Mock<IRaidTeamService>>();
             _session = await World.CreateSessionAsync();
             _handler = World.Create<RdPacketHandler>();
         }

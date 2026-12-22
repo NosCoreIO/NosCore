@@ -20,7 +20,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidService raidService,
+    public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidTeamService raidTeams,
             IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
             IItemDeliveryService itemDeliveryService, IItemGenerationService itemGenerationService)
         : IInstanceExitService, ISingletonService
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (session.Character.Group.RaidRun == run)
             {
-                await raidService.LeaveAsync(session);
+                await raidTeams.LeaveAsync(session);
                 return;
             }
 

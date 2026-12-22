@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
 {
-    public class RdPacketHandler(IRaidService raidService) : PacketHandler<RdPacket>, IWorldPacketHandler
+    public class RdPacketHandler(IRaidTeamService raidTeams) : PacketHandler<RdPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(RdPacket packet, ClientSession session)
         {
@@ -21,11 +21,11 @@ namespace NosCore.PacketHandlers.Raid
             {
                 // The leader names who to invite; the invited player answers with the leader's id.
                 RdPacketType.Join when packet.Parameter == null && session.Character.Group.Raid != null =>
-                    raidService.InviteAsync(session, packet.CharacterId),
-                RdPacketType.Join => raidService.JoinAsync(session, packet.CharacterId),
-                RdPacketType.Leave => raidService.LeaveAsync(session),
-                RdPacketType.Kick => raidService.KickAsync(session, packet.CharacterId),
-                RdPacketType.Disband => raidService.DisbandAsync(session),
+                    raidTeams.InviteAsync(session, packet.CharacterId),
+                RdPacketType.Join => raidTeams.JoinAsync(session, packet.CharacterId),
+                RdPacketType.Leave => raidTeams.LeaveAsync(session),
+                RdPacketType.Kick => raidTeams.KickAsync(session, packet.CharacterId),
+                RdPacketType.Disband => raidTeams.DisbandAsync(session),
                 _ => Task.CompletedTask
             };
         }
