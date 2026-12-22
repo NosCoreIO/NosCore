@@ -182,8 +182,9 @@ namespace NosCore.Parser.Parsers
                     case NrunPacket { VisualType: { } type, VisualId: { } id } run:
                         run.VisualId = Resolve(type, id);
                         break;
+                    // Stones of one kind share their dialog, so only a stone the session showed names its bar.
                     case DelayPacket { Packet: GuriMapTeleporterPacket stone }:
-                        stone.NpcId = Resolve(VisualType.Npc, stone.NpcId);
+                        stone.NpcId = currentIds.TryGetValue((VisualType.Npc, map, stone.NpcId), out var shown) ? shown : UnknownNpc;
                         break;
                     case MovePacket { VisualType: VisualType.Npc } move
                         when currentIds.TryGetValue((VisualType.Npc, map, move.VisualEntityId), out var walker):

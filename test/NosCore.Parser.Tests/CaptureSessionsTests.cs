@@ -134,6 +134,18 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void AStoneBarOfAStoneTheSessionNeverShowedNamesNoStone()
+        {
+            var stone = new GuriMapTeleporterPacket { DestinationX = 12, DestinationY = 28, NpcId = 4321 };
+            var bar = new DelayPacket { Delay = 5000, Type = DelayPacketType.Button, Packet = stone };
+
+            Merge(Captured.Arrival(1), Captured.Npc(856, 1903, 20, 8, dialog: 1), Captured.Npc(856, 1904, 60, 40, dialog: 1),
+                Captured.Arrival(1), DialogOpened(4321, 1), bar);
+
+            Assert.AreEqual(-1, stone.NpcId);
+        }
+
+        [TestMethod]
         public void AMonsterWalkingOntoAnotherOnesCellStaysItself()
         {
             var walked = Captured.Monster(24, 501, 10, 10);
