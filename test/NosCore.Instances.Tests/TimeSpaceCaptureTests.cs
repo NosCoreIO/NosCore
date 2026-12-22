@@ -1250,6 +1250,28 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheDestructionOfChrysosHallsCallTheirFollowersAsTheirMonstersFall()
+        {
+            await LoadAsync("timespace-76");
+            var farHall = Room(4606, 7, 6);
+            var northHall = Room(4609, 6, 3);
+            var before = _run.Calls.Count;
+
+            Fall(480, 2, 7);
+            Fall(479, 10, 8);
+            Fall(470, 10, 15);
+            Fall(484, 8, 11);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({farHall},480)",
+                $"summon({farHall},479,480)",
+                $"summon({northHall},484)",
+                $"summon({northHall},470)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task TheDestructionOfChrysosProtectsOnlyItsKoaren314()
         {
             await LoadAsync("timespace-76");

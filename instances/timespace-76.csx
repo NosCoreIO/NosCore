@@ -1,16 +1,17 @@
 // Time-space 76 (TS 78, "La destruction de Chrysos"), laid out from three tries in a packet trace: two
 // failed (score 2) as the Koaren 314 of the last room fell to its boss, the third cleared it without
 // every room explored, every monster killed or every NPC kept (Perfect stamps 000). Between them the tries saw all
-// 26 rooms.
+// 26 rooms. The trace never killed the monsters of rooms (4, 3), (4, 6), (5, 3), (5, 6), (5, 7), (6, 3), (6, 7) and
+// (7, 6); which of them calls another as it falls comes from an older full run that cleared every room.
 // There is no exit: the mission window asks for the 445 and no way out, and its fall ends the run.
 // Unknowns:
-// - Rooms (4, 3), (4, 6), (5, 3), (5, 6), (5, 7), (6, 3), (6, 7) and (7, 6): none of their monsters was killed in any
-//   try, so whether any of them calls another as it falls is not known. Their monsters stand where the first try saw
-//   them; the other tries saw them a cell or two away, already wandering.
 // - The last room's later monsters (three after the first fight, then the 445, then a 472 twice) came in the same
 //   order in all three tries, but neither after the same falls nor after the same time: 31-35 s, 37-43 s, 46-65 s and
 //   58-76 s after the talk was closed. They come on fixed timers here, at about the time of the try that cleared it.
+//   The older run saw each of the four come within a second of a fall instead, 13 to 23 s after the talk.
 //   The four 473s that followed are what a 472 calls with its own skill.
+// - In rooms (5, 8) and (6, 5) the older run saw the same calls follow the other monster's fall, so a call may hang on
+//   how many of the room's monsters have fallen rather than on which one.
 // - The 121s and the 329 fight beside the party; two of the four NPCs fell in the cleared try without failing it.
 //   Only the 314 is protected: its fall failed both other tries, about 2 s after its death.
 // - The bonus mark (effect 826) was on a different monster in each try; it sits on the one the first try showed.
@@ -84,10 +85,15 @@ public class TimeSpace76 : TimeSpaceScript
         southBend.Portal(new(0, 8), firstBattle, new(17, 8), locked: false);
 
         southHall.Connect(new(0, 8), middleHall, new(17, 8), locked: false);
-        southHall.Spawn(Monster(484).At(8, 6), Monster(484).At(5, 6).Bonus(), Monster(470).At(2, 7));
+        southHall.Spawn(
+            Monster(484).At(8, 6).OnDeath(r => r.Spawn(Monster(470).At(9, 3))),
+            Monster(484).At(5, 6).Bonus(),
+            Monster(470).At(2, 7));
 
         middleHall.Connect(new(0, 8), westBend, new(17, 8), locked: false);
-        middleHall.Spawn(Monster(472).At(11, 8).Bonus(), Monster(472).At(5, 9));
+        middleHall.Spawn(
+            Monster(472).At(11, 8).Bonus(),
+            Monster(472).At(5, 9).OnDeath(r => r.Spawn(Monster(470).At(2, 7), Monster(484).At(12, 9))));
 
         westBend.Portal(new(9, 17), secondBattle, new(8, 0), locked: false);
 
@@ -110,7 +116,7 @@ public class TimeSpace76 : TimeSpaceScript
 
         crossroads.Connect(new(17, 8), eastHall, new(0, 8), locked: false);
         var (_, southBattleDoor) = crossroads.Connect(new(9, 17), southBattle, new(9, 0), locked: false, backLocked: true);
-        crossroads.Spawn(Monster(470).At(9, 10), Monster(484).At(5, 8).Bonus());
+        crossroads.Spawn(Monster(470).At(9, 10), Monster(484).At(5, 8).Bonus().OnDeath(r => r.Spawn(Monster(470).At(8, 13))));
 
         // A dead end that shuts the party in until its fight is over, like the other three.
         southBattle.Spawn(
@@ -123,13 +129,15 @@ public class TimeSpace76 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         eastHall.Connect(new(8, 0), eastCrossroads, new(9, 17), locked: false);
-        eastHall.Spawn(Monster(484).At(7, 7).Bonus(), Monster(479).At(3, 8));
+        eastHall.Spawn(Monster(484).At(7, 7).Bonus(), Monster(479).At(3, 8).OnDeath(r => r.Spawn(Monster(484).At(10, 2))));
 
         eastCrossroads.Portal(new(8, 0), thirdBattle, new(9, 17), locked: false);
         eastCrossroads.Connect(new(17, 8), farHall, new(0, 8), locked: false);
 
         var (_, farBattleDoor) = farHall.Connect(new(17, 8), farBattle, new(0, 8), locked: false, backLocked: true);
-        farHall.Spawn(Monster(479).At(10, 8), Monster(480).At(2, 7).Bonus());
+        farHall.Spawn(
+            Monster(479).At(10, 8).OnDeath(r => r.Spawn(Monster(479).At(4, 9), Monster(480).At(15, 8))),
+            Monster(480).At(2, 7).Bonus().OnDeath(r => r.Spawn(Monster(480).At(8, 9))));
 
         farBattle.Spawn(Monster(480).At(1, 10).Bonus());
         farBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -166,10 +174,12 @@ public class TimeSpace76 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         northHall.Connect(new(0, 8), northBend, new(17, 8), locked: false);
-        northHall.Spawn(Monster(470).At(10, 15).Bonus(), Monster(484).At(8, 11));
+        northHall.Spawn(
+            Monster(470).At(10, 15).Bonus().OnDeath(r => r.Spawn(Monster(484).At(7, 7))),
+            Monster(484).At(8, 11).OnDeath(r => r.Spawn(Monster(470).At(3, 9))));
 
         northBend.Connect(new(9, 17), northPath, new(8, 0), locked: false);
-        northBend.Spawn(Monster(481).At(11, 11).Bonus(), Monster(480).At(8, 8));
+        northBend.Spawn(Monster(481).At(11, 11).Bonus().OnDeath(r => r.Spawn(Monster(480).At(14, 9))), Monster(480).At(8, 8));
 
         northPath.Portal(new(0, 8), fourthBattle, new(17, 8), locked: false);
 
