@@ -915,6 +915,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With a lion, eagle, snake or bear loa card (109/11-41) about the card's chance of hits deal half again
       as much damage
 
+### Damage taken — BCard type 15 subtypes 1 to 4
+
+- [ ] As a Red Magician, cast Mana Transfusion (card 370, 15/12, 20%): your own hits stay the same, and a
+      monster's hits on you lose 20% on top of the share your MP pays
+- [ ] A target under Storm Blast (card 854, 15/11, 10%) takes 10% more damage and hits as hard as before
+- [ ] Trial Robe (15/22, 8%) cuts melee hits on its wearer by 8%; ranged and magic hits are unchanged
+- [ ] A weapon shell with "Increased Damage" still raises the wielder's attack by its percentage
+
 ### Recovery per hit, HP cost of MP, effects ending on damage and low-level attackers — BCard types 12/1, 15/5, 22/52 and 55/11
 
 - [ ] Under card 1457 (15/51, 5% x 10) each hit a monster lands gives back 5% of the maximum HP, for the first

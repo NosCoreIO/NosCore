@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -79,17 +80,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.MaxHit), 220)]
-        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.MaxMagic), 220)]
-        [DataRow(BCardEffect.DamageDamageDecreased, nameof(CombatStats.MaxDistance), 180)]
-        [DataRow(BCardEffect.DamageMeleeIncreased, nameof(CombatStats.MinHit), 110)]
-        [DataRow(BCardEffect.DamageMeleeDecreased, nameof(CombatStats.MinHit), 90)]
-        [DataRow(BCardEffect.DamageMeleeDecreased, nameof(CombatStats.MinDistance), 100)]
-        [DataRow(BCardEffect.DamageRangedIncreased, nameof(CombatStats.MinDistance), 110)]
-        [DataRow(BCardEffect.DamageRangedDecreased, nameof(CombatStats.MinDistance), 90)]
-        [DataRow(BCardEffect.DamageMagicalIncreased, nameof(CombatStats.MinMagic), 110)]
-        [DataRow(BCardEffect.DamageMagicalDecreased, nameof(CombatStats.MinMagic), 90)]
         [DataRow(BCardEffect.IncreaseAllAttack, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.IncreaseAllAttack, nameof(CombatStats.MaxMagic), 220)]
         [DataRow(BCardEffect.DecreaseAllAttack, nameof(CombatStats.MinDistance), 90)]
         [DataRow(BCardEffect.ItemAttackIncreased, nameof(CombatStats.MinMagic), 110)]
         [DataRow(BCardEffect.IncreaseMeleeAttack, nameof(CombatStats.MinHit), 110)]
@@ -199,6 +191,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void CriticalCards(BCardEffect effect, string property, int expected)
         {
             Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.DamageTakenPercent), 10)]
+        [DataRow(BCardEffect.DamageDamageDecreased, nameof(CombatStats.DamageTakenPercent), -10)]
+        public void DamageTakenCardsLeaveTheBearersOwnAttackAlone(BCardEffect effect, string property, int expected)
+        {
+            var stats = StatsWith(Card(effect));
+
+            Assert.AreEqual(expected, Read(stats, property));
+            Assert.AreEqual(100, stats.MinHit);
+            Assert.AreEqual(100, stats.MinMagic);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.DamageMeleeIncreased, AttackKind.Melee, 10)]
+        [DataRow(BCardEffect.DamageMeleeDecreased, AttackKind.Melee, -10)]
+        [DataRow(BCardEffect.DamageRangedIncreased, AttackKind.Ranged, 10)]
+        [DataRow(BCardEffect.DamageRangedDecreased, AttackKind.Ranged, -10)]
+        [DataRow(BCardEffect.DamageMagicalIncreased, AttackKind.Magical, 10)]
+        [DataRow(BCardEffect.DamageMagicalDecreased, AttackKind.Magical, -10)]
+        public void DamageTakenCardsOfOneKindAlwaysApplyToThatKind(BCardEffect effect, AttackKind kind, int percent)
+        {
+            Assert.AreEqual(new ChanceDamageTaken(100, percent, kind), StatsWith(Card(effect)).ChanceDamageTaken?.Single());
         }
 
         [TestMethod]
