@@ -117,6 +117,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ANoteKeepsTheSpacesOfItsTitleAndMessage()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
+
+            await alice.SendAsync(Note(receiver.Name, "Lunch at noon", "See you there"));
+
+            var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            Assert.AreEqual(("Lunch at noon", "See you there"), (note.Title, note.Message));
+            var stored = (await StoredMailAsync(receiver.CharacterId)).Single(m => !m.IsSenderCopy);
+            Assert.AreEqual(("Lunch at noon", "See you there"), (stored.Title, stored.Message));
+        }
+
+        [TestMethod]
         public async Task ANoteReachesAReceiverOnAnotherMap()
         {
             var sender = await Harness.AddPlayerAsync("Alice");
