@@ -55,7 +55,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         public Task Bind(string channelKey, Channel data)
         {
-            var id = ++masterClientList.ConnectionCounter;
+            var id = IdFor(channelKey, data.RegisteredId);
             logger.LogDebug(logLanguage[LogLanguageKey.AUTHENTICATED_SUCCESS],
                 id.ToString(CultureInfo.CurrentCulture),
                 data.ClientName);
@@ -82,6 +82,25 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
+        // The channel list numbers worlds in id order, so a channel keeps the id it had: the one
+        // this master gave it before it restarted, else the one it brings from an earlier master.
+        private long IdFor(string channelKey, long? registeredId)
+        {
+            lock (masterClientList.ChannelIds)
+            {
+                if (!masterClientList.ChannelIds.TryGetValue(channelKey, out var id))
+                {
+                    id = registeredId is { } kept && masterClientList.ChannelIds.Values.All(taken => taken != kept)
+                        ? kept
+                        : masterClientList.ConnectionCounter + 1;
+                    masterClientList.ChannelIds[channelKey] = id;
+                }
+
+                masterClientList.ConnectionCounter = (int)Math.Max(masterClientList.ConnectionCounter, id);
+                return id;
+            }
+        }
+
         public Task SetMaintenance(string channelKey, bool isGlobal, bool value)
         {
             if (isGlobal)
@@ -101,11 +120,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
         {
             if (!masterClientList.Channels.TryGetValue(channelKey, out var channel))
             {
-                return new PingChannelReply(false, false);
+                return new PingChannelReply(false, false, null);
             }
 
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
-            return new PingChannelReply(true, channel.IsMaintenance);
+            return new PingChannelReply(true, channel.IsMaintenance, channel.Id);
         }
 
         public void RemoveChannel(string channelKey)

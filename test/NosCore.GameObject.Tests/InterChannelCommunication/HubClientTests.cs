@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Given(TheMasterAnswersThePingWith_, true)
                 .WhenAsync(TheChannelPings)
                 .Then(TheRequestShouldBe_, (object)new PingChannelRequest(Node.QueueName))
-                .And(TheAnswerShouldBe_, (object)new PingChannelReply(true, false))
+                .And(TheAnswerShouldBe_, (object)new PingChannelReply(true, false, 1))
                 .ExecuteAsync();
         }
 
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
-                .ReturnsAsync(new PingChannelReply(registered, false));
+                .ReturnsAsync(new PingChannelReply(registered, false, 1));
         }
 
         private void TheMasterAcceptsCommands()

@@ -34,5 +34,8 @@ namespace NosCore.Core
         public int ConnectedAccountLimit { get; set; }
 
         public bool IsAct4 { get; set; }
+
+        // The id a master gave this channel before, so a master that restarted keeps its number.
+        public long? RegisteredId { get; set; }
     }
 }

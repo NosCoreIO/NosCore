@@ -17,6 +17,9 @@ public class MasterClientList
     public readonly ConcurrentDictionary<string, ConcurrentDictionary<long, Subscriber>> ConnectedAccounts = new();
     public readonly ConcurrentDictionary<string, Instant> LastSeen = new();
 
+    // Kept after a channel is dropped, so a channel that restarts gets its number back.
+    public readonly ConcurrentDictionary<string, long> ChannelIds = new();
+
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 

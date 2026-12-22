@@ -153,6 +153,54 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
+        public async Task AChannelThatComesBackKeepsItsId()
+        {
+            await new Spec("A channel that comes back keeps its id")
+                .Given(Channel_IsBound_, First, false)
+                .And(Channel_IsBound_, Second, false)
+                .And(Channel_IsRemoved, First)
+                .When(Channel_IsBound_, First, false)
+                .Then(Channel_ShouldHaveId_, First, 1)
+                .And(Channel_ShouldHaveId_, Second, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelsKeepTheIdsTheyHadOnAMasterThatRestarted()
+        {
+            await new Spec("Channels keep the ids they had on a master that restarted")
+                .Given(Channel_IsBoundWithId_, Second, 2L)
+                .And(Channel_IsBoundWithId_, First, 1L)
+                .When(Channel_IsBound_, "world-3", false)
+                .Then(Channel_ShouldHaveId_, First, 1)
+                .And(Channel_ShouldHaveId_, Second, 2)
+                .And(Channel_ShouldHaveId_, "world-3", 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnIdAlreadyTakenIsNotGivenTwice()
+        {
+            await new Spec("An id already taken is not given twice")
+                .Given(Channel_IsBound_, First, false)
+                .When(Channel_IsBoundWithId_, Second, 1L)
+                .Then(Channel_ShouldHaveId_, First, 1)
+                .And(Channel_ShouldHaveId_, Second, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APingCarriesTheChannelsId()
+        {
+            await new Spec("A ping carries the channel's id")
+                .Given(Channel_IsBound_, First, false)
+                .And(Channel_IsBound_, Second, false)
+                .When(Channel_Pings, Second)
+                .Then(ThePingShouldCarryId_, 2L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RemovingAChannelReleasesItsAccountsOnly()
         {
             await new Spec("Removing a channel releases its accounts only")
@@ -195,6 +243,17 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 ClientType = ServerType.WorldServer, StartInMaintenance = maintenance,
             }), Hub);
         }
+
+        private void Channel_IsBoundWithId_(string key, long id)
+        {
+            _ = ChannelHubReceiver.Handle(new ChannelBindRequest(key, new Channel
+            {
+                ClientName = key, Host = "127.0.0.1", Port = 1337, ServerId = 1,
+                ClientType = ServerType.WorldServer, RegisteredId = id,
+            }), Hub);
+        }
+
+        private void ThePingShouldCarryId_(long expected) => Assert.AreEqual(expected, Ping?.Id);
 
         private void Account_IsClaimedOn_(string account, string key)
         {
