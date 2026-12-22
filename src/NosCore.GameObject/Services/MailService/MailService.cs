@@ -220,6 +220,7 @@ namespace NosCore.GameObject.Services.MailService
             var senderCopy = GameObjectMapper.ToMailDto(mailref);
             senderCopy.IsSenderCopy = true;
             senderCopy.MailId = 0;
+            senderCopy.BoxNumber = null;
             IItemInstanceDto? savedSenderItem = null;
             if (itemInstance != null)
             {
@@ -248,6 +249,7 @@ namespace NosCore.GameObject.Services.MailService
         {
             if (parcelRegistry.TryAddMail(characterId, mailData.MailDto.IsSenderCopy, mailData))
             {
+                _ = await mailDao.TryInsertOrUpdateAsync(mailData.MailDto);
                 return true;
             }
 
