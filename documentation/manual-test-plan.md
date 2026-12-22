@@ -3946,6 +3946,8 @@ and the items in the Etc bag.
       5 seconds, also after a relog or a map change; a pet that does not pick up never does
 - [ ] NosMate Summoning Book (2419) on a NosMate that cannot be summoned: it can be now; on one
       that already can, "You have already used the NosMate Summoning Book for this NosMate."
+- [ ] With the NosMate at home, press P and click the blue symbol on its portrait: the bar says it is being
+      summoned, not "Send back", then it joins you with "The NosMate has been summoned."
 - [ ] Release Box (2088) on the pet following you: "You cannot release your NosMate while it is
       accompanying you." On the pet at home it disappears from the pet window and the Miniland
 - [ ] Handkerchief of Separation (2171) on a partner wearing gear: "You can only use the

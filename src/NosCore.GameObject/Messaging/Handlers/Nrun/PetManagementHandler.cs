@@ -111,18 +111,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                         return;
                     }
 
+                    var summoned = mate.MateType == MateType.Pet ? PetManagementAction.PetSummoned : PetManagementAction.PartnerSummoned;
                     await character.StartDelayAsync(new DelayPacket
                     {
-                        Type = DelayPacketType.BackToMiniland,
+                        Type = DelayPacketType.Invocation,
                         Delay = BarDuration,
-                        Packet = Follow(PetManagementAction.Summoned, mate)
-                    }, (PetManagementAction.Summoned, mate.MateTransportId), clock.GetCurrentInstant());
+                        Packet = Follow(summoned, mate)
+                    }, (summoned, mate.MateTransportId), clock.GetCurrentInstant());
                     return;
 
-                case PetManagementAction.Summoned:
+                case (PetManagementAction.PartnerSummoned or PetManagementAction.PetSummoned) and var action:
                     if (mate.IsTeamMember
                         || character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType)
-                        || !character.TryCompleteDelay(DelayPacketType.BackToMiniland, (PetManagementAction.Summoned, mate.MateTransportId), clock.GetCurrentInstant())
+                        || !character.TryCompleteDelay(DelayPacketType.Invocation, (action, mate.MateTransportId), clock.GetCurrentInstant())
                         || !await CheckLevelAsync(character, mate))
                     {
                         return;
@@ -130,6 +131,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
                     await JoinAsync(character, mate);
                     await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MateSummoned));
+                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MateSummoned));
                     break;
 
                 default:
@@ -204,7 +206,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             ConfirmSendBack = 5,
             SentBack = 6,
             Summon = 7,
-            Summoned = 9
+            PartnerSummoned = 8,
+            PetSummoned = 9
         }
     }
 }
