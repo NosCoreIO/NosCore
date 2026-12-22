@@ -196,7 +196,7 @@ namespace NosCore.WorldServer
             var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "world.yml" });
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
-                .UseSerilog()
+                .UseNosCoreLogging("NosCore.WorldServer")
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port),
                     opts =>
                     {

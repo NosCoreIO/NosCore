@@ -47,7 +47,8 @@ dotnet-counters monitor -p <id> --counters NosCore
 
 ## Exporting
 
-The servers export metrics and traces over OTLP. The standard variables choose where:
+The servers export metrics, traces and log lines over OTLP. Log lines keep going to the console
+and files that `logger.yml` names, and each one sent over OTLP carries the trace it was written in. The standard variables choose where:
 `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_SERVICE_NAME` and
 `OTEL_RESOURCE_ATTRIBUTES`. Without them the exporter tries `http://localhost:4317` and drops
 what it cannot send.
@@ -59,4 +60,4 @@ docker run --rm -p 18888:18888 -p 4317:18889 mcr.microsoft.com/dotnet/aspire-das
 ```
 
 Start the servers, then open the address the container prints (`http://localhost:18888/login?t=...`);
-the Metrics page lists each server under its service name.
+the Metrics, Traces and Structured logs pages list each server under its service name.

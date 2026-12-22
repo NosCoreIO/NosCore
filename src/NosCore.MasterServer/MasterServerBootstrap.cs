@@ -87,7 +87,7 @@ namespace NosCore.MasterServer
             ConsoleHelper.SetTitle(Title);
             Logger.PrintHeader(ConsoleText);
 
-            builder.Host.UseSerilog();
+            builder.Host.UseNosCoreLogging("NosCore.MasterServer");
             builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
             builder.Host.ConfigureContainer<ContainerBuilder>(InitializeContainer);
 
