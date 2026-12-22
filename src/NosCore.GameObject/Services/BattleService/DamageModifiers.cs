@@ -140,6 +140,10 @@ public static class DamageModifiers
     public static int SkillAttackBonus(SkillInfo skill, AttackKind kind, int level) =>
         AttackBonus(skill.BCards, kind, level) + AttackBonus(skill.ChargeBCards ?? [], kind, level);
 
+    // Lines the caster's tokens did not pay for are off the skill by the time it strikes.
+    public static int SpentTokenAttackPercent(SkillInfo skill) =>
+        skill.BCards.Where(b => b.Effect() == BCardEffect.AttackForSpentTokens).Sum(b => b.SecondData);
+
     private static int AttackBonus(IReadOnlyList<BCardDto> cards, AttackKind kind, int level)
     {
         var bonus = 0;

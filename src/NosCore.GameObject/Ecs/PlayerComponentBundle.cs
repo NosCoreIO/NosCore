@@ -66,6 +66,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(ChargeComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
+    typeof(SpecialistGaugeComponent),
     typeof(TeleportMarkComponent),
     typeof(EnergyFieldSearchComponent),
     typeof(EntityLocationComponent),
@@ -91,6 +92,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public bool InExchange => Occupation == OccupationState.Trading;
     public bool InShop => Occupation == OccupationState.KeepingShop;
     public bool InExchangeOrShop => Occupation != OccupationState.Free;
+
+    public int GaugeTokens => GaugePoints / SpecialistGaugeComponent.PointsPerToken;
 
     // One bit per option at (option - 1), except the last two, which the client reads two bits higher.
     // The mouse aim bit is set while the lock is off.

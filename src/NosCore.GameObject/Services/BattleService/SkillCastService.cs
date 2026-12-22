@@ -23,12 +23,13 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
-    IRandomProvider random, INpcCombatCatalog catalog)
+    IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
@@ -49,6 +50,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         if (!HoldsRequiredBuff(character, skill.Skill))
         {
             return SkillCastRefusal.MissingBuff;
+        }
+
+        if (!specialistGauges.HoldsTokensFor(character, skill.Skill))
+        {
+            return SkillCastRefusal.NotEnoughTokens;
         }
 
         var equipment = equipmentStatsService.Resolve(character);
@@ -112,6 +118,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         {
             character.Mp -= mpSpent;
             await character.SendPacketAsync(character.GenerateStat());
+        }
+
+        if (skill.Skill is { } filling)
+        {
+            await specialistGauges.FillByCastAsync(character, filling);
         }
 
         await buffService.ApplyCastingEffectsAsync(character, mpSpent, skill.Skill?.Kind == SkillKind.Attack);

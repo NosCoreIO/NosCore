@@ -102,6 +102,10 @@ namespace NosCore.Database
 
         public virtual DbSet<SkillSummon>? SkillSummon { get; set; }
 
+        public virtual DbSet<SpecialistGauge>? SpecialistGauge { get; set; }
+
+        public virtual DbSet<SpecialistGaugeTier>? SpecialistGaugeTier { get; set; }
+
         public virtual DbSet<CostumeMorph>? CostumeMorph { get; set; }
         public virtual DbSet<ItemTargetMonster>? ItemTargetMonster { get; set; }
 
@@ -737,6 +741,24 @@ namespace NosCore.Database
                 .HasOne(e => e.NpcMonster)
                 .WithMany()
                 .HasForeignKey(e => e.NpcMonsterVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGauge>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGaugeTier>()
+                .HasOne(e => e.SpecialistGauge)
+                .WithMany(e => e.Tiers)
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGaugeTier>()
+                .HasOne(e => e.Card)
+                .WithMany()
+                .HasForeignKey(e => e.CardId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<CostumeMorph>()

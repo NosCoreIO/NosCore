@@ -187,6 +187,9 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
             Fixture.Inject(new List<SkillSummonDto>());
+            Fixture.Inject(new List<SpecialistGaugeDto>());
+            Fixture.Inject(new List<SpecialistGaugeTierDto>());
+            Fixture.UseReal<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService, GameObject.Services.SpecialistGaugeService.SpecialistGaugeService>();
             Fixture.Inject(new List<CostumeMorphDto>());
             Fixture.Inject(new List<ItemTargetMonsterDto>());
             Fixture.Inject(new List<TeamBlessingDto>());

@@ -14,6 +14,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.BCardEffects;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
@@ -172,6 +173,11 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             {
                 await target.MapInstance.SendPacketAsync(shadow);
             }
+        }
+
+        if (pulse.GaugePoints > 0 && target is PlayerComponentBundle specialist)
+        {
+            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, (int)pulse.GaugePoints));
         }
 
         tally.Add(pulse);

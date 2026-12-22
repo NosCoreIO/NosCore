@@ -92,7 +92,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Buffs,
                 cards.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), World.Clock);
+                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), World.Clock);
         }
 
         [TestMethod]
