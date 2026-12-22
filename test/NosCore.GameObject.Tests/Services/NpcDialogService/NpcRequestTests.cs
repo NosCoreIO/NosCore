@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.FamilyService;
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
@@ -426,6 +427,37 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto> { npc },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
+        }
+
+        [TestMethod]
+        public void AShopWithItsOwnNameShowsIt()
+        {
+            var bundle = ShopNpcNamed("zts1782e", "Heroes of Fire");
+
+            Assert.AreEqual("Heroes of Fire", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        [TestMethod]
+        public void AShopWithoutItsOwnNameShowsItsDialogTitle()
+        {
+            var bundle = ShopNpcNamed(string.Empty, "Heroes of Fire");
+
+            Assert.AreEqual("Dialog title", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        private NpcComponentBundle ShopNpcNamed(string key, string name)
+        {
+            ShopOnlyNpcExistsOnMap();
+            var bundle = _session.Character.MapInstance.GetNpcById(100).NotNull();
+            var shop = new ShopDto { ShopId = 2, MapNpcId = 100, NameI18NKey = key };
+            if (key.Length > 0)
+            {
+                shop.Name[RegionType.EN] = name;
+            }
+            var talk = new NpcTalkDto { DialogId = 100, NameI18NKey = "zts1e" };
+            talk.Name[RegionType.EN] = "Dialog title";
+            bundle.InitializeShop(new List<ShopDto> { shop }, talk, new List<ShopItemDto>(), World.GenerateItemProvider());
+            return bundle;
         }
 
         private void ShopOnlyNpcExistsOnMap()

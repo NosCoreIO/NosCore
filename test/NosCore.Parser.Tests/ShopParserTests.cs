@@ -76,6 +76,26 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AShopWhoseDialogTitleHasNoTextTakesItsListedName()
+        {
+            _mapNpcDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapNpcDto> { new() { MapNpcId = 10541, VNum = 2033 } });
+
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertShopsAsync(new List<IPacket> { Captured.Shop(10541, 1, 52, "Shop Name") });
+
+            Assert.AreEqual("zts1782e", _savedShops.Single().NameI18NKey);
+        }
+
+        [TestMethod]
+        public async Task AnyOtherShopKeepsTheNameOfItsDialog()
+        {
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertShopsAsync(new List<IPacket> { Captured.Shop(100, 1, 0, "Shop Name") });
+
+            Assert.AreEqual(string.Empty, _savedShops.Single().NameI18NKey);
+        }
+
+        [TestMethod]
         public async Task ShopParser_ParsesMultipleShops()
         {
             var packets = new List<IPacket>

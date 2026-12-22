@@ -37,7 +37,8 @@ namespace NosCore.Parser.Parsers
                     {
                         MapNpcId = (int)packet.VisualId,
                         MenuType = packet.MenuType,
-                        ShopType = shopType
+                        ShopType = shopType,
+                        NameI18NKey = ShopNames.KeyOf((int)packet.VisualId) ?? string.Empty
                     });
                 }
             }
@@ -58,10 +59,11 @@ namespace NosCore.Parser.Parsers
                 {
                     shops.Add(shop);
                 }
-                else if ((row.MenuType, row.ShopType) != (shop.MenuType, shop.ShopType))
+                else if ((row.MenuType, row.ShopType, row.NameI18NKey) != (shop.MenuType, shop.ShopType, shop.NameI18NKey))
                 {
                     row.MenuType = shop.MenuType;
                     row.ShopType = shop.ShopType;
+                    row.NameI18NKey = shop.NameI18NKey;
                     shops.Add(row);
                 }
             }
