@@ -60,15 +60,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task EnterAsync(ScriptedInstanceRun run)
         {
             var ring = run.Rooms[definition.Rooms[0].Key];
-            foreach (var fighter in _fighters)
+            foreach (var fighter in _fighters.Where(f => Session(f.CharacterId) == null))
             {
-                if (Session(fighter.CharacterId) is not { } session)
-                {
-                    fighter.TryFire(FighterTrigger.Leave);
-                    continue;
-                }
+                fighter.TryFire(FighterTrigger.Leave);
+            }
 
-                var player = session.Character;
+            await _fighters.Select(f => Session(f.CharacterId)).OfType<ClientSession>().ForEachPlayerAsync(async (session, player) =>
+            {
+                var fighter = _fighters.First(f => f.CharacterId == player.CharacterId);
                 if (kind == ArenaKind.Masters)
                 {
                     player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
@@ -111,7 +110,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await session.SendPacketAsync(new TaStPacket { Type = TaStType.Watch });
                 await session.SendPacketAsync(new TaPnPacket { Position = (byte)(fighter.Order + 1) });
                 await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, fighter.Team == ArenaTeamType.Zenas ? Game18NConstString.Zenas : Game18NConstString.Erenia));
-            }
+            });
         }
 
         public bool Fights(string name) => _fighters.Any(f => f.State != FighterState.Left
@@ -342,14 +341,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
         {
             catalog.Remove(run);
             var result = TalentArenaRules.Result(_fighters.Select(f => (f.Team, f.IsOut)).ToList()) ?? ArenaResultType.Draw;
-            foreach (var fighter in _fighters.Where(f => f.State != FighterState.Left))
+            await run.Players().ForEachPlayerAsync(async (session, player) =>
             {
-                if (Session(fighter.CharacterId) is not { } session || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
+                if (_fighters.Find(f => f.CharacterId == player.CharacterId && f.State != FighterState.Left) is not { } fighter)
                 {
-                    continue;
+                    return;
                 }
 
-                session.Character.InTalentArenaRing = false;
+                player.InTalentArenaRing = false;
                 await session.SendPacketAsync(Scores(TaWindowMode.Update));
                 await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Update));
                 await session.SendPacketAsync(new TaFPacket
@@ -367,22 +366,22 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 {
                     var points = 0;
                     var now = clock.GetCurrentInstant();
-                    session.Character.Update((ref ArenaRecordComponent record) => points = TalentArenaRules.RecordMasters(ref record, fighter.Team, result, now));
+                    player.Update((ref ArenaRecordComponent record) => points = TalentArenaRules.RecordMasters(ref record, fighter.Team, result, now));
                     if (points > 0)
                     {
                         await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PointsEarned, 4, points));
                     }
 
-                    continue;
+                    return;
                 }
 
                 var won = TalentArenaRules.Won(fighter.Team, result);
-                session.Character.Update((ref ArenaRecordComponent record) => TalentArenaRules.Record(ref record, fighter.Team, result));
+                player.Update((ref ArenaRecordComponent record) => TalentArenaRules.Record(ref record, fighter.Team, result));
                 foreach (var gift in won ? definition.GiftItems : definition.ConsolationItems)
                 {
-                    await RewardAsync(session.Character, gift.VNum, gift.Amount);
+                    await RewardAsync(player, gift.VNum, gift.Amount);
                 }
-            }
+            });
 
             foreach (var fighter in _fighters.Where(f => f.State == FighterState.Left))
             {
@@ -560,7 +559,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
             new[] { team, TalentArenaRules.Opponent(team) }.SelectMany(t => Enumerable.Range(0, TalentArenaTeams.TeamSize)
                 .Select(order => _fighters.Find(f => f.Team == t && f.Order == order)));
 
-        private ClientSession? Session(long characterId) => sessionRegistry.GetSessionByCharacterId(characterId);
+        private ClientSession? Session(long characterId) =>
+            sessionRegistry.GetSessionByCharacterId(characterId) is { HasPlayerEntity: true } session ? session : null;
 
         private IEnumerable<ClientSession> SessionsOn(Guid mapInstanceId) =>
             sessionRegistry.GetClientSessionsByMapInstance(mapInstanceId).Where(s => s.HasPlayerEntity);

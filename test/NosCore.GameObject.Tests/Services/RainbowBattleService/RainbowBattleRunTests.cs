@@ -121,6 +121,22 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         [TestMethod]
+        public async Task APlayerLeavingWhileTheOthersAreTakenInDoesNotStopTheBattle()
+        {
+            await new Spec("A player who leaves while the others are taken in does not stop the battle for them")
+                .Given(_LeavesAs_IsTakenIn, _blue, _red)
+                .WhenAsync(TheBattleStartsAsync)
+                .Then(_ShouldBeTold_, _red, Game18NConstString.InRedTeam)
+                .And(_ShouldBeTold_, _blueMate, Game18NConstString.InBlueTeam)
+                .ExecuteAsync();
+        }
+
+        private void _LeavesAs_IsTakenIn(ClientSession leaver, ClientSession taken) => _mapChange
+            .Setup(s => s.ChangeMapInstanceAsync(taken, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()))
+            .Callback(leaver.ClearPlayerEntity)
+            .Returns(Task.CompletedTask);
+
+        [TestMethod]
         public async Task CapturingACrystalTellsTheEnemyAndCountsIt()
         {
             await new Spec("A crystal held long enough goes to the team, the enemy is told, and the scores show it")

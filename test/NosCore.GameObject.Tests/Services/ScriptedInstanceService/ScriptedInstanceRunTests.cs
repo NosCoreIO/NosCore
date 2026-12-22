@@ -1747,6 +1747,48 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             }
         }
 
+        private sealed class FirstOneGoneHost : IInstanceRunHost
+        {
+            public List<long> Returned { get; } = [];
+
+            public string Name => "first one gone";
+
+            public TimeSpan ReturnDelay => TimeSpan.Zero;
+
+            private bool _gone;
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session)
+            {
+                if (!_gone)
+                {
+                    _gone = true;
+                    session.ClearPlayerEntity();
+                }
+
+                Returned.Add(session.Character.CharacterId);
+                return Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task APlayerLeavingAsTheyAreSentHomeLeavesNobodyBehindAsync()
+        {
+            var host = new FirstOneGoneHost();
+            _host = host;
+            var run = Run(new Script { Enter = r => r.Succeed() });
+            var player = await PlayerInFirstRoomAsync();
+            await PlayerInFirstRoomAsync();
+            await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.StartAsync();
+
+            await run.TickAsync();
+
+            Assert.AreEqual(2, host.Returned.Count);
+        }
+
         [TestMethod]
         public async Task TheHostSetsHowLongThePlayersStayAfterTheEndingAsync()
         {

@@ -274,16 +274,12 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 if (state == EndStateType.Success)
                 {
                     var winners = run.Players()
-                        .Where(s => s.HasPlayerEntity && !run.IsDown(s.Character.CharacterId))
-                        .Select(s => s.Character)
+                        .Where(s => s.TryGetCharacter(out var player) && !run.IsDown(player.CharacterId))
                         .ToList();
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    foreach (var winner in winners)
-                    {
-                        await service.RewardAsync(bracket, winner);
-                    }
+                    await winners.ForEachPlayerAsync((_, winner) => service.RewardAsync(bracket, winner));
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));

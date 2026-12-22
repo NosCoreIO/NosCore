@@ -257,9 +257,10 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return;
             }
 
-            foreach (var (session, team) in players)
+            var teams = players.ToDictionary(p => p.Session, p => p.Team);
+            await teams.Keys.ForEachPlayerAsync(async (session, player) =>
             {
-                var player = session.Character;
+                var team = teams[session];
                 host.Join(player.CharacterId, team);
                 player.RainbowBattleTeam = team;
                 player.RainbowBattleThawsAt = null;
@@ -268,12 +269,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }
-
-            foreach (var (session, team) in players)
-            {
-                await host.WelcomeAsync(session.Character, team);
-            }
+            });
+            await teams.Keys.ForEachPlayerAsync((session, player) => host.WelcomeAsync(player, teams[session]));
 
             await run.StartAsync();
         }
