@@ -11,7 +11,7 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.BCardEffects.Drain;
 
 [HandlesBCard(BCardEffect.DrainAndStealLeechEnemyMp)]
-public sealed class LeechEnemyMp : IBCardDrainEffect
+public sealed class LeechEnemyMp : IBCardDrainEffect, IBCardPulseEffect
 {
     public static void Apply(in BCardLineContext<DrainTotals> context)
     {
@@ -23,4 +23,7 @@ public sealed class LeechEnemyMp : IBCardDrainEffect
             attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + mp);
         }
     }
+
+    public static void Apply(in BCardPulseContext context) =>
+        context.Totals.DrainedMp += context.Totals.Successes(context.Times, context.Card.FirstData) * context.Card.SecondData;
 }

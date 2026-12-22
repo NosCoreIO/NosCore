@@ -13,6 +13,7 @@ using NodaTime;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -673,9 +674,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // Shares of what is lost or left compound over several due intervals.
         double hpLostKept = 1, hpLeftKept = 1, mpLostKept = 1, mpLeftKept = 1;
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
-        List<int>? mpLosses = null;
         List<BuffInstance>? startedSideEffects = null;
         var debuffs = buffs.Values.Count(b => b.BuffType == BuffType.Bad && b.ExpiresAt > now);
+        var pulse = new PulseTotals(target, debuffs, randomProvider);
         List<(BCardDto BCard, long Times)>? spreads = null;
         List<(BuffInstance Buff, BCardDto BCard, long Times)>? cardChances = null;
         foreach (var (cardId, buff) in buffs)
@@ -685,7 +686,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 continue;
             }
 
-            long drainedHp = 0, drainedMp = 0;
+            pulse.DrainedHp = pulse.DrainedMp = 0;
             var activated = buff.SideEffectsDue(now) ? buff.PendingSideEffects : [];
             foreach (var bCard in buff.BCards)
             {
@@ -705,9 +706,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             oneOffHpLossPercent += hpLossPercent - lossPercentBefore;
             oneOffHpLossFixed += hpLossFixed - lossFixedBefore;
 
-            if (drainedHp > 0 || drainedMp > 0)
+            if (pulse.DrainedHp > 0 || pulse.DrainedMp > 0)
             {
-                (drains ??= []).Add((buff.Caster, drainedHp, drainedMp));
+                (drains ??= []).Add((buff.Caster, pulse.DrainedHp, pulse.DrainedMp));
             }
 
             if (activated.Count == 0)
@@ -736,24 +737,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     return;
                 }
 
-                switch (effect)
+                if (IsSpread(effect))
                 {
-                    case BCardEffect.RecoveryAndDamagePercentHpPerDebuffStackIncreased:
-                        hpGainPercent += times * Math.Min((long)bCard.FirstData * debuffs, bCard.SecondData);
-                        break;
-                    case BCardEffect.TeamArenaBuffRestoreHpPercent: hpGainFixed += times * Math.Max((long)target.MaxHp * bCard.FirstData / 100, bCard.SecondData); break;
-                    case BCardEffect.TeamArenaBuffRestoreMpPercent: mpGainFixed += times * Math.Max((long)target.MaxMp * bCard.FirstData / 100, bCard.SecondData); break;
-                    case BCardEffect.DrainTransferEnemyHp: drainedHp += times * BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level); break;
-                    case var spread when IsSpread(spread): (spreads ??= []).Add((bCard, times)); break;
-                    case var chance when IsCardChance(chance): (cardChances ??= []).Add((buff, bCard, times)); break;
-                    case BCardEffect.DrainAndStealLeechEnemyMp: drainedMp += Successes(times, bCard.FirstData) * bCard.SecondData; break;
-                    case BCardEffect.ReflectionRemainingMpLostChance:
-                        for (var i = Successes(times, bCard.FirstData); i > 0; i--)
-                        {
-                            (mpLosses ??= []).Add(bCard.SecondData);
-                        }
-
-                        break;
+                    (spreads ??= []).Add((bCard, times));
+                }
+                else if (IsCardChance(effect))
+                {
+                    (cardChances ??= []).Add((buff, bCard, times));
+                }
+                else
+                {
+                    BCardEffectDispatch.ApplyPulse(new BCardPulseContext(pulse, bCard, buff, times));
                 }
             }
 
@@ -811,6 +805,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
         }
 
+        hpGainPercent += pulse.HpGainPercent;
+        hpGainFixed += pulse.HpGainFixed;
+        mpGainFixed += pulse.MpGainFixed;
+        var mpLosses = pulse.MpLosses;
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0
                 && hpGainFixed == 0 && hpLossFixed == 0 && mpGainFixed == 0 && mpLossFixed == 0
                 && hpLostKept == 1 && hpLeftKept == 1 && oneOffHpLeftKept == 1 && mpLostKept == 1 && mpLeftKept == 1
@@ -932,20 +930,6 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     private static double Kept(long percent, long times) =>
         Math.Pow(1 - Math.Clamp(percent, 0, 100) / 100.0, times);
-
-    private long Successes(long times, int percent)
-    {
-        long successes = 0;
-        for (var i = 0; i < times; i++)
-        {
-            if (randomProvider.RollsPercent(percent))
-            {
-                successes++;
-            }
-        }
-
-        return successes;
-    }
 
     public Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0, bool attackSkill = false) => caster.OnMapAsync(async () =>
     {

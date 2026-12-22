@@ -34,6 +34,7 @@ public class BCardEffectGenerator : IIncrementalGenerator
         new("NosCore.GameObject.BCardEffects.IBCardDamageDealtEffect", PartShape.Apply, "ApplyDamageDealt", "BCardLineContext<HitRecoveryTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardDamageTakenEffect", PartShape.Apply, "ApplyDamageTaken", "BCardLineContext<HitRecoveryTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardDodgeEffect", PartShape.Apply, "ApplyDodge", "BCardLineContext<HitRecoveryTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardPulseEffect", PartShape.Apply, "ApplyPulse", "BCardPulseContext", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardOnHitEffect", PartShape.Lookup, "OnHitTriggerOf", "OnHitTrigger", "Trigger"),
     ];
 
