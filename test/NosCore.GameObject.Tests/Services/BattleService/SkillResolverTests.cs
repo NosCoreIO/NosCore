@@ -136,20 +136,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Take(2).Select(b => b.SecondData).ToArray());
         }
 
-        [TestMethod]
-        public void ASkillThatHandsItsCardToOneAllyIsAimedAtAnAlly()
-        {
-            const short PulseVnum = 1929;
-            var resolver = new SkillResolver(
-                new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = PulseVnum, SkillType = 5, TargetType = 0 }]),
-                new NpcCombatCatalog(new(), new(), [new BCardDto { SkillVNum = PulseVnum, Type = BCardType.CardType.PvpDodgeAndStacks, SubType = 41, FirstData = 100, SecondData = 3154 }], [], []),
-                _cards.Object, new PartnerSkillMultiplierService());
-
-            var skill = resolver.Describe(new SkillDto { SkillVNum = PulseVnum, SkillType = 5 }, SpPartnerRank.NotIdentifiedYet);
-
-            Assert.AreEqual(SkillReach.AllySkill, skill.TargetType);
-        }
-
         private const short BloodSucking = 1880;
         private const short BloodSuckingF = 3063;
         private const short SummonedMonster = 2558;

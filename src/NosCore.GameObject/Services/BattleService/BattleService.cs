@@ -427,16 +427,18 @@ namespace NosCore.GameObject.Services.BattleService
                 skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
             }
 
-            if (mapInstance == null || !recipient.IsAlive || !ReferenceEquals(recipient.MapInstance, mapInstance)
-                || !ReferenceEquals(recipient, origin)
-                    && (Hostility.CanAttack(origin, recipient) || Hostility.AreEnemies(origin, recipient)))
+            bool CanReceive() => recipient.IsAlive && ReferenceEquals(recipient.MapInstance, mapInstance)
+                && (ReferenceEquals(recipient, origin)
+                    || !Hostility.CanAttack(origin, recipient) && !Hostility.AreEnemies(origin, recipient));
+
+            if (mapInstance == null || !CanReceive())
             {
                 await CancelAsync(origin, castId, CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
             var windUp = await CastAsync(origin, null, skill);
-            if (windUp != WindUp.Ready)
+            if (windUp != WindUp.Ready || !CanReceive())
             {
                 await RefuseCastAsync(origin, castId, windUp, CancelPacketType.CancelAutoAttack);
                 return false;
