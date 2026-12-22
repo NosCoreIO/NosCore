@@ -82,6 +82,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
+        // How long after a master starts a channel that outlived it can take to bind again: its longest
+        // wait between tries, and a ping either side.
+        private static readonly Duration ReturnWindow =
+            Duration.FromTimeSpan(ChannelHubExtensions.LongestRetryDelay + 2 * ChannelHubExtensions.PingInterval);
+
         // The channel list numbers worlds in id order, so a channel keeps the id it had: the one
         // this master gave it before it restarted, else the one it brings from an earlier master.
         private long IdFor(string channelKey, long? registeredId)
@@ -90,15 +95,57 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             {
                 if (!masterClientList.ChannelIds.TryGetValue(channelKey, out var id))
                 {
-                    id = registeredId is { } kept && masterClientList.ChannelIds.Values.All(taken => taken != kept)
-                        ? kept
-                        : masterClientList.ConnectionCounter + 1;
+                    if (registeredId is { } kept && TryTakeBack(kept))
+                    {
+                        id = kept;
+                    }
+                    else
+                    {
+                        id = masterClientList.ConnectionCounter + 1;
+                        masterClientList.NumberedFresh[channelKey] = clock.GetCurrentInstant();
+                    }
+
                     masterClientList.ChannelIds[channelKey] = id;
                 }
 
                 masterClientList.ConnectionCounter = (int)Math.Max(masterClientList.ConnectionCounter, id);
                 return id;
             }
+        }
+
+        // A new world that binds while the others are still finding a master that restarted takes the
+        // lowest free number, which may be one of theirs. The one coming back gets it, and the new world,
+        // which nobody has known by that number for long, moves past every number in use.
+        private bool TryTakeBack(long id)
+        {
+            if (masterClientList.ChannelIds.FirstOrDefault(c => c.Value == id) is not { Key: { } holder })
+            {
+                return true;
+            }
+
+            if (!masterClientList.NumberedFresh.TryGetValue(holder, out var numberedAt)
+                || clock.GetCurrentInstant() - numberedAt > ReturnWindow)
+            {
+                return false;
+            }
+
+            var moved = Math.Max(masterClientList.ConnectionCounter, id) + 1;
+            masterClientList.ChannelIds[holder] = moved;
+            masterClientList.ConnectionCounter = (int)moved;
+            if (masterClientList.Channels.TryGetValue(holder, out var channel))
+            {
+                channel.Id = moved;
+            }
+
+            if (masterClientList.ConnectedAccounts.TryGetValue(holder, out var subscribers))
+            {
+                foreach (var subscriber in subscribers.Values)
+                {
+                    subscriber.ChannelId = moved;
+                }
+            }
+
+            return true;
         }
 
         public Task SetMaintenance(string channelKey, bool isGlobal, bool value)

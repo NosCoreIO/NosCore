@@ -20,6 +20,9 @@ public class MasterClientList
     // Kept after a channel is dropped, so a channel that restarts gets its number back.
     public readonly ConcurrentDictionary<string, long> ChannelIds = new();
 
+    // When a channel that brought no id was numbered here; a channel coming back may still claim that number.
+    public readonly ConcurrentDictionary<string, Instant> NumberedFresh = new();
+
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 

@@ -13,6 +13,7 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.InterChannelCommunication
@@ -181,11 +182,27 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         [TestMethod]
         public async Task AnIdAlreadyTakenIsNotGivenTwice()
         {
-            await new Spec("An id already taken is not given twice")
+            await new Spec("An id held by a channel numbered here for a while is not given to another")
                 .Given(Channel_IsBound_, First, false)
+                .And(AMinutePasses)
                 .When(Channel_IsBoundWithId_, Second, 1L)
                 .Then(Channel_ShouldHaveId_, First, 1)
                 .And(Channel_ShouldHaveId_, Second, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelComingBackTakesItsIdFromANewOne()
+        {
+            await new Spec("A channel coming back to a master that restarted takes its id back from a world that just started")
+                .Given(Channel_IsBound_, First, false)
+                .And(Account_IsClaimedOn_, "alpha", First)
+                .When(Channel_IsBoundWithId_, Second, 1L)
+                .And(Channel_Pings, First)
+                .Then(Channel_ShouldHaveId_, Second, 1)
+                .And(Channel_ShouldHaveId_, First, 2)
+                .And(ThePingShouldCarryId_, 2L)
+                .And(TheSubscribersOf_ShouldBeOnChannel_, First, 2L)
                 .ExecuteAsync();
         }
 
@@ -252,6 +269,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 ClientType = ServerType.WorldServer, RegisteredId = id,
             }), Hub);
         }
+
+        private void AMinutePasses() => World.Clock.AdvanceMinutes(1);
+
+        private void TheSubscribersOf_ShouldBeOnChannel_(string key, long id) =>
+            Assert.IsTrue(Clients.ConnectedAccounts[key].Values.All(s => s.ChannelId == id));
 
         private void ThePingShouldCarryId_(long expected) => Assert.AreEqual(expected, Ping?.Id);
 
