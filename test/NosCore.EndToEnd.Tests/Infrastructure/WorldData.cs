@@ -688,6 +688,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 DestinationMapId = MinilandMap, DestinationX = 5, DestinationY = 8,
                 Type = PortalType.Miniland
             });
+            context.Add(new Portal
+            {
+                SourceMapId = MinilandMap, SourceX = 3, SourceY = 8,
+                DestinationMapId = Town, DestinationX = 70, DestinationY = 116,
+                Type = PortalType.MapPortal
+            });
             context.Add(new Item
             {
                 VNum = Seed,

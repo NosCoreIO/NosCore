@@ -3427,6 +3427,8 @@ Two clients, A and B.
 - [ ] With a title equipped and a size changed by `$Size`, take a portal: your own title and size
       are still shown above your head on the new map, and a packet logger shows `titinfo`,
       `char_sc` and `gidx` naming you between your `cond` and the `c_map` that enters the map
+- [ ] In your miniland and in a friend's: the portal by the left edge is drawn, and walking onto it
+      puts you back where you were before entering
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
