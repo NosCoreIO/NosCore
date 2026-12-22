@@ -347,8 +347,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var _l = leader;
             await using var _m = member;
 
-            Assert.IsTrue(leader.Since<RaidPacket>(0).Any(p => p.Type == 0 && p.Values?.Contains(member.CharacterId) == true),
-                "the client lets the leader kick the member");
+            await leader.ExpectSinceAsync<RaidPacket>(0, p => p.Type == 0 && p.Values?.Contains(member.CharacterId) == true,
+                "the member named, so the client lets the leader kick them");
 
             var asked = leader.Mark();
             var told = member.Mark();
