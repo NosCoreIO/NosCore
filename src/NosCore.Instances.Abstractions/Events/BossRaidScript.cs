@@ -36,13 +36,18 @@ namespace NosCore.Instances.Abstractions
 
         // Opens the way, telling the run a door has opened, once the room is cleared and every lever has been used,
         // whichever comes last.
-        protected static void Gate(IRoom room, IPortal way, params IButton[] levers)
+        protected static void Gate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, true, levers);
+
+        // The same, opening the way without a word.
+        protected static void QuietGate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, false, levers);
+
+        private static void Gate(IRoom room, IPortal way, bool announced, IButton[] levers)
         {
             room.OnCleared(cleared =>
             {
                 if (levers.All(cleared.WasUsed))
                 {
-                    cleared.OpenDoor(way);
+                    Open(cleared, way, announced);
                 }
             });
             foreach (var lever in levers)
@@ -51,9 +56,21 @@ namespace NosCore.Instances.Abstractions
                 {
                     if (used.WasCleared(room) && levers.All(used.WasUsed) && !used.IsOpen(way))
                     {
-                        used.OpenDoor(way);
+                        Open(used, way, announced);
                     }
                 });
+            }
+        }
+
+        private static void Open(RoomEvent at, IPortal way, bool announced)
+        {
+            if (announced)
+            {
+                at.OpenDoor(way);
+            }
+            else
+            {
+                at.Unlock(way);
             }
         }
 
