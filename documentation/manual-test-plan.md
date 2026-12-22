@@ -120,6 +120,8 @@ Run the parser on an empty database, and again on a database an earlier parser f
 should give the same NPCs.
 
 - [ ] NosVille: the Mimi Mentor at (90, 45) is one NPC, and clicking it opens one dialog
+- [ ] NosVille: one Crusader Graham stands at the spawn, one Barni's Soul, and no snow monsters
+      from the Christmas event walk on or beside the map
 - [ ] Port Alveus Market (map 146): Sarakael, Leika Passage, Isalin, Lilith and the other stall
       keepers all stand on the map, and the minimap shows them
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
