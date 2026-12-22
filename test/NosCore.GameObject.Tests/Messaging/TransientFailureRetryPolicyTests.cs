@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging
         public async Task AWriteIsNotRunAgain()
         {
             await new Spec("A request that changes something is never run twice")
-                .Given(TheRequestIs_, typeof(TakeWarehouseItemRequest))
+                .Given(TheRequestIs_, typeof(DeleteWarehouseItemRequest))
                 .When(ThePolicyIsApplied)
                 .Then(ItIsRetried_Times, 0)
                 .ExecuteAsync();

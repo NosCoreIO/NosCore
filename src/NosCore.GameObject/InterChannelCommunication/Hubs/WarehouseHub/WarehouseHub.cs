@@ -18,15 +18,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub
     {
         public Task<List<WarehouseLink>> GetWarehouseItems(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot) => warehouseService.GetItemsAsync(id, ownerId, warehouseType, slot);
 
-        public Task<bool> DeleteWarehouseItemAsync(Guid id) => warehouseService.WithdrawItemAsync(id);
+        public Task<bool> DeleteWarehouseItemAsync(Guid itemInstanceId) => warehouseService.DiscardItemAsync(itemInstanceId);
 
         public Task<bool> MoveWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot) =>
             warehouseService.MoveItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot);
-
-        public Task<bool> TakeWarehouseItemAsync(Guid id, short amount) => warehouseService.TakeItemAsync(id, amount);
-
-        public Task<bool> ReturnWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance) =>
-            warehouseService.ReturnItemAsync(ownerId, warehouseType, slot, itemInstance);
 
         public Task<bool> SplitWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split) =>
             warehouseService.SplitItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot, split);

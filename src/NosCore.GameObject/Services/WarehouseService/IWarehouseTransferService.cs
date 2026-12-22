@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.WarehouseService
 {
     public readonly record struct WarehouseSlots(long OwnerId, WarehouseType Type, int Size);
 
-    public readonly record struct StoredItem(Guid LinkId, short Slot, IItemInstance Item);
+    public readonly record struct StoredItem(short Slot, IItemInstance Item);
 
     // Amount is what left the bag, which a stack near its cap can make less than was asked for.
     public readonly record struct Deposit(IItemInstance Stored, short Amount);

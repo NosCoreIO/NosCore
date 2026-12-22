@@ -28,7 +28,8 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<bool> WithdrawItemAsync(Guid id);
 
-        Task<WarehouseItem?> WithdrawItemFromSlotAsync(long ownerId, WarehouseType warehouseType, short slot);
+        // Named by the item rather than by its row, since two rows swap their items when a player swaps two slots.
+        Task<bool> DiscardItemAsync(Guid itemInstanceId);
 
         // Writes in the caller's transaction, so the item leaves the bag and reaches the warehouse together.
         Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, ItemInstanceDto? itemInstance, short slot);
@@ -37,9 +38,8 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<bool> MoveItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot);
 
-        Task<bool> TakeItemAsync(Guid id, short amount);
-
-        Task<bool> ReturnItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance);
+        // Like a deposit, it writes in the caller's transaction.
+        Task<bool> TakeItemAsync(Guid itemInstanceId, short amount);
 
         Task<bool> SplitItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split);
 
