@@ -124,6 +124,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, SuPacketHitMode.CriticalAttack)]
+        [DataRow(1, SuPacketHitMode.SuccessAttack)]
+        public void AMarkedTargetTakesACriticalFromTheNamedSkillOnly(int otherSkill, SuPacketHitMode expected)
+        {
+            var attacker = Attacker(guaranteedHit: 100) with { CriticalChance = -1 };
+            var marked = Defender() with { CriticalFromSkills = [new SkillBonus((short)(Melee.SkillVnum + otherSkill), 0, 100)] };
+
+            Assert.AreEqual(expected, _calculator.Calculate(attacker, marked, Melee).HitMode);
+        }
+
+        [TestMethod]
         public void NeverReceivingCriticalsBeatsACertainCritical()
         {
             var attacker = Attacker(guaranteedHit: 100) with { CriticalChance = 100, CriticalRate = 100 };

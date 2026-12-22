@@ -65,6 +65,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, 0)]
+        [DataRow(2, 20)]
+        public async Task ACurseRaisesTheFairysElementForEachDebuff(int debuffs, int raise)
+        {
+            await new Spec("16/51 raises the fairy's element by its value once per debuff on the bearer")
+                .Given(AWornFairyOfRate_, FairyRate)
+                .And(ABuffWith_Of_, BCardEffect.GuarantedDodgeRangedAttackFairyDamagePerDebuff, (short)10)
+                .And(_Debuffs, debuffs)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(TheElementRateShouldBe_, FairyRate + raise)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheDecreasingSubtypeLowersIt()
         {
             await new Spec("The decreasing subtype takes the value off the fairy's element")
@@ -187,6 +201,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void ABuffWith_Of_(BCardEffect effect, short value) =>
             Buffs.Add(new BuffInstance(CardId: 4408, BuffType: BuffType.Good, Caster: null,
                 StartedAt: Instant.MinValue, ExpiresAt: Instant.MaxValue, BCards: new[] { Card(effect, value) }));
+
+        private void _Debuffs(int count) => Buffs.AddRange(Enumerable.Range(1, count).Select(id =>
+            new BuffInstance((short)id, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, [])));
 
         private void WornGearWith_Of_(BCardEffect effect, short value) =>
             Gear = Gear with { BCards = new[] { Card(effect, value) } };

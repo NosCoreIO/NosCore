@@ -90,6 +90,10 @@ public sealed record BuffInstance(
             - (PulsedUntil - StartedAt).BclCompatibleTicks / interval;
     }
 
+    // How many of the BCard's intervals have fired since the buff started.
+    public long PulsesFired(BCardDto bCard) =>
+        bCard.ThirdData <= 0 ? 0 : (PulsedUntil - StartedAt).BclCompatibleTicks / (PulseStep.BclCompatibleTicks * bCard.ThirdData);
+
     public static bool IsAura(BCardDto bCard) =>
         bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond
             or BCardEffect.AreaBuffOnAlliesEachSecond;

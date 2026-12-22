@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
 using NosCore.Algorithm.UpgradeBonusService;
@@ -197,7 +198,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private double? RollCriticalBonus(SkillInfo skill, AttackProfile context, CombatStats attacker, CombatStats defender)
     {
         if (context.Kind == AttackKind.Magical || attacker.CriticalChanceOverride == 0 || defender.CriticalReceivedChanceOverride == 0
-            || random.NextDouble() * 100 > CriticalChance(context, attacker, defender) + DamageModifiers.RaceCriticalBonus(defender, skill))
+            || (!CritsAsMarked(defender, skill)
+                && random.NextDouble() * 100 > CriticalChance(context, attacker, defender) + DamageModifiers.RaceCriticalBonus(defender, skill)))
         {
             return null;
         }
@@ -206,6 +208,9 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var critHit = context.MainCritHit * (100 + received) / 100.0;
         return Math.Max(0, critHit) / 100.0;
     }
+
+    private bool CritsAsMarked(CombatStats defender, SkillInfo skill) =>
+        defender.CriticalFromSkills?.Any(mark => mark.SkillVnum == skill.SkillVnum && random.RollsPercent(mark.CriticalChance)) == true;
 
     // An override from either side replaces the stats; the higher one wins.
     private static int CriticalChance(AttackProfile context, CombatStats attacker, CombatStats defender) =>

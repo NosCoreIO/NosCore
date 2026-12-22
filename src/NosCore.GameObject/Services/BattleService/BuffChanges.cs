@@ -23,7 +23,8 @@ public static class BuffChanges
                 or BCardEffect.MoveMovementSpeedIncreased or BCardEffect.MoveMovementSpeedDecreased
                 or BCardEffect.MoveMoveSpeedIncreased or BCardEffect.MoveMoveSpeedDecreased
                 or BCardEffect.RainbowBattleDamageAndSpeedBoost or BCardEffect.RainbowBattleDamageAndSpeedReduced
-                or BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide))
+                or BCardEffect.SummonedMonsterAttackMovementSpeedCapped or BCardEffect.SummonedMonsterAttackMovementSpeedCappedNegated)
+            || buff.BCards.Any(b => Hiding.Hides(b.Effect())))
         {
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
         }
@@ -33,11 +34,9 @@ public static class BuffChanges
             await gameEvents.RaiseAsync(new FairyLookChangedEvent(target));
         }
 
-        if (buff.BCards.Any(b => Hides(b.Effect())))
+        if (buff.BCards.Any(b => Hiding.Hides(b.Effect())))
         {
             await gameEvents.RaiseAsync(new HiddenChangedEvent(target));
         }
     }
-
-    private static bool Hides(BCardEffect effect) => effect is BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide;
 }

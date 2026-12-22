@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
+            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
             var windUp = await CastAsync(origin, target, skill);
             if (windUp != WindUp.Ready)
             {
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Services.BattleService
             await TeleportRandomlyAsync(origin, skill);
 
             skill = await specialistGauges.SpendTokensAsync(origin, skill);
-            await RevealAsync(origin);
+            await buffService.RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
@@ -198,7 +198,7 @@ namespace NosCore.GameObject.Services.BattleService
         // Type 43 subtype 4 on the skill or on the caster counts only while the caster is still hidden.
         private int AmbushDamage(IAliveEntity origin, SkillInfo skill)
         {
-            if (!IsHidden(origin))
+            if (!buffService.IsHidden(origin))
             {
                 return 0;
             }
@@ -206,16 +206,6 @@ namespace NosCore.GameObject.Services.BattleService
             return statsProvider.GetStats(origin).AmbushDamage + skill.BCards
                 .Where(card => card.Effect() == BCardEffect.LightAndShadowAdditionalDamageWhenHidden)
                 .Sum(card => BattleStatsProvider.ScaleByLevel(card, origin.Level));
-        }
-
-        private bool IsHidden(IAliveEntity origin) =>
-            buffService.HasEffect(origin, BCardEffect.SpecialActionsHide)
-            || buffService.HasEffect(origin, BCardEffect.FalconSkillHide);
-
-        private async Task RevealAsync(IAliveEntity origin)
-        {
-            await buffService.RemoveEffectAsync(origin, BCardEffect.SpecialActionsHide);
-            await buffService.RemoveEffectAsync(origin, BCardEffect.FalconSkillHide);
         }
 
         // Type 88 subtype 41 on a cast skill: hidden enemies within its range are revealed.
@@ -228,9 +218,9 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            foreach (var enemy in targetResolver.ResolveAround(origin, map, range).Where(IsHidden))
+            foreach (var enemy in targetResolver.ResolveAround(origin, map, range).Where(buffService.IsHidden))
             {
-                await RevealAsync(enemy);
+                await buffService.RevealAsync(enemy);
             }
         }
 
@@ -320,7 +310,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
+            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
             var windUp = await CastAsync(origin, null, skill);
             if (windUp != WindUp.Ready)
             {
@@ -329,7 +319,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             skill = await specialistGauges.SpendTokensAsync(origin, skill);
-            await RevealAsync(origin);
+            await buffService.RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
@@ -430,7 +420,7 @@ namespace NosCore.GameObject.Services.BattleService
             var aroundCaster = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
             if (aroundCaster)
             {
-                skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
+                skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
             }
 
             bool CanReceive() => recipient.IsAlive && ReferenceEquals(recipient.MapInstance, mapInstance)
@@ -473,7 +463,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (aroundCaster)
             {
-                await RevealAsync(origin);
+                await buffService.RevealAsync(origin);
                 await RevealHiddenAroundAsync(origin, skill);
                 await summonService.SummonAlliesAsync(origin);
                 skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));

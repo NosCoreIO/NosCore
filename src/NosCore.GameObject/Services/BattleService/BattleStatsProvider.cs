@@ -400,6 +400,7 @@ public sealed class BattleStatsProvider(
             HiddenTargetDamage = stats.HiddenTargetDamage + totals.HiddenTargetDamage,
             HiddenAttackerDamageTakenPercent = stats.HiddenAttackerDamageTakenPercent + totals.HiddenAttackerDamageTaken,
             SkillBonuses = totals.SkillBonuses ?? stats.SkillBonuses,
+            CriticalFromSkills = totals.CriticalFromSkills ?? stats.CriticalFromSkills,
             LowHpTargetDamage = totals.LowHpTargetDamage ?? stats.LowHpTargetDamage,
         };
 

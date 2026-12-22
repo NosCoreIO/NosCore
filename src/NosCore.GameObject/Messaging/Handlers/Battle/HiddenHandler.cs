@@ -29,8 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 return Task.CompletedTask;
             }
 
-            var hidden = buffService.HasEffect(player, BCardEffect.SpecialActionsHide)
-                || buffService.HasEffect(player, BCardEffect.FalconSkillHide);
+            var hidden = buffService.IsHidden(player);
             if (player.Invisible == hidden)
             {
                 return Task.CompletedTask;

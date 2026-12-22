@@ -76,10 +76,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AFalconSkillHideHidesItsBearerToo()
+        [DataRow(BCardEffect.FalconSkillHide)]
+        [DataRow(BCardEffect.FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked)]
+        public async Task TheOtherHidingEffectsHideTheirBearerToo(BCardEffect effect)
         {
             await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = HideCardId, Duration = 50 },
-                new List<BCardDto> { new() { Type = BCardEffect.FalconSkillHide.Type(), SubType = BCardEffect.FalconSkillHide.SubType() } },
+                new List<BCardDto> { new() { Type = effect.Type(), SubType = effect.SubType() } },
                 _session.Character);
             await _handler.Handle(new HiddenChangedEvent(_session.Character));
 
