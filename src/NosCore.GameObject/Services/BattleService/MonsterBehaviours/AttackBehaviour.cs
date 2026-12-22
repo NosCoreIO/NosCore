@@ -261,6 +261,8 @@ public sealed class AttackBehaviour(
             return;
         }
 
+        // The blow can knock out a pet, whose entity is gone by the time it returns.
+        var (targetType, targetId) = (target.VisualType, target.VisualId);
         var accepted = await battleService.Hit(entity, target, Arguments(skill));
 
         if (!accepted)
@@ -268,7 +270,7 @@ public sealed class AttackBehaviour(
             return;
         }
 
-        aggroService.KeepFighting(entity, target);
+        aggroService.KeepFighting(entity, targetType, targetId);
 
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
@@ -286,6 +288,7 @@ public sealed class AttackBehaviour(
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
     {
+        var (targetType, targetId) = (target.VisualType, target.VisualId);
         var landed = false;
         try
         {
@@ -314,7 +317,7 @@ public sealed class AttackBehaviour(
 
                 if (landed)
                 {
-                    aggroService.KeepFighting(entity, target);
+                    aggroService.KeepFighting(entity, targetType, targetId);
                 }
 
                 entity.CastingUntil = Instant.MinValue;
