@@ -94,7 +94,7 @@ public static class NpcBundleExtensions
             var shop = GameObjectMapper.ToShop(shopDto);
             if (string.IsNullOrEmpty(shopDto.NameI18NKey))
             {
-                shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
+                shop.Name = npcTalkDto?.Name is { HasText: true } title ? title : bundle.NpcMonster?.Name ?? new I18NString();
             }
             shop.OwnerCharacter = null;
             shop.ShopItems = shopItemsList;

@@ -17,6 +17,28 @@ namespace NosCore.Parser.Parsers
             [(145, 2358)] = "zts1913e",
         };
 
+        // The npctalk.dat text a dialog's shop sign shows where the dialog's own title is not it, mostly because
+        // that title has no text.
+        public static readonly IReadOnlyDictionary<short, string> DialogTitles = new Dictionary<short, string>
+        {
+            // Fishing Tackle Shop
+            [467] = "zts22810e",
+            // Cooking Shop
+            [468] = "zts23160e",
+            // Family Manager
+            [541] = "zts24033e",
+            // Rainbow Shop
+            [542] = "zts20892e",
+            // Arrow Shop
+            [543] = "zts24071e",
+            // Supermarket
+            [545] = "zts24082e",
+            // Accessory Shop
+            [546] = "zts24091e",
+            // Alchemist's Shop
+            [547] = "zts24096e",
+        };
+
         public static string KeyOf(short mapId, short vNum) => Keys.GetValueOrDefault((mapId, vNum), string.Empty);
     }
 }

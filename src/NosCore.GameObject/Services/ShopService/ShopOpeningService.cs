@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            if (aliveEntity.Shop is { ShopItems.IsEmpty: false } shop)
+            if (aliveEntity.Shop is { } shop)
             {
                 npcDialogService.Open(session.Character, aliveEntity, NpcDialogWindow.Shop);
                 await session.SendPacketAsync(aliveEntity.GenerateNInv(shop, percent, shoppingPacket.ShopType));

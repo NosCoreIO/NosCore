@@ -26,12 +26,15 @@ namespace NosCore.Parser.Tests
     {
         private readonly TempFolder _folder = new();
         private readonly List<NpcTalkButtonDto> _buttons = [];
+        private readonly List<NpcTalkDto> _talks = [];
         private readonly NpcTalkParser _parser;
 
         public NpcTalkParserTests()
         {
             var talks = DaoMock.Create<NpcTalkDto, short>();
-            talks.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcTalkDto>>())).ReturnsAsync(true);
+            talks.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcTalkDto>>()))
+                .Callback<IEnumerable<NpcTalkDto>>(_talks.AddRange)
+                .ReturnsAsync(true);
             var buttons = DaoMock.Create<NpcTalkButtonDto, Guid>();
             buttons.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _buttons.ToList());
             buttons.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<Guid>>()))
@@ -77,6 +80,8 @@ namespace NosCore.Parser.Tests
                 "% c",
                 "c zts5970e",
                 "b zts5971e  . n_run 3006 4530",
+                "% 542",
+                "t zts24035e",
                 "% 9700",
                 "t zts9700e",
                 "b zts18090e  . n_run 201 0&@KR T_KR"));
@@ -95,6 +100,15 @@ namespace NosCore.Parser.Tests
             await _parser.ParseAsync(_folder);
 
             Assert.AreEqual("1:14:0 1>54 54:3002:0 54:3002:1 54:3006:4530 9700:201:0", Buttons());
+        }
+
+        [TestMethod]
+        public async Task ADialogWhoseShopSignIsNotItsTitleTakesTheListedText()
+        {
+            await _parser.ParseAsync(_folder);
+
+            Assert.AreEqual("zts1e", _talks.Single(t => t.DialogId == 1).NameI18NKey);
+            Assert.AreEqual("zts20892e", _talks.Single(t => t.DialogId == 542).NameI18NKey);
         }
 
         [TestMethod]

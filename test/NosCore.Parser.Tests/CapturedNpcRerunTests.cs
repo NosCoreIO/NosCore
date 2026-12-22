@@ -96,7 +96,7 @@ namespace NosCore.Parser.Tests
                     RecipeItems, new Mock<ILogger<MapNpcParser>>().Object, log).InsertMapNpcsAsync(packets);
                 await new ShopParser(Shops, ShopItems, ShopSkills, MapNpcs, new Mock<ILogger<ShopParser>>().Object, log).InsertShopsAsync(packets);
                 await new TeleporterParser(Teleporters, MapNpcs, npcTalkButtons.Object, new Mock<ILogger<TeleporterParser>>().Object, log).InsertTeleportersAsync(packets);
-                await new ShopItemParser(ShopItems, Shops, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
+                await new ShopItemParser(ShopItems, Shops, MapNpcs, items.Object, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
                 await new ShopSkillParser(ShopSkills, Shops, new Mock<ILogger<ShopSkillParser>>().Object, log).InsertShopSkillsAsync(packets);
                 await new RecipeParser(Recipes, RecipeItems, MapNpcs, items.Object, new Mock<ILogger<RecipeParser>>().Object, log).InsertRecipesAsync(packets);
             }

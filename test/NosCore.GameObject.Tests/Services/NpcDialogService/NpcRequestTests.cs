@@ -497,7 +497,15 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             Assert.AreEqual("Dialog title", bundle.Shop.NotNull().Name[RegionType.EN]);
         }
 
-        private NpcComponentBundle ShopNpcNamed(string key, string name)
+        [TestMethod]
+        public void AShopWhoseDialogTitleHasNoTextShowsItsNpcName()
+        {
+            var bundle = ShopNpcNamed(string.Empty, string.Empty, title: null);
+
+            Assert.AreEqual("Tailor", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        private NpcComponentBundle ShopNpcNamed(string key, string name, string? title = "Dialog title")
         {
             ShopOnlyNpcExistsOnMap();
             var bundle = _session.Character.MapInstance.GetNpcById(100).NotNull();
@@ -507,7 +515,11 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 shop.Name[RegionType.EN] = name;
             }
             var talk = new NpcTalkDto { DialogId = 100, NameI18NKey = "zts1e" };
-            talk.Name[RegionType.EN] = "Dialog title";
+            if (title != null)
+            {
+                talk.Name[RegionType.EN] = title;
+            }
+
             bundle.InitializeShop(new List<ShopDto> { shop }, talk, new List<ShopItemDto>(), World.GenerateItemProvider());
             return bundle;
         }
@@ -523,9 +535,11 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 MapY = 1,
                 VNum = 1
             };
+            var kind = new NpcMonsterDto { NpcMonsterVNum = 1 };
+            kind.Name[RegionType.EN] = "Tailor";
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto> { npc },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { kind }));
             var bundle = _session.Character.MapInstance.GetNpcById(100).NotNull();
             bundle.InitializeShop(
                 new List<ShopDto> { new() { ShopId = 1, MapNpcId = 100, MenuType = 0, ShopType = 0 } },

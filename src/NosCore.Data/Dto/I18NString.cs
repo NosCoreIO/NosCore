@@ -6,22 +6,27 @@
 
 using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.Data.Dto
 {
     public class I18NString : Dictionary<RegionType, string>
     {
+        private const string NoName = "NONAME";
+
         public I18NString()
         {
-            Add(RegionType.EN, "NONAME");
-            Add(RegionType.DE, "NONAME");
-            Add(RegionType.FR, "NONAME");
-            Add(RegionType.IT, "NONAME");
-            Add(RegionType.PL, "NONAME");
-            Add(RegionType.ES, "NONAME");
-            Add(RegionType.CS, "NONAME");
-            Add(RegionType.TR, "NONAME");
-            Add(RegionType.RU, "NONAME");
+            Add(RegionType.EN, NoName);
+            Add(RegionType.DE, NoName);
+            Add(RegionType.FR, NoName);
+            Add(RegionType.IT, NoName);
+            Add(RegionType.PL, NoName);
+            Add(RegionType.ES, NoName);
+            Add(RegionType.CS, NoName);
+            Add(RegionType.TR, NoName);
+            Add(RegionType.RU, NoName);
         }
+
+        public bool HasText => Values.Any(s => s != NoName);
     }
 }
