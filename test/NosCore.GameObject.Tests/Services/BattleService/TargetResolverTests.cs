@@ -13,10 +13,12 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -142,6 +144,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEquivalent(
                 new[] { _bystander.Character.VisualId },
                 targets.Where(t => t.VisualType == VisualType.Player).Select(t => t.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task AMonstersAreaSkillHitsThePetsAndPartnersInTheArea()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            var pet = TestMates.Pet(_bystander.Character.CharacterId);
+            _bystander.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_bystander.Character, _map, 6, 6, World.Create<PartnerSkillCatalog>());
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
+
+            Assert.IsTrue(targets.Any(t => t is MateComponentBundle));
+        }
+
+        [TestMethod]
+        public void AMonstersAreaSkillHitsTheNpcsInTheArea()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, VNum = 2, MapX = 4, MapY = 4 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
+
+            Assert.IsTrue(targets.Any(t => t.VisualType == VisualType.Npc && t.VisualId == 300));
+        }
+
+        [TestMethod]
+        public void APlayersAreaSkillNeverHitsAnNpc()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, VNum = 2, MapX = 5, MapY = 6 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            var targets = _resolver.Resolve(_caster.Character, monsters[0], AreaSkill());
+
+            Assert.IsFalse(targets.Any(t => t.VisualType == VisualType.Npc));
         }
 
         [TestMethod]

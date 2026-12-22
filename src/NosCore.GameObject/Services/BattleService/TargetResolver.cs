@@ -107,24 +107,38 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     {
         foreach (var monster in mapInstance.EnumerateMonsters())
         {
-            if (primaryTarget != null && monster.VisualId == primaryTarget.VisualId && monster.VisualType == primaryTarget.VisualType) continue;
-            if (!Hostility.CanAttack(attacker, monster)) continue;
-            if (IsHit(cells, cx, cy, monster.PositionX, monster.PositionY, range))
-            {
-                results.Add(monster);
-            }
+            TryAdd(monster);
+        }
+
+        foreach (var npc in mapInstance.EnumerateNpcs())
+        {
+            TryAdd(npc);
         }
 
         foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (primaryTarget != null && player.VisualId == primaryTarget.VisualId && primaryTarget.VisualType == VisualType.Player) continue;
-            if (player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player) continue;
-            if (!Hostility.CanAttack(attacker, player)) continue;
-            if (IsHit(cells, cx, cy, player.PositionX, player.PositionY, range))
+            if (!(player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player))
             {
-                results.Add(player);
+                TryAdd(player);
+            }
+
+            foreach (var mate in player.Mates.Values)
+            {
+                if (mate.Entity is { } entity && ReferenceEquals(entity.MapInstance, mapInstance))
+                {
+                    TryAdd(entity);
+                }
+            }
+        }
+
+        void TryAdd(IAliveEntity entity)
+        {
+            if (primaryTarget != null && entity.VisualId == primaryTarget.VisualId && entity.VisualType == primaryTarget.VisualType) return;
+            if (Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range))
+            {
+                results.Add(entity);
             }
         }
     }
