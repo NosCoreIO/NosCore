@@ -60,6 +60,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private const short SkillPointMaskVnum = 909;
         private const short SkillPointTitleVnum = 9302;
         private const short TitleVnum = 9301;
+        private const short OtherHatVnum = 910;
 
         private static readonly List<ItemDto> Catalog = new()
         {
@@ -82,6 +83,11 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             {
                 VNum = HatVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
                 EquipmentSlot = EquipmentType.Hat, CloseDefence = 6, FireResistance = 12
+            },
+            new Item
+            {
+                VNum = OtherHatVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
+                EquipmentSlot = EquipmentType.Hat
             },
             new Item
             {
@@ -167,6 +173,24 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             }
         };
 
+        private static readonly List<EquipmentSetPieceDto> SetPieces = new()
+        {
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 1, EquipmentSetId = 1, ItemVNum = HatVnum },
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 2, EquipmentSetId = 1, ItemVNum = OtherHatVnum },
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 3, EquipmentSetId = 1, ItemVNum = SkillPointMaskVnum },
+        };
+
+        private static readonly List<BCardDto> SetEffects = new()
+        {
+            new BCardDto
+            {
+                EquipmentSetId = 1,
+                Type = BCardEffect.ItemAttackIncreased.Type(),
+                SubType = BCardEffect.ItemAttackIncreased.SubType(),
+                FirstData = 5
+            },
+        };
+
         private EquipmentStatsService _service;
         private ClientSession _session;
         private IItemGenerationService _items;
@@ -178,6 +202,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             _session = await World.CreateSessionAsync();
             _items = World.CreateItemGenerator(Catalog);
             _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
+                new EquipmentSetCatalog([new EquipmentSetDto { EquipmentSetId = 1 }], SetPieces, SetEffects, Catalog),
                 new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService());
 
         }
@@ -210,6 +235,32 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .. wearable.EquipmentOptions ?? [],
                 new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = piece.Id, Level = 1, Type = type, Value = value },
             ];
+        }
+
+        private int SetBonuses() =>
+            (_service.Resolve(_session.Character).BCards ?? []).Count(b => b.Effect() == BCardEffect.ItemAttackIncreased);
+
+        [TestMethod]
+        [DataRow(HatVnum)]
+        [DataRow(OtherHatVnum)]
+        public void ASetCountsOnceEverySlotItCoversIsWorn(short hat)
+        {
+            Wear(EquipmentType.Hat, hat);
+            Assert.AreEqual(0, SetBonuses());
+
+            Wear(EquipmentType.Mask, SkillPointMaskVnum);
+            Assert.AreEqual(1, SetBonuses());
+        }
+
+        [TestMethod]
+        public void ASetStopsCountingWhenAPieceComesOff()
+        {
+            var hat = Wear(EquipmentType.Hat, HatVnum);
+            Wear(EquipmentType.Mask, SkillPointMaskVnum);
+
+            _session.Character.Inventory.Remove(hat.Id, out _);
+
+            Assert.AreEqual(0, SetBonuses());
         }
 
         [TestMethod]

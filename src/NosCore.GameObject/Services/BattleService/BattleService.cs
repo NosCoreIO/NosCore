@@ -12,6 +12,7 @@ using System.Linq;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -287,12 +288,14 @@ namespace NosCore.GameObject.Services.BattleService
                 return [];
             }
 
-            return targetResolver
-                .ResolveArea(origin, map, target.PositionX, target.PositionY, skill with { TargetRange = (byte)stats.SurroundingDamageRadius })
+            return Around(origin, target, map, skill with { TargetRange = (byte)stats.SurroundingDamageRadius });
+        }
+
+        private List<IAliveEntity> Around(IAliveEntity origin, IAliveEntity target, MapInstance map, SkillInfo skill) =>
+            targetResolver.ResolveArea(origin, map, target.PositionX, target.PositionY, skill)
                 .Where(e => !(e.VisualType == target.VisualType && e.VisualId == target.VisualId))
                 .Where(e => !(e.VisualType == origin.VisualType && e.VisualId == origin.VisualId))
                 .ToList();
-        }
 
         public async Task<bool> HitArea(IAliveEntity origin, short mapX, short mapY, HitArguments arguments)
         {
@@ -617,6 +620,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await HitPackets.BroadcastTargetInfoAsync(target);
             await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft, outcome.HpBefore));
+            await SplashFromSetsAsync(origin, target, skill, outcome);
 
             if (outcome.Killed)
             {
@@ -639,6 +643,47 @@ namespace NosCore.GameObject.Services.BattleService
                 && random.Next(0, 100) < stats.SecondBasicAttackChance)
             {
                 await ProcessHitOnMapAsync(origin, target, skill with { DamagePercent = stats.SecondBasicAttackPercent }, true, presentation);
+            }
+        }
+
+        // A set's splash: the target gets the set's card, and everyone around it a share of the damage. A blow of
+        // fixed damage, such as the splash itself, sets off no other.
+        private async Task SplashFromSetsAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
+        {
+            if (outcome.Status != HitStatus.Landed || outcome.Damage <= 0 || skill.FixedDamage != null || target.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            foreach (var set in equipmentStats.Resolve(origin).Sets ?? [])
+            {
+                if (set.SplashChance == 0 || random.Next(0, 100) >= set.SplashChance)
+                {
+                    continue;
+                }
+
+                if (!outcome.Killed && set.SplashCardId is { } cardId)
+                {
+                    await buffService.InflictCardsAsync(target, origin, [new BCardDto
+                    {
+                        Type = BCardEffect.BuffChanceCausing.Type(),
+                        SubType = BCardEffect.BuffChanceCausing.SubType(),
+                        FirstData = 100,
+                        SecondData = cardId,
+                    }]);
+                }
+
+                var splash = skill with
+                {
+                    TargetRange = set.SplashRadius,
+                    FixedDamage = outcome.Damage * set.SplashPercent / 100,
+                    BCards = [],
+                    ChargeBCards = null,
+                };
+                foreach (var victim in Around(origin, target, map, splash))
+                {
+                    await ProcessHitOnMapAsync(origin, victim, splash, false, HitPresentation.Area);
+                }
             }
         }
 

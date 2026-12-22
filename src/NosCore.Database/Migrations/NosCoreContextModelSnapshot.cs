@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222190212_AddProtectionScrollServices";
+    public override string LastMigrationId => "20261222193735_EquipmentSet";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -227,6 +227,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("Chance")
                     .HasColumnType("smallint");
 
+                b.Property<short?>("EquipmentSetId")
+                    .HasColumnType("smallint");
+
                 b.Property<int>("FirstData")
                     .HasColumnType("integer");
 
@@ -269,6 +272,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasKey("BCardId");
 
                 b.HasIndex("CardId");
+
+                b.HasIndex("EquipmentSetId");
 
                 b.HasIndex("ItemVNum");
 
@@ -917,6 +922,57 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("WearableInstanceId");
 
                 b.ToTable("EquipmentOption");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.EquipmentSet", b =>
+            {
+                b.Property<short>("EquipmentSetId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("RecoveryChance")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("RecoveryMinDamagePercent")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("RecoveryPercent")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("SplashCardId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SplashChance")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SplashPercent")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SplashRadius")
+                    .HasColumnType("smallint");
+
+                b.HasKey("EquipmentSetId");
+
+                b.ToTable("EquipmentSet");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.EquipmentSetPiece", b =>
+            {
+                b.Property<short>("EquipmentSetPieceId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("EquipmentSetId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.HasKey("EquipmentSetPieceId");
+
+                b.HasIndex("EquipmentSetId");
+
+                b.HasIndex("ItemVNum");
+
+                b.ToTable("EquipmentSetPiece");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Family", b =>
@@ -4547,6 +4603,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CardId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("NosCore.Database.Entities.EquipmentSet", "EquipmentSet")
+                    .WithMany("BCards")
+                    .HasForeignKey("EquipmentSetId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("NosCore.Database.Entities.Item", "Item")
                     .WithMany("BCards")
                     .HasForeignKey("ItemVNum")
@@ -4563,6 +4624,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Card");
+
+                b.Navigation("EquipmentSet");
 
                 b.Navigation("Item");
 
@@ -4778,6 +4841,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("WearableInstance");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.EquipmentSetPiece", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.EquipmentSet", "EquipmentSet")
+                    .WithMany("Pieces")
+                    .HasForeignKey("EquipmentSetId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("EquipmentSet");
+
+                b.Navigation("Item");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.FamilyCharacter", b =>
@@ -5737,6 +5819,13 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NosCore.Database.Entities.CharacterQuest", b =>
             {
                 b.Navigation("CharacterQuestObjective");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.EquipmentSet", b =>
+            {
+                b.Navigation("BCards");
+
+                b.Navigation("Pieces");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Family", b =>

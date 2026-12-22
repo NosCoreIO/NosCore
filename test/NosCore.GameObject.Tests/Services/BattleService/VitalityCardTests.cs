@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             return new VitalityService(new HpService(), new MpService(),
-                new EquipmentStatsService(new CardCatalog(new List<CardDto>(), hatEffects.ToList(), new List<ItemDto>()),
+                new EquipmentStatsService(new CardCatalog(new List<CardDto>(), hatEffects.ToList(), new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
                         new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
                     new NosCore.Algorithm.SpPerfectionService.SpPerfectionService()),

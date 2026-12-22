@@ -298,6 +298,13 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
       active, wear the Hellhound Necklace (331), "Maximum HP is increased by 100": the maximum
       HP in the character window goes up by exactly 100
+- [ ] With items imported by the current parser, wear the Winter Wonderland Costume (8928) and Hat
+      (8930): the character walks one step faster than with either piece alone, and attacks now and
+      then put Magical Snowflake on you. Take the hat off: both stop
+- [ ] In the same set, keep shooting one monster with others within 3 cells of it: about one hit in
+      twenty also deals half its damage to each of the others
+- [ ] Wear the Ice Witch Hat (4534), Costume (4536) and Wings (4538) and let a strong monster hit you:
+      about one hit in ten gives back 3% of your maximum HP. Without the wings none does
 - [ ] As a martial artist, wear any fairy (Fire Fairy 800): it goes on like it does for the
       other classes
 - [ ] Wear a Blessing Amulet (282) and gamble a weapon's rarity three times: the amulet is gone

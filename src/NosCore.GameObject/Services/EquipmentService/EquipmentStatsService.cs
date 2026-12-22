@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Services.EquipmentService;
 // instance carries what upgrade and rarity changed.
 public sealed class EquipmentStatsService(
     BattleService.ICardCatalog cardCatalog,
+    IEquipmentSetCatalog equipmentSets,
     SpecialistCardService.ISpecialistCardService specialistCardService,
     ISpPerfectionService spPerfectionService)
     : IEquipmentStatsService, ISingletonService
@@ -172,6 +173,9 @@ public sealed class EquipmentStatsService(
             };
         }
 
+        var sets = equipmentSets.GetWornSets(worn).ToList();
+        bcards.AddRange(sets.SelectMany(s => s.BCards));
+
         if (character.Titles.FirstOrDefault(t => t.Active) is { } title)
         {
             bcards.AddRange(cardCatalog.GetItemBCards(title.TitleType));
@@ -182,6 +186,7 @@ public sealed class EquipmentStatsService(
         {
             BCards = bcards.Count == 0 ? System.Array.Empty<BCardDto>() : bcards,
             RaceDamage = raceDamage.Count == 0 ? null : raceDamage,
+            Sets = sets.Count == 0 ? null : sets.Select(s => s.Set).ToList(),
             DebuffFamilyResistances = debuffResistances.Count == 0 ? null : debuffResistances,
         };
     }

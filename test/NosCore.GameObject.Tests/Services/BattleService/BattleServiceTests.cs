@@ -20,6 +20,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private Mock<ISkillResolver> _skillResolver;
         private Mock<ITargetResolver> _targetResolver;
+        private const int LandedDamage = 50;
         private Mock<IHitQueue> _hitQueue;
         private Mock<IGameEventDispatcher> _gameEvents;
         private Mock<ICastDelayService> _castDelay;
@@ -45,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ISummonService> _summons;
         private Mock<IBattleStatsProvider> _stats;
         private Mock<IRandomProvider> _random;
+        private Mock<IEquipmentStatsService> _equipment;
         private GameObject.Services.BattleService.BattleService _service;
 
         private TestWorld World;
@@ -64,6 +67,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _stats = World.Freeze<Mock<IBattleStatsProvider>>();
             _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             _random = World.Random;
+            _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
+            _equipment.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
@@ -115,6 +120,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
 
             _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == bystander)), Times.Never);
+        }
+
+        private async Task<(IAliveEntity Origin, IAliveEntity Target, IAliveEntity Bystander)> SurroundedInASplashingSetAsync(int roll)
+        {
+            const short card = 4460;
+            var (origin, target, bystander) = await SurroundedAsync(chance: 0, roll);
+            _equipment.Setup(g => g.Resolve(origin)).Returns(EquipmentStats.None with
+            {
+                Sets = [new EquipmentSetDto { SplashChance = 5, SplashCardId = card, SplashPercent = 50, SplashRadius = 2 }],
+            });
+            return (origin, target, bystander);
+        }
+
+        [TestMethod]
+        public async Task ASplashingSetPassesHalfTheDamageAroundTheTargetOnce()
+        {
+            var (origin, target, bystander) = await SurroundedInASplashingSetAsync(roll: 4);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == bystander && h.Skill.FixedDamage == LandedDamage / 2)), Times.Once);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task ASplashingSetThatFailsItsRollHitsOnlyTheTarget()
+        {
+            var (origin, target, _) = await SurroundedInASplashingSetAsync(roll: 5);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
         }
 
         [TestMethod]
@@ -254,7 +291,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SetupLanding(origin, target, skill);
             var order = new List<string>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>())).Callback(() => order.Add("hit"))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
             _summons.Setup(s => s.SummonAsync(origin, skill.BCards)).Callback(() => order.Add("summon")).Returns(Task.CompletedTask);
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
@@ -271,7 +308,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SetupLanding(origin, target, skill);
             var order = new List<string>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>())).Callback(() => order.Add("hit"))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
             _buffs.Setup(b => b.InflictCasterCardsAsync(origin, skill.BCards)).Callback(() => order.Add("caster"))
                 .Returns(Task.CompletedTask);
 
@@ -368,7 +405,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(skill);
             _targetResolver.Setup(r => r.Resolve(origin, target, skill)).Returns(new[] { (IAliveEntity)target });
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
 
@@ -518,7 +555,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _targetResolver.Setup(r => r.ResolveArea(meteorite, map, meteorite.PositionX, meteorite.PositionY, skill))
                 .Returns(new[] { near, other });
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
             map.LastPackets.Clear();
 
             Assert.IsTrue(await _service.StrikeAroundItselfAsync(meteorite, new HitArguments { Skill = dto }));
@@ -628,7 +665,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(skill);
             _targetResolver.Setup(r => r.Resolve(origin, target, skill)).Returns(new[] { target });
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, LandedDamage, SuPacketHitMode.SuccessAttack, false));
         }
 
         private static SkillInfo MakeSkill(TargetHitType hitType, byte range = 0, byte targetType = 0) => new(
