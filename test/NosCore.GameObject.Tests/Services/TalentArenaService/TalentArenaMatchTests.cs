@@ -426,6 +426,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task TheResultShowsTheCallsEachSideHasLeft()
+        {
+            await TheBoutIsOpenAsync();
+            var zenas = FirstOf(ArenaTeamType.Zenas);
+            await _service.CallAsync(zenas, 0);
+
+            Host.EndBout(_run.NotNull(), _arena);
+            await FlushAsync();
+            await TheMatchEndsAsync();
+
+            var result = zenas.LastPackets.OfType<TaFPacket>().Single();
+            Assert.AreEqual(TalentArenaRules.CallsPerTeam - 1, result.CallsLeft);
+            Assert.AreEqual(TalentArenaRules.CallsPerTeam, result.OpponentCallsLeft);
+        }
+
+        [TestMethod]
         public async Task ASpectatorArrivingDuringABoutIsShownTheTimeLeft()
         {
             await TheBoutIsOpenAsync();
