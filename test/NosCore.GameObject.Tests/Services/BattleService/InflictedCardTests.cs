@@ -408,5 +408,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             FirstData = monsterCard,
             SecondData = playerCard,
         };
+
+        [TestMethod]
+        public async Task TheTargetGetsTheCardWhileTheCasterHoldsTheNamedOne()
+        {
+            await _service.ApplyAsync(_caster, BlessingCard, new List<BCardDto>(), _caster);
+
+            await Inflict(WhileCasterHolds(BlessingCardId, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task TheTargetGetsNothingWhenTheCasterLacksTheNamedCard()
+        {
+            await Inflict(WhileCasterHolds(BlessingCardId, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task TheCasterNeverGetsTheCardMeantForItsTarget()
+        {
+            await _service.ApplyAsync(_caster, BlessingCard, new List<BCardDto>(), _caster);
+
+            await _service.InflictCasterCardsAsync(_caster, [WhileCasterHolds(BlessingCardId, StunCardId)]);
+
+            Assert.IsFalse(_service.HasBuff(_caster, StunCardId));
+        }
+
+        private static BCardDto WhileCasterHolds(short held, short inflicted) => new()
+        {
+            Type = BCardEffect.ArmourPiercingOnAttackWhileActive.Type(),
+            SubType = BCardEffect.ArmourPiercingOnAttackWhileActive.SubType(),
+            FirstData = held,
+            SecondData = inflicted,
+            AppliesToCaster = true,
+        };
     }
 }

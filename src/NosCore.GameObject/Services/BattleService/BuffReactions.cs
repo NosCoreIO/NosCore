@@ -122,6 +122,12 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         {
             var bCard = skillBCards[i];
             var effect = bCard.Effect();
+            if (effect == BCardEffect.ArmourPiercingOnAttackWhileActive)
+            {
+                await InflictWhileCasterHoldsAsync(target, caster, bCard, onCaster);
+                continue;
+            }
+
             if (bCard.AppliesToCaster != onCaster
                 || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
                     or BCardEffect.LeonaPassiveSkillOnSpWearCausing or BCardEffect.LeonaPassiveSkillOnSpWearRemoving
@@ -149,14 +155,31 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 continue;
             }
 
-            var card = cardCatalog.GetCard(cardId);
-            if (card == null || await ResistsAsync(recipient, card))
-            {
-                continue;
-            }
-
-            await buffService.ApplyAsync(recipient, card, cardCatalog.GetCardBCards(cardId), caster);
+            await ApplyUnlessResistedAsync(recipient, cardId, caster);
         }
+    }
+
+    // Type 118 subtype 5: whoever the attack hits receives the card in SecondData while its caster holds the card in
+    // FirstData. The line's recipient column reads as the caster's, but the card is always meant for the target.
+    private async Task InflictWhileCasterHoldsAsync(IAliveEntity target, IAliveEntity? caster, BCardDto bCard, bool onCaster)
+    {
+        if (onCaster || caster == null || ReferenceEquals(caster, target) || !buffService.HasBuff(caster, (short)bCard.FirstData))
+        {
+            return;
+        }
+
+        await ApplyUnlessResistedAsync(target, (short)bCard.SecondData, caster);
+    }
+
+    private async Task ApplyUnlessResistedAsync(IAliveEntity recipient, short cardId, IAliveEntity? caster)
+    {
+        var card = cardCatalog.GetCard(cardId);
+        if (card == null || await ResistsAsync(recipient, card))
+        {
+            return;
+        }
+
+        await buffService.ApplyAsync(recipient, card, cardCatalog.GetCardBCards(cardId), caster);
     }
 
     public static bool IsSpread(BCardEffect effect) => effect is BCardEffect.ApplyToAllianceChance

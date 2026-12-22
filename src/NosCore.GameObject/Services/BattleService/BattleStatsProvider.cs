@@ -448,7 +448,7 @@ public sealed class BattleStatsProvider(
         {
             if (SkillCriticalEffects.Contains(card.Effect()))
             {
-                BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, null, stats.Level, []));
+                BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, null, stats.Level, stats.Buffs ?? []));
             }
             else if (card.Effect() == BCardEffect.HideBarrelSkillDamageByDistanceIncreased)
             {
@@ -486,6 +486,10 @@ public sealed class BattleStatsProvider(
         BCardEffect.SpecialCriticalAlwaysInflict,
         BCardEffect.SpecialCriticalNeverInflict,
         BCardEffect.SpecialCriticalInflictingChancePercent,
+        BCardEffect.ArmourPiercingCriticalDamageWhileActive,
+        BCardEffect.ArmourPiercingCriticalDamageWhileActiveReduced,
+        BCardEffect.ArmourPiercingCriticalChanceWhileActive,
+        BCardEffect.ArmourPiercingCriticalChanceWhileActiveReduced,
     }.ToFrozenSet();
 
     public static int ScaleByLevel(BCardDto card, int level)
