@@ -38,6 +38,8 @@ namespace NosCore.Instances.Abstractions
 
         private Action<RoomEvent>? Hit { get; init; }
 
+        private Action<RoomEvent>? FirstHit { get; init; }
+
         private IReadOnlyList<(byte Percent, Action<RoomEvent> Step)> HpSteps { get; init; } = [];
 
         internal static IReadOnlyList<MonsterSpec> All(IMonster[] monsters) => monsters.Select(Of).ToList();
@@ -121,6 +123,8 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster OnHit(Action<RoomEvent> step) => this with { Hit = Hit + step };
 
+        public IMonster OnFirstHit(Action<RoomEvent> step) => this with { FirstHit = FirstHit + step };
+
         public IMonster OnHpBelow(byte percent, Action<RoomEvent> step)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(percent, (byte)1);
@@ -149,7 +153,7 @@ namespace NosCore.Instances.Abstractions
             for (var copy = 0; copy < copies; copy++)
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: hit, OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
+                    OnHit: WithFirstHit(hit, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
                     Says: Line);
             }
         }
@@ -165,6 +169,25 @@ namespace NosCore.Instances.Abstractions
                 run.RandomCell(room.Key, around, radius),
             _ => run.RandomCell(room.Key)
         };
+
+        private Action<IInstanceRun>? WithFirstHit(Action<IInstanceRun>? hit, RoomHandle room)
+        {
+            if (FirstHit is not { } first)
+            {
+                return hit;
+            }
+
+            var struck = false;
+            return run =>
+            {
+                hit?.Invoke(run);
+                if (!struck)
+                {
+                    struck = true;
+                    first(new RoomEvent(run, room));
+                }
+            };
+        }
 
         private static Action<IInstanceRun>? Bind(Action<RoomEvent>? step, RoomHandle room) =>
             step == null ? null : run => step(new RoomEvent(run, room));

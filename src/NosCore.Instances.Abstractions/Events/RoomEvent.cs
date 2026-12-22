@@ -296,6 +296,21 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // That many players standing in the room, picked at random, are moved alone to the cell, each saying the
+        // line when one is given; fewer move when fewer are standing.
+        public RoomEvent TeleportRandomPlayers(short count, Spot to, Game18NConstString? says = null)
+        {
+            Run.TeleportRandomPlayers(_room.Key, count, to, says);
+            return this;
+        }
+
+        // Every living monster of that kind in the room speaks the line.
+        public RoomEvent SayAs(short vNum, Game18NConstString line)
+        {
+            Run.Say(_room.Key, vNum, line);
+            return this;
+        }
+
         // Every living monster of that kind in the room casts that skill on its next move.
         public RoomEvent Cast(short vNum, short skill)
         {

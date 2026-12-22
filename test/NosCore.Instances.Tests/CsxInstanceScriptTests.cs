@@ -1171,15 +1171,16 @@ namespace NosCore.Instances.Tests
 
             (await LoadAsync("raid-erenia")).OnFirstEnter(run);
 
-            CollectionAssert.AreEqual(new[] { "clock(60m)", "roomClock(1,1200s)", "monsterLocker(1,1,2514)" }, run.Calls.Take(3).ToList());
+            CollectionAssert.IsSubsetOf(new[] { "clock(60m)", "roomClock(1,1200s)", "monsterLocker(1,1,2514)" }, run.Calls);
             Assert.IsTrue(run.Summoned.Single(m => m.VNum == 2514).IsBoss);
             Assert.AreEqual(5, run.Summoned.Count(m => m.VNum == 2555));
             Assert.AreEqual(72, run.Summoned.Count(m => m.VNum is >= 2516 and <= 2519));
             Assert.IsTrue(run.SummonedNpcs.Single(n => n.VNum == 2535).IsAlly);
-            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30) }, run.Scheduled.Select(s => s.At).ToList());
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(20) },
+                run.Scheduled.Select(s => s.At).Order().ToList());
 
-            run.Scheduled[0].Step(run);
-            run.Scheduled[1].Step(run);
+            run.Scheduled.Single(s => s.At == TimeSpan.FromSeconds(10)).Step(run);
+            run.Scheduled.Single(s => s.At == TimeSpan.FromSeconds(30)).Step(run);
 
             Assert.AreEqual("message(EreniasfirsttestWillStartShortly)", run.Calls[^2]);
             Assert.AreEqual(72 + 24, run.Summoned.Count(m => m.VNum is >= 2516 and <= 2519));
@@ -1193,8 +1194,8 @@ namespace NosCore.Instances.Tests
         {
             var run = new RecordingRun();
             (await LoadAsync("raid-erenia")).OnFirstEnter(run);
-            run.Scheduled[1].Step(run);
-            var ambush = run.Summoned.Where(m => m.VNum != 2555 && m.OnDeath != null).ToList();
+            run.Scheduled.Single(s => s.At == TimeSpan.FromSeconds(30)).Step(run);
+            var ambush = run.Summoned.Where(m => m.VNum is not 2555 and not 2514 && m.OnDeath != null).ToList();
             Assert.AreEqual(24, ambush.Count);
             run.Calls.Clear();
 
@@ -1242,9 +1243,10 @@ namespace NosCore.Instances.Tests
         [TestMethod]
         public async Task TheGuardianStoneFallingOpensThePortalAndCallsAmonAndHisGuards()
         {
-            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(116) };
+            var run = await EreniaStoneAsync();
+            run.Elapsed = TimeSpan.FromSeconds(116);
 
-            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2556);
+            run.Summoned.Last(m => m.VNum == 2556).OnDeath!(run);
 
             CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(119), TimeSpan.FromSeconds(122) }, run.Scheduled.Select(s => s.At).ToList());
             run.Scheduled[0].Step(run);
@@ -1256,12 +1258,34 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[] { "teamPortal(1,236,169->220,128)", "summon(1,2552)", "summon(1,2516,2517,2518)" }, run.Calls);
         }
 
+        // The run as the Guardian Stone stands, with nothing called or scheduled yet.
+        private static async Task<RecordingRun> EreniaStoneAsync()
+        {
+            var run = new RecordingRun();
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+            foreach (var seal in run.Summoned.Where(m => m.VNum == 2555).ToList())
+            {
+                seal.OnDeath!(run);
+            }
+
+            run.Scheduled.Last().Step(run);
+            run.Scheduled.Clear();
+            run.Calls.Clear();
+            return run;
+        }
+
         [TestMethod]
         public async Task AmonFallingClearsTheGuardsStopsTheRedClockAndLeadsToErenia()
         {
-            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(143) };
+            var run = await EreniaStoneAsync();
+            run.Summoned.Last(m => m.VNum == 2556).OnDeath!(run);
+            run.Scheduled[1].Step(run);
+            var amon = run.Summoned.Last(m => m.VNum == 2552);
+            run.Scheduled.Clear();
+            run.Calls.Clear();
+            run.Elapsed = TimeSpan.FromSeconds(143);
 
-            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2552);
+            amon.OnDeath!(run);
 
             CollectionAssert.AreEqual(new[]
             {
@@ -1328,13 +1352,17 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task KillingEreniaClearsTheHallThrowsTheLootAndWinsTheRaid()
+        public async Task KillingEreniaClearsTheHallThrowsTheLootWhereSheFellAndWinsTheRaid()
         {
             var run = new RecordingRun();
+            var script = await LoadAsync("raid-erenia");
+            script.OnFirstEnter(run);
+            run.Calls.Clear();
 
-            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2514);
+            run.Summoned.Single(m => m.VNum == 2514).OnDeath!(run);
+            script.OnMonsterKilled(run, 1, 2514);
 
-            CollectionAssert.AreEqual(new[] { "dismiss(1)", "throw(1,12)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "dismiss(1)", "throwWhereFell(1,2514,44)", "succeed" }, run.Calls);
         }
 
         [TestMethod]

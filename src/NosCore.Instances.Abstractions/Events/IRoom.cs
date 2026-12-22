@@ -166,6 +166,9 @@ namespace NosCore.Instances.Abstractions
         // Each hit it survives; a hit that kills it runs OnDeath instead.
         IMonster OnHit(Action<RoomEvent> step);
 
+        // Once, on the first hit it survives.
+        IMonster OnFirstHit(Action<RoomEvent> step);
+
         // Once, on the hit that takes its HP below that percentage of its maximum.
         IMonster OnHpBelow(byte percent, Action<RoomEvent> step);
     }
