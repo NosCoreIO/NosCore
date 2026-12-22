@@ -529,6 +529,16 @@ namespace NosCore.Tests.Shared
             return Create<GameObject.Services.ScriptedInstanceService.TimeSpaceRunHost>();
         }
 
+        // A copy of a base map whose life runs none of the map ticks, for a test that drives a system itself.
+        public async Task<MapInstance> CreateIdleMapAsync(short mapId)
+        {
+            var map = new MapInstance((Map)_maps.Single(m => m.MapId == mapId), Guid.NewGuid(), false,
+                MapInstanceType.NormalInstance, NullLogger<MapInstance>.Instance, LogLanguageLocalizer, Clock,
+                MapChangeService, SessionGroupFactory, SessionRegistry);
+            await MapInstanceGeneratorService.AddMapInstanceAsync(map, false);
+            return map;
+        }
+
         // A walkable 4x4 time-space room.
         public MapInstance CreateTimeSpaceRoom(short mapId = 2004) =>
             MapInstanceGeneratorService.CreateMapInstance(
