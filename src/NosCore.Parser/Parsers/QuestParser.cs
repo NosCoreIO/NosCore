@@ -257,6 +257,7 @@ namespace NosCore.Parser.Parsers
                         SecondData = line[2] == "-1" ? (int?)null : Convert.ToInt32(line[2]),
                         ThirdData = line[3] == "-1" ? (int?)null : Convert.ToInt32(line[3]),
                         FourthData = line[4] == "-1" ? (int?)null : Convert.ToInt32(line[4]),
+                        Position = (byte)objectivsDtos.Count,
                         QuestObjectiveId = Guid.NewGuid()
                     });
                 }

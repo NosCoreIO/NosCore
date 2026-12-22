@@ -8001,6 +8001,8 @@ Give yourself the quest through its script, or by walking the quest line that le
       met, and for Brings and Required only after the hand-in
 - [ ] With a story quest and two ordinary quests open, the story quest is at the top of the quest
       window; relog and it is still at the top
+- [ ] With quest 1608 (hamsters, woolies and foxes) and no fox captured yet, capture one: the count goes up on
+      the "Capture Fox" line of the quest window, as the chat line says
 - [ ] Relog halfway through a Collect or Product quest: the counter comes back where it was
 - [ ] Give up a later quest of a chain: with Pyjama card quest 2000 done and 2001 held, give 2001 up in
       the quest window, then touch the Mysterious Soulstone in map 4 and read the talk inside to its end.

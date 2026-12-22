@@ -18,7 +18,7 @@ public sealed class QuestCatalog(List<QuestDto> quests, List<QuestObjectiveDto> 
         quests.GroupBy(q => (int)q.QuestId).ToFrozenDictionary(g => g.Key, g => g.First());
 
     private readonly FrozenDictionary<int, QuestObjectiveDto[]> _objectives =
-        objectives.GroupBy(o => (int)o.QuestId).ToFrozenDictionary(g => g.Key, g => g.ToArray());
+        objectives.GroupBy(o => (int)o.QuestId).ToFrozenDictionary(g => g.Key, g => g.OrderBy(o => o.Position).ToArray());
 
     public QuestDto? GetQuest(int questId) => _quests.GetValueOrDefault(questId);
 
