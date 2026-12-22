@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
+            var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
             await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
             await owner.SendPacketAsync(mate.GenerateCond());
             await owner.SendPacketAsync(mate.GeneratePst());
@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Services.MateService
             mate.Hp = Math.Max(1, mate.MaxHp * item.EffectValue / 100);
             if (mate.IsTeamMember)
             {
-                var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
+                var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
                 await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
