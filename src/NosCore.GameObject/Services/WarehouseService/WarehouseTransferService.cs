@@ -212,9 +212,8 @@ namespace NosCore.GameObject.Services.WarehouseService
             }
 
             // The warehouse side is already stored; the bag must not wait for the next save.
-            if (!await saveService.SaveAsync(session))
+            if (!await saveService.SaveAsync(session) && await UndoDepositAsync(session, warehouse, source, amount, stored.Id))
             {
-                await UndoDepositAsync(session, warehouse, source, amount, stored.Id);
                 return null;
             }
 
@@ -282,9 +281,8 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
             }
 
-            if (!await saveService.SaveAsync(session))
+            if (!await saveService.SaveAsync(session) && await UndoDepositAsync(session, warehouse, source, stacked, stack.Item.Id))
             {
-                await UndoDepositAsync(session, warehouse, source, stacked, stack.Item.Id);
                 return null;
             }
 
@@ -310,8 +308,9 @@ namespace NosCore.GameObject.Services.WarehouseService
         }
 
         // A deposit the bag's save refused is taken back out of the warehouse and returned to the bag. When the
-        // warehouse will not give it up, it stays there and the bag keeps it gone, which the next save stores.
-        private async Task UndoDepositAsync(ClientSession session, WarehouseSlots warehouse, InventoryItemInstance source,
+        // warehouse will not give it up, it stays there and the bag keeps it gone, which the next save stores, so
+        // the deposit stands.
+        private async Task<bool> UndoDepositAsync(ClientSession session, WarehouseSlots warehouse, InventoryItemInstance source,
             short amount, Guid storedId)
         {
             var link = (await warehouseHub.GetWarehouseItems(null, warehouse.OwnerId, warehouse.Type, null))
@@ -320,10 +319,11 @@ namespace NosCore.GameObject.Services.WarehouseService
             {
                 logger.LogError(logLanguage[LogLanguageKey.DEPOSIT_NOT_UNDONE], session.Character.CharacterId,
                     source.ItemInstance.ItemVNum, amount, storedId);
-                return;
+                return false;
             }
 
             await itemDelivery.ReturnConsumedAsync(session.Character, source, amount);
+            return true;
         }
 
         private async Task<short?> StoredAmountAsync(WarehouseSlots warehouse, Guid linkId)
