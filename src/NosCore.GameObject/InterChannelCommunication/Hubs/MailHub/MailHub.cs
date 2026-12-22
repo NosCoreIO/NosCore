@@ -19,8 +19,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.MailHub
 
         public Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy) => mailService.DeleteMailAsync(id, characterId, senderCopy);
 
-        public Task<bool> DeleteStoredMailAsync(long id, long characterId, bool senderCopy, long storedMailId) =>
-            mailService.DeleteStoredMailAsync(id, characterId, senderCopy, storedMailId);
+        public Task<bool> ShowStoredMailAsync(long storedMailId) => mailService.ShowStoredMailAsync(storedMailId);
+
+        public Task<bool> StopShowingMailAsync(long id, long characterId, long storedMailId) =>
+            Task.FromResult(mailService.StopShowingMail(id, characterId, storedMailId));
 
         public Task<MailData?> ViewMailAsync(long id, JsonPatch mailData) => mailService.EditMailAsync(id, mailData);
 

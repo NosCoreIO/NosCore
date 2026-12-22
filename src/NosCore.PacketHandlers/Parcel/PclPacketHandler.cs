@@ -44,7 +44,7 @@ namespace NosCore.PacketHandlers.Parcel
                 return;
             }
 
-            var claim = await parcelClaimService.ClaimAsync(clientSession.Character, getGiftPacket.GiftId);
+            var claim = await parcelClaimService.ClaimAsync(clientSession, getGiftPacket.GiftId);
             switch (claim.Outcome)
             {
                 case ParcelClaimOutcome.NotEnoughSpace:

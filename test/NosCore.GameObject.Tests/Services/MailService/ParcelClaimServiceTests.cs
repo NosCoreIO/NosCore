@@ -4,9 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -17,7 +17,6 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Collections.Generic;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.MailService
@@ -30,7 +29,6 @@ namespace NosCore.GameObject.Tests.Services.MailService
         private ParcelClaimService Claims;
         private IItemGenerationService Item;
         private ClientSession Session;
-        private Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao;
         private MailData Mail;
         private ParcelClaim? Claim;
         private bool Deleted;
@@ -42,7 +40,6 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Session = await World.CreateSessionAsync();
             Item = World.GenerateItemProvider();
             MailHub = World.Freeze<Mock<IMailHub>>();
-            ItemInstanceDao = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
             Claims = World.Create<ParcelClaimService>();
         }
 
@@ -60,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task AGiftInTheBoxIsDeleted()
         {
             await new Spec("A gift in the box is deleted")
-                .Given(GiftExists)
+                .GivenAsync(GiftExists)
                 .WhenAsync(DeletingGift)
                 .Then(TheGiftShouldBeDeleted)
                 .ExecuteAsync();
@@ -70,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task ClaimingAGiftPutsItInTheBag()
         {
             await new Spec("Claiming a gift puts it in the bag")
-                .Given(GiftExists)
+                .GivenAsync(GiftExists)
                 .WhenAsync(ClaimingGift)
                 .Then(TheClaimShouldBe_, ParcelClaimOutcome.Claimed)
                 .And(TheItemShouldBeInTheBag)
@@ -82,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task ClaimingAGiftWithAFullBagLeavesItInTheBox()
         {
             await new Spec("Claiming a gift with a full bag leaves it in the box")
-                .Given(GiftExists)
+                .GivenAsync(GiftExists)
                 .And(InventoryIsFull)
                 .WhenAsync(ClaimingGift)
                 .Then(TheClaimShouldBe_, ParcelClaimOutcome.NotEnoughSpace)
@@ -94,8 +91,8 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task AGiftThatCouldNotBeClaimedIsNotReceived()
         {
             await new Spec("A gift that could not be claimed is not received")
-                .Given(GiftExists)
-                .And(GiftWasAlreadyClaimed)
+                .GivenAsync(GiftExists)
+                .AndAsync(GiftWasAlreadyClaimed)
                 .WhenAsync(ClaimingGift)
                 .Then(TheClaimShouldBe_, ParcelClaimOutcome.Nothing)
                 .And(NoItemShouldBeReceived)
@@ -103,28 +100,16 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
-        public async Task AClaimWhoseOutcomeCannotBeReadIsFinishedByRemovingTheStoredMail()
+        public async Task AClaimTheMasterIsNotToldOfStandsAndIsClearedOnTheNextTry()
         {
-            await new Spec("A claim whose outcome cannot be read is finished by removing the stored mail")
-                .Given(GiftExists)
-                .And(TheClaimFailsAndTheBoxCannotBeReadAgain)
+            await new Spec("A claim the master could not be told of stands, and the next try only clears the box")
+                .GivenAsync(GiftExists)
+                .And(TheMasterDoesNotAnswerOnce)
                 .WhenAsync(ClaimingGift)
-                .Then(TheClaimShouldBe_, ParcelClaimOutcome.Claimed)
+                .AndAsync(ClaimingGift)
+                .Then(TheClaimShouldBe_, ParcelClaimOutcome.Nothing)
                 .And(TheItemShouldBeInTheBag)
-                .And(TheStoredMailShouldHaveBeenRemovedOnTheSecondTry)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AClaimWhoseOutcomeStaysUnknownLeavesTheItemWithThePlayer()
-        {
-            await new Spec("A claim whose outcome stays unknown leaves the item with the player")
-                .Given(GiftExists)
-                .And(TheClaimFailsAndTheBoxCannotBeReadAgain)
-                .And(NothingCanBeRemovedEither)
-                .WhenAsync(ClaimingGift)
-                .Then(TheClaimShouldBe_, ParcelClaimOutcome.Claimed)
-                .And(TheItemShouldBeInTheBag)
+                .And(TheMasterShouldHaveBeenToldTwice)
                 .ExecuteAsync();
         }
 
@@ -134,24 +119,19 @@ namespace NosCore.GameObject.Tests.Services.MailService
             MailHub.Setup(s => s.GetMails(1, characterId, false)).ReturnsAsync(new List<MailData>());
         }
 
-        private void GiftExists()
+        private async Task GiftExists()
         {
             var item = Item.Create(1);
-            Mail = new MailData
-            {
-                ItemInstance = (ItemInstanceDto)item,
-                MailId = 1,
-                MailDto = new MailDto
-                {
-                    ItemInstanceId = item.Id
-                }
-            };
-            ItemInstanceDao.Setup(o => o.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
-                .ReturnsAsync(item);
+            await World.ItemInstanceDao.TryInsertOrUpdateAsync(item).OrThrowAsync();
             var characterId = Session.Character.CharacterId;
+            var mail = (await World.MailDao.TryInsertOrUpdateAsync(new MailDto
+            {
+                ReceiverId = characterId, ItemInstanceId = item.Id, Title = "title", Message = "message"
+            })).NotNull();
+            Mail = new MailData { ItemInstance = (ItemInstanceDto)item, MailId = 1, MailDto = mail };
             MailHub.Setup(s => s.GetMails(1, characterId, false)).ReturnsAsync(new List<MailData> { Mail });
             MailHub.Setup(s => s.DeleteMailAsync(1, characterId, false)).ReturnsAsync(true);
-            MailHub.Setup(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId)).ReturnsAsync(true);
+            MailHub.Setup(s => s.StopShowingMailAsync(1, characterId, mail.MailId)).ReturnsAsync(true);
         }
 
         private void InventoryIsFull()
@@ -159,30 +139,14 @@ namespace NosCore.GameObject.Tests.Services.MailService
             World.WorldConfiguration.Value.BackpackSize = 0;
         }
 
-        private void GiftWasAlreadyClaimed()
-        {
-            MailHub.Setup(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync(false);
-            MailHub.Setup(s => s.DeleteStoredMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>()))
-                .ReturnsAsync(false);
-        }
+        private Task GiftWasAlreadyClaimed() => World.MailDao.TryDeleteAsync(Mail.MailDto.MailId);
 
-        private void TheClaimFailsAndTheBoxCannotBeReadAgain()
+        private void TheMasterDoesNotAnswerOnce()
         {
             var characterId = Session.Character.CharacterId;
-            MailHub.SetupSequence(s => s.GetMails(1, characterId, false))
-                .ReturnsAsync(new List<MailData> { Mail })
-                .ThrowsAsync(new InvalidOperationException());
-            MailHub.SetupSequence(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId))
-                .ThrowsAsync(new InvalidOperationException())
+            MailHub.SetupSequence(s => s.StopShowingMailAsync(1, characterId, Mail.MailDto.MailId))
+                .ThrowsAsync(new TimeoutException())
                 .ReturnsAsync(true);
-        }
-
-        private void NothingCanBeRemovedEither()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHub.SetupSequence(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId))
-                .ThrowsAsync(new InvalidOperationException())
-                .ThrowsAsync(new InvalidOperationException());
         }
 
         private async Task DeletingGift()
@@ -192,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
         private async Task ClaimingGift()
         {
-            Claim = await Claims.ClaimAsync(Session.Character, 1);
+            Claim = await Claims.ClaimAsync(Session, 1);
         }
 
         private void TheGiftShouldNotBeDeleted()
@@ -231,15 +195,10 @@ namespace NosCore.GameObject.Tests.Services.MailService
         private void NoMailShouldBeDeleted()
         {
             MailHub.Verify(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
-            MailHub.Verify(s => s.DeleteStoredMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>()),
-                Times.Never);
+            MailHub.Verify(s => s.StopShowingMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
 
-        private void TheStoredMailShouldHaveBeenRemovedOnTheSecondTry()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHub.Verify(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId), Times.Exactly(2));
-            MailHub.Verify(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
-        }
+        private void TheMasterShouldHaveBeenToldTwice() =>
+            MailHub.Verify(s => s.StopShowingMailAsync(1, It.IsAny<long>(), Mail.MailDto.MailId), Times.Exactly(2));
     }
 }

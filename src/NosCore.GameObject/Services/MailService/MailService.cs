@@ -12,14 +12,12 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,16 +59,36 @@ namespace NosCore.GameObject.Services.MailService
             return mails.ToList();
         }
 
-        public Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy) =>
-            DeleteAsync(parcelRegistry.GetMail(characterId, senderCopy, id), id, characterId, senderCopy);
-
-        public Task<bool> DeleteStoredMailAsync(long id, long characterId, bool senderCopy, long storedMailId) =>
-            DeleteAsync(parcelRegistry.GetMail(characterId, senderCopy, id) is { } mail && mail.MailDto.MailId == storedMailId
-                ? mail
-                : null, id, characterId, senderCopy);
-
-        private async Task<bool> DeleteAsync(MailData? maildata, long id, long characterId, bool senderCopy)
+        public async Task<bool> ShowStoredMailAsync(long storedMailId)
         {
+            var mail = await mailDao.FirstOrDefaultAsync(s => s.MailId == storedMailId);
+            if (mail == null || parcelRegistry.GetMails(mail.ReceiverId, false).Values.Any(m => m.MailDto.MailId == storedMailId))
+            {
+                return true;
+            }
+
+            var receiver = await pubSubHub.GetWorldSubscriberAsync(channelHub, mail.ReceiverId);
+            var receiverName = (await characterDto.FirstOrDefaultAsync(s => s.CharacterId == mail.ReceiverId))?.Name ?? string.Empty;
+            var item = mail.ItemInstanceId is { } itemId ? await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == itemId) : null;
+            var pocket = (item == null ? null : itemCatalog.GetItem(item.ItemVNum))?.Type.ToPocketType() ?? default;
+            var mailData = await GenerateMailDataAsync(mail, pocket, item, receiverName);
+            if (!parcelRegistry.TryAddMail(mail.ReceiverId, false, mailData))
+            {
+                return false;
+            }
+
+            _ = await mailDao.TryInsertOrUpdateAsync(mailData.MailDto);
+            await PublishAsync(mailData, receiver);
+            return true;
+        }
+
+        public bool StopShowingMail(long id, long characterId, long storedMailId) =>
+            parcelRegistry.GetMail(characterId, false, id) is { } mail && mail.MailDto.MailId == storedMailId
+            && parcelRegistry.RemoveMail(characterId, false, id, out _);
+
+        public async Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy)
+        {
+            var maildata = parcelRegistry.GetMail(characterId, senderCopy, id);
             if (maildata == null || await mailDao.TryDeleteAsync(maildata.MailDto.MailId) == null)
             {
                 return false;
@@ -209,20 +227,27 @@ namespace NosCore.GameObject.Services.MailService
                 return false;
             }
 
+            await PublishAsync(mailData, receiver);
+            return true;
+        }
+
+        private async Task PublishAsync(MailData mailData, Subscriber? receiver)
+        {
             await NotifyAsync(0, receiver, mailData);
 
-            if (mailref.SenderId is not { } senderId)
+            var mail = mailData.MailDto;
+            if (mail.SenderId is not { } senderId)
             {
-                return true;
+                return;
             }
 
-            // The receiver's MailData still references mailref and itemInstance until the bus serializes it.
-            var senderCopy = GameObjectMapper.ToMailDto(mailref);
+            // The receiver's MailData still references its mail and item until the bus serializes it.
+            var senderCopy = GameObjectMapper.ToMailDto(mail);
             senderCopy.IsSenderCopy = true;
             senderCopy.MailId = 0;
             senderCopy.BoxNumber = null;
             IItemInstanceDto? savedSenderItem = null;
-            if (itemInstance != null)
+            if (mailData.ItemInstance is { } itemInstance)
             {
                 var senderItem = GameObjectMapper.CopyItemInstance(itemInstance);
                 senderItem.Id = Guid.NewGuid();
@@ -233,16 +258,14 @@ namespace NosCore.GameObject.Services.MailService
             var savedCopy = await mailDao.TryInsertOrUpdateAsync(senderCopy);
             if (savedCopy == null)
             {
-                return true;
+                return;
             }
 
-            var mailDataCopy = await GenerateMailDataAsync(savedCopy, pocket, savedSenderItem, receiverName);
+            var mailDataCopy = await GenerateMailDataAsync(savedCopy, mailData.Pocket, savedSenderItem, mailData.ReceiverName ?? string.Empty);
             if (await TryRegisterAsync(senderId, mailDataCopy))
             {
                 await NotifyAsync(0, await pubSubHub.GetWorldSubscriberAsync(channelHub, senderId), mailDataCopy);
             }
-
-            return true;
         }
 
         private async Task<bool> TryRegisterAsync(long characterId, MailData mailData)
