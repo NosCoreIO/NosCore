@@ -349,6 +349,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMemberDownAtTheGateEntersTheRaidOnTheirFeet()
+        {
+            await using var team = await TeamAtTheGateAsync("Carried", WorldData.RaidTeamMinimum);
+            var fallen = team.Clients[1];
+            var fell = fallen.Mark();
+            await fallen.SendAsync(new KillPacket());
+            await fallen.ExpectSinceAsync<DlgiPacket>(fell, null, "the revival question");
+
+            var marks = await StartAsync(team);
+            await fallen.ExpectSinceAsync<RevivePacket>(marks[fallen], p => p.VisualId == fallen.CharacterId, "the fallen member on their feet");
+
+            var inside = fallen.Mark();
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(31));
+            Assert.IsTrue(await fallen.NoneSinceAsync<CMapPacket>(inside, null, TimeSpan.FromSeconds(2)),
+                "the unanswered revival question takes nobody out of the raid");
+        }
+
+        [TestMethod]
         public async Task NobodyJoinsARaidAlreadyUnderWay()
         {
             await using var team = await TeamAtTheGateAsync("Early", WorldData.RaidTeamMinimum);

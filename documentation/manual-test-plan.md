@@ -1161,6 +1161,11 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       character stands on the raid gate's map, on its feet, and the team shows one life fewer
 - [ ] Close the client while standing in the raid instead: the character comes back at the same spot
 
+### A teammate down at the raid gate
+
+- [ ] Form a raid team, `$Kill` one member on the gate's map and start the raid while their revival
+      question is open: they enter the raid on their feet with 1 HP and can move and fight
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
