@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -119,6 +120,77 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(allies.Any(a => a.VisualType == VisualType.Player && a.VisualId == _bystander.Character.VisualId));
             CollectionAssert.Contains(allies.Select(a => a.VisualId).ToArray(), _caster.Character.VisualId);
+        }
+
+        [TestMethod]
+        public async Task APetsAlliesLeaveItsOwnersEnemiesOut()
+        {
+            _map.IsPvp = true;
+            var pet = await PetOfAsync(_caster, 1, 1);
+
+            var allies = _resolver.ResolveAlliesAround(pet, _map, 10);
+
+            CollectionAssert.AreEquivalent(new[] { _caster.Character.VisualId }, allies.Select(a => a.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task APetsGroupSkillLeavesItsOwnersEnemiesAndTheirMatesOut()
+        {
+            _map.IsPvp = true;
+            var pet = await PetOfAsync(_caster, 1, 1);
+            await PetOfAsync(_bystander, 2, 2);
+
+            var helped = _resolver.ResolveSupported(pet, pet, _map, GroupSkill());
+
+            CollectionAssert.AreEqual(
+                new[] { (VisualType.Npc, pet.VisualId), (VisualType.Player, _caster.Character.VisualId) },
+                helped.Select(e => (e.VisualType, e.VisualId)).ToArray());
+        }
+
+        [TestMethod]
+        public async Task APetMayNotSupportItsOwnersEnemy()
+        {
+            var pet = await PetOfAsync(_caster, 1, 1);
+            Assert.IsTrue(_resolver.CanSupport(pet, _bystander.Character));
+
+            _map.IsPvp = true;
+
+            Assert.IsFalse(_resolver.CanSupport(pet, _bystander.Character));
+        }
+
+        [TestMethod]
+        public void AnEnemyStaysOneWhileTheHelperCannotFight()
+        {
+            _map.IsPvp = true;
+            _caster.Character.NoAttack = true;
+
+            Assert.IsFalse(_resolver.CanSupport(_caster.Character, _bystander.Character));
+            Assert.AreEqual(1, _resolver.ResolveSupported(_caster.Character, _caster.Character, _map, GroupSkill()).Count);
+        }
+
+        [TestMethod]
+        public void MonstersOfDifferentFactionsDoNotShareTheirCards()
+        {
+            var monsters = SpawnMonsters((5, 5), (5, 6), (5, 7)).ToArray();
+            monsters[0].Faction = FactionType.Angel;
+            monsters[1].Faction = FactionType.Angel;
+            monsters[2].Faction = FactionType.Demon;
+
+            var allies = _resolver.ResolveAlliesAround(monsters[0], _map, 3);
+
+            Assert.IsTrue(allies.Any(a => a.VisualId == monsters[1].VisualId));
+            Assert.IsFalse(allies.Any(a => a.VisualId == monsters[2].VisualId));
+        }
+
+        private static SkillInfo GroupSkill() =>
+            AreaSkill() with { TargetType = SkillReach.SelfSkill, HitType = TargetHitType.SingleAoeTargetHit, TargetRange = 10 };
+
+        private async Task<MateComponentBundle> PetOfAsync(ClientSession owner, short x, short y)
+        {
+            var pet = TestMates.Pet(owner.Character.CharacterId);
+            owner.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(owner.Character, _map, x, y, World.Create<PartnerSkillCatalog>());
+            return pet.Entity.NotNull();
         }
 
         private MonsterComponentBundle SummonedByTheCaster()

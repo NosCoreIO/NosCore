@@ -9,16 +9,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -28,7 +25,6 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -68,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _ally.Character.PositionY = 10;
 
             _skillResolver = World.Freeze<Mock<ISkillResolver>>();
-            _targetResolver = World.Freeze<Mock<ITargetResolver>>();
+            _targetResolver = World.Freeze<Mock<ITargetResolver>>().WithRealSupport(World);
             _hitQueue = World.Freeze<Mock<IHitQueue>>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Callback<HitRequest>(r => _hitEntities.Add(r.Target))

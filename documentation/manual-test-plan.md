@@ -1325,6 +1325,13 @@ Holy Totem (872).
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
 
+### A pet's or partner's support skill in PvP
+
+In the arena or Act 4, with a pet that has a group buff out (Skelekat Groom 2696, Ghost 1575), a party
+member and an enemy player with a pet of their own beside you:
+
+- [ ] Shift+R: the buff lands on your pet, on you and on your party member, and not on the enemy or their pet
+
 ### Summons when MP runs out — BCard type 38 subtypes 11 and 12
 
 Carried on the CARD row of the Weak Skulls (238-240, 258-260), Jajamaru's Pot (433), the Giant
