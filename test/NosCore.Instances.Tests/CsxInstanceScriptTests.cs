@@ -941,6 +941,24 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("raid-grenigas", 2700)]
+        [DataRow("raid-draco", 2250)]
+        [DataRow("raid-glacerus", 2400)]
+        [DataRow("raid-zenas", 2700)]
+        [DataRow("raid-erenia", 2700)]
+        public async Task TheBossRaidsPayTheirReputation(string name, int reputation) =>
+            Assert.AreEqual(reputation, (await LoadAsync(name)).Definition.Reputation);
+
+        [TestMethod]
+        public async Task EveryoneWhoBeatsGlacerusGetsAPieceOfHisMane()
+        {
+            var mane = (await LoadAsync("raid-glacerus")).Definition.SpecialItems.Single();
+
+            Assert.AreEqual(2523, mane.VNum);
+            Assert.AreEqual(1, mane.Amount);
+        }
+
+        [TestMethod]
         public async Task TheGinsengFarmStaysShutUntilTheLeversAndTheMonsterGoalAreDone()
         {
             var script = await LoadAsync("raid-ginseng");
@@ -1681,7 +1699,6 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[] { "throwWhereFell(2,2034,40)", "succeed" }, run.Calls);
             Assert.AreEqual(2522, script.Definition.SpecialItems.Single().VNum);
-            Assert.AreEqual(2250, script.Definition.Reputation);
         }
 
         private static void RunScheduled(RecordingRun run)

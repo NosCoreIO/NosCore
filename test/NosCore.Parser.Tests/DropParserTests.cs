@@ -116,6 +116,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(5872, MapTypeType.Act62, DisplayName = "Tattered Diary")]
+        [DataRow(5866, MapTypeType.Act62, DisplayName = "Bloodstained Testament")]
+        [DataRow(2446, MapTypeType.Act62, DisplayName = "Fragment of the Fernon Tree")]
+        [DataRow(5880, MapTypeType.Act61A, DisplayName = "Holy Blood")]
+        [DataRow(2815, MapTypeType.Act61A, DisplayName = "Soul of Innocence")]
+        [DataRow(5881, MapTypeType.Act61D, DisplayName = "Dark Energy Stone")]
+        public async Task TheItemsActSixQuestsAskForDropOnTheirMapsOnce(int vnum, MapTypeType mapType)
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            Assert.AreEqual(1, _savedDrops.Count(d => d.VNum == vnum && d.MapTypeId == mapType));
+        }
+
+        [TestMethod]
         public async Task ParsingTwiceKeepsOneCopyOfEachGeneralDropAndTheMonsterDrops()
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;

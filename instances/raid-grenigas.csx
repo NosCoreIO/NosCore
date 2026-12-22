@@ -15,6 +15,7 @@ public class GrenigasRaid : BossRaidScript
         Clock(TimeSpan.FromHours(2));
         Start(169, 182);
         Reward(4698, 1, randomRare: true);
+        Reputation(2700);
 
         var path = Room(2537, 0, 2);
         var way = Room(2538, 0, 1);
