@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Buff;
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -73,6 +74,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(_service.HasBuff(_target, FirstCardId));
             Assert.IsTrue(_service.HasBuff(_target, FollowUpCardId));
+        }
+
+        [TestMethod]
+        public async Task TheFollowUpKeepsTheLevelOfACasterWhoIsGone()
+        {
+            RollGives(0);
+            var entity = _world.Exclusive(w => w.Create(new NpcDataComponent { Level = 60 }));
+            await _service.ApplyAsync(_target, FirstCard, Array.Empty<BCardDto>(), new MonsterComponentBundle(entity, _world));
+            _world.DestroyEntity(entity);
+
+            _clock.Advance(Duration.FromSeconds(10));
+            await _service.TickAsync(_target);
+
+            Assert.AreEqual((byte)60, _service.GetActiveBuffs(_target).Single().CasterLevel);
         }
 
         [TestMethod]
