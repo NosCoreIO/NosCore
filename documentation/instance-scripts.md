@@ -135,6 +135,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
+| `OnFirstHit(step)` | Once, on the first hit it survives |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
 | `Boss()` | Shows its HP bar to the players in its room |
 | `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
@@ -179,6 +180,8 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
 | `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
 | `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
+| `TeleportRandomPlayers(count, to, says)` | Moves that many players of the room, picked at random, alone to the cell, each saying the line |
+| `SayAs(vnum, line)` | Every living monster of that kind in the room speaks the line |
 | `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
 | `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
 | `squad.OnRouted(step)` | Each time every monster of a call has fallen |

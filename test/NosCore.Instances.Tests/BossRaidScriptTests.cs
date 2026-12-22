@@ -143,6 +143,19 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void AFirstHitStepRunsOnceForEachCopy()
+        {
+            new Spec("Two grunts that each start a round on their first hit start one round each, however often they are hit")
+                .Given(EnteringTheHallSpawnsTwoGruntsThatTeleportTwoPlayersOnTheirFirstHit)
+                .When(TheHallIsEntered)
+                .And(Monster_IsHit, 0)
+                .And(Monster_IsHit, 0)
+                .And(Monster_IsHit, 1)
+                .Then(TheCallsShouldEndWith_, new[] { "summon(1,58,58)", "teleportRandom(1,2->3,3)", "teleportRandom(1,2->3,3)" })
+                .Execute();
+        }
+
+        [TestMethod]
         public void AJumpLandsWithinReachAndItsStepsSpawnAroundTheLanding()
         {
             new Spec("The boss jumps from where it stands and eggs come around the cell it lands on")
@@ -245,6 +258,12 @@ namespace NosCore.Instances.Tests
             Assert.IsTrue(_run.Summoned.All(m => m.At == one || m.At == other));
 
         private void TheGruntsShouldAllSay_(Game18NConstString line) => Assert.IsTrue(_run.Summoned.All(m => m.Says == line));
+
+        private void EnteringTheHallSpawnsTwoGruntsThatTeleportTwoPlayersOnTheirFirstHit() =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).At(1, 1).Count(2)
+                .OnFirstHit(struck => struck.TeleportRandomPlayers(2, new Spot(3, 3)))));
+
+        private void Monster_IsHit(int index) => _run.Summoned[index].OnHit?.Invoke(_run);
 
         private readonly List<int> _numbers = [];
         private readonly List<double> _numberedAt = [];

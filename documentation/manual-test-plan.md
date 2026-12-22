@@ -6922,7 +6922,7 @@ Erenia (2514) makes it quick.
 - [ ] Each time, Erenia's bubble says "Hey, take this kiss of death. *Muah*" and each player sent says
       "The kiss of a goddess! Wow!" over their own head
 - [ ] A member who leaves or disconnects inside costs the team one life, as a fall does
-- [ ] Killing Erenia clears the hall, drops her loot and gold around 167,149, and every member still
+- [ ] Killing Erenia clears the hall, drops her loot and gold around where she fell, and every member still
       inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
 - [ ] Not verifiable yet: what ends the run when the red clock runs out
 
