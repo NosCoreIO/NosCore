@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222141003_MapMonsterDialog";
+    public override string LastMigrationId => "20261222154804_WidenRecipeAmount";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3427,7 +3427,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(recipeId);
 
-                b.Property<byte>("Amount")
+                b.Property<short>("Amount")
                     .HasColumnType("smallint");
 
                 b.Property<bool>("IsExchange")
