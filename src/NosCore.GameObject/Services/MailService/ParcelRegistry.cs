@@ -38,8 +38,10 @@ namespace NosCore.GameObject.Services.MailService
                 .OfType<IItemInstanceDto>()
                 .ToDictionary(s => s.Id);
 
-            foreach (var mail in mails)
+            var numbered = new List<MailDto>();
+            foreach (var mail in mails.OrderBy(s => s.BoxNumber == null).ThenBy(s => s.MailId))
             {
+                var number = mail.BoxNumber;
                 var itemInstance = mail.ItemInstanceId is { } itemInstanceId
                     ? itemInstances.GetValueOrDefault(itemInstanceId)
                     : null;
@@ -53,6 +55,15 @@ namespace NosCore.GameObject.Services.MailService
                         MailDto = mail,
                         Pocket = item?.Type.ToPocketType() ?? default
                     });
+                if (mail.BoxNumber != number)
+                {
+                    numbered.Add(mail);
+                }
+            }
+
+            if (numbered.Count > 0)
+            {
+                _ = await mailDao.TryInsertOrUpdateAsync(numbered);
             }
         }
 
@@ -67,13 +78,16 @@ namespace NosCore.GameObject.Services.MailService
             var mails = GetMails(characterId, isSenderCopy);
             lock (mails)
             {
-                var mailId = mails.Keys.DefaultIfEmpty(-1).Max() + 1;
+                var mailId = mailData.MailDto.BoxNumber is { } number && !mails.ContainsKey(number)
+                    ? number
+                    : mails.Keys.DefaultIfEmpty(-1).Max() + 1;
                 if (mailId > short.MaxValue)
                 {
                     return false;
                 }
 
                 mailData.MailId = mailId;
+                mailData.MailDto.BoxNumber = (short)mailId;
                 return mails.TryAdd(mailId, mailData);
             }
         }

@@ -5,15 +5,20 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.CommandPackets;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -133,6 +138,54 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await ListedAsync(database, stack, 2);
             CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task ANoteKeepsItsNumberWhenTheMasterRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var sender = await AddPlayerAsync(database, "Alice");
+            var receiver = await AddPlayerAsync(database, "Bob");
+            await using var alice = Client(stack, sender);
+            await alice.EnterWorldAsync(sender.Slot);
+            await using var bob = Client(stack, receiver);
+            await bob.EnterWorldAsync(receiver.Slot);
+            var numbers = new List<short>();
+            foreach (var title in new[] { "First", "Second", "Third" })
+            {
+                await alice.SendAsync(new PstClientPacket
+                {
+                    ActionType = PostActionType.Send,
+                    Type = MailBoxType.Sent,
+                    Id = 0,
+                    Unknow1 = null,
+                    Unknow2 = 0,
+                    ReceiverName = receiver.Name,
+                    Title = title,
+                    Text = title,
+                });
+                numbers.Add((await bob.ExpectAsync<PostPacket>(s => s.Type == PostPacketType.Listed && s.Title == title, title)).Id);
+            }
+
+            await DeleteNoteAsync(bob, numbers[0]);
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+
+            await DeleteNoteAsync(bob, numbers[1]);
+
+            await using var context = database.CreateContext();
+            var left = await context.Set<Mail>().AsNoTracking()
+                .Where(m => m.ReceiverId == receiver.CharacterId && !m.IsSenderCopy).ToListAsync();
+            Assert.AreEqual("Third", left.Single().Title, "the note the player picked is the one deleted");
+        }
+
+        private static async Task DeleteNoteAsync(TestClient client, short number)
+        {
+            await client.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = number });
+            await client.ExpectAsync<PostPacket>(s => s.Type == PostPacketType.Deleted && s.Id == number, "the note leaving the list");
         }
 
         [TestMethod]

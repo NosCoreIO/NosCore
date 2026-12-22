@@ -4326,6 +4326,8 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 
 ### Parcels and private shops
 
+- [ ] Get three notes, delete the first, restart the master server while staying in the world: the
+      other two still open under their own title, and deleting one removes that one
 - [ ] `$Gift 1012 5 0 0 <your name>`: chat shows "Gift has been delivered." and, once, "A new
       parcel has arrived." in yellow; the parcel icon lights up
 - [ ] Take that parcel: "Parcel received >> Seed of Power x 5" shows in red as the item lands
