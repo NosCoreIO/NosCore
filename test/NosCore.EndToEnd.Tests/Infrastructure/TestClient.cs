@@ -91,9 +91,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Md5String = "458E0876581FA9A6EFE00A28AA8E75F2",
             });
             using var login = new TcpClient();
-            await login.ConnectAsync(_host, _loginPort);
+            await InTimeAsync(token => login.ConnectAsync(_host, _loginPort, token), "The login server took no connection");
             var stream = login.GetStream();
-            await stream.WriteAsync(ClientCipher.EncodeLogin(line));
+            await InTimeAsync(token => stream.WriteAsync(ClientCipher.EncodeLogin(line), token), "The login server took no login");
 
             var bytes = new List<byte>();
             var buffer = new byte[8192];
@@ -131,11 +131,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _session = reply.Accepted?.SessionId ?? 0;
-            _world = new TcpClient { NoDelay = true };
-            await _world.ConnectAsync(reply.Channels[_channel].Host, reply.Channels[_channel].Port);
-            await _world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session));
-            _reading = Task.Run(ReadLoopAsync);
-            await Task.Delay(200);
+            await OpenWorldAsync(reply.Channels[_channel].Host, reply.Channels[_channel].Port);
             // The session opens with the account and the password as bare lines, before any packet.
             await SendLineAsync($"{_account} ORG 0");
             await SendLineAsync(_password);
@@ -199,14 +195,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _disconnected = false;
-            _world = new TcpClient { NoDelay = true };
-            await _world.ConnectAsync(destination.Ip, destination.Port);
-            await _world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session));
-            _reading = Task.Run(ReadLoopAsync);
-            await Task.Delay(200);
+            await OpenWorldAsync(destination.Ip, destination.Port);
             var mark = Mark();
             await SendAsync(new DacPacket(account) { Slot = destination.CharacterSlot });
             return mark;
+        }
+
+        private async Task OpenWorldAsync(string host, int port)
+        {
+            var world = _world = new TcpClient { NoDelay = true };
+            await InTimeAsync(token => world.ConnectAsync(host, port, token), "The world server took no connection");
+            await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session), token),
+                "The world server took no session");
+            _reading = Task.Run(ReadLoopAsync);
+            await Task.Delay(200);
         }
 
         private async Task ArriveAsync()
@@ -245,7 +247,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var world = _world ?? throw new InvalidOperationException("Not connected to a world server");
             var counter = _counter;
             _counter = _counter >= 65534 ? 0 : _counter + 1;
-            await world.GetStream().WriteAsync(ClientCipher.EncodeWorld($"{counter} {line}", _session));
+            await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeWorld($"{counter} {line}", _session), token),
+                $"The world server did not take '{line.Split(' ')[0]}'");
+        }
+
+        // A server that no longer reads leaves a write waiting once the socket's buffers are full.
+        private static async Task InTimeAsync(Func<CancellationToken, ValueTask> work, string failure)
+        {
+            using var timeout = new CancellationTokenSource(DefaultTimeout);
+            try
+            {
+                await work(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new TimeoutException($"{failure} within {DefaultTimeout.TotalSeconds:0.#} s." + ServerDiagnosis?.Invoke(true));
+            }
         }
 
         // A position in what has been received, to read from later with Since.

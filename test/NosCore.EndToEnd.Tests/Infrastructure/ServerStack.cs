@@ -25,6 +25,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     public sealed class ServerStack : IAsyncDisposable
     {
         private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
+        private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(30);
 
         private readonly List<ServerProcess> _servers = new();
         private readonly List<ServerProcess> _channels = new();
@@ -196,6 +197,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public Task KillMasterAsync() => Running(_master).StopAsync();
 
         public Task KillChannelAsync(int channel) => _channels[channel].StopAsync();
+
+        // Stops a server the way an operator does; it has to be gone by the end of the given time.
+        public Task ShutDownMasterAsync(TimeSpan within) => Running(_master).ShutDownAsync(within);
+
+        public Task ShutDownLoginAsync(TimeSpan within) => Running(_login).ShutDownAsync(within);
+
+        public Task ShutDownChannelAsync(int channel, TimeSpan within) => _channels[channel].ShutDownAsync(within);
 
         // Starts a killed server again on the same ports, configuration and database.
         public async Task StartMasterAgainAsync() => _master = await StartAgainAsync(Running(_master));
@@ -405,19 +413,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public async ValueTask DisposeAsync()
         {
-            for (var i = _servers.Count - 1; i >= 0; i--)
+            try
             {
-                await _servers[i].StopAsync();
+                await Task.WhenAll(_servers.Select(server => server.StopAsync()));
             }
-
-            foreach (var configuration in _configurations)
+            finally
             {
-                try
+                foreach (var configuration in _configurations)
                 {
-                    Directory.Delete(configuration, true);
-                }
-                catch (IOException)
-                {
+                    try
+                    {
+                        Directory.Delete(configuration, true);
+                    }
+                    catch (IOException)
+                    {
+                    }
                 }
             }
         }
@@ -504,8 +514,35 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     _process.Kill(true);
                 }
 
-                await _process.WaitForExitAsync();
+                await WaitForExitAsync(ExitTimeout);
                 _process.Dispose();
+            }
+
+            // Asks the server to stop the way an operator does, and waits for it to have done so.
+            public async Task ShutDownAsync(TimeSpan within)
+            {
+                using (var kill = Process.Start("kill", ["-TERM", _process.Id.ToString()]))
+                {
+                    await kill.WaitForExitAsync();
+                }
+
+                await WaitForExitAsync(within);
+            }
+
+            // The exit is only seen once the output is closed too, which a child process of the server can hold open.
+            private async Task WaitForExitAsync(TimeSpan within)
+            {
+                using var timeout = new CancellationTokenSource(within);
+                try
+                {
+                    await _process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new TimeoutException(
+                        $"{Name} {(_process.HasExited ? "exited but its output stayed open" : "was still running")} after {within.TotalSeconds:0} s." +
+                        $"{Environment.NewLine}{string.Join(Environment.NewLine, Recent.TakeLast(30))}");
+                }
             }
 
             private bool _stopped;
