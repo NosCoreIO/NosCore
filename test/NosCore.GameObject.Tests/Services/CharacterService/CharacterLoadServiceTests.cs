@@ -15,7 +15,14 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.MpService;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
@@ -47,6 +54,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private CharacterDto? Saved;
         private IDao<CharacterQuestDto, Guid> _quests;
         private IDao<CharacterQuestObjectiveDto, Guid> _objectives;
+        private Mock<IStaticBuffService> _staticBuffs;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -63,8 +71,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World.Inject(Dao<Database.Entities.Respawn, RespawnDto, long>());
             World.Freeze<Mock<IMinilandService>>().Setup(s => s.GetMiniland(It.IsAny<long>()))
                 .Returns(new GameObject.Services.MinilandService.Miniland());
-            World.Freeze<Mock<IStaticBuffService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>()))
-                .ReturnsAsync(true);
+            _staticBuffs = World.Freeze<Mock<IStaticBuffService>>();
+            _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             var mates = World.Freeze<Mock<IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
             mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
@@ -163,6 +171,89 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             await StoreQuestAsync(Guid.NewGuid(), 4242, completed: false);
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(LoadAsync);
+        }
+
+        [TestMethod]
+        public async Task HpAndMpThatAPassiveSkillAddsSurviveARelog()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            var training = new SkillDto { SkillVNum = PassiveSkillVNum, SkillType = 0 };
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.LoadSkill(It.IsAny<PlayerComponentBundle>()))
+                .Callback<PlayerComponentBundle>(p => p.Skills[PassiveSkillVNum] =
+                    new CharacterSkill { SkillVNum = PassiveSkillVNum, Skill = training })
+                .Returns(Task.CompletedTask);
+            UseRealVitality(new List<BuffInstance>(), Bonus(b => b.SkillVNum = PassiveSkillVNum));
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(vitals, (player.Hp, player.Mp));
+            Assert.AreEqual(vitals, (player.MaxHp, player.MaxMp));
+        }
+
+        [TestMethod]
+        public async Task HpAndMpThatALastingBuffAddsSurviveARelog()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            var buffs = new List<BuffInstance>();
+            _staticBuffs.Setup(s => s.LoadAsync(It.IsAny<PlayerComponentBundle>()))
+                .Callback(() => buffs.Add(new BuffInstance(LastingCardId, BuffType.Good, null, Instant.MinValue,
+                    Instant.MaxValue, Bonus(b => b.CardId = LastingCardId), Static: true)))
+                .Returns(Task.CompletedTask);
+            UseRealVitality(buffs);
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(vitals, (player.Hp, player.Mp));
+        }
+
+        [TestMethod]
+        public async Task HpAndMpAboveTheMaximumAreBroughtDownToIt()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            UseRealVitality(new List<BuffInstance>());
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual((vitals.Hp - MaxHpAndMpBonus, vitals.Mp - MaxHpAndMpBonus), (player.Hp, player.Mp));
+        }
+
+        private const int MaxHpAndMpBonus = 1000;
+        private const short PassiveSkillVNum = 21;
+        private const short LastingCardId = 121;
+
+        private static BCardDto[] Bonus(Action<BCardDto> source) =>
+        [
+            Line(BCardEffect.MaxHpmpMaximumHpIncreased, source),
+            Line(BCardEffect.MaxHpmpMaximumMpIncreased, source),
+        ];
+
+        private static BCardDto Line(BCardEffect effect, Action<BCardDto> source)
+        {
+            var line = new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = MaxHpAndMpBonus };
+            source(line);
+            return line;
+        }
+
+        // Saved at full HP and MP with the bonus counted in.
+        private async Task<(int Hp, int Mp)> StoreFullVitalsAsync(int bonus)
+        {
+            var row = await OwnRowAsync();
+            row.Hp = (int)new HpService().GetHp(row.Class, row.Level) + bonus;
+            row.Mp = (int)new MpService().GetMp(row.Class, row.Level) + bonus;
+            await World.CharacterDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
+            return (row.Hp, row.Mp);
+        }
+
+        private void UseRealVitality(List<BuffInstance> activeBuffs, params BCardDto[] skillBCards)
+        {
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(activeBuffs);
+            var equipment = new EquipmentStatsService(new CardCatalog([], [], []),
+                new GameObject.Services.SpecialistCardService.SpecialistCardService(
+                    new Algorithm.SpecialistPointService.SpecialistPointService()),
+                new Algorithm.SpPerfectionService.SpPerfectionService());
+            World.Inject<IVitalityService>(new VitalityService(new HpService(), new MpService(), equipment,
+                buffs.Object, new PassiveSkillService(new NpcCombatCatalog([], [], skillBCards.ToList(), [], []))));
         }
 
         private static readonly Guid KillObjective = Guid.NewGuid();

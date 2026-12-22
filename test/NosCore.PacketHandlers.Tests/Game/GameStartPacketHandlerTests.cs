@@ -71,7 +71,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         private ClientSession Session;
         private Mock<IMapChangeService> MapChangeService;
         private Mock<IChannelService> ChannelService;
-        private Mock<ISkillService> SkillService;
         private Mock<IBuffService> BuffService;
         private Mock<IStoryScriptService> StoryScriptService;
         private Mock<IRespawnService> RespawnService;
@@ -89,7 +88,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             MapChangeService = World.Freeze<Mock<IMapChangeService>>();
             ChannelService = World.Freeze<Mock<IChannelService>>();
-            SkillService = World.Freeze<Mock<ISkillService>>();
+            World.Freeze<Mock<ISkillService>>();
             BuffService = World.Freeze<Mock<IBuffService>>();
             StoryScriptService = World.Freeze<Mock<IStoryScriptService>>();
             RespawnService = World.Freeze<Mock<IRespawnService>>();
@@ -405,16 +404,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task GameStartShouldLoadSkills()
-        {
-            await new Spec("Game start should load skills")
-                .Given(CharacterIsReadyToStart)
-                .WhenAsync(ExecutingGameStart)
-                .Then(SkillServiceShouldBeCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task GameStartSendsOneSkillListWithTheClassAttacksInOrder()
         {
             await new Spec("Game start sends one skill list with the class attacks in order")
@@ -647,11 +636,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void MapChangeShouldBeCalled()
         {
             MapChangeService.Verify(x => x.ChangeMapAsync(It.IsAny<ClientSession>()), Times.Once);
-        }
-
-        private void SkillServiceShouldBeCalled()
-        {
-            SkillService.Verify(x => x.LoadSkill(It.IsAny<PlayerComponentBundle>()), Times.Once);
         }
     }
 }

@@ -109,11 +109,13 @@ namespace NosCore.GameObject.Services.CharacterService
             var player = session.Character;
             group.JoinGroup(player);
 
-            foreach (var part in _parts.Where(p => p.Order < 0))
+            foreach (var part in _parts)
             {
                 await part.LoadAsync(player);
             }
 
+            // Skills, lasting buffs and the family each raise the maximum, so the saved HP and MP are
+            // only held to it once all of them are back.
             vitalityService.Refresh(player);
             if (player.Hp > player.MaxHp)
             {
@@ -123,11 +125,6 @@ namespace NosCore.GameObject.Services.CharacterService
             if (player.Mp > player.MaxMp)
             {
                 player.Mp = player.MaxMp;
-            }
-
-            foreach (var part in _parts.Where(p => p.Order >= 0))
-            {
-                await part.LoadAsync(player);
             }
 
             return player;
