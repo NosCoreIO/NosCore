@@ -371,9 +371,9 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 
-        private void TheCharacterIsVehicled() => Session.Character.IsVehicled = true;
+        private void TheCharacterIsVehicled() => Session.Character.Mount();
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
         private Task A_Arrives(string packet) => FromNetwork(PacketNamed(packet));
 

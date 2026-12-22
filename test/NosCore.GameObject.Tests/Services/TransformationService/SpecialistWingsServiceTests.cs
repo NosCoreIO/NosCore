@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -83,13 +84,13 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterIsTransformedWithDesign_(short design)
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.MorphDesign = design;
         }
 
         private void CharacterLeavesTheTransformation()
         {
-            Session.Character.UseSp = false;
+            Session.Character.TransformBack();
         }
 
         private Task TheWingsAreRefreshed() => Service.RefreshAsync(Session.Character);

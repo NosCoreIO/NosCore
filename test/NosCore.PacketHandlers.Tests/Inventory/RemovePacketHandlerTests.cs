@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
@@ -192,7 +193,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void TheSideEffectLocksTheCardForTwentySeconds()
         {
-            Session.Character.UseSp = false;
+            Session.Character.TransformBack();
             World.Freeze<Mock<ISpecialistTransformationService>>()
                 .Setup(s => s.TakeOffCardAsync(Session))
                 .ReturnsAsync(new SpecialistTransformationResult(new SpecialistCardLocked(20)));
@@ -207,12 +208,12 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             var card = new SpecialistInstance(new Item { VNum = 912, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
             Session.Character.Hold(card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
         }
 
         private void CharacterIsOnAMount()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
         }
 
         private async Task RemovingTheSpecialistCard()

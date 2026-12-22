@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Algorithm.SpeedService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -351,6 +352,31 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
+        public async Task TransformingOnAMountGetsOffIt()
+        {
+            await new Spec("A rider who transforms stands on foot as the specialist")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .AndAsync(CharacterIsVehicled)
+                .WhenAsync(Transforming)
+                .Then(CharacterShouldNotBeVehicled)
+                .And(CharacterMorphShouldBe_, MasterchefLook)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LosingTheTransformationOnAMountKeepsTheMountsLook()
+        {
+            await new Spec("A transformed rider whose transformation ends stays on the mount")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .AndAsync(Transforming)
+                .AndAsync(CharacterIsVehicled)
+                .WhenAsync(RemovingSp)
+                .Then(CharacterShouldBeVehicled)
+                .And(CharacterMorphShouldBe_, (short)2432)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ChangingVehicleShouldSetVehicledState()
         {
             await new Spec("Changing vehicle should set vehicled state")
@@ -459,7 +485,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         public async Task TransformingIntoASpecialistEndsTheMonsterForm()
         {
             TheChefCardWearingTheMasterchefSkinIsWorn();
-            Session.Character.MonsterMorph = YakWarriorLook;
+            Session.Character.TakeMonsterForm(YakWarriorLook);
 
             await Transforming();
 
@@ -551,7 +577,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void TheCardIsInUse()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.Morph = MasterchefLook;
             SkillBar.Setup(s => s.UnloadSpecialistSkillsAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()))
                 .Returns(() => Session.Character.SendPacketAsync(Session.Character.GenerateSki(false)));
@@ -629,7 +655,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterHasSpEquipped()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.Morph = 100;
             Session.Character.MorphUpgrade = 10;
             Session.Character.MorphDesign = 5;

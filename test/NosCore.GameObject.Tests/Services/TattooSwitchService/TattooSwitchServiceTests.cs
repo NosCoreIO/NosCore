@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -186,7 +187,7 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         private void ASkillIsCoolingDown() =>
             Session.Character.PendingResets[1] = World.Clock.GetCurrentInstant() + Duration.FromSeconds(5);
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
         private async Task Switching_To_(TattooChangeType type, short? choice) =>
             _result = await _service.SwitchAsync(Session.Character, type, SpikyLeather.SkillVNum, choice);

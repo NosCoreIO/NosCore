@@ -19,6 +19,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Packets.ClientPackets.Movement;
 
@@ -147,8 +148,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Use(alice, PocketType.Etc));
 
-            await alice.ExpectSinceAsync<MsgiPacket>(eaten, p => p.Type == MessageType.Default
-                && p.Message == Game18NConstString.CantUseInVehicle, "the line saying it can't be done on a mount");
+            await alice.ExpectSinceAsync<SayiPacket>(eaten, p => p.VisualId == alice.CharacterId
+                && p.Message == Game18NConstString.OnlyPotionInVehicle, "the line saying only HP and MP potions work on a mount");
             Assert.IsTrue(await alice.NoneSinceAsync<RestPacket>(eaten, null, TimeSpan.FromSeconds(1)), "the rider does not sit down");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(eaten, p => p.Type == PocketType.Etc, TimeSpan.Zero), "the meal stays in the bag");
         }

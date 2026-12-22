@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -122,7 +123,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void CharacterIsTransformed()
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
         }
 
         private void CharacterHas_Potions(int amount)

@@ -81,7 +81,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return SpecialistTransformationOutcome.NoSpecialistCardEquipped;
         }
 
-        if (character.IsVehicled)
+        if (character is { IsVehicled: true, UseSp: true })
         {
             return SpecialistTransformationOutcome.InVehicle;
         }

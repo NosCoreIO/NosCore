@@ -22,8 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special
-                || evt.ClientSession.Character.IsVehicled)
+            if (item.ItemType != ItemType.Special)
             {
                 return Task.CompletedTask;
             }

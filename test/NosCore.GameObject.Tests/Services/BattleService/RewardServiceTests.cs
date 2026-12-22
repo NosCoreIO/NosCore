@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -324,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             card.Type = NoscorePocketType.Wear;
             card.Slot = (byte)EquipmentType.Sp;
             ((SpecialistInstance)card.ItemInstance).SpLevel = spLevel;
-            session.Character.UseSp = true;
+            session.Character.Transform();
         }
 
         [TestMethod]
@@ -423,7 +424,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 NoPartyExperienceWhileRidden = forbids,
             });
             _service = World.Create<RewardService>();
-            _first.Character.IsVehicled = true;
+            _first.Character.Mount();
             _first.Character.VehicleVNum = mountVNum;
         }
 

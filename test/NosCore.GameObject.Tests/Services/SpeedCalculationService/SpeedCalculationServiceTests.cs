@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -83,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             character.Class = characterClass;
             // Both, because a mount sets both. Setting only VehicleSpeed described a state that
             // cannot happen, and the old null check happened to answer it correctly.
-            character.IsVehicled = true;
+            character.Mount();
             character.VehicleSpeed = 50;
 
             var speed = SpeedCalculationService.CalculateSpeed(character);
@@ -100,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
 
             var character = (await World.CreateSessionAsync()).Character;
             character.Class = CharacterClassType.Archer;
-            character.IsVehicled = false;
+            character.Dismount();
             character.VehicleSpeed = (byte)0;
 
             Assert.AreEqual(12, SpeedCalculationService.CalculateSpeed(character));
@@ -232,7 +233,10 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             };
             character.Hold(new SpecialistInstance(item) { Amount = 1, ItemVNum = 903 },
                 NoscorePocketType.Wear, (short)EquipmentType.Sp);
-            character.UseSp = transformed;
+            if (transformed)
+            {
+                character.Transform();
+            }
 
             Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));
         }
@@ -247,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
                 new() { MountMapSpeedId = 1, ItemVNum = mountVNum, MapId = character.MapInstance.Map.MapId, Speed = 2 },
             });
             var service = World.Create<GameObject.Services.SpeedCalculationService.SpeedCalculationService>();
-            character.IsVehicled = true;
+            character.Mount();
             character.VehicleVNum = mountVNum;
             character.VehicleSpeed = 21;
 
@@ -265,7 +269,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
                 new() { MountMapSpeedId = 2, ItemVNum = 5234, MapId = character.MapInstance.Map.MapId, Speed = 2 },
             });
             var service = World.Create<GameObject.Services.SpeedCalculationService.SpeedCalculationService>();
-            character.IsVehicled = true;
+            character.Mount();
             character.VehicleVNum = mountVNum;
             character.VehicleSpeed = 21;
 

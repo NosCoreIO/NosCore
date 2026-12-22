@@ -1,3 +1,4 @@
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Components;
@@ -23,9 +24,8 @@ public record struct PlayerFlagsComponent(
     bool ToggleCooldown,
     bool ToggleHp,
     AuthorityType Authority,
-    bool UseSp,
-    bool IsVehicled,
+    FormState Form,
     bool Invisible,
     bool Camouflage,
-    // The c_mode morph of the costume scroll's monster look being worn, 0 when none.
+    // The c_mode morph of the costume scroll's monster look, meaningful in the monster form alone.
     int MonsterMorph = 0);

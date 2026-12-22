@@ -92,26 +92,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task ARiderCannotDye()
-        {
-            await new Spec("A rider is told only potions can be used and keeps the bomb")
-                .Given(WearingAWig)
-                .And(Riding)
-                .WhenAsync(UsingTheBomb)
-                .Then(TheHatDesignShouldBe_, (short)0)
-                .And(BombsLeftShouldBe_, 1)
-                .And(TheMountedMessageShouldBeSent)
-                .ExecuteAsync();
-        }
-
         private void WearingAWig() => _hat = Place(new Item { VNum = WigVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.Hat, IsColored = true },
             NoscorePocketType.Wear, (short)EquipmentType.Hat);
 
         private void WearingAHelmet() => _hat = Place(new Item { VNum = HelmetVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.Hat },
             NoscorePocketType.Wear, (short)EquipmentType.Hat);
-
-        private void Riding() => _session.Character.IsVehicled = true;
 
         private InventoryItemInstance Place(Item item, NoscorePocketType pocket, short slot)
         {
@@ -120,10 +105,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task UsingTheBomb() => _handler.HandleRoutedAsync(ItemUse.By(_session, _bomb, mode: 1, type: PocketType.Etc));
-
-        private void TheMountedMessageShouldBeSent() =>
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OnlyPotionInVehicle },
-                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void TheHatDesignShouldBe_(short design) => Assert.AreEqual(design, _hat.ItemInstance.Design);
 

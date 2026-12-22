@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -80,7 +81,7 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
         [TestMethod]
         public async Task ARiderIsToldTheirSpeedAgain()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
 
             await ABuffRunsOutAsync();
 

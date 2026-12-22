@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -444,7 +445,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWornSpecialistCardCountsForNothingUntilTransformed()
         {
             WearSpecialist();
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
 
             Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
         }
@@ -453,7 +454,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void TheSpecialistCardAddsItsStatsOnceTransformed()
         {
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -475,7 +476,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .Returns(new List<BuffInstance>());
             var provider = BattleStats.Provider(buffs.Object, _service);
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             Assert.AreEqual(17, provider.GetStats(_session.Character).ElementRateSp);
         }
@@ -750,7 +751,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWeaponShellsSlOptionsRaiseTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
             var without = _service.Resolve(_session.Character);
             ((WearableInstance)weapon).EquipmentOptions = null;
@@ -771,7 +772,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWornPiecesSkillPointEffectsRaiseTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             card.SlDamage = 20;
             var without = _service.Resolve(_session.Character);
             Wear(EquipmentType.Mask, SkillPointMaskVnum);
@@ -791,7 +792,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AnActiveTitlesAllPointsEffectRaisesEveryPointOfTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             card.SlDamage = 20;
             card.SlDefence = 20;
             var without = _service.Resolve(_session.Character);
@@ -877,7 +878,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             card.SlDefence = 10;
             card.SlElement = 1;
             card.SlHp = 10;
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -895,7 +896,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             card.SpDamage = 5;
             card.SpDefence = 3;
             card.SpHp = 2;
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -914,7 +915,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         {
             var card = WearSpecialist();
             card.SlDamage = 10;
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
 
             Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
         }
