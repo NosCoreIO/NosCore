@@ -3062,7 +3062,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] `$CreateItem 1286 2` and double-click it in the Main tab: the stack drops to 1, the
       "effect activated" message appears and the blessing icon shows in the static buff bar
       with an hour left
-- [ ] Use the second one while blessed: nothing happens and it stays in the inventory
+- [ ] Use the second one while blessed: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Kill a monster while blessed: the experience gained is double that of an unblessed kill
 - [ ] Die and revive: the blessing icon is still there
 - [ ] Note the time left, go back to the character selection and come back a few minutes later:
@@ -3074,7 +3074,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] With a pet in the team, `$CreateItem 1285 2` and double-click it in the Main tab: the stack
       drops to 1, the "effect activated" message appears and the Guardian Angel's Blessing icon
       shows in the static buff bar with an hour left
-- [ ] Use the second one while blessed: nothing happens and it stays in the inventory
+- [ ] Use the second one while blessed: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Kill a monster while blessed: the pet's experience bar gains double what an unblessed kill
       gives it, while your own experience is unchanged
 - [ ] Use Ancelloan's Blessing (1286) as well: the pet now gains four times the unblessed amount
@@ -3090,7 +3090,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] Wearing a fairy, `$CreateItem 1296` and double-click it in the Main tab: it is used up,
       the "effect activated" message appears and the booster shows in the static buff bar with an
       hour left
-- [ ] Use a second one while boosted: nothing happens and it stays in the inventory
+- [ ] Use a second one while boosted: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Hit a monster with a skill of the fairy's element: the damage is higher than unboosted
 - [ ] Log out and back in while boosted: the icon is back with the time left and the damage is
       still the boosted one
@@ -3102,7 +3102,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
       stays in the inventory
 - [ ] Ride a Magic Scooter (1906, from the mount inventory) and use the booster: it is used up,
       the boost effect plays, a buff icon appears and the scooter runs faster (speed 22 against 20)
-- [ ] Use a second one while boosted: nothing happens and it stays in the inventory
+- [ ] Use a second one while boosted: "Cannot be used twice." shows and it stays in the inventory
 - [ ] After 3 seconds the icon goes and the scooter is back to its own speed
 - [ ] Dismount while boosted and ride again: the icon is gone and the speed is the scooter's own
 - [ ] On a White Unicorn (5319) the booster is used up and the character lands on a random
@@ -3638,6 +3638,10 @@ WHERE "ItemVNum" IN (4115, 1012)
 - [ ] Drink the last potion of a stack: its slot is drawn empty at once
 - [ ] Use one of a stack of two NosMerchant medals or backpacks: the slot shows 1 straight away,
       not 2
+- [ ] Use a NosMerchant medal while a gold or silver one is active, or a Cuarry Bank VIP medal while VIP:
+      "Cannot be used twice." shows and the medal stays
+- [ ] While riding, use a hair dye, a Dye Bomb or a Magic Lamp: "You can only use HP and MP potions when
+      mounted." shows and the item stays
 - [ ] Use Pet Basket (10 Days) 1278 and Inventory Expansion Ticket (Permanent) 9143
       (`/mnt/project-files/hardcoded-tables/reset-upgrades.sh`): each asks "Use the item.", says its
       effect is activated and is used up; the pet basket ends 10 days later, the ticket never

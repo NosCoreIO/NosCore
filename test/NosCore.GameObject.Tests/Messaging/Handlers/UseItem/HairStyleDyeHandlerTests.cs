@@ -99,6 +99,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ARiderCannotDye()
+        {
+            await new Spec("A rider is told only potions can be used and keeps the dyes")
+                .Given(WearingHairStyle_, HairStyleType.FauxHawkUndercut)
+                .And(Riding)
+                .WhenAsync(UsingTheDyes)
+                .Then(TheMapShouldSeeHairStyle_, HairStyleType.FauxHawkUndercut)
+                .And(TheMountedMessageShouldBeSent)
+                .And(DyesLeftShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        private void Riding() => _session.Character.IsVehicled = true;
+
+        private void TheMountedMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OnlyPotionInVehicle },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+
         private void WearingHairStyle_(HairStyleType style) => _session.Character.HairStyle = style;
 
         private Task UsingTheDyes() => _handler.HandleRoutedAsync(ItemUse.By(_session, _dyes, mode: 1, type: PocketType.Etc));

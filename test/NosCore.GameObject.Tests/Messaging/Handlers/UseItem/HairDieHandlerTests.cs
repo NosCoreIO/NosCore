@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -56,13 +58,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task VehicledCharacterCannotApplyDye()
         {
-            await new Spec("Vehicled character returns early without applying the dye")
+            await new Spec("A rider is told only potions can be used and keeps the dye")
                 .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.ApplyHairDie, 5)
                 .And(CharacterHairColorIs_, HairColorType.Black)
                 .And(CharacterIsVehicled)
                 .WhenAsync(UsingTheItem)
                 .Then(HairColorShouldBe_, HairColorType.Black)
                 .And(ItemStackCountShouldBe_, (short)1)
+                .And(TheMountedMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -139,6 +142,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));
         }
+
+        private void TheMountedMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OnlyPotionInVehicle },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void HairColorShouldBe_(HairColorType expected) =>
             Assert.AreEqual(expected, _session.Character.HairColor);

@@ -78,6 +78,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseTwice },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         [TestMethod]
