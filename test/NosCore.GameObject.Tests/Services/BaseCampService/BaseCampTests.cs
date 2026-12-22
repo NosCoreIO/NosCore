@@ -358,7 +358,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 return;
             }
 
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(pet, Camps().Single()));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(pet, Camps().Single()));
         }
 
         private void TheAngelHasA_(short vnum)
@@ -436,7 +436,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(_angel, _glacernon.MapInstanceId, x, y), Times.Once);
 
         private void _CanAttackTheCamp(string who, bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(
                 (who == "angel" ? _angel : _demon).Character, Camps().Single()));
     }
 }

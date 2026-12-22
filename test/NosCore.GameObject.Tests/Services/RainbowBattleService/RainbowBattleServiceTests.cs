@@ -199,7 +199,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             _blue.Character.RainbowBattleThawsAt = World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(20));
 
         private void TheyShouldBeOpponents_(bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(_red.Character, _blue.Character));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(_red.Character, _blue.Character));
 
         private void Splitting_Players(int count) =>
             _battles = RainbowBattle.Split(

@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // Given a primary target, walks the map instance for everyone else the skill should also
 // damage. Single-target skills return exactly one entity; AOE skills walk monsters/NPCs
 // via MapInstance and players via ISessionRegistry (since players aren't in the ECS
-// query path yet). Each candidate must pass the same BattleService.CanAttack rule as the
+// query path yet). Each candidate must pass the same Hostility.CanAttack rule as the
 // primary target.
 public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetResolver
 {
@@ -100,7 +100,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     private static bool IsAlly(IAliveEntity holder, IAliveEntity other) =>
         other.IsAlive && !(other.VisualType == holder.VisualType && other.VisualId == holder.VisualId)
         && holder.FightsForPlayers() == other.FightsForPlayers()
-        && (holder is not PlayerComponentBundle || other is not PlayerComponentBundle || !BattleService.CanAttack(holder, other));
+        && (holder is not PlayerComponentBundle || other is not PlayerComponentBundle || !Hostility.CanAttack(holder, other));
 
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)
@@ -108,7 +108,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         foreach (var monster in mapInstance.EnumerateMonsters())
         {
             if (primaryTarget != null && monster.VisualId == primaryTarget.VisualId && monster.VisualType == primaryTarget.VisualType) continue;
-            if (!BattleService.CanAttack(attacker, monster)) continue;
+            if (!Hostility.CanAttack(attacker, monster)) continue;
             if (IsHit(cells, cx, cy, monster.PositionX, monster.PositionY, range))
             {
                 results.Add(monster);
@@ -121,7 +121,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
             var player = session.Character;
             if (primaryTarget != null && player.VisualId == primaryTarget.VisualId && primaryTarget.VisualType == VisualType.Player) continue;
             if (player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player) continue;
-            if (!BattleService.CanAttack(attacker, player)) continue;
+            if (!Hostility.CanAttack(attacker, player)) continue;
             if (IsHit(cells, cx, cy, player.PositionX, player.PositionY, range))
             {
                 results.Add(player);

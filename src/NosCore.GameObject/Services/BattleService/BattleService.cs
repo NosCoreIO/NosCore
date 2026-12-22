@@ -5,23 +5,19 @@
 //
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
 using NodaTime;
-using NosCore.Data.Enumerations.Map;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
-using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -76,7 +72,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            if (origin is PlayerComponentBundle or MateComponentBundle && CanCast(origin) && !IsStunned(origin)
+            if (origin is PlayerComponentBundle or MateComponentBundle && Hostility.CanCast(origin) && !IsStunned(origin)
                 && Resolve(origin, arguments) is { SkillVnum: not 0, TargetType: not SkillReach.TargetedSkill and not SkillReach.GroundSkill } supportSkill)
             {
                 if (IsLimitedToBasicAttacks(origin, supportSkill))
@@ -88,13 +84,13 @@ namespace NosCore.GameObject.Services.BattleService
                 return await CastOnSelfOrAllyAsync(origin, target, supportSkill, arguments.SkillId);
             }
 
-            if (origin is MonsterComponentBundle or NpcComponentBundle && CanCast(origin) && !IsStunned(origin)
+            if (origin is MonsterComponentBundle or NpcComponentBundle && Hostility.CanCast(origin) && !IsStunned(origin)
                 && Resolve(origin, arguments) is { SupportsItsSide: true } ownSkill)
             {
                 return await CastOnSelfOrAllyAsync(origin, target, ownSkill, arguments.SkillId);
             }
 
-            if (!CanAttack(origin, target) || IsStunned(origin))
+            if (!Hostility.CanAttack(origin, target) || IsStunned(origin))
             {
                 await CancelAsync(origin, arguments.SkillId, AttackRefusal(origin, target));
                 return false;
@@ -145,7 +141,7 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
-            skill = await SpendChargeAsync(origin, skill);
+            skill = await SkillCharge.SpendAsync(origin, skill);
             if (origin is MonsterComponentBundle && StrikesAroundItsCaster(skill) && origin.MapInstance is { } ownMap)
             {
                 await StrikeAroundAsync(origin, ownMap, skill);
@@ -157,7 +153,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
             {
                 targets = targets
-                    .Concat(listed.Where(t => CanAttack(origin, t) && ReferenceEquals(t.MapInstance, origin.MapInstance)))
+                    .Concat(listed.Where(t => Hostility.CanAttack(origin, t) && ReferenceEquals(t.MapInstance, origin.MapInstance)))
                     .DistinctBy(t => (t.VisualType, t.VisualId))
                     .ToList();
             }
@@ -174,7 +170,7 @@ namespace NosCore.GameObject.Services.BattleService
             // packet layer can treat the main hit specially (big animation, SkillEffect).
             for (var i = 0; i < targets.Count; i++)
             {
-                await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? StrikeOn(origin, skill) : HitPresentation.Direct);
+                await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? HitPresentation.StrikeOn(origin, skill) : HitPresentation.Direct);
             }
 
             if (targets.Count == 1 && !skill.HitsSeveral)
@@ -272,7 +268,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             // The cast's own hits can have changed who may still be hit, though not who stood in the radius.
-            foreach (var victim in blast.Victims.Where(victim => CanAttack(origin, victim)))
+            foreach (var victim in blast.Victims.Where(victim => Hostility.CanAttack(origin, victim)))
             {
                 await TryProcessHitAsync(origin, victim, blast.Skill, false, HitPresentation.Area);
             }
@@ -305,7 +301,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var mapInstance = origin.MapInstance;
-            var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
+            var skill = Hostility.CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
             if (skill != null && IsKindDisabled(origin, skill))
             {
                 await RefuseDisabledKindAsync(origin, arguments.SkillId);
@@ -328,7 +324,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
-            skill = await SpendChargeAsync(origin, skill);
+            skill = await SkillCharge.SpendAsync(origin, skill);
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
 
             if (skill.BCards.Any(b => b.Effect() == BCardEffect.FairyXpIncreaseTeleportToLocation)
@@ -364,7 +360,7 @@ namespace NosCore.GameObject.Services.BattleService
         // A falling meteorite: no cast time, it marks itself, then every enemy around it takes the blow.
         public async Task<bool> StrikeAroundItselfAsync(IAliveEntity origin, HitArguments arguments)
         {
-            if (origin.MapInstance is not { } mapInstance || !CanCast(origin) || Resolve(origin, arguments) is not { } skill)
+            if (origin.MapInstance is not { } mapInstance || !Hostility.CanCast(origin) || Resolve(origin, arguments) is not { } skill)
             {
                 return false;
             }
@@ -431,7 +427,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             if (mapInstance == null || !recipient.IsAlive || !ReferenceEquals(recipient.MapInstance, mapInstance)
-                || !ReferenceEquals(recipient, origin) && CanAttack(origin, recipient))
+                || !ReferenceEquals(recipient, origin) && Hostility.CanAttack(origin, recipient))
             {
                 await CancelAsync(origin, castId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -469,7 +465,7 @@ namespace NosCore.GameObject.Services.BattleService
                 await RevealAsync(origin);
                 await RevealHiddenAroundAsync(origin, skill);
                 await summonService.SummonAlliesAsync(origin);
-                skill = await SpendChargeAsync(origin, skill);
+                skill = await SkillCharge.SpendAsync(origin, skill);
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
                 for (var i = 0; i < targets.Count; i++)
                 {
@@ -479,14 +475,14 @@ namespace NosCore.GameObject.Services.BattleService
             else if (skill.IsCharge && origin is PlayerComponentBundle charger)
             {
                 charger.ChargeBCards = skill.BCards;
-                await SendChargeAsync(charger, ChargeValue(skill.BCards, charger.Level));
+                await SkillCharge.SendAsync(charger, SkillCharge.Value(skill.BCards, charger.Level));
             }
             else
             {
                 var recipients = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleAoeTargetHit
-                    ? FriendliesAround(origin, mapInstance, skill.TargetRange)
+                    ? Teammates.FriendliesAround(origin, mapInstance, skill.TargetRange, sessionRegistry)
                     : skill.SupportsTeam
-                        ? Team(origin, mapInstance)
+                        ? Teammates.Of(origin, mapInstance, sessionRegistry)
                         : new[] { recipient };
                 foreach (var friendly in recipients)
                 {
@@ -514,7 +510,7 @@ namespace NosCore.GameObject.Services.BattleService
 
                     if (friendly is MateComponentBundle)
                     {
-                        await SendTargetStatAsync(friendly);
+                        await HitPackets.SendTargetStatAsync(friendly, sessionRegistry);
                     }
                 }
             }
@@ -542,105 +538,6 @@ namespace NosCore.GameObject.Services.BattleService
                     return;
                 }
             }
-        }
-
-        // Every blow of the next attack carries the charge, whether it lands or not.
-        private static async Task<SkillInfo> SpendChargeAsync(IAliveEntity origin, SkillInfo skill)
-        {
-            if (skill.Kind == SkillKind.Debuff || origin is not PlayerComponentBundle { ChargeBCards: { } charge } player)
-            {
-                return skill;
-            }
-
-            player.ChargeBCards = null;
-            await SendChargeAsync(player, 0);
-            return skill with { ChargeBCards = charge };
-        }
-
-        // A trace shows a level 92 character holding a charge of 2724, far above any charge skill's
-        // own bonus, so the live value may be worked out some other way.
-        private static int ChargeValue(IReadOnlyList<BCardDto> cards, int level) => cards
-            .Where(card => card.Type == BCardType.CardType.AttackPower)
-            .Sum(card => BattleStatsProvider.ScaleByLevel(card, level));
-
-        // A charge is drawn as card 0, its value given both as the charge and as the duration.
-        private static Task SendChargeAsync(PlayerComponentBundle player, int value) =>
-            player.MapInstance?.SendPacketAsync(new BfPacket
-            {
-                VisualType = player.VisualType,
-                VisualId = player.VisualId,
-                Buff = new BfPacket.BuffElementSubPacket { ChargeValue = value, BuffId = 0, Duration = value },
-                BuffLevel = player.Level,
-            }) ?? Task.CompletedTask;
-
-        // The caster, the friendly players around it and the pets and partners those players have out.
-        private static bool SameFaction(IAliveEntity a, IAliveEntity b) =>
-            (a as MonsterComponentBundle?)?.Faction == (b as MonsterComponentBundle?)?.Faction
-            && a.FightsForPlayers() == b.FightsForPlayers();
-
-        private IReadOnlyList<IAliveEntity> Team(IAliveEntity origin, MapInstance mapInstance)
-        {
-            var team = new List<IAliveEntity> { origin };
-            var leader = origin switch
-            {
-                PlayerComponentBundle player => player,
-                MateComponentBundle mate => mate.Owner(sessionRegistry),
-                _ => null,
-            };
-            if (leader is not { } owner)
-            {
-                return team;
-            }
-
-            bool Joins(IAliveEntity member) =>
-                member.IsAlive && ReferenceEquals(member.MapInstance, mapInstance)
-                && !(member.VisualType == origin.VisualType && member.VisualId == origin.VisualId);
-
-            if (Joins(owner))
-            {
-                team.Add(owner);
-            }
-
-            team.AddRange(owner.Mates.Values.Select(m => m.Entity).OfType<IAliveEntity>().Where(Joins));
-            return team;
-        }
-
-        private IReadOnlyList<IAliveEntity> FriendliesAround(IAliveEntity origin, MapInstance mapInstance, short range)
-        {
-            bool InRange(IAliveEntity entity) =>
-                Math.Abs(entity.PositionX - origin.PositionX) <= range && Math.Abs(entity.PositionY - origin.PositionY) <= range;
-
-            var friendlies = new List<IAliveEntity> { origin };
-            if (origin is MonsterComponentBundle or NpcComponentBundle)
-            {
-                IEnumerable<IAliveEntity> side = origin is MonsterComponentBundle
-                    ? mapInstance.EnumerateMonsters().Select(m => (IAliveEntity)m)
-                    : mapInstance.EnumerateNpcs().Select(n => (IAliveEntity)n);
-                friendlies.AddRange(side.Where(e => e.IsAlive && e.VisualId != origin.VisualId && InRange(e)
-                    && SameFaction(origin, e)));
-                return friendlies;
-            }
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
-            {
-                if (!session.HasPlayerEntity) continue;
-                var player = session.Character;
-                var isCaster = player.VisualId == origin.VisualId && origin is PlayerComponentBundle;
-                if (!isCaster && (!player.IsAlive || CanAttack(origin, player))) continue;
-                if (!isCaster && InRange(player))
-                {
-                    friendlies.Add(player);
-                }
-
-                foreach (var mate in player.Mates.Values)
-                {
-                    if (mate.Entity is { IsAlive: true } entity && ReferenceEquals(entity.MapInstance, mapInstance) && InRange(entity))
-                    {
-                        friendlies.Add(entity);
-                    }
-                }
-            }
-
-            return friendlies;
         }
 
         private async Task TryProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
@@ -697,14 +594,14 @@ namespace NosCore.GameObject.Services.BattleService
             // stat goes to the target before su: the client paints the damage number first and
             // re-reads its cached HP for the bar, so a stat arriving later leaves the bar frozen.
             TryInterruptWindUp(origin, target, skill, outcome);
-            await SendTargetStatAsync(target);
-            await BroadcastHitAsync(origin, target, skill, outcome, presentation);
+            await HitPackets.SendTargetStatAsync(target, sessionRegistry);
+            await HitPackets.BroadcastHitAsync(origin, target, skill, outcome, presentation);
             if (outcome.OnyxDamage > 0)
             {
                 await onyxDragonService.StrikeAsync(origin, target, skill, outcome.OnyxDamage);
             }
 
-            await BroadcastTargetInfoAsync(target);
+            await HitPackets.BroadcastTargetInfoAsync(target);
             await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft, outcome.HpBefore));
 
             if (outcome.Killed)
@@ -729,84 +626,6 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await ProcessHitOnMapAsync(origin, target, skill with { DamagePercent = stats.SecondBasicAttackPercent }, true, presentation);
             }
-        }
-
-        // The target's own HP/MP bars read off `stat`, which goes to the target alone before the su
-        // goes to the map, so the bar settles before the damage animates.
-        private Task SendTargetStatAsync(IAliveEntity target)
-        {
-            switch (target)
-            {
-                case PlayerComponentBundle player:
-                    return player.SendPacketAsync(player.GenerateStat());
-                case MateComponentBundle mate when mate.Owner(sessionRegistry) is { } owner:
-                    return owner.SendPacketAsync(mate.Mate.GeneratePst());
-                default:
-                    return Task.CompletedTask;
-            }
-        }
-
-        // StPacket broadcast — the selected-target portrait at the top of every
-        // client's screen reads off `st`. SuPacket's HpPercentage animates the damage
-        // floater but doesn't reliably update the target portrait for monsters (the
-        // bar stays at 100/100 until the player re-selects). Broadcasting `st` after
-        // the hit keeps every spectator who has this target selected in sync.
-        private static Task BroadcastTargetInfoAsync(IAliveEntity target)
-        {
-            if (target.MapInstance == null) return Task.CompletedTask;
-            return target.MapInstance.SendPacketAsync(target.GenerateStatInfo());
-        }
-
-        private static Task BroadcastHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome,
-            HitPresentation presentation)
-        {
-            if (target.MapInstance == null)
-            {
-                return Task.CompletedTask;
-            }
-
-            var packet = new SuPacket
-            {
-                VisualType = origin.VisualType,
-                VisualId = origin.VisualId,
-                TargetVisualType = target.VisualType,
-                TargetId = target.VisualId,
-                SkillVnum = skill.SkillVnum,
-                SkillCooldown = skill.Cooldown,
-                AttackAnimation = skill.AttackAnimation,
-                SkillEffect = skill.Effect,
-                PositionX = presentation.X,
-                PositionY = presentation.Y,
-                TargetIsAlive = target.IsAlive,
-                HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100 / target.MaxHp) : (byte)0,
-                Damage = (uint)outcome.Damage,
-                HitMode = presentation.InArea ? InArea(outcome.HitMode) : outcome.HitMode,
-                TargetCurrentHp = target.Hp,
-                TargetMaxHp = target.MaxHp,
-            };
-            return target.MapInstance.SendPacketAsync(packet);
-        }
-
-        // A blow from a ground skill is drawn as caught in the area, so the client plays it at the
-        // cast cell rather than as a strike from the caster.
-        private static SuPacketHitMode InArea(SuPacketHitMode hitMode) => hitMode switch
-        {
-            SuPacketHitMode.SuccessAttack => SuPacketHitMode.AttackedInAoe,
-            SuPacketHitMode.CriticalAttack => SuPacketHitMode.AttackedInAoeCrit,
-            SuPacketHitMode.Miss => SuPacketHitMode.MissAoe,
-            _ => hitMode,
-        };
-
-        // A dash names the cell its caster lands on. The caster is not moved, so that is where it stands.
-        private static HitPresentation StrikeOn(IAliveEntity origin, SkillInfo skill) =>
-            skill.IsDash ? new HitPresentation(origin.PositionX, origin.PositionY, false) : HitPresentation.Direct;
-
-        // The cell su names, if any, and whether the blow is drawn as caught in an area.
-        private readonly record struct HitPresentation(short X, short Y, bool InArea)
-        {
-            public static HitPresentation Direct => new(0, 0, false);
-
-            public static HitPresentation Area => new(0, 0, true);
         }
 
         // The client sends the skill as soon as it is used and leaves the wind-up to the server:
@@ -885,7 +704,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin)
-                || !(target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map)))
+                || !(target == null ? Hostility.CanCast(origin) : Hostility.CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map)))
             {
                 return WindUp.Refused;
             }
@@ -1008,63 +827,6 @@ namespace NosCore.GameObject.Services.BattleService
             character.PendingResets[skill.CastId] = readyAt;
         }
 
-        // NoAttack is a state-only gate (locked / sleeping / vehicled); the faction
-        // rule below is what decides who's on whose side. Characters and NPCs are
-        // allies — players can't kill a shop NPC via a crafted UseSkill packet, and
-        // guards never friendly-fire a player — so any ally pairing bails first.
-        // Monsters are opposing-faction to both and are free to hit either, apart from
-        // a monster summoned to fight beside one of them, which takes its side. Area
-        // targets go through this too, so PvP only needs deciding here.
-        public static bool CanAttack(IAliveEntity origin, IAliveEntity target)
-        {
-            if (!CanCast(origin) || !target.IsAlive) return false;
-            if (target.NoAttack) return false;
-            if (origin is PlayerComponentBundle attacker && target is PlayerComponentBundle defender)
-            {
-                return Arena.AreOpponents(attacker, defender) || AreTalentArenaOpponents(attacker, defender)
-                    || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
-            }
-            if (AreAllies(origin, target)) return false;
-            return !AreOnTheSameSide(origin, target);
-        }
-
-        // Only the two fighters in the ring hit each other, and only once their round has started.
-        public static bool AreTalentArenaOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
-        {
-            return attacker.InTalentArenaRing && defender.InTalentArenaRing
-                && attacker.TalentArenaTeam != defender.TalentArenaTeam
-                && attacker.MapInstance?.MapInstanceType == MapInstanceType.TalentArenaMapInstance
-                && defender.MapInstance?.MapInstanceId == attacker.MapInstance.MapInstanceId;
-        }
-
-        public static bool AreRainbowBattleOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
-        {
-            return attacker.RainbowBattleTeam is { } team && defender.RainbowBattleTeam is { } other && team != other
-                && attacker.RainbowBattleThawsAt == null && defender.RainbowBattleThawsAt == null
-                && attacker.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance
-                && defender.MapInstance?.MapInstanceId == attacker.MapInstance.MapInstanceId;
-        }
-
-        public static bool AreOpponentsOnPvpMap(PlayerComponentBundle attacker, PlayerComponentBundle defender)
-        {
-            return attacker.CharacterId != defender.CharacterId
-                && attacker.MapInstance is { IsPvp: true } mapInstance
-                && defender.MapInstance?.MapInstanceId == mapInstance.MapInstanceId
-                && !attacker.Group.ContainsKey(new Tuple<VisualType, long>(VisualType.Player, defender.VisualId));
-        }
-
-        public static bool AreAct4Opponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
-        {
-            return attacker.MapInstance is { IsAct4: true } mapInstance
-                && defender.MapInstance?.MapInstanceId == mapInstance.MapInstanceId
-                && attacker.Faction != FactionType.Neutral && defender.Faction != FactionType.Neutral
-                && attacker.Faction != defender.Faction;
-        }
-
-        // A mate that has lost all loyalty no longer fights for its owner.
-        private static bool CanCast(IAliveEntity origin) =>
-            origin.IsAlive && !origin.NoAttack && origin is not MateComponentBundle { Mate.Loyalty: <= 0 };
-
         // Type 82 subtypes 51 and 52, "cannot attack for %s sec.", last as long as their card.
         private bool IsStunned(IAliveEntity origin) => buffService.HasEffect(origin, BCardEffect.SpecialAttackNoAttack)
             || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttack)
@@ -1087,23 +849,6 @@ namespace NosCore.GameObject.Services.BattleService
                 || buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacksNegated)
                 || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailed)
                 || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailedNegated));
-
-        // A monster of an Act 4 side, its base camp or a guardian, neither fights that side's players
-        // and NosMates nor is fought by them.
-        public static bool AreOnTheSameSide(IAliveEntity origin, IAliveEntity target) =>
-            SidesWith(target, origin) || SidesWith(origin, target);
-
-        private static bool SidesWith(IAliveEntity monster, IAliveEntity other) =>
-            monster is MonsterComponentBundle { Faction: not FactionType.Neutral } sided
-            && other switch
-            {
-                PlayerComponentBundle player => player.Faction == sided.Faction,
-                MateComponentBundle mate => mate.Faction == sided.Faction,
-                _ => false,
-            };
-
-        // Two monsters never hurt each other, and neither does a monster's area skill hurt the monster that cast it.
-        private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() == b.FightsForPlayers();
 
         // A dead target, a stunned caster or an attack aimed at the caster itself only ends the cast;
         // any other refusal also stops the auto attack.

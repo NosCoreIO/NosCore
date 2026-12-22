@@ -499,15 +499,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void ThePlayerShouldNotBeAbleToAttackTheAlly() =>
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(Player, _ally));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Player, _ally));
 
         private void TheAllyShouldNotBeAbleToAttackThePlayer() =>
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(_ally, Player));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(_ally, Player));
 
         private void TheAllyAndTheMonsterShouldBeAbleToAttackEachOther()
         {
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_ally, _enemy));
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_enemy, _ally));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(_ally, _enemy));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(_enemy, _ally));
         }
 
         private void TheAllyShouldHaveSwungAtTheMonster()

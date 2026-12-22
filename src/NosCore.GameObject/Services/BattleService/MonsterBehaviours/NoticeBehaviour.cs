@@ -90,7 +90,7 @@ public sealed class NoticeBehaviour(
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
             if (!Closer(player, out var d) || !player.IsAlive || targets.IsHiddenFrom(entity, player)
-                || IgnoredUntilAttacked(map, player, d) || BattleService.AreOnTheSameSide(entity, player)) continue;
+                || IgnoredUntilAttacked(map, player, d) || Hostility.AreOnTheSameSide(entity, player)) continue;
             bestDistance = d;
             best = player;
         }

@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         private void TheyShouldBeOpponents_(bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(_attacker.Character, _defender.Character));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(_attacker.Character, _defender.Character));
 
         private void TheDefenderHas_Gold(long gold) => _defender.Character.Gold = gold;
 

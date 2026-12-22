@@ -305,7 +305,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void TheyShouldBeOpponents_(bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(_attacker.Character, _defender.Character));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(_attacker.Character, _defender.Character));
 
         private static void Zenas_RecordAfter_Is_(ArenaResultType result, string record)
         {
