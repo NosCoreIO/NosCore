@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,8 +24,8 @@ namespace NosCore.Instances.Abstractions
         private TimeSpan? _clock;
         private ScriptedInstanceDefinition? _definition;
 
-        protected TimeSpaceScript(short id, string title) =>
-            _builder = InstanceDefinitionBuilder.Named(id, title, title);
+        protected TimeSpaceScript(short id, LanguageKey title) =>
+            _builder = InstanceDefinitionBuilder.Named(id, title);
 
         public ScriptedInstanceDefinition Definition => _definition ??= _builder.Build();
 

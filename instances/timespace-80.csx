@@ -1,6 +1,6 @@
 public class TimeSpace80 : TimeSpaceScript
 {
-    public TimeSpace80() : base(80, "Acte 5.2 : catacombes du Temple de Rashid")
+    public TimeSpace80() : base(80, LanguageKey.TIMESPACE_80_TITLE)
     {
         Levels(81, 99);
         Start(14, 17);

@@ -1,6 +1,6 @@
 public class TimeSpace62 : TimeSpaceScript
 {
-    public TimeSpace62() : base(62, "L'enfer")
+    public TimeSpace62() : base(62, LanguageKey.TIMESPACE_62_TITLE)
     {
         Levels(65, 99);
         Start(6, 8);

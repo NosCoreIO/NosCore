@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
 
@@ -27,6 +28,7 @@ namespace NosCore.Instances.Abstractions
         private short _id;
         private string? _label;
         private string? _title;
+        private LanguageKey? _titleKey;
         private byte _levelMinimum;
         private byte _levelMaximum;
         private byte _teamSizeMinimum;
@@ -52,6 +54,11 @@ namespace NosCore.Instances.Abstractions
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
             return new InstanceDefinitionBuilder { _id = id, _label = label, _title = title };
+        }
+
+        public static InstanceDefinitionBuilder Named(short id, LanguageKey title)
+        {
+            return new InstanceDefinitionBuilder { _id = id, _label = title.ToString(), _titleKey = title };
         }
 
         public InstanceDefinitionBuilder ForLevels(byte minimum, byte maximum)
@@ -272,6 +279,7 @@ namespace NosCore.Instances.Abstractions
                 Id = _id,
                 Label = _label,
                 Title = _title,
+                TitleKey = _titleKey,
                 LevelMinimum = _levelMinimum,
                 LevelMaximum = _levelMaximum,
                 TeamSizeMinimum = _teamSizeMinimum,

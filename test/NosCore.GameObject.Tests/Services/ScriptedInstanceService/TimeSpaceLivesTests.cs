@@ -10,6 +10,7 @@ using Moq;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Player;
 using NodaTime;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
@@ -73,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class KeyScript : TimeSpaceScript
         {
-            public KeyScript() : base(1, "timespace")
+            public KeyScript() : base(1, LanguageKey.TIMESPACE_1_TITLE)
             {
                 Lives(1);
                 Room(2004, 0, 0).KeyAnywhere(1057);

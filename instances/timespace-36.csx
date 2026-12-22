@@ -1,6 +1,6 @@
 public class TimeSpace36 : TimeSpaceScript
 {
-    public TimeSpace36() : base(36, "Alliance avec les Kovolts")
+    public TimeSpace36() : base(36, LanguageKey.TIMESPACE_36_TITLE)
     {
         Levels(46, 99);
         Start(11, 11);

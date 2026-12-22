@@ -1,6 +1,6 @@
 public class TimeSpace405 : TimeSpaceScript
 {
-    public TimeSpace405() : base(405, "Hermit")
+    public TimeSpace405() : base(405, LanguageKey.TIMESPACE_405_TITLE)
     {
         Levels(65, 99);
         Start(17, 15);

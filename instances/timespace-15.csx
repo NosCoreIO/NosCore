@@ -1,6 +1,6 @@
 public class TimeSpace15 : TimeSpaceScript
 {
-    public TimeSpace15() : base(15, "A Bold Warrior: Part 3")
+    public TimeSpace15() : base(15, LanguageKey.TIMESPACE_15_TITLE)
     {
         Levels(25, 99);
         Start(8, 8);

@@ -1,6 +1,6 @@
 public class TimeSpace5 : TimeSpaceScript
 {
-    public TimeSpace5() : base(5, "An Invincible Enemy")
+    public TimeSpace5() : base(5, LanguageKey.TIMESPACE_5_TITLE)
     {
         Levels(14, 99);
         Start(11, 11);

@@ -1,6 +1,6 @@
 public class TimeSpace51 : TimeSpaceScript
 {
-    public TimeSpace51() : base(51, "Kenel contre Catlotte")
+    public TimeSpace51() : base(51, LanguageKey.TIMESPACE_51_TITLE)
     {
         Levels(58, 99);
         Start(14, 13);

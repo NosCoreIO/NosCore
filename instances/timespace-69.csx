@@ -1,6 +1,6 @@
 public class TimeSpace69 : TimeSpaceScript
 {
-    public TimeSpace69() : base(69, "Le combat contre Treekun")
+    public TimeSpace69() : base(69, LanguageKey.TIMESPACE_69_TITLE)
     {
         Levels(71, 99);
         Start(10, 10);

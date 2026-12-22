@@ -16,7 +16,7 @@
 // - The bonus mark (effect 826) was on a different monster in each try; it sits on the one the first try showed.
 public class TimeSpace76 : TimeSpaceScript
 {
-    public TimeSpace76() : base(76, "La destruction de Chrysos")
+    public TimeSpace76() : base(76, LanguageKey.TIMESPACE_76_TITLE)
     {
         Levels(78, 99);
         Start(9, 8);

@@ -1,6 +1,6 @@
 public class TimeSpace1 : TimeSpaceScript
 {
-    public TimeSpace1() : base(1, "The Time-Space")
+    public TimeSpace1() : base(1, LanguageKey.TIMESPACE_1_TITLE)
     {
         Levels(5, 99);
         Start(11, 11);

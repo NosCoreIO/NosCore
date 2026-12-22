@@ -5,6 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Resource;
 using NosCore.Instances.Abstractions;
 using NosCore.Instances.Scripting;
 using System;
@@ -38,7 +39,7 @@ namespace NosCore.Instances.Tests
 
             Assert.AreEqual($"timespace-{script.Definition.Id:00}", name);
             Assert.IsTrue(script.Definition.LevelMinimum > 0);
-            Assert.IsFalse(string.IsNullOrWhiteSpace(script.Definition.Title));
+            Assert.AreEqual($"TIMESPACE_{script.Definition.Id}_TITLE", script.Definition.TitleKey?.ToString());
             Assert.IsTrue(script.Definition.Lives > 0);
         }
 
@@ -49,7 +50,13 @@ namespace NosCore.Instances.Tests
         {
             var script = await LoadAsync(name);
 
-            Assert.IsFalse(script.Definition.Title?.Contains('\uFFFD') ?? false, script.Definition.Title);
+            var key = script.Definition.TitleKey?.ToString() ?? string.Empty;
+
+            Assert.IsTrue(LocalizedResources.Languages[LocalizedResources.English].ContainsKey(key), key);
+            foreach (var texts in LocalizedResources.Languages.Values)
+            {
+                Assert.IsFalse(texts.TryGetValue(key, out var title) && title.Contains('\uFFFD'), title);
+            }
         }
 
         // Kills of a kept map's own monsters count, but the Perfect stamp's total holds only the monsters a

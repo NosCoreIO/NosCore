@@ -1,6 +1,6 @@
 public class TimeSpace518 : TimeSpaceScript
 {
-    public TimeSpace518() : base(518, "What Adventure Awaits?")
+    public TimeSpace518() : base(518, LanguageKey.TIMESPACE_518_TITLE)
     {
         Levels(25, 99);
         Start(11, 11);

@@ -1,6 +1,6 @@
 public class TimeSpace57 : TimeSpaceScript
 {
-    public TimeSpace57() : base(57, "Cachot de Shanera : 1er volet")
+    public TimeSpace57() : base(57, LanguageKey.TIMESPACE_57_TITLE)
     {
         Levels(62, 99);
         Start(12, 9);

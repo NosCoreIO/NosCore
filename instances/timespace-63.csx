@@ -1,6 +1,6 @@
 public class TimeSpace63 : TimeSpaceScript
 {
-    public TimeSpace63() : base(63, "Le roi de l'horreur")
+    public TimeSpace63() : base(63, LanguageKey.TIMESPACE_63_TITLE)
     {
         Levels(65, 99);
         Start(6, 9);

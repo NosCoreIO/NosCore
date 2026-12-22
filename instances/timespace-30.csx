@@ -1,6 +1,6 @@
 public class TimeSpace30 : TimeSpaceScript
 {
-    public TimeSpace30() : base(30, "La poursuite")
+    public TimeSpace30() : base(30, LanguageKey.TIMESPACE_30_TITLE)
     {
         Levels(40, 99);
         Start(11, 11);

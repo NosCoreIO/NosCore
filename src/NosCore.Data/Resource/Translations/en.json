@@ -735,5 +735,262 @@
   "WARNINGS_ON_ACCOUNT": "Your account has received {0} warning(s) from the moderators.",
   "COMPLETED_TIME_SPACE_NOT_SAVED": "Completion of time-space {TimeSpaceId} by character {CharacterId} could not be saved",
   "RAID_HELP_NOT_SAVED": "Raid help of character {CharacterId} for raid {RaidId} could not be saved",
-  "RAID_WIN_NOT_SAVED": "Raid win of character {CharacterId} for raid {RaidId} could not be saved"
+  "RAID_WIN_NOT_SAVED": "Raid win of character {CharacterId} for raid {RaidId} could not be saved",
+  "TIMESPACE_0_TITLE": "Time-Space Tutorial",
+  "TIMESPACE_1_TITLE": "The Time-Space",
+  "TIMESPACE_2_TITLE": "The Trap",
+  "TIMESPACE_3_TITLE": "A Difficult Decision",
+  "TIMESPACE_4_TITLE": "The Defence of NosVille",
+  "TIMESPACE_5_TITLE": "An Invincible Enemy",
+  "TIMESPACE_6_TITLE": "The Labyrinth",
+  "TIMESPACE_7_TITLE": "The Demon Sculpture",
+  "TIMESPACE_8_TITLE": "Nasty Imps",
+  "TIMESPACE_9_TITLE": "The Kovolt Riot",
+  "TIMESPACE_10_TITLE": "A Bold Warrior: Part 1",
+  "TIMESPACE_11_TITLE": "Lord Cuarry's Knights",
+  "TIMESPACE_12_TITLE": "Monster Fight",
+  "TIMESPACE_13_TITLE": "A Bold Warrior: Part 2",
+  "TIMESPACE_14_TITLE": "The Mine Manager",
+  "TIMESPACE_15_TITLE": "A Bold Warrior: Part 3",
+  "TIMESPACE_16_TITLE": "The Monster Army",
+  "TIMESPACE_17_TITLE": "Becoming a Warrior",
+  "TIMESPACE_18_TITLE": "Hidden Schemes",
+  "TIMESPACE_19_TITLE": "The Black Knight",
+  "TIMESPACE_20_TITLE": "Guards in Danger",
+  "TIMESPACE_21_TITLE": "The Duel",
+  "TIMESPACE_22_TITLE": "A New Companion",
+  "TIMESPACE_23_TITLE": "The Kovolt Hero",
+  "TIMESPACE_24_TITLE": {
+    "text": "La lutte pour Fernon",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_25_TITLE": {
+    "text": "L'invincible Kenko",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_26_TITLE": {
+    "text": "La bataille des démons",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_27_TITLE": {
+    "text": "Chasse aux monstres : 1er volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_28_TITLE": {
+    "text": "Le choix des Kenkos",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_29_TITLE": {
+    "text": "La trahison",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_30_TITLE": {
+    "text": "La poursuite",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_31_TITLE": {
+    "text": "Deux héros des Koarens",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_32_TITLE": {
+    "text": "Un lieu sinistre pour la chasse aux monstres",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_33_TITLE": {
+    "text": "La rencontre",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_34_TITLE": {
+    "text": "La salle du trésor",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_35_TITLE": {
+    "text": "L'enquête",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_36_TITLE": {
+    "text": "Alliance avec les Kovolts",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_37_TITLE": {
+    "text": "Le mystère des Kenkos",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_38_TITLE": {
+    "text": "Secret des Kenkos",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_39_TITLE": {
+    "text": "Scellement de Fernon",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_40_TITLE": {
+    "text": "Énergie de Fernon : 1er volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_41_TITLE": {
+    "text": "Énergie de Fernon : 2e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_42_TITLE": {
+    "text": "Énergie de Fernon : 3e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_43_TITLE": {
+    "text": "Énergie de Fernon : 4e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_44_TITLE": {
+    "text": "Le cœur de Fernon",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_45_TITLE": {
+    "text": "Épreuve de force finale",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_46_TITLE": {
+    "text": "Le peuple des Catsys",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_47_TITLE": {
+    "text": "De précieux trésors",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_48_TITLE": {
+    "text": "La princesse des Catsys",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_50_TITLE": {
+    "text": "Chasse aux monstres : 3e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_51_TITLE": {
+    "text": "Kenel contre Catlotte",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_52_TITLE": {
+    "text": "À la rescousse de la princesse",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_53_TITLE": {
+    "text": "Trésor mystérieux",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_54_TITLE": {
+    "text": "Le plan des Koarens",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_56_TITLE": {
+    "text": "La contre-attaque",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_57_TITLE": {
+    "text": "Cachot de Shanera : 1er volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_58_TITLE": {
+    "text": "Cachot de Shanera : 2e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_59_TITLE": {
+    "text": "Cachot de Shanera : 3e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_60_TITLE": {
+    "text": "Dédale de douleur",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_61_TITLE": {
+    "text": "Chasse aux monstres : 4e volet",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_62_TITLE": {
+    "text": "L'enfer",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_63_TITLE": {
+    "text": "Le roi de l'horreur",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_68_TITLE": {
+    "text": "Des incidents suspects",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_69_TITLE": {
+    "text": "Le combat contre Treekun",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_70_TITLE": {
+    "text": "Un ver bizarre",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_71_TITLE": {
+    "text": "Le chien noir",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_72_TITLE": {
+    "text": "Troupe d'Érikiel",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_73_TITLE": {
+    "text": "Recturus Poudrozieux",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_74_TITLE": {
+    "text": "Qui est l'ennemi ?",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_75_TITLE": {
+    "text": "L'explosion",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_76_TITLE": {
+    "text": "La destruction de Chrysos",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_77_TITLE": {
+    "text": "Seli-Lusha",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_78_TITLE": {
+    "text": "La résurrection du roi",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_80_TITLE": {
+    "text": "Acte 5.2 : catacombes du Temple de Rashid",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_404_TITLE": "Unlimited Hatred",
+  "TIMESPACE_405_TITLE": "Hermit",
+  "TIMESPACE_406_TITLE": "Black Flame",
+  "TIMESPACE_407_TITLE": "Echekaruel Mysticaron",
+  "TIMESPACE_518_TITLE": "What Adventure Awaits?",
+  "TIMESPACE_519_TITLE": "Dust King's Heart",
+  "TIMESPACE_520_TITLE": "Dust King's Bone",
+  "TIMESPACE_521_TITLE": "Powerless Dust King",
+  "TIMESPACE_529_TITLE": {
+    "text": "Espace-temps du basilic",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_624_TITLE": "Gate 1",
+  "TIMESPACE_625_TITLE": "Gate 2",
+  "TIMESPACE_626_TITLE": "Gate 3",
+  "TIMESPACE_628_TITLE": {
+    "text": "L'espion koaren",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_629_TITLE": {
+    "text": "Le premier chemin",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_630_TITLE": {
+    "text": "Le deuxième chemin",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_631_TITLE": {
+    "text": "Le troisième chemin",
+    "note": "French title from a trace; the English server's title is not known yet."
+  },
+  "TIMESPACE_668_TITLE": "Heroes of Fire",
+  "TIMESPACE_670_TITLE": "Destroy Glacerus' Ice Seal!"
 }

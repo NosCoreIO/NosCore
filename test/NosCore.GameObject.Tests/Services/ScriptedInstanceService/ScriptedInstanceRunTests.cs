@@ -116,13 +116,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class TalkingGruntScript : TimeSpaceScript
         {
-            public TalkingGruntScript() : base(1, "timespace") =>
+            public TalkingGruntScript() : base(1, LanguageKey.TIMESPACE_1_TITLE) =>
                 Room(2004, 0, 0).Spawn(Monster(Grunt).At(1, 1).Talk(6028));
         }
 
         private sealed class LobbyScript : TimeSpaceScript
         {
-            public LobbyScript() : base(1, "timespace")
+            public LobbyScript() : base(1, LanguageKey.TIMESPACE_1_TITLE)
             {
                 Clock(TimeSpan.FromSeconds(300));
                 OnStart(r => r.Say(LanguageKey.TIMESPACE_LOBBY));

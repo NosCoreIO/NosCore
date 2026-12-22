@@ -1,6 +1,6 @@
 public class TimeSpace11 : TimeSpaceScript
 {
-    public TimeSpace11() : base(11, "Lord Cuarry's Knights")
+    public TimeSpace11() : base(11, LanguageKey.TIMESPACE_11_TITLE)
     {
         Levels(21, 99);
         Start(9, 11);

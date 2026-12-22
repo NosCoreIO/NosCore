@@ -34,7 +34,7 @@ namespace NosCore.Instances.Tests
 
         private sealed class Declared : TimeSpaceScript
         {
-            public Declared() : base(1, "Declared")
+            public Declared() : base(1, LanguageKey.TIMESPACE_1_TITLE)
             {
             }
 

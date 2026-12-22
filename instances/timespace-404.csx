@@ -1,6 +1,6 @@
 public class TimeSpace404 : TimeSpaceScript
 {
-    public TimeSpace404() : base(404, "Unlimited Hatred")
+    public TimeSpace404() : base(404, LanguageKey.TIMESPACE_404_TITLE)
     {
         Levels(65, 99);
         Start(8, 11);

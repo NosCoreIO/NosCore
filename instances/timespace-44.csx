@@ -1,6 +1,6 @@
 public class TimeSpace44 : TimeSpaceScript
 {
-    public TimeSpace44() : base(44, "Le cœur de Fernon")
+    public TimeSpace44() : base(44, LanguageKey.TIMESPACE_44_TITLE)
     {
         Levels(54, 99);
         Start(23, 15);

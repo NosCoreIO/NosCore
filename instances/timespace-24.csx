@@ -1,6 +1,6 @@
 public class TimeSpace24 : TimeSpaceScript
 {
-    public TimeSpace24() : base(24, "La lutte pour Fernon")
+    public TimeSpace24() : base(24, LanguageKey.TIMESPACE_24_TITLE)
     {
         Levels(34, 99);
         Start(11, 11);
