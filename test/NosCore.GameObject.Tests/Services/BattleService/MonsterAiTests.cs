@@ -27,6 +27,7 @@ using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 
@@ -589,7 +590,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(acted);
             Assert.IsFalse(_aggro.Current(monster).HasTarget);
-            Assert.AreEqual((short)3, monster.PositionY, "home is 5 cells away and Speed / 2 = 3 cells are walked");
+            Assert.AreEqual((short)4, monster.PositionY, "home is 5 cells away and Speed 6 walks 2 cells a second");
             SwingsAtThePlayer(Times.Never());
         }
 
@@ -654,6 +655,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PlacePlayer(4, 6);
             await _ai.TickAsync(monster);
             monster.PositionY = 1;
+            World.Clock.Advance(Duration.FromSeconds(1));
 
             await _ai.TickAsync(monster);
 
@@ -691,7 +693,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AMonsterAwayFromHomeWalksBackAtItsChaseSpeed()
+        public async Task AMonsterAwayFromHomeWalksBackAtItsWalkingSpeed()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
             monster.PositionY = 6;
@@ -699,7 +701,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var acted = await _ai.TickAsync(monster);
 
             Assert.IsTrue(acted);
-            Assert.AreEqual((short)3, monster.PositionY);
+            Assert.AreEqual((short)4, monster.PositionY, "Speed 6 walks 2 cells a second");
+            var move = _map.LastPackets.OfType<MovePacket>().LastOrDefault();
+            Assert.AreEqual((byte)6, move?.Speed);
+        }
+
+        [TestMethod]
+        public async Task AChaserRunsAtHalfAgainItsSpeedAndShowsIt()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 7);
+            _aggro.AddThreat(monster, _session.Character, 1);
+
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((short)4, monster.PositionY, "chase speed 9 covers 3 cells a second");
+            Assert.AreEqual((byte)9, _map.LastPackets.OfType<MovePacket>().LastOrDefault()?.Speed);
+
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual((short)5, monster.PositionY, "a third of a second per cell");
+        }
+
+        [TestMethod]
+        public async Task AChaserDoesNotStepAgainBeforeItsPaceAllows()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 7);
+            _aggro.AddThreat(monster, _session.Character, 1);
+            await _ai.TickAsync(monster);
+
+            World.Clock.Advance(Duration.FromMilliseconds(200));
+            Assert.IsTrue(await _ai.TickAsync(monster), "still chasing while it waits for its next step");
+
+            Assert.AreEqual((short)4, monster.PositionY);
         }
 
         [TestMethod]

@@ -356,6 +356,14 @@ same damage means only one of the two is being read.
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking
       you all along and the mark does not show again
 
+### A monster chasing and walking home
+
+- [ ] Let a hostile monster notice you, then walk away from it: it follows at a run, visibly
+      faster than it wanders, its sprite moving smoothly cell by cell rather than jumping onto you
+- [ ] Watch from a second client: the chaser moves at the same pace on both screens
+- [ ] Outrun it without hitting it: once it turns back it walks home at its ordinary pace and
+      stops somewhere around its spawn, not necessarily on one exact cell
+
 ### Act 4 Angel and Demon Guardians
 
 - [ ] As an angel, walk up to an Angel Guardian (679): it does not turn on you, and you cannot attack it
