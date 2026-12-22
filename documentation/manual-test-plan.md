@@ -2155,7 +2155,11 @@ with Volcanic Roar on the quicklist:
       experience (job experience unchanged); the first one gets nothing
 - [ ] The same, but the first one also lands the last blow: it gets all the experience however much
       the second one hit, and the second one gets nothing
-- [ ] Grouped, the kill gives both their share and no line, whichever of them hit first or last
+- [ ] Grouped, the kill gives both their share by level and no line, whichever of them hit first or last
+- [ ] Grouped, when two members each deal 11% or more of the monster's HP themselves, everybody's share is
+      half as large again (2.1 times with three members); a pet's or partner's blows do not count for this
+- [ ] Grouped, when a stranger hit the monster first, everybody's share is a third and only the member who
+      lands the last blow sees the yellow line
 - [ ] In a raid, only the member who lands the last blow gains the experience; it is a third, without
       the line, when another member hit the monster first
 - [ ] With a hunt quest running, hit its monster and let a stranger finish it: the quest does not
