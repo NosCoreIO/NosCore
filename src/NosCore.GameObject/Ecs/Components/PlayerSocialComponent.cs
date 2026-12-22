@@ -26,4 +26,5 @@ public record struct PlayerSocialComponent(
     ConcurrentDictionary<long, long> MarriageProposalCharacterIds,
     ConcurrentDictionary<long, long> ReturnPointShareCharacterIds,
     ExchangeData? Exchange = null,
-    IReadOnlyList<CharacterRelationStatus>? Blacklist = null);
+    IReadOnlyList<CharacterRelationStatus>? Blacklist = null,
+    long? SpouseId = null);

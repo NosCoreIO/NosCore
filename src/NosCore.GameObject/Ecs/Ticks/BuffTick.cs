@@ -20,7 +20,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Ecs.Ticks;
 
 [MapTick(140)]
-public sealed class BuffTick(IBuffService buffs, IVitalityService vitality, IBattleStatsProvider battleStats,
+public sealed class BuffTick(IBuffService buffs, IBattleStatsProvider battleStats,
     ISpeedCalculationService speedCalculation) : IMapTick
 {
     private readonly BuffSystem _system = new();
@@ -66,7 +66,6 @@ public sealed class BuffTick(IBuffService buffs, IVitalityService vitality, IBat
             return;
         }
 
-        await vitality.RefreshAndNotifyAsync(character);
         await character.SendPacketAsync(character.GenerateSc(battleStats));
         if (character.IsVehicled)
         {

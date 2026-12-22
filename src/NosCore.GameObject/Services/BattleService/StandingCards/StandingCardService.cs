@@ -15,7 +15,7 @@ using NosCore.GameObject.Infrastructure;
 namespace NosCore.GameObject.Services.BattleService.StandingCards;
 
 public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IBuffService buffs, ICardCatalog cards,
-    IVitalityService vitality, IBattleStatsProvider battleStats) : IStandingCardService, ISingletonService
+    IBattleStatsProvider battleStats) : IStandingCardService, ISingletonService
 {
     private readonly IStandingCardRule[] _rules = rules.ToArray();
 
@@ -52,7 +52,6 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
 
         if (changed)
         {
-            await vitality.RefreshAndNotifyAsync(character);
             await character.SendPacketAsync(character.GenerateSc(battleStats));
         }
     }

@@ -10,14 +10,16 @@ using System.Threading.Tasks;
 using Arch.Core;
 using NodaTime;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Ecs.Ticks;
 
-// After the buffs have run out, so a card that is still due starts over on the same tick.
+// After the buffs have run out, so a card that is still due starts over on the same tick. The maximum HP and MP
+// come last: gear, buffs, passives and family bonuses all move them.
 [MapTick(145)]
-public sealed class StandingCardTick(IStandingCardService standingCards) : IMapTick
+public sealed class PlayerUpkeepTick(IStandingCardService standingCards, IVitalityService vitality) : IMapTick
 {
     private readonly QueryDescription _players = new QueryDescription().WithAll<PlayerComponent, PlayerStateComponent>();
     private readonly List<Entity> _settled = new();
@@ -37,11 +39,13 @@ public sealed class StandingCardTick(IStandingCardService standingCards) : IMapT
         {
             try
             {
-                await standingCards.RefreshAsync(new PlayerComponentBundle(entity, map.EcsWorld));
+                var character = new PlayerComponentBundle(entity, map.EcsWorld);
+                await standingCards.RefreshAsync(character);
+                await vitality.RefreshAndNotifyAsync(character);
             }
             catch (Exception e)
             {
-                map.LogEntityFailure(e, "standing cards", map.EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualId ?? 0);
+                map.LogEntityFailure(e, "player upkeep", map.EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualId ?? 0);
             }
         }
     }

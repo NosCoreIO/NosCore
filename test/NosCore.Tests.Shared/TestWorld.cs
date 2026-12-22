@@ -276,6 +276,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarClaimService, GameObject.Services.BazaarService.BazaarClaimService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendRequestService, GameObject.Services.FriendService.FriendRequestService>();
+            Fixture.UseReal<GameObject.Services.FriendService.IFriendListService, GameObject.Services.FriendService.FriendListService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendStatusService, GameObject.Services.FriendService.FriendStatusService>();
             Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistRequestService, GameObject.Services.BlackListService.BlacklistRequestService>();
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterListService, GameObject.Services.CharacterService.CharacterListService>();

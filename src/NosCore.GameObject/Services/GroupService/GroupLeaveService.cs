@@ -11,19 +11,17 @@ using System.Threading.Tasks;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISessionRegistry sessionRegistry,
-    ISessionGroupFactory sessionGroupFactory, ICoupleBuffService coupleBuffService) : IGroupLeaveService, ISingletonService
+    ISessionGroupFactory sessionGroupFactory) : IGroupLeaveService, ISingletonService
 {
     public async Task LeaveAsync(PlayerComponentBundle character)
     {
@@ -65,8 +63,6 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             await character.SendPacketAsync(character.GeneratePinit());
             await character.MapInstance.SendPacketAsync(character.Group.GeneratePidx(character));
         }
-
-        await coupleBuffService.RefreshAsync(stillHere.Append(character));
     }
 
     // Under the membership lock, so members leaving or joining at the same moment each see what the others did.

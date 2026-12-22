@@ -3,20 +3,13 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Dao;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Algorithm.SkillPointService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
-using NosCore.Networking;
-using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -26,7 +19,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.SkillService
 {
     public class SkillService(IDao<CharacterSkillDto, Guid> characterSkillDao, List<SkillDto> skills, ISkillCatalog skillCatalog,
-        IVitalityService vitalityService, IBattleStatsProvider battleStatsProvider,
+        IBattleStatsProvider battleStatsProvider,
         ILevelService levelService, ISkillPointService skillPointService, ISkillCastService skillCastService) : ISkillService
     {
         public async Task LoadSkill(PlayerComponentBundle character)
@@ -341,7 +334,6 @@ namespace NosCore.GameObject.Services.SkillService
             {
                 if (skill.IsPassive())
                 {
-                    await vitalityService.RefreshAndNotifyAsync(player);
                     await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
                 }
                 else
@@ -372,7 +364,6 @@ namespace NosCore.GameObject.Services.SkillService
 
             if (skill.IsPassive())
             {
-                await vitalityService.RefreshAndNotifyAsync(character);
                 await character.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             }
 

@@ -1786,6 +1786,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 
 - [ ] Drink buff potion 1248 (max HP and MP +10%): the HP and MP bars' maximums rise by a tenth at
       once, and fall back when the buff ends
+- [ ] `$Buff 155` (Bear Spirit, max HP and MP +10%), or have a specialist cast the skill that gives it:
+      both maximums rise within half a second, and fall back when the buff ends or is taken off early
 
 ### PvP attack and defence bonuses
 
@@ -3296,6 +3298,7 @@ Needs two characters who are friends, both online on the same channel.
       "Increases experience points earned by 5%"
 - [ ] A third player in the same group gets no icon
 - [ ] One spouse leaves the group, or the group breaks up: both icons go away
+- [ ] Use the separation letter while both are in one group: both icons go away
 - [ ] Separate while grouped: both icons go away
 - [ ] With the icon, a kill gives 5% more level and job experience than the same kill without it
 - [ ] Die with the icon: it is still there after reviving

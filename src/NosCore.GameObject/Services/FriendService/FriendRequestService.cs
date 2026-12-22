@@ -8,18 +8,15 @@ using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Core.I18N;
-using NosCore.Shared.Enumerations;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,7 +32,7 @@ namespace NosCore.GameObject.Services.FriendService
         Task DeleteAsync(ClientSession session, long characterId);
     }
 
-    public class FriendRequestService(IFriendHub friendHttpClient, IChannelHub channelHttpClient,
+    public class FriendRequestService(IFriendHub friendHttpClient, IFriendListService friendList,
             IPubSubHub pubSubHub, ISessionRegistry sessionRegistry, IClock clock,
             IGameLanguageLocalizer gameLanguageLocalizer)
         : IFriendRequestService
@@ -62,15 +59,14 @@ namespace NosCore.GameObject.Services.FriendService
             await friendHttpClient.DeleteAsync(relation.CharacterRelationId);
             if (sessionRegistry.TryGetCharacter(s => s.VisualId == characterId, out var target))
             {
-                await target.SendPacketAsync(await target.GenerateFinitAsync(friendHttpClient, channelHttpClient, pubSubHub));
+                await friendList.RefreshAsync(target);
             }
             else
             {
                 await pubSubHub.SendMessageAsync(new RelationsChangedData { CharacterId = characterId });
             }
 
-            await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient, channelHttpClient,
-                pubSubHub));
+            await friendList.RefreshAsync(session.Character);
         }
 
         public Task InviteAsync(ClientSession session, string characterName)
@@ -140,11 +136,9 @@ namespace NosCore.GameObject.Services.FriendService
 
                 case LanguageKey.FRIEND_ADDED:
                     // The refreshed list comes first, then the confirmation.
-                    await targetCharacter.SendPacketAsync(await targetCharacter.GenerateFinitAsync(friendHttpClient, channelHttpClient,
-                        pubSubHub));
+                    await friendList.RefreshAsync(targetCharacter);
                     await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
-                    await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient,
-                        channelHttpClient, pubSubHub));
+                    await friendList.RefreshAsync(session.Character);
                     await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
                     break;
 

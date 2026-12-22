@@ -9,7 +9,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Ticks;
@@ -28,7 +27,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
         private TestWorld World;
         private ClientSession Session;
         private IBuffService Buffs;
-        private Mock<IVitalityService> Vitality;
         private BuffTick Tick;
 
         [TestInitialize]
@@ -36,7 +34,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Vitality = World.Freeze<Mock<IVitalityService>>();
             Buffs = World.UseReal<IBuffService, BuffService>().Create<IBuffService>();
             Tick = World.Create<BuffTick>();
         }
@@ -58,7 +55,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
 
             Assert.IsFalse(Buffs.GetActiveBuffs(Session.Character).Any());
             Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
-            Vitality.Verify(v => v.RefreshAndNotifyAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p))), Times.Once);
         }
 
         [TestMethod]
@@ -72,7 +68,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
 
             Assert.AreEqual(1, Buffs.GetActiveBuffs(Session.Character).Count);
             Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
-            Vitality.Verify(v => v.RefreshAndNotifyAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
         }
 
         [TestMethod]

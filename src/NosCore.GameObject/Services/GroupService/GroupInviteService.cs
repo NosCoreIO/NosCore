@@ -17,16 +17,14 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
 
 public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blacklistCache, IIdService<Group> groupIdService,
-        ISessionRegistry sessionRegistry, IGroupLootService groupLootService, ICoupleBuffService coupleBuffService)
+        ISessionRegistry sessionRegistry, IGroupLootService groupLootService)
     : IGroupInviteService, ISingletonService
 {
     public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
@@ -175,7 +173,6 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         }
 
         await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
-        await coupleBuffService.RefreshAsync(group.Values.Select(s => s.Item2));
         return result;
     }
 

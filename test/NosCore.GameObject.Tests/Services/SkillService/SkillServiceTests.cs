@@ -48,7 +48,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Service = new GameObject.Services.SkillService.SkillService(
                 CharacterSkillDao.Object,
                 Skills, new NosCore.GameObject.Services.SkillService.SkillCatalog(Skills),
-                new Mock<IVitalityService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
                 World.Create<SkillCastService>());

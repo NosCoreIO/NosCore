@@ -12,7 +12,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
@@ -52,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _dao = new RememberingSkillDao();
             var skills = new List<SkillDto> { Slash, Combo, ComboPlus, Passive, Strike, Kick };
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, skills,
-                new NosCore.GameObject.Services.SkillService.SkillCatalog(skills), new Mock<IVitalityService>().Object,
+                new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
                 new Mock<IBattleStatsProvider>().Object, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
                 new NosCore.Algorithm.SkillPointService.SkillPointService(), World.Create<SkillCastService>());
         }
