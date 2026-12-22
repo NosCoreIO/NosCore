@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public const short MaxLoyalty = 3000;
         public const short FoodLoyalty = 100;
 
-        private const int LevelUpEffect = 8;
+        private const int LevelUpEffect = 6;
         private const int LevelUpAura = 198;
         private const int PickUpEffect = 5;
         private const int PickUpAura = 5002;
@@ -93,12 +93,28 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
         {
-            if (mate.Level + LevelUpGap > owner.Level)
+            // Food stops five levels under the owner; no refusal for a partner has been seen yet.
+            if (mate.MateType == MateType.Pet ? mate.Level + LevelUpGap >= owner.Level : mate.Level + LevelUpGap > owner.Level)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
-                    ? Game18NConstString.TooLowLevelToUpPet
+                    ? Game18NConstString.CannotRaiseMoreWithFood
                     : Game18NConstString.TooLowLevelToUpPartner));
                 return false;
+            }
+
+            if (mate.Entity is { } eating)
+            {
+                await owner.MapInstance.SendPacketAsync(eating.GenerateEff(PickUpEffect));
+                await owner.MapInstance.SendPacketAsync(eating.GenerateEff(PickUpAura));
+                if (mate.MateType == MateType.Partner)
+                {
+                    await owner.MapInstance.SendPacketAsync(eating.GenerateSayi(SayColorType.Default, Game18NConstString.BoostPower));
+                }
+            }
+
+            if (mate.MateType == MateType.Pet)
+            {
+                await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.YourPetLikeItALot));
             }
 
             mate.Level++;
