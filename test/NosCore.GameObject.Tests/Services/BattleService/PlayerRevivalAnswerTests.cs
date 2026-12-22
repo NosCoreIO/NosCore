@@ -8,6 +8,8 @@ using NosCore.Data.Enumerations.Interaction;
 using System;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
+using NodaTime;
 using System.Linq;
 using NosCore.GameObject.Messaging;
 using NosCore.Packets.ServerPackets.Entities;
@@ -559,9 +561,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.IsAlive = true;
         }
 
-        private void CharacterWasAskedToRevive() => _session.Character.ReviveAskedAt = World.Clock.GetCurrentInstant();
+        private void CharacterWasAskedToRevive() => _session.Character.TryAskToRevive(_askedAt = World.Clock.GetCurrentInstant());
 
-        private void TheAskShouldNoLongerBePending() => Assert.AreEqual(default, _session.Character.ReviveAskedAt);
+        private Instant _askedAt;
+
+        private void TheAskShouldNoLongerBePending() => Assert.IsFalse(_session.Character.TryTimeOut(_askedAt));
 
         private void HpShouldStillBe_(int hp) => Assert.AreEqual(hp, _session.Character.Hp);
 

@@ -251,7 +251,6 @@
   "DROP_SPAWN_FAILED": "Failed to spawn drop {VNum} from {Mob}",
   "GOLD_DROP_SPAWN_FAILED": "Failed to spawn gold drop from {Mob}",
   "DIGESTION_SESSION_TICK_FAILED": "Digestion tick failed for session {SessionId}",
-  "LAND_OF_DEATH_REVIVE_FAILED": "Land of Death revive failed for {CharacterId}",
   "REVIVE_TIMEOUT_FAILED": "Sending {CharacterId} back to the save point after an unanswered revive failed",
   "INSTANT_COMBAT_RETURN_FAILED": "Taking {CharacterId} out of the Instant Combat they fell in failed",
   "RAID_REWARD_NO_ROOM": "{Raid} could not give item {VNum} to {CharacterId}: no room",

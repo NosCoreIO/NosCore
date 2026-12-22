@@ -14,6 +14,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Core.Concurrency;
 using NosCore.GameObject.Infrastructure;
@@ -244,7 +245,7 @@ public sealed class HitQueue(
             // HealthComponent.IsAlive is independent of Hp in the ECS (the generated
             // setters only sync what's assigned), so we flip it explicitly here to keep
             // IAliveEntity.IsAlive honest for subsequent attackers and packet fields.
-            FlipIsAlive(target, false);
+            Fall(target);
             if (blow.IsPvp)
             {
                 await buffService.ApplyKillerHpCardsAsync(target, request.Origin);
@@ -380,14 +381,14 @@ public sealed class HitQueue(
         return loss;
     }
 
-    private static void FlipIsAlive(IAliveEntity entity, bool alive)
+    private static void Fall(IAliveEntity entity)
     {
         switch (entity)
         {
-            case PlayerComponentBundle p: p.IsAlive = alive; break;
-            case MonsterComponentBundle m: m.IsAlive = alive; break;
-            case NpcComponentBundle n: n.IsAlive = alive; break;
-            case MateComponentBundle mate: mate.IsAlive = alive; break;
+            case PlayerComponentBundle p: p.Fall(); break;
+            case MonsterComponentBundle m: m.IsAlive = false; break;
+            case NpcComponentBundle n: n.IsAlive = false; break;
+            case MateComponentBundle mate: mate.IsAlive = false; break;
         }
     }
 

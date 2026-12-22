@@ -20,6 +20,7 @@
     <PackageReference Include="NosCore.PathFinder" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="Otp.NET" />
+    <PackageReference Include="Stateless" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.RabbitMQ" />
