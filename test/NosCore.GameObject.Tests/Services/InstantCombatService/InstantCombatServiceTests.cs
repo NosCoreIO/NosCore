@@ -375,6 +375,19 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ARewardIsStillPaidWhenTheMapCloses()
+        {
+            await new Spec("A winner whose map closes before the reward comes still gets it")
+                .GivenAsync(AWinnerOfLevel_, (byte)90)
+                .AndAsync(TheWinnersMapHasClosed)
+                .WhenAsync(TheWinnerIsRewarded)
+                .Then(TheWinnerShouldHaveGained_GoldAnd_Reputation, 90000L, 4500L)
+                .ExecuteAsync();
+        }
+
+        private Task TheWinnersMapHasClosed() => _winner.Character.MapInstance.Executor.CloseAsync();
+
         // The purchase holds the winner's map, as a packet does, and has read what they own before the reward comes.
         private async Task TheWinnerIsRewardedWhileSpending_(int amount)
         {

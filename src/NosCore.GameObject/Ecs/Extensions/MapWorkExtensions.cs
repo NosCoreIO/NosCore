@@ -32,17 +32,30 @@ namespace NosCore.GameObject.Ecs.Extensions
         {
             while (character.MapInstance is { } map)
             {
-                var done = await map.Executor.RunAsync(async () =>
+                var started = false;
+                try
                 {
-                    if (character.MapInstance != map)
+                    await map.Executor.RunAsync(() =>
                     {
-                        return false;
-                    }
+                        if (character.MapInstance != map)
+                        {
+                            return Task.CompletedTask;
+                        }
 
-                    await change();
-                    return true;
-                });
-                if (done)
+                        started = true;
+                        return change();
+                    });
+                }
+                catch (ObjectDisposedException) when (!started)
+                {
+                    // The map closed first: the player has left it, or has no other map to wait for.
+                    if (character.MapInstance == map)
+                    {
+                        break;
+                    }
+                }
+
+                if (started)
                 {
                     return;
                 }
