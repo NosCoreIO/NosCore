@@ -1,7 +1,7 @@
 // The rooms, the start cells, the lever, the portals, Lord Draco's cell, the waves he calls and the loot follow
 // a packet trace of the raid. The trace is one fast run that ended before a third wave, so what comes after the
 // second one, and how a lost run ends, are not known.
-public class DracoRaid : InstanceScript
+public class DracoRaid : RaidScript
 {
     private const int LootSpread = 10;
     private const short LordDraco = 2034;
@@ -10,7 +10,6 @@ public class DracoRaid : InstanceScript
     private const short LavaSpirit = 2044;
     private const short LeverOff = 1000;
     private const short LeverOn = 1045;
-    private const int Lever = 1;
     private static readonly Spot BossAt = new(22, 13);
     private static readonly Spot LobbyDoor = new(16, 1);
     private static readonly Spot LairDoor = new(21, 41);
@@ -45,6 +44,7 @@ public class DracoRaid : InstanceScript
     private readonly int _lair;
 
     public DracoRaid()
+        : base(TimeSpan.FromHours(1))
     {
         Definition = InstanceDefinitionBuilder.Named(16, "raid-draco", "raid-draco")
             .WithBoss(LordDraco)
@@ -58,26 +58,15 @@ public class DracoRaid : InstanceScript
             .WithSpecialReward(2522, 1)
             .WithReputation(2250)
             .Build();
+        Gates = [new LeverGate(_lobby, _lair, [new Spot(16, 19)], LeverOff, LeverOn)];
+        Drop = new BossDrop(BossAt, LootSpread, Loot);
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(1));
-        run.PlaceButton(_lobby, Lever, new Spot(16, 19), LeverOff, LeverOn);
         run.SpawnPortal(_lobby, LobbyDoor, _lair, LairDoor);
         run.SpawnPortal(_lair, LairDoor, _lobby, LobbyDoor);
         run.Summon(_lair, new MonsterSpawn(LordDraco, BossAt, IsBoss: true));
-    }
-
-    public override void OnButtonUsed(IInstanceRun run, int room, int button)
-    {
-        if (room != _lobby || run.IsPortalOpen(_lobby, _lair))
-        {
-            return;
-        }
-
-        run.UnlockPortal(_lobby, _lair);
-        run.Message(Game18NConstString.ADoorHasOpened);
     }
 
     public override void OnRoomEntered(IInstanceRun run, int room)
@@ -91,22 +80,6 @@ public class DracoRaid : InstanceScript
         run.At(run.Elapsed + FirstGuards, r => r.Summon(_lair, Guards));
         run.At(run.Elapsed + SecondMeteors, r => r.Summon(_lair, SecondMeteorWave));
     }
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum != LordDraco)
-        {
-            return;
-        }
-
-        run.Throw(_lair, BossAt, LootSpread, Loot);
-        run.Succeed();
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new DracoRaid();

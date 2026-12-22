@@ -1,13 +1,14 @@
 // Only the entrance of this raid is coded (#4204): the room, the start point, the boss's spot and the clock follow
 // a packet trace that leaves before any fight. Laurena's fight, the cheese and grass around the room, the win's
 // chest and every member needing a seal are not known, so none of them is here.
-public class WitchLaurenaRaid : InstanceScript
+public class WitchLaurenaRaid : RaidScript
 {
     private const short WitchLaurena = 2326;
 
     private readonly int _house;
 
     public WitchLaurenaRaid()
+        : base(TimeSpan.FromHours(1))
     {
         Definition = InstanceDefinitionBuilder.Named(20, "raid-witch-laurena", "raid-witch-laurena")
             .WithBoss(WitchLaurena)
@@ -20,22 +21,11 @@ public class WitchLaurenaRaid : InstanceScript
             .Build();
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(1));
         run.SetMonsterLocker(_house, 1, WitchLaurena);
         run.Summon(_house, new MonsterSpawn(WitchLaurena, new Spot(53, 59), IsBoss: true));
     }
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum == WitchLaurena)
-        {
-            run.Succeed();
-        }
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
 }
 
 return new WitchLaurenaRaid();

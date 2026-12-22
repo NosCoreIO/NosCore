@@ -911,6 +911,7 @@ namespace NosCore.Instances.Tests
                 "clock(60m)", "button(1,1,16,19,1000,1045,False)", "portal(1->2,locked)", "portal(2->1,locked)", "summon(2,2034)"
             }, run.Calls);
             run.Calls.Clear();
+            run.ButtonsOn.Add(1);
 
             script.OnButtonUsed(run, 1, 1);
             script.OnButtonUsed(run, 1, 1);
@@ -1499,6 +1500,7 @@ namespace NosCore.Instances.Tests
         {
             var script = await LoadAsync("raid-glacerus");
             var run = new RecordingRun();
+            run.ButtonsOn.Add(1);
 
             script.OnButtonUsed(run, 1, 1);
             script.OnMonsterKilled(run, 2, 2049);

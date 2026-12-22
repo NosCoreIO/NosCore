@@ -1,6 +1,6 @@
 // The rooms, the start point, the portals, the levers and the monsters follow a packet trace of
 // the raid. Each of the two lava fields opens once its levers are pulled and its Fiery Giants are down.
-public class GrenigasRaid : InstanceScript
+public class GrenigasRaid : RaidScript
 {
     private const short Grenigas = 1058;
     private const short FieryGiant = 1925;
@@ -15,6 +15,7 @@ public class GrenigasRaid : InstanceScript
     private readonly int _temple;
 
     public GrenigasRaid()
+        : base(TimeSpan.FromHours(2))
     {
         Definition = InstanceDefinitionBuilder.Named(15, "raid-grenigas", "raid-grenigas")
             .WithBoss(Grenigas)
@@ -27,17 +28,19 @@ public class GrenigasRaid : InstanceScript
             .WithRoom(2539, out _temple, 0, 0)
             .WithReward(4698, 1, randomRare: true)
             .Build();
+        Gates =
+        [
+            new LeverGate(_path, _way, PathLevers, LeverOff, LeverOn, Announced: false),
+            new LeverGate(_way, _temple, WayLevers, LeverOff, LeverOn, Announced: false)
+        ];
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(2));
         run.SpawnPortal(_path, new Spot(17, 21), _way, new Spot(13, 187));
         run.SpawnPortal(_way, new Spot(48, 10), _temple, new Spot(50, 89));
         run.SetMonsterLocker(_path, 2, FieryGiant);
         run.SetMonsterLocker(_way, 3, FieryGiant);
-        PlaceLevers(run, _path, PathLevers);
-        PlaceLevers(run, _way, WayLevers);
 
         run.Summon(_path, Pack(FieryGiant, (79, 44), (120, 145)));
         run.Summon(_path, Pack(1909, (77, 41)));
@@ -56,52 +59,6 @@ public class GrenigasRaid : InstanceScript
         run.Summon(_temple, Pack(1054, (51, 49)));
         run.Summon(_temple, Pack(2018, (47, 84), (31, 85), (64, 61), (64, 39), (63, 75)));
     }
-
-    public override void OnRoomCleared(IInstanceRun run, int room) => OpenWhenReady(run, room);
-
-    public override void OnButtonUsed(IInstanceRun run, int room, int button) => OpenWhenReady(run, room);
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum == Grenigas)
-        {
-            run.Succeed();
-        }
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private void OpenWhenReady(IInstanceRun run, int room)
-    {
-        var (levers, next) = room == _path ? (PathLevers.Length, _way)
-            : room == _way ? (WayLevers.Length, _temple)
-            : (0, 0);
-        if (levers == 0 || run.LockerLeft(room) > 0)
-        {
-            return;
-        }
-
-        for (var button = 1; button <= levers; button++)
-        {
-            if (!run.IsButtonOn(room, button))
-            {
-                return;
-            }
-        }
-
-        run.UnlockPortal(room, next);
-    }
-
-    private static void PlaceLevers(IInstanceRun run, int room, Spot[] levers)
-    {
-        for (var i = 0; i < levers.Length; i++)
-        {
-            run.PlaceButton(room, i + 1, levers[i], LeverOff, LeverOn);
-        }
-    }
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new GrenigasRaid();

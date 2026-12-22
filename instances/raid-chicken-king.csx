@@ -1,7 +1,7 @@
 // The rooms, the start point, the monsters, the levers, the portals and the loot follow a packet trace of
 // the raid. The ten Gamecocks and the seven levers open the way to the Chicken King. The trace is one run, so
 // which Gamecocks call for help, and when, is only what that run showed.
-public class ChickenKingRaid : InstanceScript
+public class ChickenKingRaid : RaidScript
 {
     private const int LootSpread = 10;
     private const short ChickenKing = 388;
@@ -73,6 +73,7 @@ public class ChickenKingRaid : InstanceScript
     private readonly int _grounds;
 
     public ChickenKingRaid()
+        : base(RaidLength)
     {
         Definition = InstanceDefinitionBuilder.Named(5, "raid-chicken-king", "raid-chicken-king")
             .WithBoss(ChickenKing)
@@ -88,20 +89,16 @@ public class ChickenKingRaid : InstanceScript
             .WithReputation(1950)
             .WithRaidHudValue(25)
             .Build();
+        Gates = [new LeverGate(_farm, _grounds, Levers, LeverOff, LeverOn)];
+        Drop = new BossDrop(BossAt, LootSpread, Loot);
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(RaidLength);
         run.SpawnPortal(_farm, FarmDoor, _grounds, GroundsDoor);
         run.SpawnPortal(_grounds, GroundsDoor, _farm, FarmDoor);
         run.SetTargetLocker(_farm, GamecockCount);
         run.SetMonsterLocker(_grounds, 1, ChickenKing);
-        for (var i = 0; i < Levers.Length; i++)
-        {
-            run.PlaceButton(_farm, i + 1, Levers[i], LeverOff, LeverOn);
-        }
-
         for (var i = 0; i < TeleportLevers.Length; i++)
         {
             run.PlaceButton(_farm, FirstTeleportLever + i, TeleportLevers[i].At, TeleportLeverOff, TeleportLeverOn, toggles: true);
@@ -149,8 +146,6 @@ public class ChickenKingRaid : InstanceScript
         }
     }
 
-    public override void OnRoomCleared(IInstanceRun run, int room) => OpenWhenReady(run, room);
-
     public override void OnButtonUsed(IInstanceRun run, int room, int button)
     {
         if (room != _farm)
@@ -173,39 +168,7 @@ public class ChickenKingRaid : InstanceScript
             }
         }
 
-        OpenWhenReady(run, room);
-    }
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum != ChickenKing)
-        {
-            return;
-        }
-
-        run.Throw(_grounds, BossAt, LootSpread, Loot);
-        run.Succeed();
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private void OpenWhenReady(IInstanceRun run, int room)
-    {
-        if (room != _farm || run.LockerLeft(_farm) > 0 || run.IsPortalOpen(_farm, _grounds))
-        {
-            return;
-        }
-
-        for (var button = 1; button <= Levers.Length; button++)
-        {
-            if (!run.IsButtonOn(_farm, button))
-            {
-                return;
-            }
-        }
-
-        run.UnlockPortal(_farm, _grounds);
-        run.Message(Game18NConstString.ADoorHasOpened);
+        base.OnButtonUsed(run, room, button);
     }
 
     private MonsterSpawn[] Eggs(IInstanceRun run, int count)
@@ -223,9 +186,6 @@ public class ChickenKingRaid : InstanceScript
     private MonsterSpawn Target(short x, short y, MonsterSpawn[]? called = null) =>
         new(Gamecock, new Spot(x, y), IsTarget: true,
             OnHpBelow: called == null ? null : [new HpThreshold(50, r => r.Summon(_farm, called))]);
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new ChickenKingRaid();
