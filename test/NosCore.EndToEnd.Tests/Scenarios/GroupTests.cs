@@ -16,6 +16,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Player;
@@ -422,5 +423,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(hers > 0, "the one who killed gains experience");
             Assert.AreEqual(hers, his, "the one who only watched gains as much");
         }
+
+        [TestMethod]
+        public async Task AMemberRidingAMountThatForbidsItGainsNothingFromThePartysKill()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71);
+            var rider = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 32, 72);
+            await Harness.GiveAsync(rider, WorldData.LoneSteed, 1, pocket: NoscorePocketType.Mount);
+            await using var bob = Harness.Client(rider);
+            await bob.EnterWorldAsync(rider.Slot);
+            await bob.SendAsync(UseMount(bob, 0));
+            await bob.ExpectAsync<DelayPacket>();
+            await Task.Delay(TimeSpan.FromSeconds(3.2));
+            await bob.SendAsync(UseMount(bob, 2));
+            await bob.ExpectAsync<CondPacket>(p => p.VisualType == VisualType.Player && p.VisualId == bob.CharacterId
+                && p.Speed == WorldData.SteedSpeed, "Bob on his mount");
+            await InviteAsync(alice, bob, 2);
+            await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey, "the prey on the map");
+            var killed = alice.Mark();
+            var watched = bob.Mark();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+
+            Assert.IsTrue((await alice.ExpectSinceAsync<LevPacket>(killed, null, "her experience")).LevelXp > 0, "the one who killed gains experience");
+            Assert.IsTrue(await bob.NoneSinceAsync<LevPacket>(watched, _ => true, TimeSpan.FromSeconds(2)), "the rider gains none");
+        }
+
+        private static UseItemPacket UseMount(TestClient user, short mode) => new()
+        {
+            VisualType = VisualType.Player,
+            VisualId = user.CharacterId,
+            Type = PocketType.Mount,
+            Slot = 0,
+            Mode = mode,
+            Parameter = 0,
+        };
     }
 }

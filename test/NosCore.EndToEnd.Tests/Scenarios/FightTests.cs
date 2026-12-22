@@ -524,5 +524,58 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.AreEqual(1, alice.Received.OfType<EffectPacket>().Count(noticed), "the pester noticed her once");
         }
+
+        [TestMethod]
+        public async Task AMonstersSkillLandsOnceItsWindUpIsOver()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 6, 8, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<CtPacket>(0, WindingUp(WorldData.Caster, alice), "the caster winding up its skill");
+            var woundUp = alice.Mark();
+
+            await AdvanceAsync(ownClock, TimeSpan.FromSeconds(3));
+
+            await alice.ExpectSinceAsync<SuPacket>(woundUp, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
+                && p.SkillVnum == WorldData.CasterSkill && p.TargetId == alice.CharacterId, "the skill landing on her");
+        }
+
+        [TestMethod]
+        public async Task AMonsterKilledDuringItsWindUpLandsNothing()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 6, 22, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<CtPacket>(0, WindingUp(WorldData.SecondCaster, alice), "the caster winding up its skill");
+
+            var kill = Steps.KillAsync(alice, WorldData.SecondCaster);
+            while (!kill.IsCompleted)
+            {
+                await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromMilliseconds(100));
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+
+            await kill;
+            var fell = alice.Mark();
+            await AdvanceAsync(ownClock, TimeSpan.FromSeconds(3));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<SuPacket>(fell, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.SecondCaster
+                && p.SkillVnum == WorldData.CasterSkill, TimeSpan.FromSeconds(1)), "the fallen caster's skill never lands");
+        }
+
+        private static Func<CtPacket, bool> WindingUp(long caster, TestClient target) => p => p.VisualType == VisualType.Monster
+            && p.VisualId == caster && p.SkillId == WorldData.CasterSkill && p.TargetId == target.CharacterId;
+
+        // A wind-up waits on the channel's clock from the moment it starts, which may come after one move.
+        private async Task AdvanceAsync(int channel, TimeSpan by)
+        {
+            for (var moved = TimeSpan.Zero; moved < by; moved += TimeSpan.FromMilliseconds(500))
+            {
+                await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromMilliseconds(500));
+                await Task.Delay(TimeSpan.FromMilliseconds(150));
+            }
+        }
     }
 }
