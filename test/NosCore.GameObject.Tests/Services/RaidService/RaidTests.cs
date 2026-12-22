@@ -1007,6 +1007,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberDownWhenTheBossFallsStillStandsUp()
+        {
+            await new Spec("A member who is down when the boss falls stands up twenty seconds after their fall, before the return")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAsync, 1)
+                .AndAsync(TheBossDiesAsync)
+                .WhenAsync(TwentySecondsPassAsync)
+                .Then(Player_IsStandingWithFullHp, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFallenMemberWaitsBeforeStandingUp()
         {
             await new Spec("A fallen member is not revived before twenty seconds have passed")

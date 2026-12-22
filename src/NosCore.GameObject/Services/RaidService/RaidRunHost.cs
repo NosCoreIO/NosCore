@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Services.RaidService
             await raidTeams.RemoveAsync(session, team, Game18NConstString.PlayerHasLeftTeam, true);
         }
 
-        public async Task TickAsync(ScriptedInstanceRun run)
+        private async Task ReviveDueAsync(ScriptedInstanceRun run)
         {
             var now = clock.GetCurrentInstant();
             foreach (var (characterId, _) in _revivesAt.Where(s => s.Value <= now).ToList())
@@ -226,9 +226,15 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        // Every member's HP and MP, to the members inside, about once a second until they are sent back.
+        // Every member's HP and MP, to the members inside, about once a second until they are sent back. A member
+        // down when the boss falls still stands up in time for the loot.
         public async Task HudTickAsync(ScriptedInstanceRun run)
         {
+            if (run.EndState is null or EndStateType.Success)
+            {
+                await ReviveDueAsync(run);
+            }
+
             var inside = run.Players().Where(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)).ToList();
             if (inside.Count == 0)
             {

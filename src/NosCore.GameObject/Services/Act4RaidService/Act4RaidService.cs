@@ -238,6 +238,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             public string Name => Script(Raid);
 
+            // Long enough to pick up what the boss threw, as in a raid opened with a seal.
+            public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - OpenedAt).ToTimeSpan();
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
@@ -252,7 +255,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return Task.CompletedTask;
             }
 
-            public Task TickAsync(ScriptedInstanceRun run) => service.ReviveDueAsync(this, run);
+            // A player down when the boss falls still stands up in time for the loot.
+            public Task HudTickAsync(ScriptedInstanceRun run) =>
+                run.EndState is null or EndStateType.Success ? service.ReviveDueAsync(this, run) : Task.CompletedTask;
         }
     }
 }
