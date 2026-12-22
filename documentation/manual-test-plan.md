@@ -242,6 +242,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Arrive on a map full of monsters: they are simply standing there, none plays the summon
       animation; a monster that respawns while you watch still does
 - [ ] Drop an item, leave the map and come back: it still lies there and can be picked up
+- [ ] With a second client standing beside a drop, let it pick the item up just before you click it:
+      your character stops trying to reach it, and the packet log shows `cancel 1 <item> -1`. Picking
+      up gold that is still there sends no `cancel`
 - [ ] Stand in NosVille by Slugg's shop for a minute: Slugg stays at his door, while the villagers
       who walk about still do
 
