@@ -16,6 +16,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
         RevivalQuestion,
         UpgradeScroll,
         LandOfDeathQuestion,
-        RelictExamination
+        RelictExamination,
+        ArenaEntryQuestion
     }
 }
