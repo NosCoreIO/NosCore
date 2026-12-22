@@ -15,6 +15,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.MapChangeService.Arrival;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
 using NosCore.GameObject.Services.QuestService.Rewards;
@@ -81,6 +82,7 @@ namespace NosCore.GameObject.Tests
                 "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour",
                 "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.EventService.IScheduledEvent",
+                "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep",
                 "NosCore.GameObject.Services.QuestService.IQuestTypeHandler",
                 "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler",
                 "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward",
@@ -151,6 +153,13 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(ICharacterPart).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(ICharacterPart)), Name(impl), ServiceLifetime.Transient));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IMapArrivalStep).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IMapArrivalStep)), Name(impl), ServiceLifetime.Transient));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()

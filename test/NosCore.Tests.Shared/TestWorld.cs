@@ -208,6 +208,13 @@ namespace NosCore.Tests.Shared
                         && typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.CharacterService.Parts.ICharacterPart)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
+            // Every part of a map arrival, built when asked for so a service injected later still reaches it.
+            Fixture.Register<IEnumerable<GameObject.Services.MapChangeService.Arrival.IMapArrivalStep>>(() =>
+                typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.MapChangeService.Arrival.IMapArrivalStep)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.Register<IEnumerable<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler>>(() =>
                 typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).Assembly.GetTypes()
                     .Where(t => t is { IsClass: true, IsAbstract: false }

@@ -22,6 +22,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
     private const string WorldEntryStep = "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep";
     private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
+    private const string MapArrivalStep = "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep";
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
     private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
@@ -75,6 +76,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var upgradeOperation = compilation.GetTypeByMetadataName(UpgradeOperation);
         var worldEntryStep = compilation.GetTypeByMetadataName(WorldEntryStep);
         var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
+        var mapArrivalStep = compilation.GetTypeByMetadataName(MapArrivalStep);
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
         var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
@@ -153,6 +155,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (characterPart is not null && Implements(type, characterPart))
             {
                 registrations.Add(new Registration(Display(characterPart), Display(type), Lifetime.Transient));
+            }
+
+            if (mapArrivalStep is not null && Implements(type, mapArrivalStep))
+            {
+                registrations.Add(new Registration(Display(mapArrivalStep), Display(type), Lifetime.Transient));
             }
 
             if (scriptVerbHandler is not null && Implements(type, scriptVerbHandler))
