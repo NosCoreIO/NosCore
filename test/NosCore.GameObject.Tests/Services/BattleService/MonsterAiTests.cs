@@ -438,6 +438,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(MapInstanceType.BaseMapInstance, 0)]
+        [DataRow(MapInstanceType.TimeSpaceInstance, 1)]
+        public async Task AHostileMonsterGoesForAnNpcOnlyInsideAnInstance(MapInstanceType type, int swings)
+        {
+            _map.MapInstanceType = type;
+            var monster = SpawnMonster(4, 1, m => m.NoticeRange = 5);
+            _map.LoadNpcs(
+                new List<MapNpcDto> { new() { MapNpcId = 200, MapId = 0, MapX = 4, MapY = 2, VNum = 2 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            await _ai.TickAsync(monster);
+
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(),
+                It.Is<IAliveEntity>(t => t.VisualType == VisualType.Npc && t.VisualId == 200),
+                It.IsAny<HitArguments>()), Times.Exactly(swings));
+        }
+
+        [TestMethod]
         public async Task AMonsterFightsBackAnNpcSharingItsId()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
