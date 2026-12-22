@@ -15,11 +15,13 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
@@ -583,6 +585,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await using var alice = await Harness.EnterAsync(seller);
+            await alice.SendAsync(new SitPacket
+            {
+                Amount = 1,
+                Users = [new SitSubPacket { VisualType = VisualType.Player, VisualId = alice.CharacterId }]
+            });
+            await alice.ExpectAsync<RestPacket>(p => p.IsSitting, "Alice sitting down");
             var asked = alice.Mark();
 
             await alice.SendAsync(new CSkillPacket());
@@ -591,6 +599,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<MsgiPacket>(asked, null, "the warning about fighting"));
             await alice.ExpectSinceAsync<WopenPacket>(asked, p => p.Type == WindowType.NosBazaar && p.Argument == (byte)MedalType.Gold,
                 "the bazaar window with its gold medal");
+            PacketAssert.AreEqual(new RestPacket { VisualType = VisualType.Player, VisualId = alice.CharacterId, IsSitting = false },
+                await alice.ExpectSinceAsync<RestPacket>(asked, null, "Alice on her feet"));
             var listed = alice.Mark();
             await alice.SendAsync(Register(5, 100));
             await alice.ExpectSinceAsync(listed, Listed, "the listing confirmed");

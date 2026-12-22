@@ -30,7 +30,7 @@ even when its packets are covered here.
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
 | Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
-| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits | `BazaarTests` |
+| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits, opening it with a medal while sitting | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
@@ -4215,6 +4215,7 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       with the savings book anywhere and deposit: the deposit goes through
 - [ ] Open the NosBazaar at its NPC, walk away and search, list or buy: nothing happens; with a medal,
       the NosBazaar skill opens a working NosBazaar away from any NPC
+- [ ] Sit down and open the NosBazaar with a medal: the character stands up
 - [ ] Open an upgrade window (equipment upgrade, specialist upgrade, cellon) at its NPC and upgrade:
       it works; walk away first: nothing is consumed
 - [ ] Open a private shop on one character, stand next to it with another and buy: it works
