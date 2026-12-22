@@ -20,6 +20,8 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class MonsterBundleExtensions
 {
+    public const short AuraDelayMilliseconds = 5000;
+
     // A monster whose mode is always on, such as a Ginseng (284), is already in its mode look when it appears.
     // One whose mode look is its own look shows nothing different.
     public static short SpawnLook(NpcMonsterDto npcMonster) =>
