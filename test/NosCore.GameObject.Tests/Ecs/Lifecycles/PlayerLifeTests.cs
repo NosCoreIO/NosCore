@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Ecs.Lifecycles

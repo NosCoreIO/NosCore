@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.GameObject.Infrastructure;
 using Stateless;
 
 namespace NosCore.GameObject.Ecs.Lifecycles;

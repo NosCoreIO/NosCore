@@ -6,7 +6,7 @@
 
 using Stateless;
 
-namespace NosCore.GameObject.Ecs.Lifecycles;
+namespace NosCore.GameObject.Infrastructure;
 
 public static class StateMachineExtensions
 {
