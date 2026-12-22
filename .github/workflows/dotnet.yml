@@ -8,7 +8,13 @@ on:
   # Nightly, the only run that plays the time-space sweep.
   schedule:
     - cron: '17 15 * * *'
+  # A manual run checks a branch that has no pull request against master, such as one stacked on another.
   workflow_dispatch:
+    inputs:
+      sweep:
+        description: Also play every time-space, as the nightly run does
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,7 +77,7 @@ jobs:
   tests:
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.sweep) && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -205,14 +211,14 @@ jobs:
     - name: End-to-end scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       env:
-        EVENT: ${{ github.event_name }}
+        SWEEP: ${{ github.event_name == 'schedule' || inputs.sweep }}
       run: |
         tests=$(awk '/\[TestMethod/ { test = 1 } test && match($0, /public async Task [A-Za-z0-9_]+\(/) { name = substr($0, RSTART + 18, RLENGTH - 19); f = FILENAME; sub(".*/", "", f); sub("\\.cs$", "", f); print f "." name; test = 0 }' \
           $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
         declared=$(grep -r --include='*.cs' '\[TestMethod' test/NosCore.EndToEnd.Tests/Scenarios | wc -l)
         if [ "$(wc -l <<< "$tests")" -ne "$declared" ]; then echo "::error::Found $(wc -l <<< "$tests") of $declared scenarios; each must be a public async Task."; exit 1; fi
-        # Playing every time-space takes about 18 minutes a worker, so pushes and pull requests leave it to the nightly run.
-        if [ "$EVENT" != schedule ] && [ "$EVENT" != workflow_dispatch ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
+        # Playing every time-space takes about 18 minutes a worker, so other runs leave it to the nightly run.
+        if [ "$SWEEP" != true ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
         # Every shard works out the same plan: one "process test" line per scenario, process = shard * E2E_WORKERS + worker.
         # The plan must not depend on anything a shard works out on its own, such as its lanes,
         # or two shards could each leave a scenario to the other; so the head starts always count.
