@@ -678,60 +678,15 @@ namespace NosCore.Parser.Parsers
                 _ => (MinigameType)((byte)item.EquipmentSlot / 3),
             };
 
-            // Each stone's description names the cards it perfects. None names Jajamaru or Chicken,
-            // so their stones are unconfirmed.
-            item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : item.Morph switch
-            {
-                2 or 6 or 9 or 12 => MaterialType.SmallRubyOfCompletion,
-                3 or 4 or 14 => MaterialType.SmallSapphireOfCompletion,
-                5 or 11 or 15 => MaterialType.SmallObsidianOfCompletion,
-                7 or 8 or 10 or 13 => MaterialType.SmallTopazOfCompletion,
-                17 or 18 or 19 => MaterialType.RubyOfCompletion,
-                20 or 21 or 22 => MaterialType.SapphireOfCompletion,
-                23 or 24 or 25 => MaterialType.ObsidianOfCompletion,
-                26 or 27 or 28 => MaterialType.TopazOfCompletion,
-                _ => MaterialType.None,
-            };
+            item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : PerfectionStones.ByMorph.GetValueOrDefault(item.Morph, MaterialType.None);
 
-            item.UseSound = item.EffectValue switch
-            {
-                _ when item.Effect != ItemEffectType.PlayEffect => 0,
-                859 => 1343,
-                860 or 861 => 1344,
-                875 => 1558,
-                876 => 1559,
-                877 or 878 => 1560,
-                879 or 880 => 1561,
-                _ => 0,
-            };
+            item.UseSound = item.Effect == ItemEffectType.PlayEffect ? PlayEffectSounds.ByEffect.GetValueOrDefault(item.EffectValue) : (short)0;
 
             item.EquipmentSlot = ItemSlots.ByVNum.GetValueOrDefault(item.VNum, item.EquipmentSlot);
 
-            // These items leave their BUFF row empty, so the card they grant is declared here.
-            short grantedCard = item.Effect switch
-            {
-                ItemEffectType.SpeedBooster => 336,
-                ItemEffectType.AncelloansBlessing => 121,
-                ItemEffectType.GuardianAngelsBlessing => 122,
-                // Every client language names this item and card 484 alike.
-                ItemEffectType.EreniasBlessing => 484,
-                ItemEffectType.HeatResistance => 340,
-                ItemEffectType.FairyBooster => 131,
-                // Each wing design's effect, as its item description lists it, is the card named after those wings.
-                ItemEffectType.ChangeSpecialistWings => item.EffectValue switch
-                {
-                    6 => 387,
-                    7 => 395,
-                    8 => 396,
-                    9 => 397,
-                    10 => 398,
-                    11 => 410,
-                    12 => 411,
-                    13 => 444,
-                    _ => 0
-                },
-                _ => 0
-            };
+            var grantedCard = item.Effect == ItemEffectType.ChangeSpecialistWings
+                ? GrantedCards.ByWingDesign.GetValueOrDefault(item.EffectValue)
+                : GrantedCards.ByEffect.GetValueOrDefault(item.Effect);
             if (grantedCard != 0 && item.BCards?.Any(b => b.Type == BCardType.CardType.Buff) != true)
             {
                 item.BCards = [.. item.BCards ?? [], new BCardDto

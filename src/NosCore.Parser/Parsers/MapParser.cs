@@ -72,12 +72,7 @@ namespace NosCore.Parser.Parsers
                 MapId = short.Parse(file.Name),
                 Data = File.ReadAllBytes(file.FullName),
                 ShopAllowed = short.Parse(file.Name) == 147,
-                Arena = short.Parse(file.Name) switch
-                {
-                    2006 => ArenaType.Individual,
-                    2106 => ArenaType.Family,
-                    _ => ArenaType.None
-                }
+                Arena = MapArenas.ByMapId.GetValueOrDefault(short.Parse(file.Name), ArenaType.None)
             }).ToList();
 
             // A map the server shows on another map's grid has no file of its own: it is a copy of the grid
