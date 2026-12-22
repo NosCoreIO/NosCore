@@ -48,4 +48,14 @@ public sealed class CardStatTotals
     public List<RaceDamage>? RaceDamage;
     public List<SkillBonus>? SkillBonuses;
     public List<LowHpTargetDamage>? LowHpTargetDamage;
+
+    // The bearer attacks with one element, so lines for the others add nothing.
+    public int ElementalAttack(byte element) => ElementAll + element switch
+    {
+        1 => ElementFire,
+        2 => ElementWater,
+        3 => ElementLight,
+        4 => ElementDark,
+        _ => 0,
+    };
 }

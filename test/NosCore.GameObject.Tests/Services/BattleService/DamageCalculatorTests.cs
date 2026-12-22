@@ -46,6 +46,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         // The dodge formula peaks around multiplier=5 with ~80% dodge chance. With
         // attacker HitRate 0 and defender Dodge 100 → multiplier = 100 / 1 = 100 → clamp 5
         // → chance ≈ 79.6%. Forcing RNG to 0 (roll below chance) produces a miss.
+        private static BCardDto ElementLine(BCardEffect effect, int points) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = points };
+
         [TestMethod]
         public void MissWhenDodgeRollLanding()
         {
@@ -576,6 +579,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     .Calculate(attacker, StatsBuilder.Default() with { Element = 2, Defence = defence }, skill);
 
             Assert.AreEqual(100, HitThrough(0).Damage - HitThrough(100).Damage);
+        }
+
+        [TestMethod]
+        [DataRow(0, 0, 0, 0)]
+        [DataRow(0, 200, 0, 400)]
+        [DataRow(0, 0, 20, 40)]
+        [DataRow(50, 200, 20, 640)]
+        public void ElementPointsAreAddedToTheElementalShare(int rate, int gearPoints, int skillPoints, int expected)
+        {
+            var monster = StatsBuilder.Default() with
+            {
+                HitRate = 100, MinHit = 100, MaxHit = 100, Element = 1, ElementRate = rate, ElementalAttack = gearPoints,
+            };
+            var skill = MeleeSkill with { Element = 1, BCards = [ElementLine(BCardEffect.ElementFireIncreased, skillPoints), ElementLine(BCardEffect.ElementWaterIncreased, 999)] };
+            var water = StatsBuilder.Default() with { Element = 2 };
+            DamageResult Hit(CombatStats attacker, SkillInfo with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object).Calculate(attacker, water, with);
+
+            // ((100 + 100) x rate + points) x 2 against water.
+            Assert.AreEqual(expected, Hit(monster, skill).Damage - Hit(monster, skill with { Element = 0 }).Damage);
         }
 
         [TestMethod]

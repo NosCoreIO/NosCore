@@ -303,20 +303,6 @@ public sealed class BattleStatsProvider(
             BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
         }
 
-        // Fold element-specific flat bonuses into ElementRate based on attacker's own
-        // element. Non-matching element buffs don't apply.
-        var elementFlatBonus = totals.ElementAll + stats.Element switch
-        {
-            1 => totals.ElementFire,
-            2 => totals.ElementWater,
-            3 => totals.ElementLight,
-            4 => totals.ElementDark,
-            _ => 0,
-        };
-        if (gear.FairyWorn)
-        {
-            elementFlatBonus += totals.FairyElement;
-        }
         var elementPercent = totals.ElementPercentAll + stats.Element switch
         {
             1 => totals.ElementPercentFire,
@@ -361,7 +347,8 @@ public sealed class BattleStatsProvider(
             WaterResistance = stats.WaterResistance + totals.ResistAll + totals.ResistWater,
             LightResistance = stats.LightResistance + totals.ResistAll + totals.ResistLight,
             DarkResistance = stats.DarkResistance + totals.ResistAll + totals.ResistDark,
-            ElementRate = stats.ElementRate + elementFlatBonus,
+            ElementRate = stats.ElementRate + (gear.FairyWorn ? totals.FairyElement : 0),
+            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
             GuaranteedHitChance = stats.GuaranteedHitChance + totals.GuaranteedHit,
             OnyxDragonChance = stats.OnyxDragonChance + totals.OnyxDragon,
             ForcedMovementResistance = stats.ForcedMovementResistance + totals.ForcedMovementResistance,
@@ -446,7 +433,7 @@ public sealed class BattleStatsProvider(
         var totals = new CardStatTotals { CritInflictedOverride = stats.CriticalChanceOverride };
         foreach (var card in skill.BCards.Concat(skill.ChargeBCards ?? []))
         {
-            if (SkillCriticalEffects.Contains(card.Effect()))
+            if (OwnHitEffects.Contains(card.Effect()))
             {
                 BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, null, stats.Level, stats.Buffs ?? []));
             }
@@ -474,10 +461,12 @@ public sealed class BattleStatsProvider(
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
             CriticalChanceOverride = totals.CritInflictedOverride,
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
+            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
         };
     }
 
-    private static readonly FrozenSet<BCardEffect> SkillCriticalEffects = new[]
+    // The lines of a skill that only change the hit it deals.
+    private static readonly FrozenSet<BCardEffect> OwnHitEffects = new[]
     {
         BCardEffect.CriticalInflictingIncreased,
         BCardEffect.CriticalInflictingReduced,
@@ -490,6 +479,24 @@ public sealed class BattleStatsProvider(
         BCardEffect.ArmourPiercingCriticalDamageWhileActiveReduced,
         BCardEffect.ArmourPiercingCriticalChanceWhileActive,
         BCardEffect.ArmourPiercingCriticalChanceWhileActiveReduced,
+        BCardEffect.ElementFireIncreased,
+        BCardEffect.ElementFireDecreased,
+        BCardEffect.ElementWaterIncreased,
+        BCardEffect.ElementWaterDecreased,
+        BCardEffect.ElementLightIncreased,
+        BCardEffect.ElementLightDecreased,
+        BCardEffect.ElementDarkIncreased,
+        BCardEffect.ElementDarkDecreased,
+        BCardEffect.ElementAllIncreased,
+        BCardEffect.ElementAllDecreased,
+        BCardEffect.IncreaseDamageFireIncreased,
+        BCardEffect.IncreaseDamageFireDecreased,
+        BCardEffect.IncreaseDamageWaterIncreased,
+        BCardEffect.IncreaseDamageWaterDecreased,
+        BCardEffect.IncreaseDamageLightIncreased,
+        BCardEffect.IncreaseDamageLightDecreased,
+        BCardEffect.IncreaseDamageDarkIncreased,
+        BCardEffect.IncreaseDamageDarkDecreased,
     }.ToFrozenSet();
 
     public static int ScaleByLevel(BCardDto card, int level)
