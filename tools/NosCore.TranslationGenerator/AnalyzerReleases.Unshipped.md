@@ -10,3 +10,4 @@ NOSI18N002 | NosCore.I18N | Error | TranslationGenerator, translated key is not 
 NOSI18N003 | NosCore.I18N | Error | TranslationGenerator, translation has no English text
 NOSI18N004 | NosCore.I18N | Error | TranslationGenerator, translation changes the English placeholders
 NOSI18N005 | NosCore.I18N | Error | TranslationGenerator, no English translation file
+NOSI18N006 | NosCore.I18N | Error | TranslationGenerator, translation text is double-encoded

@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using NosCore.Tests.Shared;
 
@@ -54,6 +55,9 @@ namespace NosCore.Parser.Tests
         private void WriteFile(string regionCode, params string[] lines) =>
             File.WriteAllText(Path.Combine(_folder, $"_code_{regionCode}_act_desc.txt"), string.Join("\r\n", lines));
 
+        private void WriteFile(string regionCode, Encoding encoding, string line) =>
+            File.WriteAllBytes(Path.Combine(_folder, $"_code_{regionCode}_act_desc.txt"), encoding.GetBytes(line));
+
         private Task ParseAsync() =>
             _parser.InsertI18NAsync(Path.Combine(_folder, "_code_{0}_act_desc.txt"), LogLanguageKey.I18N_ACTDESC_PARSED);
 
@@ -67,6 +71,22 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual("Hello", _saved.Single(s => s.RegionType == RegionType.EN).Text);
             Assert.AreEqual("Ahoj", _saved.Single(s => s.RegionType == RegionType.CS).Text);
+        }
+
+        [TestMethod]
+        [DataRow(RegionType.FR, "fr", "zts1e\tÉpée en bois", 1252)]
+        [DataRow(RegionType.IT, "it", "zts1e\tPerché è così", 1252)]
+        [DataRow(RegionType.DE, "de", "zts1e\tHolzknüppel", 1252)]
+        [DataRow(RegionType.PL, "pl", "zts1e\tDrewniany miecz łucznika", 1250)]
+        [DataRow(RegionType.CS, "cz", "zts1e\tDřevěný meč", 1250)]
+        [DataRow(RegionType.TR, "tr", "zts1e\tTahta kılıç", 1254)]
+        public async Task EachLanguageFileIsReadInItsClientCodePage(RegionType region, string code, string line, int page)
+        {
+            WriteFile(code, CodePagesEncodingProvider.Instance.GetEncoding(page) ?? throw new InvalidOperationException(), line);
+
+            await ParseAsync();
+
+            Assert.AreEqual(line.Split('\t')[1], _saved.Single(s => s.RegionType == region).Text);
         }
 
         [TestMethod]
