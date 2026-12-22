@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ITargetResolver> _targetResolver;
         private Mock<IHitQueue> _hitQueue;
         private Mock<IBuffService> _buffService;
+        private Mock<ICastDelayService> _castDelay;
         private readonly Mock<IRandomProvider> _random = new();
         private GameObject.Services.BattleService.BattleService _service;
         private readonly List<IAliveEntity> _hitEntities = new();
@@ -73,6 +74,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Callback<HitRequest>(r => _hitEntities.Add(r.Target))
                 .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
             _buffService = World.Freeze<Mock<IBuffService>>();
+            _castDelay = World.Freeze<Mock<ICastDelayService>>();
             World.Inject(_random.Object);
             World.UseReal<ISkillCastService, SkillCastService>()
                 .UseReal<ISavedLocationService, SavedLocationService>();
@@ -169,6 +171,54 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ToList();
             CollectionAssert.AreEquivalent(which.Select(i => (VisualType.Monster, _monsters[i].VisualId)).ToList(), reached);
         }
+
+        [TestMethod]
+        public async Task AnAllyBuffIsRefusedOnAMonsterThatCannotBeStruck()
+        {
+            await new Spec("A monster out of reach of blows, such as one in the middle of a leap, is still no ally")
+                .Given(AMonsterAt_, (short)12, (short)12)
+                .And(TheMonsterCannotBeStruck)
+                .And(TheSkillTargets_WithHitType_, (byte)2, TargetHitType.SingleTargetHit)
+                .WhenAsync(TheCasterCastsItOnTheMonsterAsync)
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReachMonsters_, Array.Empty<int>())
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyBuffIsRefusedOnAPlayerWhoLeavesDuringTheCast()
+        {
+            await new Spec("A friend who left the map before the cast ended gets nothing")
+                .Given(TheAllySkillTakesTimeToCast)
+                .And(TheAllyLeavesTheMapDuringTheCast)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReach_, Array.Empty<string>())
+                .ExecuteAsync();
+        }
+
+        private void TheAllySkillTakesTimeToCast()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: SkillReach.AllySkill,
+                Element: 0, MpCost: 0, BCards: Cards, CastTime: 1));
+        }
+
+        private void TheAllyLeavesTheMapDuringTheCast() =>
+            _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
+                .Callback(() => _ally.Character.MapInstance = World.GetBaseMap(1))
+                .Returns(Task.CompletedTask);
+
+        private void TheMonsterCannotBeStruck()
+        {
+            var monster = _monsters[0];
+            monster.NoAttack = true;
+        }
+
+        private async Task TheCasterCastsItOnTheMonsterAsync() =>
+            _accepted = await _service.Hit(_caster.Character, _monsters[0], new HitArguments { SkillId = 1 });
 
         [TestMethod]
         public async Task AnAllyBuffLandsOnTheChosenPlayer()

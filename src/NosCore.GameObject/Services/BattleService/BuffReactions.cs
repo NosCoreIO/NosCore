@@ -154,7 +154,8 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
                     or BCardEffect.LeonaPassiveSkillOnSpWearCausing or BCardEffect.LeonaPassiveSkillOnSpWearRemoving
                     or BCardEffect.MeditationSkillSacrifice
-                    or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
+                    or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.TriggerOnAllyChance
+                    or BCardEffect.InflictByCurrentHpChance
                     or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
                     or BCardEffect.TauntSkillTauntWhenNormal or BCardEffect.SpCardUpgradeMonsterAndPlayerEffect))
             {

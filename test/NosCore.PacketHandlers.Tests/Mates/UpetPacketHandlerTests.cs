@@ -81,11 +81,13 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
-        public async Task ASkillOrderOnAPlayerIsIgnored()
+        public async Task ASkillOrderOnAPlayerIsCastOnThem()
         {
-            await OrderAsync(VisualType.Player, _session.Character.VisualId, PetSkill);
+            var ownerId = _session.Character.VisualId;
+            await OrderAsync(VisualType.Player, ownerId, PetSkill);
 
-            _skills.VerifyNoOtherCalls();
+            _skills.Verify(s => s.CastAsync(It.IsAny<PlayerComponentBundle>(), _pet.MateTransportId, PetSkill,
+                It.Is<IAliveEntity>(e => e.VisualType == VisualType.Player && e.VisualId == ownerId)), Times.Once);
             _control.VerifyNoOtherCalls();
         }
 

@@ -1092,6 +1092,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       monster: card 3063 lands on the partner and on its owner, both icons show
 - [ ] A skill without the row leaves the owner's buff bar unchanged
 
+### Partner skill on one ally — BCard type 129 subtype 41
+
+- [ ] Put partner SP card 8877 on a partner, transform it, select the partner and cast its third skill (Holy
+      Dimensional Pulse): the cast plays, the partner shows cards 3154 and 3147, the owner shows 3147 and
+      the skill's cooldown starts
+- [ ] With a second player and their partner beside you, select that partner and cast it again after the
+      cooldown: card 3154 lands on their partner
+
 ### Partner skill ranks pick the card a skill causes
 
 A partner skill names the F card of a family of seven (F, E, D, C, B, A, S, cards 2000 to 3999), and the

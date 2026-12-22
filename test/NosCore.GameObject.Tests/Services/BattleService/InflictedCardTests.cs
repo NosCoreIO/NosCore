@@ -360,6 +360,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     
 
         [TestMethod]
+        public async Task ASkillForOneAllyLandsItsCardOnThatAlly()
+        {
+            RollGives(0);
+
+            await Inflict(Declares(BCardEffect.TriggerOnAllyChance, 100, BlessingCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        [TestMethod]
         public async Task APartnerCardSkillLandsTheCardItCauses()
         {
             RollGives(69);
