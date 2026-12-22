@@ -58,8 +58,10 @@ dotnet test NosCore.sln
 The master, world, login and web API servers talk to each other through [Wolverine](https://wolverinefx.net). By
 default the queues live in the same PostgreSQL database as the game data, so there is nothing extra to install.
 
-The PostgreSQL transport polls its queues (`PollingIntervalMs`, 20 ms by default), so every master round trip costs
-one to two polling intervals. For production, switch every server to RabbitMQ in its `Messaging` section, or with the
+The PostgreSQL transport wakes a server through PostgreSQL's LISTEN/NOTIFY as soon as a message is queued for it, and
+polls its queue (`PollingIntervalMs`, 1 s by default) only to catch one whose wake-up was lost. Each server keeps one
+extra database connection open for this, so a PgBouncer in front of PostgreSQL needs session pooling. For production,
+switch every server to RabbitMQ in its `Messaging` section, or with the
 `MESSAGING_TRANSPORT` and `RABBITMQ_URI` environment variables:
 
 ```yaml

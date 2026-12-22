@@ -35,6 +35,10 @@ namespace NosCore.GameObject.Messaging
         // behind once a channel has a few hundred players.
         private const int MessagesPerPoll = 1000;
 
+        // Nothing here is sent for later, so the loop that releases scheduled messages only has
+        // Wolverine's own retries to move.
+        private static readonly TimeSpan ScheduledMessagePolling = TimeSpan.FromSeconds(5);
+
         // Pinning ApplicationAssembly scopes Wolverine's default scan so it doesn't
         // sweep every loaded native runtime DLL looking for IWolverineExtension impls
         // — that's what produced the "To disable automatic Wolverine extension finding"
@@ -125,10 +129,12 @@ namespace NosCore.GameObject.Messaging
             // recovers envelopes addressed to another one; only the queue tables are shared.
             opts.UsePostgresqlPersistenceAndTransport(database.ConnectionString, $"wolverine_{node.QueueName}",
                     transportSchema: "wolverine_queues")
-                .AutoProvision();
+                .AutoProvision()
+                .EnableQueueNotifications();
             opts.Durability.Mode = DurabilityMode.Solo;
             opts.ListenToPostgresqlQueue(node.QueueName)
                 .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
+                .ScheduledMessagePollingInterval(ScheduledMessagePolling)
                 .MaximumMessagesToReceive(MessagesPerPoll)
                 .BufferedInMemory();
             opts.Publish(rule =>
