@@ -2,7 +2,7 @@ using System.Linq;
 
 // The hall, the two start cells, the monsters, the tests and their timings, the portals and the loot follow a
 // packet trace of the raid. The whole raid is one map: each test opens a portal that carries the team on.
-public class ZenasRaid : InstanceScript
+public class ZenasRaid : RaidScript
 {
     // The trace lands loot up to 10 cells from where it is thrown.
     private const int LootSpread = 10;
@@ -39,6 +39,7 @@ public class ZenasRaid : InstanceScript
     private readonly int _hall;
 
     public ZenasRaid()
+        : base(TimeSpan.FromHours(1))
     {
         Definition = InstanceDefinitionBuilder.Named(23, "raid-zenas", "raid-zenas")
             .WithBoss(Zenas)
@@ -52,11 +53,16 @@ public class ZenasRaid : InstanceScript
             .WithRaidHudValue(20)
             .InAct6()
             .Build();
+        Drop = new BossDrop(new Spot(160, 133), LootSpread,
+        [
+            new ItemPile(13270, 1, 1), new ItemPile(2036, 2, 1), new ItemPile(2035, 1, 1), new ItemPile(1029, 2, 1),
+            new ItemPile(2170, 1, 1), new ItemPile(2044, 1, 1), new ItemPile(1092, 2, 1), new ItemPile(1013, 1, 1),
+            new ItemPile(2048, 2, 1), new ItemPile(2127, 1, 1), new ItemPile(1046, 30, 5000)
+        ]);
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(1));
         run.Summon(_hall, new MonsterSpawn(Zenas, new Spot(160, 128), IsBoss: true));
         run.Summon(_hall, Pack(GuardianKnight, (90, 261), (77, 214), (69, 235), (249, 236), (248, 208), (222, 265), (218, 239), (206, 204), (199, 254), (185, 227), (180, 290), (171, 291), (164, 291), (157, 291), (147, 291), (103, 194), (132, 229), (111, 205), (106, 245), (101, 193)));
         run.Summon(_hall, Pack(GuardianCommander, (97, 227), (87, 261), (79, 195), (76, 193), (71, 232), (71, 196), (69, 192), (66, 234), (247, 233), (222, 262), (221, 268), (220, 238), (209, 202), (207, 206), (202, 257), (195, 278), (189, 193), (188, 230), (143, 244), (134, 228), (134, 201), (132, 282), (132, 232), (118, 240), (114, 257), (108, 204)));
@@ -149,19 +155,11 @@ public class ZenasRaid : InstanceScript
         {
             SecondTestPassed(run);
         }
-        else if (vNum == Zenas)
+        else
         {
-            run.Throw(_hall, new Spot(160, 133), LootSpread, new ItemPile(13270, 1, 1), new ItemPile(2036, 2, 1), new ItemPile(2035, 1, 1),
-                new ItemPile(1029, 2, 1), new ItemPile(2170, 1, 1), new ItemPile(2044, 1, 1), new ItemPile(1092, 2, 1),
-                new ItemPile(1013, 1, 1), new ItemPile(2048, 2, 1), new ItemPile(2127, 1, 1), new ItemPile(1046, 30, 5000));
-            run.Succeed();
+            base.OnMonsterKilled(run, room, vNum);
         }
     }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new ZenasRaid();

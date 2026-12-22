@@ -2,7 +2,7 @@
 // the raid. The eleven Cubies and the three levers open the way to Mother Cuby. The trace is one fast run, so
 // the Cubies' half-HP calls, the reach of the teleport levers and the jelly waves around Mother Cuby are not
 // confirmed by it.
-public class MotherCubyRaid : InstanceScript
+public class MotherCubyRaid : RaidScript
 {
     // The trace lands loot up to 10 cells from where it is thrown.
     private const int LootSpread = 10;
@@ -55,6 +55,7 @@ public class MotherCubyRaid : InstanceScript
     private readonly int _square;
 
     public MotherCubyRaid()
+        : base(TimeSpan.FromMinutes(40))
     {
         Definition = InstanceDefinitionBuilder.Named(0, "raid-mother-cuby", "raid-mother-cuby")
             .WithBoss(MotherCuby)
@@ -71,20 +72,16 @@ public class MotherCubyRaid : InstanceScript
             .WithReputation(900)
             .WithRaidHudValue(25)
             .Build();
+        Gates = [new LeverGate(_field, _square, Levers, LeverOff, LeverOn)];
+        Drop = new BossDrop(BossAt, LootSpread, Loot);
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromMinutes(40));
         run.SpawnPortal(_field, new Spot(154, 11), _square, new Spot(26, 40));
         run.SpawnPortal(_square, new Spot(26, 40), _field, new Spot(154, 11));
         run.SetTargetLocker(_field, CubyCount);
         run.SetMonsterLocker(_square, 1, MotherCuby);
-        for (var i = 0; i < Levers.Length; i++)
-        {
-            run.PlaceButton(_field, i + 1, Levers[i], LeverOff, LeverOn);
-        }
-
         foreach (var (button, at, _) in TeleportLevers)
         {
             run.PlaceButton(_field, button, at, TeleportLeverOff, TeleportLeverOn);
@@ -137,8 +134,6 @@ public class MotherCubyRaid : InstanceScript
         }
     }
 
-    public override void OnRoomCleared(IInstanceRun run, int room) => OpenWhenReady(run, room);
-
     public override void OnButtonUsed(IInstanceRun run, int room, int button)
     {
         if (room != _field)
@@ -164,46 +159,11 @@ public class MotherCubyRaid : InstanceScript
             }
         }
 
-        OpenWhenReady(run, room);
-    }
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum != MotherCuby)
-        {
-            return;
-        }
-
-        run.Throw(_square, BossAt, LootSpread, Loot);
-        run.Succeed();
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private void OpenWhenReady(IInstanceRun run, int room)
-    {
-        if (room != _field || run.LockerLeft(_field) > 0 || run.IsPortalOpen(_field, _square))
-        {
-            return;
-        }
-
-        for (var button = 1; button <= Levers.Length; button++)
-        {
-            if (!run.IsButtonOn(_field, button))
-            {
-                return;
-            }
-        }
-
-        run.UnlockPortal(_field, _square);
-        run.Message(Game18NConstString.ADoorHasOpened);
+        base.OnButtonUsed(run, room, button);
     }
 
     private MonsterSpawn CubyCalling(Spot at, MonsterSpawn[] called) =>
         new(Cuby, at, OnHpBelow: [new HpThreshold(50, r => r.Summon(_field, called))], IsTarget: true);
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new MotherCubyRaid();

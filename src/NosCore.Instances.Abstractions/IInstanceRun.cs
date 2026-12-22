@@ -287,5 +287,9 @@ namespace NosCore.Instances.Abstractions
         public virtual void OnItemCollected(IInstanceRun run, int room, short vNum) { }
 
         public virtual void OnTimeout(IInstanceRun run) { }
+
+        // Monsters of one kind standing on the listed cells.
+        protected static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
+            Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
     }
 }

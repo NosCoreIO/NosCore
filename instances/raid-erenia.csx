@@ -14,7 +14,7 @@ using System.Linq;
 // - each kissed player came back to 160,165 alone, when their own Commander fell or 15 s after the kiss;
 //   the script brings back everyone in the kiss cell once both of a kiss's Commanders fell or after 15 s;
 // - whether Amon's three guards are his skill or the raid's: they came 6 s after he appeared.
-public class EreniaRaid : InstanceScript
+public class EreniaRaid : RaidScript
 {
     private const short Erenia = 2514;
     private const short GuardianKnight = 2516;
@@ -47,6 +47,7 @@ public class EreniaRaid : InstanceScript
     private readonly int _hall;
 
     public EreniaRaid()
+        : base(TimeSpan.FromHours(1))
     {
         Definition = InstanceDefinitionBuilder.Named(24, "raid-erenia", "raid-erenia")
             .WithBoss(Erenia)
@@ -61,9 +62,8 @@ public class EreniaRaid : InstanceScript
             .Build();
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(1));
         run.StartRoomClock(_hall, TestsClock);
         run.SetMonsterLocker(_hall, 1, Erenia);
 
@@ -202,11 +202,6 @@ public class EreniaRaid : InstanceScript
                 break;
         }
     }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new EreniaRaid();

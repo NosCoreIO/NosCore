@@ -1,7 +1,7 @@
 // The rooms, the start point, the monsters, the levers and the portals follow a packet trace of the raid. The
 // twenty-two marked DustDeaths and the six levers open the Hall of Mourning. The trace is one fast run, so only
 // the levers seen to call monsters do so here, and the boss room's later waves are not known.
-public class CastraRaid : InstanceScript
+public class CastraRaid : RaidScript
 {
     private const int LootSpread = 10;
     private const short DarkCastra = 285;
@@ -52,6 +52,7 @@ public class CastraRaid : InstanceScript
     private readonly int _hall;
 
     public CastraRaid()
+        : base(TimeSpan.FromHours(2))
     {
         Definition = InstanceDefinitionBuilder.Named(2, "raid-castra", "raid-castra")
             .WithBoss(DarkCastra)
@@ -68,20 +69,16 @@ public class CastraRaid : InstanceScript
             .WithReputation(1500)
             .WithRaidHudValue(25)
             .Build();
+        Gates = [new LeverGate(_field, _hall, Levers, LeverOff, LeverOn)];
+        Drop = new BossDrop(BossAt, LootSpread, Loot);
     }
 
-    public override void OnFirstEnter(IInstanceRun run)
+    protected override void Prepare(IInstanceRun run)
     {
-        run.StartClock(TimeSpan.FromHours(2));
         run.SpawnPortal(_field, FieldDoor, _hall, HallDoor);
         run.SpawnPortal(_hall, HallDoor, _field, FieldDoor);
         run.SetTargetLocker(_field, TargetCount);
         run.SetMonsterLocker(_hall, 1, DarkCastra);
-        for (var i = 0; i < Levers.Length; i++)
-        {
-            run.PlaceButton(_field, i + 1, Levers[i], LeverOff, LeverOn);
-        }
-
         run.Summon(_field, Array.ConvertAll(Targets, at => new MonsterSpawn(DustDeath, at, IsTarget: true)));
         run.Summon(_field, Pack(DustDeath, (30, 50), (25, 53), (25, 47), (20, 50)));
         run.Summon(_field, Pack(71, (20, 137), (20, 135), (20, 132), (20, 130), (20, 128), (20, 126), (20, 124), (12, 19), (11, 27), (11, 22), (10, 137), (10, 135), (10, 132), (10, 130), (10, 128), (10, 126), (10, 124), (9, 20), (8, 25), (8, 23)));
@@ -118,8 +115,6 @@ public class CastraRaid : InstanceScript
         run.Summon(_hall, Pack(850, (20, 45), (17, 41)));
     }
 
-    public override void OnRoomCleared(IInstanceRun run, int room) => OpenWhenReady(run, room);
-
     public override void OnButtonUsed(IInstanceRun run, int room, int button)
     {
         if (room != _field)
@@ -135,43 +130,8 @@ public class CastraRaid : InstanceScript
             }
         }
 
-        OpenWhenReady(run, room);
+        base.OnButtonUsed(run, room, button);
     }
-
-    public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
-    {
-        if (vNum != DarkCastra)
-        {
-            return;
-        }
-
-        run.Throw(_hall, BossAt, LootSpread, Loot);
-        run.Succeed();
-    }
-
-    public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-    private void OpenWhenReady(IInstanceRun run, int room)
-    {
-        if (room != _field || run.LockerLeft(_field) > 0 || run.IsPortalOpen(_field, _hall))
-        {
-            return;
-        }
-
-        for (var button = 1; button <= Levers.Length; button++)
-        {
-            if (!run.IsButtonOn(_field, button))
-            {
-                return;
-            }
-        }
-
-        run.UnlockPortal(_field, _hall);
-        run.Message(Game18NConstString.ADoorHasOpened);
-    }
-
-    private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-        Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
 }
 
 return new CastraRaid();
