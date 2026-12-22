@@ -145,6 +145,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMonstersAreaSkillSparesItselfAndTheMonstersAroundIt()
+        {
+            var monsters = SpawnMonsters((5, 5), (5, 6), (6, 5));
+            var aroundCaster = AreaSkill() with { TargetType = 1 };
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, aroundCaster);
+
+            CollectionAssert.AreEquivalent(
+                new[] { (VisualType.Player, _bystander.Character.VisualId) },
+                targets.Select(t => (t.VisualType, t.VisualId)).ToArray());
+        }
+
+        [TestMethod]
         public void ACasterCentredAreaSkillHitsAroundTheCasterNotTheTarget()
         {
             var monsters = SpawnMonsters((2, 2), (2, 1), (5, 5), (5, 4));

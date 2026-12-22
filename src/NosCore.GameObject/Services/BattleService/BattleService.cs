@@ -1068,7 +1068,8 @@ namespace NosCore.GameObject.Services.BattleService
                 _ => false,
             };
 
-        private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() && b.FightsForPlayers();
+        // Two monsters never hurt each other, and neither does a monster's area skill hurt the monster that cast it.
+        private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() == b.FightsForPlayers();
 
         // A dead target, a stunned caster or an attack aimed at the caster itself only ends the cast;
         // any other refusal also stops the auto attack.
