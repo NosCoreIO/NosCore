@@ -16,7 +16,7 @@ using System;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class QuestScriptStep(IQuestService questService, ILogger<QuestScriptStep> logger,
+public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILogger<QuestScriptStep> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IWorldEntryStep
 {
     public int Order => 100;
@@ -28,7 +28,7 @@ public sealed class QuestScriptStep(IQuestService questService, ILogger<QuestScr
         {
             try
             {
-                await questService.RunScriptAsync(character);
+                await storyScriptService.RunScriptAsync(character);
             }
             catch (Exception ex)
             {

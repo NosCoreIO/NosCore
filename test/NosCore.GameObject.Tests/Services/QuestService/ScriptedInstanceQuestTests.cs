@@ -53,16 +53,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             };
             var questService = new GameObject.Services.QuestService.QuestService(
                 new List<ScriptDto>(),
-                new List<ScriptOfferDto>(),
-                World.WorldConfiguration,
                 new GameObject.Services.QuestService.QuestCatalog(new List<QuestDto>(), new List<QuestObjectiveDto>()),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance,
                 World.Clock,
                 World.LogLanguageLocalizer,
                 handlers,
                 new Mock<IGameEventDispatcher>().Object,
-                new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object,
-                World.Clock,
+                new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             Handler = new OnScriptedInstanceSucceededHandler(questService, handlers);
         }

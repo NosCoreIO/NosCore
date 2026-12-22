@@ -80,10 +80,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.Create<ProductQuestHandler>(),
                 World.Create<TransmitGoldQuestHandler>(),
             ];
-            Service = new GameObject.Services.QuestService.QuestService(Scripts, [], World.WorldConfiguration,
+            Service = new GameObject.Services.QuestService.QuestService(Scripts,
                 new GameObject.Services.QuestService.QuestCatalog(Quests, Objectives),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance, World.Clock, World.LogLanguageLocalizer,
-                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object, World.Clock,
+                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
         }
 

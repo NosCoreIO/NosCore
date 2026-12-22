@@ -13,15 +13,15 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Quest
 {
-    public class QtPacketHandler(IQuestService questProvider) : PacketHandler<QtPacket>, IWorldPacketHandler
+    public class QtPacketHandler(IQuestService questService, IStoryScriptService storyScriptService) : PacketHandler<QtPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(QtPacket qtPacket, ClientSession session)
         {
             return qtPacket.Type switch
             {
-                QuestActionType.Validate => questProvider.ClaimQuestAsync(session.Character, qtPacket.Data),
-                QuestActionType.Achieve => questProvider.AchieveQuestAsync(session.Character, (short)qtPacket.Data),
-                QuestActionType.GiveUp => questProvider.GiveUpQuestAsync(session.Character, qtPacket.Data),
+                QuestActionType.Validate => storyScriptService.ClaimAsync(session.Character, qtPacket.Data),
+                QuestActionType.Achieve => storyScriptService.AchieveAsync(session.Character, (short)qtPacket.Data),
+                QuestActionType.GiveUp => questService.GiveUpQuestAsync(session.Character, qtPacket.Data),
                 _ => Task.CompletedTask,
             };
         }

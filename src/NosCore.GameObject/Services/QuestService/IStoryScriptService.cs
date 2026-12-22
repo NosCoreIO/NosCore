@@ -1,0 +1,35 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NosCore.GameObject.Ecs;
+using NosCore.Packets.ClientPackets.Quest;
+using NosCore.Packets.Enumerations;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.QuestService
+{
+    public interface IStoryScriptService
+    {
+        Task RunScriptAsync(PlayerComponentBundle character);
+
+        Task RunScriptAsync(PlayerComponentBundle character, ScriptClientPacket? packet);
+
+        // Validates or achieves the script step the character is currently on.
+        Task RunCurrentScriptStepAsync(PlayerComponentBundle character, QuestActionType type);
+
+        // Whether the NPC offers this story chapter to a character of this level on the chapter before it.
+        bool CanTakeScriptOffer(PlayerComponentBundle character, short npcVNum, byte scriptId);
+
+        // Starts the story chapter an NPC offers once the character has the level and has finished the chapter before it.
+        Task<bool> TakeScriptOfferAsync(PlayerComponentBundle character, short npcVNum, byte scriptId);
+
+        // qt 1: a held quest the client achieved, or else the current script step.
+        Task AchieveAsync(PlayerComponentBundle character, short questId);
+
+        // qt 4: the quest waiting in that slot is paid out, or else the current script step is validated.
+        Task ClaimAsync(PlayerComponentBundle character, int slot);
+    }
+}
