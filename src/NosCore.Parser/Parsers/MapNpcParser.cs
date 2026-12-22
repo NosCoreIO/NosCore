@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // The capture is the only source of map NPCs, so a stored row it no longer yields is a copy an
+    // Map NPCs come from the capture, and from QuestNpcs where it has none, so a stored row neither yields is a copy an
     // earlier import made and is removed with its shops, teleports and recipes; the NPC's own row is
     // brought in line with the capture.
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
@@ -84,7 +84,23 @@ namespace NosCore.Parser.Parsers
                 npcs.Add(npctest);
             }
 
-            if (npcs.Count > 0)
+            var captured = npcs.Count > 0;
+            var shown = npcs.Select(s => (s.MapId, s.VNum)).ToHashSet();
+            npcs.AddRange(QuestNpcs.All
+                .Where(s => !shown.Contains((s.MapId, s.VNum)) && npcmonsterdb.ContainsKey(s.VNum))
+                .Select(s => new MapNpcDto
+                {
+                    MapNpcId = s.MapNpcId,
+                    MapId = s.MapId,
+                    VNum = s.VNum,
+                    MapX = s.X,
+                    MapY = s.Y,
+                    Dialog = npcTalks.ContainsKey(s.Dialog) ? s.Dialog : null,
+                    Effect = npcmonsterdb[s.VNum].EffectIdConstantly,
+                    EffectDelay = 4750,
+                }));
+
+            if (captured)
             {
                 var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
                 await DeleteCopiesAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList());

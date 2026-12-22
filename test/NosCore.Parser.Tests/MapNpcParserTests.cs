@@ -264,6 +264,24 @@ namespace NosCore.Parser.Tests
             DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AnNpcNoTraceShowsStandsWhereItsQuestSendsThePlayer(bool shownByTheTrace)
+        {
+            _npcMonsterDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1435 } });
+            _npcTalkDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<NpcTalkDto> { new() { DialogId = 510 } });
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
+
+            await parser.InsertMapNpcsAsync(shownByTheTrace ? [Captured.Arrival(1), Captured.Npc(1435, 100, 50, 60, 2, dialog: 510)] : []);
+
+            var flake = _savedNpcs.Single();
+            Assert.AreEqual(shownByTheTrace ? (1, 50, 60) : (1, 41, 113), ((int)flake.MapId, (int)flake.MapX, (int)flake.MapY));
+            Assert.AreEqual((short)510, flake.Dialog);
+        }
+
+        [TestMethod]
         public async Task MapNpcParser_HandlesEmptyPacketList()
         {
             var packets = new List<IPacket>();
