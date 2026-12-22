@@ -87,6 +87,12 @@ namespace NosCore.Parser.Parsers
         {
             card.Duration = CardDurations.ByCardId.GetValueOrDefault(card.CardId, card.Duration);
             card.Trigger = CardTriggers.ByCardId.GetValueOrDefault(card.CardId, card.Trigger);
+            if (RunePowerCards.ByCardId.TryGetValue(card.CardId, out var rune))
+            {
+                card.RunePower = rune.Power;
+                card.RunePowerLevel = rune.Level;
+            }
+
             if (CardEffects.ByCardId.TryGetValue(card.CardId, out var effect)
                 && card.BCards?.Any(b => b.Type == effect.Type && b.SubType == effect.SubType) != true)
             {

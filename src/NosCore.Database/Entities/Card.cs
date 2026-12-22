@@ -8,6 +8,7 @@ using NosCore.Database.Entities.Base;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.Database.Entities
@@ -51,6 +52,11 @@ namespace NosCore.Database.Entities
         public short GroupId { get; set; }
 
         public CardTrigger Trigger { get; set; }
+
+        // The rune power this card is the effect of, and the level of the rune.
+        public RuneType? RunePower { get; set; }
+
+        public byte? RunePowerLevel { get; set; }
 
         public short MateExperienceBonus { get; set; }
 

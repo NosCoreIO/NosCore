@@ -60,7 +60,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public virtual NpcService? Service => null;
 
-    public async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
+    public virtual async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
         var earlyReject = TryReject(session, packet);
         if (earlyReject is not null)
@@ -252,7 +252,8 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     private void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
         List<IPacket> outPackets)
     {
-        foreach (var cost in ctx.MaterialCosts.Where(c => !c.OnSuccessOnly || outcome == UpgradeOutcome.Success))
+        foreach (var cost in ctx.MaterialCosts.Where(c => (!c.OnSuccessOnly || outcome == UpgradeOutcome.Success)
+                     && (c.IsScroll || outcome != UpgradeOutcome.MaterialsSpared)))
         {
             outPackets.AddRange(InventoryService.RemoveItemAmount(session.Character, cost.IsMetBy, cost.Amount));
         }

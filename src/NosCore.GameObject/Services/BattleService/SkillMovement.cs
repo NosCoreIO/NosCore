@@ -71,6 +71,7 @@ public static class SkillMovement
                     break;
 
                 case BCardEffect.JumpBackPushPushBackChance or BCardEffect.JumpBackPushPushBackChanceNegated
+                        or BCardEffect.KnockBackOnAttackChance
                     when (isPvp || bCard.Effect() == BCardEffect.JumpBackPushPushBackChance)
                         && CanBeMoved(target) && random.RollsPercent(bCard.FirstData) && !random.RollsPercent(resistance):
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, (int)bCard.SecondData),

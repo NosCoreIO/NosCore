@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.RuneCarvingService;
+using NosCore.Data.Dto;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +18,6 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Interaction;
@@ -227,6 +228,7 @@ namespace NosCore.Persistence.Tests
                 _ when type == typeof(string) => $"{property.Name}{number}"[..Math.Min(property.GetMaxLength() ?? 20, $"{property.Name}{number}".Length)],
                 _ when type == typeof(Instant) => World.Clock.GetCurrentInstant() + Duration.FromHours(number),
                 _ when type == typeof(Guid) => Guid.NewGuid(),
+                _ when type == typeof(List<CarvedRune>) => new List<CarvedRune> { new(RuneType.WeaponWolfPower, (byte)(number % 6 + 1), true) },
                 _ => Convert.ChangeType(number, type)
             };
         }
@@ -281,7 +283,8 @@ namespace NosCore.Persistence.Tests
                 var id = row.Entity is Entities.InventoryItemInstance place ? place.Id.ToString() : string.Empty;
                 foreach (var property in row.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsConcurrencyToken))
                 {
-                    values[$"{row.Metadata.ClrType.Name}{id}.{property.Metadata.Name}"] = property.CurrentValue;
+                    values[$"{row.Metadata.ClrType.Name}{id}.{property.Metadata.Name}"] =
+                        property.CurrentValue is List<CarvedRune> runes ? string.Join(", ", runes) : property.CurrentValue;
                 }
             }
         }

@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             _items = World.CreateItemGenerator(Catalog);
             _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
                 new EquipmentSetCatalog([new EquipmentSetDto { EquipmentSetId = 1 }], SetPieces, SetEffects, Catalog),
-                new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService());
+                new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects());
 
         }
 

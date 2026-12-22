@@ -136,6 +136,14 @@ namespace NosCore.Parser.Parsers
                 [9994] = ItemEffectType.FairyRestoration,
                 [13218] = ItemEffectType.FairyReset,
                 [13252] = ItemEffectType.FairyEffectLock,
+                [5811] = ItemEffectType.RuneRepairAnvil,
+                [9771] = ItemEffectType.RuneSolvent,
+                [5813] = ItemEffectType.PremiumFortuneRuneScroll,
+                [5823] = ItemEffectType.FortuneRuneScroll,
+                [9460] = ItemEffectType.FortuneRuneScroll,
+                [9574] = ItemEffectType.PremiumRuneScroll,
+                [9582] = ItemEffectType.PremiumRuneScroll,
+                [9461] = ItemEffectType.PremiumRuneScroll,
             }
             .WithRange(5892, 5899, ItemEffectType.MedalOfHonour)
             .WithRange(9101, 9108, ItemEffectType.MedalOfHonour)

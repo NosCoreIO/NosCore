@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Core.Concurrency;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.RuneService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 using Microsoft.Extensions.Logging;
@@ -46,6 +47,7 @@ public sealed class HitQueue(
     IAggroService aggroService,
     IRandomProvider random,
     IRaidDamageService raidDamage,
+    IRunePowerService runePowers,
     ILogger<HitQueue> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IHitQueue, ISingletonService
 {
     // For entities that are on no map at all.
@@ -227,7 +229,13 @@ public sealed class HitQueue(
             damage = damage with { HitMode = SuPacketHitMode.Miss, OnyxDragon = false };
         }
 
-        return new Blow(damage, attackerStats, defenderStats, debuffOnly, isPvp, blocked, critical);
+        var powers = debuffOnly || damage.HitMode == SuPacketHitMode.Miss ? RunePowerHit.None : runePowers.Roll(request.Origin);
+        if (defenderStats is { HitsToKill: <= 0, MaxHpPercentPerHit: <= 0 })
+        {
+            damage = damage with { Damage = damage.Damage + powers.Damage };
+        }
+
+        return new Blow(damage, attackerStats, defenderStats, debuffOnly, isPvp, blocked, critical, powers.Cards);
     }
 
     // Takes the blow off the target's HP through its shields and settles whether it died.
@@ -300,6 +308,8 @@ public sealed class HitQueue(
         {
             await SkillMovement.ApplyAsync(random, request.Skill.BCards, request.Origin, target,
                 blow.Defender.ForcedMovementResistance, blow.IsPvp, request.IsPrimaryTarget);
+            await SkillMovement.ApplyAsync(random, runePowers.GetKnockBacks(request.Origin), request.Origin, target,
+                blow.Defender.ForcedMovementResistance, blow.IsPvp, movesCaster: false);
 
             if (DrawsAttention(request.Skill.BCards))
             {
@@ -354,6 +364,11 @@ public sealed class HitQueue(
             await buffService.InflictCardsAsync(target, request.Origin, request.Skill.BCards);
         }
 
+        if (!killed && blow.PowerCards.Count > 0)
+        {
+            await buffService.InflictCardsAsync(target, request.Origin, blow.PowerCards);
+        }
+
         if (blow.IsPvp && !killed && !blow.Blocked && blow.Attacker.PvpShell.MpDrain > 0 && !blow.Defender.PvpShell.ProtectedFromManaDrain)
         {
             target.Mp = Math.Max(0, target.Mp - blow.Attacker.PvpShell.MpDrain);
@@ -372,7 +387,8 @@ public sealed class HitQueue(
         }
     }
 
-    private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp, bool Blocked, bool Critical);
+    private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp, bool Blocked, bool Critical,
+        IReadOnlyList<BCardDto> PowerCards);
 
     private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, bool Killed)
     {

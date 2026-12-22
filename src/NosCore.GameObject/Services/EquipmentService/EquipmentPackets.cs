@@ -74,7 +74,8 @@ public static class EquipmentPackets
                 Rare = eq.ItemInstance.ShownRarity(),
                 Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance.Design
                     : eq.ItemInstance.ShownUpgrade()),
-                SecondUpgrade = eq.ItemInstance.ShownSecondUpgrade(player.CharacterId)
+                SecondUpgrade = eq.ItemInstance.ShownSecondUpgrade(player.CharacterId),
+                RuneLevel = eq.ItemInstance.ShownRuneLevel()
             };
         }
 

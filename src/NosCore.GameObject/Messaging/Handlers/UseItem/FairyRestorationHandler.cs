@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             fairy.IsOvercharged = false;
             fairy.IsRestored = true;
             await session.Character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-            await evt.RefreshFairyAsync(target, battleStatsProvider);
+            await evt.RefreshGearAsync(target, battleStatsProvider);
             await session.SendPacketAsync(fairy.GeneratePaCompl(newest, Game18NConstString.FairyLevelReducedAndEffectRemovedSpecific));
         }
     }

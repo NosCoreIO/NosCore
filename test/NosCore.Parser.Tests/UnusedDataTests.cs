@@ -32,6 +32,9 @@ namespace NosCore.Parser.Tests
 
         private static readonly string[] ImportOnlyProjects = ["NosCore.Data", "NosCore.Database", "NosCore.Parser"];
 
+        // Names every rune's effect, also those nothing applies yet.
+        private const string RuneEffects = "RuneEffectService.cs";
+
         private static readonly Assembly[] ServerAssemblies = [typeof(IBuffService).Assembly, typeof(HelpPacketHandler).Assembly];
 
         private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
@@ -82,6 +85,7 @@ namespace NosCore.Parser.Tests
             return projects
                 .SelectMany(d => Directory.EnumerateFiles(d, "*.cs*", SearchOption.AllDirectories))
                 .Where(f => Path.GetExtension(f) is ".cs" or ".csx" && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+                .Where(f => Path.GetFileName(f) != RuneEffects)
                 .SelectMany(f => EffectName().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value))
                 .ToHashSet(StringComparer.Ordinal);
         }

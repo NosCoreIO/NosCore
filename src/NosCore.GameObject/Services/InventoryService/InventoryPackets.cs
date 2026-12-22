@@ -78,7 +78,7 @@ public static class InventoryPackets
                             SecondUpgrade = specialistInstance.SpStoneUpgrade
                         });
                     }
-                    else if (inv.ItemInstance is BoxInstance || inv.ItemInstance.IsFairy())
+                    else if (inv.ItemInstance is BoxInstance or WearableInstance { Item.IsColored: false })
                     {
                         inv0.IvnSubPackets.Add(inv.ItemInstance.GenerateIvnSubPacket(PocketType.Equipment, inv.Slot, inv.CharacterId));
                     }
@@ -90,8 +90,7 @@ public static class InventoryPackets
                             VNum = inv.ItemInstance.ItemVNum,
                             IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = wearableInstance.Rare,
-                            UpgradeDesign = inv.ItemInstance.Item.IsColored ? wearableInstance.Design
-                                : wearableInstance.Upgrade
+                            UpgradeDesign = wearableInstance.Design
                         });
                     }
 

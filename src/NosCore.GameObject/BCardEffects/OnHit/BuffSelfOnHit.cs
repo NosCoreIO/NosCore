@@ -10,6 +10,9 @@ namespace NosCore.GameObject.BCardEffects.OnHit;
 
 [HandlesBCard(BCardEffect.ChanceReceivingXBuffOnAttack)]
 [HandlesBCard(BCardEffect.TriggerOnAttackChance)]
+[HandlesBCard(BCardEffect.ReflectionPowerChance)]
+[HandlesBCard(BCardEffect.AgilityPowerChance)]
+[HandlesBCard(BCardEffect.FrostPowerChance)]
 public sealed class BuffSelfOnHit : IBCardOnHitEffect
 {
     public static OnHitTrigger Trigger => OnHitTrigger.SelfWhenHitting;

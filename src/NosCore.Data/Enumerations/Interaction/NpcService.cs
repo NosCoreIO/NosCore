@@ -20,6 +20,7 @@ namespace NosCore.Data.Enumerations.Interaction
         HigherProtectedSpecialistCardUpgrade = 27,
         RelictExamination = 35,
         FamilyManager = 41,
+        RuneCarving = 82,
         TattooApplication = 83,
         TattooUpgrade = 84,
         SpecialistCardPerfection = 45,

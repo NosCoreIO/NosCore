@@ -32,6 +32,9 @@ public sealed record UpgradeContext(
 
 public sealed record MaterialCost(short VNum, short Amount, bool OnSuccessOnly = false)
 {
+    // Spent even by a failure that spares the other materials.
+    public bool IsScroll { get; init; }
+
     // Set when any item of that material will do, such as the event copy of a scroll.
     public MaterialType Material { get; init; }
 
