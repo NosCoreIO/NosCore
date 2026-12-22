@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Packets.Enumerations;
 using System;
 
 namespace NosCore.Instances.Abstractions
@@ -119,6 +121,9 @@ namespace NosCore.Instances.Abstractions
 
         IMonster Around(short x, short y, short radius);
 
+        // One of these cells, picked on each spawn.
+        IMonster AtOneOf(params Spot[] cells);
+
         // A walkable cell within radius of where the living monster of that kind stands as it spawns; anywhere
         // when none does.
         IMonster Near(short vNum, short radius);
@@ -153,6 +158,9 @@ namespace NosCore.Instances.Abstractions
         // Clicking it opens that talk, until the room's own talk of that id is closed.
         IMonster Talk(short dialog);
 
+        // Spoken over its head as it appears.
+        IMonster Says(Game18NConstString line);
+
         IMonster OnDeath(Action<RoomEvent> step);
 
         // Each hit it survives; a hit that kills it runs OnDeath instead.
@@ -174,6 +182,9 @@ namespace NosCore.Instances.Abstractions
 
         // Stays where it is put, but the run fails if it falls, as with an escort.
         INpc Protected();
+
+        // Spoken over its head as it appears.
+        INpc Says(Game18NConstString line);
 
         INpc OnDeath(Action<RoomEvent> step);
     }

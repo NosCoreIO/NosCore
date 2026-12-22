@@ -248,6 +248,21 @@ namespace NosCore.Instances.Abstractions
                 Round(at + gap, interval, spread, round, number + 1);
             });
 
+        // A raid portal on that cell: whoever steps on it brings every player in the room, with their team mates,
+        // to the arrival cell.
+        public RoomEvent TeamPortal(Spot at, Spot arrival)
+        {
+            Run.SpawnTeamPortal(_room.Key, at, arrival);
+            return this;
+        }
+
+        // The piles land up to spread cells around that cell.
+        public RoomEvent Throw(Spot around, int spread, params ItemPile[] piles)
+        {
+            Run.Throw(_room.Key, around, spread, piles);
+            return this;
+        }
+
         // Monsters this room brings in together, again and again, but only once none of the last call still stands.
         public ISquad Squad(params IMonster[] monsters) => new SquadHandle(_room, MonsterSpec.All(monsters));
 

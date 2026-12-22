@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets.Enumerations;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -118,6 +119,30 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void ARoutedSquadRunsItsStepOnceItsLastMonsterFalls()
+        {
+            new Spec("A squad of a grunt and a guard opens a team portal only once both are down")
+                .Given(EnteringTheHallCallsASquadThatOpensATeamPortalWhenRouted)
+                .When(TheHallIsEntered)
+                .And(Monster_Falls, 0)
+                .Then(TheCallsShouldBe_, new[] { "summon(1,58,57)" })
+                .When(Monster_Falls, 1)
+                .Then(TheCallsShouldEndWith_, new[] { "teamPortal(1,3,3->4,4)" })
+                .Execute();
+        }
+
+        [TestMethod]
+        public void AMonsterSentToOneOfSomeCellsTakesOneOfThemAndSpeaksItsLine()
+        {
+            new Spec("Twenty grunts sent to one of two cells all stand on those cells, saying their line")
+                .Given(EnteringTheHallSpawns_GruntsOnOneOf_And_Saying_, 20, new Spot(5, 5), new Spot(9, 9), Game18NConstString.ADoorHasOpened)
+                .When(TheHallIsEntered)
+                .Then(TheGruntsShouldStandOnlyOn_And_, new Spot(5, 5), new Spot(9, 9))
+                .And(TheGruntsShouldAllSay_, Game18NConstString.ADoorHasOpened)
+                .Execute();
+        }
+
+        [TestMethod]
         public void AJumpLandsWithinReachAndItsStepsSpawnAroundTheLanding()
         {
             new Spec("The boss jumps from where it stands and eggs come around the cell it lands on")
@@ -138,6 +163,16 @@ namespace NosCore.Instances.Tests
                 .When(TheHallIsEntered)
                 .Then(Monster_ShouldStandAt_, 0, new Spot(31, 29))
                 .And(Monster_ShouldStandAt_, 1, new Spot(12, 9))
+                .Execute();
+        }
+
+        [TestMethod]
+        public void MonstersDroppedOnAPlayerAreNotDroppedWhenNobodyStands()
+        {
+            new Spec("Grunts dropped on a player do not come when no player stands in the room")
+                .Given(EnteringTheHallDropsFourGruntsOnAPlayer)
+                .When(TheHallIsEntered)
+                .Then(NoMonsterShouldBeSummoned)
                 .Execute();
         }
 
@@ -198,6 +233,19 @@ namespace NosCore.Instances.Tests
                 fight.Every(TimeSpan.FromSeconds(every), round => round.Call(squad));
             });
 
+        private void EnteringTheHallCallsASquadThatOpensATeamPortalWhenRouted() =>
+            _hall.OnEnter(fight => fight.Call(fight
+                .Squad(Declared.Mob(Grunt).Anywhere(), Declared.Mob(Guard).At(2, 2))
+                .OnRouted(routed => routed.TeamPortal(new Spot(3, 3), new Spot(4, 4)))));
+
+        private void EnteringTheHallSpawns_GruntsOnOneOf_And_Saying_(int grunts, Spot one, Spot other, Game18NConstString line) =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).AtOneOf(one, other).Count(grunts).Says(line)));
+
+        private void TheGruntsShouldStandOnlyOn_And_(Spot one, Spot other) =>
+            Assert.IsTrue(_run.Summoned.All(m => m.At == one || m.At == other));
+
+        private void TheGruntsShouldAllSay_(Game18NConstString line) => Assert.IsTrue(_run.Summoned.All(m => m.Says == line));
+
         private readonly List<int> _numbers = [];
         private readonly List<double> _numberedAt = [];
         private IRoom? _next;
@@ -211,6 +259,11 @@ namespace NosCore.Instances.Tests
 
         private void EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss() =>
             _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1), Declared.Mob(Guard).Near(Boss, 2)));
+
+        private void EnteringTheHallDropsFourGruntsOnAPlayer() =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1).Count(4)));
+
+        private void NoMonsterShouldBeSummoned() => Assert.AreEqual(0, _run.Summoned.Count);
 
         private void EnteringTheHallSpawnsOneOf_Grunts(int[] counts) =>
             _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).Anywhere().CountOneOf(counts)));

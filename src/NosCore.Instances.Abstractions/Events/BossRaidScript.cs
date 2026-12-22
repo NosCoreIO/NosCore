@@ -28,6 +28,9 @@ namespace NosCore.Instances.Abstractions
         // The last number of the raid's raidbf and raidmbf.
         protected void HudValue(byte value) => Builder.WithRaidHudValue(value);
 
+        // raidfPackets: false keeps the ordinary team packets.
+        protected void InAct6(bool raidfPackets = true) => Builder.InAct6(raidfPackets);
+
         // Opens the way, telling the run a door has opened, once the room is cleared and every lever has been used,
         // whichever comes last.
         protected static void Gate(IRoom room, IPortal way, params IButton[] levers)

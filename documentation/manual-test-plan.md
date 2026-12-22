@@ -6859,12 +6859,14 @@ Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
       "second test passed"; five seconds later a raid portal at 160,247 carries the team to 160,217
 - [ ] Thirty seconds after Lucifer fell, Priestess Kelly, Priestess Molly, an Initiate and seven
       Crusaders of the Second Squad appear around 160,217, a one-minute red clock starts and a
-      Knight, a Commander and a Mage come every eight seconds from the Crusaders' cells
+      Knight, a Commander and a Mage come every eight seconds, each on one of the Crusaders' seven
+      cells; over the seven waves the cells they take differ from one wave to the next and from one run
+      to another
 - [ ] Kelly says "I'm weakening Zenas' power. Please protect me until I've finished my prayer." in a bubble as she appears
 - [ ] The Initiate and the Crusaders fight the guards; Kelly and Molly do not
 - [ ] When the red clock ends it stops, "all tests passed" shows, and six seconds later a raid
       portal at 160,203 carries the team to 159,170, before Zenas
-- [ ] Killing Zenas drops her loot and gold around 160,133 and every member still inside gets a
+- [ ] Killing Zenas drops her loot and gold around where she fell and every member still inside gets a
       Simple Raid Box of Zenas (9844)
 - [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the Second Squad moving before
       Zenas, and where the portal at 233,129 that opens when Lucifer falls leads
