@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Networking;
@@ -35,9 +36,12 @@ namespace NosCore.GameObject.Services.AuthService
             IChannelHub channelHub, IPenaltyService penaltyService, ISessionRefHolder sessionRefHolder,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher, ICharacterListService characterList,
             ICharacterSelectionService characterSelection, ISessionRegistry sessionRegistry,
-            IOptions<WorldConfiguration> worldConfiguration)
+            IOptions<WorldConfiguration> worldConfiguration, IPubSubHub pubSubHub, TimeProvider time)
         : IWorldEntryService
     {
+        private static readonly TimeSpan TakeOverTimeout = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan TakeOverPoll = TimeSpan.FromMilliseconds(200);
+
         public async Task EnterAsync(ClientSession clientSession, string accountName, string? password)
         {
             if (!clientSession.HasAccount) // we bypass this when Create new char
@@ -141,7 +145,7 @@ namespace NosCore.GameObject.Services.AuthService
                 return;
             }
 
-            if (!await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
+            if (!await ClaimAsync(clientSession, account))
             {
                 logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], accountName);
                 await clientSession.DisconnectAsync();
@@ -155,6 +159,34 @@ namespace NosCore.GameObject.Services.AuthService
                 sessionMapping.Value.RegionType = account.Language;
             }
             clientSession.InitializeAccount(account);
+        }
+
+        // The login server closes the account's other session before it lets the player through, but a
+        // channel that outlived a master restart can claim that session again just after the check. The
+        // player who signed in last is the one kept, so that session is closed here instead.
+        private async Task<bool> ClaimAsync(ClientSession clientSession, AccountDto account)
+        {
+            if (await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
+            {
+                return true;
+            }
+
+            if (!await pubSubHub.DisconnectAccountAsync(account.Name))
+            {
+                return await clientSession.Auth.ClaimAsync(clientSession.SessionId, account);
+            }
+
+            var started = time.GetTimestamp();
+            while (time.GetElapsedTime(started) < TakeOverTimeout)
+            {
+                await Task.Delay(TakeOverPoll, time);
+                if (await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }
