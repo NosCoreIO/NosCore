@@ -69,6 +69,15 @@ namespace NosCore.PacketHandlers.Tests.Raid
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheLeadersYesConfirmsTheKick()
+        {
+            await new Spec("The answer to the kick question carries a parameter and confirms the kick")
+                .WhenAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Kick, CharacterId = Other, Parameter = 1 })
+                .Then(TheRaidServiceWasAskedTo_, "confirm kick")
+                .ExecuteAsync();
+        }
+
         private void TheSessionLeadsARaidTeam() => _session.Character.Group.Raid = new ScriptedInstance();
 
         private void TheRaidServiceWasAskedTo_(string request)
@@ -87,7 +96,10 @@ namespace NosCore.PacketHandlers.Tests.Raid
                     _raids.Verify(s => s.LeaveAsync(_session), Times.Once);
                     break;
                 case "kick":
-                    _raids.Verify(s => s.KickAsync(_session, Other), Times.Once);
+                    _raids.Verify(s => s.KickAsync(_session, Other, false), Times.Once);
+                    break;
+                case "confirm kick":
+                    _raids.Verify(s => s.KickAsync(_session, Other, true), Times.Once);
                     break;
                 default:
                     _raids.Verify(s => s.DisbandAsync(_session), Times.Once);

@@ -47,7 +47,8 @@ namespace NosCore.GameObject.Services.RaidService
 
         Task LeaveAsync(ClientSession member);
 
-        Task KickAsync(ClientSession leader, long characterId);
+        // The leader is asked first; the kick happens on their yes.
+        Task KickAsync(ClientSession leader, long characterId, bool confirmed);
 
         Task DisbandAsync(ClientSession leader);
 
@@ -351,7 +352,7 @@ namespace NosCore.GameObject.Services.RaidService
                 ? host.DepartedAsync(run, characterId)
                 : Task.CompletedTask;
 
-        public async Task KickAsync(ClientSession leader, long characterId)
+        public async Task KickAsync(ClientSession leader, long characterId, bool confirmed)
         {
             var team = leader.Character.Group;
             if (team.Raid == null || team.RaidRun != null || team.LeaderId != leader.Character.CharacterId
@@ -363,6 +364,18 @@ namespace NosCore.GameObject.Services.RaidService
             var target = sessionRegistry.GetSessionByCharacterId(characterId);
             if (target is not { HasPlayerEntity: true })
             {
+                return;
+            }
+
+            if (!confirmed)
+            {
+                await leader.SendPacketAsync(new Qnai2Packet
+                {
+                    YesPacket = new RdPacket { Type = RdPacketType.Kick, CharacterId = characterId, Parameter = 1 },
+                    Question = Game18NConstString.AskKickPlayerFromTeam,
+                    ArgumentType = 1,
+                    Game18NArguments = { target.Character.Name }
+                });
                 return;
             }
 
@@ -424,7 +437,11 @@ namespace NosCore.GameObject.Services.RaidService
                 await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
             }
 
-            if (told != Game18NConstString.PlayerHasLeftTeam)
+            if (told == Game18NConstString.PlayerKickedFromTeam)
+            {
+                await teamBroadcast.ChatAsync(team, character.CharacterId, told, character.Name);
+            }
+            else if (told != Game18NConstString.PlayerHasLeftTeam)
             {
                 await teamBroadcast.TellAsync(team, character.CharacterId, told, character.Name);
             }

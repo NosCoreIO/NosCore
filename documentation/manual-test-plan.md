@@ -43,7 +43,7 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
-| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left | `RaidTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left; a kick asks the leader first, who holds the list of members it can kick | `RaidTests` |
 | Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
@@ -6676,7 +6676,10 @@ confirms "Do you want to create the raid map?".
 - [ ] B blocks group requests (options) and A invites B: A reads that B blocks group invitations and
       B is not asked. B blacklists A instead: A reads the blacklist line and B is not asked
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
-      yellow chat line. A kicks C: C is told they were kicked
+      yellow chat line. A kicks C with the X beside C in the team
+      panel: A is first asked whether to kick C, by name; C stays in the team
+      until A says yes. Then C is told they were kicked and A reads "C kicked from the team." as a
+      yellow chat line
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
 - [ ] A disbands the team before starting: every member is told the team was disbanded
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
