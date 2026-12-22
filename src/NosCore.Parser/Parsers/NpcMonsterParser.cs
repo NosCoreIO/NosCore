@@ -296,24 +296,6 @@ namespace NosCore.Parser.Parsers
                 .Doc("ITEM", 2, "drop1Vnum", "First drop vnum; 20 groups of 3 (cols 2..61) repeat the vnum/chance/amount triple.");
         }
 
-        private static MonsterRole Role(short vnum) => vnum switch
-        {
-            2371 => MonsterRole.OnyxDragon,
-            556 => MonsterRole.FactionGuardian,
-            922 => MonsterRole.LargeRainbowCrystal,
-            923 => MonsterRole.MediumRainbowCrystal,
-            924 => MonsterRole.SmallRainbowCrystal,
-            _ => MonsterRole.None,
-        };
-
-        // The Angel and Demon Guardians standing on the Act 4 maps.
-        private static FactionType Faction(short vnum) => vnum switch
-        {
-            679 => FactionType.Angel,
-            680 => FactionType.Demon,
-            _ => FactionType.Neutral,
-        };
-
         public async Task InsertNpcMonstersAsync(string folder)
         {
             _skilldb = (await _skillDao.LoadAllAsync()).ToDictionary(x => x.SkillVNum, x => x);
@@ -321,8 +303,8 @@ namespace NosCore.Parser.Parsers
             var monsters = (await parser.GetDtosAsync()).GroupBy(p => p.NpcMonsterVNum).Select(g => g.First()).ToList();
             foreach (var monster in monsters)
             {
-                monster.Role = Role(monster.NpcMonsterVNum);
-                monster.Faction = Faction(monster.NpcMonsterVNum);
+                monster.Role = MonsterRoles.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, MonsterRole.None);
+                monster.Faction = MonsterFactions.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, FactionType.Neutral);
             }
 
             await _npcMonsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
