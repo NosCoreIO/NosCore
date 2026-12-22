@@ -38,9 +38,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     public class BazaarClaimTests
     {
         private TestWorld World;
-        private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
+        private BazaarDesk Trade;
         private Mock<IItemGenerationService> ItemProvider;
         private ClientSession Session;
 
@@ -54,9 +53,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
             ItemProvider = new Mock<IItemGenerationService>();
-            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.InventoryService, World.WorldConfiguration,
+            Trade = (BazaarDesk.Of(World.InventoryService, World.WorldConfiguration,
                 BazaarHttpClient.Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object,
-                Mock.Of<NosCore.GameObject.Services.SaveService.ISaveService>(s => s.SaveAsync(It.IsAny<ClientSession>()) == Task.FromResult(true)), Logger, World.LogLanguageLocalizer,
+                Mock.Of<NosCore.GameObject.Services.SaveService.ISaveService>(s => s.SaveAsync(It.IsAny<ClientSession>()) == Task.FromResult(true)), World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
                 new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, World.PubSubHub.Object,
                 new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(BazaarHttpClient.Object, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object,
