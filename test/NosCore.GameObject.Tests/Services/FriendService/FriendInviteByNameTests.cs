@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             World.FriendHub.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .Returns(friend.AddFriendAsync(Session.Character.CharacterId,
                     TargetSession.Character.VisualId,
-                    FinsPacketType.Accepted));
+                    FinsPacketType.Requested));
         }
 
         private async Task AddingFriendByName()
