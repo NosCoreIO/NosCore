@@ -13,6 +13,8 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.WebApi;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ItemStorage;
 using System;
@@ -29,7 +31,8 @@ namespace NosCore.GameObject.Services.WarehouseService
         IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<WarehouseOperationDto, Guid> warehouseOperationDao,
         IDaoTransactionScope transactionScope,
-        IClock clock)
+        IClock clock,
+        IItemCatalog itemCatalog)
         : IWarehouseService
     {
         // Channels reach these through WarehouseHub, whose handlers run concurrently, and a family
@@ -383,7 +386,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             await ForgetOldOperationsAsync();
             var stack = await GetItemBySlotAsync(ownerId, warehouseType, slot);
             var instance = stack == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == stack.ItemInstanceId);
-            var added = instance == null || instance.ItemVNum != itemVNum || amount <= 0
+            var added = instance == null || instance.ItemVNum != itemVNum || !Stacks(instance) || amount <= 0
                 ? (short)0
                 : (short)Math.Max(0, Math.Min(amount, maxAmount - instance.Amount));
 
@@ -439,6 +442,10 @@ namespace NosCore.GameObject.Services.WarehouseService
             }
         }
 
+        // Channels check this against what they last read, which another member may have changed since.
+        private bool Stacks(IItemInstanceDto instance) =>
+            itemCatalog.GetItem(instance.ItemVNum)?.Type is NoscorePocketType.Main or NoscorePocketType.Etc;
+
         // Moves part of one stack onto another of the same item, up to the cap; answers how much moved.
         public async Task<short> MergeItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot,
             short destinationSlot, short amount, short maxAmount)
@@ -453,7 +460,8 @@ namespace NosCore.GameObject.Services.WarehouseService
             var destination = await GetItemBySlotAsync(ownerId, warehouseType, destinationSlot);
             var from = source == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == source.ItemInstanceId);
             var to = destination == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == destination.ItemInstanceId);
-            if (source == null || from == null || to == null || from.ItemVNum != to.ItemVNum)
+            if (source == null || from == null || to == null || from.ItemVNum != to.ItemVNum
+                || from.IsLimited != to.IsLimited || !Stacks(to))
             {
                 return 0;
             }
