@@ -1839,6 +1839,82 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AnEscortWhoseLeaderLeftJoinsTheNextPlayerWhoComesNearAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            });
+            var leader = await PlayerInFirstRoomAsync();
+            var other = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(leader, _first.MapInstanceId);
+            _first.EnumerateNpcs().Single().LeaderId = leader.Character.CharacterId;
+            leader.Character.PositionX = 30;
+            World.SessionRegistry.Unregister(leader.ConnectedChannel.Id);
+            other.Character.PositionX = 1;
+            other.Character.PositionY = 1;
+
+            run.PlayerLeft(leader.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.AreEqual(other.Character.CharacterId, _first.EnumerateNpcs().Single().LeaderId);
+            Assert.AreEqual(1, other.LastPackets.OfType<CtlPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task AnEscortKeepsItsLeaderWhenSomeoneElseLeavesAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            });
+            var leader = await PlayerInFirstRoomAsync();
+            var other = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(leader, _first.MapInstanceId);
+            _first.EnumerateNpcs().Single().LeaderId = leader.Character.CharacterId;
+
+            run.PlayerLeft(other.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.AreEqual(leader.Character.CharacterId, _first.EnumerateNpcs().Single().LeaderId);
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerWhoLeftCanFallAgainOnceBackAsync()
+        {
+            var run = Run(new Script());
+            var player = await PlayerInFirstRoomAsync();
+            await run.PlayerDownAsync(player.Character);
+
+            run.PlayerLeft(player.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.IsFalse(run.IsDown(player.Character.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task TheClockRunsAgainOnceThePlayerHoldingATalkOpenLeavesAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartClock(TimeSpan.FromSeconds(60));
+                    r.Dialog(1, 7);
+                }
+            });
+            var talking = await PlayerInFirstRoomAsync();
+            await run.StartAsync();
+
+            run.PlayerLeft(talking.Character.CharacterId);
+            await run.TickAsync();
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            Assert.AreEqual(EndStateType.Timeout, run.EndState);
+        }
+
+        [TestMethod]
         public async Task AnOrdinaryNpcNeverJoinsAPlayerAsync()
         {
             var run = Run(new Script

@@ -226,6 +226,18 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task APlayerAlreadyBackOnTheirFeetIsNotHealedWhenTheirRevivalComesDue()
+        {
+            await _run.Host.PlayerDownAsync(_run, _session.Character);
+            _session.Character.Hp = 1;
+
+            World.Clock.AdvanceSeconds(20);
+            await _run.Host.HudTickAsync(_run);
+
+            Assert.AreEqual(1, _session.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task LeavingRevivesAndSendsThePlayerBesideTheGate()
         {
             _session.Character.Hp = 0;

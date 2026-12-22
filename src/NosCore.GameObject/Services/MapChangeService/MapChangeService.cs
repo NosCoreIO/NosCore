@@ -237,9 +237,10 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 character = session.Character;
 
-                if (abandonedRun != null && scriptedInstanceService.GetRun(mapInstanceId) != abandonedRun)
+                if (abandonedRun != null && scriptedInstanceService.GetRun(mapInstanceId) != abandonedRun
+                    && !await scriptedInstanceService.DisposeIfEmptyAsync(abandonedRun))
                 {
-                    await scriptedInstanceService.DisposeIfEmptyAsync(abandonedRun);
+                    abandonedRun.PlayerLeft(character.CharacterId);
                 }
 
                 // Under the membership lock, so a kick or disband running meanwhile cannot have the player

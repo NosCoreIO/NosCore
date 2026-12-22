@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             foreach (var (characterId, at) in host.RevivesAt.Where(s => s.Value <= now).ToList())
             {
                 host.RevivesAt.TryRemove(characterId, out _);
-                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive) is { } session)
                 {
                     run.StoodUp(characterId);
                     await session.Character.ReviveAsync(fully: true);

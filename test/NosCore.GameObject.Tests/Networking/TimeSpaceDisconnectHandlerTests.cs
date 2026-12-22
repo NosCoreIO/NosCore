@@ -57,6 +57,25 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task ARunThatGoesOnForgetsTheFallenPlayerWhoLogsOut()
+        {
+            var room = _session.Character.MapInstance;
+            var run = World.CreateInstanceRun(
+                World.CreateTimeSpaceRunHost(new ScriptedInstance()),
+                new EmptyScript(),
+                new Dictionary<int, MapInstance> { [1] = room });
+            _scriptedInstances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(run);
+            _scriptedInstances.Setup(s => s.DisposeIfEmptyAsync(run)).ReturnsAsync(false);
+            await run.PlayerDownAsync(_session.Character);
+            Assert.IsTrue(run.IsDown(_session.Character.CharacterId));
+
+            await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
+            await run.TickAsync();
+
+            Assert.IsFalse(run.IsDown(_session.Character.CharacterId));
+        }
+
+        [TestMethod]
         public async Task LoggingOutOutsideARunRemovesNothing()
         {
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);

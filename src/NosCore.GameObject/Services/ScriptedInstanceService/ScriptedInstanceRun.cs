@@ -635,6 +635,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
+        // A player gone from the run holds nothing in it any more: they may come back to it, and the others play on.
+        // Not awaited, since the run may itself be waiting for the packets of the player who leaves.
+        public void PlayerLeft(long characterId) => QueueUnawaited(() =>
+        {
+            _down.Remove(characterId);
+            _showingObjective.Remove(characterId);
+            if (_openDialogs.Remove(characterId) && _openDialogs.Count == 0)
+            {
+                ResumeClock();
+            }
+
+            FreeEscortsOf(characterId);
+            return Task.CompletedTask;
+        });
+
         public bool IsDown(long characterId) => _down.Contains(characterId);
 
         // For a host that brings a fallen player back; only call it from one of the host's hooks.
@@ -918,6 +933,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             // Work on a map's executor, or one of this run's own triggers, may be what a trigger ahead in
             // the queue is waiting for, so it queues the trigger without waiting for it or lending it its hold.
+            QueueUnawaited(trigger);
+            return Task.CompletedTask;
+        }
+
+        private void QueueUnawaited(Func<Task> trigger)
+        {
             if (!ExecutionContext.IsFlowSuppressed())
             {
                 using (ExecutionContext.SuppressFlow())
@@ -929,8 +950,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 Enqueue(trigger);
             }
-
-            return Task.CompletedTask;
         }
 
         private Task Enqueue(Func<Task> trigger)

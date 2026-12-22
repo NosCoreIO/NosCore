@@ -138,6 +138,23 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
+        // Whoever comes near next leads them.
+        private void FreeEscortsOf(long leaderId)
+        {
+            foreach (var (room, npcId) in _escorts)
+            {
+                _pending.Add(() => OnRoom(room, () =>
+                {
+                    if (room.GetNpcById(npcId) is { } escort && escort.LeaderId == leaderId)
+                    {
+                        escort.LeaderId = 0;
+                    }
+
+                    return Task.CompletedTask;
+                }));
+            }
+        }
+
         // A led escort is carried over beside its leader rather than walking, as the rooms are separate maps.
         private void BringEscorts(PlayerComponentBundle leader, int room)
         {
