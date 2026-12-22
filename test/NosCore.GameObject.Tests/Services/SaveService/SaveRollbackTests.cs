@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Tests.Shared;
@@ -34,7 +35,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private Mock<IDao<StaticBonusDto, long>> _staticBonuses;
         private Mock<IStaticBuffService> _staticBuffs;
         private Mock<IDao<TitleDto, Guid>> _titles;
-        private Mock<IDao<MinilandDto, Guid>> _minilands;
+        private Mock<IMinilandService> _minilands;
         private Mock<IDao<CharacterQuestDto, Guid>> _quests;
         private Mock<IDao<CharacterQuestObjectiveDto, Guid>> _objectives;
         private Mock<IDao<RespawnDto, long>> _respawns;
@@ -52,7 +53,6 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             _inventory = Succeeding<InventoryItemInstanceDto, Guid>();
             _staticBonuses = Succeeding<StaticBonusDto, long>();
             _titles = Succeeding<TitleDto, Guid>();
-            _minilands = Succeeding<MinilandDto, Guid>();
             _quests = Succeeding<CharacterQuestDto, Guid>();
             _objectives = Succeeding<CharacterQuestObjectiveDto, Guid>();
             _respawns = Succeeding<RespawnDto, long>();
@@ -61,8 +61,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             _mates = World.Freeze<Mock<IMateService>>();
             _mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
-            World.Freeze<Mock<IMinilandService>>().Setup(s => s.GetMiniland(It.IsAny<long>()))
-                .Returns(new Miniland { MinilandMessage = "Test" });
+            _minilands = World.Freeze<Mock<IMinilandService>>();
+            _minilands.Setup(s => s.SaveAsync(It.IsAny<long>())).Returns(Task.CompletedTask);
             _transaction = new Mock<IDaoTransaction>();
             World.Freeze<Mock<IDaoTransactionScope>>().Setup(s => s.Begin()).Returns(_transaction.Object);
         }
@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 case "static bonus": FailsToWrite(_staticBonuses); break;
                 case "static buff": _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(false); break;
                 case "title": FailsToWrite(_titles); break;
-                case "miniland": FailsToWriteOne(_minilands); break;
+                case "miniland": _minilands.Setup(s => s.SaveAsync(It.IsAny<long>())).ThrowsAsync(new CharacterSaveException("Miniland upsert")); break;
                 case "quest delete": FailsToDelete(_quests); break;
                 case "quest": FailsToWrite(_quests); break;
                 case "objective delete": FailsToDelete(_objectives); break;

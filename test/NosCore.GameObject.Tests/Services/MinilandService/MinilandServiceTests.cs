@@ -83,6 +83,26 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Session.Character.CharacterId, MinilandObject.NotNull());
         }
 
+        [TestMethod]
+        public async Task SavingWritesThePlacedObjects()
+        {
+            await new Spec("Saving writes the objects placed since the miniland opened")
+                .GivenAsync(MinilandIsInitialized)
+                .And(AnObjectIsInstalled)
+                .WhenAsync(SavingTheMiniland)
+                .ThenAsync(TheObjectIsStoredAt_, (short)5, (short)5)
+                .ExecuteAsync();
+        }
+
+        private Task SavingTheMiniland() => Service.SaveAsync(Session.Character.CharacterId);
+
+        private async Task TheObjectIsStoredAt_(short x, short y)
+        {
+            var id = MinilandObject.NotNull().Id;
+            var stored = (await World.MinilandObjectDao.FirstOrDefaultAsync(o => o.InventoryItemInstanceId == id)).NotNull();
+            Assert.AreEqual((x, y), (stored.MapX, stored.MapY));
+        }
+
         private async Task TakingTheObjectDown() =>
             await Service.RemoveMinilandObjectAsync(Session.Character.CharacterId, MinilandObject.NotNull());
 

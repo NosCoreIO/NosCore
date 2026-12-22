@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Map;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -126,12 +127,8 @@ namespace NosCore.GameObject.Services.MinilandService
                 return null;
             }
 
-            var miniland = mapInstanceAccessorService.GetMapInstance(minilandInfo.MapInstanceId);
-            foreach (var obj in miniland?.MapDesignObjects.Values ?? Enumerable.Empty<MapDesignObject>())
-            {
-                // A position that fails to save keeps the one stored before.
-                _ = await minilandObjectsDao.TryInsertOrUpdateAsync(obj);
-            }
+            // A visitor can still earn the owner a box between the owner's save and this point.
+            _ = await minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(minilandInfo));
 
             if (minilandRegistry.Unregister(characterId, out var removedMiniland))
             {
@@ -140,6 +137,17 @@ namespace NosCore.GameObject.Services.MinilandService
 
             return null;
         }
+
+        public async Task SaveAsync(long characterId)
+        {
+            var miniland = GetMiniland(characterId);
+            await minilandDao.TryInsertOrUpdateAsync((MinilandDto)miniland).OrFailAsync("Miniland upsert");
+            await minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(miniland)).OrFailAsync("MinilandObject upsert");
+        }
+
+        private IEnumerable<MinilandObjectDto> PlacedObjects(Miniland miniland) =>
+            mapInstanceAccessorService.GetMapInstance(miniland.MapInstanceId)?.MapDesignObjects.Values.ToList()
+            ?? Enumerable.Empty<MapDesignObject>();
 
         public async Task<Miniland> InitializeAsync(PlayerComponentBundle player, IMapInstanceGeneratorService generator)
         {
