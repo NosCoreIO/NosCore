@@ -353,6 +353,8 @@
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
 | 2 | Parsed | IsHostile | Boolean | Non-zero means the mob aggroes on sight |
+| 2 | Parsed | QuestWaveSize | Byte | Monsters per wave a quest-giving monster calls up |
+| 2 | Parsed | SummonsForQuestId | Nullable`1 | Above 20000: the monster calls up waves for the holder of quest (value - 20000) |
 | 3 | Parsed | GroupAttack | Byte | Group-aggro mode (1 = with allies, 5 = with group) |
 | 4 | Parsed | NoticeRange | Int16 | Aggro radius in cells |
 | 5 | Parsed | Speed | Byte | Movement speed |
@@ -393,6 +395,7 @@
 | 2 | Parsed | IconId | Int16 | Target-info avatar index (NSip) |
 | 3 | Parsed | SpawnMobOrColor | Int32 | When hostility>20000: spawn-mob vnum, else packed RGBA color |
 | 4 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
+| 4 | Parsed | QuestWaveSize | Byte | Monsters per wave a quest-giving monster calls up |
 | 4 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 5 | Parsed | SpriteSize | Int16 | Sprite scale bonus % (negative shrinks, positive grows) |
 | 6 | Parsed | CellSize | Byte | Collision cell footprint (used for big-boss AOE math) |

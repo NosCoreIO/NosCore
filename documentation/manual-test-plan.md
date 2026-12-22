@@ -172,6 +172,12 @@ several times.
 - [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
       (quest 1998, script 1 step 192) appears in the quest window, and each later talk with Mimi Mentor
       (quest 1999) is handed out again too
+- [ ] On quest 1560 (Hunt Vampie, chapter 2) walk to the quest giver at Mine Plains 146,126: a Vampie
+      appears next to you and attacks; killing it completes the quest. Stand there without the quest,
+      or after the kill: nothing more appears
+- [ ] On quest 1586 (four Underworld Devils per wave) kill the wave next to the quest giver: about four seconds
+      later the next wave of four appears, until the count is reached; a wave still alive holds the
+      next one back
 
 ### Quest counts and links from quest.dat
 

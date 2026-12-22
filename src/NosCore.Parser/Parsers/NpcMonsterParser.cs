@@ -114,6 +114,10 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.DashSpeed, "ZSKILL", 0, 7, "Dash visual speed")
                 .Field(x => x.IconId, "SETTING", 0, 2, "Target-info avatar index (NSip)")
                 .Field(x => x.SpawnMobOrColor, "SETTING", 0, 3, "When hostility>20000: spawn-mob vnum, else packed RGBA color")
+                .Field(x => x.SummonsForQuestId, "PREATT", 0, 2, s => QuestOfHostility(s), "Above 20000: the monster calls up waves for the holder of quest (value - 20000)")
+                .Field(x => x.QuestWaveSize, chunk => QuestOfHostility(chunk["PREATT"][0][2]) == null ? (byte)0 : Convert.ToByte(chunk["SETTING"][0][4]),
+                    reads: new[] { ("SETTING", 0, 4), ("PREATT", 0, 2) },
+                    source: "SETTING[4]", description: "Monsters per wave a quest-giving monster calls up")
                 .Field(x => x.SpriteSize, "SETTING", 0, 5, "Sprite scale bonus % (negative shrinks, positive grows)")
                 .Field(x => x.CellSize, "SETTING", 0, 6, "Collision cell footprint (used for big-boss AOE math)")
                 .Field(x => x.PetInfoVal1, "PETINFO", 0, 2, "Pet stat factor 1 (collectable: tries; teleporter: itemVnum; mate: HP/melee factor)")
@@ -478,6 +482,11 @@ namespace NosCore.Parser.Parsers
         {
             return Convert.ToInt64(chunk["ETC"][0][2]);
         }
+
+        private const int QuestGiverHostility = 20000;
+
+        private static short? QuestOfHostility(string hostility) =>
+            Convert.ToInt32(hostility) is var value && value > QuestGiverHostility ? (short)(value - QuestGiverHostility) : null;
 
         private bool IsCollectable(Dictionary<string, string[][]> chunk) =>
             Race(chunk) == (byte)MonsterRace.Object

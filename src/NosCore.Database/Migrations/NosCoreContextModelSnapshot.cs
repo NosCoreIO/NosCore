@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222044255_RaidWin";
+    public override string LastMigrationId => "20261222054237_QuestGiverWaves";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2857,6 +2857,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<int>("PetInfoVal4")
                     .HasColumnType("integer");
 
+                b.Property<byte>("QuestWaveSize")
+                    .HasColumnType("smallint");
+
                 b.Property<byte>("Race")
                     .HasColumnType("smallint");
 
@@ -2882,6 +2885,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("SpriteSize")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("SummonsForQuestId")
                     .HasColumnType("smallint");
 
                 b.Property<int>("TakeDamages")
