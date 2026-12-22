@@ -7907,21 +7907,28 @@ lands on each side. The map (9307), the kings (monster 839), the soldiers (2200 
       to the other end; each is marked with its side's colour
 - [ ] A soldier that reaches the king strikes it once and falls, and the king's bar goes down
 - [ ] A normal skill does nothing and says "Can't be used here"
-- [ ] The attack button on a soldier of the other side within five cells strikes it: a common
-      soldier falls to the second strike; on a soldier of the character's own side, on a king or
-      from further away it does nothing
-- [ ] Now and then a fallen soldier leaves an item on the field; walking over it and picking it up
-      puts nothing in the bag and sends one more soldier from the character's own end
-- [ ] The skill button on a player of the other side within eight cells takes about a fifth of their
+- [ ] The attack button on a soldier of the other side within six cells strikes it: a common
+      soldier falls to the second strike; on a soldier of the character's own side or on a king it
+      does nothing, and from further away "Too far away" shows with the number 6
+- [ ] With each strike that lands the attack button greys out and comes back about half a second
+      later
+- [ ] The strike that fells a soldier shows the character's action points in yellow in the chat, ten
+      more each time
+- [ ] Now and then a fallen soldier leaves an item beside the lane, on the side of the character
+      that felled it; walking over it and picking it up puts nothing in the bag and sends one more
+      soldier from the character's own end
+- [ ] The skill button on a player of the other side within eight cells takes a fifth of their
       HP, never the last of it, and leaves them under a two-second effect; it works again 12 seconds
       later
 - [ ] When a king's HP reaches 0 everything on the field disappears and "Red team won" or "Blue team
-      won" shows; a character that landed no strike reads "Not enough action points"
+      won" shows; a character that felled no soldier reads "Not enough action points"
+- [ ] A character that felled a soldier receives ten of item 5947 and two of item 5957 on the side
+      that won, and five of item 5947 on the other
 - [ ] 19 seconds later "Time's up" shows, and a second after that every character is back where it
       came from with the two buttons gone
 - [ ] Move `bushi-king-defence.csx` out of `instances/` and run `$Event BushiKingDefence`: no
       question appears and the world server logs no error
-- [ ] Not verifiable yet: what the raid pays, what happens after five minutes with both kings
+- [ ] Not verifiable yet: what happens after five minutes with both kings
       standing (here the king with more HP left wins), what the skill button does with nothing
       selected, and how a client tells the two sides' players apart
 
