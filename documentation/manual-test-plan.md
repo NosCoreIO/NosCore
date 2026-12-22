@@ -557,6 +557,15 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] Illusion (1133), Armour Piercing Round (1857) and Words of Binding (1980) do the same with
       their own pair of cards
 
+### Skill lines that need a card on the caster — BCard type 118 subtypes 3 to 5
+
+- [ ] As a Dragon Knight without Sharp Lance (card 1462), hit monsters with Piercing Dragon (1731) a
+      few times and note how often it crits; with Sharp Lance on, it crits far more often and harder
+- [ ] With Sharp Lance on, hit a monster with Lunge (1721): it gets Serious Wound (card 1472); without
+      Sharp Lance it does not
+- [ ] As a Gravity specialist holding Gravitational Equilibrium (card 1469), Squash (1746) gives its
+      targets Deadly Blackout (card 66) and Rapid Escape (1748) Gravitational Consequences (card 1483)
+
 ### Teleport skills — BCard type 30 subtype 2
 
 - [ ] As a Magician, walk east and cast Teleport (277): you land 8 cells further east, on a `tp` line
