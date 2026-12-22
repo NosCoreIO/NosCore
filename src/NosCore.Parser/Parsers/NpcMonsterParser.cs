@@ -424,9 +424,11 @@ namespace NosCore.Parser.Parsers
 
             for (var i = 2; i < chunk["ITEM"][0].Length - 3; i += 3)
             {
-                // An emptied slot keeps its chance, and the slots after it still drop.
+                // An emptied slot keeps its chance, and the slots after it still drop. A slot that
+                // gives none of its item is empty too.
                 var vnum = Convert.ToInt16(chunk["ITEM"][0][i]);
-                if (vnum == -1)
+                var amount = Convert.ToInt32(chunk["ITEM"][0][i + 2]);
+                if (vnum == -1 || amount <= 0)
                 {
                     continue;
                 }
@@ -434,7 +436,7 @@ namespace NosCore.Parser.Parsers
                 drops.Add(new DropDto
                 {
                     VNum = vnum,
-                    Amount = Convert.ToInt32(chunk["ITEM"][0][i + 2]),
+                    Amount = amount,
                     MonsterVNum = monstervnum,
                     DropChance = Convert.ToInt32(chunk["ITEM"][0][i + 1])
                 });

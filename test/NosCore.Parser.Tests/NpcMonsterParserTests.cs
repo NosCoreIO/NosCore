@@ -140,6 +140,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task NpcMonsterParser_ASlotThatGivesNoneOfItsItemDropsNothing()
+        {
+            var item = string.Join("\t", new[] { "4030", "300", "0", "2394", "500", "1" }
+                .Concat(Enumerable.Repeat("-1\t0\t0", 18)));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(1010, "zts1010e", 60, item: item));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            var drops = new List<DropDto>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => drops.AddRange(d))
+                .ReturnsAsync(true);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(2394, drops.Single().VNum);
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_ARerunBringsTheStoredDropsInLineWithTheItemRow()
         {
             var item = string.Join("\t", new[] { "1076", "70000", "1", "2425", "5000", "1", "2425", "1000", "2" }
