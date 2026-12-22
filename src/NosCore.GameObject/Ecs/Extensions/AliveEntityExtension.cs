@@ -321,7 +321,6 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         public static PairyPacket GeneratePairy(this IAliveEntity aliveEntity, WearableInstance? fairy)
         {
-            var isBuffed = fairy != null && aliveEntity.HasFairyElementBuff();
             return new PairyPacket
             {
                 VisualType = aliveEntity.VisualType,
@@ -329,11 +328,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 FairyMoveType = fairy == null ? 0 : 4,
                 Element = fairy?.Item?.Element ?? 0,
                 ElementRate = (fairy?.ElementRate ?? 0) + (fairy?.Item?.ElementRate ?? 0),
-                Morph = (fairy?.Item?.Morph ?? 0) + (isBuffed ? 5 : 0)
+                Morph = aliveEntity.FairyMorph(fairy)
             };
         }
 
         // A buff that raises the worn fairy's element shows the fairy in its boosted look.
+        public static int FairyMorph(this IAliveEntity aliveEntity, WearableInstance? fairy) =>
+            fairy == null ? 0 : fairy.Item.Morph + (aliveEntity.HasFairyElementBuff() ? 5 : 0);
+
         public static bool HasFairyElementBuff(this IAliveEntity aliveEntity)
         {
             var buffs = aliveEntity is PlayerComponentBundle ? aliveEntity.BuffState() : null;
