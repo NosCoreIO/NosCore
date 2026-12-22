@@ -38,8 +38,8 @@ namespace NosCore.GameObject.Services.RaidService
     public sealed class RaidTeamBroadcastService(ISessionRegistry sessionRegistry) : IRaidTeamBroadcastService
     {
         public IEnumerable<ClientSession> Members(Group team) =>
-            team.MembersInJoiningOrder
-                .Select(s => sessionRegistry.GetSessionByCharacterId(s.VisualId))
+            team.MemberIdsInJoiningOrder
+                .Select(sessionRegistry.GetSessionByCharacterId)
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity);
 

@@ -1142,6 +1142,48 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task MembersDisconnectingTogetherInsideTheRaidAllLeaveTheTeam()
+        {
+            await new Spec("Members who disconnect at once inside the raid all leave the team, though the first one through tears the raid down")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_StepsOffTheMapWhileDisconnectingAsync, 0)
+                .AndAsync(Player_StepsOffTheMapWhileDisconnectingAsync, 1)
+                .AndAsync(Player_FinishesDisconnectingAsync, 0)
+                .WhenAsync(Player_FinishesDisconnectingAsync, 1)
+                .Then(TheStartedTeamIsGone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADisconnectIsToldToTheTeamWhenAnotherMemberIsAlreadyGone()
+        {
+            await new Spec("A member who disconnects while another member's character is already gone still leaves and is announced")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .And(Player_sCharacterIsGone, 1)
+                .WhenAsync(Player_DisconnectsAsync, 2)
+                .Then(Player_IsNotInTheTeam, 2)
+                .And(Player_WasToldThat_, 0, new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.PlayerLeftTeam2,
+                    ArgumentType = 1,
+                    Game18NArguments = new Game18NArguments(1) { _players[2].Character.Name }
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALeaderWhoDisconnectsLeavesWhenTheNextMemberIsAlreadyGone()
+        {
+            await new Spec("A leader who disconnects while the member next in line is already gone still leaves the team")
+                .GivenAsync(ATeamOf_Async, 3)
+                .And(Player_sCharacterIsGone, 1)
+                .WhenAsync(Player_DisconnectsAsync, 0)
+                .Then(Player_sTeamNoLongerHas_, 2, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMonsterThatSaysALineSpeaksItAsItAppears()
         {
             await new Spec("A monster summoned with a line speaks it right after it appears, and the others say nothing")
@@ -2106,6 +2148,30 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.SessionRegistry.Unregister(channel.Id);
         }
 
+        private Group? _startedTeam;
+
+        private async Task Player_StepsOffTheMapWhileDisconnectingAsync(int player)
+        {
+            _startedTeam ??= Team;
+            var session = _players[player];
+            session.Character.IsDisconnecting = true;
+            await World.Create<MapDisconnectHandler>().HandleDisconnectAsync(session);
+        }
+
+        private async Task Player_FinishesDisconnectingAsync(int player)
+        {
+            await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_players[player]);
+            await World.Create<InstanceDisconnectHandler>().HandleDisconnectAsync(_players[player]);
+        }
+
+        private void TheStartedTeamIsGone()
+        {
+            Assert.AreEqual(0, _startedTeam.NotNull().Count);
+            Assert.IsFalse(World.Create<IIdService<Group>>().Items.ContainsKey(_startedTeam.NotNull().GroupId));
+        }
+
+        private void Player_sCharacterIsGone(int player) => _players[player].ClearPlayerEntity();
+
         private Task Player_DropsAsAGroupMemberAsync(int player) =>
             World.Create<GroupDisconnectHandler>().HandleDisconnectAsync(_players[player]);
 
@@ -2115,7 +2181,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             var team = _players[player].Character.Group;
             Assert.IsNotNull(team.Raid);
-            Assert.AreEqual(_players[player].Character.CharacterId, team.Leader?.VisualId);
+            Assert.AreEqual(_players[player].Character.CharacterId, team.LeaderId);
         }
 
         private void TheRaidNeedsTheAmulet()
@@ -2152,6 +2218,13 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_IsInTheTeam(int player) =>
             Assert.AreSame(Team, _players[player].Character.Group);
+
+        private void Player_sTeamNoLongerHas_(int player, int gone)
+        {
+            Assert.IsNotNull(_players[player].Character.Group.Raid);
+            Assert.IsFalse(_players[player].Character.Group.IsMember(_players[gone].Character.CharacterId));
+            Assert.IsNull(_players[gone].Character.Group.Raid);
+        }
 
         private void Player_IsNotInTheTeam(int player)
         {

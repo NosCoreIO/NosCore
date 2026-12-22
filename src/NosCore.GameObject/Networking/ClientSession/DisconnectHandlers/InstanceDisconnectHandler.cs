@@ -16,6 +16,6 @@ public class InstanceDisconnectHandler(IRaidTeamService raidTeams) : ISessionDis
 
     public Task HandleDisconnectAsync(ClientSession session)
     {
-        return session.HasPlayerEntity ? raidTeams.DisconnectAsync(session) : Task.CompletedTask;
+        return session.HasSelectedCharacter ? raidTeams.DisconnectAsync(session) : Task.CompletedTask;
     }
 }

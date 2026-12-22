@@ -98,10 +98,11 @@ namespace NosCore.GameObject.Services.RaidService
                 await winner.SendPacketAsync(banner);
             }
 
-            if (team.IsHardcore && run.BossVNum is { } boss && team.Leader is { Name: { } leaderName })
+            if (team.IsHardcore && run.BossVNum is { } boss && team.LeaderId is { } leaderId
+                && sessionRegistry.GetSessionByCharacterId(leaderId) is { HasPlayerEntity: true } leader)
             {
                 await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.STeamHasCompletedTheHardcore,
-                    14, leaderName, boss));
+                    14, leader.Character.Name, boss));
             }
 
             var helped = await PayHelpersAsync(winners);
