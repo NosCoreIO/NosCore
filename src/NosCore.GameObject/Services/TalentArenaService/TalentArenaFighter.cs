@@ -8,6 +8,7 @@ using System;
 using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.Enumerations;
 using Stateless;
+using Stateless.Reflection;
 
 namespace NosCore.GameObject.Services.TalentArenaService;
 
@@ -52,6 +53,8 @@ public sealed class TalentArenaFighter
     public byte Order { get; }
 
     public FighterState State => _life.State;
+
+    public StateMachineInfo Moves => _life.GetInfo();
 
     public bool IsOut => State is FighterState.Defeated or FighterState.Left;
 
