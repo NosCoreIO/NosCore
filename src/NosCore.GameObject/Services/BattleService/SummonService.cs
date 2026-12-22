@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
@@ -42,11 +43,17 @@ public interface ISummonService
     // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
     Task SummonAlliesAsync(IAliveEntity attacker);
 
-    // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the caster's cell that fights on the caster's side.
-    Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
+    // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the given cell that fights on the caster's side.
+    Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards, short x, short y);
 
     // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
     Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
+
+    // Type 48 subtype 1 on a skill: plants a bomb next to the caster, which waits to be set off.
+    Task PlantBombAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
+
+    // The same skill cast again: the caster's bomb lights up. Returns the blow it is about to deal, or null without a bomb.
+    Task<BombBlast?> LightBombAsync(IAliveEntity caster, SkillInfo skill);
 
     // Type 83 subtype 4 on a skill: meteorites land around the cell the skill was aimed at, on the caster's side.
     Task DropMeteoritesAsync(IAliveEntity caster, short skillVNum, IEnumerable<BCardDto> cards, short x, short y);
@@ -57,6 +64,8 @@ public interface ISummonService
     // Takes the dead summons off the map and makes those whose time is up disappear.
     Task TickAsync(MapInstance map);
 }
+
+public sealed record BombBlast(MonsterComponentBundle Bomb, SkillDto Strike);
 
 public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvider random, INpcCombatCatalog combatCatalog,
     IClock clock, IBuffService buffService, IGameEventDispatcher gameEvents, ISessionRegistry sessionRegistry,
@@ -176,7 +185,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         });
     }
 
-    public Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards)
+    public Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards, short x, short y)
     {
         var traps = cards
             .Where(card => card.Effect() == BCardEffect.FalconSkillCausingChanceLocation
@@ -198,7 +207,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
             foreach (var npcMonster in traps)
             {
-                await SpawnAllyAsync(map, caster, npcMonster, caster.PositionX, caster.PositionY);
+                await SpawnAllyAsync(map, caster, npcMonster, x, y);
             }
         });
     }
@@ -235,6 +244,80 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         });
     }
 
+    // The fuse drawn on a bomb as it is set off.
+    private const int BombFuseEffect = 4628;
+
+    public Task PlantBombAsync(IAliveEntity caster, IEnumerable<BCardDto> cards)
+    {
+        if (cards.FirstOrDefault(card => card.Effect() == BCardEffect.SecondSpCardPlantBomb) is not { } card
+            || npcMonsters.GetNpcMonster(card.SecondData) is not { } bomb || StrikeOf(bomb) is not { } strike)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            var (x, y) = CellNear(map.Map, caster.PositionX, caster.PositionY, AllySpread);
+            var monster = await SpawnAllyAsync(map, caster, bomb, x, y);
+            monster.World.AddComponent(monster.Entity, new ExplosiveComponent(null, strike.SkillVNum));
+        });
+    }
+
+    public Task<BombBlast?> LightBombAsync(IAliveEntity caster, SkillInfo skill)
+    {
+        if (skill.BCards.FirstOrDefault(card => card.Effect() == BCardEffect.SecondSpCardPlantBomb) is not { } card)
+        {
+            return Task.FromResult<BombBlast?>(null);
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map || StandingBomb(map, caster, card.SecondData) is not { } bomb
+                || StrikeOf(bomb.NpcMonster) is not { } strike)
+            {
+                return null;
+            }
+
+            await map.SendPacketAsync(caster.GenerateEff(skill.CastEffect));
+            await map.SendPacketAsync(bomb.GenerateEff(BombFuseEffect));
+            await ShowStrikeAsync(map, bomb, strike);
+            return new BombBlast(bomb, strike);
+        });
+    }
+
+    private static MonsterComponentBundle? StandingBomb(MapInstance map, IAliveEntity caster, int bombVNum)
+    {
+        foreach (var monster in map.EnumerateMonsters())
+        {
+            if (monster.IsAlive && monster.VNum == bombVNum && monster.Summoner()?.Entity == caster.Entity)
+            {
+                return monster;
+            }
+        }
+
+        return null;
+    }
+
+    private SkillDto? StrikeOf(NpcMonsterDto npcMonster) =>
+        combatCatalog.GetSkills(npcMonster.NpcMonsterVNum).FirstOrDefault() is { } own ? skills.GetSkill(own.SkillVNum) : null;
+
+    private static Task ShowStrikeAsync(MapInstance map, MonsterComponentBundle monster, SkillDto strike) =>
+        map.SendPacketAsync(new CtPacket
+        {
+            VisualType = monster.VisualType,
+            VisualId = monster.VisualId,
+            TargetVisualType = VisualType.Map,
+            TargetId = -1,
+            CastAnimationId = strike.CastAnimation,
+            CastEffect = strike.CastEffect,
+            SkillId = strike.SkillVNum,
+        });
+
     // The traces show 25 meteorites at level 76 and 29 at level 95: ten plus the card's level share.
     private const int BaseMeteorites = 10;
 
@@ -269,26 +352,16 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             for (var i = 0; i < count; i++)
             {
                 if (npcMonsters.GetNpcMonster(DrawByWeight(kinds)) is not { } meteorite
-                    || combatCatalog.GetSkills(meteorite.NpcMonsterVNum).FirstOrDefault() is not { } own
-                    || skills.GetSkill(own.SkillVNum) is not { } strike
+                    || StrikeOf(meteorite) is not { } strike
                     || MeteoriteCell(map.Map, x, y) is not { } cell)
                 {
                     continue;
                 }
 
                 var monster = await SpawnAllyAsync(map, caster, meteorite, cell.X, cell.Y);
-                monster.World.AddComponent(monster.Entity, new FallingMeteoriteComponent(
+                monster.World.AddComponent(monster.Entity, new ExplosiveComponent(
                     now.Plus(Duration.FromMilliseconds(random.Next(EarliestFallMs, LatestFallMs + 1))), strike.SkillVNum));
-                await map.SendPacketAsync(new CtPacket
-                {
-                    VisualType = monster.VisualType,
-                    VisualId = monster.VisualId,
-                    TargetVisualType = VisualType.Map,
-                    TargetId = -1,
-                    CastAnimationId = strike.CastAnimation,
-                    CastEffect = strike.CastEffect,
-                    SkillId = strike.SkillVNum,
-                });
+                await ShowStrikeAsync(map, monster, strike);
             }
         });
     }

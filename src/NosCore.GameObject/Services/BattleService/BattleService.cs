@@ -343,6 +343,7 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealHiddenAroundAsync(origin, skill);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
+            await summonService.SetTrapsAsync(origin, skill.BCards, mapX, mapY);
 
             if (skill.BCards.Any(b => b.Effect() == BCardEffect.FairyXpIncreaseTeleportToLocation)
                 && mapInstance.Map.IsWalkable(mapX, mapY))
@@ -453,6 +454,13 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            if (await summonService.LightBombAsync(origin, skill) is { } blast)
+            {
+                await StrikeAroundItselfAsync(blast.Bomb, new HitArguments { Skill = blast.Strike });
+                ScheduleCooldownReset(origin, skill);
+                return true;
+            }
+
             var windUp = await CastAsync(origin, null, skill);
             if (windUp != WindUp.Ready || !CanReceive())
             {
@@ -536,6 +544,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await TeleportForwardAsync(origin, mapInstance, skill);
             await savedLocations.FinishAsync(origin, mapInstance, storedSkill, isReturn);
+            await summonService.SetTrapsAsync(origin, skill.BCards, origin.PositionX, origin.PositionY);
             await FinishCastAsync(origin, skill);
             return true;
         }
@@ -842,8 +851,8 @@ namespace NosCore.GameObject.Services.BattleService
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
             await ShareWithOwnerAsync(origin, skill);
             await summonService.SummonAsync(origin, skill.BCards);
-            await summonService.SetTrapsAsync(origin, skill.BCards);
             await summonService.PlantMinesAsync(origin, skill.BCards);
+            await summonService.PlantBombAsync(origin, skill.BCards);
             if (origin is PlayerComponentBundle player)
             {
                 await followUpSkills.OfferAsync(player, skill);

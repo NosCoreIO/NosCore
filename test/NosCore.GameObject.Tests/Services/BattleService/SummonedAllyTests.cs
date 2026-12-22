@@ -53,6 +53,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         private const short Trap = 2719;
+        private const short AimedX = 6;
+        private const short AimedY = 4;
 
         private static readonly NpcMonsterDto TrapData = new()
         {
@@ -258,13 +260,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ASkillDropsItsTrapOnTheCastersCell()
+        public async Task ASkillDropsItsTrapOnTheAimedCell()
         {
-            await new Spec("A skill carrying type 69 subtype 1 drops its monster on its caster's cell, on the caster's side")
+            await new Spec("A skill carrying type 69 subtype 1 drops its monster on the aimed cell, on the caster's side")
                 .Given(ThePlayerStandsAt_, (short)8, (short)9)
                 .And(TheChanceRollIs_, 99)
                 .WhenAsync(ThePlayerCastsTheTrapSkill)
-                .Then(ATrapShouldStandOnThePlayersCell)
+                .Then(ATrapShouldStandOnTheAimedCell)
                 .And(TheTrapShouldBeOnThePlayersSide)
                 .And(TheTrapShouldHaveThePlayersLevel)
                 .And(TheTrapShouldHaveAppearedToTheMap)
@@ -305,14 +307,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 {
                     Type = BCardType.CardType.FalconSkill, SubType = 11, FirstData = _trapChance, SecondData = Trap,
                 },
-            });
+            }, AimedX, AimedY);
 
         private List<MonsterComponentBundle> Traps() => _map.EnumerateMonsters().Where(m => m.VNum == Trap).ToList();
 
-        private void ATrapShouldStandOnThePlayersCell()
+        private void ATrapShouldStandOnTheAimedCell()
         {
             var trap = Traps().Single();
-            Assert.AreEqual((Player.PositionX, Player.PositionY), (trap.PositionX, trap.PositionY));
+            Assert.AreEqual((AimedX, AimedY), (trap.PositionX, trap.PositionY));
         }
 
         private void TheTrapShouldBeOnThePlayersSide()
