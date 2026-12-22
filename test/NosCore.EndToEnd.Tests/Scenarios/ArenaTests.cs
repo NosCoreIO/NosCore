@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Groups;
+using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -140,11 +141,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             PacketAssert.AreEqual(new QnaiPacket
             {
-                YesPacket = new NrunPacket
-                {
-                    Runner = NrunRunnerType.GoToArena, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.ArenaMaster,
-                    Unknown4 = 1,
-                },
+                YesPacket = new ArenaPacket { Type = 0, Confirmed = true },
                 Question = Game18NConstString.GoldRequiredToEnterQuestion,
                 ArgumentType = 4,
                 Game18NArguments = { Fee },
@@ -177,11 +174,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var question = await AskToGoAsync(dave, Family);
             PacketAssert.AreEqual(new QnaiPacket
             {
-                YesPacket = new NrunPacket
-                {
-                    Runner = NrunRunnerType.GoToArena, Type = Family, VisualType = VisualType.Npc, VisualId = WorldData.ArenaMaster,
-                    Unknown4 = 1,
-                },
+                YesPacket = new ArenaPacket { Type = Family, Confirmed = true },
                 Question = Game18NConstString.GoldRequiredToEnterQuestion,
                 ArgumentType = 4,
                 Game18NArguments = { FamilyFee },

@@ -4908,6 +4908,7 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
       the central platform where the arena merchants stand
 - [ ] Family Arena: the question names 1 000 gold, and confirming takes it and lands the player in
       that arena
+- [ ] Ask, walk away from the NPC, then confirm: no gold is taken and nobody moves
 - [ ] With less than the fee, confirm: "You don't have enough Gold to pay the fee!" in yellow,
       the gold stays and nobody moves
 - [ ] Asking twice within four seconds: the second request is refused
