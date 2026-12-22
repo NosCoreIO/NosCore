@@ -1091,7 +1091,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Put partner SP card 8877 on a partner, transform it, select the partner and cast its third skill (Holy
       Dimensional Pulse): the cast plays, the partner shows cards 3154 and 3147, the owner shows 3147 and
       the skill's cooldown starts
-- [ ] Select the owner instead and cast it again after the cooldown: card 3154 lands on the owner
+- [ ] With a second player and their partner beside you, select that partner and cast it again after the
+      cooldown: card 3154 lands on their partner
 
 ### Partner skill ranks pick the card a skill causes
 
