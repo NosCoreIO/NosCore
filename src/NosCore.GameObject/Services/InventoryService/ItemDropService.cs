@@ -25,7 +25,6 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reactive.Linq;
 
 namespace NosCore.GameObject.Services.InventoryService
 {

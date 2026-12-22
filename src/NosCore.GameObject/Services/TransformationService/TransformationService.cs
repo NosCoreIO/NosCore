@@ -37,7 +37,6 @@ using Microsoft.Extensions.Logging;
 using System;
 using NosCore.Data.Enumerations.Items;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Threading.Tasks;
 using NosCore.Packets.ServerPackets.Entities;
 
@@ -54,7 +53,7 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
-            BattleService.ILowLevelBuffService lowLevelBuffService)
+            BattleService.ILowLevelBuffService lowLevelBuffService, TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -105,15 +104,21 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(character.GenerateStat());
             await lowLevelBuffService.RefreshAsync(character);
 
-            var sideEffectGone = character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone);
+            _ = EndCooldownAsync(session, character.LastSp, spCooldown);
+        }
 
-            async Task CoolDown()
+        private async Task EndCooldownAsync(ClientSession session, Instant removedAt, short seconds)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), time);
+            var character = session.Character;
+            // Wearing or removing the card again since then started a cooldown of its own.
+            if (character.LastSp != removedAt)
             {
-                await session.SendPacketAsync(sideEffectGone);
-                await session.SendPacketAsync(new SdPacket { Cooldown = 0 });
+                return;
             }
 
-            Observable.Timer(TimeSpan.FromMilliseconds(spCooldown * 1000)).Select(_ => CoolDown()).Subscribe();
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone));
+            await session.SendPacketAsync(new SdPacket { Cooldown = 0 });
         }
 
         public async Task ChangeSpAsync(ClientSession session)

@@ -19,7 +19,6 @@
     <PackageReference Include="NosCore.Networking" />
     <PackageReference Include="NosCore.PathFinder" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
-    <PackageReference Include="System.Reactive" />
     <PackageReference Include="Otp.NET" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Postgresql" />
