@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BushiKingDefenceService;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.GameObject.Services.TalentArenaService;
@@ -27,6 +28,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private Mock<ITalentArenaService> TalentArena;
         private Mock<IRainbowBattleService> RainbowBattle;
         private Mock<ISheepFarmService> SheepFarm;
+        private Mock<IBushiKingDefenceService> BushiKing;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -36,6 +38,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             TalentArena = World.Freeze<Mock<ITalentArenaService>>();
             RainbowBattle = World.Freeze<Mock<IRainbowBattleService>>();
             SheepFarm = World.Freeze<Mock<ISheepFarmService>>();
+            BushiKing = World.Freeze<Mock<IBushiKingDefenceService>>();
         }
 
         [TestMethod]
@@ -96,6 +99,16 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task CancellingTheBushiKingDefenceWithdrawsTheSignUp()
+        {
+            await new Spec("Cancelling the Bushi King Defence raid withdraws the sign-up")
+                .WhenAsync(Cancelling_WithOption_, BscPacketType.BushiKingDefence, (byte?)null)
+                .Then(TheBushiKingDefenceIsCancelled)
+                .And(TheSheepFarmIsNotCancelled)
+                .ExecuteAsync();
+        }
+
         private Task Cancelling_WithOption_(BscPacketType type, byte? option) =>
             World.Create<BscPacketHandler>().ExecuteAsync(new BscPacket { Type = type, Option = option }, Session);
 
@@ -108,6 +121,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void RainbowBattleIsCancelled() => RainbowBattle.Verify(s => s.CancelAsync(Session), Times.Once);
 
         private void TheSheepFarmIsCancelled() => SheepFarm.Verify(s => s.CancelAsync(Session), Times.Once);
+
+        private void TheBushiKingDefenceIsCancelled() => BushiKing.Verify(s => s.CancelAsync(Session), Times.Once);
 
         private void TheSheepFarmIsNotCancelled() =>
             SheepFarm.Verify(s => s.CancelAsync(It.IsAny<ClientSession>()), Times.Never);

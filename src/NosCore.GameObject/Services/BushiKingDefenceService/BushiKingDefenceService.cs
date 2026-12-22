@@ -1,0 +1,848 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.Extensions.Logging;
+using NodaTime;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.EventPackets;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.LobbyService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.TransformationService;
+using NosCore.Instances.Abstractions;
+using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.PathFinder.Interfaces;
+using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Lineup = System.Collections.Generic.IReadOnlyList<(NosCore.GameObject.Networking.ClientSession.ClientSession Session, NosCore.GameObject.Ecs.Components.BushiKingSide Side)>;
+
+namespace NosCore.GameObject.Services.BushiKingDefenceService
+{
+    public class BushiKingDefenceService(
+        IScriptedInstanceService scriptedInstanceService,
+        IMapInstanceRegistry mapInstanceRegistry,
+        IMapChangeService mapChangeService,
+        ISessionRegistry sessionRegistry,
+        ITransformationService transformationService,
+        IBuffService buffService,
+        ICardCatalog cardCatalog,
+        INpcMonsterCatalog npcMonsters,
+        IItemThrowService itemThrowService,
+        IGameEventDispatcher gameEvents,
+        IHeuristic distanceCalculator,
+        IRandomProvider random,
+        IClock clock,
+        ILogger<BushiKingDefenceService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        : IBushiKingDefenceService, ISingletonService
+    {
+        public const string Script = "bushi-king-defence";
+
+        public const short King = 839;
+        public const short RedSoldier = 2201;
+        public const short BlueSoldier = 2200;
+        public const short Heavy = 2202;
+        public const short Runner = 2203;
+
+        // What a soldier drops, and the first of the soldiers a drop calls in for the side of whoever picks it up.
+        public const short FirstDrop = 5952;
+        public const short LastDrop = 5956;
+        public const short FirstReinforcement = 2204;
+
+        // No packet trace shows how few players are too few; two is what two sides need.
+        public const int MinimumPlayers = 2;
+
+        // By the positions last reported, the strikes of the trace landed from 4 or 5 cells and the skill from 6 to 8.
+        public const int StrikeRange = 5;
+        public const int SkillRange = 8;
+
+        // The share of their full HP a player loses to the raid's skill: one struck three times went to 80, 62 and 45%.
+        public const int SkillDamagePercent = 18;
+
+        // The card a player struck by the raid's skill carries for two seconds.
+        public const short SkillCard = 386;
+
+        // The card every player is given on coming in and on going home.
+        public const short ArrivalCard = 635;
+
+        // One soldier in this many drops something as it falls: five did among the fifty-odd of the trace.
+        public const int DropOdds = 10;
+
+        public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
+
+        // The busiest player of the trace struck every 0.6 s at the fastest, and used the skill every 13.4 s.
+        public static readonly TimeSpan StrikeCooldown = TimeSpan.FromMilliseconds(500);
+        public static readonly TimeSpan SkillCooldown = TimeSpan.FromSeconds(12);
+
+        public static readonly TimeSpan FirstWave = TimeSpan.FromSeconds(1);
+        public static readonly TimeSpan WaveEvery = TimeSpan.FromSeconds(3);
+
+        // "Time's up" is said this long after a king falls, and everyone leaves a second later.
+        public static readonly TimeSpan TimesUpDelay = TimeSpan.FromSeconds(19);
+        public static readonly TimeSpan ReturnDelay = TimeSpan.FromSeconds(20);
+
+        public static readonly Spot RedArrival = new(35, 13);
+        public static readonly Spot BlueArrival = new(38, 59);
+        public static readonly Spot RedKingAt = new(6, 36);
+        public static readonly Spot BlueKingAt = new(66, 36);
+        public static readonly Spot RedGate = new(10, 35);
+        public static readonly Spot BlueGate = new(62, 37);
+
+        // The drops of the trace all lay on this row, between these columns.
+        private const short DropRow = 33;
+        private const short DropFrom = 30;
+        private const short DropTo = 58;
+
+        private const byte RedKingFacing = 1;
+        private const byte BlueKingFacing = 3;
+        private const byte SoldierFacing = 2;
+
+        private static readonly int[] StartWarnings = [30, 10, 5, 3, 2, 1];
+
+        // The client formats the delay line with the first two arguments and puts it before the message.
+        private const byte DelayThenMessage = 10;
+
+        private const uint StrikeAnimation = 11;
+        private const int StrikeEffect = 201;
+        private const int SkillEffect = 595;
+        private const int SoldierCooldown = 10;
+        private const int SoldierAnimation = 11;
+
+        // The start's clock line carries this twice in every packet trace.
+        private const int StartClock = -48000;
+
+        private IInstanceScript? _script;
+        private ActivityLobby<ClientSession, Lineup>? _lobby;
+
+        private ActivityLobby<ClientSession, Lineup> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<ClientSession, Lineup>(new Activity(this), time));
+
+        public bool IsRunning => Lobby.IsRunning;
+
+        public static TimeSpan CountdownLength => EventCountdown.Length;
+
+        // The part of a king's full HP a soldier takes when it reaches it: 1288 of 193262 for the two common
+        // soldiers, and 6442, 19326, 12884, 10171 and 24157 for the others seen. Soldiers 2206 and 2207 were not
+        // seen, and are given the weakest of the called-in ones.
+        public static int KingDamageDivisor(short vNum) => vNum switch
+        {
+            RedSoldier or BlueSoldier => 150,
+            Heavy => 30,
+            Runner => 10,
+            2204 => 15,
+            2208 => 8,
+            _ => 19,
+        };
+
+        // What one strike takes from a soldier: 192 from the common ones, 25 and 77 from the two others that
+        // were struck. Nobody struck a called-in soldier, which is given the common figure.
+        public static int StrikeDamage(short vNum) => vNum switch
+        {
+            Heavy => 25,
+            Runner => 77,
+            _ => 192,
+        };
+
+        // The soldiers of the trace walk half as fast again as their own data says.
+        public static byte MarchSpeed(byte speed) => (byte)(speed * 3 / 2);
+
+        // The cells a soldier covers each second: 4 at speed 10 and 12, 5 at 13 and 15.
+        public static int Stride(byte marchSpeed) => (marchSpeed + 2) / 3;
+
+        public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
+
+        public async Task SignUpAsync(ClientSession session)
+        {
+            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
+                || !session.Character.IsAlive || !Lobby.TrySignUp(session.Character.CharacterId, session))
+            {
+                return;
+            }
+
+            var left = Math.Max(0, (Lobby.ClosesAt - time.GetUtcNow()).TotalSeconds);
+            await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence });
+            await session.SendPacketAsync(Waiting(BsInfoMode.Open, (short)left));
+        }
+
+        public async Task CancelAsync(ClientSession session)
+        {
+            if (session.HasPlayerEntity && Lobby.TryWithdraw(session.Character.CharacterId))
+            {
+                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            }
+        }
+
+        public Task StrikeAsync(ClientSession session, VisualType targetType, long targetId) =>
+            targetType == VisualType.Monster && Raid(session) is { } raid
+                ? raid.Run.RunHostAsync(() => raid.Host.StrikeAsync(raid.Run, session.Character, targetId))
+                : Task.CompletedTask;
+
+        public Task UseSkillAsync(ClientSession session, VisualType targetType, long targetId) =>
+            targetType == VisualType.Player && Raid(session) is { } raid
+                ? raid.Run.RunHostAsync(() => raid.Host.UseSkillAsync(raid.Run, session.Character, targetId))
+                : Task.CompletedTask;
+
+        public Task CollectAsync(ClientSession session, short itemVNum) =>
+            itemVNum is >= FirstDrop and <= LastDrop && Raid(session) is { } raid && session.Character.BushiKing is { } defender
+                ? raid.Run.RunHostAsync(() => raid.Host.ReinforceAsync(defender.Side, (short)(FirstReinforcement + itemVNum - FirstDrop)))
+                : Task.CompletedTask;
+
+        private (ScriptedInstanceRun Run, RunHost Host)? Raid(ClientSession session) =>
+            session.HasPlayerEntity
+            && session.Character.MapInstance is { MapInstanceType: MapInstanceType.BushiKingDefenceInstance } room
+            && scriptedInstanceService.GetRun(room.MapInstanceId) is { Host: RunHost host } run
+                ? (run, host)
+                : null;
+
+        private sealed class Activity(BushiKingDefenceService service) : ILobbyActivity<ClientSession, Lineup>
+        {
+            public TimeSpan SignUpTime => BushiKingDefenceService.SignUpTime;
+
+            public Task<bool> PrepareAsync() => service.PrepareAsync();
+
+            public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
+
+            public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
+
+            public Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+                service.MatchAsync(entrants);
+
+            public Task<bool> LaunchAsync(Lineup match) => service.LaunchAsync(match);
+
+            public void Failed(Exception exception) => service.Failed(exception);
+        }
+
+        private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.BUSHI_KING_DEFENCE_FAILED]);
+
+        private async Task<bool> PrepareAsync()
+        {
+            _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
+            return _script != null;
+        }
+
+        private async Task AnnounceAsync(Game18NConstString delay, int amount)
+        {
+            var line = I18NPackets.Msgi(MessageType.EventCountdown, Game18NConstString.TheBushiKingDefenceRaidStartsSoon,
+                DelayThenMessage, (int)delay, amount);
+            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+            {
+                await session.SendPacketAsync(line);
+            }
+        }
+
+        private async Task<bool> InviteAsync()
+        {
+            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.EventRegistration,
+                    Game18NConstString.CannowRegisterForTheBushiKingDefenceRaid));
+                await session.SendPacketAsync(new BushiKingQuestionPacket());
+            }
+
+            return true;
+        }
+
+        private async Task<IReadOnlyList<Lineup>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        {
+            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList())
+            {
+                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.BushiKingDefence });
+            }
+
+            // Read again: someone may have cancelled while the others were told.
+            var joining = Lobby.Entrants
+                .Where(s => s.HasPlayerEntity && s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
+                .ToList();
+            var enough = joining.Count >= MinimumPlayers;
+            foreach (var session in entrants.Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
+            {
+                if (!enough)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughPlayersRegistered));
+                }
+
+                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            }
+
+            // Dealt out in turn, so the sides differ by one player at most.
+            return enough
+                ? [joining.Select((session, i) => (session, i % 2 == 0 ? BushiKingSide.Red : BushiKingSide.Blue)).ToList()]
+                : [];
+        }
+
+        private async Task<bool> LaunchAsync(Lineup players)
+        {
+            if (_script is not { } script)
+            {
+                return false;
+            }
+
+            var host = new RunHost(this);
+            var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.BushiKingDefenceInstance, host);
+            if (run == null || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
+            {
+                return false;
+            }
+
+            foreach (var (session, side) in players)
+            {
+                var player = session.Character;
+                if (player.UseSp)
+                {
+                    await transformationService.RemoveSpAsync(session);
+                }
+
+                if (player.IsVehicled)
+                {
+                    await transformationService.RemoveVehicleAsync(session);
+                }
+
+                player.BushiKing = new BushiKingDefender(side);
+                var arrival = side == BushiKingSide.Red ? RedArrival : BlueArrival;
+                await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
+                await GiveArrivalCardAsync(player);
+            }
+
+            foreach (var (session, _) in players)
+            {
+                await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
+            }
+
+            await run.StartAsync();
+            return true;
+        }
+
+        private IClock Clock => clock;
+
+        private IBuffService Buffs => buffService;
+
+        private IGameEventDispatcher GameEvents => gameEvents;
+
+        private ISessionRegistry Sessions => sessionRegistry;
+
+        private IHeuristic Distance => distanceCalculator;
+
+        private ICardCatalog Cards => cardCatalog;
+
+        private INpcMonsterCatalog Monsters => npcMonsters;
+
+        private IItemThrowService Items => itemThrowService;
+
+        private IRandomProvider Random => random;
+
+        private async Task ReturnAsync(ClientSession session)
+        {
+            var player = session.Character;
+            player.BushiKing = null;
+            if (!player.IsAlive)
+            {
+                await player.ReviveAsync(fully: true);
+            }
+
+            await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
+            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await GiveArrivalCardAsync(player);
+            await session.SendPacketAsync(new ToriaClosePacket());
+            await session.SendPacketAsync(new TorisClosePacket());
+        }
+
+        private async Task GiveArrivalCardAsync(PlayerComponentBundle player)
+        {
+            if (cardCatalog.GetCard(ArrivalCard) is { } card)
+            {
+                await buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(card.CardId), player);
+            }
+        }
+
+        private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
+        {
+            Mode = mode,
+            Title = BscPacketType.BushiKingDefence,
+            Time = seconds,
+            Text = BsInfoText.WaitForEntry,
+        };
+
+        private static SayiPacket Announcement(Game18NConstString message) => new()
+        {
+            VisualType = VisualType.Player,
+            VisualId = null,
+            Type = SayColorType.Yellow,
+            Message = message,
+        };
+
+        private static byte Percent(int hp, int maxHp) => maxHp > 0 ? (byte)Math.Clamp((long)hp * 100 / maxHp, 0, 100) : (byte)0;
+
+        private sealed class Soldier(MonsterComponentBundle monster, BushiKingSide side)
+        {
+            public MonsterComponentBundle Monster => monster;
+
+            public BushiKingSide Side => side;
+        }
+
+        // One raid: its start, its kings, the soldiers on their way and the strikes against them. Every hook runs
+        // on the run's own queue, one at a time.
+        private sealed class RunHost(BushiKingDefenceService service) : IInstanceRunHost
+        {
+            private readonly List<Soldier> _soldiers = [];
+            private MapInstance? _field;
+            private MonsterComponentBundle? _redKing;
+            private MonsterComponentBundle? _blueKing;
+            private Instant? _opensAt;
+            private Instant _nextWave;
+            private Instant? _endedAt;
+            private bool _open;
+            private bool _timesUpSaid;
+            private int _warned;
+
+            public string Name => Script;
+
+            public bool StartsOnFirstEntry => false;
+
+            public TimeSpan ReturnDelay => BushiKingDefenceService.ReturnDelay;
+
+            // The script's countdown is the wait before the kings appear.
+            public Task CountdownAsync(ScriptedInstanceRun run, MapInstance room, TimeSpan length)
+            {
+                _field = room;
+                _opensAt = service.Clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(length));
+                return Task.CompletedTask;
+            }
+
+            public async Task TickAsync(ScriptedInstanceRun run)
+            {
+                if (_field is not { } field || _opensAt is not { } opensAt)
+                {
+                    return;
+                }
+
+                var now = service.Clock.GetCurrentInstant();
+                if (_open)
+                {
+                    await MarchAsync(run, field);
+                    if (_endedAt != null)
+                    {
+                        return;
+                    }
+
+                    while (now >= _nextWave)
+                    {
+                        _nextWave = _nextWave.Plus(Duration.FromTimeSpan(WaveEvery));
+                        await SendWaveAsync(field, BushiKingSide.Red);
+                        await SendWaveAsync(field, BushiKingSide.Blue);
+                    }
+
+                    await ShowKingsAsync(run);
+                    return;
+                }
+
+                var left = (opensAt - now).TotalSeconds;
+                if (left <= 0)
+                {
+                    await OpenAsync(run, field, now);
+                    return;
+                }
+
+                // A tick that comes late says only the warning it has reached.
+                var due = Array.FindLastIndex(StartWarnings, seconds => left <= seconds);
+                if (due < _warned)
+                {
+                    return;
+                }
+
+                _warned = due + 1;
+                var warning = Announcement(Game18NConstString.TheBushiKingDefenceRaidStartsSoon);
+                warning.ArgumentType = DelayThenMessage;
+                warning.Game18NArguments.Add((int)Game18NConstString.InSeconds);
+                warning.Game18NArguments.Add(StartWarnings[due]);
+                await run.BroadcastAsync(warning);
+            }
+
+            public async Task HudTickAsync(ScriptedInstanceRun run)
+            {
+                if (_timesUpSaid || _endedAt is not { } endedAt
+                    || service.Clock.GetCurrentInstant() < endedAt.Plus(Duration.FromTimeSpan(TimesUpDelay)))
+                {
+                    return;
+                }
+
+                _timesUpSaid = true;
+                await run.BroadcastAsync(Announcement(Game18NConstString.Timesup));
+            }
+
+            // The script ends a raid in which neither king fell: the king with more HP left has won it.
+            public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
+            {
+                if (_endedAt != null || _field is not { } field)
+                {
+                    return;
+                }
+
+                var red = _redKing?.Hp ?? 0;
+                var blue = _blueKing?.Hp ?? 0;
+                await AnnounceAsync(run, red == blue ? null : red > blue ? BushiKingSide.Red : BushiKingSide.Blue);
+                await ClearFieldAsync(run, field, null);
+            }
+
+            public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
+
+            public async Task StrikeAsync(ScriptedInstanceRun run, PlayerComponentBundle player, long targetId)
+            {
+                var now = service.Clock.GetCurrentInstant();
+                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { } defender
+                    || defender.StrikesAgainAt is { } again && now < again
+                    || _soldiers.Find(s => s.Monster.VisualId == targetId) is not { } target
+                    || !target.Monster.IsAlive || target.Side == defender.Side
+                    || TooFar(player, target.Monster, StrikeRange))
+                {
+                    return;
+                }
+
+                var soldier = target.Monster;
+                var before = soldier.Hp;
+                var left = Math.Max(0, before - StrikeDamage(soldier.VNum));
+                // The strike that kills is shown leaving 1%, and a soldier left with that little falls to it.
+                var falls = (long)left * 100 <= soldier.MaxHp;
+                if (!falls)
+                {
+                    soldier.Hp = left;
+                }
+
+                player.BushiKing = defender with
+                {
+                    ActionPoints = defender.ActionPoints + 1,
+                    StrikesAgainAt = now.Plus(Duration.FromTimeSpan(StrikeCooldown)),
+                };
+                await run.BroadcastAsync(new SuPacket
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = player.CharacterId,
+                    TargetVisualType = VisualType.Monster,
+                    TargetId = soldier.VisualId,
+                    SkillVnum = null,
+                    SkillCooldown = 0,
+                    AttackAnimation = null,
+                    SkillEffect = StrikeEffect,
+                    PositionX = -1,
+                    PositionY = -1,
+                    TargetIsAlive = true,
+                    HpPercentage = falls ? (byte)1 : Math.Max((byte)1, Percent(left, soldier.MaxHp)),
+                    Damage = (uint)(before - left),
+                    HitMode = SuPacketHitMode.SuccessAttack,
+                    SkillTypeMinusOne = 0,
+                });
+                await run.BroadcastAsync(Swing(player));
+                if (!falls)
+                {
+                    return;
+                }
+
+                _soldiers.Remove(target);
+                await soldier.DieByOwnHandAsync(service.Buffs, service.GameEvents);
+                if (_field is { } field && service.Random.Next(0, DropOdds) == 0)
+                {
+                    await service.Items.PlaceAsync(field,
+                        new Spot((short)service.Random.Next(DropFrom, DropTo + 1), DropRow),
+                        (short)service.Random.Next(FirstDrop, LastDrop + 1));
+                }
+            }
+
+            public async Task UseSkillAsync(ScriptedInstanceRun run, PlayerComponentBundle player, long targetId)
+            {
+                var now = service.Clock.GetCurrentInstant();
+                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { } defender
+                    || defender.SkillAgainAt is { } again && now < again
+                    || service.Sessions.GetSessionByCharacterId(targetId) is not { HasPlayerEntity: true } session
+                    || session.Character is not { IsAlive: true, BushiKing: { } enemy } target
+                    || enemy.Side == defender.Side
+                    || target.MapInstance?.MapInstanceId != player.MapInstance?.MapInstanceId
+                    || TooFar(player, target, SkillRange))
+                {
+                    return;
+                }
+
+                player.BushiKing = defender with
+                {
+                    ActionPoints = defender.ActionPoints + 1,
+                    SkillAgainAt = now.Plus(Duration.FromTimeSpan(SkillCooldown)),
+                };
+                // The skill brought nobody of the trace down, so it leaves its target standing.
+                target.Hp = Math.Max(1, target.Hp - target.MaxHp * SkillDamagePercent / 100);
+                await target.SendPacketAsync(target.GenerateStat());
+                await run.BroadcastAsync(new SuPacket
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = player.CharacterId,
+                    TargetVisualType = VisualType.Player,
+                    TargetId = target.CharacterId,
+                    SkillVnum = null,
+                    SkillCooldown = 0,
+                    AttackAnimation = null,
+                    SkillEffect = SkillEffect,
+                    PositionX = -1,
+                    PositionY = -1,
+                    TargetIsAlive = true,
+                    HpPercentage = Math.Max((byte)1, Percent(target.Hp, target.MaxHp)),
+                    Damage = 0,
+                    HitMode = SuPacketHitMode.SuccessAttack,
+                    SkillTypeMinusOne = 0,
+                });
+                if (service.Cards.GetCard(SkillCard) is { } card)
+                {
+                    await service.Buffs.ApplyAsync(target, card, service.Cards.GetCardBCards(card.CardId), player);
+                }
+
+                await run.BroadcastAsync(Swing(player));
+            }
+
+            public Task ReinforceAsync(BushiKingSide side, short vNum) =>
+                _open && _endedAt == null && _field is { } field ? SummonSoldierAsync(field, side, vNum) : Task.CompletedTask;
+
+            private async Task OpenAsync(ScriptedInstanceRun run, MapInstance field, Instant now)
+            {
+                _open = true;
+                _nextWave = now.Plus(Duration.FromTimeSpan(FirstWave));
+                await run.BroadcastAsync(new EventPacket
+                {
+                    Type = EventPacketType.TSTimer,
+                    Parameter = StartClock,
+                    SecondParameter = StartClock,
+                });
+                await run.BroadcastAsync(new ToriaOpenPacket());
+                await run.BroadcastAsync(new TorisOpenPacket());
+                _blueKing = await SummonAsync(field, King, BlueKingAt, BlueKingFacing, BushiKingSide.Blue);
+                _redKing = await SummonAsync(field, King, RedKingAt, RedKingFacing, BushiKingSide.Red);
+            }
+
+            // Every three seconds each side sends one of its common soldiers, two of them, or one of the two
+            // rarer kinds: of the eighty sendings of the trace about forty, twenty-six, eight and six.
+            private async Task SendWaveAsync(MapInstance field, BushiKingSide side)
+            {
+                var common = side == BushiKingSide.Red ? RedSoldier : BlueSoldier;
+                var roll = service.Random.Next(0, 100);
+                if (roll >= 82)
+                {
+                    await SummonSoldierAsync(field, side, roll >= 92 ? Heavy : Runner);
+                    return;
+                }
+
+                await SummonSoldierAsync(field, side, common);
+                if (roll >= 50)
+                {
+                    await SummonSoldierAsync(field, side, common);
+                }
+            }
+
+            private async Task SummonSoldierAsync(MapInstance field, BushiKingSide side, short vNum)
+            {
+                if (await SummonAsync(field, vNum, side == BushiKingSide.Red ? RedGate : BlueGate, SoldierFacing, side) is not { } soldier)
+                {
+                    return;
+                }
+
+                soldier.Speed = MarchSpeed(soldier.NpcMonster.Speed);
+                _soldiers.Add(new Soldier(soldier, side));
+            }
+
+            private async Task<MonsterComponentBundle?> SummonAsync(MapInstance field, short vNum, Spot at, byte facing, BushiKingSide side)
+            {
+                if (service.Monsters.GetNpcMonster(vNum) is not { } data)
+                {
+                    return null;
+                }
+
+                // Neither hostile nor wandering: nothing here fights a player, and the raid walks its soldiers itself.
+                var monster = field.SummonMonster(data, at.X, at.Y, false, facing);
+                monster.IsMoving = false;
+                await field.SendPacketAsync(new SidedMonsterInPacket
+                {
+                    VNum = vNum,
+                    VisualId = monster.VisualId,
+                    PositionX = at.X,
+                    PositionY = at.Y,
+                    Direction = facing,
+                    Side = (byte)side,
+                    SpawnEffect = SpawnEffectType.Summon,
+                });
+                return monster;
+            }
+
+            // Each soldier walks straight along its row to the cell before the other side's king, and takes its
+            // one blow at the king on the tick after it gets there.
+            private async Task MarchAsync(ScriptedInstanceRun run, MapInstance field)
+            {
+                foreach (var marching in _soldiers.ToList())
+                {
+                    var soldier = marching.Monster;
+                    if (!soldier.IsAlive)
+                    {
+                        _soldiers.Remove(marching);
+                        continue;
+                    }
+
+                    if ((marching.Side == BushiKingSide.Red ? _blueKing : _redKing) is not { } king)
+                    {
+                        continue;
+                    }
+
+                    var goalX = (short)(king.PositionX + (marching.Side == BushiKingSide.Red ? -1 : 1));
+                    if (soldier.PositionX == goalX && soldier.PositionY == king.PositionY)
+                    {
+                        _soldiers.Remove(marching);
+                        await HitKingAsync(run, field, soldier, king, marching.Side);
+                        if (_endedAt != null)
+                        {
+                            return;
+                        }
+
+                        continue;
+                    }
+
+                    var stride = Stride(soldier.Speed);
+                    soldier.PositionX = (short)(soldier.PositionX + Math.Clamp(goalX - soldier.PositionX, -stride, stride));
+                    if (soldier.PositionX == goalX)
+                    {
+                        soldier.PositionY = king.PositionY;
+                    }
+
+                    await field.SendPacketAsync(soldier.GenerateMove());
+                }
+            }
+
+            private async Task HitKingAsync(ScriptedInstanceRun run, MapInstance field, MonsterComponentBundle soldier,
+                MonsterComponentBundle king, BushiKingSide side)
+            {
+                var damage = king.MaxHp / KingDamageDivisor(soldier.VNum);
+                var left = Math.Max(0, king.Hp - damage);
+                king.Hp = left;
+                await field.SendPacketAsync(new CtPacket
+                {
+                    VisualType = VisualType.Monster,
+                    VisualId = soldier.VisualId,
+                    TargetVisualType = VisualType.Monster,
+                    TargetId = king.VisualId,
+                    CastAnimationId = -1,
+                    CastEffect = -1,
+                    SkillId = 0,
+                });
+                if (left == 0)
+                {
+                    await AnnounceAsync(run, side);
+                }
+
+                await field.SendPacketAsync(new SuPacket
+                {
+                    VisualType = VisualType.Monster,
+                    VisualId = soldier.VisualId,
+                    TargetVisualType = VisualType.Monster,
+                    TargetId = king.VisualId,
+                    SkillVnum = 0,
+                    SkillCooldown = SoldierCooldown,
+                    AttackAnimation = SoldierAnimation,
+                    SkillEffect = 0,
+                    PositionX = 0,
+                    PositionY = 0,
+                    TargetIsAlive = left > 0,
+                    HpPercentage = Percent(left, king.MaxHp),
+                    Damage = (uint)damage,
+                    HitMode = SuPacketHitMode.SuccessAttack,
+                    SkillTypeMinusOne = 0,
+                    TargetCurrentHp = left,
+                    TargetMaxHp = king.MaxHp,
+                });
+                if (left == 0)
+                {
+                    await ClearFieldAsync(run, field, soldier);
+                    run.Succeed();
+                }
+
+                await soldier.DieByOwnHandAsync(service.Buffs, service.GameEvents);
+            }
+
+            // The winner is told to the whole field, and each player who landed no strike that they did too little.
+            private async Task AnnounceAsync(ScriptedInstanceRun run, BushiKingSide? winner)
+            {
+                _endedAt = service.Clock.GetCurrentInstant();
+                await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winner switch
+                {
+                    BushiKingSide.Red => Game18NConstString.RedTeamWon,
+                    BushiKingSide.Blue => Game18NConstString.BlueTeamWon,
+                    _ => Game18NConstString.Draw,
+                }));
+                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                {
+                    var player = session.Character;
+                    if (player.BushiKing is { ActionPoints: 0 })
+                    {
+                        await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughActionPoints));
+                    }
+                }
+            }
+
+            // Everything on the field goes at once, but for the soldier whose blow ended the raid: it falls.
+            private async Task ClearFieldAsync(ScriptedInstanceRun run, MapInstance field, MonsterComponentBundle? spared)
+            {
+                foreach (var monster in field.EnumerateMonsters().Where(m => m.IsAlive && m.VisualId != spared?.VisualId).ToList())
+                {
+                    monster.IsAlive = false;
+                    await field.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
+                }
+
+                _soldiers.Clear();
+                await ShowKingsAsync(run);
+            }
+
+            private async Task ShowKingsAsync(ScriptedInstanceRun run)
+            {
+                if (_redKing is { } red)
+                {
+                    await run.BroadcastAsync(new TrbossPacket { VisualId = red.VisualId, Hp = red.Hp, MaxHp = red.MaxHp });
+                }
+
+                if (_blueKing is { } blue)
+                {
+                    await run.BroadcastAsync(new TbbossPacket { VisualId = blue.VisualId, Hp = blue.Hp, MaxHp = blue.MaxHp });
+                }
+            }
+
+            private bool TooFar(PlayerComponentBundle player, IAliveEntity target, int range) =>
+                (int)service.Distance.GetDistance((player.PositionX, player.PositionY),
+                    (target.PositionX, target.PositionY)) > range;
+
+            private static GuriPacket Swing(PlayerComponentBundle player) => new()
+            {
+                Type = GuriPacketType.CharacterAnimation,
+                Argument = (uint)VisualType.Player,
+                EntityId = player.CharacterId,
+                Value = StrikeAnimation,
+                SecondValue = 0,
+            };
+        }
+    }
+}

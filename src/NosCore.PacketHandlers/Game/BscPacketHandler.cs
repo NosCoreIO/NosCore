@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.BushiKingDefenceService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.SheepFarmService;
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Game
 {
     public class BscPacketHandler(ITalentArenaService talentArenaService, IRainbowBattleService rainbowBattleService,
-        ISheepFarmService sheepFarmService)
+        ISheepFarmService sheepFarmService, IBushiKingDefenceService bushiKingDefenceService)
         : PacketHandler<BscPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(BscPacket packet, ClientSession session) => packet.Type switch
@@ -25,6 +26,7 @@ namespace NosCore.PacketHandlers.Game
             BscPacketType.ArenaOfMasters => talentArenaService.CancelAsync(session, true),
             BscPacketType.RainbowBattle => rainbowBattleService.CancelAsync(session),
             BscPacketType.SheepFarm => sheepFarmService.CancelAsync(session),
+            BscPacketType.BushiKingDefence => bushiKingDefenceService.CancelAsync(session),
             _ => Task.CompletedTask,
         };
     }

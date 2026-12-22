@@ -74,9 +74,12 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public void OnlyTheTwoSheepFarmPacketsShareAHeaderWithThePacketLibrary() =>
-            CollectionAssert.AreEquivalent(new[] { typeof(SheepFarmJoinPacket), typeof(SheepFarmQuestionPacket) },
-                PacketTypes.LocalVariants());
+        public void OnlyTheMiniGameRaidsPacketsShareAHeaderWithThePacketLibrary() =>
+            CollectionAssert.AreEquivalent(new[]
+            {
+                typeof(SheepFarmJoinPacket), typeof(SheepFarmQuestionPacket), typeof(BushiKingJoinPacket),
+                typeof(BushiKingQuestionPacket), typeof(SidedMonsterInPacket),
+            }, PacketTypes.LocalVariants());
 
         private async Task ArrivesForAsync(string line, IPacketHandler handler)
         {

@@ -15,6 +15,7 @@ namespace NosCore.Data.Enumerations.Event
         Act4Ship,
         RainbowBattle,
         MasterArena,
-        SheepFarm
+        SheepFarm,
+        BushiKingDefence
     }
 }

@@ -7008,7 +7008,7 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 
 ### Sheep Farm
 
-Run `$Event SheepFarm` as a GM to skip the countdown, or wait for a quarter past any hour (the
+Run `$Event SheepFarm` as a GM to skip the countdown, or wait for a quarter past an odd hour (the
 countdown starts five minutes before; from then until the raid is over `$Event SheepFarm` answers
 that the event is already running). Use at least two characters standing on a world map, one of
 them on a specialist card. The map (2009) and the sheep (monster 9) come from a parse.
@@ -7044,6 +7044,45 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
 - [ ] Not verifiable yet: what the best ranked players receive, how many players a farm takes before
       a second one opens and whether too few call it off, whether members of one group can strike
       each other, and the grey screen a fallen player's client is sent (`eff_ob`)
+
+### Bushi King Defence
+
+Run `$Event BushiKingDefence` as a GM to skip the countdown, or wait for a quarter past an even hour.
+Use at least two characters standing on a world map, one of them on a specialist card; with two, one
+lands on each side. The map (9307), the kings (monster 839), the soldiers (2200 to 2208), their drops
+(items 5952 to 5956) and card 386 come from a parse.
+
+- [ ] At the slot "You can now register for the Bushi King Defence raid" shows and the question
+      "Do you want to join the Bushi King Defence raid?" opens; a character inside a time-space is
+      not asked
+- [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it
+- [ ] With one character only, the wait ends with "Not enough players registered" and nobody moves
+- [ ] With two or more, each stands at (35,13) or (38,59) of the field, off its specialist card
+- [ ] "In 30 second(s) The Bushi King Defence raid starts soon" shows in yellow in the chat five
+      seconds after the arrival, then 10, 5, 3, 2 and 1
+- [ ] 35 seconds after the arrival a king stands at each end of the field with its HP bar on screen,
+      and two buttons (attack and skill) show beside the character
+- [ ] A second later, then every three seconds, one or two soldiers leave each end and walk straight
+      to the other end; each is marked with its side's colour
+- [ ] A soldier that reaches the king strikes it once and falls, and the king's bar goes down
+- [ ] A normal skill does nothing and says "Can't be used here"
+- [ ] The attack button on a soldier of the other side within five cells strikes it: a common
+      soldier falls to the second strike; on a soldier of the character's own side, on a king or
+      from further away it does nothing
+- [ ] Now and then a fallen soldier leaves an item on the field; walking over it and picking it up
+      puts nothing in the bag and sends one more soldier from the character's own end
+- [ ] The skill button on a player of the other side within eight cells takes about a fifth of their
+      HP, never the last of it, and leaves them under a two-second effect; it works again 12 seconds
+      later
+- [ ] When a king's HP reaches 0 everything on the field disappears and "Red team won" or "Blue team
+      won" shows; a character that landed no strike reads "Not enough action points"
+- [ ] 19 seconds later "Time's up" shows, and a second after that every character is back where it
+      came from with the two buttons gone
+- [ ] Move `bushi-king-defence.csx` out of `instances/` and run `$Event BushiKingDefence`: no
+      question appears and the world server logs no error
+- [ ] Not verifiable yet: what the raid pays, what happens after five minutes with both kings
+      standing (here the king with more HP left wins), what the skill button does with nothing
+      selected, and how a client tells the two sides' players apart
 
 ### Land of Death
 
