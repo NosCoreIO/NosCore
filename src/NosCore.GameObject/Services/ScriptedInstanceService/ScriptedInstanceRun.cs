@@ -839,13 +839,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private async Task ReturnEveryoneAsync()
-        {
-            foreach (var session in Players().ToList())
-            {
-                await _host.ReturnAsync(session);
-            }
-        }
+        private Task ReturnEveryoneAsync() => Players().ForEachPlayerAsync((session, _) => _host.ReturnAsync(session));
 
         // A script that throws or never returns is abandoned: a stuck script cannot be stopped,
         // so its verbs are shut off, the run fails, and everyone is sent back as after any

@@ -174,9 +174,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
         {
             await messageBus.PublishAsync(new GlacernonRaidWonEvent(host.FamilyId, host.Raid,
                 clock.GetCurrentInstant() - host.StartedAt <= QuickWin, !host.LostSomeone));
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+            await run.Players().ForEachPlayerAsync(async (_, character) =>
             {
-                var character = session.Character;
                 await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
                 {
@@ -187,7 +186,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                             character.CharacterId);
                     }
                 }
-            }
+            });
         }
 
         private async Task ReviveDueAsync(RaidHost host, ScriptedInstanceRun run)

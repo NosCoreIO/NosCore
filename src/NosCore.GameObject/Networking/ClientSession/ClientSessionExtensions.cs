@@ -1,0 +1,39 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NosCore.GameObject.Ecs;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Networking.ClientSession
+{
+    public static class ClientSessionExtensions
+    {
+        // A player can leave while the ones before them are served, or halfway through their own turn. The others
+        // still get theirs.
+        public static async Task ForEachPlayerAsync(this IEnumerable<ClientSession> sessions,
+            Func<ClientSession, PlayerComponentBundle, Task> serve)
+        {
+            foreach (var session in sessions.ToList())
+            {
+                if (!session.TryGetCharacter(out var player))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await serve(session, player);
+                }
+                catch (Exception) when (!session.HasPlayerEntity)
+                {
+                }
+            }
+        }
+    }
+}

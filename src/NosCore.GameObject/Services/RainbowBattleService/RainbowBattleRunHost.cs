@@ -228,12 +228,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 _ => Game18NConstString.Draw,
             }));
             var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+            await run.Players().ForEachPlayerAsync(async (_, player) =>
             {
-                var player = session.Character;
                 if (player.RainbowBattleTeam is not { } team)
                 {
-                    continue;
+                    return;
                 }
 
                 // Coins should go only to players with enough activity points, but that threshold
@@ -249,7 +248,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await itemDelivery.DeliverAsync(player, itemGenerationService.Create(gift.VNum, gift.Amount), ItemOverflow.Refuse);
                 }
-            }
+            });
 
             await messageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
         }

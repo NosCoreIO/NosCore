@@ -233,14 +233,12 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var requirement = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave);
             var required = requirement?.RequiredDamage ?? 1;
             var gold = requirement?.Gold ?? 0;
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
-                         .Where(s => s.HasPlayerEntity).ToList())
+            await sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId).ForEachPlayerAsync(async (session, character) =>
             {
-                var character = session.Character;
                 if (damageDealt.GetValueOrDefault(character.CharacterId) < required)
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.NotEnoughActionPoints));
-                    continue;
+                    return;
                 }
 
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, wave + 1));
@@ -256,26 +254,19 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     await itemDelivery.DeliverAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount),
                         ItemOverflow.Refuse);
                 }
-            }
+            });
         }
 
-        private async Task TimedOutAsync(ScriptedInstanceRun run)
+        private Task TimedOutAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
         {
-            foreach (var session in run.Players().ToList())
-            {
-                await ReturnAsync(session);
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
-                    MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
-            }
-        }
+            await ReturnAsync(session);
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
+                MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
+        });
 
-        private async Task RewardSurvivorsAsync(ScriptedInstanceRun run)
-        {
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && s.Character.IsAlive).ToList())
-            {
-                await RewardAsync(session.Character);
-            }
-        }
+        private Task RewardSurvivorsAsync(ScriptedInstanceRun run) => run.Players()
+            .Where(s => s.TryGetCharacter(out var player) && player.IsAlive)
+            .ForEachPlayerAsync((_, player) => RewardAsync(player));
 
         public async Task ReturnAsync(ClientSession session)
         {
