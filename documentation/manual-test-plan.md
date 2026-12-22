@@ -527,6 +527,13 @@ quick bar.
       (7, 100): the caster stays where it is
 - [ ] Not verifiable yet: what the negated subtype's values (7, 20) and (7, 100) do
 
+### Monsters around one another
+
+- [ ] Stand among a group of Act 6 monsters (Hell's Gate 4, map 236, around 108,250) and let them
+      notice you: every hit goes to you, no damage number shows over a monster you never struck,
+      and no `su` line names one monster hitting another or itself
+- [ ] A monster's area skill still hits every player and mate in its area
+
 ### Monster cards on themselves and attack time — BCard type 41 subtypes 31/32
 
 - [ ] Let a Ram (16) or a Nervous Ram (17) hit you a dozen times: now and then the Rage effect
