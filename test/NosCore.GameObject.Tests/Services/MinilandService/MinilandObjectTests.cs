@@ -38,20 +38,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            var friends = new Mock<IFriendHub>();
-            friends.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             await World.SeedMinilandEntrancesAsync();
-            _service = new GameObject.Services.MinilandService.MinilandService(
-                World.MapInstanceAccessorService,
-                friends.Object,
-                new List<MapDto>
-                {
-                    new NosCore.GameObject.Map.Map { MapId = 20001, NameI18NKey = "miniland", Data = new byte[] { } }
-                },
-                World.MinilandDao,
-                World.MinilandObjectDao,
-                World.PortalDao,
-                World.Create<MinilandRegistry>());
+            _service = World.CreateMinilandService();
         }
 
         private static InventoryItemInstance MinilandItem(long characterId, ItemType type = ItemType.Garden, byte subType = 0,

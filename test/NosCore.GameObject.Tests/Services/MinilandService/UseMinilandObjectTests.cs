@@ -73,25 +73,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto()
-            {
-                OwnerId = _session.Character.CharacterId,
-            }).OrThrowAsync();
-            await World.SeedMinilandEntrancesAsync();
-            _minilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
-                World.FriendHub.Object,
-                new List<MapDto> {new NosCore.GameObject.Map.Map
-                {
-                    MapId = 20001,
-                    NameI18NKey = "miniland",
-                    Data = new byte[] {}
-                }},
-                World.MinilandDao,
-                World.MinilandObjectDao, World.PortalDao, World.Create<MinilandRegistry>());
-            await _minilandProvider.InitializeAsync(_session.Character, World.MapInstanceGeneratorService);
-            var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
-            var mapInstance = World.GetMap(miniland.MapInstanceId);
-            _session.Character.MapInstance = mapInstance;
+            _minilandProvider = await World.OpenMinilandAsync(_session);
             _warehouseHubMock = new Mock<IWarehouseHub>();
             _itemInstanceDaoMock = DaoMock.Create<IItemInstanceDto?, Guid>();
             _itemProvider = World.CreateItemGenerator(MinilandItems);

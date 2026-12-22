@@ -37,7 +37,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
     {
         private TestWorld World;
         private IMinilandService Service;
-        private Mock<IFriendHub> FriendHttpClient;
         private ClientSession Session;
 
         [TestInitialize]
@@ -45,33 +44,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            FriendHttpClient = new Mock<IFriendHub>();
-            FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
-                .ReturnsAsync(new List<CharacterRelationStatus>());
-
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto
-            {
-                OwnerId = Session.Character.CharacterId
-            }).OrThrowAsync();
-
-            await World.SeedMinilandEntrancesAsync();
-
-            Service = new GameObject.Services.MinilandService.MinilandService(
-                World.MapInstanceAccessorService,
-                FriendHttpClient.Object,
-                new List<MapDto>
-                {
-                    new NosCore.GameObject.Map.Map
-                    {
-                        MapId = 20001,
-                        NameI18NKey = "miniland",
-                        Data = new byte[] { }
-                    }
-                },
-                World.MinilandDao,
-                World.MinilandObjectDao,
-                World.PortalDao,
-                World.Create<MinilandRegistry>());
+            await World.SeedMinilandAsync(Session);
+            Service = World.CreateMinilandService();
         }
 
         [TestMethod]
@@ -245,7 +219,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
             _isolatedService = new GameObject.Services.MinilandService.MinilandService(
                 _isolatedAccessor.Object,
-                FriendHttpClient.Object,
+                World.FriendHub.Object,
                 new List<MapDto> { mapMiniland },
                 World.MinilandDao,
                 World.MinilandObjectDao,
