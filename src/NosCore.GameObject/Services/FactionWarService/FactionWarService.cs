@@ -104,13 +104,29 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         }
     }
 
-    public GpPacket? GenerateRaidGate(PlayerComponentBundle player)
+    public GpPacket? GenerateRaidGate(PlayerComponentBundle player) => GenerateRaidGate(player, player.Faction, isDisabled: false);
+
+    public async Task ShowNewSideAsync(PlayerComponentBundle player, FactionType previous)
+    {
+        await player.SendPacketAsync(GenerateFc(player));
+        if (GenerateRaidGate(player, previous, isDisabled: true) is { } oldGate)
+        {
+            await player.SendPacketAsync(oldGate);
+        }
+
+        if (GenerateRaidGate(player) is { } gate)
+        {
+            await player.SendPacketAsync(gate);
+        }
+    }
+
+    private GpPacket? GenerateRaidGate(PlayerComponentBundle player, FactionType faction, bool isDisabled)
     {
         lock (_lock)
         {
             return _gate is { } gate && player.MapInstance?.Map.MapId == gate.MapId
-                && SideOf(player.Faction) is { Mode: Act4WarMode.RaidOpen } side
-                ? side.GenerateGate(gate, isDisabled: false)
+                && SideOf(faction) is { Mode: Act4WarMode.RaidOpen } side
+                ? side.GenerateGate(gate, isDisabled)
                 : null;
         }
     }

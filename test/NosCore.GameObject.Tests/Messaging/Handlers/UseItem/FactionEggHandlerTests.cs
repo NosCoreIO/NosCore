@@ -21,6 +21,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.Dto;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.GameObject.Services.FamilyService;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.GameObject.Services.InventoryService;
@@ -60,6 +61,7 @@ public class FactionEggHandlerTests
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
         _pubSubHub = World.Freeze<Mock<IPubSubHub>>();
         World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+        World.UseReal<IFactionService, FactionService>();
         _handler = World.Create<FactionEggHandler>();
     }
 

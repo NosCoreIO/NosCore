@@ -30,6 +30,9 @@ public interface IFactionWarService
     // The gate to the player's side's raid, while it is open and the player stands on its map.
     GpPacket? GenerateRaidGate(PlayerComponentBundle player);
 
+    // Gives a player who changed side on Act 4 the new side's bar and raid gate.
+    Task ShowNewSideAsync(PlayerComponentBundle player, FactionType previous);
+
     // Returns false when the two players are not enemies, so the kill counts for nothing.
     Task<bool> RecordKillAsync(PlayerComponentBundle killer, PlayerComponentBundle victim);
 

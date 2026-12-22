@@ -9,6 +9,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Packets.Enumerations;
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     public class FamilyChangedDataMessageChannelCommunicationMessageHandler(ISessionRegistry sessionRegistry,
             IFamilyService familyService,
             IFamilyManagementService familyManagementService, IVitalityService vitalityService,
-            IBattleStatsProvider battleStatsProvider)
+            IBattleStatsProvider battleStatsProvider, IFactionService factionService)
         : ChannelCommunicationMessageHandler<FamilyChangedData>
     {
         public override async Task Handle(FamilyChangedData data)
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             }
             await familyManagementService.SendMemberListAsync(session);
-            await character.FollowFamilyFactionAsync(data.CharacterIds.Contains(character.CharacterId));
+            await factionService.FollowFamilyAsync(character, data.CharacterIds.Contains(character.CharacterId));
 
             if (data.JoinedCharacterName != null && character.Family != null)
             {
