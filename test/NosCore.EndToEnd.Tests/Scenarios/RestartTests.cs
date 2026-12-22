@@ -220,6 +220,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task EveryServerStopsSoonAfterItIsAskedTo()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            var soon = TimeSpan.FromSeconds(20);
+
+            await stack.ShutDownChannelAsync(0, soon);
+            await stack.ShutDownChannelAsync(1, soon);
+            await stack.ShutDownLoginAsync(soon);
+            await stack.ShutDownMasterAsync(soon);
+
+            Assert.IsTrue(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player's connection ends with the channel");
+        }
+
+        [TestMethod]
         public async Task PlayersCanLogInAfterTheLoginServerRestarts()
         {
             var (database, stack) = await StartStackAsync();

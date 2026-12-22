@@ -41,6 +41,7 @@ env:
   # scenario not listed here is counted as E2E_DEFAULT_SECONDS. The times are from a CI run, where each
   # worker lists its slowest scenarios at the end of its log.
   E2E_SECONDS: |
+    RestartTests.EveryServerStopsSoonAfterItIsAskedTo 30
     RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 42
     RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 42
     RestartTests.PlayersStayOnlineWhileTheMasterRestarts 52
