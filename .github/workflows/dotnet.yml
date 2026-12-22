@@ -38,51 +38,56 @@ env:
     2 NosCore.Persistence.Tests
     3 NosCore.PacketHandlers.Tests
   # Scenarios are dealt longest first, each to the end-to-end process with the least work so far. A
-  # scenario not listed here is counted as E2E_DEFAULT_SECONDS; the times are from a local run, and only
-  # their order of size matters.
+  # scenario not listed here is counted as E2E_DEFAULT_SECONDS. The times are from a CI run, where each
+  # worker lists its slowest scenarios at the end of its log.
   E2E_SECONDS: |
-    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 55
-    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 55
-    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 54
-    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 46
-    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 37
-    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 32
-    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 30
-    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 11
-    RaidPlaythroughTests.LordDracoCanBePlayedToTheBoss 10
-    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 45
-    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 41
-    RestartTests.MaintenanceOutlastsAMasterRestart 40
-    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 39
-    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 39
-    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 39
-    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 41
-    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 30
-    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 24
-    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 19
-    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 18
-    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 16
-    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 15
-    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 13
-    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 12
-    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 10
-    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 28
-    StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 20
-    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 18
+    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 186
+    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 182
+    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 167
+    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 145
+    RestartTests.MaintenanceOutlastsAMasterRestart 97
+    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 78
+    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 57
+    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 56
+    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 52
+    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 52
+    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 42
+    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 38
+    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 36
+    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 35
+    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 32
+    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 29
+    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 27
+    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 25
+    Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 22
+    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 20
+    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 20
+    Act4Tests.TheShipmasterTurnsAwaySomeoneShortOfTheFare 19
+    Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 19
+    InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 18
+    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 18
+    Act4Tests.AGuardianLeavesItsOwnSideAloneAndFightsTheOther 18
+    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 17
+    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 17
     MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 16
-    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 14
+    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 16
+    AreaSkillTests.WithoutAListOnlyTheTargetIsStruck 15
+    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 15
+    ArenaTests.SayingYesWithoutTheFeeIsRefusedAndKeepsTheCharacterInTown 15
     NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 14
-    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 10
-    TalentArenaTests.AFighterInTheRingCallsATeammateIn 10
-    TalentArenaTests.AFighterTakenIntoTheRingLosesTheBuffsCastBeforehand 10
-    TalentArenaTests.ABenchedFighterCannotCall 10
-    MinilandTests.WhatStandsInAMinilandIsStillThereWhenItsOwnerComesBack 10
-    MinilandTests.OpeningALargeBatchOfBoxesGivesEveryItemTheyDrew 10
-  E2E_DEFAULT_SECONDS: 2
+    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 12
+    BazaarTests.ASellerOnAnotherChannelIsToldWhatWasSold 12
+    TalentArenaTests.ABenchedFighterCannotCall 12
+    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 11
+    BankTests.AWithdrawalThatWouldPassTheMostACharacterCarriesIsRefused 11
+    TalentArenaTests.AFighterInTheRingCallsATeammateIn 11
+    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 10
+    BankTests.AWithdrawalOfMoreThanIsInTheBankIsRefused 10
+  E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
   # Seconds each shard spends on its unit test projects first, so its processes start that far behind.
-  E2E_HEAD_START: 140 95 100 55
+  E2E_HEAD_START: 170 125 155 55
   # End-to-end processes each shard runs at once, each with its own database and servers.
   E2E_WORKERS: 2
 
