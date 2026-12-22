@@ -397,6 +397,12 @@ same damage means only one of the two is being read.
       the dead member's level, job and hero bars do not move; the living members get the same share as
       with the dead member alive
 
+### What a kill drops
+
+- [ ] After a re-parse, kill Sea Sand Scorpions (1010) on the desert maps many times: they drop
+      items 2394, 1878 and 2347 now and then, and never an empty stack of item 4030, which their
+      data row lists with an amount of 0
+
 ### A monster's mana
 
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
