@@ -26,9 +26,11 @@ public sealed class SummonWaveHandler : IScriptVerbHandler<SummonWaveVerb>
             {
                 var (x, y) = mapInstance.Map.RandomWalkableCell(run.Random, 100) ?? (0, 0);
                 run.Counted(verb.Room);
+                var isObjective = run.IsObjective(verb.Room, line.VNum);
                 run.OnRoomLater(mapInstance, () =>
                 {
                     var monster = mapInstance.SpawnMonster(npcMonster, x, y, line.IsMoving, isHostile: true);
+                    monster.IsObjective = isObjective;
                     return mapInstance.SendPacketAsync(monster.GenerateIn());
                 });
             }

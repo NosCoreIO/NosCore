@@ -33,11 +33,13 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             }
 
             run.Counted(verb.Room);
+            var isObjective = run.IsObjective(verb.Room, spawn.VNum);
             run.OnRoomLater(mapInstance, () =>
             {
                 var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
                 monster.DeathStep = spawn.OnDeath;
                 monster.IsTarget = spawn.IsTarget;
+                monster.IsObjective = isObjective;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;
@@ -85,6 +87,8 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             return;
         }
 
+        var isObjective = run.RoomOf(mapInstance.MapInstanceId) is { } room && run.IsObjective(room, hatching.Into);
+
         run.Later(Duration.FromTimeSpan(hatching.After), () => run.OnRoomLater(mapInstance, async () =>
         {
             if (!monster.IsAlive)
@@ -98,6 +102,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             run.MonstersSummoned++;
             var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
             hatched.IsTarget = monster.IsTarget;
+            hatched.IsObjective = isObjective;
             await mapInstance.SendPacketAsync(hatched.GenerateIn());
         }));
     }

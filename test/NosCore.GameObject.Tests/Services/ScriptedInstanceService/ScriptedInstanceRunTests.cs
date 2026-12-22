@@ -2326,6 +2326,40 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task TheMonsterAKillObjectiveCountsIsMarkedAsync()
+        {
+            var run = Run(new Script(0, new InstanceObjective(ObjectiveKind.KillMonster, LevelTenMonster, 1))
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(LevelTenMonster, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)))
+            });
+
+            await run.StartAsync();
+
+            var monsters = _first.EnumerateMonsters().OrderBy(s => s.PositionX).ToList();
+            Assert.IsTrue(monsters[0].IsObjective);
+            Assert.IsFalse(monsters[1].IsObjective);
+        }
+
+        [TestMethod]
+        public async Task TheMonsterARoomWaitsForIsMarkedAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.SetMonsterLocker(1, 1, Grunt);
+                    r.Summon(1, new MonsterSpawn(LevelTenMonster, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)));
+                }
+            });
+
+            await run.StartAsync();
+
+            var monsters = _first.EnumerateMonsters().OrderBy(s => s.PositionX).ToList();
+            Assert.IsFalse(monsters[0].IsObjective);
+            Assert.IsTrue(monsters[1].IsObjective);
+        }
+
+        [TestMethod]
         public async Task ABonusMonsterFlashesAndRemembersItIsABonusAsync()
         {
             var run = Run(new Script
