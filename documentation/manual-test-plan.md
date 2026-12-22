@@ -764,6 +764,14 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under 70/12 the absorbed blows take that percent of the blow off your HP instead of the whole
 - [ ] An absorbed blow is not reflected or leeched beyond the HP you actually lost
 
+### Cards that keep their bearer's HP — BCard type 62 subtype 11 and type 57 subtype 41
+
+- [ ] As the level 85 Mage specialist, cast Anti-Gravitational Reflection (card 1486) and let a monster hit you:
+      each blow shows "Miss" and your HP does not move
+- [ ] Once the card runs out, the same monster's blows take HP again
+- [ ] Under such a card poison and bleeding take no HP; under 57/41 skills cost no MP either
+- [ ] A shield that reflects (card 1486) still hurts the attacker while it blocks the blow
+
 ### Skill bonuses, low-HP cards, debuff growth and hidden fighters — BCard types 70, 78, 88 and 97
 
 - [ ] Under a card with 70/41 (e.g. "Bad Boy's Strike", card 2013) the named skill deals its

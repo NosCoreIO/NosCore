@@ -282,7 +282,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
             bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null,
             IDamageAbsorptionService? absorption = null, IBuffService? buffs = null,
-            SuPacketHitMode hitMode = SuPacketHitMode.SuccessAttack)
+            SuPacketHitMode hitMode = SuPacketHitMode.SuccessAttack, IDamageReflectionService? reflection = null)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -291,7 +291,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             return new HitQueue(calc.Object, statsProvider ?? stats.Object, buffs ?? new Mock<IBuffService>().Object,
                 new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object,
-                leech ?? new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
+                leech ?? new Mock<IDamageLeechService>().Object, reflection ?? new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 absorption ?? new Mock<IDamageAbsorptionService>().Object,
                 new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), raidDamage ?? new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
         }
@@ -744,6 +744,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, target.Hp);
             Assert.IsFalse(outcome.Killed);
             Assert.IsTrue(target.IsAlive);
+        }
+
+        [TestMethod]
+        [DataRow(true, 200, SuPacketHitMode.Miss, 0)]
+        [DataRow(false, 0, SuPacketHitMode.SuccessAttack, 200)]
+        public async Task ABlockedBlowIsAMissCarryingItsDamageAndTakesNoHp(bool keepsHp, int hp, SuPacketHitMode hitMode, int credited)
+        {
+            var attacker = Fighter();
+            var target = Fighter(200, maxHp: 200);
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats());
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { KeepsHp = keepsHp });
+
+            var outcome = await QueueDealing(500, statsProvider: stats.Object).EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual((HitStatus.Landed, 500, hitMode), (outcome.Status, outcome.Damage, outcome.HitMode));
+            Assert.AreEqual(hp, target.Hp);
+            Assert.AreEqual(credited, target.HitList.Values.Sum());
+        }
+
+        [TestMethod]
+        public async Task ABlockedCriticalIsStillReflectedAndHealsNoLifeStealer()
+        {
+            var attacker = Fighter();
+            var target = Fighter(200, maxHp: 200);
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats());
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { KeepsHp = true });
+            var reflection = new Mock<IDamageReflectionService>();
+            var leech = new Mock<IDamageLeechService>();
+
+            await QueueDealing(500, leech.Object, statsProvider: stats.Object, hitMode: SuPacketHitMode.CriticalAttack,
+                reflection: reflection.Object).EnqueueAsync(Request(attacker, target));
+
+            reflection.Verify(r => r.ReflectAsync(target, attacker, 500, true), Times.Once);
+            leech.Verify(l => l.ApplyAsync(attacker, 0), Times.Once);
         }
 
         private static HitRequest Request(IAliveEntity attacker, IAliveEntity target) => new(

@@ -75,6 +75,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ReflectedDamageTakesNoHpFromAShieldedAttacker()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.HasEffect(It.Is<IAliveEntity>(e => ReferenceEquals(e, Attacker)),
+                BCardEffect.HideBarrelSkillNoHpConsumption)).Returns(true);
+            Holding(BCardEffect.ReflectOnDefence, 100, 20);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task AFailedChanceReflectsNothing()
         {
             Attacker.Hp = Attacker.MaxHp;

@@ -187,8 +187,8 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             return;
         }
 
-        var noHpLoss = buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption);
-        var noMpLoss = buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption);
+        var noHpLoss = buffService.KeepsHp(target);
+        var noMpLoss = buffService.KeepsMp(target);
         var hpGain = vitals.BlocksHpRecovery(target) ? 0 : tally.HpGain(target);
         // 61/21 and 61/22: the bearer's damage over time grows or shrinks with each debuff it bears.
         var debuffDamagePercent = buffs.Values.Where(b => b.ExpiresAt > now).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
