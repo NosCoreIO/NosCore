@@ -49,18 +49,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, 59, 59);
             await Harness.GivePetAsync(player);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player);
         }
 
         private static async Task<long> PetOfAsync(TestClient owner) =>
@@ -201,17 +190,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, WorldData.PetGuardianAngel, angels, pocket: NoscorePocketType.Main);
             }
 
-            var client = Harness.Client(player, channel: OwnClock);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-                return client;
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
+            return await Harness.EnterAsync(player, OwnClock);
         }
 
         private static async Task KnockOutAsync(TestClient alice, long pet, int sent)

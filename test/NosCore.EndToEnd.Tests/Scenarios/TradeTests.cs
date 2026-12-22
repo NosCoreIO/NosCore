@@ -53,22 +53,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Gold = 0, BankGold = 0, SubPackets = new List<ExcListSubPacket?> { new() { Slot = slot, PocketType = pocket, Amount = amount } }
         };
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static Func<ServerExcListPacket, bool> Offer(TestClient trader, long gold) =>
             packet => packet.VisualType == VisualType.Player && packet.VisualId == trader.CharacterId
                 && packet.Gold == gold && packet.BankGold == 0;
@@ -76,7 +60,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task OfferingATradeToYourselfSaysSo()
         {
-            await using var alice = await EnterAsync(await Harness.AddPlayerAsync("Alice", x: 80, y: 122));
+            await using var alice = await Harness.EnterAsync(await Harness.AddPlayerAsync("Alice", x: 80, y: 122));
             var offering = alice.Mark();
 
             await alice.SendAsync(Request(RequestExchangeType.Requested, alice));
@@ -96,7 +80,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await context.SaveChangesAsync();
             }
 
-            await using var alice = await EnterAsync(alicePlayer);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 120, configure: c => c.Gold = 300);
             var hers = alice.Mark();
             var his = bob.Mark();
@@ -159,7 +143,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, WorldData.Seed, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             await OpenTradeAsync(alice, bob);
 
@@ -187,7 +171,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, WorldData.Pebble, 2);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             await OpenTradeAsync(alice, bob);
 
@@ -207,7 +191,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 ItemVNum = WorldData.Blade, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() + Duration.FromHours(1)
             }, NoscorePocketType.Equipment);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             await OpenTradeAsync(alice, bob);
 
@@ -247,7 +231,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, WorldData.Seed, 2);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             await OpenTradeAsync(alice, bob);
 
@@ -277,8 +261,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
             }
 
-            await using var alice = await EnterAsync(seller);
-            await using var bob = await EnterAsync(buyer);
+            await using var alice = await Harness.EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync(buyer);
             await OpenTradeAsync(alice, bob);
             await alice.SendAsync(Items(PocketType.Etc, 0, 3));
             await bob.ExpectAsync<ServerExcListPacket>(p => p.VisualId == alice.CharacterId && p.SubPackets?.Count == 1, "Alice's offer");
@@ -325,7 +309,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, WorldData.Seed, 5);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116, configure: c => c.Gold = 1000);
             await OpenTradeAsync(alice, bob);
             await alice.SendAsync(Items(PocketType.Etc, 0, 5));
@@ -356,7 +340,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
                 NoscorePocketType.Equipment);
-            await using var alice = await EnterAsync(seller);
+            await using var alice = await Harness.EnterAsync(seller);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             await OpenTradeAsync(alice, bob);
             await alice.SendAsync(Items(PocketType.Equipment, 0, 1));

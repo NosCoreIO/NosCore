@@ -26,18 +26,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task<TestClient> GameMasterAsync(short mapId = WorldData.Town, short x = 80, short y = 116)
         {
             var master = await Harness.AddPlayerAsync("Gm", mapId, x, y, authority: AuthorityType.GameMaster);
-            var client = Harness.Client(master);
-            try
-            {
-                await client.EnterWorldAsync(master.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(master);
         }
 
         [TestMethod]

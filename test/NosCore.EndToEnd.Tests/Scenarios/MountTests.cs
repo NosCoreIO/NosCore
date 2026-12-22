@@ -181,18 +181,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, WorldData.Kebab, meals, pocket: NoscorePocketType.Etc);
             }
 
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player);
         }
 
         private static async Task MountAsync(TestClient rider)

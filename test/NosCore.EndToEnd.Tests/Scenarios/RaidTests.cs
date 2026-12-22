@@ -63,22 +63,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static Task<Player> AtTheGateAsync(string name, short x) =>
             Harness.AddPlayerAsync(name, WorldData.JellyEntrance, x, WorldData.RaidGateY + 1, RaidLevel);
 
@@ -109,8 +93,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync("Lead", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            await using var leader = await EnterAsync(leaderPlayer);
-            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
+            await using var bob = await Harness.EnterAsync(await AtTheGateAsync("Bob", 22));
 
             await OpenTeamAsync(leader);
             await JoinAsync(leader, bob);
@@ -126,8 +110,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync("Lead", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            await using var leader = await EnterAsync(leaderPlayer);
-            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 24));
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
+            await using var bob = await Harness.EnterAsync(await AtTheGateAsync("Bob", 24));
             await OpenTeamAsync(leader);
 
             var offering = leader.Mark();
@@ -149,8 +133,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var leaderPlayer = await Harness.AddPlayerAsync("High", WorldData.JellyEntrance, WorldData.RaidGateX,
                 WorldData.RaidGateY + 1, c => c.Level = WorldData.AboveRaidLevel);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            await using var leader = await EnterAsync(leaderPlayer);
-            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
+            await using var bob = await Harness.EnterAsync(await AtTheGateAsync("Bob", 22));
 
             var opened = leader.Mark();
             await OpenTeamAsync(leader);
@@ -172,9 +156,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            await using var leader = await EnterAsync(leaderPlayer);
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
             var leaver = await AtTheGateAsync("Leaver", 22);
-            await using var bob = await EnterAsync(leaver);
+            await using var bob = await Harness.EnterAsync(leaver);
 
             await OpenTeamAsync(leader);
             await JoinAsync(leader, bob);
@@ -204,8 +188,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync("Caller", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            await using var leader = await EnterAsync(leaderPlayer);
-            await using var carol = await EnterAsync(await AtTheGateAsync("Carol", 22));
+            await using var leader = await Harness.EnterAsync(leaderPlayer);
+            await using var carol = await Harness.EnterAsync(await AtTheGateAsync("Carol", 22));
             await OpenTeamAsync(leader);
             var listed = carol.Mark();
 
@@ -230,7 +214,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync(name, WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            var leader = await EnterAsync(leaderPlayer);
+            var leader = await Harness.EnterAsync(leaderPlayer);
             await OpenTeamAsync(leader);
             return leader;
         }
@@ -259,7 +243,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task APlayerBlockingGroupRequestsIsNotAskedToJoinATeam()
         {
             await using var leader = await LeaderWithATeamAsync("Asker");
-            await using var bob = await EnterAsync(await Harness.AddPlayerAsync("Bob", WorldData.JellyEntrance, 22,
+            await using var bob = await Harness.EnterAsync(await Harness.AddPlayerAsync("Bob", WorldData.JellyEntrance, 22,
                 WorldData.RaidGateY + 1, c => { c.Level = WorldData.RaidLevel; c.GroupRequestBlocked = true; }));
 
             var invited = leader.Mark();
@@ -274,7 +258,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ALeaderCannotInviteSomeoneTheyBlacklisted()
         {
             await using var leader = await LeaderWithATeamAsync("Grudge");
-            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await using var bob = await Harness.EnterAsync(await AtTheGateAsync("Bob", 22));
             await BlacklistAsync(leader, bob);
 
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted }, await InviteRefusedAsync(leader, bob));
@@ -284,7 +268,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ALeaderCannotInviteSomeoneWhoBlacklistedThem()
         {
             await using var leader = await LeaderWithATeamAsync("Shunned");
-            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await using var bob = await Harness.EnterAsync(await AtTheGateAsync("Bob", 22));
             await BlacklistAsync(bob, leader);
 
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted }, await InviteRefusedAsync(leader, bob));
@@ -295,14 +279,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var leaderPlayer = await AtTheGateAsync(leaderName, WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
-            var leader = await EnterAsync(leaderPlayer);
+            var leader = await Harness.EnterAsync(leaderPlayer);
             TestClient? member = null;
             try
             {
                 var memberPlayer = inTown
                     ? await Harness.AddPlayerAsync(memberName, WorldData.Town, 80, 116, RaidLevel)
                     : await AtTheGateAsync(memberName, memberX);
-                member = await EnterAsync(memberPlayer);
+                member = await Harness.EnterAsync(memberPlayer);
                 await OpenTeamAsync(leader);
                 await JoinAsync(leader, member);
                 return (leader, member, memberPlayer);
@@ -426,7 +410,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AGateWithoutATeamAsksForOneFirst()
         {
-            await using var walker = await EnterAsync(await AtTheGateAsync("Loner", WorldData.RaidGateX));
+            await using var walker = await Harness.EnterAsync(await AtTheGateAsync("Loner", WorldData.RaidGateX));
             await StepOntoTheGateAsync(walker, WorldData.RaidGateX);
             var stepped = walker.Mark();
 
@@ -454,7 +438,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             foreach (var player in players)
             {
-                team.Add(await EnterAsync(player));
+                team.Add(await Harness.EnterAsync(player));
             }
 
             await OpenTeamAsync(team[0]);
