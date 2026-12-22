@@ -574,6 +574,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const byte GamblingShop = 4;
         public const short CellaPowder = 1014;
         public const short EquipmentProtectionScroll = 1218;
+        public const short EventEquipmentProtectionScroll = 9458;
+        private const byte ProtectionScrollMenu = 26;
         public const short BlessingAmulet = 282;
         public const short ChampionBlade = 4007;
         // Guards a gamble only on an item bound to the gambler.
@@ -1689,8 +1691,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
-                VNum = EquipmentProtectionScroll, Name = "protectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Main,
-                Material = MaterialType.EquipmentProtectionScroll
+                VNum = EquipmentProtectionScroll, Name = "protectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Upgrade,
+                Material = MaterialType.EquipmentProtectionScroll, EffectValue = ProtectionScrollMenu
+            });
+            context.Add(new Item
+            {
+                VNum = EventEquipmentProtectionScroll, Name = "eventprotectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Upgrade,
+                Material = MaterialType.EquipmentProtectionScroll, EffectValue = ProtectionScrollMenu
             });
             context.Add(new NpcTalk { DialogId = GamblerDialog, Name = "gambler" });
             context.Add(new NpcMonster { NpcMonsterVNum = GamblerVNum, Name = "gambler", Level = 1, MaxHp = 100 });
@@ -1703,6 +1710,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ShopTypeService
             {
                 ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = GamblingShop, Service = NpcService.EquipmentRarify
+            });
+            var scrollService = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId);
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = scrollService, ShopType = ProtectionScrollMenu, Service = NpcService.ProtectedEquipmentUpgrade
+            });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = (short)(scrollService + 1), ShopType = ProtectionScrollMenu, Service = NpcService.ProtectedEquipmentRarify
             });
             var gamble = NextId<UpgradeCost>(context, s => s.UpgradeCostId);
             var protectedGamble = (short)(gamble + 1);

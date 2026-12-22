@@ -17,5 +17,6 @@ namespace NosCore.GameObject.Services.NpcDialogService
         VisualType? OwnerType,
         long OwnerId,
         Guid MapInstanceId,
-        Instant OpenedAt);
+        Instant OpenedAt,
+        byte? ShopType = null);
 }

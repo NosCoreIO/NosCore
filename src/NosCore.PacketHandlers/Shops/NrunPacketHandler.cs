@@ -41,6 +41,12 @@ namespace NosCore.PacketHandlers.Shops
             }
 
             var character = session.Character;
+            if (handler.Origin == NrunOrigin.NpcWindow && packet.VisualType == VisualType.Player
+                && packet.VisualId == character.VisualId && npcDialogService.FindRemoteShopType(character) is not null)
+            {
+                return handler.HandleAsync(session, character, packet);
+            }
+
             if (handler.Origin != NrunOrigin.Anywhere)
             {
                 var npc = packet.VisualType == VisualType.Npc

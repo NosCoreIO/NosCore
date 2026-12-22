@@ -10,6 +10,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using System.Collections.Generic;
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
@@ -36,6 +37,8 @@ public sealed class RarifyProtectedOperation(IInventoryService inventoryService,
     : RarifyOperationBase(inventoryService, random, playerActionLog, rarityPoints, costs, costMaterials, gamble, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItemProtected;
+
+    public override NpcService? Service => NpcService.ProtectedEquipmentRarify;
 
     protected override bool IsProtected => true;
 }

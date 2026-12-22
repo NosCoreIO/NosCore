@@ -562,6 +562,8 @@ namespace NosCore.Tests.Shared
 
         public const byte ArchaeologistShopType = 31;
 
+        public const byte ProtectionScrollShopType = 26;
+
         public List<ShopTypeServiceDto> ShopTypeServices { get; } =
         [
             new() { ShopTypeServiceId = 1, ShopType = UpgraderShopType, Service = NpcService.EquipmentUpgrade },
@@ -569,6 +571,8 @@ namespace NosCore.Tests.Shared
             new() { ShopTypeServiceId = 3, ShopType = AlchemistShopType, Service = NpcService.SpecialistCardUpgrade },
             new() { ShopTypeServiceId = 4, ShopType = AlchemistShopType, Service = NpcService.SpecialistCardPerfection },
             new() { ShopTypeServiceId = 5, ShopType = ArchaeologistShopType, Service = NpcService.RelictExamination },
+            new() { ShopTypeServiceId = 6, ShopType = ProtectionScrollShopType, Service = NpcService.ProtectedEquipmentUpgrade },
+            new() { ShopTypeServiceId = 7, ShopType = ProtectionScrollShopType, Service = NpcService.ProtectedEquipmentRarify },
         ];
 
         public NpcServiceCatalog NpcServiceCatalog => new(ShopTypeServices);
