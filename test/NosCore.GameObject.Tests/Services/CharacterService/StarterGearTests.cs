@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
@@ -131,7 +132,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
             await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
                 new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsTrue(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
@@ -148,7 +149,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
             await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
                 new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsFalse(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));

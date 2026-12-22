@@ -2378,6 +2378,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and across the screen, then its line saying the maximum job level is reached, and the "job
       level increased" line does not appear
 - [ ] An adventurer under level 15 reaching job level 20 still shows the "job level increased" line
+- [ ] With the Character window open and NosMates owned, change class at Mimi Mentor: the
+      NosMate row under the equipment still shows every pet and partner, and a pet in the team
+      keeps its portrait
 
 ### Skill teachers
 

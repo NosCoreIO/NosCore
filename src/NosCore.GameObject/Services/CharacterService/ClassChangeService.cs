@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
@@ -34,7 +35,7 @@ namespace NosCore.GameObject.Services.CharacterService
 {
     public sealed class ClassChangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILevelService levelService,
         IItemGenerationService itemProvider, ISkillService skillService, IVitalityService vitalityService,
-        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IClassChangeService
+        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents, IPartnerSkillCatalog partnerSkills) : IClassChangeService
     {
         public async Task ChangeClassAsync(ClientSession session, CharacterClassType classType)
         {
@@ -54,7 +55,6 @@ namespace NosCore.GameObject.Services.CharacterService
             character.JobLevel = 1;
             character.JobLevelXp = 0;
             await session.SendPacketAsync(new NpInfoPacket());
-            await session.SendPacketAsync(new PclearPacket());
 
             if (classType == CharacterClassType.Adventurer)
             {
@@ -122,6 +122,7 @@ namespace NosCore.GameObject.Services.CharacterService
             await session.SendPacketAsync(levPacket);
             await session.SendPacketAsync(cmodePacket);
             await session.SendPacketAsync(msgiPacket);
+            await session.SendPacketsAsync(character.GenerateMateRoster(partnerSkills));
 
             character = session.Character;
             character.QuicklistEntries = new List<QuicklistEntryDto>
