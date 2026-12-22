@@ -233,6 +233,18 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AnNpcWhoseWindowWasNeverOpenedMakesWhatItsKindOfNpcMakes()
+        {
+            var materials = NpcRecipes.All.Where(s => s.NpcVNum == 3385).SelectMany(s => s.Materials).Select(s => s.VNum).ToArray();
+            var parser = NpcParser(3385, [2723, 2724, 2725, 2726, .. materials]);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            CollectionAssert.AreEquivalent(new short[] { 2723, 2724, 2725, 2726 }, _savedRecipes.Select(s => s.ItemVNum).ToList());
+            Assert.IsTrue(_savedRecipes.All(s => s.MapNpcId == 1897 && !s.IsExchange));
+        }
+
+        [TestMethod]
         public async Task WhatTheCaptureShowsOutranksTheNpcTable()
         {
             var parser = NpcParser(1345, 4036, 1873);

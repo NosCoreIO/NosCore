@@ -6,6 +6,7 @@
 
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Shops;
@@ -19,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class ShopItemParser(IDao<ShopItemDto, int> shopItemDao, IDao<ShopDto, int> shopDao, ILogger<ShopItemParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
+    public class ShopItemParser(IDao<ShopItemDto, int> shopItemDao, IDao<ShopDto, int> shopDao, IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<ShopItemParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertShopItemsAsync(input.Packets);
 
@@ -36,7 +37,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                if (packet is not NInvPacket { Items: { } items } nInv)
+                if (packet is not NInvPacket { Items: { } sold } nInv)
                 {
                     continue;
                 }
@@ -47,7 +48,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                foreach (var item in items.OfType<NInvItemSubPacket>())
+                foreach (var item in sold.OfType<NInvItemSubPacket>())
                 {
                     var sitem = new ShopItemDto
                     {
@@ -74,6 +75,24 @@ namespace NosCore.Parser.Parsers
                 for (byte i = 0; i < shopItemDtos.Count; i++)
                 {
                     shopItemDtos[i].Slot = i;
+                }
+            }
+
+            var opened = shopitems.Select(s => s.ShopId).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
+            var dialogs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.Dialog);
+            foreach (var shop in shopdb.Where(s => !opened.Contains(s.ShopId)))
+            {
+                if (dialogs.GetValueOrDefault(shop.MapNpcId) is { } dialog && NpcShops.All.TryGetValue(dialog, out var known)
+                    && known.ShopType == shop.ShopType)
+                {
+                    shopitems.AddRange(known.ItemVNums.Where(items.Contains).Select((vNum, slot) => new ShopItemDto
+                    {
+                        ShopId = shop.ShopId,
+                        Type = known.Tab,
+                        Slot = (byte)slot,
+                        ItemVNum = vNum
+                    }));
                 }
             }
 

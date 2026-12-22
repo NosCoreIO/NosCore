@@ -54,6 +54,11 @@ namespace NosCore.Parser.Parsers
             var genericParser = new GenericParser<NpcTalkDto>(folder + _fileNpcTalkDat,
                 "%", 0, actionList, loggerFactory.CreateLogger<GenericParser<NpcTalkDto>>(), logLanguage);
             var npcTalks = (await genericParser.GetDtosAsync(" ")).ToList();
+            foreach (var talk in npcTalks)
+            {
+                talk.NameI18NKey = ShopNames.DialogTitles.GetValueOrDefault(talk.DialogId, talk.NameI18NKey);
+            }
+
             npcTalks.Add(new NpcTalkDto { DialogId = 99, NameI18NKey = "" });
             await npcTalkDao.TryInsertOrUpdateAsync(npcTalks).OrThrowAsync();
 

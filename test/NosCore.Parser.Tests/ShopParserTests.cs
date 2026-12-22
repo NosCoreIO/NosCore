@@ -58,6 +58,38 @@ namespace NosCore.Parser.Tests
                 });
         }
 
+        private async Task ImportNpcAsync(MapNpcDto npc, params IPacket[] packets)
+        {
+            _mapNpcDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapNpcDto> { npc });
+            await new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object)
+                .InsertShopsAsync(packets);
+        }
+
+        [TestMethod]
+        public async Task AnNpcShownWithoutItsShopTakesTheOneItsDialogIsKnownToOpen()
+        {
+            await ImportNpcAsync(new MapNpcDto { MapNpcId = 103, VNum = 3154, MapId = 2700, Dialog = 542 });
+
+            var shop = _savedShops.Single();
+            Assert.AreEqual((103, 0, 82), (shop.MapNpcId, (int)shop.MenuType, (int)shop.ShopType));
+        }
+
+        [TestMethod]
+        public async Task AFamilyManagerOpensTheFamilyMenu()
+        {
+            await ImportNpcAsync(new MapNpcDto { MapNpcId = 103, VNum = 3153, MapId = 2700, Dialog = 541 });
+
+            Assert.AreEqual((5, 48), ((int)_savedShops.Single().MenuType, (int)_savedShops.Single().ShopType));
+        }
+
+        [TestMethod]
+        public async Task ACapturedShopOutranksTheKnownOne()
+        {
+            await ImportNpcAsync(new MapNpcDto { MapNpcId = 103, VNum = 3154, MapId = 2700, Dialog = 542 }, Captured.Shop(103, 0, 83, "Shop"));
+
+            Assert.AreEqual(83, _savedShops.Single().ShopType);
+        }
+
         [TestMethod]
         public async Task ShopParser_ParsesSingleShop()
         {

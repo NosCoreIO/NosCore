@@ -160,15 +160,19 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            // An NPC whose window the capture opens also makes what its kind of NPC makes elsewhere, in the kind
-            // of window the capture shows.
+            // Every NPC makes what its kind of NPC makes, in the kind of window the capture shows for it or, when it
+            // never opened that one, for another of its kind.
             var npcRecipes = NpcRecipes.All.ToLookup(s => s.NpcVNum);
-            foreach (var window in listed.Where(s => s.Key.MapNpcId != null).GroupBy(s => s.Key.MapNpcId ?? 0))
+            var windows = listed.Where(s => s.Key.MapNpcId != null).ToLookup(s => s.Key.MapNpcId ?? 0, s => s.Value);
+            var windowsOfKind = listed.Where(s => s.Key.MapNpcId != null)
+                .ToLookup(s => npcVNums.GetValueOrDefault(s.Key.MapNpcId ?? 0), s => s.Value);
+            foreach (var (npc, vNum) in npcVNums)
             {
-                var isExchange = window.All(s => s.Value);
-                foreach (var (_, itemVNum, amount, materials) in npcRecipes[npcVNums.GetValueOrDefault(window.Key)])
+                var shown = windows.Contains(npc) ? windows[npc] : windowsOfKind[vNum];
+                var isExchange = shown.Any() && shown.All(s => s);
+                foreach (var (_, itemVNum, amount, materials) in npcRecipes[vNum])
                 {
-                    recipes.TryAdd((window.Key, null, itemVNum), (amount, isExchange,
+                    recipes.TryAdd((npc, null, itemVNum), (amount, isExchange,
                         materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
                 }
             }

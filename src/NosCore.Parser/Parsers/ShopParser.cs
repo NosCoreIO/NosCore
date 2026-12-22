@@ -28,12 +28,12 @@ namespace NosCore.Parser.Parsers
         public async Task InsertShopsAsync(IReadOnlyList<IPacket> packets)
         {
             var npcs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
-            var captured = new Dictionary<int, ShopDto>();
+            var known = new Dictionary<int, ShopDto>();
             foreach (var packet in packets.OfType<ShopPacket>().Where(s => s.VisualType == VisualType.Npc))
             {
                 if (npcs.TryGetValue((int)packet.VisualId, out var npc) && packet.ShopType is { } shopType)
                 {
-                    captured.TryAdd((int)packet.VisualId, new ShopDto
+                    known.TryAdd((int)packet.VisualId, new ShopDto
                     {
                         MapNpcId = (int)packet.VisualId,
                         MenuType = packet.MenuType,
@@ -43,16 +43,30 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            foreach (var npc in npcs.Values.Where(s => !known.ContainsKey(s.MapNpcId)))
+            {
+                if (npc.Dialog is { } dialog && NpcShops.All.TryGetValue(dialog, out var shop))
+                {
+                    known[npc.MapNpcId] = new ShopDto
+                    {
+                        MapNpcId = npc.MapNpcId,
+                        MenuType = NpcShops.MenuTypeOf(shop.ShopType),
+                        ShopType = shop.ShopType,
+                        NameI18NKey = ShopNames.KeyOf(npc.MapId, npc.VNum)
+                    };
+                }
+            }
+
             // A shop stored on a captured NPC that the capture does not show was put there by an
             // earlier import that mixed up NPC ids.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
             var stored = await shopDao.LoadAllAsync();
             await CapturedRows.DeleteShopsAsync(shopDao, shopItemDao, shopSkillDao, stored
-                .Where(s => capturedNpcs.Contains(s.MapNpcId) && !captured.ContainsKey(s.MapNpcId))
+                .Where(s => capturedNpcs.Contains(s.MapNpcId) && !known.ContainsKey(s.MapNpcId))
                 .Select(s => s.ShopId).ToList());
 
             var shops = new List<ShopDto>();
-            foreach (var shop in captured.Values)
+            foreach (var shop in known.Values)
             {
                 var row = stored.FirstOrDefault(s => s.MapNpcId == shop.MapNpcId);
                 if (row == null)

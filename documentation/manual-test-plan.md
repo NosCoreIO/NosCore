@@ -146,6 +146,12 @@ should give the same NPCs.
       talked to, and the bar running out carries you and your pet to its destination cell
 - [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the
       Airship Captain stands on it and you can walk around
+- [ ] In Dragonveil, open Captain Enrico's Rainbow Shop, Ain, the Quartermaster, the Rancher and the
+      Transport Supervisor: each sign shows a name, never "NONAME", and the shops that sell list their stock
+- [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
+      Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
+      bought, and their crafting tabs list products that can be made
+- [ ] Pet Trainer Lucy's shop opens with nothing for sale, and its cooking tab still lists a recipe
 
 ### Quests after an import
 

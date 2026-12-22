@@ -82,6 +82,21 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(NrunRunnerType.GoToShip)]
+        [DataRow(NrunRunnerType.GoToAncelloansWill)]
+        [DataRow(NrunRunnerType.GoToCylloan)]
+        public async Task ACylloanAirshipCaptainLeadsWhereThePassengerLanded(NrunRunnerType runner)
+        {
+            await _parser.InsertTeleportersAsync([
+                Captured.Talk(runner, 0, 1899),
+                Captured.Arrival(248, 10, 20),
+            ]);
+
+            var captain = _saved.Single(t => t.MapNpcId == 1899);
+            Assert.AreEqual((runner, 248, 10, 20), (captain.Runner, (int)captain.MapId, (int)captain.MapX, (int)captain.MapY));
+        }
+
+        [TestMethod]
         public async Task TheArrivalAfterATeleportIsTheDestination()
         {
             await _parser.InsertTeleportersAsync([
