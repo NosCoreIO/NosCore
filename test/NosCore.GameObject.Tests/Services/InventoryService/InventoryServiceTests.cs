@@ -11,16 +11,13 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
-using System;
 using System.Collections.Generic;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
@@ -34,6 +31,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private GameObject.Services.ItemGenerationService.ItemGenerationService ItemProvider;
         private GameObject.Services.InventoryService.Inventory Items { get; set; } = new();
         private IInventoryService Service { get; set; }
+
+        private IInventoryMoveService Moves { get; set; }
         private InventoryHolder Holder => new(Items, StaticBonuses);
         private readonly List<StaticBonusDto> StaticBonuses = new();
 
@@ -51,8 +50,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 new Item {Type = NoscorePocketType.Equipment, VNum = 4500, ItemType = ItemType.Box, ItemSubType = 2}
             };
             ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, TestLocalizers.Log, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
-            Service = new GameObject.Services.InventoryService.InventoryService(new ItemCatalog(items), Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 }),
+            var configuration = Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 });
+            Service = new GameObject.Services.InventoryService.InventoryService(new ItemCatalog(items), configuration,
                 NullLogger<NosCore.GameObject.Services.InventoryService.InventoryService>.Instance, TestLocalizers.Log);
+            Moves = new InventoryMoveService(Service, configuration, NullLogger<InventoryMoveService>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]
@@ -127,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             limited.IsLimited = true;
             Service.AddItemToPocket(Holder, InventoryItemInstance.Create(limited, 0), NoscorePocketType.Main, 1);
 
-            Service.TryMoveItem(Holder, NoscorePocketType.Main, 1, 3, 0, out _, out _);
+            Moves.TryMoveItem(Holder, NoscorePocketType.Main, 1, 3, 0, out _, out _);
 
             Assert.AreEqual(true, Items.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.IsLimited);
             Assert.AreEqual((short)3, Items.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
@@ -630,7 +631,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingFullStack()
         {
-            Service.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 999, 1, out OriginItem, out DestItem);
+            Moves.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 999, 1, out OriginItem, out DestItem);
         }
 
         private void OriginShouldBeNullDestinationShouldHaveAll()
@@ -641,7 +642,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingHalfStack()
         {
-            Service.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 499, 1, out OriginItem, out DestItem);
+            Moves.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 499, 1, out OriginItem, out DestItem);
         }
 
         private void BothShouldHaveItems()
@@ -652,8 +653,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingHalfThenRemaining()
         {
-            Service.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 499, 1, out _, out _);
-            Service.TryMoveItem(Holder, ItemToMove.Type, 0, 500, 1, out OriginItem, out DestItem);
+            Moves.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 499, 1, out _, out _);
+            Moves.TryMoveItem(Holder, ItemToMove.Type, 0, 500, 1, out OriginItem, out DestItem);
         }
 
         private void AllShouldBeInDestination()
@@ -671,7 +672,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingWithOverflow()
         {
-            Service.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 600, 1, out OriginItem, out DestItem);
+            Moves.TryMoveItem(Holder, ItemToMove.Type, ItemToMove.Slot, 600, 1, out OriginItem, out DestItem);
         }
 
         private void OriginShouldHaveOverflow()
@@ -688,7 +689,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingToCostumePocket()
         {
-            MovedItem = Service.MoveInPocket(Holder, FashionItem.Slot, FashionItem.Type, NoscorePocketType.Costume);
+            MovedItem = Moves.MoveInPocket(Holder, FashionItem.Slot, FashionItem.Type, NoscorePocketType.Costume);
         }
 
         private void ItemShouldBeInCostume()
@@ -698,7 +699,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingFashionToSpecialist()
         {
-            MovedItem = Service.MoveInPocket(Holder, FashionItem.Slot, FashionItem.Type, NoscorePocketType.Specialist);
+            MovedItem = Moves.MoveInPocket(Holder, FashionItem.Slot, FashionItem.Type, NoscorePocketType.Specialist);
         }
 
         private void MoveShouldReturnNull()
@@ -714,12 +715,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingSpecialistToCostume()
         {
-            MovedItem = Service.MoveInPocket(Holder, SpecialistItem.Slot, SpecialistItem.Type, NoscorePocketType.Costume);
+            MovedItem = Moves.MoveInPocket(Holder, SpecialistItem.Slot, SpecialistItem.Type, NoscorePocketType.Costume);
         }
 
         private void MovingToSpecialistPocket()
         {
-            MovedItem = Service.MoveInPocket(Holder, SpecialistItem.Slot, SpecialistItem.Type, NoscorePocketType.Specialist);
+            MovedItem = Moves.MoveInPocket(Holder, SpecialistItem.Slot, SpecialistItem.Type, NoscorePocketType.Specialist);
         }
 
         private void ItemShouldBeInSpecialist()
@@ -735,7 +736,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingToWear()
         {
-            MovedItem = Service.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear);
+            MovedItem = Moves.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear);
         }
 
         private void ItemShouldBeInWear()
@@ -745,7 +746,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void SwappingToEmptyWearSlot()
         {
-            MovedItem = Service.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear,
+            MovedItem = Moves.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear,
                 (short)EquipmentType.MainWeapon, true);
         }
 
@@ -765,9 +766,9 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void SwappingWeapons()
         {
-            MovedItem = Service.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear,
+            MovedItem = Moves.MoveInPocket(Holder, WeaponItem.Slot, WeaponItem.Type, NoscorePocketType.Wear,
                 (short)EquipmentType.MainWeapon, true);
-            MovedItem = Service.MoveInPocket(Holder, WeaponItem2.Slot, WeaponItem2.Type, NoscorePocketType.Wear,
+            MovedItem = Moves.MoveInPocket(Holder, WeaponItem2.Slot, WeaponItem2.Type, NoscorePocketType.Wear,
                 (short)EquipmentType.MainWeapon, true);
         }
 

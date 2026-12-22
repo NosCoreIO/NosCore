@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Services.InventoryService
             lock (holder.Inventory.Gate)
             {
                 var placement = Plan(holder, newItem, type, slot);
-                return placement == null ? null : placement.Fits ? Commit(holder, placement) : [];
+                return placement == null ? null : placement.Fits ? placement.Commit(holder.Inventory) : [];
             }
         }
 
@@ -81,8 +81,8 @@ namespace NosCore.GameObject.Services.InventoryService
                     return placement == null ? null : [];
                 }
 
-                Commit(holder, placement);
-                return Placed(placement).ToList();
+                placement.Commit(holder.Inventory);
+                return placement.Stacks.ToList();
             }
         }
 
@@ -93,28 +93,24 @@ namespace NosCore.GameObject.Services.InventoryService
         {
             lock (holder.Inventory.Gate)
             {
-                var committed = new List<Placement>();
+                var committed = new List<PocketPlacement>();
                 foreach (var newItem in newItems)
                 {
                     var placement = Plan(holder, newItem, null, null);
                     if (placement is not { Fits: true })
                     {
                         committed.Reverse();
-                        committed.ForEach(p => Undo(holder, p));
+                        committed.ForEach(p => p.Undo(holder.Inventory));
                         return null;
                     }
 
-                    Commit(holder, placement);
+                    placement.Commit(holder.Inventory);
                     committed.Add(placement);
                 }
 
-                return committed.SelectMany(Placed).ToList();
+                return committed.SelectMany(p => p.Stacks).ToList();
             }
         }
-
-        private static IEnumerable<PlacedStack> Placed(Placement placement) =>
-            placement.Merges.Select(m => new PlacedStack(m.Stack, (short)(m.Becomes - m.Was), m.Becomes))
-                .Concat(placement.NewStacks.Select(n => new PlacedStack(n.Entry, n.Amount, n.Amount)));
 
         public List<InventoryItemInstance>? ConsumeAndAdd(InventoryHolder holder, InventoryItemInstance source, short amount,
             IReadOnlyCollection<InventoryItemInstance> newItems) =>
@@ -160,21 +156,9 @@ namespace NosCore.GameObject.Services.InventoryService
             }
         }
 
-        private sealed record Merge(InventoryItemInstance Stack, short Was, short Becomes);
-
-        private sealed record NewStack(InventoryItemInstance Entry, short Slot, short Amount);
-
-        private sealed record Placement(InventoryItemInstance Item, NoscorePocketType Pocket, IReadOnlyList<Merge> Merges,
-            IReadOnlyList<NewStack> NewStacks, bool Fits)
-        {
-            public short Amount { get; } = Item.ItemInstance.Amount;
-            public NoscorePocketType PocketBefore { get; } = Item.Type;
-            public short SlotBefore { get; } = Item.Slot;
-        }
-
         // Decides where every unit of the item goes without changing anything, so a placement
         // that cannot be completed leaves the held stacks and the item as they were.
-        private Placement? Plan(InventoryHolder holder, InventoryItemInstance newItem, NoscorePocketType? type, short? slot)
+        private PocketPlacement? Plan(InventoryHolder holder, InventoryItemInstance newItem, NoscorePocketType? type, short? slot)
         {
             if (newItem?.ItemInstance == null || newItem.ItemInstance.Amount <= 0)
             {
@@ -191,7 +175,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var amount = newItem.ItemInstance.Amount;
             var stackable = pocket is NoscorePocketType.Etc or NoscorePocketType.Main;
             var maxAmount = configuration.Value.MaxItemAmount;
-            var merges = new List<Merge>();
+            var merges = new List<PocketPlacement.Merge>();
             if (slot == null && stackable)
             {
                 var stacks = holder.Inventory.Items.Values.Where(i => i.Type == pocket && i.ItemInstance.ItemVNum.Equals(newItem.ItemInstance.ItemVNum)
@@ -207,30 +191,30 @@ namespace NosCore.GameObject.Services.InventoryService
                     var total = stack.ItemInstance.Amount + amount;
                     var becomes = (short)Math.Min(total, maxAmount);
                     amount = (short)(total - becomes);
-                    merges.Add(new Merge(stack, stack.ItemInstance.Amount, becomes));
+                    merges.Add(new PocketPlacement.Merge(stack, stack.ItemInstance.Amount, becomes));
                 }
 
                 if (amount <= 0)
                 {
-                    return new Placement(newItem, pocket, merges, [], true);
+                    return new PocketPlacement(newItem, pocket, merges, [], true);
                 }
 
                 var chunks = (amount + maxAmount - 1) / maxAmount;
                 var freeSlots = FreeSlots(holder, pocket).Take(chunks).ToList();
                 if (freeSlots.Count < chunks)
                 {
-                    return new Placement(newItem, pocket, [], [], false);
+                    return new PocketPlacement(newItem, pocket, [], [], false);
                 }
 
-                var newStacks = new List<NewStack>();
+                var newStacks = new List<PocketPlacement.NewStack>();
                 foreach (var freeSlot in freeSlots)
                 {
                     var chunk = (short)Math.Min(amount, maxAmount);
                     amount -= chunk;
-                    newStacks.Add(new NewStack(newStacks.Count == 0 ? newItem : SplitOff(newItem), freeSlot, chunk));
+                    newStacks.Add(new PocketPlacement.NewStack(newStacks.Count == 0 ? newItem : SplitOff(newItem), freeSlot, chunk));
                 }
 
-                return new Placement(newItem, pocket, merges, newStacks, true);
+                return new PocketPlacement(newItem, pocket, merges, newStacks, true);
             }
 
             var target = slot ?? (pocket == NoscorePocketType.Wear
@@ -240,7 +224,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 : GetFreeSlot(holder, pocket));
             if (!target.HasValue)
             {
-                return new Placement(newItem, pocket, [], [], false);
+                return new PocketPlacement(newItem, pocket, [], [], false);
             }
 
             if (target < 0 || target >= GetMaxSlots(holder, pocket) || (stackable && amount > maxAmount)
@@ -262,56 +246,14 @@ namespace NosCore.GameObject.Services.InventoryService
                 return null;
             }
 
-            return new Placement(newItem, pocket, merges, [new NewStack(newItem, target.Value, amount)], true);
+            return new PocketPlacement(newItem, pocket, merges, [new PocketPlacement.NewStack(newItem, target.Value, amount)], true);
         }
 
-        private static InventoryItemInstance SplitOff(InventoryItemInstance item)
+        internal static InventoryItemInstance SplitOff(InventoryItemInstance item)
         {
             var copy = (IItemInstance)item.ItemInstance.Clone();
             copy.Id = Guid.NewGuid();
             return new InventoryItemInstance(copy) { Id = Guid.NewGuid(), CharacterId = item.CharacterId };
-        }
-
-        private List<InventoryItemInstance> Commit(InventoryHolder holder, Placement placement)
-        {
-            var changed = new List<InventoryItemInstance>();
-            foreach (var merge in placement.Merges)
-            {
-                merge.Stack.ItemInstance.Amount = merge.Becomes;
-                changed.Add(merge.Stack);
-            }
-
-            var item = placement.Item;
-            item.Type = placement.Pocket;
-            item.ItemInstance.Amount = 0;
-            foreach (var stack in placement.NewStacks)
-            {
-                stack.Entry.Type = placement.Pocket;
-                stack.Entry.Slot = stack.Slot;
-                stack.Entry.ItemInstance.Amount = stack.Amount;
-                holder.Inventory.Items[stack.Entry.ItemInstanceId] = stack.Entry;
-                changed.Add(stack.Entry);
-            }
-
-            return changed;
-        }
-
-        private void Undo(InventoryHolder holder, Placement placement)
-        {
-            foreach (var merge in placement.Merges)
-            {
-                merge.Stack.ItemInstance.Amount = merge.Was;
-            }
-
-            foreach (var stack in placement.NewStacks)
-            {
-                holder.Inventory.Items.TryRemove(stack.Entry.ItemInstanceId, out _);
-            }
-
-            var item = placement.Item;
-            item.ItemInstance.Amount = placement.Amount;
-            item.Type = placement.PocketBefore;
-            item.Slot = placement.SlotBefore;
         }
 
         public InventoryItemInstance? DeleteFromTypeAndSlot(InventoryHolder holder, NoscorePocketType type, short slot)
@@ -326,210 +268,6 @@ namespace NosCore.GameObject.Services.InventoryService
 
                 logger.LogWarning(logLanguage[LogLanguageKey.INVENTORY_SLOT_EMPTY], slot, type);
                 return null;
-            }
-        }
-
-        public InventoryItemInstance? MoveInPocket(InventoryHolder holder, short sourceSlot, NoscorePocketType sourceType,
-            NoscorePocketType targetType)
-        {
-            return MoveInPocket(holder, sourceSlot, sourceType, targetType, null, false);
-        }
-
-        public InventoryItemInstance? MoveInPocket(InventoryHolder holder, short sourceSlot, NoscorePocketType sourceType,
-            NoscorePocketType targetType,
-            short? targetSlot, bool swap)
-        {
-            lock (holder.Inventory.Gate)
-            {
-                if ((sourceSlot == targetSlot) && (sourceType == targetType))
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_MOVED_ONTO_ITSELF], sourceSlot, sourceType);
-                    return null;
-                }
-
-                var sourceInstance = holder.Inventory.LoadBySlotAndType(sourceSlot, sourceType);
-                if (sourceInstance == null
-                    || (sourceInstance.ItemInstance is not (WearableInstance or SpecialistInstance)
-                        && !IsMountBetweenBags(sourceInstance, targetType)))
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_CANNOT_CHANGE_POCKET], sourceSlot, sourceType);
-                    return null;
-                }
-
-                if (sourceInstance.ItemInstance is WearableInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Costume) && !targetType.IsWorn())
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
-                    return null;
-                }
-
-                if (sourceInstance.ItemInstance is SpecialistInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Specialist) && !targetType.IsWorn())
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
-                    return null;
-                }
-
-                if (targetSlot.HasValue)
-                {
-                    if (targetSlot.Value < 0 || targetSlot.Value >= GetMaxSlots(holder, targetType))
-                    {
-                        logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
-                        return null;
-                    }
-
-                    var targetInstance = holder.Inventory.LoadBySlotAndType(targetSlot.Value, targetType);
-
-                    if (swap && (targetInstance != null))
-                    {
-                        // swap
-
-                        sourceInstance.Slot = targetSlot.Value;
-                        sourceInstance.Type = targetType;
-
-                        targetInstance.Slot = sourceSlot;
-                        targetInstance.Type = sourceType;
-                    }
-                    else if (targetInstance == null)
-                    {
-                        sourceInstance.Slot = targetSlot.Value;
-                        sourceInstance.Type = targetType;
-                    }
-                    else
-                    {
-                        logger.LogWarning(logLanguage[LogLanguageKey.ITEM_SLOT_TAKEN], targetSlot.Value, targetType);
-                        return null;
-                    }
-
-                    return sourceInstance;
-                }
-
-                // check for free target slot
-                short? nextFreeSlot;
-                if (targetType.IsWorn())
-                {
-                    nextFreeSlot =
-                        holder.Inventory.LoadBySlotAndType(sourceInstance.ItemInstance.Item.EquipmentSlot, targetType) == null
-                            ? (short)sourceInstance.ItemInstance.Item.EquipmentSlot
-                            : null;
-                }
-                else
-                {
-                    nextFreeSlot = GetFreeSlot(holder, targetType);
-                }
-
-                if (nextFreeSlot.HasValue)
-                {
-                    sourceInstance.Type = targetType;
-                    sourceInstance.Slot = nextFreeSlot.Value;
-                }
-                else
-                {
-                    return null;
-                }
-
-                return sourceInstance;
-            }
-        }
-
-        private static bool IsMountBetweenBags(InventoryItemInstance source, NoscorePocketType targetType) =>
-            source.ItemInstance.Item.Type == NoscorePocketType.Mount
-            && source.Type is NoscorePocketType.Mount or NoscorePocketType.Main
-            && targetType is NoscorePocketType.Mount or NoscorePocketType.Main;
-
-        public bool TryMoveItem(InventoryHolder holder, NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
-            out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket)
-        {
-            lock (holder.Inventory.Gate)
-            {
-                // load source and destination slots
-                sourcePocket = holder.Inventory.LoadBySlotAndType(sourceSlot, sourcetype);
-                destinationPocket = holder.Inventory.LoadBySlotAndType(destinationSlot, sourcetype);
-
-                if ((sourceSlot == destinationSlot) || (amount <= 0)
-                    || (destinationSlot < 0) || (destinationSlot >= GetMaxSlots(holder, sourcetype)))
-                {
-                    return false;
-                }
-
-                if ((sourcePocket != null) && (amount <= sourcePocket.ItemInstance?.Amount))
-                {
-                    switch (destinationPocket)
-                    {
-                        case null when sourcePocket.ItemInstance.Amount == amount:
-                            sourcePocket.Slot = destinationSlot;
-                            break;
-                        case null:
-                            var itemDest = (IItemInstance)sourcePocket.ItemInstance.Clone();
-                            itemDest.Amount = amount;
-                            itemDest.Id = Guid.NewGuid();
-                            if (AddItemToPocket(holder, new InventoryItemInstance(itemDest)
-                                {
-                                    Id = Guid.NewGuid(),
-                                    CharacterId = sourcePocket.CharacterId,
-                                    Slot = sourcePocket.Slot,
-                                    Type = sourcePocket.Type,
-                                }, sourcetype, destinationSlot) is { Count: > 0 })
-                            {
-                                sourcePocket.ItemInstance.Amount -= amount;
-                            }
-
-                            break;
-                        default:
-                            if ((destinationPocket.ItemInstance?.ItemVNum == sourcePocket.ItemInstance.ItemVNum)
-                                && (destinationPocket.ItemInstance.IsLimited == sourcePocket.ItemInstance.IsLimited)
-                                && ((sourcePocket.ItemInstance.Item.Type == NoscorePocketType.Main) ||
-                                    (sourcePocket.ItemInstance.Item.Type == NoscorePocketType.Etc)))
-                            {
-                                if (destinationPocket.ItemInstance.Amount + amount > configuration.Value.MaxItemAmount)
-                                {
-                                    var saveItemCount = destinationPocket.ItemInstance.Amount;
-                                    destinationPocket.ItemInstance.Amount = configuration.Value.MaxItemAmount;
-                                    sourcePocket.ItemInstance.Amount =
-                                        (short)(saveItemCount + sourcePocket.ItemInstance.Amount -
-                                            configuration.Value.MaxItemAmount);
-                                }
-                                else
-                                {
-                                    destinationPocket.ItemInstance.Amount += amount;
-                                    sourcePocket.ItemInstance.Amount -= amount;
-
-                                    // item with amount of 0 should be removed
-                                    if (sourcePocket.ItemInstance.Amount == 0)
-                                    {
-                                        DeleteFromTypeAndSlot(holder, sourcePocket.Type, sourcePocket.Slot);
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                // add and remove save pocket
-                                destinationPocket = TakeItem(holder, destinationPocket.Slot, destinationPocket.Type);
-                                if (destinationPocket == null)
-                                {
-                                    return true;
-                                }
-
-                                destinationPocket.Slot = sourceSlot;
-                                destinationPocket.Type = sourcetype;
-                                sourcePocket = TakeItem(holder, sourcePocket.Slot, sourcePocket.Type);
-                                if (sourcePocket == null)
-                                {
-                                    return true;
-                                }
-
-                                sourcePocket.Slot = destinationSlot;
-                                holder.Inventory.Items[destinationPocket.ItemInstanceId] = destinationPocket;
-                                holder.Inventory.Items[sourcePocket.ItemInstanceId] = sourcePocket;
-                            }
-
-                            break;
-                    }
-                }
-
-                sourcePocket = holder.Inventory.LoadBySlotAndType(sourceSlot, sourcetype);
-                destinationPocket = holder.Inventory.LoadBySlotAndType(destinationSlot, sourcetype);
-                return true;
             }
         }
 
@@ -642,38 +380,6 @@ namespace NosCore.GameObject.Services.InventoryService
                 if (!occupiedSlots.Contains(slot))
                 {
                     yield return slot;
-                }
-            }
-        }
-
-        private InventoryItemInstance? TakeItem(InventoryHolder holder, short slot, NoscorePocketType type)
-        {
-            var itemInstance = holder.Inventory.Items.Select(s => s.Value).SingleOrDefault(i => (i.Slot == slot) && (i.Type == type));
-            if (itemInstance == null)
-            {
-                return null;
-            }
-
-            holder.Inventory.Items.TryRemove(itemInstance.ItemInstanceId, out _);
-            return itemInstance;
-        }
-
-        public void SortPocket(InventoryHolder holder, NoscorePocketType pocket)
-        {
-            lock (holder.Inventory.Gate)
-            {
-                var pocketItems = holder.Inventory.Items.Select(s => s.Value).Where(i => i.Type == pocket).ToList();
-                var sorted = (pocket switch
-                {
-                    NoscorePocketType.Specialist => pocketItems
-                        .OrderBy(i => i.ItemInstance.Item.LevelJobMinimum)
-                        .ThenBy(i => i.ItemInstance.ItemVNum),
-                    NoscorePocketType.Costume => pocketItems.OrderBy(i => i.ItemInstance.ItemVNum),
-                    _ => BagSortOrder.Sort(pocket, pocketItems)
-                }).ToList();
-                for (short slot = 0; slot < sorted.Count; slot++)
-                {
-                    sorted[slot].Slot = slot;
                 }
             }
         }

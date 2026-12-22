@@ -42,8 +42,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Map;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
@@ -201,6 +199,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
             Fixture.UseReal<GameObject.Services.TransferService.ITransferService, GameObject.Services.TransferService.TransferService>();
             Fixture.UseReal<IInventoryService, InventoryService>();
+            Fixture.UseReal<IInventoryMoveService, InventoryMoveService>();
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
@@ -386,6 +385,8 @@ namespace NosCore.Tests.Shared
         public T Create<T>() => Fixture.Create<T>();
 
         public IInventoryService InventoryService => Fixture.Create<IInventoryService>();
+
+        public IInventoryMoveService InventoryMoves => Fixture.Create<IInventoryMoveService>();
 
         /// <summary>
         /// Freezes <typeparamref name="T"/>. A frozen <c>Mock&lt;IDep&gt;</c> also replaces whatever the world

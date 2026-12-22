@@ -16,12 +16,10 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class PartnerEquipmentService(IInventoryService inventoryService, IPartnerSpecialistService partnerSpecialistService,
+    public sealed class PartnerEquipmentService(IInventoryMoveService inventoryMoves, IPartnerSpecialistService partnerSpecialistService,
             IPartnerSkillCatalog partnerSkillCatalog, IClock clock)
         : IPartnerEquipmentService, ISingletonService
     {
@@ -46,7 +44,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            inventoryService.MoveInPocket(character, slot, from, pocket.Value,
+            inventoryMoves.MoveInPocket(character, slot, from, pocket.Value,
                 (short)item.EquipmentSlot, true);
             if (item.EquipmentSlot == EquipmentType.Sp)
             {
@@ -75,7 +73,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            var removed = inventoryService.MoveInPocket(character, (short)slot, pocket.Value, NoscorePocketType.Equipment);
+            var removed = inventoryMoves.MoveInPocket(character, (short)slot, pocket.Value, NoscorePocketType.Equipment);
             if (removed == null)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));

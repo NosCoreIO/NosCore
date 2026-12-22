@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
-using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -243,7 +242,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+            await new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private async Task ThePartnerIsTransformed()

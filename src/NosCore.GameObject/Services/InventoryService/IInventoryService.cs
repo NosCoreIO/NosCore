@@ -16,9 +16,6 @@ namespace NosCore.GameObject.Services.InventoryService
         int GetMaxSlots(InventoryHolder holder, NoscorePocketType pocket);
         bool EnoughPlace(InventoryHolder holder, List<IItemInstance> itemInstances, NoscorePocketType type);
 
-        bool TryMoveItem(InventoryHolder holder, NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
-            out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket);
-
         List<InventoryItemInstance>? AddItemToPocket(InventoryHolder holder, InventoryItemInstance newItem);
         List<InventoryItemInstance>? AddItemToPocket(InventoryHolder holder, InventoryItemInstance newItem, NoscorePocketType? type);
 
@@ -33,12 +30,6 @@ namespace NosCore.GameObject.Services.InventoryService
         bool HasRoomFor(InventoryHolder holder, IReadOnlyCollection<IItemInstance> itemInstances);
         InventoryItemInstance? DeleteFromTypeAndSlot(InventoryHolder holder, NoscorePocketType type, short slot);
         short? GetFreeSlot(InventoryHolder holder, NoscorePocketType type);
-
-        InventoryItemInstance? MoveInPocket(InventoryHolder holder, short sourceSlot, NoscorePocketType sourceType,
-            NoscorePocketType targetType);
-
-        InventoryItemInstance? MoveInPocket(InventoryHolder holder, short sourceSlot, NoscorePocketType sourceType, NoscorePocketType targetType,
-            short? targetSlot, bool swap);
 
         InventoryItemInstance? RemoveItemAmountFromInventory(InventoryHolder holder, short amount, Guid id);
 
@@ -61,6 +52,5 @@ namespace NosCore.GameObject.Services.InventoryService
         List<InventoryItemInstance>? ConsumeAndAdd(InventoryHolder holder, IReadOnlyCollection<(InventoryItemInstance Source, short Amount)> consumed,
             IReadOnlyCollection<InventoryItemInstance> newItems);
 
-        void SortPocket(InventoryHolder holder, NoscorePocketType pocket);
     }
 }

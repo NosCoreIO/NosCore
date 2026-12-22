@@ -6,7 +6,6 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -16,7 +15,7 @@ using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class ISortPacketHandler(IInventoryService inventoryService) : PacketHandler<ISortPacket>, IWorldPacketHandler
+    public class ISortPacketHandler(IInventoryMoveService inventoryMoves) : PacketHandler<ISortPacket>, IWorldPacketHandler
     {
         private static readonly HashSet<PocketType> SortablePockets =
             [PocketType.Equipment, PocketType.Main, PocketType.Etc];
@@ -45,7 +44,7 @@ namespace NosCore.PacketHandlers.Inventory
 
             var character = clientSession.Character;
             var pocket = packet.PocketType.ToNoscorePocketType();
-            inventoryService.SortPocket(character, pocket);
+            inventoryMoves.SortPocket(character, pocket);
             await clientSession.SendPacketAsync(character.Inventory.GeneratePocket(pocket));
             await clientSession.SendPacketsAsync(character.GenerateQuicklist());
         }

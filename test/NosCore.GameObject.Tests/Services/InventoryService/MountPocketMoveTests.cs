@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private void MovingSlot_OfThe_PocketToSlot_OfThe_Pocket(int slot, NoscorePocketType pocket, int destination,
             NoscorePocketType destinationPocket) =>
-            Moved = World.InventoryService.MoveInPocket(Session.Character, (short)slot, pocket, destinationPocket, (short)destination, false);
+            Moved = World.InventoryMoves.MoveInPocket(Session.Character, (short)slot, pocket, destinationPocket, (short)destination, false);
 
         private void _ShouldBeInSlot_OfThe_Pocket(short vnum, int slot, NoscorePocketType pocket)
         {

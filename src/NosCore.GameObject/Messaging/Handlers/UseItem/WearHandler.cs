@@ -14,16 +14,13 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -33,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemType(ItemType.Armor)]
     [OnItemType(ItemType.Fashion)]
     [OnItemType(ItemType.Specialist)]
-    public sealed class WearHandler(IInventoryService inventoryService,
+    public sealed class WearHandler(IInventoryMoveService inventoryMoves,
         IClock clock,
         IOptions<WorldConfiguration> worldConfiguration,
         Services.BattleService.IVitalityService vitalityService,
@@ -117,7 +114,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            inventoryService.MoveInPocket(session.Character, packet.Slot, packet.Type.ToNoscorePocketType(),
+            inventoryMoves.MoveInPocket(session.Character, packet.Slot, packet.Type.ToNoscorePocketType(),
                 NoscorePocketType.Wear, (short)itemInstance.ItemInstance.Item.EquipmentSlot, true);
             var newItem = session.Character.Inventory
                 .LoadBySlotAndType(packet.Slot, packet.Type.ToNoscorePocketType());

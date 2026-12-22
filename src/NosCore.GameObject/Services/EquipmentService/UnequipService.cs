@@ -20,7 +20,7 @@ using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Services.EquipmentService
 {
-    public class UnequipService(IInventoryService inventoryService, IVitalityService vitalityService,
+    public class UnequipService(IInventoryMoveService inventoryMoves, IVitalityService vitalityService,
             IBattleStatsProvider battleStatsProvider,
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.EquipmentService
                 return;
             }
 
-            var inv = inventoryService.MoveInPocket(clientSession.Character, (short)slot,
+            var inv = inventoryMoves.MoveInPocket(clientSession.Character, (short)slot,
                 NoscorePocketType.Wear, NoscorePocketType.Equipment);
 
             if (inv == null)

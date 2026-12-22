@@ -16,7 +16,7 @@ using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class MviPacketHandler(IInventoryService inventoryService, IMinilandService minilandService) : PacketHandler<MviPacket>, IWorldPacketHandler
+    public class MviPacketHandler(IInventoryMoveService inventoryMoves, IMinilandService minilandService) : PacketHandler<MviPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(MviPacket mviPacket, ClientSession clientSession)
         {
@@ -30,7 +30,7 @@ namespace NosCore.PacketHandlers.Inventory
             }
 
             // actually move the item from source to destination
-            inventoryService.TryMoveItem(clientSession.Character, (NoscorePocketType)mviPacket.InventoryType, mviPacket.Slot,
+            inventoryMoves.TryMoveItem(clientSession.Character, (NoscorePocketType)mviPacket.InventoryType, mviPacket.Slot,
                 mviPacket.Amount,
                 mviPacket.DestinationSlot, out var previousInventory, out var newInventory);
             await clientSession.SendPacketAsync(
