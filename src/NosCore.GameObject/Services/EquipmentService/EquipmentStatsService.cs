@@ -9,11 +9,9 @@ using System;
 using NosCore.GameObject.Ecs;
 using System.Collections.Generic;
 using System.Linq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
@@ -135,52 +133,16 @@ public sealed class EquipmentStatsService(
             // Effects, HP and MP come off every piece including the weapons and armour handled
             // above; only the flat stats below skip them, having already been counted.
             bcards.AddRange(cardCatalog.GetItemBCards(piece.ItemVNum));
-            if (piece.Item.EquipmentSlot is EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet)
+            var options = EquipmentOptions.Of(piece);
+            stats = piece.Item.EquipmentSlot switch
             {
-                var options = Options(piece);
-                bcards.AddRange(options.Select(CellonBCard).OfType<BCardDto>());
-                stats = stats with
-                {
-                    MpConsumptionDecrease = stats.MpConsumptionDecrease
-                        + options.Where(o => o.Cellon() == CellonType.MpConsumption).Sum(o => o.Value),
-                };
-            }
-            else if (piece.Item.EquipmentSlot is EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon)
-            {
-                var options = Options(piece);
-                bcards.AddRange(options.Select(WeaponShellBCard).OfType<BCardDto>());
-                raceDamage.AddRange(options.SelectMany(WeaponShellRaceDamage));
-                bcards.AddRange(options.Select(WeaponShellHitCard).OfType<BCardDto>());
-                stats = stats with
-                {
-                    MpConsumptionDecrease = stats.MpConsumptionDecrease
-                        + options.Where(o => o.WeaponShell() == WeaponShellOptionType.ReducedMpConsumption).Sum(o => o.Value),
-                    MapBossDamagePercent = stats.MapBossDamagePercent
-                        + options.Where(o => o.WeaponShell() == WeaponShellOptionType.IncreasedDamageToMapBosses).Sum(o => o.Value),
-                    PvpShell = AddPvpShell(stats.PvpShell, options),
-                    KillRecovery = AddKillRecovery(stats.KillRecovery, options),
-                    UninterruptedCasting = stats.UninterruptedCasting
-                        || options.Any(o => o.WeaponShell() == WeaponShellOptionType.UndisturbedWhenCasting),
-                };
-            }
-            else if (piece.Item.EquipmentSlot is EquipmentType.Armor)
-            {
-                var options = Options(piece);
-                bcards.AddRange(options.Select(ArmorShellBCard).OfType<BCardDto>());
-                debuffResistances.AddRange(options.Select(ArmorShellDebuffResistance).OfType<DebuffFamilyResistance>());
-                stats = stats with
-                {
-                    PvpShell = AddPvpArmourShell(stats.PvpShell, options),
-                    DignityLossReduction = stats.DignityLossReduction
-                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.ReducedDignityLoss).Sum(o => o.Value),
-                    RestingHpRecovery = stats.RestingHpRecovery
-                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedHpRecoveryWhileResting).Sum(o => o.Value),
-                    RestingMpRecovery = stats.RestingMpRecovery
-                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedMpRecoveryWhileResting).Sum(o => o.Value),
-                    FoodRecoveryPercent = stats.FoodRecoveryPercent
-                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedItemRecovery).Sum(o => o.Value),
-                };
-            }
+                EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet =>
+                    CellonOptions.Add(stats, options, bcards),
+                EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon =>
+                    WeaponShellOptions.Add(stats, options, bcards, raceDamage),
+                EquipmentType.Armor => ArmorShellOptions.Add(stats, options, bcards, debuffResistances),
+                _ => stats,
+            };
 
             stats = stats with
             {
@@ -285,7 +247,7 @@ public sealed class EquipmentStatsService(
             ? cardCatalog.GetItemBCards(title.TitleType)
             : [];
         var options = new[] { Worn(worn, EquipmentType.MainWeapon), Worn(worn, EquipmentType.SecondaryWeapon) }
-            .OfType<WearableInstance>().SelectMany(Options).ToList();
+            .OfType<WearableInstance>().SelectMany(EquipmentOptions.Of).ToList();
         int Sum(WeaponShellOptionType type) =>
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);
@@ -311,181 +273,6 @@ public sealed class EquipmentStatsService(
             Sum(WeaponShellOptionType.IncreasedSlEnergy) + all
                 + Points(BCardEffect.IncreaseSLHp, BCardEffect.DecreaseSLHp));
     }
-
-    // Cellons on jewellery and shells on weapons and armour share one store of options per instance.
-    private static List<EquipmentOptionDto> Options(WearableInstance piece) => piece.EquipmentOptions ?? [];
-
-    // MP consumption has no effect card: it is read straight off the gear when a skill is paid for.
-    private static BCardDto? CellonBCard(EquipmentOptionDto option) => OptionBCard(option, option.Cellon() switch
-    {
-        CellonType.Hp => BCardEffect.MaxHpmpMaximumHpIncreased,
-        CellonType.Mp => BCardEffect.MaxHpmpMaximumMpIncreased,
-        CellonType.HpRecovery => BCardEffect.RecoveryHpRecoveryIncreased,
-        CellonType.MpRecovery => BCardEffect.RecoveryMpRecoveryIncreased,
-        CellonType.CriticalDamageDecrease => BCardEffect.CriticalDamageFromCriticalDecreased,
-        _ => null,
-    });
-
-    // The SL options raise the specialist card and the race options go to RaceDamage instead.
-    // The debuff options carry a card as well as a chance, so WeaponShellHitCard builds them.
-    private static BCardDto? WeaponShellBCard(EquipmentOptionDto option) => OptionBCard(option, option.WeaponShell() switch
-    {
-        WeaponShellOptionType.EnhancedDamage => BCardEffect.AttackPowerAllAttacksIncreased,
-        WeaponShellOptionType.IncreasedDamage => BCardEffect.DamageDamageIncreased,
-        WeaponShellOptionType.IncreasedCriticalChance => BCardEffect.CriticalInflictingIncreased,
-        WeaponShellOptionType.IncreasedCriticalDamage => BCardEffect.CriticalDamageIncreased,
-        WeaponShellOptionType.IncreasedFireElement => BCardEffect.ElementFireIncreased,
-        WeaponShellOptionType.IncreasedWaterElement => BCardEffect.ElementWaterIncreased,
-        WeaponShellOptionType.IncreasedLightElement => BCardEffect.ElementLightIncreased,
-        WeaponShellOptionType.IncreasedShadowElement => BCardEffect.ElementDarkIncreased,
-        WeaponShellOptionType.IncreasedAllElements => BCardEffect.ElementAllIncreased,
-        WeaponShellOptionType.IncreasedGold => BCardEffect.ItemIncreaseEarnedGold,
-        WeaponShellOptionType.IncreasedCombatExperience => BCardEffect.ItemExpIncreased,
-        WeaponShellOptionType.IncreasedJobExperience => BCardEffect.IncreaseJXpGain,
-        WeaponShellOptionType.PvpIncreasedDamage => BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp,
-        _ => null,
-    });
-
-    // The PvP damage option is a plain PvP attack bonus and goes through WeaponShellBCard.
-    private static PvpShellStats AddPvpShell(PvpShellStats pvp, IReadOnlyCollection<EquipmentOptionDto> options)
-    {
-        int Sum(WeaponShellOptionType type) => options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
-        bool Has(WeaponShellOptionType type) => options.Any(o => o.WeaponShell() == type);
-        var all = Sum(WeaponShellOptionType.PvpReducedEnemyAllResistances);
-        return pvp with
-        {
-            EnemyDefenceReduction = pvp.EnemyDefenceReduction + Sum(WeaponShellOptionType.PvpReducedEnemyDefence),
-            EnemyFireResistance = pvp.EnemyFireResistance - Sum(WeaponShellOptionType.PvpReducedEnemyFireResistance) - all,
-            EnemyWaterResistance = pvp.EnemyWaterResistance - Sum(WeaponShellOptionType.PvpReducedEnemyWaterResistance) - all,
-            EnemyLightResistance = pvp.EnemyLightResistance - Sum(WeaponShellOptionType.PvpReducedEnemyLightResistance) - all,
-            EnemyDarkResistance = pvp.EnemyDarkResistance - Sum(WeaponShellOptionType.PvpReducedEnemyShadowResistance) - all,
-            AlwaysHits = pvp.AlwaysHits || Has(WeaponShellOptionType.PvpAlwaysHit),
-            MpDrain = pvp.MpDrain + Sum(WeaponShellOptionType.PvpDrainMp),
-            IgnoresFireResistance = pvp.IgnoresFireResistance || Has(WeaponShellOptionType.PvpIgnoreFireResistance),
-            IgnoresWaterResistance = pvp.IgnoresWaterResistance || Has(WeaponShellOptionType.PvpIgnoreWaterResistance),
-            IgnoresLightResistance = pvp.IgnoresLightResistance || Has(WeaponShellOptionType.PvpIgnoreLightResistance),
-            IgnoresDarkResistance = pvp.IgnoresDarkResistance || Has(WeaponShellOptionType.PvpIgnoreShadowResistance),
-            OccasionalDamagePercent = pvp.OccasionalDamagePercent + Sum(WeaponShellOptionType.PvpDamageAtFifteenPercent),
-        };
-    }
-
-    private static KillRecovery AddKillRecovery(KillRecovery recovery, IReadOnlyCollection<EquipmentOptionDto> options)
-    {
-        int Sum(WeaponShellOptionType type) => options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
-        return recovery with
-        {
-            Hp = recovery.Hp + Sum(WeaponShellOptionType.HpRecoveryPerKill),
-            Mp = recovery.Mp + Sum(WeaponShellOptionType.MpRecoveryPerKill),
-            SpPoints = recovery.SpPoints + Sum(WeaponShellOptionType.SpRecoveryPerKill),
-        };
-    }
-
-    private static PvpShellStats AddPvpArmourShell(PvpShellStats pvp, IReadOnlyCollection<EquipmentOptionDto> options)
-    {
-        int Sum(ArmorShellOptionType type) => options.Where(o => o.ArmorShell() == type).Sum(o => o.Value);
-        var all = Sum(ArmorShellOptionType.PvpDodgeAll);
-        return pvp with
-        {
-            DefenceIncrease = pvp.DefenceIncrease + Sum(ArmorShellOptionType.PvpIncreasedOverallDefence),
-            MeleeDodgeChance = pvp.MeleeDodgeChance + Sum(ArmorShellOptionType.PvpDodgeMelee) + all,
-            RangedDodgeChance = pvp.RangedDodgeChance + Sum(ArmorShellOptionType.PvpDodgeRanged) + all,
-            MagicDodgeChance = pvp.MagicDodgeChance + Sum(ArmorShellOptionType.PvpDodgeMagic) + all,
-            ProtectedFromManaDrain = pvp.ProtectedFromManaDrain
-                || options.Any(o => o.ArmorShell() == ArmorShellOptionType.PvpProtectionAgainstManaDamage),
-        };
-    }
-
-    // The levelled groups split plants, animals and monsters by RaceType; the other options name a
-    // whole group. Vampires are counted as undead because they share its group.
-    private static IEnumerable<RaceDamage> WeaponShellRaceDamage(EquipmentOptionDto option)
-    {
-        IEnumerable<RaceDamage> Levelled(MonsterRaceType type) =>
-        [
-            new(MonsterRace.LowLevel, (byte)type, option.Value),
-            new(MonsterRace.HighLevel, (byte)type, option.Value),
-        ];
-
-        return option.WeaponShell() switch
-        {
-            WeaponShellOptionType.IncreasedDamageToPlants => Levelled(MonsterRaceType.Plant),
-            WeaponShellOptionType.IncreasedDamageToAnimals => Levelled(MonsterRaceType.Animal),
-            WeaponShellOptionType.IncreasedDamageToMonsters => Levelled(MonsterRaceType.Monster),
-            WeaponShellOptionType.IncreasedDamageToUndead => [new(MonsterRace.Undead, null, option.Value)],
-            WeaponShellOptionType.IncreasedDamageToSmallAnimals => [new(MonsterRace.Furry, null, option.Value)],
-            _ => [],
-        };
-    }
-
-    // The equipment family of each debuff: Minor Bleeding, Bleeding and Heavy Bleeding are cards
-    // 189 to 191, Blackout and Deadly Blackout 196 and 197, Freeze 200.
-    private static BCardDto? WeaponShellHitCard(EquipmentOptionDto option)
-    {
-        short? card = option.WeaponShell() switch
-        {
-            WeaponShellOptionType.MinorBleeding => 189,
-            WeaponShellOptionType.Bleeding => 190,
-            WeaponShellOptionType.HeavyBleeding => 191,
-            WeaponShellOptionType.Blackout => 196,
-            WeaponShellOptionType.DeadlyBlackout => 197,
-            WeaponShellOptionType.Freeze => 200,
-            _ => null,
-        };
-        return card is { } id
-            ? new BCardDto
-            {
-                Type = BCardEffect.ChanceCausingXBuffOnEnemyOnAttack.Type(),
-                SubType = BCardEffect.ChanceCausingXBuffOnEnemyOnAttack.SubType(),
-                FirstData = option.Value,
-                SecondData = id,
-            }
-            : null;
-    }
-
-    // Bleeding is card group 0 (monster skills) and 122 (the weapon shells' bleedings), blackout 4
-    // and 124, freeze 125; the group level runs from the slight form to the deadly one. The options
-    // that stop at a named form stop at its level: Minor Bleeding 1, Bleeding 2, Blackout and
-    // Freeze 2.
-    private static readonly short[] BleedingGroups = [0, 122];
-    private static readonly short[] BlackoutGroups = [4, 124];
-    private static readonly short[] FreezeGroups = [125];
-
-    private static DebuffFamilyResistance? ArmorShellDebuffResistance(EquipmentOptionDto option)
-    {
-        (short[] Groups, byte MaxLevel)? family = option.ArmorShell() switch
-        {
-            ArmorShellOptionType.ReducedMinorBleeding => (BleedingGroups, 1),
-            ArmorShellOptionType.ReducedBleeding => (BleedingGroups, 2),
-            ArmorShellOptionType.ReducedAllBleeding => (BleedingGroups, byte.MaxValue),
-            ArmorShellOptionType.ReducedBlackout => (BlackoutGroups, 2),
-            ArmorShellOptionType.ReducedAllBlackouts => (BlackoutGroups, byte.MaxValue),
-            ArmorShellOptionType.ReducedFreeze => (FreezeGroups, 2),
-            _ => null,
-        };
-        return family is { } f ? new DebuffFamilyResistance(f.Groups, f.MaxLevel, option.Value) : null;
-    }
-
-    private static BCardDto? ArmorShellBCard(EquipmentOptionDto option) => OptionBCard(option, option.ArmorShell() switch
-    {
-        ArmorShellOptionType.EnhancedMeleeDefence => BCardEffect.DefenceMeleeIncreased,
-        ArmorShellOptionType.EnhancedRangedDefence => BCardEffect.DefenceRangedIncreased,
-        ArmorShellOptionType.EnhancedMagicDefence => BCardEffect.DefenceMagicalIncreased,
-        ArmorShellOptionType.IncreasedOverallDefence => BCardEffect.DodgeAndDefencePercentDefenceIncreased,
-        ArmorShellOptionType.ReducedCriticalChanceReceived => BCardEffect.CriticalReceivingDecreased,
-        ArmorShellOptionType.IncreasedFireResistance => BCardEffect.ElementResistanceFireIncreased,
-        ArmorShellOptionType.IncreasedWaterResistance => BCardEffect.ElementResistanceWaterIncreased,
-        ArmorShellOptionType.IncreasedLightResistance => BCardEffect.ElementResistanceLightIncreased,
-        ArmorShellOptionType.IncreasedShadowResistance => BCardEffect.ElementResistanceDarkIncreased,
-        ArmorShellOptionType.IncreasedAllResistances => BCardEffect.ElementResistanceAllIncreased,
-        ArmorShellOptionType.IncreasedNaturalHpRecovery => BCardEffect.RecoveryHpRecoveryIncreased,
-        ArmorShellOptionType.IncreasedNaturalMpRecovery => BCardEffect.RecoveryMpRecoveryIncreased,
-        ArmorShellOptionType.ReducedProductionPointConsumption => BCardEffect.DecreaseProductionPointConsume,
-        _ => null,
-    });
-
-    private static BCardDto? OptionBCard(EquipmentOptionDto option, BCardEffect? effect) =>
-        effect is { } e
-            ? new BCardDto { Type = e.Type(), SubType = e.SubType(), FirstData = option.Value }
-            : null;
 
     // The equipment slot is the index in the pocket, which is why a weapon in the bag does
     // not count.
