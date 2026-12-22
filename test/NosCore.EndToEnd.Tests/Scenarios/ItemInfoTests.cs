@@ -24,18 +24,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", mapId, x, y);
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = vnum, Amount = 1 }, pocket);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player);
         }
 
         [TestMethod]
