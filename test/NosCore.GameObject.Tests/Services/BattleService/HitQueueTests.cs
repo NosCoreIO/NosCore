@@ -281,11 +281,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
             bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null,
-            IDamageAbsorptionService? absorption = null, IBuffService? buffs = null)
+            IDamageAbsorptionService? absorption = null, IBuffService? buffs = null,
+            SuPacketHitMode hitMode = SuPacketHitMode.SuccessAttack)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
-                .Returns(new DamageResult(ordinaryDamage, SuPacketHitMode.SuccessAttack, onyxDragon));
+                .Returns(new DamageResult(ordinaryDamage, hitMode, onyxDragon));
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             return new HitQueue(calc.Object, statsProvider ?? stats.Object, buffs ?? new Mock<IBuffService>().Object,
@@ -375,6 +376,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(100, outcome.Damage);
             Assert.AreEqual(300, target.Hp);
+        }
+
+        // 3 000 HP over 28 hits is 107 a hit, for a critical and for the weakest blow alike.
+        [TestMethod]
+        [DataRow(1, SuPacketHitMode.SuccessAttack)]
+        [DataRow(99999, SuPacketHitMode.CriticalAttack)]
+        public async Task EveryHitTakesTheSameShareOfAMonsterKilledByANumberOfHits(int rolled, SuPacketHitMode hitMode)
+        {
+            var target = Fighter(3000, maxHp: 3000);
+            var attacker = Fighter();
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { HitsToKill = 28 });
+            var queue = QueueDealing(rolled, statsProvider: stats.Object, hitMode: hitMode);
+            var percentLoss = MakeSkill() with
+            {
+                BCards = [new BCardDto { Type = BCardType.CardType.RecoveryAndDamagePercent, SubType = 31, FirstData = 50 }],
+            };
+
+            var outcome = await queue.EnqueueAsync(Request(attacker, target) with { Skill = percentLoss });
+
+            Assert.AreEqual(107, outcome.Damage);
+            Assert.AreEqual(2893, target.Hp);
         }
 
         [TestMethod]

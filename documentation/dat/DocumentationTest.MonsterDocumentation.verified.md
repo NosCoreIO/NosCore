@@ -1,4 +1,4 @@
-# monster.dat
+﻿# monster.dat
 
 ```text
 	AINFO	{ainfoDefType}	{DefenceUpgrade}
@@ -12,7 +12,7 @@
 	HP/MP	{monsterMaxHpBonus}	{monsterMaxMpBonus}
 	ITEM	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}
 	LEVEL	{monsterLevel}
-	MODE	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{modeUnused1}	{modeUnused2}	{modeUnused3}	{modeUnused4}	{modeUnused5}	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
+	MODE	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{modeUnused1}	{modeUnused2}	{modeUnused3}	{modeUnused4}	{modeUnused5}	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{HitsToKill}
 	NAME	{NameI18NKey}
 	PARTNER	{partnerUnused}
 	PETINFO	{petInfoVal1}	{petInfoVal2}	{PetInfoVal3}	{PetInfoVal4}	{BaseStarRating}
@@ -176,7 +176,7 @@
 | 2 | Parsed | RegenerateHpOverTime | Boolean | ETC bit 10 -> passive HP regen |
 | 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 3 | Parsed | ChatterGroup | Byte | Monsters sharing a non-zero group shout the same lines |
-| 4 | Parsed | IsPercentileDmg | Boolean | Damage output is expressed as % of target max HP (boss mechanic) |
+| 4 | Parsed | IsPercentileDmg | Boolean | Every landed hit takes the same share of its max HP; no column says how big a share |
 | 5 | Parsed | CanOnlyBeDmgedByJajamaruLastSkill | Boolean | Only damageable by Jajamaru's final skill (Namaju) |
 | 6 | NonParsed | unknown2 |  | Always 0. |
 | 7 | Parsed | VisibleOnMinimapAsGreenDot | Boolean | Renders as a green dot on the minimap |
@@ -321,7 +321,7 @@
 | 30 | Parsed | RangeThreshold | Int16 | Range threshold for mode swap |
 | 31 | Parsed | CModeVNum | Int16 | c_mode vnum (transform target) |
 | 32 | Parsed | CellMinRange | Int16 | Minimum cells before the mode engages |
-| 33 | Parsed | Midgard | Int32 | Midgard-specific data |
+| 33 | Parsed | HitsToKill | Int32 | Positive: landed hits that kill the monster, each taking the same share of its max HP (Act 7 monsters, dimensional pillars) |
 | 33 | Parsed | OwnerBlessingCardId | Int16 | Negative on a pet: the card it grants its owner |
 
 ## NAME
