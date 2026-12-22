@@ -83,6 +83,7 @@ env:
     TalentArenaTests.AFighterInTheRingCallsATeammateIn 11
     TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 10
     BankTests.AWithdrawalOfMoreThanIsInTheBankIsRefused 10
+    GeneratedHandlersTests.TheHandlersInAServerProjectAreTheOnesItGenerates 25
   E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
