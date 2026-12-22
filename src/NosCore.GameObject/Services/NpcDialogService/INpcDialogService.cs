@@ -13,7 +13,8 @@ namespace NosCore.GameObject.Services.NpcDialogService
     {
         void Open(PlayerComponentBundle player, IAliveEntity owner, NpcDialogWindow window);
 
-        void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window);
+        // An item's window; shopType names the shoptype.dat list whose services it offers.
+        void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window, byte? shopType = null);
 
         bool IsWithinReach(PlayerComponentBundle player, IAliveEntity owner);
 
@@ -26,5 +27,11 @@ namespace NosCore.GameObject.Services.NpcDialogService
         bool IsOpen(PlayerComponentBundle player, NpcDialogWindow window);
 
         NpcComponentBundle? FindOpenNpc(PlayerComponentBundle player, NpcDialogWindow window);
+
+        // The shop type whose services the open window offers: its NPC's, or the one its item named.
+        byte? FindOpenShopType(PlayerComponentBundle player, NpcDialogWindow window);
+
+        // The shop menu an item opened away from any NPC, kept while the player moves between its windows.
+        byte? FindRemoteShopType(PlayerComponentBundle player);
     }
 }

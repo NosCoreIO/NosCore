@@ -115,9 +115,13 @@ namespace NosCore.Parser.Parsers
                 [9028] = 60,
                 [5061] = 7,
                 [9067] = 7,
+                // The shoptype.dat list whose menu each protection scroll opens.
                 [1218] = 26,
+                [9458] = 26,
                 [1363] = 27,
+                [9463] = 27,
                 [1364] = 28,
+                [9464] = 28,
                 [5107] = (int)UpgradePacketType.UpgradeSpChiken,
                 [907] = (int)UpgradePacketType.UpgradeSpChiken,
                 [5207] = (int)UpgradePacketType.UpgradeSpPyjama,
@@ -133,6 +137,7 @@ namespace NosCore.Parser.Parsers
                 [1271] = 500,
                 [1904] = 5,
                 [5369] = 61,
+                [9459] = 61,
                 // The HP share each guardian angel's description gives.
                 [2089] = 50,
                 [10016] = 50,

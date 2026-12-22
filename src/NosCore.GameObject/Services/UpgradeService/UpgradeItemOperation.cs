@@ -7,6 +7,7 @@
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Algorithm.EquipmentUpgradeService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
@@ -35,6 +36,8 @@ public sealed class UpgradeItemProtectedOperation(IInventoryService inventorySer
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemProtected;
 
+    public override NpcService? Service => NpcService.ProtectedEquipmentUpgrade;
+
     protected override bool IsProtected => true;
 }
 
@@ -45,6 +48,8 @@ public sealed class UpgradeItemGoldScrollOperation(IInventoryService inventorySe
     : EquipmentUpgradeOperationBase(inventoryService, random, playerActionLog, equipmentUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemGoldScroll;
+
+    public override NpcService? Service => NpcService.GoldScrollEquipmentUpgrade;
 
     protected override bool IsProtected => true;
 

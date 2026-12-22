@@ -39,7 +39,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             spUpgrade.SetupGet(o => o.Kind).Returns(UpgradePacketType.UpgradeSpNoProtection);
             spUpgrade.SetupGet(o => o.Window).Returns(NpcDialogWindow.Upgrade);
             spUpgrade.SetupGet(o => o.Service).Returns(NpcService.SpecialistCardUpgrade);
-            _handler = new ProbabilityWindowHandler(new[] { spUpgrade.Object }, World.NpcDialogService, World.NpcServiceCatalog);
+            var protectedUpgrade = new Mock<IUpgradeOperation>();
+            protectedUpgrade.SetupGet(o => o.Kind).Returns(UpgradePacketType.UpgradeItemProtected);
+            protectedUpgrade.SetupGet(o => o.Window).Returns(NpcDialogWindow.Upgrade);
+            protectedUpgrade.SetupGet(o => o.Service).Returns(NpcService.ProtectedEquipmentUpgrade);
+            _handler = new ProbabilityWindowHandler(new[] { spUpgrade.Object, protectedUpgrade.Object },
+                World.NpcDialogService, World.NpcServiceCatalog);
         }
 
         [TestMethod]
@@ -103,6 +108,41 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task APlayerTakenForTheNpcOpensNothing()
         {
+            await _handler.HandleAsync(_session, _session.Character,
+                new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = 9 });
+
+            Assert.IsFalse(_session.LastPackets.OfType<WopenPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheScrollMenuOpensTheWindowItOffers()
+        {
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, TestWorld.ProtectionScrollShopType);
+
+            await _handler.HandleAsync(_session, _session.Character,
+                new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.UpgradeItemProtected });
+
+            Assert.AreEqual((WindowType)UpgradePacketType.UpgradeItemProtected, _session.LastPackets.OfType<WopenPacket>().Single().Type);
+            Assert.AreEqual(TestWorld.ProtectionScrollShopType,
+                World.NpcDialogService.FindOpenShopType(_session.Character, NpcDialogWindow.Upgrade));
+        }
+
+        [TestMethod]
+        public async Task AnotherTabOfTheScrollMenuOpensFromAnOpenWindow()
+        {
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.Upgrade, TestWorld.ProtectionScrollShopType);
+
+            await _handler.HandleAsync(_session, _session.Character,
+                new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.UpgradeItemProtected });
+
+            Assert.AreEqual((WindowType)UpgradePacketType.UpgradeItemProtected, _session.LastPackets.OfType<WopenPacket>().Single().Type);
+        }
+
+        [TestMethod]
+        public async Task TheScrollMenuOpensNoWindowItDoesNotOffer()
+        {
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, TestWorld.ProtectionScrollShopType);
+
             await _handler.HandleAsync(_session, _session.Character,
                 new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = 9 });
 

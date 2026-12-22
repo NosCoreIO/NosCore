@@ -50,6 +50,7 @@ even when its packets are covered here.
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
+| Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
@@ -2689,14 +2690,17 @@ window uses other ones, so the percentages the window shows are the check.
 - [ ] Each failed or protected attempt from +10 fills the pity gauge bar in the item
       window's corner; a full bar makes the next attempt succeed and empties it
 - [ ] Below +10 the bar never appears
-- [ ] With a Gold Upgrade Scroll (`$CreateItem 5369`) in the bag, upgrade through the gold
-      scroll option: one gold scroll is used, any plain scrolls (1218) stay, and a failed
-      attempt keeps the item instead of destroying it
-- [ ] With plain scrolls but no gold scroll, the gold scroll option is refused with the
-      missing ingredients message and nothing is taken
-- [ ] With only the event copies (`$CreateItem 9458` and `$CreateItem 9459`) instead of 1218 and
-      5369, the protected upgrade, the protected gamble and the gold scroll option go ahead and each
-      spends one event copy
+- [ ] Double-click an Equipment Protection Scroll (1218) away from any NPC: the item upgrade window
+      opens with two tabs beside it, the protected upgrade and the protected gamble, and no scroll is
+      used up yet. An upgrade or a gamble there spends one scroll and a failed one keeps the item
+- [ ] Double-click a Gold Upgrade Scroll (`$CreateItem 5369`): the gold scroll upgrade window opens.
+      Upgrade there: one gold scroll is used, any plain scrolls (1218) stay, and a failed attempt
+      keeps the item instead of destroying it
+- [ ] Double-click a Lower (1363) or Higher (1364) SP Protection Scroll: the protected card upgrade
+      window opens
+- [ ] The event copies (9458, 9459, 9463, 9464) open the same windows as the scrolls they copy, and
+      with only event copies in the bag each upgrade or gamble there spends one of them
+- [ ] At Teoman the plain upgrade window opens, and an upgrade there spends no scroll
 - [ ] The gold scroll window (`wopen 43`) asks for half the gold and Cella Powder of the plain
       upgrade (40 000 gold and 110 Cella at +5), and the upgrade takes exactly that
 - [ ] Drag a ring or a fairy onto the upgrade window: the slot stays empty

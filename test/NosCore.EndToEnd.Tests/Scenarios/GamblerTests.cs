@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -79,13 +80,18 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AScrollBetIsRefusedWhileAnAmuletIsWorn()
         {
-            await using var client = await AtTheGamblerAsync("Alice", amuletUses: 3);
+            await using var client = await AtTheGamblerAsync("Alice", amuletUses: 3, scrolls: 1);
+            await client.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = client.CharacterId, Type = PocketType.Etc, Slot = 1, Mode = 0, Parameter = 0
+            });
+            await client.ExpectAsync<GuriPacket>(p => p.Type == GuriPacketType.ShopTypeMenu, "the scroll's menu");
             await client.SendAsync(new NrunPacket
             {
                 Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.RarifyItemProtected,
-                VisualType = VisualType.Npc, VisualId = WorldData.Gambler
+                VisualType = VisualType.Player, VisualId = client.CharacterId
             });
-            await client.ExpectAsync<WopenPacket>();
+            await client.ExpectAsync<WopenPacket>(p => p.Type == WindowType.RarifyItemProtected, "the protected gamble window");
 
             await client.SendAsync(new UpgradePacket
             {
@@ -111,11 +117,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private const long Gold = 10000;
 
-        private static async Task<TestClient> AtTheGamblerAsync(string name, int? amuletUses = null, short item = WorldData.Blade)
+        private static async Task<TestClient> AtTheGamblerAsync(string name, int? amuletUses = null, short item = WorldData.Blade,
+            short scrolls = 0)
         {
             var player = await Harness.AddPlayerAsync(name, x: WorldData.GamblerX - 1, y: WorldData.GamblerY, configure: c => c.Gold = Gold);
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = item, Amount = 1 }, NoscorePocketType.Equipment);
             await Harness.GiveAsync(player, WorldData.CellaPowder, 5);
+            if (scrolls > 0)
+            {
+                await Harness.GiveAsync(player, WorldData.EquipmentProtectionScroll, scrolls, slot: 1);
+            }
             if (amuletUses is { } uses)
             {
                 await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.BlessingAmulet, Amount = 1, DurabilityPoint = uses },

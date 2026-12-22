@@ -38,7 +38,7 @@ public sealed class SpUpgradeProtectedOperation(IInventoryService inventoryServi
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected;
 
-    public override NpcService? Service => NpcService.SpecialistCardUpgrade;
+    public override NpcService? Service => NpcService.LowerProtectedSpecialistCardUpgrade;
 
     protected override bool IsProtected => true;
 }
@@ -51,7 +51,7 @@ public sealed class SpUpgradeProtected2Operation(IInventoryService inventoryServ
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected2;
 
-    public override NpcService? Service => NpcService.SpecialistCardUpgrade;
+    public override NpcService? Service => NpcService.HigherProtectedSpecialistCardUpgrade;
 
     protected override bool IsProtected => true;
 }
