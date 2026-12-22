@@ -19,28 +19,79 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
 {
     private readonly IStandingCardRule[] _rules = rules.ToArray();
 
+    // Runs for every player on every map tick, and almost always finds nothing to change.
     public async Task RefreshAsync(PlayerComponentBundle character)
     {
-        var held = buffs.GetActiveBuffs(character).Select(b => b.CardId).ToHashSet();
-        var due = _rules
-            .SelectMany(rule => rule.CardsDue(character, held).Select(cardId => (Rule: rule, CardId: cardId)))
-            .DistinctBy(d => d.CardId)
-            .ToList();
-
-        var changed = false;
-        foreach (var stale in held.Where(id => _rules.Any(r => r.Owns(id)) && due.All(d => d.CardId != id)).ToList())
+        var held = new HashSet<short>();
+        foreach (var buff in buffs.GetActiveBuffs(character))
         {
-            await buffs.RemoveAsync(character, stale);
-            held.Remove(stale);
-            changed = true;
+            held.Add(buff.CardId);
         }
 
-        foreach (var (rule, card) in due
-                     .Where(d => !held.Contains(d.CardId))
-                     .Select(d => (d.Rule, Card: cards.GetCard(d.CardId)))
-                     .OrderByDescending(d => d.Card?.Level))
+        var due = new Dictionary<short, IStandingCardRule>();
+        foreach (var rule in _rules)
         {
-            if (card == null || IsOutranked(card, held))
+            foreach (var cardId in rule.CardsDue(character, held))
+            {
+                due.TryAdd(cardId, rule);
+            }
+        }
+
+        var changed = await RemoveStaleAsync(character, held, due);
+        changed |= await ApplyMissingAsync(character, held, due);
+        if (changed)
+        {
+            await character.SendPacketAsync(character.GenerateSc(battleStats));
+        }
+    }
+
+    private async Task<bool> RemoveStaleAsync(PlayerComponentBundle character, HashSet<short> held,
+        Dictionary<short, IStandingCardRule> due)
+    {
+        List<short>? stale = null;
+        foreach (var cardId in held)
+        {
+            if (!due.ContainsKey(cardId) && IsOwned(cardId))
+            {
+                (stale ??= []).Add(cardId);
+            }
+        }
+
+        if (stale == null)
+        {
+            return false;
+        }
+
+        foreach (var cardId in stale)
+        {
+            await buffs.RemoveAsync(character, cardId);
+            held.Remove(cardId);
+        }
+
+        return true;
+    }
+
+    private async Task<bool> ApplyMissingAsync(PlayerComponentBundle character, HashSet<short> held,
+        Dictionary<short, IStandingCardRule> due)
+    {
+        List<(IStandingCardRule Rule, CardDto Card)>? missing = null;
+        foreach (var (cardId, rule) in due)
+        {
+            if (!held.Contains(cardId) && cards.GetCard(cardId) is { } card)
+            {
+                (missing ??= []).Add((rule, card));
+            }
+        }
+
+        if (missing == null)
+        {
+            return false;
+        }
+
+        var changed = false;
+        foreach (var (rule, card) in missing.OrderByDescending(m => m.Card.Level))
+        {
+            if (IsOutranked(card, held))
             {
                 continue;
             }
@@ -50,10 +101,20 @@ public sealed class StandingCardService(IEnumerable<IStandingCardRule> rules, IB
             changed = true;
         }
 
-        if (changed)
+        return changed;
+    }
+
+    private bool IsOwned(short cardId)
+    {
+        foreach (var rule in _rules)
         {
-            await character.SendPacketAsync(character.GenerateSc(battleStats));
+            if (rule.Owns(cardId))
+            {
+                return true;
+            }
         }
+
+        return false;
     }
 
     // Cards of one group replace each other, so giving the weaker one back would swap the two on every pass.
