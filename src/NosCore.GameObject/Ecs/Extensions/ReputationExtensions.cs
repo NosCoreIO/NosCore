@@ -32,7 +32,7 @@ public static class ReputationExtensions
             return false;
         }
 
-        await player.SetReputationAsync(player.Reputation + amount);
+        await player.OnPlayersMapAsync(() => player.SetReputationAsync(player.Reputation + amount));
         return true;
     }
 
