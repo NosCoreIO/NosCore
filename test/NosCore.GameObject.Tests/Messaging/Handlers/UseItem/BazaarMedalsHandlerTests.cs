@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -87,6 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheItem)
                 .Then(StaticBonusListShouldNotContain_, StaticBonusType.BazaarMedalSilver)
                 .And(ItemStackCountShouldBe_, (short)1)
+                .And(TheAlreadyActiveMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -99,6 +101,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheItem)
                 .Then(StaticBonusListShouldNotContain_, StaticBonusType.BazaarMedalGold)
                 .And(ItemStackCountShouldBe_, (short)1)
+                .And(TheAlreadyActiveMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -126,6 +129,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));
         }
+
+        private void TheAlreadyActiveMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseTwice },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void StaticBonusCountShouldBe_(int expected) =>
             Assert.AreEqual(expected, _session.Character.StaticBonusList.Count);

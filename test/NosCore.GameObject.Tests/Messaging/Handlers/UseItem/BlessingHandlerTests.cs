@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -94,6 +95,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(BlessingVNum));
             Assert.AreEqual(expiresAt, BlessingBuff().NotNull().ExpiresAt);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseTwice },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         [TestMethod]

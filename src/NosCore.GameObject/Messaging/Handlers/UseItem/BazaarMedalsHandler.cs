@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 s.StaticBonusType == StaticBonusType.BazaarMedalGold ||
                 s.StaticBonusType == StaticBonusType.BazaarMedalSilver))
             {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseTwice));
                 return;
             }
 

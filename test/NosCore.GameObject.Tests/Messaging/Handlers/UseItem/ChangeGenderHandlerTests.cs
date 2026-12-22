@@ -67,6 +67,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheItem)
                 .Then(GenderShouldBe_, GenderType.Male)
                 .And(ItemStackCountShouldBe_, (short)1)
+                .And(Message_ShouldBeSent, Game18NConstString.OnlyPotionInVehicle)
                 .ExecuteAsync();
         }
 

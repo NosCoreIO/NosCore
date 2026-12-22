@@ -95,12 +95,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ARiderCannotDye()
         {
-            await new Spec("A dye bomb does nothing while riding")
+            await new Spec("A rider is told only potions can be used and keeps the bomb")
                 .Given(WearingAWig)
                 .And(Riding)
                 .WhenAsync(UsingTheBomb)
                 .Then(TheHatDesignShouldBe_, (short)0)
                 .And(BombsLeftShouldBe_, 1)
+                .And(TheMountedMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -119,6 +120,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task UsingTheBomb() => _handler.HandleRoutedAsync(ItemUse.By(_session, _bomb, mode: 1, type: PocketType.Etc));
+
+        private void TheMountedMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OnlyPotionInVehicle },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void TheHatDesignShouldBe_(short design) => Assert.AreEqual(design, _hat.ItemInstance.Design);
 
