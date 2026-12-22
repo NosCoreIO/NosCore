@@ -145,6 +145,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task PortalParser_JoinsDragonCavernPathToVolcanoGate()
+        {
+            _mapDaoMock.Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapDto> { new() { MapId = 179 }, new() { MapId = 2567, GridMapId = 2553 } });
+
+            var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);
+            await parser.InsertPortalsAsync(new List<IPacket>());
+
+            var way = _savedPortals.Single(p => p.SourceMapId == 179);
+            Assert.AreEqual(((short)153, (short)100, (short)2567, (short)16, (short)37),
+                (way.SourceX, way.SourceY, way.DestinationMapId, way.DestinationX, way.DestinationY));
+            var back = _savedPortals.Single(p => p.SourceMapId == 2567);
+            Assert.AreEqual(((short)16, (short)37, (short)179, (short)153, (short)100),
+                (back.SourceX, back.SourceY, back.DestinationMapId, back.DestinationX, back.DestinationY));
+        }
+
+        [TestMethod]
         public async Task PortalParser_CreatesTheMinilandEntrances()
         {
             var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);

@@ -229,6 +229,17 @@ namespace NosCore.Instances.Tests
 
         public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
+        public void Cast(int room, short vNum, short skill) => Calls.Add($"cast({room},{vNum},{skill})");
+
+        public void Leap(int room, short vNum, short skill) => Calls.Add($"leap({room},{vNum},{skill})");
+
+        public void MarkLanding(int room, short vNum, short effect) => Calls.Add($"mark({room},{vNum},{effect})");
+
+        public void Land(int room, short vNum) => Calls.Add($"land({room},{vNum})");
+
+        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
+            Calls.Add($"throwWhereFell({room},{vNum},{piles.Sum(p => p.Piles)})");
+
         public void StartClock(TimeSpan limit) => Calls.Add($"clock({limit.TotalMinutes}m)");
 
         public void ShowCountdown(int room, TimeSpan length) => Calls.Add($"countdown({room},{length.TotalSeconds}s)");
@@ -899,62 +910,6 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheDracoLairStaysShutUntilTheLobbyLeverIsPulled()
-        {
-            var script = await LoadAsync("raid-draco");
-            var run = new RecordingRun();
-
-            script.OnFirstEnter(run);
-
-            CollectionAssert.IsSubsetOf(new[]
-            {
-                "clock(60m)", "button(1,1,16,19,1000,1045,False)", "portal(1->2,locked)", "portal(2->1,locked)", "summon(2,2034)"
-            }, run.Calls);
-            run.Calls.Clear();
-            run.ButtonsOn.Add(1);
-
-            script.OnButtonUsed(run, 1, 1);
-            script.OnButtonUsed(run, 1, 1);
-
-            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
-        }
-
-        [TestMethod]
-        public async Task LordDracoCallsTwoMeteorWavesAndHisGuardsOnceTheTeamReachesHisLair()
-        {
-            var script = await LoadAsync("raid-draco");
-            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(17) };
-
-            script.OnRoomEntered(run, 1);
-            Assert.AreEqual(0, run.Scheduled.Count);
-
-            script.OnRoomEntered(run, 2);
-            CollectionAssert.AreEqual(new[] { 44.5, 46.5, 70.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
-            foreach (var (_, step) in run.Scheduled)
-            {
-                step(run);
-            }
-
-            Assert.AreEqual(40, run.Summoned.Count(m => m.VNum == 2048));
-            Assert.AreEqual(10, run.Summoned.Count(m => m.VNum == 2043));
-            Assert.AreEqual(10, run.Summoned.Count(m => m.VNum == 2044));
-        }
-
-        [TestMethod]
-        public async Task KillingLordDracoThrowsHisLootAndWinsTheRaid()
-        {
-            var script = await LoadAsync("raid-draco");
-            var run = new RecordingRun();
-
-            script.OnMonsterKilled(run, 2, 2048);
-            script.OnMonsterKilled(run, 2, 2034);
-
-            CollectionAssert.AreEqual(new[] { "throw(2,10)", "succeed" }, run.Calls);
-            Assert.AreEqual(2522, script.Definition.SpecialItems.Single().VNum);
-            Assert.AreEqual(2250, script.Definition.Reputation);
-        }
-
-        [TestMethod]
         public async Task TheGinsengFarmStaysShutUntilTheLeversAndTheMonsterGoalAreDone()
         {
             var script = await LoadAsync("raid-ginseng");
@@ -1506,6 +1461,126 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 2, 2049);
 
             CollectionAssert.AreEqual(new[] { "unlock(1->2)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheLordDracoRaidOpensOnALeverWithHimWaitingInHisLair()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+            script.OnButtonUsed(run, 1, 1);
+
+            Assert.AreEqual(16, script.Definition.Id);
+            Assert.AreEqual((short)2034, script.Definition.BossVNum);
+            CollectionAssert.AreEqual(new[]
+            {
+                "clock(60m)", "portal(1->2,locked)", "portal(2->1,locked)", "button(1,1,16,19,1000,1045,False)",
+                "monsterLocker(2,1,2034)", "summon(2,2034)", "unlock(1->2)", "message(ADoorHasOpened)"
+            }, run.Calls);
+            var draco = run.Summoned.Single();
+            Assert.IsTrue(draco.IsBoss);
+            Assert.AreEqual(new Spot(22, 13), draco.At);
+            CollectionAssert.AreEqual(new short[] { 1224, 1225 }, draco.OrderedSkills?.ToArray());
+            Assert.AreEqual(new SkillSounds(1719, 1720), draco.Sounds?[1223]);
+            Assert.AreEqual(new SkillSounds(1722, 1723), draco.Sounds?[1224]);
+            Assert.AreEqual(new SkillSounds(1432), draco.Sounds?[1226]);
+        }
+
+        [TestMethod]
+        public async Task LordDracoLeapsOnceTheTeamHasBeenInHisLairAWhile()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(100) };
+
+            script.OnRoomEntered(run, 1);
+            Assert.AreEqual(0, run.Scheduled.Count);
+            script.OnRoomEntered(run, 2);
+
+            Assert.AreEqual(TimeSpan.FromSeconds(125.5), run.Scheduled.Single().At);
+        }
+
+        [TestMethod]
+        public async Task ALeapBringsFireballsSummonsAMarkAndALandingThenTheNextLeap()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+            script.OnRoomEntered(run, 2);
+
+            RunScheduled(run);
+
+            CollectionAssert.AreEqual(new[] { "leap(2,2034,1224)" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { 27.5, 29.5, 32.5, 34.15, 50.8 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToArray());
+
+            run.Calls.Clear();
+            var steps = run.Scheduled.ToList();
+            run.Scheduled.Clear();
+            foreach (var (_, step) in steps.Take(4))
+            {
+                step(run);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon(2,{string.Join(",", Enumerable.Repeat(2048, 20))})",
+                $"summon(2,{string.Join(",", Enumerable.Repeat(2043, 10).Concat(Enumerable.Repeat(2044, 10)))})",
+                "mark(2,2034,4431)", "land(2,2034)", "cast(2,2034,1226)"
+            }, run.Calls);
+            Assert.AreEqual(40, run.RandomCellRooms.Count(room => room == 2));
+        }
+
+        [TestMethod]
+        public async Task LordDracosSummonsComeBackOnlyOnceTheLastOnesAreAllDown()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+            script.OnRoomEntered(run, 2);
+            RunScheduled(run);
+            var first = run.Scheduled.ToList();
+            run.Scheduled.Clear();
+            first[1].Step(run);
+            var summons = run.Summoned.ToList();
+
+            first[4].Step(run);
+            var second = run.Scheduled.ToList();
+            run.Scheduled.Clear();
+            run.Summoned.Clear();
+            second[1].Step(run);
+            Assert.AreEqual(0, run.Summoned.Count);
+
+            foreach (var summon in summons)
+            {
+                summon.OnDeath?.Invoke(run);
+            }
+
+            second[1].Step(run);
+            Assert.AreEqual(20, run.Summoned.Count);
+        }
+
+        [TestMethod]
+        public async Task LordDracoThrowsHisLootWhereHeFellAsTheRaidIsWon()
+        {
+            var script = await LoadAsync("raid-draco");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 2, 2048);
+            script.OnMonsterKilled(run, 2, 2034);
+
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,2034,40)", "succeed" }, run.Calls);
+            Assert.AreEqual(2522, script.Definition.SpecialItems.Single().VNum);
+            Assert.AreEqual(2250, script.Definition.Reputation);
+        }
+
+        private static void RunScheduled(RecordingRun run)
+        {
+            var steps = run.Scheduled.ToList();
+            run.Scheduled.Clear();
+            foreach (var (at, step) in steps)
+            {
+                run.Elapsed = at;
+                step(run);
+            }
         }
 
         [TestMethod]

@@ -121,6 +121,15 @@ namespace NosCore.Instances.Abstractions
 
         IMonster Bonus();
 
+        // Shows its HP bar to the players in its room.
+        IMonster Boss();
+
+        // Skills it never casts of its own accord, only when a step casts them or leaps with them.
+        IMonster Holds(params short[] skills);
+
+        // The sounds played around it as that skill is cast and as its blow lands.
+        IMonster Sound(short skill, SkillSounds sounds);
+
         // Clicking it opens that talk, until the room's own talk of that id is closed.
         IMonster Talk(short dialog);
 

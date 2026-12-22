@@ -40,6 +40,8 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 monster.DeathStep = spawn.OnDeath;
                 monster.IsTarget = spawn.IsTarget;
                 monster.IsObjective = isObjective;
+                monster.HeldSkills = spawn.OrderedSkills;
+                monster.SkillSounds = spawn.Sounds;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;

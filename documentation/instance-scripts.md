@@ -128,6 +128,9 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
+| `Boss()` | Shows its HP bar to the players in its room |
+| `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
+| `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
@@ -165,6 +168,11 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
+| `Every(interval, round, from)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); a round's own `After` steps count from that round |
+| `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
+| `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
+| `Cast(vnum, skill)` | Every living monster of that kind casts that skill on its next move |
+| `Leap(vnum, skill)`, `MarkLanding(vnum, effect)`, `Land(vnum)` | A monster leaves the ground winding the skill up and cannot be hit, the cell it will come down on is shown, then it lands there and the skill strikes |
 | `In(room)` | The same verbs, acting in another room |
 | `ClockScale` | How many times longer the run's clock is: 2 in Loser Mode, for a line that names the time added |
 
@@ -213,7 +221,26 @@ The four Glacernon boss raids (`act4-<raid>`) share one timeline, so they derive
 instead: the constructor passes the rooms, start cell, boss door, boss and reward, and the script only
 supplies its entrance monsters, where the boss door lands players and each wave of guards.
 
-The seal raids (`raid-<boss>`) derive from `RaidScript`. Its constructor takes the clock's length, and the
+A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
+declared like a time-space, with `Teams(min, max)`, `WinsPerDay(n)`, `HudValue(n)` and `Loot(spread, piles…)`
+on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
+so each round lands somewhere new. From `instances/raid-draco.csx`:
+
+```csharp
+lair.OnEnter(fight =>
+{
+    var guards = fight.Squad(Monster(FlameGiant).Anywhere().Count(10), Monster(LavaSpirit).Anywhere().Count(10));
+    fight.Every(LeapEvery, from: FirstLeap, round: leap => leap
+        .Leap(LordDraco, Leap)
+        .After(TimeSpan.FromSeconds(2), e => e.Spawn(Monster(Fireball).Anywhere().Count(20)))
+        .After(TimeSpan.FromSeconds(4), e => e.Call(guards))
+        .After(TimeSpan.FromSeconds(7), e => e.MarkLanding(LordDraco, LandingMark))
+        .After(TimeSpan.FromSeconds(8.65), e => e.Land(LordDraco).Cast(LordDraco, AfterLanding)));
+});
+```
+
+The other seal raids (`raid-<boss>`) still derive from `RaidScript`. Its constructor takes the clock's length, and the
 base starts that clock, fails the run when it runs out and wins it when the definition's boss falls,
 throwing `Drop` where the boss stood when the script sets one. `Gates` lists each room's levers: the base
 places them and unlocks the way to the next room once they are all pulled and the room's locker is open.
@@ -303,7 +330,8 @@ and `OnTimeout`.
 | Members | For |
 |---|---|
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
-| `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
+| `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
+| `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
 | `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
 | `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
 | `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc`, `RandomCell` | Levers, switches, fixed NPCs and the walkable cells to put them on |
@@ -320,6 +348,14 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
 | `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
+| `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
+| `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |
+
+A leap is three steps the script times itself. `Leap(room, vnum, skill)` has the monster wind the skill
+up at whoever it is fighting; from then on it does nothing, cannot be hit and is dropped as a target.
+`MarkLanding(room, vnum, effect)` settles the landing on the cell that player stands on at that moment
+and shows it with a ground effect. `Land(room, vnum)` puts the monster there and has the skill strike
+around it. `Cast(room, vnum, skill)` only asks for a skill on the monster's next move.
 
 `Say(room, vnum, line)` has every living monster of that vnum in the room speak a line, and
 `TeleportRandomPlayers` takes a line each player it moves says over their own head.

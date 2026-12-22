@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                 ? Task.CompletedTask
                 : run.MonsterKilledAsync(mapInstance.MapInstanceId, monster.VNum, monster.IsBonus, monster.DeathStep,
                     evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel, monster.VisualId,
-                    evt.Killer.ControllingCharacterId(), monster.IsTarget);
+                    evt.Killer.ControllingCharacterId(), monster.IsTarget, new Spot(monster.PositionX, monster.PositionY));
         }
 
         // Every NPC that falls counts as lost. An escort's or a protected NPC's fall fails the run, which takes the

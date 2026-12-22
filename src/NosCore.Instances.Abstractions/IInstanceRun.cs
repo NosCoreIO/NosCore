@@ -26,10 +26,16 @@ namespace NosCore.Instances.Abstractions
     // attacked. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
     // its HP bar to the players in its room. A monster that Hatches turns into another once its time is up. A target
     // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
+    // Its OrderedSkills are those it never casts of its own accord, only when Cast or Leap says so. Sounds are played
+    // around it by skill, whoever decided the cast.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
         IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false,
-        Game18NConstString? Says = null);
+        Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
+        IReadOnlyDictionary<short, SkillSounds>? Sounds = null);
+
+    // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
+    public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);
 
     // A monster still alive that long after it came is replaced, on the cell it stands on, by the Into monster.
     public readonly record struct Hatching(TimeSpan After, short Into);
@@ -73,6 +79,10 @@ namespace NosCore.Instances.Abstractions
         // Throws each pile from the spot to a cell up to spread cells away on either axis, the way a boss throws its
         // loot when it falls.
         void Throw(int room, Spot around, int spread, params ItemPile[] piles);
+
+        // Throws the piles as Throw does, from the cell the last monster of that kind to fall in the room died on.
+        // Nothing is thrown when none has fallen there.
+        void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles);
 
         void SummonNpcs(int room, params NpcSpawn[] npcs);
 
@@ -173,6 +183,23 @@ namespace NosCore.Instances.Abstractions
 
         // Every living monster of that kind in the room speaks the line.
         void Say(int room, short vNum, Game18NConstString line);
+
+        // Every living monster of that kind in the room casts that skill on its next move, whatever its own
+        // chance of casting it.
+        void Cast(int room, short vNum, short skill);
+
+        // Every living monster of that kind in the room leaves the ground winding that skill up at whoever it is
+        // fighting, or at a player of the room when it fights nobody. Until it lands it does nothing else, cannot be
+        // hit and is dropped as a target. Nothing happens in a room with nobody to leap at.
+        void Leap(int room, short vNum, short skill);
+
+        // Settles where the leaping monsters of that kind come down: the cell the one each leapt at stands on now,
+        // or another standing player's when that one is gone. The cell is shown to the room with the ground effect.
+        void MarkLanding(int room, short vNum, short effect);
+
+        // The leaping monsters of that kind come down on their settled cell, or where they left when none was
+        // settled, and their skill strikes around it. They can be hit again and go back to fighting.
+        void Land(int room, short vNum);
 
         void StartClock(TimeSpan limit);
 
