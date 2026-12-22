@@ -540,6 +540,8 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] Walk diagonally and cast it again: you land 6 cells further along that diagonal
 - [ ] Cast it facing a wall or the map edge: you land on the farthest walkable cell of that line,
       beyond the wall if one is in reach
+- [ ] As an Avenging Angel, walk east and cast Darkness (1194): you land 4 cells further east and get
+      its Darkness card (type 83 subtype 3)
 
 ### Teleport to the saved location — BCard type 83 subtype 5
 

@@ -521,11 +521,13 @@ namespace NosCore.GameObject.Services.BattleService
             return true;
         }
 
-        // Type 30 subtype 2, "Teleports you within a radius of %s fields": the caster jumps that far the way it
-        // faces, a diagonal cell counting as √2 fields, and lands on the farthest walkable cell of the line.
+        // Type 30 subtype 2, "Teleports you within a radius of %s fields", and type 83 subtype 3, "Quickly teleport %s
+        // fields forwards": the caster jumps that far the way it faces, a diagonal cell counting as √2 fields, and
+        // lands on the farthest walkable cell of the line.
         private static async Task TeleportForwardAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill)
         {
-            var radius = skill.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.SpecialEffects2TeleportInRadius)?.FirstData ?? 0;
+            var radius = skill.BCards.FirstOrDefault(b => b.Effect() is BCardEffect.SpecialEffects2TeleportInRadius
+                or BCardEffect.MeteoriteTeleportTeleportForward)?.FirstData ?? 0;
             var (stepX, stepY) = Facing.Step(origin.Direction);
             var cells = stepX != 0 && stepY != 0 ? (int)Math.Round(radius / Math.Sqrt(2)) : radius;
             for (var n = cells; n > 0; n--)
