@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -544,6 +545,44 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 Assert.AreEqual(11, CountSince(leader, started, VisualType.Monster, Cuby), "the eleven Cubies in the field");
                 Assert.AreEqual(3, CountSince(leader, started, VisualType.Object, CubyLever), "the three levers that count");
+            }
+            finally
+            {
+                foreach (var raider in team)
+                {
+                    await raider.DisposeAsync();
+                }
+            }
+        }
+
+        [TestMethod]
+        public async Task AFallenMemberCanStillStopTheRaid()
+        {
+            var players = new List<Player>();
+            for (var i = 0; i < WorldData.RaidTeamMinimum; i++)
+            {
+                players.Add(await Harness.AddPlayerAsync("Quitter", WorldData.JellyEntrance, (short)(WorldData.RaidGateX + 2 * i),
+                    WorldData.RaidGateY + 1, RaidLevel, AuthorityType.GameMaster));
+            }
+
+            await Harness.GiveAsync(players[0], WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            var team = new List<TestClient>();
+            try
+            {
+                await StartTeamAsync(players, team);
+                var leader = team[0];
+                var quitter = team[1];
+                var started = quitter.Mark();
+                await leader.SendAsync(new MkRaidPacket());
+                await quitter.ExpectSinceAsync<AtPacket>(started, p => p.MapId == WorldData.JellyField, "the member in the field");
+
+                var fell = quitter.Mark();
+                await quitter.SendAsync(new KillPacket());
+                await quitter.ExpectSinceAsync<InfoiPacket>(fell, null, "the fallen member told of their revival");
+
+                var stopped = quitter.Mark();
+                await quitter.SendAsync(new RxitPacket { State = RxitPacketType.LeaveInstance });
+                await quitter.ExpectSinceAsync<AtPacket>(stopped, p => p.MapId == WorldData.JellyEntrance, "the fallen member back at the gate");
             }
             finally
             {
