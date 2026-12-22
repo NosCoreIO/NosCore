@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Observability;
 using NosCore.GameObject.Services.EventService;
 using System;
 using System.Collections.Concurrent;
@@ -18,16 +19,16 @@ namespace NosCore.GameObject.Services.LobbyService
     // players enter, then matching and launching. One run of it goes at a time.
     public sealed class ActivityLobby<TEntrant, TMatch>(ILobbyActivity<TEntrant, TMatch> activity, TimeProvider time)
     {
-        private readonly EventRunGuard _run = new();
         private readonly ConcurrentDictionary<long, (long Order, TEntrant Entrant)> _entrants = new();
         private readonly Lock _signUp = new();
         private long _signUps;
         private int _phase;
         private long _closesAt;
+        private int _running;
 
         public LobbyPhase Phase => (LobbyPhase)Volatile.Read(ref _phase);
 
-        public bool IsRunning => _run.IsRunning;
+        public bool IsRunning => Volatile.Read(ref _running) == 1;
 
         public bool IsOpen => Phase == LobbyPhase.SignUp;
 
@@ -59,7 +60,7 @@ namespace NosCore.GameObject.Services.LobbyService
         // Without a countdown the sign-up opens at once, so the first entrants are not turned away.
         public bool TryStart(bool withCountdown)
         {
-            if (!_run.TryEnter())
+            if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
             {
                 return false;
             }
@@ -70,11 +71,24 @@ namespace NosCore.GameObject.Services.LobbyService
                 Open();
             }
 
-            _run.Run(() => RunAsync(withCountdown), activity.Failed, () =>
+            _ = Task.Run(async () =>
             {
-                Enter(LobbyPhase.Idle);
-                _entrants.Clear();
-                activity.Ended();
+                try
+                {
+                    await RunAsync(withCountdown);
+                }
+                catch (Exception e)
+                {
+                    activity.Failed(e);
+                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
+                }
+                finally
+                {
+                    Enter(LobbyPhase.Idle);
+                    _entrants.Clear();
+                    activity.Ended();
+                    Volatile.Write(ref _running, 0);
+                }
             });
             return true;
         }
