@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
@@ -14,15 +15,10 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// Given a primary target, walks the map instance for everyone else the skill should also
-// damage. Single-target skills return exactly one entity; AOE skills walk monsters/NPCs
-// via MapInstance and players via ISessionRegistry (since players aren't in the ECS
-// query path yet). Each candidate must pass the same Hostility.CanAttack rule as the
-// primary target.
+// Walks everyone on the map once, whoever they are, and lets Hostility say who may be struck and who may be helped.
 public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetResolver
 {
     public IReadOnlyList<IAliveEntity> Resolve(IAliveEntity attacker, IAliveEntity primaryTarget, SkillInfo skill)
@@ -69,88 +65,95 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     {
         var results = new List<IAliveEntity>();
         CollectInArea(holder, mapInstance, null, holder.PositionX, holder.PositionY, range, null, results);
-        results.RemoveAll(target => target.VisualType != VisualType.Player && holder.FightsForPlayers() == target.FightsForPlayers()
-            || target.VisualType == holder.VisualType && target.VisualId == holder.VisualId);
         return results;
     }
 
-    public IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range)
+    public IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range) =>
+        FriendsAround(holder, mapInstance, range).Where(friend => friend is PlayerComponentBundle or MonsterComponentBundle).ToList();
+
+    public IReadOnlyList<IAliveEntity> ResolveSupported(IAliveEntity caster, IAliveEntity recipient, MapInstance mapInstance,
+        SkillInfo skill)
     {
-        var results = new List<IAliveEntity>();
+        if (skill.SupportsTeam)
+        {
+            return [caster, .. Team(caster, mapInstance)];
+        }
+
+        if (skill.TargetType != SkillReach.SelfSkill || skill.HitType != TargetHitType.SingleAoeTargetHit)
+        {
+            return [recipient];
+        }
+
+        // A monster's and an NPC's group skills help their own kind; everyone else's help players and NosMates.
+        return [caster, .. FriendsAround(caster, mapInstance, skill.TargetRange).Where(friend => caster switch
+        {
+            MonsterComponentBundle => friend is MonsterComponentBundle,
+            NpcComponentBundle => friend is NpcComponentBundle,
+            _ => friend is PlayerComponentBundle or MateComponentBundle,
+        })];
+    }
+
+    public bool CanSupport(IAliveEntity caster, IAliveEntity recipient) =>
+        IsSame(caster, recipient) || Hostility.AreFriends(caster, recipient, sessionRegistry);
+
+    private IEnumerable<IAliveEntity> Team(IAliveEntity caster, MapInstance mapInstance)
+    {
+        if (caster is not (PlayerComponentBundle or MateComponentBundle)
+            || caster.ControllingPlayer(sessionRegistry) is not { } owner)
+        {
+            return [];
+        }
+
+        return owner.Mates.Values.Select(mate => mate.Entity).OfType<IAliveEntity>().Prepend(owner)
+            .Where(member => member.IsAlive && ReferenceEquals(member.MapInstance, mapInstance) && !IsSame(member, caster));
+    }
+
+    private IEnumerable<IAliveEntity> FriendsAround(IAliveEntity helper, MapInstance mapInstance, int range) =>
+        Everyone(mapInstance).Where(other => other.IsAlive && !IsSame(helper, other)
+            && WithinRange(helper.PositionX, helper.PositionY, other.PositionX, other.PositionY, range)
+            && Hostility.AreFriends(helper, other, sessionRegistry));
+
+    private IEnumerable<IAliveEntity> Everyone(MapInstance mapInstance)
+    {
         foreach (var monster in mapInstance.EnumerateMonsters())
         {
-            if (IsAlly(holder, monster) && WithinRange(holder.PositionX, holder.PositionY, monster.PositionX, monster.PositionY, range))
-            {
-                results.Add(monster);
-            }
+            yield return monster;
+        }
+
+        foreach (var npc in mapInstance.EnumerateNpcs())
+        {
+            yield return npc;
         }
 
         foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
         {
-            if (session.HasPlayerEntity && IsAlly(holder, session.Character)
-                && WithinRange(holder.PositionX, holder.PositionY, session.Character.PositionX, session.Character.PositionY, range))
+            if (!session.HasPlayerEntity)
             {
-                results.Add(session.Character);
+                continue;
+            }
+
+            var player = session.Character;
+            yield return player;
+            foreach (var mate in player.Mates.Values)
+            {
+                if (mate.Entity is { } entity && ReferenceEquals(entity.MapInstance, mapInstance))
+                {
+                    yield return entity;
+                }
             }
         }
-
-        return results;
-    }
-
-    // A summon takes its summoner's side, so a player's summon in PvP leaves that player's enemies out.
-    private bool IsAlly(IAliveEntity holder, IAliveEntity other)
-    {
-        var side = (holder as MonsterComponentBundle?)?.Summoner() switch
-        {
-            PlayerComponentBundle player => player,
-            MateComponentBundle mate => mate.Owner(sessionRegistry) ?? holder,
-            _ => holder,
-        };
-        return other.IsAlive && !(other.VisualType == holder.VisualType && other.VisualId == holder.VisualId)
-            && holder.FightsForPlayers() == other.FightsForPlayers()
-            && (side is not PlayerComponentBundle || other is not PlayerComponentBundle || !Hostility.CanAttack(side, other));
     }
 
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)
     {
-        foreach (var monster in mapInstance.EnumerateMonsters())
-        {
-            TryAdd(monster);
-        }
-
-        foreach (var npc in mapInstance.EnumerateNpcs())
-        {
-            TryAdd(npc);
-        }
-
-        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
-        {
-            if (!session.HasPlayerEntity) continue;
-            var player = session.Character;
-            if (!(player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player))
-            {
-                TryAdd(player);
-            }
-
-            foreach (var mate in player.Mates.Values)
-            {
-                if (mate.Entity is { } entity && ReferenceEquals(entity.MapInstance, mapInstance))
-                {
-                    TryAdd(entity);
-                }
-            }
-        }
-
-        void TryAdd(IAliveEntity entity)
-        {
-            if (primaryTarget != null && entity.VisualId == primaryTarget.VisualId && entity.VisualType == primaryTarget.VisualType) return;
-            if (Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range))
-            {
-                results.Add(entity);
-            }
-        }
+        results.AddRange(Everyone(mapInstance).Where(entity => !IsSame(entity, attacker)
+            && (primaryTarget == null || !IsSame(entity, primaryTarget))
+            && Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range)));
     }
+
+    private static bool IsSame(IAliveEntity one, IAliveEntity other) =>
+        one.VisualId == other.VisualId && one.VisualType == other.VisualType;
 
     private static bool IsHit(HashSet<(short X, short Y)>? cells, short cx, short cy, short x,
         short y, int range)

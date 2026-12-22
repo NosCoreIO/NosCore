@@ -5,30 +5,14 @@
 //
 
 using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Linq;
-using NodaTime;
 using NosCore.Data.Enumerations.Map;
-using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
-using NosCore.GameObject.Services.MovementService;
-using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
-using Microsoft.Extensions.Logging;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
-using NosCore.Core.Observability;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -48,11 +32,28 @@ public static class Hostility
         if (target.NoAttack) return false;
         if (origin is PlayerComponentBundle attacker && target is PlayerComponentBundle defender)
         {
-            return Arena.AreOpponents(attacker, defender) || AreTalentArenaOpponents(attacker, defender)
-                || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
+            return AreOpponents(attacker, defender);
         }
         return AreEnemies(origin, target);
     }
+
+    // Who may be helped, which is not everyone who may not be struck: a pet, a partner or a summon has its
+    // player's opponents, and someone who can't fight right now still has theirs.
+    public static bool AreFriends(IAliveEntity helper, IAliveEntity helped, ISessionRegistry sessions)
+    {
+        if (AreEnemies(helper, helped)
+            || helper is MonsterComponentBundle one && helped is MonsterComponentBundle other && one.Faction != other.Faction)
+        {
+            return false;
+        }
+
+        return helper.ControllingPlayer(sessions) is not { } player || helped.ControllingPlayer(sessions) is not { } opponent
+            || !AreOpponents(player, opponent);
+    }
+
+    private static bool AreOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender) =>
+        Arena.AreOpponents(attacker, defender) || AreTalentArenaOpponents(attacker, defender)
+        || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
 
     // Whose side each is on, whether or not either can be struck right now.
     public static bool AreEnemies(IAliveEntity origin, IAliveEntity target) =>

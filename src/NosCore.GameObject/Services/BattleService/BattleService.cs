@@ -435,7 +435,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             bool CanReceive() => recipient.IsAlive && ReferenceEquals(recipient.MapInstance, mapInstance)
                 && (ReferenceEquals(recipient, origin)
-                    || !Hostility.CanAttack(origin, recipient) && !Hostility.AreEnemies(origin, recipient));
+                    || targetResolver.CanSupport(origin, recipient));
 
             if (mapInstance == null || !CanReceive())
             {
@@ -490,12 +490,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
             else
             {
-                var recipients = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleAoeTargetHit
-                    ? Teammates.FriendliesAround(origin, mapInstance, skill.TargetRange, sessionRegistry)
-                    : skill.SupportsTeam
-                        ? Teammates.Of(origin, mapInstance, sessionRegistry)
-                        : new[] { recipient };
-                foreach (var friendly in recipients)
+                foreach (var friendly in targetResolver.ResolveSupported(origin, recipient, mapInstance, skill))
                 {
                     if (!ReferenceEquals(friendly, recipient))
                     {

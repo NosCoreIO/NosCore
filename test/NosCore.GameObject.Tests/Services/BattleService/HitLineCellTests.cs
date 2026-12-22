@@ -5,7 +5,6 @@
 //
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -58,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Freeze<Mock<ISkillResolver>>()
                 .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<long>()))
                 .Returns(() => _skill);
-            var targets = World.Freeze<Mock<ITargetResolver>>();
+            var targets = World.Freeze<Mock<ITargetResolver>>().WithRealSupport(World);
             targets.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
                 .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, skill) =>
                     skill.HitsSeveral ? new IAliveEntity[] { target, _neighbour } : new[] { target });
