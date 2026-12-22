@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .ReturnsAsync(true);
 
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             Service = World.Create<GameObject.Services.ChannelService.ChannelService>();
         }
 
@@ -207,6 +208,39 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(EnteringGlacernon)
                 .Then(ThePlayerShouldHaveMoved)
                 .And(TheClientShouldShow_, ItModeType.ToAct4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingGlacernonReconnectsToThisChannelWhenItHostsBoth()
+        {
+            await new Spec("Leaving Glacernon reconnects to this channel when it hosts both")
+                .Given(OnlyThisChannelRuns)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(GoingToAnOrdinaryMap)
+                .Then(ThePlayerShouldHaveMovedTo_, 2L)
+                .And(TheClientShouldShow_, ItModeType.ToPortAlveus)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MovingBetweenOrdinaryMapsKeepsTheConnection()
+        {
+            await new Spec("Moving between ordinary maps keeps the connection")
+                .Given(OnlyThisChannelRuns)
+                .WhenAsync(GoingToAnOrdinaryMap)
+                .Then(ThePlayerShouldHaveStayed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MovingInsideGlacernonKeepsTheConnection()
+        {
+            await new Spec("Moving inside Glacernon keeps the connection")
+                .Given(OnlyThisChannelRuns)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(EnteringGlacernon)
+                .Then(ThePlayerShouldHaveStayed)
                 .ExecuteAsync();
         }
 
@@ -586,6 +620,32 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             var map = World.GetBaseMap(1);
             map.IsAct4 = true;
             Moved = await Service.TryMoveToHostAsync(Session, map, 12, 38);
+        }
+
+        private void OnlyThisChannelRuns()
+        {
+            ChannelHub.Setup(s => s.GetCommunicationChannels())
+                .ReturnsAsync(new List<ChannelInfo>
+                {
+                    new() { Id = 3, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                    new() { Id = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                });
+        }
+
+        private void ThePlayerIsInGlacernon()
+        {
+            Session.Character.MapInstance.IsAct4 = true;
+        }
+
+        private async Task GoingToAnOrdinaryMap()
+        {
+            Moved = await Service.TryMoveToHostAsync(Session, World.GetBaseMap(TestWorld.TestMapId), 12, 38);
+        }
+
+        private void ThePlayerShouldHaveMovedTo_(long channelId)
+        {
+            Assert.IsTrue(Moved);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, channelId, It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
         }
 
         private async Task EnteringAnAct4Instance()
