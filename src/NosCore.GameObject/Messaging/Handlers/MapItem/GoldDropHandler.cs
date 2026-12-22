@@ -79,11 +79,6 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             playerActionLog.Record(character, new PlayerAction(PlayerActionType.GoldPickedUp) { Gold = character.Gold - goldBefore });
             await session.SendPacketAsync(character.GenerateGold());
             await mapInstance.SendPacketAsync(evt.GenerateGet());
-            await session.SendPacketAsync(new CancelPacket
-            {
-                Type = CancelPacketType.CancelPicking,
-                TargetId = visualId
-            });
         }
     }
 }

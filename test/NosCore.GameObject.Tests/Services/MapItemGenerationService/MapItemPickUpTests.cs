@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Data.Dto;
@@ -65,6 +66,28 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
             });
             PickUp = new NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService(NullLogger<NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService>.Instance, World.DistanceCalculator,
                 World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>(), World.Clock);
+        }
+
+        [TestMethod]
+        public async Task PickingUpAnItemAlreadyTakenCancelsThePickUp()
+        {
+            await new Spec("Picking up an item already taken cancels the client's pick-up")
+                .Given(AnItemLiesNextToTheCharacter)
+                .AndAsync(TheCharacterPicksItUp)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(ThePickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASuccessfulPickUpIsNotCancelled()
+        {
+            await new Spec("A successful pick-up is not cancelled")
+                .Given(AnItemLiesNextToTheCharacter)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 1)
+                .And(NoPickUpIsCancelled)
+                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -213,6 +236,19 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         [TestMethod]
+        public async Task AGoldPickUpIsNotCancelled()
+        {
+            await new Spec("A gold pick-up that goes through is not cancelled")
+                .GivenAsync(TheCharacterIsInAPartyWithTheOwner)
+                .And(TheMasterSharesLootAsAGroup)
+                .And(GoldOwnedByTheOtherMemberLiesNextToTheCharacter)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHas_Gold, (long)GoldAmount)
+                .And(NoPickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SharedGoldIsNotSplit()
         {
             await new Spec("Gold a group member picks up is not split with the party")
@@ -302,6 +338,13 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             await PickUp.PickUpAsync(Session, new GetPacket { PickerType = VisualType.Player, VisualId = MapItemVisualId });
         }
+
+        private void ThePickUpIsCancelled() =>
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelPicking, TargetId = MapItemVisualId },
+                Session.LastPackets.OfType<CancelPacket>().Single());
+
+        private void NoPickUpIsCancelled() =>
+            Assert.IsFalse(Session.LastPackets.OfType<CancelPacket>().Any());
 
         private void TheCharacterIsToldItCannotPickThatUp() => TheCharacterIsTold_(Game18NConstString.UnableToPickUp);
 
