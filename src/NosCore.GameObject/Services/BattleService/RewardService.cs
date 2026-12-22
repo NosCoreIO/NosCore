@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -67,6 +68,34 @@ public sealed class RewardService(
             }
         }
         finally
+        {
+            await ForgetHitsAsync(victim);
+        }
+    }
+
+    // Rewards are given off the map, but only the victim's map may write its hit list.
+    private static async Task ForgetHitsAsync(IAliveEntity victim)
+    {
+        if (victim.MapInstance is not { } map)
+        {
+            Forget();
+            return;
+        }
+
+        try
+        {
+            await map.Executor.RunAsync(() =>
+            {
+                Forget();
+                return Task.CompletedTask;
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // The map closed, taking its entities with it.
+        }
+
+        void Forget()
         {
             victim.HitList.Clear();
             victim.FirstHitCharacterId = null;
