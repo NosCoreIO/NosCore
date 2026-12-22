@@ -24,9 +24,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // Rows already stored on the cell of a captured NPC under another id are copies from an earlier
-    // import, or NPCs of another map that shares its grid (the soulstones once stacked on one cell of
-    // 2107), so they are removed with their shops, teleports and recipes; the NPC's own row is
+    // The capture is the only source of map NPCs, so a stored row it no longer yields is a copy an
+    // earlier import made and is removed with its shops, teleports and recipes; the NPC's own row is
     // brought in line with the capture.
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
         IDao<ShopDto, int> shopDao, IDao<ShopItemDto, int> shopItemDao, IDao<ShopSkillDto, int> shopSkillDao,
@@ -85,11 +84,11 @@ namespace NosCore.Parser.Parsers
                 npcs.Add(npctest);
             }
 
-            var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
-            var cells = npcs.Select(s => (s.MapId, s.MapX, s.MapY)).ToHashSet();
-            await DeleteCopiesAsync(stored.Values
-                .Where(s => !ids.Contains(s.MapNpcId) && cells.Contains((s.MapId, s.MapX, s.MapY)))
-                .Select(s => s.MapNpcId).ToList());
+            if (npcs.Count > 0)
+            {
+                var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
+                await DeleteCopiesAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList());
+            }
 
             var changed = npcs.Where(s => !stored.TryGetValue(s.MapNpcId, out var row) || !Fields(row).Equals(Fields(s))).ToList();
             await mapNpcDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();

@@ -73,6 +73,12 @@ namespace NosCore.Parser
             }
 
             var packets = await packetTrace.ReadAsync(filePacket);
+            var mapFolder = $"{_input.Folder}{Path.DirectorySeparatorChar}map";
+            if (Directory.Exists(mapFolder))
+            {
+                UnmarkedMapChanges.Drop(packets, UnmarkedMapChanges.ReadGrids(mapFolder));
+            }
+
             CaptureSessions.MergeRepeatedEntities(packets);
             _input = _input with { Packets = packets };
         }
