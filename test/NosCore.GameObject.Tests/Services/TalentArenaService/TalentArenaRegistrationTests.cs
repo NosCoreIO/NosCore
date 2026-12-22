@@ -306,6 +306,21 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task APlayerWhoseSessionIsClosingIsNotTeamedUp()
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(_service.TryStart());
+            await _RegistersAsync(0);
+            await _RegistersAsync(1);
+            await _second.HandOverAsync();
+
+            await TicksAsync(2);
+
+            Assert.IsFalse(Found(_first), "the leaving player was teamed up");
+            Assert.IsFalse(Found(_second), "the leaving player was teamed up");
+        }
+
+        [TestMethod]
         public async Task AMastersPartyLeavesWhenOneMemberWalksOut()
         {
             _otherTimers = World.Clock.ArmedTimers;
