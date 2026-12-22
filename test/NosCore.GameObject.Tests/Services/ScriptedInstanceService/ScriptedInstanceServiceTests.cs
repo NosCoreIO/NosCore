@@ -332,6 +332,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 Definition = InstanceDefinitionBuilder.Named(1, "map-rooms", "map-rooms")
                     .WithMapRoom(2004, out _, Keeper)
                     .WithRoom(2004, out _)
+                    .WithMapRoom(2004, 2005, out _, Keeper)
                     .Build();
             }
         }
@@ -542,6 +543,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.AreEquivalent(new[] { ((short)1, (short)1), ((short)2, (short)1) },
                 npcs.Select(n => (n.PositionX, n.PositionY)).ToList());
             Assert.AreEqual(0, built.Single(m => m.MapInstanceId == run.Rooms[2]).EnumerateNpcs().Count());
+            var shownAsAnotherMap = built.Single(m => m.MapInstanceId == run.Rooms[3]).EnumerateNpcs().Single();
+            Assert.AreEqual(((short)3, (short)3), (shownAsAnotherMap.PositionX, shownAsAnotherMap.PositionY));
         }
 
         [TestMethod]

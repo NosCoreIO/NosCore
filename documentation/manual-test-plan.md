@@ -8259,7 +8259,7 @@ and :30; `$Event Act4Ship` opens boarding at once.
       yet."
 - [ ] A neutral character: "Only those who have the Power of Protection can enter Glacernon."
 - [ ] Less than 50 000 gold: "You don't have enough gold" in chat, and the player stays ashore
-- [ ] During boarding: the angel is put on the ship (map 148) with Leika Passage and Fabian Frost
+- [ ] During boarding: the angel is put on the ship (map 149) with Leika Passage and Fabian Frost
       aboard; a demon boarding at the same time is on a deck of their own
 - [ ] Leika Passage aboard > "Leave Ship": back in Port Alveus where the player boarded
 - [ ] Four minutes before sailing, then one minute, 30 and 10 seconds: "The ship will leave in ..."

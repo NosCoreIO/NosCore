@@ -20,6 +20,7 @@ using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ClientPackets.Battle;
@@ -144,6 +145,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var arrival = await client.FollowAsync(sailed);
             Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the ship lands at the angels' citadel");
             Assert.AreEqual(10000, (await Harness.StoredAsync(player.CharacterId)).Gold, "the fare is taken as the ship sails");
+        }
+
+        [TestMethod]
+        public async Task TheCaptainAboardLetsAPassengerOffTheShip()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", x: WorldData.ShipmasterX - 1, y: WorldData.ShipmasterY,
+                configure: c =>
+                {
+                    c.Faction = FactionType.Angel;
+                    c.Gold = Fare;
+                });
+            await using var client = Harness.Client(player, channel: Second);
+            await client.EnterWorldAsync(player.Slot);
+            await WhenBoardingOpensAsync(() => BoardAsync(client));
+            var captain = await client.ExpectAsync<InPacket>(p => p.VisualType == VisualType.Npc && p.VNum == $"{WorldData.CaptainVNum}");
+            // Boarding lands on a random cell of the deck, which can be too far to talk from.
+            var aboard = client.Received.OfType<AtPacket>().Last();
+            await client.WalkAsync((short)((aboard.PositionX + captain.PositionX) / 2), (short)((aboard.PositionY + captain.PositionY) / 2));
+            await client.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = captain.VisualId });
+            await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == captain.VisualId);
+            var asked = client.Mark();
+
+            await client.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.CancelShipTravelGlacernon, Type = 0, VisualType = VisualType.Npc, VisualId = captain.VisualId
+            });
+
+            await client.ExpectSinceAsync<CMapPacket>(asked, p => p is { IsEntering: true, Id: WorldData.Town }, "the harbour again");
+            Assert.AreEqual(Fare, (await Harness.StoredAsync(player.CharacterId)).Gold, "nothing is paid");
         }
 
         [TestMethod]
