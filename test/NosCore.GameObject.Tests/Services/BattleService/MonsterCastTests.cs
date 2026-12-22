@@ -125,6 +125,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASupportSkillAMonsterCastsOnItselfStrikesNobodyInItsArea()
+        {
+            Resolves(Skill(0) with { TargetType = OnItself, TargetRange = 20, Kind = SkillKind.Support });
+            _targets.Setup(r => r.ResolveArea(It.IsAny<IAliveEntity>(), It.IsAny<MapInstance>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<SkillInfo>()))
+                .Returns(new IAliveEntity[] { _player.Character });
+
+            await _battle.Hit(_monster, _player.Character, new HitArguments { SkillId = CastId });
+
+            Assert.AreEqual(_monster.VisualId, Map.LastPackets.OfType<SuPacket>().Single().TargetId);
+            _hits.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task ASkillAMonsterCastsOnItselfWithoutAnAreaStrikesNobody()
         {
             Resolves(Skill(42) with { TargetType = OnItself });

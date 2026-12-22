@@ -337,7 +337,7 @@ public sealed class AttackBehaviour(
             : (int)skill.Range);
 
     private bool ReachesAroundItself(ChosenSkill skill) =>
-        skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
+        skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind,
             catalog.GetSkillBCards(dto.SkillVNum));
 
     private readonly record struct ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
