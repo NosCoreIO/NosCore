@@ -43,7 +43,7 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 {
                     var monster = new MonsterComponentBundle(entity, world);
                     // Only a walker scatters; one that never moves always comes back on the same cell.
-                    monster.Respawn(monster.IsMoving
+                    monster.Respawn(monster is { IsMoving: true, NpcMonster.Speed: > 0 }
                         ? map.Map.RespawnCell(monster.FirstX, monster.FirstY, random)
                         : (monster.FirstX, monster.FirstY));
                     await map.SendPacketAsync(monster.GenerateIn());

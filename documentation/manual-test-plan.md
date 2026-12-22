@@ -351,8 +351,8 @@ same damage means only one of the two is being read.
 ### Where a monster comes back
 
 - [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it
-      come back: each time on a different cell up to five cells from its spawn point, then it
-      drifts back toward that point as it wanders
+      come back: each time on a random open cell up to five cells from its spawn point on each
+      axis (the same cell twice is possible), then it drifts back toward that point as it wanders
 - [ ] Kill a monster that never moves (a Mandra or a training dummy) several times: it comes back
       on exactly the same cell every time
 
