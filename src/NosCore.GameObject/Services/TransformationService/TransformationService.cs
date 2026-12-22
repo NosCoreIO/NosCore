@@ -53,7 +53,8 @@ namespace NosCore.GameObject.Services.TransformationService
             ISpecialistWingsService specialistWingsService,
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
-            MateService.IPartnerSkillCatalog partnerSkillCatalog)
+            MateService.IPartnerSkillCatalog partnerSkillCatalog,
+            BattleService.ILowLevelBuffService lowLevelBuffService)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -102,6 +103,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(levelService.GenerateLev(character));
             await session.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateStat());
+            await lowLevelBuffService.RefreshAsync(character);
 
             var sideEffectGone = character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone);
 
@@ -171,6 +173,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 Value = 0,
                 SecondValue = 0
             });
+            await lowLevelBuffService.RefreshAsync(character);
         }
 
         public async Task ChangeVehicleAsync(ClientSession session, ItemDto vehicle, ItemDto look)
