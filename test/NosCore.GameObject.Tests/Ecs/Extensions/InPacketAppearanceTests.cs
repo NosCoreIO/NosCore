@@ -132,6 +132,14 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
+        public void AHiddenPlayerStillSeesThemselfHiddenOnTheNextMap()
+        {
+            _session.Character.Invisible = true;
+
+            Assert.IsTrue(_session.Character.GenerateCInfo().Invisible);
+        }
+
+        [TestMethod]
         public void TheInfoCardShowsTheSpecialistOnlyWhileTransformed()
         {
             _session.Character.Morph = 3;
