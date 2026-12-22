@@ -216,6 +216,10 @@ public sealed class SkillResolver : ISkillResolver
         return null;
     }
 
+    // A skill whose card goes on one selected ally is aimed at a friend, whatever its target column says.
+    private static bool AimsAtAnAlly(IReadOnlyList<BCardDto> bCards) =>
+        bCards.Any(b => b.Effect() == BCardEffect.TriggerOnAllyChance);
+
     private static SkillInfo BuildInfo(SkillDto main, SkillDto? upgrade, long castId, IReadOnlyList<BCardDto> bCards)
     {
         return new SkillInfo(
@@ -229,7 +233,7 @@ public sealed class SkillResolver : ISkillResolver
             HitType: (TargetHitType)main.HitType,
             Range: main.Range,
             TargetRange: main.TargetRange,
-            TargetType: main.TargetType,
+            TargetType: AimsAtAnAlly(bCards) ? SkillReach.AllySkill : main.TargetType,
             Element: main.Element,
             MpCost: main.MpCost,
             BCards: bCards,

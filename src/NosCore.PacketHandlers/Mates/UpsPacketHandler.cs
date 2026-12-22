@@ -7,18 +7,19 @@
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ClientPackets.Mates;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Mates
 {
-    public class UpsPacketHandler(IPartnerSpecialistService partnerSpecialistService)
+    public class UpsPacketHandler(IPartnerSpecialistService partnerSpecialistService, ISessionRegistry sessionRegistry)
         : PacketHandler<UpsPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(UpsPacket packet, ClientSession session)
         {
-            if (session.Character.SkillTarget(packet.MateTransportId, packet.TargetType, packet.TargetId) is not { } target)
+            if (session.Character.SkillTarget(sessionRegistry, packet.TargetType, packet.TargetId) is not { } target)
             {
                 return Task.CompletedTask;
             }

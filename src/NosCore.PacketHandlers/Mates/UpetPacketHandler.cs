@@ -34,7 +34,7 @@ namespace NosCore.PacketHandlers.Mates
             // The fourth field is the skill pressed on the pet's bar, and none means a basic attack.
             if (packet.SkillVNum != 0)
             {
-                if (character.SkillTarget(packet.MateTransportId, packet.TargetType, packet.TargetId) is { } skillTarget)
+                if (character.SkillTarget(sessionRegistry, packet.TargetType, packet.TargetId) is { } skillTarget)
                 {
                     await petSkillService.CastAsync(character, packet.MateTransportId, packet.SkillVNum, skillTarget);
                 }
