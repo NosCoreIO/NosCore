@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Services.BattleService
                 && Resolve(origin, arguments) is { SkillVnum: not 0 } supportSkill
                 && (supportSkill.TargetType is not SkillReach.TargetedSkill and not SkillReach.GroundSkill || supportSkill.SupportsItsTarget))
             {
-                if (IsLimitedToBasicAttacks(origin, supportSkill))
+                if (IsSkillLocked(origin, supportSkill))
                 {
                     await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelCast);
                     return false;
@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var skill = Resolve(origin, arguments);
-            if (skill == null || IsLimitedToBasicAttacks(origin, skill))
+            if (skill == null || IsSkillLocked(origin, skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await TeleportRandomlyAsync(origin, skill);
 
-            skill = await specialistGauges.SpendTokensAsync(origin, skill);
+            skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await buffService.RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
@@ -190,9 +190,29 @@ namespace NosCore.GameObject.Services.BattleService
                 caster.SendFalconAfter(target);
             }
 
+            await PullTogetherAsync(origin, target, skill);
             await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
             return true;
+        }
+
+        // Type 119 subtype 4: the enemies around the target end up on its cell.
+        private async Task PullTogetherAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
+        {
+            var range = skill.BCards
+                .Where(b => b.Effect() is BCardEffect.HeatPointsPullEnemiesOnHighHeating or BCardEffect.HeatPointsPullEnemies)
+                .Select(b => b.FirstData).DefaultIfEmpty(0).Max();
+            if (range <= 0 || target.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            var pulled = targetResolver.ResolveArea(origin, map, target.PositionX, target.PositionY, skill with { TargetRange = (short)range });
+            foreach (var enemy in pulled.Where(e => e.VisualId != target.VisualId || e.VisualType != target.VisualType))
+            {
+                await SkillMovement.PullToAsync(random, enemy, target.PositionX, target.PositionY,
+                    statsProvider.GetStats(enemy).ForcedMovementResistance);
+            }
         }
 
         // Type 43 subtype 4 on the skill or on the caster counts only while the caster is still hidden.
@@ -304,7 +324,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            if (mapInstance == null || skill == null || IsLimitedToBasicAttacks(origin, skill) || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
+            if (mapInstance == null || skill == null || IsSkillLocked(origin, skill) || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -318,7 +338,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            skill = await specialistGauges.SpendTokensAsync(origin, skill);
+            skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await buffService.RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
@@ -440,7 +460,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            skill = await specialistGauges.SpendTokensAsync(origin, skill);
+            skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await TeleportRandomlyAsync(origin, skill);
 
             await mapInstance.SendPacketAsync(new SuPacket
@@ -897,12 +917,18 @@ namespace NosCore.GameObject.Services.BattleService
 
         // Type 82 subtype 41 leaves monsters alone; subtype 42 holds for anyone. Type 18 subtype 4
         // makes every skill cast fail, magic included, whichever its sign.
-        private bool IsLimitedToBasicAttacks(IAliveEntity origin, SkillInfo skill) =>
+        private bool IsSkillLocked(IAliveEntity origin, SkillInfo skill) =>
             skill.CastId != 0
             && ((origin is not MonsterComponentBundle && buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacks))
                 || buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacksNegated)
                 || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailed)
-                || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailedNegated));
+                || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailedNegated)
+                || skill.BCards.Any(b => b.Effect() switch
+                {
+                    BCardEffect.HeatAndGravityGainGravity => buffService.HasEffect(origin, BCardEffect.SquadAndGravityGravitationSkillsDisabled),
+                    BCardEffect.HeatAndGravityGainAntiGravity => buffService.HasEffect(origin, BCardEffect.SquadAndGravityAntiGravitationSkillsDisabled),
+                    _ => false,
+                }));
 
         // A dead target, a stunned caster or an attack aimed at the caster itself only ends the cast;
         // any other refusal also stops the auto attack.

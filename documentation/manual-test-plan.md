@@ -1114,6 +1114,28 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Transform into Achilles (8889; also 8890 to 8892): at 100, 200 and 300 points Lesser, Normal and High
       Dimensional Synchronisation land. While High lasts the bar gains nothing, and when it ends the bar is empty again
 
+### Sharpness, heat, gravitation and fuel bars — BCard types 74/41, 74/51, 113/31-52, 118/11-21, 119, 120, 121 and 122
+
+- [ ] Transform into the lance specialist (8521): attacks fill the sharpness bar up to 300. Polished Lance lands at 61,
+      Pointed Lance at 180 and Sharp Lance at 300, which takes 250 points away as it ends
+- [ ] Give a target Pierced Armour (slot 5, 1470) and use Long Lunge (slot 1): it hits 15% harder than without
+- [ ] Transform into the heat specialist (8522): shots fill the heat bar up to 100. Preheating, Heating and High Heating
+      land at 20, 40 and 70, Ultra High Heating at 100, and a few seconds later the bar drops by 90
+- [ ] Use a skill that costs heat (slot 4) at 75 heat: the bar shows 35 and Preheating replaces High Heating
+- [ ] Slot 3 deals more damage at 90 heat than at 10. Slot 10 at 80 heat empties the bar and hits 40% harder
+- [ ] With two monsters two cells apart, use slot 2 on one: the other is pulled onto it from High Heating on, not below
+- [ ] Transform into the gravity specialist (8523): slot 4 fills the blue side to 30 and gives Excessive Anti-Gravitation
+      Field, slot 7 then fills the red side to 40, takes 10 off the blue one and gives Excessive Gravitation Field
+- [ ] Bring both sides to at least 30 and within 10 of each other: Gravitational Equilibrium lands, and slot 7 costs no MP
+- [ ] Under Excessive Gravitation Field each basic attack takes 2 points off the red side
+- [ ] Bring a side to 90: its Overloaded card locks the skills that fill it, and just before it ends takes 60 points off
+      that side and 30 off the other
+- [ ] Slot 10 empties both sides and hits harder by a fifth of their sum in percent
+- [ ] Transform into the fuel specialist (8524): slot 1 costs a tenth of the maximum MP and adds 80 fuel
+- [ ] Slot 6 with 15 fuel spends it for Magic Barrier's better card (1495); with less it gives 1494 and spends nothing
+- [ ] Slot 9 with 20 fuel gives Improved Excess Fuel, which burns 4 fuel at a time and turns into Excess Fuel at 0
+- [ ] Slot 4 empties the bar and gives back 2% of the HP for every 10 points
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

@@ -36,6 +36,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             damage = Math.Max(1, damage * (100 + defender.HiddenAttackerDamageTakenPercent) / 100);
         }
 
+        damage = damage * (100 + DamageModifiers.PinpointPercent(skill, defender)) / 100;
         damage += (long)skill.AmbushDamage + skill.StoredDamage + (defender.IsHidden ? attacker.HiddenTargetDamage : 0)
             + DamageModifiers.BuffStackDamage(skill, defender);
         return result with { Damage = (int)Math.Min(damage, int.MaxValue) };
@@ -58,7 +59,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             return new DamageResult(0, SuPacketHitMode.Miss);
         }
 
-        context.MonsterDefence = context.MonsterDefence * (100 - RollPercent(attacker.DefenceIgnoredChance, 0, 100)) / 100;
+        context.MonsterDefence = context.MonsterDefence * (100 - Math.Min(100, RollPercent(attacker.DefenceIgnoredChance, 0, 100) + skill.DefenceIgnoredPercent)) / 100;
 
         // Morale buff: Level diff + Morale buffs, used as a baseline addition to hit
         // rate and base damage.
@@ -173,7 +174,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         attack += weapon + PlayerFlatAttack + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level) + DamageModifiers.RaceAttackBonus(attacker, defender, skill);
         attack = WithAttackSurge(attacker, attack);
-        attack = attack * (100 + DamageModifiers.SpentTokenAttackPercent(skill)) / 100;
+        attack = attack * (100 + skill.AttackPercent) / 100;
 
         var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, context.Kind, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);

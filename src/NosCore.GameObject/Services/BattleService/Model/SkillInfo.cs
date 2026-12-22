@@ -47,7 +47,11 @@ public sealed record SkillInfo(
     // The caster was hidden when the attack started, before it was revealed.
     bool FromHiding = false,
     // A follow-up blow, such as the second basic attack of 78/31, deals this share of a normal one.
-    int DamagePercent = 100)
+    int DamagePercent = 100,
+    // Added to the attack by what the caster's bar paid for or stands at.
+    int AttackPercent = 0,
+    // Share of the target's defence the caster's fuel lets this attack through.
+    int DefenceIgnoredPercent = 0)
 {
     private const byte ChargeType = 4;
     private const byte DashType = 5;

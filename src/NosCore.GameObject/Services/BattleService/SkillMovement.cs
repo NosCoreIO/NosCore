@@ -99,6 +99,11 @@ public static class SkillMovement
         }
     }
 
+    public static Task PullToAsync(IRandomProvider random, IAliveEntity target, short x, short y, int resistance) =>
+        CanBeMoved(target) && !random.RollsPercent(resistance)
+            ? SlideAsync(target, x, y, int.MaxValue, away: false, stopAt: 0, ForcedMoveKind.Pull)
+            : Task.CompletedTask;
+
     // A caster's own jump back or charge still moves it; only being pushed or pulled is refused.
     private static bool CanBeMoved(IAliveEntity target) =>
         target is not INonPlayableEntity { NpcMonster.CantBeMoved: true };

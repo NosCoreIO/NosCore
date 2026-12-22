@@ -125,6 +125,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.ArmourPiercingPierceArmour, 25)]
+        [DataRow(BCardEffect.ArmourPiercingPierceArmourThoroughly, 25)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksDecreased, 0)]
+        public void APinpointAttackHitsPiercedArmourHarder(BCardEffect held, int percent)
+        {
+            var skill = Skill with { BCards = [Card(BCardEffect.ArmourPiercingCountsAsPinpoint, 25)] };
+            var target = new CombatStats { Buffs = [Buff(BuffType.Bad) with { BCards = [Card(held, 0)] }] };
+
+            Assert.AreEqual(percent, DamageModifiers.PinpointPercent(skill, target));
+            Assert.AreEqual(0, DamageModifiers.PinpointPercent(Skill, target));
+        }
+
+        [TestMethod]
         public void ASkillDealsFlatDamagePerGoodCardTheTargetBears()
         {
             var skill = Skill with { BCards = [Card(BCardEffect.DamagePerBuffStack, 100, 1000)] };

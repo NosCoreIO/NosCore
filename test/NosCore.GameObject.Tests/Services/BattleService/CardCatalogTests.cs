@@ -46,6 +46,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void TheWeakerCardIsTheNextLevelDownOfTheSameFamily()
+        {
+            var catalog = new CardCatalog(
+            [
+                new CardDto { CardId = 1, GroupId = 9, Level = 1 }, new CardDto { CardId = 2, GroupId = 9, Level = 3 },
+                new CardDto { CardId = 3, GroupId = 9, Level = 4 }, new CardDto { CardId = 4, GroupId = 8, Level = 3 },
+            ], [], []);
+
+            Assert.AreEqual((short)2, catalog.GetWeakerCard(3)?.CardId);
+            Assert.IsNull(catalog.GetWeakerCard(1));
+        }
+
+        [TestMethod]
         public void TheCardForASituationIsFoundByItsTrigger()
         {
             var catalog = new CardCatalog([new CardDto { CardId = 169, Trigger = CardTrigger.ArenaRevival }, new CardDto { CardId = 1 }], [], []);
