@@ -15,6 +15,13 @@ namespace NosCore.Parser.Parsers
         // Above the ids a trace gives the NPCs of a map.
         private const int FirstMapNpcId = 100001;
 
+        // NPCs the traces show with no talk, which the client cannot click, though npctalk.dat keeps one for them.
+        public static readonly IReadOnlyDictionary<short, short> MissingDialogs = new Dictionary<short, short>
+        {
+            // Crusader Captain, Cylloan
+            [2535] = 517,
+        };
+
         public static readonly IReadOnlyList<(int MapNpcId, short MapId, short VNum, short X, short Y, short Dialog)> All =
         [
             // Flake the Snow Fairy, NosVille

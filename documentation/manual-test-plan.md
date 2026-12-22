@@ -4801,6 +4801,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       second No Time to Lose!; once one is taken, the other adds nothing.
 - [ ] At level 88+, finish Crusader Graham's Act 6 quest (6040): "To the Forgotten Archipelago" in its closing
       talk takes you to Cylloan.
+- [ ] Run the parser again first. In Cylloan the Crusader Captain opens his talk with Praying for the Dead,
+      Memories of the Dead and The Patrol's Traces, and talking to him finishes Missing Patrol (2) (6078).
 - [ ] At level 50+, Barni's Soul's "Get Quest" in NosVille hands out An Unexpected Reunion. At level 80+,
       once Yertirand's Missing (3) is done, Jennifer's "Get Quest" hands out A Source of Information.
 - [ ] During Easter, at level 20+, Slugg's "Story of the March Hare" page and "Great, I'll collect them

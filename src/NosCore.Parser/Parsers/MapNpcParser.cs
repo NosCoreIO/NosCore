@@ -60,6 +60,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
+                var dialog = npc.Dialog == 0 ? QuestNpcs.MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
                 var npctest = new MapNpcDto
                 {
                     MapX = inPacket.PositionX,
@@ -71,7 +72,7 @@ namespace NosCore.Parser.Parsers
                     EffectDelay = 4750,
                     IsMoving = npcMonster.CanWalk && walking.Contains((map, inPacket.VisualId)),
                     Direction = inPacket.Direction ?? 0,
-                    Dialog = npcTalks.ContainsKey(npc.Dialog) ? npc.Dialog : null,
+                    Dialog = npcTalks.ContainsKey(dialog) ? dialog : null,
                     IsSitting = npc.IsSitting,
                     IsDisabled = false
                 };

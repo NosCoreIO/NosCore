@@ -146,6 +146,25 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheCrusaderCaptainShownWithoutATalkGetsHisOwn()
+        {
+            _npcMonsterDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 2535 }]);
+            _npcTalkDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 517 }]);
+            var packets = new List<IPacket>
+            {
+                Captured.Arrival(228),
+                Captured.Npc(2535, 100, 50, 60, 2, dialog: 0)
+            };
+
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, DaoMock.Create<ShopDto, int>().Object,
+                DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, DaoMock.Create<TeleporterDto, short>().Object,
+                DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertMapNpcsAsync(packets);
+
+            Assert.AreEqual((short)517, _savedNpcs.First(n => n.VNum == 2535).Dialog);
+        }
+
+        [TestMethod]
         public async Task MapNpcParser_SetsDialogFromNpcTalk()
         {
             var packets = new List<IPacket>
