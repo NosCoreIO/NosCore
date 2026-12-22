@@ -229,7 +229,8 @@ dotnet test NosCore.sln
   whose generated handlers are missing refuses to start; `GeneratedHandlersTests` rewrites them and fails.
 - **Generated documentation** (`documentation/dat/*.verified.md`) is a Verify snapshot, as in the
   sibling packages. When a parser change alters it, the test fails and writes a `.received.md` beside
-  it; review the diff and rename it over the `.verified.md`.
+  it; review the diff and rename it over the `.verified.md`. `UnusedDataTests.UnusedData.verified.md` lists
+  the client data no server code reads, so wiring an effect or a column takes its line out.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that
