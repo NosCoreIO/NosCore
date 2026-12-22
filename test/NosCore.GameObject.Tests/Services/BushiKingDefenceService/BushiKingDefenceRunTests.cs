@@ -19,6 +19,9 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
@@ -53,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private Mock<ITransformationService> _transformation;
         private Mock<IBuffService> _buffs;
         private Mock<IItemThrowService> _items;
+        private Mock<IItemDeliveryService> _delivery;
         private readonly Mock<ISessionGroup> _room = new();
         private MapInstance _map;
         private ClientSession[] _players;
@@ -85,6 +89,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             _transformation = World.Freeze<Mock<ITransformationService>>();
             _buffs = World.Freeze<Mock<IBuffService>>();
             _items = World.Freeze<Mock<IItemThrowService>>();
+            _delivery = World.Freeze<Mock<IItemDeliveryService>>();
+            World.Freeze<Mock<IItemGenerationService>>().Setup(g => g.Create(It.IsAny<short>(), It.IsAny<short>()))
+                .Returns((short vNum, short amount) => Mock.Of<IItemInstance>(i => i.ItemVNum == vNum && i.Amount == amount));
             var cards = World.Freeze<Mock<ICardCatalog>>();
             foreach (var id in new[] { BushiKing.ArrivalCard, BushiKing.SkillCard })
             {
@@ -315,6 +322,8 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         [DataRow(BushiKing.Runner, 19326)]
         [DataRow((short)2204, 12884)]
         [DataRow((short)2205, 10171)]
+        [DataRow((short)2206, 5223)]
+        [DataRow((short)2207, 3865)]
         [DataRow((short)2208, 24157)]
         public void EachKindOfSoldierTakesFromAKingWhatThePacketTraceShows(short vNum, int damage) =>
             Assert.AreEqual(damage, KingHp / BushiKing.KingDamageDivisor(vNum));
@@ -333,21 +342,22 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         [TestMethod]
         public async Task AStrikeFromFourCellsTakesHalfACommonSoldier()
         {
-            await new Spec("The attack button on a soldier of the other side four cells away takes 192 HP from it and counts as an action")
+            await new Spec("The attack button on a soldier of the other side four cells away takes 192 HP from it, and a soldier left standing adds no points")
                 .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
                 .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
                 .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
                 .Then(TheBlueSoldierShouldHave_Hp, SoldierHp - 192)
                 .And(TheFieldShouldSeeTheStrikeFor_Leaving_Percent, 192, 50)
                 .And(TheFieldShouldSeeTheRedPlayerSwing)
-                .And(TheRedPlayerShouldHave_ActionPoints, 1)
+                .And(TheRedPlayerShouldHave_ActionPoints, 0)
+                .And(TheRedPlayerShouldNotHaveBeenShownTheirPoints)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task TheSecondStrikeFellsACommonSoldier()
         {
-            await new Spec("A second strike leaves a common soldier with 1 HP, is shown leaving 1%, and the soldier falls")
+            await new Spec("A second strike leaves a common soldier with 1 HP, is shown leaving 1%, and the soldier falls: the striker has ten points and is shown them")
                 .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
                 .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
                 .AndAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
@@ -355,32 +365,83 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
                 .Then(TheBlueSoldierShouldHaveFallen)
                 .And(TheFieldShouldSeeTheStrikeFor_Leaving_Percent, 192, 1)
-                .And(TheRedPlayerShouldHave_ActionPoints, 2)
+                .And(TheRedPlayerShouldHave_ActionPoints, 10)
+                .And(TheRedPlayerShouldHaveBeenShown_Points, 10)
                 .ExecuteAsync();
         }
 
         [TestMethod]
+        public async Task TheAttackButtonShutsWithAStrikeAndOpensAgainHalfASecondLater()
+        {
+            await new Spec("A strike that lands shuts the striker's attack button, which opens again half a second later")
+                .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
+                .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
+                .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
+                .Then(TheRedPlayersAttackButtonShouldHaveShut_TimesAndOpened_, 1, 0)
+                .WhenAsync(TheAttackButtonOpensAgainAsync)
+                .Then(TheRedPlayersAttackButtonShouldHaveShut_TimesAndOpened_, 1, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((short)2204, 96)]
+        [DataRow((short)2205, 64)]
+        [DataRow((short)2206, 48)]
+        [DataRow(BushiKing.Heavy, 25)]
+        [DataRow(BushiKing.Runner, 77)]
+        [DataRow(BushiKing.RedSoldier, 192)]
+        [DataRow(BushiKing.BlueSoldier, 192)]
+        public void AStrikeTakesFromEachKindOfSoldierWhatThePacketTraceShows(short vNum, int damage) =>
+            Assert.AreEqual(damage, BushiKing.StrikeDamage(vNum));
+
+        [TestMethod]
         public async Task AStrikeIsNotTakenAgainAtOnce()
         {
-            await new Spec("A second strike sent before half a second has passed does nothing")
+            await new Spec("A second strike sent before the button has opened again does nothing")
                 .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
                 .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
                 .AndAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
                 .WhenAsync(TheRedPlayerTriesToStrikeTheBlueSoldierAsync)
                 .Then(TheBlueSoldierShouldHave_Hp, SoldierHp - 192)
-                .And(TheRedPlayerShouldHave_ActionPoints, 1)
+                .And(TheRedPlayerShouldHave_ActionPoints, 0)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ASoldierSixCellsAwayIsOutOfReach()
+        public async Task ASoldierSevenCellsAwayIsTooFar()
         {
-            await new Spec("The attack button on a soldier six cells away does nothing")
+            await new Spec("The attack button on a soldier seven cells away does nothing but tell the player it is further than six, and the button stays open")
                 .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
-                .And(ARedPlayerStands_CellsFromTheBlueSoldier, 6)
+                .And(ARedPlayerStands_CellsFromTheBlueSoldier, 7)
                 .WhenAsync(TheRedPlayerTriesToStrikeTheBlueSoldierAsync)
                 .Then(TheBlueSoldierShouldHave_Hp, SoldierHp)
-                .And(TheRedPlayerShouldHave_ActionPoints, 0)
+                .And(TheRedPlayerShouldBeToldTheSoldierIsFurtherThan_, 6)
+                .And(TheRedPlayersAttackButtonShouldHaveShut_TimesAndOpened_, 0, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(6, 0)]
+        [DataRow(5, 4)]
+        public async Task ASoldierWithinSixCellsIsStruck(int along, int across)
+        {
+            await new Spec("The attack button reaches a soldier six cells along the row, and one five along and four across")
+                .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
+                .And(ARedPlayerStands_Along_AcrossFromTheBlueSoldier, along, across)
+                .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
+                .Then(TheBlueSoldierShouldHave_Hp, SoldierHp - 192)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASoldierSixAlongAndFourAcrossIsTooFar()
+        {
+            await new Spec("The attack button does not reach a soldier six cells along the row and four across")
+                .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
+                .And(ARedPlayerStands_Along_AcrossFromTheBlueSoldier, 6, 4)
+                .WhenAsync(TheRedPlayerTriesToStrikeTheBlueSoldierAsync)
+                .Then(TheBlueSoldierShouldHave_Hp, SoldierHp)
+                .And(TheRedPlayerShouldBeToldTheSoldierIsFurtherThan_, 6)
                 .ExecuteAsync();
         }
 
@@ -400,7 +461,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         [TestMethod]
         public async Task AFallenSoldierMayLeaveADrop()
         {
-            await new Spec("One fallen soldier in ten leaves one of the raid's items on the field's middle row")
+            await new Spec("One fallen soldier in eight leaves one of the raid's items on the row beside the lane of the side that felled it")
                 .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
                 .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
                 .And(TheNextFallenSoldierLeavesADrop)
@@ -408,6 +469,20 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(TheStrikeCooldownPasses)
                 .WhenAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
                 .Then(Item_ShouldLieAt__, (short)5953, 42, 33)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASoldierFelledByTheBlueSideLeavesItsDropOnTheBlueRow()
+        {
+            await new Spec("What a soldier felled by a blue player leaves lies on row 39, the blue side's")
+                .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
+                .And(TheBluePlayerStands_CellsFromTheRedSoldier, 4)
+                .And(TheNextFallenSoldierLeavesADrop)
+                .AndAsync(TheBluePlayerStrikesTheRedSoldierAsync)
+                .And(TheStrikeCooldownPasses)
+                .WhenAsync(TheBluePlayerStrikesTheRedSoldierAsync)
+                .Then(Item_ShouldLieAt__, (short)5953, 42, 39)
                 .ExecuteAsync();
         }
 
@@ -441,7 +516,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         [TestMethod]
         public async Task TheSkillTakesPartOfAnEnemyPlayersHp()
         {
-            await new Spec("The skill button on a player of the other side takes 18% of their full HP, leaves them under its card and counts as an action")
+            await new Spec("The skill button on a player of the other side takes a fifth of their full HP and leaves them under its card")
                 .GivenAsync(TheRaidBeginsAsync)
                 .AndAsync(TheKingsAppearAsync)
                 .And(TheRedAndBluePlayersStand_CellsApart, 6)
@@ -450,7 +525,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(TheFieldShouldSeeTheSkillOnTheBluePlayer)
                 .And(TheBluePlayerShouldCarryTheSkillCard)
                 .And(TheFieldShouldSeeTheRedPlayerSwing)
-                .And(TheRedPlayerShouldHave_ActionPoints, 1)
+                .And(TheRedPlayerShouldHave_ActionPoints, 0)
                 .ExecuteAsync();
         }
 
@@ -511,21 +586,36 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
                 .And(EveryMonsterShouldBeGone)
                 .And(TheFieldShouldSeeTheBlueKingAtZero)
                 .And(EveryPlayerShouldBeToldTheyDidTooLittle)
+                .And(NobodyShouldHaveBeenPaid)
                 .And(TheRaidShouldBeOver)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task APlayerWhoStruckIsNotToldTheyDidTooLittle()
+        public async Task APlayerWhoFelledASoldierIsNotToldTheyDidTooLittle()
         {
-            await new Spec("A player who landed a strike is not told they did too little when the raid ends")
-                .GivenAsync(ASoldierOfEachSideIsOnTheFieldAsync)
-                .And(ARedPlayerStands_CellsFromTheBlueSoldier, 4)
-                .AndAsync(TheRedPlayerStrikesTheBlueSoldierAsync)
+            await new Spec("A player who felled a soldier is not told they did too little when the raid ends")
+                .GivenAsync(ARedAndABluePlayerHaveEachFelledASoldierAsync)
                 .And(TheKingOfSide_Has_Hp, BushiKingSide.Blue, 1000)
                 .And(TheSoldierOfSide_StandsAt__, BushiKingSide.Red, 65, 36)
                 .WhenAsync(_SecondsPassAsync, 1)
                 .Then(TheRedPlayerShouldNotBeToldTheyDidTooLittle)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSideThatWonIsPaidMoreThanTheOther()
+        {
+            await new Spec("When red wins, a red player who felled a soldier receives two of item 5957 and ten of item 5947, and a blue one five of item 5947")
+                .GivenAsync(ARedAndABluePlayerHaveEachFelledASoldierAsync)
+                .And(TheKingOfSide_Has_Hp, BushiKingSide.Blue, 1000)
+                .And(TheSoldierOfSide_StandsAt__, BushiKingSide.Red, 65, 36)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(TheRedPlayerShouldHaveReceived_Of_ToldBy_, 2, (short)5957, Game18NConstString.ReceivedThisItem)
+                .And(TheRedPlayerShouldHaveReceived_Of_ToldBy_, 10, (short)5947, Game18NConstString.YouWillReceiveTheFollowingObjectX)
+                .And(TheBluePlayerShouldHaveReceived_Of_ToldBy_, 5, (short)5947, Game18NConstString.YouWillReceiveTheFollowingObjectX)
+                .And(TheBluePlayerShouldNotHaveReceivedItem_, (short)5957)
+                .And(TheOtherRedPlayerShouldHaveReceivedNothing)
                 .ExecuteAsync();
         }
 
@@ -602,7 +692,8 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             _map.EnumerateMonsters().Single(m => m.VNum == BushiKing.King && m.PositionX == (side == BushiKingSide.Red ? 6 : 66));
 
         private MonsterComponentBundle Soldier(BushiKingSide side) =>
-            _map.EnumerateMonsters().First(m => m.VNum == (side == BushiKingSide.Red ? BushiKing.RedSoldier : BushiKing.BlueSoldier));
+            _map.EnumerateMonsters().Where(m => m.VNum == (side == BushiKingSide.Red ? BushiKing.RedSoldier : BushiKing.BlueSoldier))
+                .OrderByDescending(m => m.IsAlive).First();
 
         private async Task<ClientSession> PlayerAtAsync(short x, short y)
         {
@@ -726,6 +817,20 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             Red.Character.PositionY = 37;
         }
 
+        private void ARedPlayerStands_Along_AcrossFromTheBlueSoldier(int along, int across)
+        {
+            var soldier = Soldier(BushiKingSide.Blue);
+            Red.Character.PositionX = (short)(soldier.PositionX - along);
+            Red.Character.PositionY = (short)(soldier.PositionY - across);
+        }
+
+        private void TheBluePlayerStands_CellsFromTheRedSoldier(int cells)
+        {
+            var soldier = Soldier(BushiKingSide.Red);
+            Blue.Character.PositionX = (short)(soldier.PositionX + cells);
+            Blue.Character.PositionY = soldier.PositionY;
+        }
+
         private void TheRedAndBluePlayersStand_CellsApart(int cells)
         {
             Red.Character.PositionX = 30;
@@ -744,13 +849,37 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
 
         private void TheStrikeCooldownPasses() => World.Clock.AdvanceMilliseconds((long)BushiKing.StrikeCooldown.TotalMilliseconds);
 
-        private async Task TheRedPlayerStrikesTheBlueSoldierAsync()
+        private Task TheRedPlayerStrikesTheBlueSoldierAsync() => StrikesAsync(Red, BushiKingSide.Blue);
+
+        private Task TheBluePlayerStrikesTheRedSoldierAsync() => StrikesAsync(Blue, BushiKingSide.Red);
+
+        // The button shutting is the last thing a strike that lands sends its striker before the soldier's fall.
+        private async Task StrikesAsync(ClientSession striker, BushiKingSide side)
         {
-            var points = Red.Character.BushiKing.NotNull().ActionPoints;
-            await _service.StrikeAsync(Red, VisualType.Monster, Soldier(BushiKingSide.Blue).VisualId);
-            await UntilAsync(() => Red.Character.BushiKing.NotNull().ActionPoints == points + 1
-                && Broadcast().OfType<GuriPacket>().Count() == points + 1);
-            await Run.RunHostAsync(() => Task.CompletedTask);
+            var shut = striker.LastPackets.OfType<ToriaClosePacket>().Count();
+            await _service.StrikeAsync(striker, VisualType.Monster, Soldier(side).VisualId);
+            await UntilAsync(() => striker.LastPackets.OfType<ToriaClosePacket>().Count() == shut + 1);
+            await SettledAsync();
+        }
+
+        private async Task TheAttackButtonOpensAgainAsync()
+        {
+            TheStrikeCooldownPasses();
+            await UntilAsync(() => Red.LastPackets.OfType<ToriaOpenPacket>().Any());
+        }
+
+        private async Task ARedAndABluePlayerHaveEachFelledASoldierAsync()
+        {
+            await ASoldierOfEachSideIsOnTheFieldAsync();
+            ARedPlayerStands_CellsFromTheBlueSoldier(4);
+            TheBluePlayerStands_CellsFromTheRedSoldier(4);
+            await TheRedPlayerStrikesTheBlueSoldierAsync();
+            await TheBluePlayerStrikesTheRedSoldierAsync();
+            TheStrikeCooldownPasses();
+            await TheRedPlayerStrikesTheBlueSoldierAsync();
+            await TheBluePlayerStrikesTheRedSoldierAsync();
+            // The next soldiers leave three seconds after the first.
+            await _SecondsPassAsync(3);
         }
 
         private async Task TheRedPlayerTriesToStrikeTheBlueSoldierAsync()
@@ -774,9 +903,9 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
 
         private async Task TheRedPlayerUsesTheSkillOnTheBluePlayerAsync()
         {
-            var points = Red.Character.BushiKing.NotNull().ActionPoints;
+            var swings = Broadcast().OfType<GuriPacket>().Count();
             await _service.UseSkillAsync(Red, VisualType.Player, Blue.Character.CharacterId);
-            await UntilAsync(() => Broadcast().OfType<GuriPacket>().Count() == points + 1);
+            await UntilAsync(() => Broadcast().OfType<GuriPacket>().Count() == swings + 1);
         }
 
         private async Task TheRedPlayerTriesTheSkillOnTheBluePlayerAsync()
@@ -1069,6 +1198,62 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void TheRedPlayerShouldHave_ActionPoints(int points) =>
             Assert.AreEqual(points, Red.Character.BushiKing.NotNull().ActionPoints);
 
+        private void TheRedPlayerShouldHaveBeenShown_Points(int points)
+        {
+            var line = Red.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.ActionPoints);
+            Assert.AreEqual((SayColorType.Yellow, (long?)Red.Character.CharacterId, (byte)4), (line.Type, line.VisualId, line.ArgumentType));
+            Assert.AreEqual(points.ToString(), line.Game18NArguments[0]?.ToString());
+        }
+
+        private void TheRedPlayerShouldNotHaveBeenShownTheirPoints() =>
+            Assert.IsFalse(Red.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.ActionPoints));
+
+        private void TheRedPlayersAttackButtonShouldHaveShut_TimesAndOpened_(int shut, int opened)
+        {
+            Assert.AreEqual(shut, Red.LastPackets.OfType<ToriaClosePacket>().Count());
+            Assert.AreEqual(opened, Red.LastPackets.OfType<ToriaOpenPacket>().Count());
+        }
+
+        private void TheRedPlayerShouldBeToldTheSoldierIsFurtherThan_(int cells)
+        {
+            var line = Red.LastPackets.OfType<MsgiPacket>().Single(p => p.Message == Game18NConstString.ToFarAway);
+            Assert.AreEqual((MessageType.Center, (byte)4), (line.Type, line.ArgumentType));
+            Assert.AreEqual(cells.ToString(), line.Game18NArguments[0]?.ToString());
+        }
+
+        private void TheRedPlayerShouldHaveReceived_Of_ToldBy_(int amount, short item, Game18NConstString line) =>
+            ShouldHaveReceived(Red, amount, item, line);
+
+        private void TheBluePlayerShouldHaveReceived_Of_ToldBy_(int amount, short item, Game18NConstString line) =>
+            ShouldHaveReceived(Blue, amount, item, line);
+
+        private void ShouldHaveReceived(ClientSession session, int amount, short item, Game18NConstString line)
+        {
+            var id = session.Character.CharacterId;
+            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == item && i.Amount == amount), ItemOverflow.Refuse,
+                It.Is<IPacket>(p => p is SayiPacket && ((SayiPacket)p).Message == line && ((SayiPacket)p).Type == SayColorType.Yellow
+                    && ((SayiPacket)p).ArgumentType == 2 && ((SayiPacket)p).VisualId == id)), Times.Once);
+        }
+
+        private void TheBluePlayerShouldNotHaveReceivedItem_(short item)
+        {
+            var id = Blue.Character.CharacterId;
+            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.Is<IItemInstance>(i => i.ItemVNum == item), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+        }
+
+        private void TheOtherRedPlayerShouldHaveReceivedNothing()
+        {
+            var id = OtherRed.Character.CharacterId;
+            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+        }
+
+        private void NobodyShouldHaveBeenPaid() =>
+            _delivery.Verify(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>(),
+                It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+
         private void Item_ShouldLieAt__(short item, int x, int y) =>
             _items.Verify(i => i.PlaceAsync(_map, new Spot((short)x, (short)y), item), Times.Once);
 
@@ -1145,7 +1330,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void TheRedPlayerShouldNotBeToldTheyDidTooLittle()
         {
             Assert.IsFalse(Red.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughActionPoints));
-            Assert.IsTrue(Blue.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughActionPoints));
+            Assert.IsTrue(OtherRed.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughActionPoints));
         }
 
         private void TheRaidShouldBeOver() => Assert.AreEqual(EndStateType.Success, Run.EndState);

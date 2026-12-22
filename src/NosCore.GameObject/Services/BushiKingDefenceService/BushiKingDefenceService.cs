@@ -19,6 +19,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -56,6 +58,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         ICardCatalog cardCatalog,
         INpcMonsterCatalog npcMonsters,
         IItemThrowService itemThrowService,
+        IItemGenerationService itemGenerationService,
+        IItemDeliveryService itemDelivery,
         IGameEventDispatcher gameEvents,
         IHeuristic distanceCalculator,
         IRandomProvider random,
@@ -83,12 +87,27 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         // No packet trace shows how few players are too few; two is what two sides need.
         public const int MinimumPlayers = 2;
 
-        // By the positions last reported, the strikes of the trace landed from 4 or 5 cells and the skill from 6 to 8.
-        public const int StrikeRange = 5;
+        // A strike from further is answered "too far" with this number. In the trace of 2026-12-23 the strikes
+        // landed from up to five cells along the row and four across it, and none from six along and four across.
+        public const int StrikeRange = 6;
+
+        // By the positions last reported, the skill of the first trace landed from 6 to 8 cells.
         public const int SkillRange = 8;
 
-        // The share of their full HP a player loses to the raid's skill: one struck three times went to 80, 62 and 45%.
-        public const int SkillDamagePercent = 18;
+        // The share of their full HP a player loses to the raid's skill: one at 18180 HP was left 14616 a moment
+        // after it, which is a fifth less and one tick of their own recovery more.
+        public const int SkillDamagePercent = 20;
+
+        // What felling a soldier adds to the count a player is shown.
+        public const int PointsForASoldier = 10;
+
+        // What the raid pays those who felled at least one soldier: the winners two of the first and ten of the
+        // second, the others five of the second.
+        public const short WinnersPrize = 5957;
+        public const short Coin = 5947;
+        public const short WinnersPrizeAmount = 2;
+        public const short WinnersCoins = 10;
+        public const short LosersCoins = 5;
 
         // The card a player struck by the raid's skill carries for two seconds.
         public const short SkillCard = 386;
@@ -96,13 +115,17 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         // The card every player is given on coming in and on going home.
         public const short ArrivalCard = 635;
 
-        // One soldier in this many drops something as it falls: five did among the fifty-odd of the trace.
-        public const int DropOdds = 10;
+        // One soldier in this many drops something as it falls: five did among the fifty-odd of one trace and
+        // sixteen among the hundred and six of another.
+        public const int DropOdds = 8;
 
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
 
-        // The busiest player of the trace struck every 0.6 s at the fastest, and used the skill every 13.4 s.
+        // The attack button shuts with every strike that lands and opens again this long after: 0.3 s in about
+        // two strikes of three of the trace, 0.6 s in the others.
         public static readonly TimeSpan StrikeCooldown = TimeSpan.FromMilliseconds(500);
+
+        // The players of the traces used the skill 12.4 s apart at the fastest.
         public static readonly TimeSpan SkillCooldown = TimeSpan.FromSeconds(12);
 
         public static readonly TimeSpan FirstWave = TimeSpan.FromSeconds(1);
@@ -119,8 +142,9 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         public static readonly Spot RedGate = new(10, 35);
         public static readonly Spot BlueGate = new(62, 37);
 
-        // The drops of the trace all lay on this row, between these columns.
-        private const short DropRow = 33;
+        // A drop lies on the row beside the lane of the side whose player felled the soldier, between these columns.
+        public const short RedDropRow = 33;
+        public const short BlueDropRow = 39;
         private const short DropFrom = 30;
         private const short DropTo = 58;
 
@@ -132,6 +156,12 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
         // The client formats the delay line with the first two arguments and puts it before the message.
         private const byte DelayThenMessage = 10;
+
+        // The client puts the number that follows into the line.
+        private const byte NumberArgument = 4;
+
+        // The client reads what follows as an item and an amount.
+        private const byte ItemAndAmount = 2;
 
         private const uint StrikeAnimation = 11;
         private const int StrikeEffect = 201;
@@ -153,24 +183,29 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         public static TimeSpan CountdownLength => EventCountdown.Length;
 
         // The part of a king's full HP a soldier takes when it reaches it: 1288 of 193262 for the two common
-        // soldiers, and 6442, 19326, 12884, 10171 and 24157 for the others seen. Soldiers 2206 and 2207 were not
-        // seen, and are given the weakest of the called-in ones.
+        // soldiers, and 6442, 19326, 12884, 10171, 5223, 3865 and 24157 for the others.
         public static int KingDamageDivisor(short vNum) => vNum switch
         {
             RedSoldier or BlueSoldier => 150,
             Heavy => 30,
             Runner => 10,
             2204 => 15,
+            2206 => 37,
+            2207 => 50,
             2208 => 8,
             _ => 19,
         };
 
-        // What one strike takes from a soldier: 192 from the common ones, 25 and 77 from the two others that
-        // were struck. Nobody struck a called-in soldier, which is given the common figure.
+        // What one strike takes from a soldier: 192 from the common ones, 25 and 77 from the two rarer kinds, and
+        // 96, 64 and 48 from the first three of the called-in ones. Nobody struck the last two, which are given
+        // the common figure.
         public static int StrikeDamage(short vNum) => vNum switch
         {
             Heavy => 25,
             Runner => 77,
+            2204 => 96,
+            2205 => 64,
+            2206 => 48,
             _ => 192,
         };
 
@@ -383,6 +418,27 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             await session.SendPacketAsync(new TorisClosePacket());
         }
 
+        // The button opens again on its own; a player who has left the raid by then is not sent it.
+        private async Task OpenStrikeLaterAsync(PlayerComponentBundle player)
+        {
+            try
+            {
+                await Task.Delay(StrikeCooldown, time);
+                if (player.BushiKing != null)
+                {
+                    await player.SendPacketAsync(new ToriaOpenPacket());
+                }
+            }
+            catch (Exception exception)
+            {
+                Failed(exception);
+            }
+        }
+
+        private Task PayAsync(PlayerComponentBundle player, short vNum, short amount, Game18NConstString line) =>
+            itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse,
+                player.GenerateSayi(SayColorType.Yellow, line, ItemAndAmount, vNum, amount));
+
         private async Task GiveArrivalCardAsync(PlayerComponentBundle player)
         {
             if (cardCatalog.GetCard(ArrivalCard) is { } card)
@@ -528,9 +584,15 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { } defender
                     || defender.StrikesAgainAt is { } again && now < again
                     || _soldiers.Find(s => s.Monster.VisualId == targetId) is not { } target
-                    || !target.Monster.IsAlive || target.Side == defender.Side
-                    || TooFar(player, target.Monster, StrikeRange))
+                    || !target.Monster.IsAlive || target.Side == defender.Side)
                 {
+                    return;
+                }
+
+                if (TooFar(player, target.Monster, StrikeRange))
+                {
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Center, Game18NConstString.ToFarAway,
+                        NumberArgument, StrikeRange));
                     return;
                 }
 
@@ -544,11 +606,12 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     soldier.Hp = left;
                 }
 
-                player.BushiKing = defender with
+                defender = defender with
                 {
-                    ActionPoints = defender.ActionPoints + 1,
+                    ActionPoints = defender.ActionPoints + (falls ? PointsForASoldier : 0),
                     StrikesAgainAt = now.Plus(Duration.FromTimeSpan(StrikeCooldown)),
                 };
+                player.BushiKing = defender;
                 await run.BroadcastAsync(new SuPacket
                 {
                     VisualType = VisualType.Player,
@@ -567,20 +630,30 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,
                 });
+                if (falls)
+                {
+                    await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ActionPoints,
+                        NumberArgument, defender.ActionPoints));
+                }
+
                 await run.BroadcastAsync(Swing(player));
+                await player.SendPacketAsync(new ToriaClosePacket());
+                _ = service.OpenStrikeLaterAsync(player);
                 if (!falls)
                 {
                     return;
                 }
 
                 _soldiers.Remove(target);
-                await soldier.DieByOwnHandAsync(service.Buffs, service.GameEvents);
                 if (_field is { } field && service.Random.Next(0, DropOdds) == 0)
                 {
                     await service.Items.PlaceAsync(field,
-                        new Spot((short)service.Random.Next(DropFrom, DropTo + 1), DropRow),
+                        new Spot((short)service.Random.Next(DropFrom, DropTo + 1),
+                            defender.Side == BushiKingSide.Red ? RedDropRow : BlueDropRow),
                         (short)service.Random.Next(FirstDrop, LastDrop + 1));
                 }
+
+                await soldier.DieByOwnHandAsync(service.Buffs, service.GameEvents);
             }
 
             public async Task UseSkillAsync(ScriptedInstanceRun run, PlayerComponentBundle player, long targetId)
@@ -597,11 +670,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     return;
                 }
 
-                player.BushiKing = defender with
-                {
-                    ActionPoints = defender.ActionPoints + 1,
-                    SkillAgainAt = now.Plus(Duration.FromTimeSpan(SkillCooldown)),
-                };
+                player.BushiKing = defender with { SkillAgainAt = now.Plus(Duration.FromTimeSpan(SkillCooldown)) };
                 // The skill brought nobody of the trace down, so it leaves its target standing.
                 target.Hp = Math.Max(1, target.Hp - target.MaxHp * SkillDamagePercent / 100);
                 await target.SendPacketAsync(target.GenerateStat());
@@ -795,7 +864,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await soldier.DieByOwnHandAsync(service.Buffs, service.GameEvents);
             }
 
-            // The winner is told to the whole field, and each player who landed no strike that they did too little.
+            // The winner is told to the whole field. Each player who felled a soldier is paid, more on the side
+            // that won, and each who felled none is told they did too little.
             private async Task AnnounceAsync(ScriptedInstanceRun run, BushiKingSide? winner)
             {
                 _endedAt = service.Clock.GetCurrentInstant();
@@ -808,10 +878,25 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
                 {
                     var player = session.Character;
-                    if (player.BushiKing is { ActionPoints: 0 })
+                    if (player.BushiKing is not { } defender)
+                    {
+                        continue;
+                    }
+
+                    if (defender.ActionPoints == 0)
                     {
                         await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughActionPoints));
+                        continue;
                     }
+
+                    var won = defender.Side == winner;
+                    if (won)
+                    {
+                        await service.PayAsync(player, WinnersPrize, WinnersPrizeAmount, Game18NConstString.ReceivedThisItem);
+                    }
+
+                    await service.PayAsync(player, Coin, won ? WinnersCoins : LosersCoins,
+                        Game18NConstString.YouWillReceiveTheFollowingObjectX);
                 }
             }
 
