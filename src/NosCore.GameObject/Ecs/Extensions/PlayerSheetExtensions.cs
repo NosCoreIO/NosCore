@@ -25,7 +25,7 @@ public static class PlayerSheetExtensions
     /// <summary>
     /// Builds the player's map appearance packet, including faction and visible equipment.
     /// </summary>
-    public static InPacket GenerateIn(this PlayerComponentBundle player)
+    public static InPacket GenerateIn(this PlayerComponentBundle player, bool fromAnotherMap = false)
     {
         var look = player.Look;
         return new InPacket
@@ -55,7 +55,8 @@ public static class PlayerSheetExtensions
                 FairyElement = (byte)look.FairyElement,
                 FairyBooster = false,
                 FairyMorph = (byte)look.FairyMorph,
-                ShowInEffect = false,
+                // The client plays the summon circle while this is 0: on logging in, not on walking in.
+                ShowInEffect = fromAnotherMap,
                 Morph = look.Morph,
                 WeaponUpgradeRareSubPacket = look.Weapon,
                 ArmorUpgradeRareSubPacket = look.Armor,

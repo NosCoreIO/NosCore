@@ -514,6 +514,24 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task APlayerEnteringTheGameArrivesInTheSummonCircle()
+        {
+            await ChangingToBaseMap1();
+
+            Assert.IsFalse(ArrivalShownToOthers().ShowInEffect);
+        }
+
+        [TestMethod]
+        public async Task APlayerComingFromAnotherMapArrivesWithoutTheSummonCircle()
+        {
+            AlreadyOnAMap();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsTrue(ArrivalShownToOthers().ShowInEffect);
+        }
+
+        [TestMethod]
         public async Task ANewcomerIsShownThePlayersAlreadyOnTheMap()
         {
             var other = await World.CreateSessionAsync();
@@ -669,6 +687,10 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             Assert.IsTrue(portals.Any(p => p.PortalId == 9001));
             Assert.IsFalse(portals.Any(p => p.PortalId == 9002), "that portal stands on another map");
         }
+
+        private InCharacterSubPacket ArrivalShownToOthers() => World.GetBaseMap(1).LastPackets.OfType<InPacket>()
+            .Single(p => p.VisualType == VisualType.Player && p.VisualId == Session.Character.VisualId)
+            .InCharacterSubPacket.NotNull();
 
         private void AlreadyOnAMap()
         {

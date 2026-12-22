@@ -268,6 +268,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
 
 - [ ] Walk left or right through a portal: on the new map the character and its mates face the
       screen, and a second client sees them facing the screen too
+- [ ] With a second client watching, walk onto its map: you appear without the yellow summon circle.
+      Log in there: the circle plays
 - [ ] Arrive on a map full of monsters: they are simply standing there, none plays the summon
       animation; a monster that respawns while you watch still does
 - [ ] Drop an item, leave the map and come back: it still lies there and can be picked up
