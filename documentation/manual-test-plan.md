@@ -360,6 +360,9 @@ same damage means only one of the two is being read.
       axis (the same cell twice is possible), then it drifts back toward that point as it wanders
 - [ ] Kill a monster that never moves (a Mandra or a training dummy) several times: it comes back
       on exactly the same cell every time
+- [ ] On Fernon Outpost (map 5) stand at (91, 160) beside the big tree: the Koaren Sword Fighter
+      recorded inside the trunk at (89, 163) starts on the open ground next to it, wanders and
+      comes to fight, instead of standing in the trunk for good
 
 ### A hostile monster noticing a player
 

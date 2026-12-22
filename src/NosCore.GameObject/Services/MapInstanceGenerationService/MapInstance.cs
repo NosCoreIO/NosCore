@@ -252,17 +252,23 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     continue;
                 }
 
+                var (homeX, homeY) = WalkerHome(npcMonster.CanWalk && npcMonster.Speed > 0, x.MapX, x.MapY);
                 var entity = EcsWorld.CreateMonster(
                     x.MapMonsterId,
                     npcMonster,
                     this,
-                    x.MapX, x.MapY, x.Direction,
-                    x.MapX, x.MapY,
+                    homeX, homeY, x.Direction,
+                    homeX, homeY,
                     npcMonster.CanWalk, npcMonster.IsHostile, x.IsDisabled);
                 entries[x.MapMonsterId] = new MonsterComponentBundle(entity, EcsWorld);
             }
             _monsters = new ConcurrentDictionary<int, MonsterComponentBundle>(entries);
         }
+
+        // The grid can have grown a wall where a walker was recorded; one left there could never take a
+        // step, so it lives around the closest open cell instead.
+        private (short X, short Y) WalkerHome(bool walks, short x, short y) =>
+            walks && !Map.IsWalkable(x, y) && Map.NearestWalkableCell(x, y, GameObject.Map.Map.WanderLimit) is { } open ? open : (x, y);
 
         // A monster brought in while the map runs; it stays down once killed. It notices players as its kind does
         // unless told otherwise.
@@ -295,12 +301,13 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     continue;
                 }
 
+                var (homeX, homeY) = WalkerHome(x.IsMoving && npcMonster.Speed > 0, x.MapX, x.MapY);
                 var entity = EcsWorld.CreateNpc(
                     x.MapNpcId,
                     npcMonster,
                     this,
-                    x.MapX, x.MapY, x.Direction,
-                    x.MapX, x.MapY,
+                    homeX, homeY, x.Direction,
+                    homeX, homeY,
                     x.IsMoving, x.IsDisabled, x.Dialog, x.Effect, x.EffectDelay,
                     null);
                 entries[x.MapNpcId] = new NpcComponentBundle(entity, EcsWorld);
