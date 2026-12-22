@@ -21,7 +21,7 @@ public class GlacerusRaid : BossRaidScript
         var way = grotto.Portal(new Spot(13, 7), den, new Spot(32, 48));
         grotto.Lever(new Spot(13, 21)).OnUse(pulled => pulled.Unlock(way));
 
-        den.Spawn(Monster(Glacerus).At(22, 13));
+        den.Spawn(Monster(Glacerus).At(22, 13).Boss());
     }
 }
 

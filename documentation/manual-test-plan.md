@@ -6985,8 +6985,10 @@ to 99 first.
 
 - [ ] A starts at the gate: the team lands at the bottom of the grotto (2588) with a one-hour clock
 - [ ] The portal at the top (13,7) stays shut until the lever at (13,21) is pulled
-- [ ] Through it the team lands in Glacerus' den (2589); killing Glacerus wins a Raid Box of
-      Glacerus (4772)
+- [ ] Through it the team lands in Glacerus' den (2589), his HP bar shown at the top; killing him
+      wins a Raid Box of Glacerus (4772)
+- [ ] Opened with the Raid Seal of Hardcore Glacerus (13269) instead, the win is announced to every player
+      on the channel
 - [ ] Not verifiable yet: whether the ghosts the packet trace shows around Glacerus fight for or
       against the team, so the den has Glacerus alone
 
@@ -7050,8 +7052,8 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 - [ ] With both levers pulled and both giants dead it opens onto Way of the Phoenix (2538)
 - [ ] There the portal at (48,10) needs the levers at (34,75), (167,30) and (165,168) and the
       three Fiery Giants, and leads to Grenigas Temple (2539)
-- [ ] Killing Grenigas wins: every member still inside gets a Raid Box of Grenigas (4698) and is
-      sent back to Grenigas Square
+- [ ] Grenigas' HP bar shows at the top in the temple. Killing him wins: every member still inside
+      gets a Raid Box of Grenigas (4698) and is sent back to Grenigas Square
 
 #### Zenas
 
