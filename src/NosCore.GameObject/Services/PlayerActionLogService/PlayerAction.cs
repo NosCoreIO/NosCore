@@ -5,11 +5,13 @@
 //
 
 using NosCore.Data.Enumerations.Audit;
+using NosCore.Data.Enumerations.Miniland;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.PlayerActionLogService
 {
@@ -26,6 +28,10 @@ namespace NosCore.GameObject.Services.PlayerActionLogService
         public long? Gold { get; init; }
 
         public string? Command { get; init; }
+
+        public UpgradePacketType? UpgradeKind { get; init; }
+
+        public WarehouseType? Warehouse { get; init; }
 
         public static PlayerAction OfItem(PlayerActionType type, IItemInstance item, short amount) => new(type)
         {

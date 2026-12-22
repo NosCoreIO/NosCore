@@ -23,6 +23,13 @@ namespace NosCore.Data.Enumerations.Audit
         BazaarClaimed,
         ParcelClaimed,
         CommandUsed,
-        GoldPickedUp
+        GoldPickedUp,
+        UpgradeSucceeded,
+        UpgradeFailed,
+        UpgradeFixed,
+        UpgradeSaved,
+        UpgradeDestroyed,
+        WarehouseDeposited,
+        WarehouseWithdrawn
     }
 }

@@ -20,14 +20,15 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The first costume keeps its effects and takes on the look of the second, which is destroyed.
 [UsedImplicitly]
-public sealed class CostumeFusionOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class CostumeFusionOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
-    : UpgradeOperation(inventoryService, random), IItemOpenedUpgradeOperation
+    : UpgradeOperation(inventoryService, random, playerActionLog), IItemOpenedUpgradeOperation
 {
     public override UpgradePacketType Kind => UpgradePacketType.FusionItem;
 

@@ -23,13 +23,15 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The roll both tattoo upgrade windows share: success raises the tattoo a level, a major failure lowers
 // it one unless a Tattoo Safeguard Scroll is spent on the attempt, and a failure leaves it. Nothing is
 // allowed while a skill is cooling down.
-public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
+public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
     : IUpgradeOperation
 {
@@ -96,6 +98,13 @@ public abstract class TattooUpgradeOperationBase(IInventoryService inventoryServ
         }
 
         await character.SpendGoldAsync(gold);
+        playerActionLog.Record(character, new PlayerAction(newLevel > level ? PlayerActionType.UpgradeSucceeded
+            : majorFailure && safeguardVNum is not null ? PlayerActionType.UpgradeSaved
+            : PlayerActionType.UpgradeFailed)
+        {
+            Gold = gold,
+            UpgradeKind = Kind
+        });
 
         var message = newLevel > level
             ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooUpgraded, SkillArgument, tattoo.SkillVNum, newLevel)

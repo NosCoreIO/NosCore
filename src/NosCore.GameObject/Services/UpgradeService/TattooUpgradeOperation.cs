@@ -24,15 +24,16 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The tattooist's upgrade window works on a worn tattoo. Its first mode is the plain upgrade roll; its
 // second spends a Tattoo Remover to take the tattoo off.
 [UsedImplicitly]
-public sealed class TattooUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
+public sealed class TattooUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(inventoryService, random, skillService, tattooUpgradeService, itemCatalog, clock)
+    : TattooUpgradeOperationBase(inventoryService, random, playerActionLog, skillService, tattooUpgradeService, itemCatalog, clock)
 {
     private const byte UpgradeMode = 1;
     private const byte RemovalMode = 2;

@@ -25,6 +25,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -33,10 +34,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // each take three faces, the four resistances one each.
 [UsedImplicitly]
 public sealed class SpPerfectionOperation(IInventoryService inventoryService,
-    IRandomProvider random,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
     ISpPerfectionService spPerfectionService,
     IItemCatalog itemCatalog)
-    : SpecialistCardOperation(inventoryService, random)
+    : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
     private const int StatFaces = 16;
 

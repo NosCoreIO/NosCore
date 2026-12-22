@@ -28,6 +28,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -45,7 +47,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Concurrency: per-session packet handling is already serialized in WorldPacketHandlingStrategy
 // (see AcquirePacketLockAsync), so two upgrade packets from the same client cannot run in
 // parallel. No additional locking is needed at this layer.
-public abstract class UpgradeOperation(IInventoryService inventoryService, IRandomProvider random)
+public abstract class UpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog)
     : IUpgradeOperation
 {
     protected IRandomProvider Random => random;
@@ -109,6 +111,13 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         ConsumeMaterials(session, ctx, outcome, packets);
         ConsumeFixedSlots(session, ctx);
         await session.Character.SpendGoldAsync(ctx.GoldCost);
+        playerActionLog.Record(session.Character, new PlayerAction(LoggedAs(outcome))
+        {
+            ItemVNum = ctx.Source.ItemInstance.ItemVNum,
+            ItemInstanceId = ctx.Source.ItemInstance.Id,
+            Gold = ctx.GoldCost,
+            UpgradeKind = Kind
+        });
 
         await EmitOutcomeEffectsAsync(session, ctx, outcome, packets);
 
@@ -194,6 +203,15 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     protected virtual int? OutcomeEffect(UpgradeOutcome outcome) => null;
 
     // -- Helpers ----------------------------------------------------------------
+
+    private static PlayerActionType LoggedAs(UpgradeOutcome outcome) => outcome switch
+    {
+        UpgradeOutcome.Success => PlayerActionType.UpgradeSucceeded,
+        UpgradeOutcome.Fixed => PlayerActionType.UpgradeFixed,
+        UpgradeOutcome.ProtectedSave => PlayerActionType.UpgradeSaved,
+        UpgradeOutcome.Destroyed => PlayerActionType.UpgradeDestroyed,
+        _ => PlayerActionType.UpgradeFailed,
+    };
 
     // The ProtectedSave case sends a different say and msg ("scroll used" and "item saved").
     // The hooks below are split so subclasses can diverge.

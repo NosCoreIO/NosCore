@@ -23,6 +23,8 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -30,7 +32,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // random, and the pattern is used up with the window's gold and materials. A character wears two
 // tattoos at most, of two loas, and is only inked once every skill is ready again.
 [UsedImplicitly]
-public sealed class TattooApplicationOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService, List<SkillDto> skills,
+public sealed class TattooApplicationOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog, ISkillService skillService, List<SkillDto> skills,
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials, IClock clock)
     : IUpgradeOperation
 {
@@ -96,6 +98,8 @@ public sealed class TattooApplicationOperation(IInventoryService inventoryServic
         var left = inventoryService.RemoveItemAmountFromInventory(character, 1, patternSlot.ItemInstanceId);
         var spent = materials.SelectMany(s => inventoryService.RemoveItemAmountByVNum(character, s.ItemVNum, s.Amount)).ToList();
         await character.SpendGoldAsync(cost.Gold);
+        playerActionLog.Record(character, PlayerAction.OfItem(PlayerActionType.UpgradeSucceeded, patternSlot.ItemInstance, 1)
+            with { Gold = cost.Gold, UpgradeKind = Kind });
         return
         [
             I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooAplied, SkillArgument, tattoo.SkillVNum),

@@ -26,6 +26,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -38,10 +39,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // the jewel fills up.
 [UsedImplicitly]
 public sealed class CellonOperation(IInventoryService inventoryService,
-    IRandomProvider random,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
     IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     ICellonService cellonService)
-    : UpgradeOperation(inventoryService, random)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.CellonItem;
 

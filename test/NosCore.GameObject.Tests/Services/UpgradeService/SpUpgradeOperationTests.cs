@@ -50,9 +50,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _random = new Mock<IRandomProvider>();
             _announcements = new Mock<IUpgradeAnnouncementService>();
             _familyLog = new Mock<IFamilyLogService>();
-            _unprotected = new SpUpgradeOperation(World.InventoryService, _random.Object,
+            _unprotected = new SpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
-            _protected = new SpUpgradeProtectedOperation(World.InventoryService, _random.Object,
+            _protected = new SpUpgradeProtectedOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _session.Character.Gold = 10_000_000;
         }

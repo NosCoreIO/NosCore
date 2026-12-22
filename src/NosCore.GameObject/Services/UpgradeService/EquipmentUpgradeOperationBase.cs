@@ -27,6 +27,7 @@ using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -37,10 +38,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction. The amulets
 // for fixed-level weapons and for reinforced equipment do the same for weapons or armour only.
-public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random,
+public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : UpgradeOperation(inventoryService, random)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     // Every player is told of an item reaching this level or above.
     private const byte AnnouncedFrom = 10;

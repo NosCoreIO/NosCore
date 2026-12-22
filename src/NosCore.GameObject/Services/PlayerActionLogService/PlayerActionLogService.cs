@@ -43,7 +43,9 @@ namespace NosCore.GameObject.Services.PlayerActionLogService
                 Gold = action.Gold,
                 Command = action.Command is { Length: > CommandMaxLength } command
                     ? command[..CommandMaxLength]
-                    : action.Command
+                    : action.Command,
+                UpgradeKind = action.UpgradeKind,
+                Warehouse = action.Warehouse
             });
 
         public async Task FlushAsync()
