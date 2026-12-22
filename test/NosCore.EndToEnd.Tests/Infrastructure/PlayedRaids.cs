@@ -64,8 +64,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             var constants = Regex.Matches(source, @"const short (\w+) = (\d+);")
                 .ToDictionary(m => m.Groups[1].Value, m => short.Parse(m.Groups[2].Value));
-            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss|Monster)\(\s*(\w+)")
-                .Select(m => m.Groups[1].Value)
+            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss|Monster)\(\s*(\w+)|Hatching\([^,]+,\s*(\w+)\)|Hatches\(.+?,\s*(\w+)\)")
+                .Select(m => m.Groups.Values.Skip(1).First(g => g.Success).Value)
                 .Select(name => constants.TryGetValue(name, out var vnum) ? vnum : short.TryParse(name, out vnum) ? vnum : (short)0)
                 .Where(vnum => vnum > 0);
         }

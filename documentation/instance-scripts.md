@@ -104,6 +104,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `KeysAnywhere(vnum, n)` | That many keys, each on its own walkable cell picked anew for each run, such as a choice between two keys |
 | `KeyAt(at, vnum)` | A key on a fixed cell |
 | `ClearedAfter(kills, vnum)` | The room counts as cleared once that many of its monsters of that vnum fall |
+| `ClearedAfterTargets(kills)` | The room counts as cleared once that many of its `Target()` monsters fall |
 | `Exit(at, locked)` | The way out, at most one per room, with `OnReached(step)`; reaching it wins the run, or with `WinsAfterDialog(id)` opens that talk and wins once it is closed |
 | `OnEnter(step)` | The first time anyone enters |
 | `OnCleared(step)` | When its last monster falls |
@@ -122,7 +123,12 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `At(x, y)` | A fixed cell |
 | `Anywhere()` | A walkable cell picked on each spawn, away from the doors |
 | `Around(x, y, radius)` | A walkable cell picked on each spawn, within radius of the cell |
+| `Near(vnum, radius)` | Within radius of where the living monster of that kind stands as it spawns |
+| `OnAPlayer(radius)` | Within radius of a player of the room still on their feet, picked on each spawn |
 | `Count(n)` | That many copies, each placed on its own, so two may share a cell |
+| `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
+| `Target()` | One of those a `ClearedAfterTargets` locker counts |
+| `Hatches(after, vnum)` | Replaced on its cell by that monster if still alive that long after it came |
 | `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog, until the room's own `Dialog(dialog)` is closed |
 | `OnDeath(step)` | When this monster falls |
@@ -168,7 +174,9 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
-| `Every(interval, round, from)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); a round's own `After` steps count from that round |
+| `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
+| `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
+| `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
 | `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
 | `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
 | `Cast(vnum, skill)` | Every living monster of that kind casts that skill on its next move |
@@ -222,8 +230,8 @@ instead: the constructor passes the rooms, start cell, boss door, boss and rewar
 supplies its entrance monsters, where the boss door lands players and each wave of guards.
 
 A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
-declared like a time-space, with `Teams(min, max)`, `WinsPerDay(n)`, `HudValue(n)` and `Loot(spread, piles…)`
-on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+declared like a time-space, with `Teams(min, max)`, `WinsPerDay(n)`, `HudValue(n)`, `Loot(spread, piles…)` and
+`Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
 runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
 so each round lands somewhere new. From `instances/raid-draco.csx`:
 

@@ -237,6 +237,16 @@ namespace NosCore.Instances.Tests
 
         public void Land(int room, short vNum) => Calls.Add($"land({room},{vNum})");
 
+        public void Jump(int room, short vNum, Spot to, short skill) => Calls.Add($"jump({room},{vNum},{to.X},{to.Y},{skill})");
+
+        public Dictionary<short, Spot> Positions { get; } = [];
+
+        public Spot? WhereIs(int room, short vNum) => Positions.TryGetValue(vNum, out var at) ? at : null;
+
+        public Spot? PlayerCell { get; set; }
+
+        public Spot? RandomPlayerCell(int room) => PlayerCell;
+
         public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
             Calls.Add($"throwWhereFell({room},{vNum},{piles.Sum(p => p.Piles)})");
 
@@ -1385,6 +1395,8 @@ namespace NosCore.Instances.Tests
             Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a Gamecock still standing keeps the grounds shut");
             run.LockerLeft = 0;
             script.OnRoomCleared(run, 1);
+            run.Cleared.Add(1);
+            script.OnButtonUsed(run, 1, 7);
 
             Assert.AreEqual(1, run.Calls.Count(c => c == "unlock(1->2)"));
             Assert.AreEqual("message(ADoorHasOpened)", run.Calls[^1]);
@@ -1396,24 +1408,32 @@ namespace NosCore.Instances.Tests
             var script = await LoadAsync("raid-chicken-king");
             var run = new RecordingRun { LockerLeft = 10 };
 
-            script.OnButtonUsed(run, 1, 14);
+            script.OnButtonUsed(run, 1, 11);
+            run.ButtonsOn.Add(11);
+            script.OnButtonUsed(run, 1, 11);
 
-            CollectionAssert.AreEqual(new[] { "teleport(1,76,145,4->68,140)" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "teleport(1,76,145,4->68,140)", "teleport(1,76,145,4->68,140)" }, run.Calls);
         }
 
         [TestMethod]
-        public async Task TheChickenKingLaysEggsThatHatchAndCallsReinforcementsEveryTwoMinutes()
+        public async Task TheChickenKingJumpsLayingEggsAroundWhereHeLandsWhileChicksDropOnPlayers()
         {
             var script = await LoadAsync("raid-chicken-king");
-            var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5) };
+            var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5), PlayerCell = new Spot(10, 10) };
+            run.Positions[388] = new Spot(19, 20);
 
             script.OnRoomEntered(run, 2);
 
-            var times = run.Scheduled.Select(s => s.At).OrderBy(t => t).ToList();
-            Assert.AreEqual(TimeSpan.FromSeconds(306), times[0]);
-            Assert.IsTrue(times[^1] < TimeSpan.FromMinutes(40));
-            run.Scheduled.OrderBy(s => s.At).First().Step(run);
-            Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 390 && m.Hatches == new Hatching(TimeSpan.FromSeconds(7), 383)));
+            CollectionAssert.AreEquivalent(new[] { 303.0, 306.0, 480.0 }, run.Scheduled.Select(s => s.At.TotalSeconds).ToList());
+            foreach (var (_, step) in run.Scheduled.OrderBy(s => s.At).Take(2).ToList())
+            {
+                step(run);
+            }
+
+            Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 416));
+            StringAssert.StartsWith(run.Calls.Single(c => c.StartsWith("jump(")), "jump(2,388,");
+            CollectionAssert.Contains(new[] { 4, 7, 10 }, run.Summoned.Count(m => m.VNum == 390));
+            Assert.IsTrue(run.Summoned.Where(m => m.VNum == 390).All(m => m.Hatches == new Hatching(TimeSpan.FromSeconds(7), 383)));
             var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
             reinforcement.Step(run);
             CollectionAssert.Contains(run.Calls, "message(2,EnemiesReinforcements)");

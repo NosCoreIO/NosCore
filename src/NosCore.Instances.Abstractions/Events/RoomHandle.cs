@@ -139,6 +139,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public IRoom ClearedAfterTargets(short kills)
+        {
+            script.Setup(run => run.SetTargetLocker(Key, kills));
+            return this;
+        }
+
         public IExit Exit(Spot at, bool locked = true)
         {
             if (_exit != null)

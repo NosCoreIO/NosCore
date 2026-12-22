@@ -533,6 +533,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         walker.PositionX = moved.MapX;
                         walker.PositionY = moved.MapY;
                         break;
+                    case TpPacket tp when tp.VisualType == VisualType.Monster && _monsters.TryGetValue(tp.VisualId, out var jumper):
+                        jumper.PositionX = tp.X;
+                        jumper.PositionY = tp.Y;
+                        _unreachable.Remove(tp.VisualId);
+                        break;
                     case OutPacket gone when gone.VisualType == VisualType.Monster:
                         _monsters.Remove(gone.VisualId);
                         break;

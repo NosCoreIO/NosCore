@@ -41,6 +41,8 @@ namespace NosCore.Instances.Tests
             public static IMonster Mob(short vNum) => Monster(vNum);
 
             public void Drops(params ItemPile[] piles) => Loot(10, piles);
+
+            public void Gated(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, levers);
         }
 
         private IInstanceScript Script => _script;
@@ -115,6 +117,65 @@ namespace NosCore.Instances.Tests
                 .Execute();
         }
 
+        [TestMethod]
+        public void AJumpLandsWithinReachAndItsStepsSpawnAroundTheLanding()
+        {
+            new Spec("The boss jumps from where it stands and eggs come around the cell it lands on")
+                .Given(TheBossStandsAt_, new Spot(10, 10))
+                .And(EnteringTheHallMakesTheBossJumpAndLay_EggsAroundTheLanding, 4)
+                .When(TheHallIsEntered)
+                .Then(TheCallsShouldBe_, new[] { "jump(1,59,13,7,8)", "summon(1,58,58,58,58)" })
+                .Execute();
+        }
+
+        [TestMethod]
+        public void MonstersCanDropOntoAPlayerOrNearAMonster()
+        {
+            new Spec("A grunt dropped on a player lands around that player, a guard around the boss")
+                .Given(TheBossStandsAt_, new Spot(10, 10))
+                .And(APlayerStandsAt_, new Spot(30, 30))
+                .And(EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss)
+                .When(TheHallIsEntered)
+                .Then(Monster_ShouldStandAt_, 0, new Spot(31, 29))
+                .And(Monster_ShouldStandAt_, 1, new Spot(12, 9))
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ACountOneOfPicksOneOfItsCounts()
+        {
+            new Spec("Each spawn of a CountOneOf brings one of its counts")
+                .Given(EnteringTheHallSpawnsOneOf_Grunts, new[] { 4, 7, 10 })
+                .When(TheHallIsEntered)
+                .Then(TheGruntsShouldNumberOneOf_, new[] { 4, 7, 10 })
+                .Execute();
+        }
+
+        [TestMethod]
+        public void RoundsKnowTheirNumberAndKeepTheirGapsWithinTheSpread()
+        {
+            new Spec("Rounds every 10 s give or take 3 s each come 7 to 13 s after the last and count up from 0")
+                .Given(EnteringTheHallStartsNumberedRoundsEvery_SecondsGiveOrTake_, 10, 3)
+                .When(TheHallIsEntered)
+                .And(TheRunGoesOnUntil_Seconds, 200)
+                .Then(TheRoundsShouldBeNumberedFromZeroWithGapsBetween_And_, 7.0, 13.0)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void AGateOpensOnceTheRoomIsClearedAndEveryLeverUsed()
+        {
+            new Spec("Two levers and a clear open the way once, whichever comes last")
+                .Given(TheHallHasAGateWithTwoLevers)
+                .And(TheRunStarts)
+                .When(Lever_IsUsed, 1)
+                .And(TheHallIsCleared)
+                .And(Lever_IsUsed, 2)
+                .Then(TheCallsShouldEndWith_, new[] { "unlock(1->2)", "message(ADoorHasOpened)" })
+                .And(TheWayShouldHaveOpened_Times, 1)
+                .Execute();
+        }
+
         private void TheBossDrops_Piles(int piles) =>
             _script.Drops(Enumerable.Repeat(new ItemPile(1046, 1, 1000), piles).ToArray());
 
@@ -136,6 +197,66 @@ namespace NosCore.Instances.Tests
                 var squad = fight.Squad(Declared.Mob(Grunt).Anywhere(), Declared.Mob(Guard).At(2, 2));
                 fight.Every(TimeSpan.FromSeconds(every), round => round.Call(squad));
             });
+
+        private readonly List<int> _numbers = [];
+        private readonly List<double> _numberedAt = [];
+        private IRoom? _next;
+
+        private void TheBossStandsAt_(Spot at) => _run.Positions[Boss] = at;
+
+        private void APlayerStandsAt_(Spot at) => _run.PlayerCell = at;
+
+        private void EnteringTheHallMakesTheBossJumpAndLay_EggsAroundTheLanding(int eggs) =>
+            _hall.OnEnter(fight => fight.Jump(Boss, 3, [8], (landed, at) => landed.Spawn(Declared.Mob(Grunt).Around(at.X, at.Y, 2).Count(eggs))));
+
+        private void EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss() =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1), Declared.Mob(Guard).Near(Boss, 2)));
+
+        private void EnteringTheHallSpawnsOneOf_Grunts(int[] counts) =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).Anywhere().CountOneOf(counts)));
+
+        private void TheGruntsShouldNumberOneOf_(int[] counts) => CollectionAssert.Contains(counts, _run.Summoned.Count);
+
+        private void EnteringTheHallStartsNumberedRoundsEvery_SecondsGiveOrTake_(int every, int spread) =>
+            _hall.OnEnter(fight => fight.Every(TimeSpan.FromSeconds(every), (round, n) =>
+            {
+                _numbers.Add(n);
+                _numberedAt.Add(_run.Elapsed.TotalSeconds);
+            }, spread: TimeSpan.FromSeconds(spread)));
+
+        private void TheRoundsShouldBeNumberedFromZeroWithGapsBetween_And_(double shortest, double longest)
+        {
+            CollectionAssert.AreEqual(Enumerable.Range(0, _numbers.Count).ToList(), _numbers);
+            var gaps = _numberedAt.Zip(_numberedAt.Skip(1), (a, b) => b - a).ToList();
+            Assert.IsTrue(gaps.Count > 10);
+            Assert.IsTrue(gaps.All(gap => gap >= shortest - 1e-9 && gap <= longest + 1e-9));
+        }
+
+        private void TheHallHasAGateWithTwoLevers()
+        {
+            _next = _script.NewRoom();
+            var (way, _) = _hall.Connect(new Spot(1, 1), _next, new Spot(2, 2));
+            _script.Gated(_hall, way, _hall.Lever(new Spot(3, 3)), _hall.Lever(new Spot(4, 4)));
+        }
+
+        private void Lever_IsUsed(int lever)
+        {
+            _run.ButtonsOn.Add(lever);
+            Script.OnButtonUsed(_run, 1, lever);
+        }
+
+        private void TheHallIsCleared()
+        {
+            Script.OnRoomCleared(_run, 1);
+            _run.Cleared.Add(1);
+        }
+
+        private void TheCallsShouldEndWith_(string[] calls) =>
+            CollectionAssert.AreEqual(calls, _run.Calls.TakeLast(calls.Length).ToList());
+
+        private void TheWayShouldHaveOpened_Times(int times) => Assert.AreEqual(times, _run.Calls.Count(c => c == "unlock(1->2)"));
+
+        private void Monster_ShouldStandAt_(int index, Spot at) => Assert.AreEqual(at, _run.Summoned[index].At);
 
         private void TheRunIsAt_Seconds(int seconds) => _run.Elapsed = TimeSpan.FromSeconds(seconds);
 

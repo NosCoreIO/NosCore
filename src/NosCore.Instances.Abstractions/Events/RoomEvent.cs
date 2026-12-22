@@ -225,20 +225,27 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // From this event on, every interval for the rest of the run, the first time that long from now unless
-        // from says otherwise. Each round's own After steps count from the start of that round.
-        public RoomEvent Every(TimeSpan interval, Action<RoomEvent> round, TimeSpan? from = null)
+        // From this event on, a round every interval for the rest of the run, the first one that long from now
+        // unless from says otherwise. With a spread, each gap is drawn anew within that much either side of the
+        // interval. Each round's own After steps count from the start of that round.
+        public RoomEvent Every(TimeSpan interval, Action<RoomEvent> round, TimeSpan? from = null, TimeSpan spread = default) =>
+            Every(interval, (now, _) => round(now), from, spread);
+
+        // The same, telling each round its number, counted from 0.
+        public RoomEvent Every(TimeSpan interval, Action<RoomEvent, int> round, TimeSpan? from = null, TimeSpan spread = default)
         {
-            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, TimeSpan.Zero);
-            Round(Run.Elapsed + (from ?? interval), interval, round);
+            ArgumentOutOfRangeException.ThrowIfLessThan(spread, TimeSpan.Zero);
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, spread);
+            Round(Run.Elapsed + (from ?? interval), interval, spread, round, 0);
             return this;
         }
 
-        private void Round(TimeSpan at, TimeSpan interval, Action<RoomEvent> round) =>
+        private void Round(TimeSpan at, TimeSpan interval, TimeSpan spread, Action<RoomEvent, int> round, int number) =>
             Run.At(at, now =>
             {
-                round(new RoomEvent(now, _room));
-                Round(at + interval, interval, round);
+                round(new RoomEvent(now, _room), number);
+                var gap = interval + (spread * (2 * Random.Shared.NextDouble() - 1));
+                Round(at + gap, interval, spread, round, number + 1);
             });
 
         // Monsters this room brings in together, again and again, but only once none of the last call still stands.
@@ -248,6 +255,29 @@ namespace NosCore.Instances.Abstractions
         public RoomEvent Call(ISquad squad)
         {
             SquadHandle.Of(squad).Call(Run);
+            return this;
+        }
+
+        // The living monster of that kind jumps to a cell within reach of where it stands and lands with one of
+        // the skills, picked at random; landed runs on the cell it lands on, in the same step.
+        public RoomEvent Jump(short vNum, short reach, short[] skills, Action<RoomEvent, Spot>? landed = null)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(skills.Length, nameof(skills));
+            if (Run.WhereIs(_room.Key, vNum) is not { } from)
+            {
+                return this;
+            }
+
+            var to = Run.RandomCell(_room.Key, from, reach);
+            Run.Jump(_room.Key, vNum, to, skills[Random.Shared.Next(skills.Length)]);
+            landed?.Invoke(this, to);
+            return this;
+        }
+
+        // Moves the players standing within radius of the spot, with their pets and partners, to another cell.
+        public RoomEvent Teleport(Spot from, short radius, Spot to)
+        {
+            Run.Teleport(_room.Key, from, radius, to);
             return this;
         }
 
