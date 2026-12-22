@@ -268,7 +268,7 @@ public sealed class HitQueue(
         if (!killed)
         {
             await SkillMovement.ApplyAsync(random, request.Skill.BCards, request.Origin, target,
-                blow.Defender.ForcedMovementResistance, blow.IsPvp);
+                blow.Defender.ForcedMovementResistance, blow.IsPvp, request.IsPrimaryTarget);
 
             if (DrawsAttention(request.Skill.BCards))
             {

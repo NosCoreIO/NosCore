@@ -58,12 +58,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static BCardDto Card(BCardEffect effect, short first, short second) =>
             new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second };
 
-        private Task HitWithAsync(params BCardDto[] bCards) =>
+        private Task HitWithAsync(params BCardDto[] bCards) => HitWithAsync(true, bCards);
+
+        private Task HitWithAsync(bool primary, params BCardDto[] bCards) =>
             World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: Attacker.Character,
                 Target: Target.Character,
                 Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, bCards),
-                IsPrimaryTarget: true,
+                IsPrimaryTarget: primary,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
                 Cancellation: CancellationToken.None));
 
@@ -217,6 +219,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HitWithAsync(Card(BCardEffect.JumpBackPushPushBackChanceNegated, 100, 1));
 
             Assert.AreEqual(6, Target.Character.PositionX);
+        }
+
+        [TestMethod]
+        public async Task AJumpBackMovesTheAttackerOnlyOffItsMainTarget()
+        {
+            await HitWithAsync(false, Card(BCardEffect.JumpBackPushMoveBackChanceNegated, 100, 2));
+
+            Assert.AreEqual(4, Attacker.Character.PositionX);
+        }
+
+        [TestMethod]
+        public async Task APullStillDrawsInATargetBesideTheMainOne()
+        {
+            Target.Character.PositionX = 8;
+
+            await HitWithAsync(false, Card(BCardEffect.SpecialActionsDrawEnemies, 1, 0));
+
+            Assert.AreEqual(5, Target.Character.PositionX);
         }
 
         [TestMethod]

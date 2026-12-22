@@ -758,7 +758,10 @@ Boss skills declaring 90% should take most of a bar in one hit.
       3 cells; key 1 casts): the monster slides 3 cells away from you on each cast
 - [ ] A "move back" skill slides you away from the target instead
 - [ ] The PvP-only push leaves monsters where they are and moves a player
-- [ ] A target resisting forced movement stays put, while your own jump back still happens- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
+- [ ] A target resisting forced movement stays put, while your own jump back still happens
+- [ ] As an archer with Retreating Fire (461), hit a monster standing in a pack: you jump back 8 cells
+      once, not once for every monster the shot splashes onto
+- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
       on your screen and on a second player's
 
 ### Taunt — BCard type 30 subtype 11
