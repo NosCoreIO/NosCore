@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
                 .Returns((long id) => FriendController.GetFriendsAsync(id));
             FriendHttpClient.Setup(s => s.DeleteAsync(It.IsAny<Guid>()))
-                .Callback((Guid id) => Task.FromResult(FriendController.DeleteAsync(id)));
+                .Returns((Guid id) => FriendController.DeleteAsync(id));
         }
 
         [TestMethod]

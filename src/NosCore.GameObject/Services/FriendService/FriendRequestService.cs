@@ -103,6 +103,11 @@ namespace NosCore.GameObject.Services.FriendService
                     await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaxFriendReachedAdd));
                     break;
 
+                // The one who asked filled their list before the answer came.
+                case LanguageKey.FRIENDLIST_FULL_FOR_TARGET:
+                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaxFriendReached));
+                    break;
+
                 case LanguageKey.BLACKLIST_BLOCKED:
                     await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                     break;

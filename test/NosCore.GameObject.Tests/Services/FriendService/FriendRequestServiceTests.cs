@@ -207,6 +207,17 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        public async Task AnAcceptForSomeoneWhoseListIsFullTellsThem()
+        {
+            await new Spec("Accepting someone whose friend list has filled up tells them, not the one accepting")
+                .Given(TheHubAnswers_, LanguageKey.FRIENDLIST_FULL_FOR_TARGET)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheTargetIsTold_, Game18NConstString.MaxFriendReached)
+                .And(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARequestToSomeoneBlockingRequestsNamesThem()
         {
             await new Spec("A friend request to someone blocking requests tells the sender by name")
