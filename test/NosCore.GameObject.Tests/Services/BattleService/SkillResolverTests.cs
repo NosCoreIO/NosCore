@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using NosCore.GameObject.Ecs;
 using System.Collections.Concurrent;
@@ -262,7 +263,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.Clear();
             skills.TryAdd(263, new CharacterSkill { SkillVNum = 263, Skill = IceBolt });
             skills.TryAdd(1081, new CharacterSkill { SkillVNum = 1081, Skill = MagmaPlating });
-            character.UseSp = transformed;
+            if (transformed)
+            {
+                character.Transform();
+            }
             return character;
         }
 

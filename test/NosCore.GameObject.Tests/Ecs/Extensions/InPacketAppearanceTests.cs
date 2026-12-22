@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -41,7 +42,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void ATransformedPlayerShowsTheSpecialistAndItsWings()
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             _session.Character.Morph = 3;
             _session.Character.MorphUpgrade = 7;
             _session.Character.MorphDesign = 2;
@@ -84,7 +85,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void ARiderShowsTheMountToNewcomersAndInTheirOwnMapEntry()
         {
-            _session.Character.IsVehicled = true;
+            _session.Character.Mount();
             _session.Character.Morph = 2369;
 
             var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void AMonsterFormIsShownToNewcomersAndInTheCModeAfterTheOwnMapEntry()
         {
-            _session.Character.MonsterMorph = 1000446;
+            _session.Character.TakeMonsterForm(1000446);
 
             var sub = _session.Character.GenerateIn().InCharacterSubPacket.NotNull();
             var cInfo = _session.Character.GenerateCInfo();
@@ -144,7 +145,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             _session.Character.Morph = 3;
             var untransformed = _session.Character.GenerateReqInfo(World.GameLanguageLocalizer, RegionType.EN);
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             var transformed = _session.Character.GenerateReqInfo(World.GameLanguageLocalizer, RegionType.EN);
 
             Assert.AreEqual(0L, untransformed.Morph);

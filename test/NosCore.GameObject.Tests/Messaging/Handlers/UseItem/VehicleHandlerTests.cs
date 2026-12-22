@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -130,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ModeZeroDismountsAVehicledCharacter()
         {
-            _session.Character.IsVehicled = true;
+            _session.Character.Mount();
             await UsingTheVehicleWithMode_(0);
             _transformationService.Verify(t => t.RemoveVehicleAsync(_session), Times.Once);
             Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());

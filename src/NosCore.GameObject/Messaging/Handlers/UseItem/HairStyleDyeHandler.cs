@@ -35,12 +35,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.IsVehicled)
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OnlyPotionInVehicle));
-                return;
-            }
-
             var dye = dyes.FirstOrDefault(d => d.ItemVNum == item.VNum && d.HairStyle == character.HairStyle);
             if (dye == null)
             {

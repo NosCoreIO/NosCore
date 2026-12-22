@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Algorithm.SpeedService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -362,10 +363,24 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
-        public async Task TransformingWhileInVehicleShouldFail()
+        public async Task ARiderCanTransform()
         {
-            await new Spec("Transforming while in vehicle should fail")
+            await new Spec("A rider gets the transformation bar")
                 .Given(CharacterIsInVehicle)
+                .And(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(CharacterHasLastSpSet)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldReceiveDelayPacket)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATransformedRiderCannotTransformBack()
+        {
+            await new Spec("A transformed rider gets off before transforming back")
+                .Given(CharacterIsTransformed)
+                .And(CharacterIsInVehicle)
                 .And(CharacterHasSpEquipped)
                 .WhenAsync(AttemptingToTransform)
                 .Then(ShouldBeRefusedInVehicle)
@@ -609,7 +624,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterIsInVehicle()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
         }
 
         private void CharacterHasSpEquipped()
@@ -627,7 +642,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterIsTransformed()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
         }
 
         private void CharacterHasSpPoints()

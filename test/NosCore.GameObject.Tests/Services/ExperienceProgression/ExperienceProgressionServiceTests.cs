@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -361,7 +362,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
             Specialist.Xp = 0;
         }
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
         private ClientSession Other;
 

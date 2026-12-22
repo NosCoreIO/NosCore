@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -205,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         {
             WearTheCard();
             _session.Character.SetQuicklistEntry(QSetType.Set, 1, 2, 1, 900);
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
             _session.Character.Morph = 0;
 
             await _service.UnloadSpecialistSkillsAsync(_session.Character);
@@ -216,7 +217,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
         private void WearTheCard()
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             _session.Character.Morph = MorphOfCard;
         }
 

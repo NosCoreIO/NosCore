@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Linq;
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -52,20 +51,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheItem)
                 .Then(HairColorShouldBe_, HairColorType.Black)
                 .And(ItemStackCountShouldBe_, (short)1)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task VehicledCharacterCannotApplyDye()
-        {
-            await new Spec("A rider is told only potions can be used and keeps the dye")
-                .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.ApplyHairDie, 5)
-                .And(CharacterHairColorIs_, HairColorType.Black)
-                .And(CharacterIsVehicled)
-                .WhenAsync(UsingTheItem)
-                .Then(HairColorShouldBe_, HairColorType.Black)
-                .And(ItemStackCountShouldBe_, (short)1)
-                .And(TheMountedMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -136,16 +121,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void CharacterHairColorIs_(HairColorType color) => _session.Character.HairColor = color;
         private void CharacterHairStyleIs_(HairStyleType style) => _session.Character.HairStyle = style;
-        private void CharacterIsVehicled() => _session.Character.IsVehicled = true;
-
         private async Task UsingTheItem()
         {
             await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));
         }
-
-        private void TheMountedMessageShouldBeSent() =>
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OnlyPotionInVehicle },
-                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void HairColorShouldBe_(HairColorType expected) =>
             Assert.AreEqual(expected, _session.Character.HairColor);

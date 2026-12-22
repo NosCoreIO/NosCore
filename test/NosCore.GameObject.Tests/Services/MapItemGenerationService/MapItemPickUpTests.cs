@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -327,7 +328,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
 
         private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
 
-        private void TheCharacterIsRiding() => Session.Character.IsVehicled = true;
+        private void TheCharacterIsRiding() => Session.Character.Mount();
 
         private void TheCharacterUsedASkill() => Session.Character.LastSkillUse = World.Clock.GetCurrentInstant();
 

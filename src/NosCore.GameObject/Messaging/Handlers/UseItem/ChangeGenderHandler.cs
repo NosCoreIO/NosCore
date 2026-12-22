@@ -30,12 +30,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var session = evt.ClientSession;
             var character = session.Character;
 
-            if (character.IsVehicled)
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OnlyPotionInVehicle));
-                return;
-            }
-
             if (character.Inventory.Values.Any(v => v.Type == NoscorePocketType.Wear))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RemoveEquipment));

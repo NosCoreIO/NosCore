@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -51,7 +52,7 @@ public class CostumeScrollHandlerTests
         });
         _transformations = World.Freeze<Mock<ITransformationService>>();
         _transformations.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()))
-            .Callback<ClientSession, int>((s, morph) => s.Character.MonsterMorph = morph)
+            .Callback<ClientSession, int>((s, morph) => s.Character.TakeMonsterForm(morph))
             .Returns(Task.CompletedTask);
         _handler = World.Create<CostumeScrollHandler>();
         _session = await World.CreateSessionAsync();
@@ -85,7 +86,7 @@ public class CostumeScrollHandlerTests
     [TestMethod]
     public async Task ASpecialistIsRefusedAndKeepsTheScroll()
     {
-        _session.Character.UseSp = true;
+        _session.Character.Transform();
 
         await UseAsync();
 
@@ -95,7 +96,7 @@ public class CostumeScrollHandlerTests
     [TestMethod]
     public async Task ARiderIsRefusedAndKeepsTheScroll()
     {
-        _session.Character.IsVehicled = true;
+        _session.Character.Mount();
 
         await UseAsync();
 

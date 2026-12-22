@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading.Tasks;
@@ -177,7 +178,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillWasJustUsed() => _skill.LastUse = World.Clock.GetCurrentInstant();
 
-        private void TheCharacterIsVehicled() => _session.Character.IsVehicled = true;
+        private void TheCharacterIsVehicled() => _session.Character.Mount();
 
         private void TheBattleServiceRefuses() =>
             _battleService.Setup(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()))

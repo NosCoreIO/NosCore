@@ -46,12 +46,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             character = session.Character;
-            if (character.IsVehicled)
-            {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.OnlyPotionInVehicle));
-                return;
-            }
-
             if (packet.Mode == 0)
             {
                 character = session.Character;

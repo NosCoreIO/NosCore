@@ -147,7 +147,9 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     public short VisibleTitle => Titles.FirstOrDefault(s => s.Visible)?.TitleType ?? 0;
 
-    public bool InMonsterForm => MonsterMorph != 0;
+    public bool UseSp => Form is FormState.Specialist or FormState.RidingAsSpecialist;
+    public bool IsVehicled => Form is FormState.Riding or FormState.RidingAsSpecialist;
+    public bool InMonsterForm => Form == FormState.Monster;
 
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
     public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;

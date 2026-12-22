@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -28,6 +29,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -97,6 +99,32 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(TheCharacterHolds__, RewardVNum, 0)
                 .And(TheCharacterHolds__, BoxVNum, 1)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(ItemType.Potion, NoscorePocketType.Etc, ItemEffectType.NoEffect, 0, true)]
+        [DataRow(ItemType.Snack, NoscorePocketType.Etc, ItemEffectType.NoEffect, 0, true)]
+        [DataRow(ItemType.Event, NoscorePocketType.Etc, ItemEffectType.NoEffect, 700, true)]
+        [DataRow(ItemType.Event, NoscorePocketType.Etc, ItemEffectType.NoEffect, 0, false)]
+        [DataRow(ItemType.Food, NoscorePocketType.Etc, ItemEffectType.NoEffect, 700, false)]
+        [DataRow(ItemType.Magical, NoscorePocketType.Etc, ItemEffectType.Teleport, 0, false)]
+        [DataRow(ItemType.Magical, NoscorePocketType.Etc, ItemEffectType.ApplyHairDie, 0, false)]
+        [DataRow(ItemType.Special, NoscorePocketType.Main, ItemEffectType.ChangeGender, 0, false)]
+        [DataRow(ItemType.Special, NoscorePocketType.Main, ItemEffectType.Vehicle, 0, true)]
+        [DataRow(ItemType.Special, NoscorePocketType.Main, ItemEffectType.SpeedBooster, 0, true)]
+        [DataRow(ItemType.Special, NoscorePocketType.Mount, ItemEffectType.NoEffect, 0, true)]
+        [DataRow(ItemType.Weapon, NoscorePocketType.Equipment, ItemEffectType.NoEffect, 0, true)]
+        public async Task ARiderUsesPotionsAndTheMountItselfAndIsToldSoForAnythingElse(ItemType type,
+            NoscorePocketType pocket, ItemEffectType effect, int hp, bool works)
+        {
+            Session.Character.Hold(new ItemInstance(new Item { VNum = 1, ItemType = type, Type = pocket, Effect = effect, Hp = (short)hp }) { Amount = 1 }, pocket, 0);
+            Session.Character.Mount();
+
+            await Handler.ExecuteAsync(new UseItemPacket { Type = pocket.ToPocketType(), Slot = 0 }, Session);
+
+            Assert.AreEqual(works ? 1 : 0, _raised.Count);
+            var lines = Session.LastPackets.OfType<SayiPacket>().Select(p => p.Message).ToList();
+            CollectionAssert.AreEqual(works ? [] : new[] { Game18NConstString.OnlyPotionInVehicle }, lines);
         }
 
         [TestMethod]

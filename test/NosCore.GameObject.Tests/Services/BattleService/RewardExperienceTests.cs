@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
@@ -318,7 +319,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             sp.Setup(s => s.GetJobExperienceDivisor(It.IsAny<byte>())).Returns(4);
             _service = World.Create<RewardService>();
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             await KillAsync((_session, 100));
 

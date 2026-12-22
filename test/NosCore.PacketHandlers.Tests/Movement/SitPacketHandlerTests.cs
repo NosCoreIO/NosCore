@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.MovementService;
@@ -225,7 +226,7 @@ namespace NosCore.PacketHandlers.Tests.Movement
 
         private void CharacterIsOnAMount()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
         }
 
         private void ShouldBeToldItIsNotPossibleWhileMounted() =>

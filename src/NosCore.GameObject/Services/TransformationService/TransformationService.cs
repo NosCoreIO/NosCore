@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -61,10 +62,13 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task RemoveSpAsync(ClientSession session)
         {
             var character = session.Character;
-            character.UseSp = false;
-            character.Morph = 0;
-            character.MorphUpgrade = 0;
-            character.MorphDesign = 0;
+            character.TransformBack();
+            if (!character.IsVehicled)
+            {
+                character.Morph = 0;
+                character.MorphUpgrade = 0;
+                character.MorphDesign = 0;
+            }
 
             // The side effect lasts ten seconds past the moment the card's slowest skill could be cast again.
             var now = clock.GetCurrentInstant();
@@ -147,11 +151,14 @@ namespace NosCore.GameObject.Services.TransformationService
                 return;
             }
 
-            character = session.Character;
+            if (character.IsVehicled)
+            {
+                await RemoveVehicleAsync(session);
+            }
+
             await buffService.ClearAsync(character);
             character.LastSp = clock.GetCurrentInstant();
-            character.UseSp = true;
-            character.MonsterMorph = 0;
+            character.Transform();
             character.Morph = sp.ShownMorph;
             character.MorphUpgrade = (byte)sp.Upgrade;
             character.MorphDesign = (byte)sp.Design;
@@ -184,8 +191,7 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task ChangeVehicleAsync(ClientSession session, ItemDto vehicle, ItemDto look)
         {
             var character = session.Character;
-            character.IsVehicled = true;
-            character.MonsterMorph = 0;
+            character.Mount();
             character.VehicleSpeed = vehicle.Speed;
             character.VehicleVNum = vehicle.VNum;
             if (cardCatalog.GetItemCard(vehicle.VNum) is { } ridingCard)
@@ -224,7 +230,11 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task ChangeMonsterFormAsync(ClientSession session, int morph)
         {
             var character = session.Character;
-            character.MonsterMorph = morph;
+            if (!character.TakeMonsterForm(morph))
+            {
+                return;
+            }
+
             character.MorphUpgrade = 0;
             character.MorphDesign = 0;
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
@@ -233,7 +243,7 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task RemoveMonsterFormAsync(ClientSession session)
         {
             var character = session.Character;
-            character.MonsterMorph = 0;
+            character.LeaveMonsterForm();
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
         }
 
@@ -270,7 +280,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 }
             }
 
-            character.IsVehicled = false;
+            character.Dismount();
             character.VehicleSpeed = 0;
             character.VehicleVNum = 0;
             foreach (var boost in buffService.GetActiveBuffs(character)

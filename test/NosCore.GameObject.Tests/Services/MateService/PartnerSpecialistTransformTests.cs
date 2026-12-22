@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -384,7 +385,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _onlookers.Invocations.Clear();
         }
 
-        private void TheOwnerIsMounted() => _session.Character.IsVehicled = true;
+        private void TheOwnerIsMounted() => _session.Character.Mount();
 
         private void NothingShouldBeSaid() =>
             Assert.IsFalse(_session.LastPackets.Any(p => p is MsgiPacket or SayiPacket));

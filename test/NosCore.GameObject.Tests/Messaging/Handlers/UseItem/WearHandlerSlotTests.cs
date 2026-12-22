@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -120,7 +121,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             InTheBag(ItemType.Jewelery, EquipmentType.Fairy, ElementType.Water);
             AWornSpecialist(ElementType.Fire);
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             await WearingAsync();
 
@@ -132,7 +133,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             InTheBag(ItemType.Jewelery, EquipmentType.Fairy, ElementType.Water);
             AWornSpecialist(ElementType.Fire, ElementType.Water);
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             await WearingAsync();
 
@@ -170,7 +171,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task ASpecialistCannotBeSwappedWhileTransformed()
         {
             InTheBag(ItemType.Specialist, EquipmentType.Sp);
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             await WearingAsync();
 
