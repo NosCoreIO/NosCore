@@ -608,6 +608,10 @@ quick bar.
 - [ ] A partner with Loving Heart (1604) or a pet with Magic Cake (790) casts it: the card's icon
       shows on your buff bar as well as on the NosMate
 - [ ] Cast Battle Cry (206) with a pet out: the pet gets the card too, a friendly player beside you does not
+- [ ] As a Holy Mage (906), select a friendly player who is missing HP and cast Healing (867): their
+      HP rises by 20 x your level and they get its card. In the arena, aimed at an enemy, the cast is
+      refused and the enemy takes no damage
+- [ ] Cast Group Healing (873) with friends around: each of them and you get HP back
 - [ ] As a magician, attack a high-dodge monster with Magic Shot (261) or a gunner specialist's shots
       many times: some of them show Miss. Energy Bolt (260) never misses
 

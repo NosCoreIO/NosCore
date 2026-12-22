@@ -499,6 +499,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     public Task InflictCasterCardsAsync(IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards) =>
         Reactions.InflictAsync(caster, caster, skillBCards, onCaster: true);
 
+    public Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster) =>
+        Reactions.ChangeBarsBySkillAsync(target, caster, skillBCards, onCaster);
+
     // Type 61 subtypes 41 and 42: the card named in SecondData ends once its bearer has been hit FirstData
     // times, or has lost FirstData HP to hits.
     public async Task CountHitTakenAsync(IAliveEntity target, int damage)

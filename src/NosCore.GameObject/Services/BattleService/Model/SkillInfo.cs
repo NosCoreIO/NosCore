@@ -77,6 +77,9 @@ public sealed record SkillInfo(
 
     public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, Kind, BCards);
 
+    // A support skill aimed at a selected character, such as Healing: it lands on a friend instead of striking.
+    public bool SupportsItsTarget => TargetType == SkillReach.TargetedSkill && Kind == SkillKind.Support;
+
     // A monster's or NPC's self skill that only hands out cards or moves the caster: on itself, or on
     // itself and its side around it for one that reaches around the caster. A support skill never
     // strikes, whatever it reaches.

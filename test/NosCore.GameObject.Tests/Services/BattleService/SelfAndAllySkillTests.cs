@@ -193,6 +193,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ATargetedSupportSkillLandsOnTheChosenPlayer()
+        {
+            await new Spec("A support skill aimed at a selected character, such as Healing, gives a friendly player its cards")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(TheCardsShouldReach_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillChangesTheChosenPlayersBars()
+        {
+            await new Spec("Healing aimed at a friendly player restores that player's HP, not the caster's")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheSkillsBarsShouldChangeFor_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillCannotBeCastOnAMonster()
+        {
+            await new Spec("A support skill aimed at a selected character is refused on a monster")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "monster")
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReach_, Array.Empty<string>())
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AGroupBuffLandsOnTheFriendlyPlayersAround()
         {
             await new Spec("A skill buffing everyone around reaches the caster and the friendly players in its range")
@@ -752,6 +784,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Element: 0, MpCost: 0, BCards: Cards));
         }
 
+        private void TheTargetedSupportSkill()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 867, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 2, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: 0,
+                Element: 0, MpCost: 0, BCards: Cards, Kind: SkillKind.Support));
+        }
+
         private void TheSkillAroundTheCasterCarriesAnAmbushOf_(int damage)
         {
             IAliveEntity caster = _caster.Character;
@@ -824,6 +865,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
                 .ToList();
             CollectionAssert.AreEquivalent(expected, reached);
+        }
+
+        private void TheSkillsBarsShouldChangeFor_(string[] who)
+        {
+            var reached = _buffService.Invocations
+                .Where(i => i.Method.Name == nameof(IBuffService.ChangeBarsBySkillAsync) && i.Arguments[3] is false)
+                .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
+                .ToList();
+            CollectionAssert.AreEquivalent(who.Select(VisualIdOf).ToList(), reached);
         }
 
         private void NothingShouldBeHit() => Assert.AreEqual(0, _hitEntities.Count);
