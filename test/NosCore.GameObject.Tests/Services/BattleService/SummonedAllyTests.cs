@@ -356,6 +356,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMineNeverMisses()
+        {
+            await new Spec("A blow of the player's mine always hits")
+                .WhenAsync(ThePlayerCastsAMineSkill)
+                .Then(TheMinesShouldAlwaysHit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABombCardPlantsNoMine()
         {
             await new Spec("A skill carrying type 48 subtype 1, the bomb, plants no mine")
@@ -423,6 +432,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(mines.TrueForAll(m => m.FightsForPlayers() && m.Summoner()?.Entity == Player.Entity));
             CollectionAssert.AreEquivalent(mines.Select(m => m.VisualId).ToList(),
                 _map.LastPackets.OfType<InPacket>().Where(i => i.VNum == FireMine.ToString()).Select(i => i.VisualId).ToList());
+        }
+
+        private void TheMinesShouldAlwaysHit()
+        {
+            var stats = World.UseReal<IBattleStatsProvider, BattleStatsProvider>().Create<IBattleStatsProvider>();
+            Assert.IsTrue(Mines().TrueForAll(m => stats.GetStats(m).GuaranteedHitChance == 100));
         }
 
         private void TheMinesShouldHaveThePlayersLevel() =>
