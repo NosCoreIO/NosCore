@@ -42,8 +42,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog) : IInstanceRunHost
     {
-        private readonly List<Fighter> _fighters = zenas.Select((s, i) => new Fighter(s, ArenaTeamType.Zenas, (byte)i))
-            .Concat(erenia.Select((s, i) => new Fighter(s, ArenaTeamType.Erenia, (byte)i))).ToList();
+        private readonly List<TalentArenaFighter> _fighters = zenas.Select((s, i) => new TalentArenaFighter(s, ArenaTeamType.Zenas, (byte)i))
+            .Concat(erenia.Select((s, i) => new TalentArenaFighter(s, ArenaTeamType.Erenia, (byte)i))).ToList();
         private readonly Dictionary<ArenaTeamType, int> _wins = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<ArenaTeamType, int> _calls = new() { [ArenaTeamType.Zenas] = 0, [ArenaTeamType.Erenia] = 0 };
         private readonly Dictionary<long, (Guid MapInstanceId, short X, short Y)> _spectators = new();
@@ -64,8 +64,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             {
                 if (Session(fighter.CharacterId) is not { } session)
                 {
-                    fighter.Defeated = true;
-                    fighter.Left = true;
+                    fighter.TryFire(FighterTrigger.Leave);
                     continue;
                 }
 
@@ -110,7 +109,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        public bool Fights(string name) => _fighters.Any(f => !f.Left
+        public bool Fights(string name) => _fighters.Any(f => f.State != FighterState.Left
             && string.Equals(Session(f.CharacterId)?.Character.Name, name, StringComparison.OrdinalIgnoreCase));
 
         // Spectators watch from the stands, seeing the match from Zenas' side.
@@ -134,7 +133,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         }
 
         private long Fighting(ArenaTeamType team) =>
-            _fighters.Find(f => f.Team == team && f.InRing && !f.Defeated)?.CharacterId ?? 0;
+            _fighters.Find(f => f.Team == team && f.State == FighterState.Fighting)?.CharacterId ?? 0;
 
         public BoutSide Side(ArenaTeamType team) => definition.Sides[team == ArenaTeamType.Zenas ? 0 : 1];
 
@@ -147,11 +146,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return false;
             }
 
-            var called = new[] { zenas, erenia }.Where(f => !f.InRing).ToList();
-            foreach (var fighter in called)
+            var called = new[] { zenas, erenia }.Where(f => f.TryFire(FighterTrigger.Fight)).ToList();
+            foreach (var session in called.Select(f => Session(f.CharacterId)).OfType<ClientSession>())
             {
-                fighter.InRing = true;
-                fighter.Call = null;
+                session.Character.InTalentArenaRing = false;
             }
 
             run.Queue(() => StartBoutAsync(room, called));
@@ -160,7 +158,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         public void OpenBout(ScriptedInstanceRun run, MapInstance room)
         {
-            foreach (var fighter in _fighters.Where(f => f.InRing && !f.Defeated))
+            foreach (var fighter in _fighters.Where(f => f.State == FighterState.Fighting))
             {
                 if (Session(fighter.CharacterId) is { } session)
                 {
@@ -169,13 +167,13 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        public int FightersStanding(ScriptedInstanceRun run, MapInstance room) => _fighters.Count(f => f.InRing && !f.Defeated);
+        public int FightersStanding(ScriptedInstanceRun run, MapInstance room) => _fighters.Count(f => f.State == FighterState.Fighting);
 
         public void EndBout(ScriptedInstanceRun run, MapInstance room)
         {
-            foreach (var fighter in _fighters.Where(f => f.InRing && !f.Defeated).ToList())
+            foreach (var fighter in _fighters.Where(f => f.State == FighterState.Fighting).ToList())
             {
-                Fall(fighter, givesWin: false);
+                fighter.TryFire(FighterTrigger.Fall);
                 run.Queue(() => BenchAsync(run, fighter, null));
             }
         }
@@ -189,49 +187,46 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             var fighter = _fighters.Find(f => f.CharacterId == player.CharacterId);
-            if (fighter is { Call: not null })
+            if (fighter is { IsOnCall: true })
             {
                 await EndCallAsync(run, fighter);
                 return;
             }
 
-            if (fighter is not { InRing: true, Defeated: false })
+            if (fighter is not { State: FighterState.Fighting })
             {
                 await StandUpAsync(run, player);
                 return;
             }
 
-            var winner = Fall(fighter, givesWin: true);
+            var winner = GiveWinAgainst(fighter);
+            fighter.TryFire(FighterTrigger.Fall);
             await BenchAsync(run, fighter, winner);
         }
 
         public async Task TickAsync(ScriptedInstanceRun run)
         {
-            foreach (var fighter in _fighters.Where(f => !f.Defeated && !f.Left))
+            foreach (var fighter in _fighters.Where(f => !f.IsOut))
             {
                 if (Session(fighter.CharacterId) is { } session && run.Rooms.Values.Contains(session.Character.MapInstanceId))
                 {
                     continue;
                 }
 
-                fighter.Left = true;
-                if (fighter.InRing)
+                if (fighter.State == FighterState.Fighting)
                 {
-                    Fall(fighter, givesWin: true);
+                    GiveWinAgainst(fighter);
                 }
 
-                fighter.Defeated = true;
+                fighter.TryFire(FighterTrigger.Leave);
             }
 
-            foreach (var called in _fighters.Where(f => f.Call != null).ToList())
+            foreach (var called in _fighters.Where(f => f.IsOnCall).ToList())
             {
-                if (called.Call is { } call)
-                {
-                    await AdvanceCallAsync(run, called, call);
-                }
+                await AdvanceCallAsync(run, called);
             }
 
-            if (_fighters.Any(f => f.InRing && !f.Defeated))
+            if (_fighters.Any(f => f.State == FighterState.Fighting))
             {
                 await run.BroadcastAsync(Bars());
             }
@@ -245,25 +240,24 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            var target = TalentArenaRules.CallTarget(_fighters.Select(f => new TalentArenaFighter(f.CharacterId, f.Team, f.Order, f.InRing,
-                f.Defeated, f.Call != null)).ToList(), caller.CharacterId, calledIndex, _calls[caller.Team]);
+            var target = TalentArenaRules.CallTarget(_fighters, caller.CharacterId, calledIndex, _calls[caller.Team]);
             var called = _fighters.Find(f => f.CharacterId == target);
             if (called == null || Session(called.CharacterId) is not { } session
-                || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
+                || !run.Rooms.Values.Contains(session.Character.MapInstanceId)
+                || !called.TryCall(run.Elapsed + TalentArenaRules.CallDelay))
             {
                 return;
             }
 
             _calls[caller.Team]++;
-            called.Call = new Call(run.Elapsed + TalentArenaRules.CallDelay);
             await run.BroadcastAsync(player.GenerateEff(TalentArenaRules.CallEffect));
             await SendListsAsync(run);
             await session.SendPacketAsync(Called((int)TalentArenaRules.CallDelay.TotalSeconds));
         }
 
-        private async Task AdvanceCallAsync(ScriptedInstanceRun run, Fighter called, Call call)
+        private async Task AdvanceCallAsync(ScriptedInstanceRun run, TalentArenaFighter called)
         {
-            var caller = _fighters.Find(f => f.Team == called.Team && f.InRing && !f.Defeated);
+            var caller = _fighters.Find(f => f.Team == called.Team && f.State == FighterState.Fighting);
             if (caller == null || Session(called.CharacterId) is not { } session
                 || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
             {
@@ -271,9 +265,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            if (call.EndsAt is { } endsAt)
+            if (called.State == FighterState.Helping)
             {
-                if (run.Elapsed >= endsAt)
+                if (run.Elapsed >= called.CallMovesOnAt)
                 {
                     await EndCallAsync(run, called);
                 }
@@ -281,7 +275,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            var secondsLeft = (int)Math.Ceiling((call.ArrivesAt - run.Elapsed).TotalSeconds);
+            var secondsLeft = (int)Math.Ceiling((called.CallMovesOnAt - run.Elapsed).TotalSeconds);
             if (secondsLeft > 0)
             {
                 await session.SendPacketAsync(Called(secondsLeft));
@@ -294,7 +288,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 return;
             }
 
-            call.EndsAt = run.Elapsed + TalentArenaRules.CallLength;
+            called.TryArrive(run.Elapsed + TalentArenaRules.CallLength);
             var player = session.Character;
             player.InTalentArenaRing = true;
             await player.TeleportAsync(callerPlayer.PositionX, callerPlayer.PositionY);
@@ -302,9 +296,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await session.SendPacketAsync(new TaStPacket { Type = TaStType.Nothing });
         }
 
-        private async Task EndCallAsync(ScriptedInstanceRun run, Fighter called)
+        private async Task EndCallAsync(ScriptedInstanceRun run, TalentArenaFighter called)
         {
-            called.Call = null;
+            called.TryFire(FighterTrigger.EndCall);
             if (Session(called.CharacterId) is not { } session || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
             {
                 return;
@@ -342,8 +336,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
             catalog.Remove(run);
-            var result = TalentArenaRules.Result(_fighters.Select(f => (f.Team, f.Defeated)).ToList()) ?? ArenaResultType.Draw;
-            foreach (var fighter in _fighters.Where(f => !f.Left))
+            var result = TalentArenaRules.Result(_fighters.Select(f => (f.Team, f.IsOut)).ToList()) ?? ArenaResultType.Draw;
+            foreach (var fighter in _fighters.Where(f => f.State != FighterState.Left))
             {
                 if (Session(fighter.CharacterId) is not { } session || !run.Rooms.Values.Contains(session.Character.MapInstanceId))
                 {
@@ -385,7 +379,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
             }
 
-            foreach (var fighter in _fighters.Where(f => f.Left))
+            foreach (var fighter in _fighters.Where(f => f.State == FighterState.Left))
             {
                 if (Session(fighter.CharacterId) is { } session)
                 {
@@ -431,16 +425,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
             await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Close));
             await session.SendPacketAsync(new TaSvPacket { IsHidden = true });
             await session.SendPacketAsync(new TeamArenaClosePacket());
-            await mapChangeService.ChangeMapInstanceAsync(session, fighter.ReturnMapInstanceId, fighter.ReturnX, fighter.ReturnY);
+            await mapChangeService.ChangeMapInstanceAsync(session, fighter.Seat.ReturnMapInstanceId, fighter.Seat.ReturnX, fighter.Seat.ReturnY);
         }
 
         // A fighter knocked out or gone gives the bout to the other side; one still standing when
         // time runs out gives it to nobody.
-        private Fighter? Fall(Fighter fighter, bool givesWin)
+        private TalentArenaFighter? GiveWinAgainst(TalentArenaFighter fighter)
         {
-            var winner = givesWin ? _fighters.Find(f => f.InRing && !f.Defeated && f.Team != fighter.Team) : null;
-            fighter.Defeated = true;
-            fighter.InRing = false;
+            var winner = _fighters.Find(f => f.State == FighterState.Fighting && f.Team != fighter.Team);
             if (winner != null)
             {
                 _wins[winner.Team]++;
@@ -449,7 +441,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             return winner;
         }
 
-        private async Task StartBoutAsync(MapInstance room, List<Fighter> called)
+        private async Task StartBoutAsync(MapInstance room, List<TalentArenaFighter> called)
         {
             foreach (var fighter in called)
             {
@@ -480,7 +472,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        private async Task BenchAsync(ScriptedInstanceRun run, Fighter fighter, Fighter? winner)
+        private async Task BenchAsync(ScriptedInstanceRun run, TalentArenaFighter fighter, TalentArenaFighter? winner)
         {
             foreach (var spectator in run.Players().Where(s => _spectators.ContainsKey(s.Character.CharacterId)))
             {
@@ -510,10 +502,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
             run.StoodUp(player.CharacterId);
         }
 
-        private Fighter? Next(ArenaTeamType team) =>
-            _fighters.Where(f => f.Team == team && !f.Defeated).OrderBy(f => f.Order).FirstOrDefault();
+        private TalentArenaFighter? Next(ArenaTeamType team) =>
+            _fighters.Where(f => f.Team == team && !f.IsOut).OrderBy(f => f.Order).FirstOrDefault();
 
-        private int Lives(ArenaTeamType team) => _fighters.Count(f => f.Team == team && !f.Defeated);
+        private int Lives(ArenaTeamType team) => _fighters.Count(f => f.Team == team && !f.IsOut);
 
         public TaMPacket Scores(TaWindowMode mode, int seconds = 0) => new()
         {
@@ -536,7 +528,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     ? new TaPSubPacket()
                     : new TaPSubPacket
                     {
-                        IsAlive = !f.Defeated,
+                        IsAlive = !f.IsOut,
                         CharacterId = f.CharacterId,
                         Class = p.Class,
                         Gender = p.Gender,
@@ -559,7 +551,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         };
 
         // Own team first, each in fighting order, three slots per team.
-        private IEnumerable<Fighter?> Slots(ArenaTeamType team) =>
+        private IEnumerable<TalentArenaFighter?> Slots(ArenaTeamType team) =>
             new[] { team, TalentArenaRules.Opponent(team) }.SelectMany(t => Enumerable.Range(0, TalentArenaTeams.TeamSize)
                 .Select(order => _fighters.Find(f => f.Team == t && f.Order == order)));
 
@@ -571,36 +563,5 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private Task RewardAsync(PlayerComponentBundle player, short vnum, short amount) =>
             itemDelivery.DeliverAsync(player, itemGenerationService.Create(vnum, amount), ItemOverflow.Refuse,
                 player.GenerateSayi(SayColorType.Green, Game18NConstString.RewardFromArenaTalents, 2, vnum.ToString(), amount));
-
-        private sealed class Fighter(TalentArenaSeat seat, ArenaTeamType team, byte order)
-        {
-            public long CharacterId { get; } = seat.CharacterId;
-
-            public Guid ReturnMapInstanceId { get; } = seat.ReturnMapInstanceId;
-
-            public short ReturnX { get; } = seat.ReturnX;
-
-            public short ReturnY { get; } = seat.ReturnY;
-
-            public ArenaTeamType Team { get; } = team;
-
-            public byte Order { get; } = order;
-
-            public bool InRing { get; set; }
-
-            public bool Defeated { get; set; }
-
-            public bool Left { get; set; }
-
-            // Set while a teammate's call brings this fighter into the ring.
-            public Call? Call { get; set; }
-        }
-
-        private sealed class Call(TimeSpan arrivesAt)
-        {
-            public TimeSpan ArrivesAt { get; } = arrivesAt;
-
-            public TimeSpan? EndsAt { get; set; }
-        }
     }
 }

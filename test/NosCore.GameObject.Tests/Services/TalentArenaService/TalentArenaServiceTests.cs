@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.GameObject.Ecs.Components;
 using System.Collections.Generic;
 using System.Linq;
@@ -358,8 +359,26 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var names = new[] { ArenaTeamType.Zenas, ArenaTeamType.Erenia }
                 .SelectMany(team => Enumerable.Range(1, 3).Select(i => (Team: team, Order: (byte)(i - 1), Name: $"{team.ToString()[0]}{i}")))
                 .ToList();
-            var fighters = names.Select((f, id) => new TalentArenaFighter(id, f.Team, f.Order, f.Order == 0,
-                _fallen.Contains(f.Name), _called.Contains(f.Name))).ToList();
+            var fighters = names.Select((f, id) =>
+            {
+                var fighter = new TalentArenaFighter(new TalentArenaSeat(id, Guid.Empty, 0, 0), f.Team, f.Order);
+                if (_called.Contains(f.Name))
+                {
+                    fighter.TryCall(TimeSpan.Zero);
+                }
+
+                if (f.Order == 0 || _fallen.Contains(f.Name))
+                {
+                    fighter.TryFire(FighterTrigger.Fight);
+                }
+
+                if (_fallen.Contains(f.Name))
+                {
+                    fighter.TryFire(FighterTrigger.Fall);
+                }
+
+                return fighter;
+            }).ToList();
             long? expectedId = expected == null ? null : names.FindIndex(f => f.Name == expected);
             Assert.AreEqual(expectedId, TalentArenaRules.CallTarget(fighters, names.FindIndex(f => f.Name == caller), button, _callsUsed));
         }
