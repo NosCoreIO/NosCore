@@ -39,6 +39,8 @@ namespace NosCore.GameObject.Services.AuthService
             IOptions<WorldConfiguration> worldConfiguration, IPubSubHub pubSubHub, TimeProvider time)
         : IWorldEntryService
     {
+        private static readonly TimeSpan HandOverWait = TimeSpan.FromSeconds(10);
+
         public async Task EnterAsync(ClientSession clientSession, string accountName, string? password)
         {
             if (!clientSession.HasAccount) // we bypass this when Create new char
@@ -79,7 +81,13 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 var grant = await authHub.RedeemChannelChangeAsync(accountName, clientSession.SessionId);
                 clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
-                return grant != null;
+                if (grant == null)
+                {
+                    return false;
+                }
+
+                await LetPreviousSessionFinishAsync(accountName);
+                return true;
             }, true);
             if (!clientSession.HasAccount)
             {
@@ -90,6 +98,27 @@ namespace NosCore.GameObject.Services.AuthService
 
             logger.LogInformation(logLanguage[LogLanguageKey.ACCOUNT_ARRIVED],
                 clientSession.Account.Name);
+        }
+
+        // A player handed over to the channel they were already on can arrive while their previous session is
+        // still leaving, and its last steps would take the new session's Miniland with them.
+        private async Task LetPreviousSessionFinishAsync(string accountName)
+        {
+            var leaving = sessionRegistry.GetAllSessions()
+                .Where(s => s.AccountName == accountName)
+                .Select(s => s.Sender)
+                .OfType<ClientSession>()
+                .Where(s => s.IsHandedOver)
+                .Select(s => s.Disconnected)
+                .ToList();
+            try
+            {
+                await Task.WhenAll(leaving).WaitAsync(HandOverWait, time);
+            }
+            catch (TimeoutException)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.HANDED_OVER_SESSION_STILL_LEAVING], accountName);
+            }
         }
 
         private async Task VerifyConnectionAsync(ClientSession clientSession, string accountName, Func<AccountDto, Task<bool>> authorize,

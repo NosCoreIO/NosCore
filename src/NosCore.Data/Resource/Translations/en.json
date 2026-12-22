@@ -732,6 +732,7 @@
   "TIMESPACE_BACK_HERE_SOON": "I think I'll be back here soon.",
   "HELP_COMMAND_HEADER": "-------------Help command-------------",
   "PACKET_IN_FLIGHT_ON_CHANNEL_CHANGE": "Session {SessionId} still had a packet in flight, so it stays on this channel instead of moving to another",
+  "HANDED_OVER_SESSION_STILL_LEAVING": "Account {AccountName} comes back to this channel while its previous session is still leaving it",
   "SESSION_TAKEN_OVER": "Account {AccountName} logged in again, so its session {SessionId} is closed",
   "WARNING_GIVEN": "{0} has been warned. Warnings on this account: {1}.",
   "WARNINGS_ON_ACCOUNT": "Your account has received {0} warning(s) from the moderators.",
