@@ -570,6 +570,13 @@ quick bar.
 - [ ] The chain advances through its steps instead of replaying the first
 - [ ] The animation and effect change between steps
 
+### Flame Druid forms — BCard type 59 subtypes 41 and 42
+
+- [ ] As a Martial Artist wearing Flame Druid (4580), transform and cast Flame Bear (1025): the
+      character turns into a bear and Brown Bear Energy shows on the buff bar
+- [ ] Cast Druid (1349): the character is a druid again, Brown Bear Energy leaves the buff bar and the
+      chat says the effect was lost
+
 ### Skills that move somebody — BCard type 40
 
 - [ ] **Push (subtype 11)** — the target is pushed back the declared number of cells
