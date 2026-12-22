@@ -21,6 +21,7 @@ namespace NosCore.GameObject.Services.RaidService
     // The raid team's window and HUD, as the client draws them for a raid.
     public static class RaidPackets
     {
+        public const byte MemberIds = 0;
         public const byte InTeam = 1;
         public const byte Leader = 2;
         public const byte HudShown = 4;
@@ -46,6 +47,15 @@ namespace NosCore.GameObject.Services.RaidService
             raid?.Definition?.UsesRaidfPackets == true
                 ? new RaidfPacket { Type = type, Value = value }
                 : new RaidPacket { Type = type, Value = value };
+
+        // Only the leader gets it: the client lets them kick nobody it does not name.
+        public static IPacket TeamMembers(ScriptedInstance? raid, IEnumerable<PlayerComponentBundle> members)
+        {
+            var ids = members.Select(c => (long?)c.CharacterId).ToList();
+            return raid?.Definition?.UsesRaidfPackets == true
+                ? new RaidfPacket { Type = MemberIds, Values = ids }
+                : new RaidPacket { Type = MemberIds, Values = ids };
+        }
 
         public static IPacket HudShownState(ScriptedInstance raid) =>
             raid.Definition?.UsesRaidfPackets == true

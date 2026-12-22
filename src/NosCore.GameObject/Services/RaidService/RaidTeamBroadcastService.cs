@@ -51,9 +51,17 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        public Task RefreshAsync(Group team) =>
-            BroadcastAsync(team, RaidPackets.TeamWindow(team.Raid, Members(team).Select(s => s.Character),
-                (team.RaidRun?.Host as RaidRunHost)?.Falls));
+        public async Task RefreshAsync(Group team)
+        {
+            var sessions = Members(team).ToList();
+            var members = sessions.Select(s => s.Character).ToList();
+            if (sessions.Find(s => s.Character.CharacterId == team.LeaderId) is { } leader)
+            {
+                await leader.SendPacketAsync(RaidPackets.TeamMembers(team.Raid, members));
+            }
+
+            await BroadcastAsync(team, RaidPackets.TeamWindow(team.Raid, members, (team.RaidRun?.Host as RaidRunHost)?.Falls));
+        }
 
         public IEnumerable<IPacket> MemberStats(Group team) =>
             RaidPackets.MemberStats(team.Raid, Members(team).Select(s => s.Character).ToList());

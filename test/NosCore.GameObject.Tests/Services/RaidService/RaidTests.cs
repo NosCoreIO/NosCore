@@ -1449,7 +1449,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_SeesAnEmptyBoard(int player) =>
             Assert.AreEqual(0, _players[player].LastPackets.OfType<ServerRlPacket>().Last().Teams.NotNull().Count);
 
-        private Task TheLeaderKicks_Async(int player) => _teams.KickAsync(Leader, _players[player].Character.CharacterId);
+        private Task TheLeaderKicks_Async(int player) => _teams.KickAsync(Leader, _players[player].Character.CharacterId, true);
 
         [TestMethod]
         public async Task EveryMemberSeesTheStartBannerAndTheCounters()
@@ -2491,11 +2491,44 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheLeaderIsAskedBeforeAKick()
+        {
+            await ATeamOf_Async(2);
+
+            await _teams.KickAsync(Leader, _players[1].Character.CharacterId, false);
+
+            Player_IsInTheTeam(1);
+            PacketAssert.AreEqual(new Qnai2Packet
+            {
+                YesPacket = new RdPacket { Type = RdPacketType.Kick, CharacterId = _players[1].Character.CharacterId, Parameter = 1 },
+                Question = Game18NConstString.AskKickPlayerFromTeam,
+                ArgumentType = 1,
+                Game18NArguments = { _players[1].Character.Name }
+            }, Leader.LastPackets.OfType<Qnai2Packet>().Last());
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderHoldsTheListOfMembersToKick()
+        {
+            await ATeamOf_Async(3);
+
+            CollectionAssert.AreEqual(_players.Take(3).Select(s => (long?)s.Character.CharacterId).ToList(), KickList(0));
+            Assert.IsNull(KickList(1));
+
+            await TheLeaderKicks_Async(1);
+
+            CollectionAssert.AreEqual(new List<long?> { Leader.Character.CharacterId, _players[2].Character.CharacterId }, KickList(0));
+        }
+
+        private List<long?>? KickList(int player) =>
+            _players[player].LastPackets.OfType<RaidPacket>().LastOrDefault(p => p.Type == 0)?.Values;
+
+        [TestMethod]
         public async Task OnlyTheLeaderKicks()
         {
             await ATeamOf_Async(3);
 
-            await _teams.KickAsync(_players[1], _players[2].Character.CharacterId);
+            await _teams.KickAsync(_players[1], _players[2].Character.CharacterId, true);
 
             Player_IsInTheTeam(2);
         }
@@ -2505,7 +2538,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await AStartedRaidOf_Async(2);
 
-            await _teams.KickAsync(Leader, _players[1].Character.CharacterId);
+            await _teams.KickAsync(Leader, _players[1].Character.CharacterId, true);
 
             Player_IsInTheTeam(1);
         }
@@ -2515,7 +2548,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(2);
 
-            await _teams.KickAsync(Leader, _players[3].Character.CharacterId);
+            await _teams.KickAsync(Leader, _players[3].Character.CharacterId, true);
 
             TheTeamHas_Members(2);
         }

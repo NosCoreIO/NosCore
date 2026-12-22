@@ -24,7 +24,7 @@ namespace NosCore.PacketHandlers.Raid
                     raidTeams.InviteAsync(session, packet.CharacterId),
                 RdPacketType.Join => raidTeams.JoinAsync(session, packet.CharacterId),
                 RdPacketType.Leave => raidTeams.LeaveAsync(session),
-                RdPacketType.Kick => raidTeams.KickAsync(session, packet.CharacterId),
+                RdPacketType.Kick => raidTeams.KickAsync(session, packet.CharacterId, packet.Parameter != null),
                 RdPacketType.Disband => raidTeams.DisbandAsync(session),
                 _ => Task.CompletedTask
             };

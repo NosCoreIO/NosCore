@@ -346,16 +346,45 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var _l = leader;
             await using var _m = member;
 
-            var kicked = leader.Mark();
+            Assert.IsTrue(leader.Since<RaidPacket>(0).Any(p => p.Type == 0 && p.Values?.Contains(member.CharacterId) == true),
+                "the client lets the leader kick the member");
+
+            var asked = leader.Mark();
             var told = member.Mark();
             await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId });
 
+            PacketAssert.AreEqual(new Qnai2Packet
+            {
+                YesPacket = new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId, Parameter = 1 },
+                Question = Game18NConstString.AskKickPlayerFromTeam,
+                ArgumentType = 1,
+                Game18NArguments = { memberPlayer.Name }
+            }, await leader.ExpectSinceAsync<Qnai2Packet>(asked, p => p.Question == Game18NConstString.AskKickPlayerFromTeam,
+                "the leader asked first"));
+            Assert.IsTrue(await member.NoneSinceAsync<MsgiPacket>(told, Told(Game18NConstString.YouKickedFromTeam),
+                TimeSpan.FromSeconds(1)), "nobody is kicked before the yes");
+
+            var kicked = leader.Mark();
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId, Parameter = 1 });
+
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.YouKickedFromTeam },
                 await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member told they were kicked"));
-            PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
-                await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
+            PacketAssert.AreEqual(KickLine(leader.CharacterId, memberPlayer.Name),
+                await leader.ExpectSinceAsync<Sayi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
                     "the leader reads who was kicked"));
+            PacketAssert.AreEqual(new RaidPacket { Type = 0, Values = [leader.CharacterId] },
+                await leader.ExpectSinceAsync<RaidPacket>(kicked, p => p.Type == 0, "the members left to kick"));
         }
+
+        private static Sayi2Packet KickLine(long reader, string name) => new()
+        {
+            VisualType = VisualType.Player,
+            VisualId = reader,
+            Type = SayColorType.Yellow,
+            Message = Game18NConstString.PlayerKickedFromTeam,
+            ArgumentType = 1,
+            Game18NArguments = { name }
+        };
 
         [TestMethod]
         public async Task AMemberOnAnotherMapCanBeKicked()
@@ -366,11 +395,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var kicked = leader.Mark();
             var told = member.Mark();
-            await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId, Parameter = 1 });
 
             await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member away told they were kicked");
-            PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
-                await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
+            PacketAssert.AreEqual(KickLine(leader.CharacterId, memberPlayer.Name),
+                await leader.ExpectSinceAsync<Sayi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
                     "the leader reads who was kicked"));
         }
 
@@ -395,7 +424,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var _m = member;
 
             var tried = leader.Mark();
-            await member.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = leader.CharacterId });
+            await member.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = leader.CharacterId, Parameter = 1 });
 
             Assert.IsTrue(await leader.NoneSinceAsync<MsgiPacket>(tried, Told(Game18NConstString.YouKickedFromTeam),
                 TimeSpan.FromSeconds(1)), "a member cannot kick the leader");
