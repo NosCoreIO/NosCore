@@ -142,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static async Task BefriendAsync(TestClient one, TestClient other)
         {
-            await one.SendAsync(new FinsPacket { Type = FinsPacketType.Accepted, CharacterId = other.CharacterId });
+            await one.SendAsync(new FinsPacket { Type = FinsPacketType.Requested, CharacterId = other.CharacterId });
             await other.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is FinsPacket { Type: FinsPacketType.Accepted } yes && yes.CharacterId == one.CharacterId,
                 "the friend request");
             var accepted = one.Mark();

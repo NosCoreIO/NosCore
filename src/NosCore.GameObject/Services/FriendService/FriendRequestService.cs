@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.FriendService
             return RequestAsync(session, new FinsPacket
             {
                 CharacterId = target.VisualId,
-                Type = FinsPacketType.Accepted
+                Type = FinsPacketType.Requested
             });
         }
 

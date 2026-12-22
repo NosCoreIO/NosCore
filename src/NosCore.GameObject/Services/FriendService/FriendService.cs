@@ -94,6 +94,8 @@ namespace NosCore.GameObject.Services.FriendService
 
                 switch (friendsPacketType)
                 {
+                    // Asking someone who already asked you is a yes.
+                    case FinsPacketType.Requested:
                     case FinsPacketType.Accepted:
                         var data = new CharacterRelationDto
                         {
