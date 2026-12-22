@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Networking;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
@@ -196,6 +197,8 @@ public class FactionEggHandlerTests
         Assert.AreEqual(FactionType.Angel, _session.Character.Faction);
         Assert.AreEqual((short)0, _item.ItemInstance.Amount);
         Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(_item.Slot, _item.Type));
+        PacketAssert.AreEqual(new IvnPacket { Type = PocketType.Main, IvnSubPackets = [new IvnSubPacket { Slot = 0 }] },
+            _session.LastPackets.OfType<IvnPacket>().Single());
         await UseAsync(1);
         Assert.AreEqual(1, _session.LastPackets.OfType<FsPacket>().Count());
     }

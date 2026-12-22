@@ -90,6 +90,8 @@ public class SealedVesselHandlerTests
 
         Assert.AreEqual(1, _map.EnumerateMonsters().Count());
         Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(_item.Slot, _item.Type));
+        PacketAssert.AreEqual(new IvnPacket { Type = PocketType.Main, IvnSubPackets = [new IvnSubPacket { Slot = 0 }] },
+            _session.LastPackets.OfType<IvnPacket>().Single());
     }
 
     [TestMethod]
