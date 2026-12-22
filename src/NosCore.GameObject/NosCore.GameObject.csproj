@@ -18,7 +18,6 @@
     <PackageReference Include="NosCore.Algorithm" />
     <PackageReference Include="NosCore.Networking" />
     <PackageReference Include="NosCore.PathFinder" />
-    <PackageReference Include="Polly" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="System.Reactive" />
     <PackageReference Include="Otp.NET" />

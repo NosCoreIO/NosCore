@@ -18,6 +18,7 @@ public class MasterHubGenerator : IIncrementalGenerator
 {
     public const string MasterHubAttribute = "NosCore.GameObject.InterChannelCommunication.MasterHubAttribute";
     private const string CallerChannelAttribute = "NosCore.GameObject.InterChannelCommunication.CallerChannelAttribute";
+    private const string RetrySafeAttribute = "NosCore.GameObject.InterChannelCommunication.RetrySafeAttribute";
     private const string HandWrittenAttribute = "NosCore.GameObject.InterChannelCommunication.HandWrittenAttribute";
     private const string Communication = "global::NosCore.GameObject.InterChannelCommunication";
 
@@ -152,6 +153,7 @@ public class MasterHubGenerator : IIncrementalGenerator
                     char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1)))
                 .ToImmutableArray();
             methods.Add(new MethodModel(method.Name, request, result, HasAttribute(method, CallerChannelAttribute),
+                HasAttribute(method, RetrySafeAttribute),
                 new EquatableArray<ParameterModel>(parameters)));
         }
 
@@ -183,7 +185,7 @@ public class MasterHubGenerator : IIncrementalGenerator
             var fields = method.Parameters.Select(p => p.Type + " " + p.Property);
             sb.Append("    public sealed record ").Append(method.Request).Append('(')
                 .Append(string.Join(", ", method.CallerChannel ? fields.Prepend("string ChannelKey") : fields))
-                .Append(") : ").Append(Communication).AppendLine(".IMasterRequest;");
+                .Append(") : ").Append(Communication).AppendLine(method.RetrySafe ? ".IRetrySafeRequest;" : ".IMasterRequest;");
             sb.AppendLine();
         }
 
@@ -248,7 +250,7 @@ public class MasterHubGenerator : IIncrementalGenerator
     private sealed record HubModel(string Namespace, string InterfaceName, string HubName, bool HasImplementation,
         EquatableArray<MethodModel> Methods, EquatableArray<DiagnosticInfo> Diagnostics);
 
-    private sealed record MethodModel(string Name, string Request, string? Result, bool CallerChannel,
+    private sealed record MethodModel(string Name, string Request, string? Result, bool CallerChannel, bool RetrySafe,
         EquatableArray<ParameterModel> Parameters);
 
     private sealed record ParameterModel(string Type, string Name, string Property);
