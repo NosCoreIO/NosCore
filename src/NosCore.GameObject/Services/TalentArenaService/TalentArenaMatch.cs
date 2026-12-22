@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     foreach (var mate in team)
                     {
                         await partnerSpecialistService.UntransformAsync(player, mate);
-                        mate.IsTeamMember = false;
+                        mate.TryGoHome();
                     }
 
                     player.Hp = player.MaxHp;
