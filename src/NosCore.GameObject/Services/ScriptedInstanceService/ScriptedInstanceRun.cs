@@ -140,6 +140,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public Instant StartedAt { get; }
 
+        // Since when no player has stood in any of the run's rooms, as last seen by the service's tick.
+        internal Instant? EmptySince { get; set; }
+
         public EndStateType? EndState { get; private set; }
 
         public bool HasStarted => _started;

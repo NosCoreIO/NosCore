@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 }
 
                 var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.LodInstance,
-                    new LandHost(this, clock, _openedAt));
+                    new LandHost(this, clock, _openedAt, familyId));
                 if (run == null)
                 {
                     return null;
@@ -228,9 +228,15 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OutOfLandOfDeath));
         }
 
-        private sealed class LandHost(LandOfDeathService service, IClock clock, Instant openedAt) : IInstanceRunHost
+        private sealed class LandHost(LandOfDeathService service, IClock clock, Instant openedAt, long familyId) : IInstanceRunHost
         {
             public string Name => Script;
+
+            public Task ClosedAsync(ScriptedInstanceRun run)
+            {
+                service._lands.TryRemove(new KeyValuePair<long, ScriptedInstanceRun>(familyId, run));
+                return Task.CompletedTask;
+            }
 
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - openedAt).ToTimeSpan();
 

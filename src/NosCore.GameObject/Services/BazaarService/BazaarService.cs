@@ -9,7 +9,6 @@ using NosCore.GameObject.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using NodaTime;
 using NosCore.Core.Concurrency;
-using System.Collections.Concurrent;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Bazaar;
@@ -36,19 +35,24 @@ namespace NosCore.GameObject.Services.BazaarService
             IBazaarFeeService bazaarFeeService, IDao<AppliedBazaarOperationDto, Guid> appliedOperationDao)
         : IBazaarService
     {
-        private static readonly ConcurrentDictionary<long, AsyncLock> ListingLocks = new();
-        private static readonly ConcurrentDictionary<long, AsyncLock> SellerLocks = new();
+        // Fixed sets shared by hash, so a lock is not kept for every listing and seller there ever
+        // was. No flow holds two locks of one set at once, so two ids sharing a lock only wait.
+        private static readonly AsyncLock[] ListingLocks = Locks();
+        private static readonly AsyncLock[] SellerLocks = Locks();
 
         // Every operation takes its id's lock before the listing's, so a request and its
         // compensation never both decide the id is new.
-        private static readonly AsyncLock[] OperationLocks = Enumerable.Range(0, 64).Select(_ => new AsyncLock()).ToArray();
+        private static readonly AsyncLock[] OperationLocks = Locks();
 
-        private static AsyncLock OperationLock(Guid id) =>
-            OperationLocks[(id.GetHashCode() & int.MaxValue) % OperationLocks.Length];
+        private static AsyncLock[] Locks() => Enumerable.Range(0, 64).Select(_ => new AsyncLock()).ToArray();
 
-        private static AsyncLock ListingLock(long id) => ListingLocks.GetOrAdd(id, _ => new AsyncLock());
+        private static AsyncLock Pick(AsyncLock[] locks, int hash) => locks[(hash & int.MaxValue) % locks.Length];
 
-        private static AsyncLock SellerLock(long id) => SellerLocks.GetOrAdd(id, _ => new AsyncLock());
+        private static AsyncLock OperationLock(Guid id) => Pick(OperationLocks, id.GetHashCode());
+
+        private static AsyncLock ListingLock(long id) => Pick(ListingLocks, id.GetHashCode());
+
+        private static AsyncLock SellerLock(long id) => Pick(SellerLocks, id.GetHashCode());
 
         // Long enough for a live channel to have settled or compensated an operation itself.
         public static readonly Duration AbandonedAfter = Duration.FromMinutes(10);

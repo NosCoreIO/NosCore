@@ -333,6 +333,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private static MsgiPacket Called(int seconds) =>
             I18NPackets.Msgi(MessageType.Default, Game18NConstString.CalledByAnotherParticipant, 4, seconds);
 
+        public Task ClosedAsync(ScriptedInstanceRun run)
+        {
+            catalog.Remove(run);
+            return Task.CompletedTask;
+        }
+
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
             catalog.Remove(run);

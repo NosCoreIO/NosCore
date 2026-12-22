@@ -69,6 +69,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly IGameEventDispatcher _gameEvents;
         private readonly ITimeSpaceRunHostProvider _timeSpaceRunHosts;
 
+        private static readonly Duration EmptyRunLifetime = Duration.FromMinutes(5);
+
         private readonly ConcurrentDictionary<Guid, ScriptedInstanceRun> _runsByRoom = new();
         private readonly Dictionary<short, MapDto> _mapsByVNum;
         private readonly INpcMonsterCatalog _npcMonsters;
@@ -273,10 +275,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task TickAsync()
         {
+            var now = _clock.GetCurrentInstant();
             foreach (var run in _runsByRoom.Values.Distinct().ToList())
             {
                 try
                 {
+                    if (await ClosedForBeingEmptyAsync(run, now))
+                    {
+                        continue;
+                    }
+
                     await run.TickAsync();
                 }
                 catch (Exception exception)
@@ -337,14 +345,28 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ? run
                 : null;
 
+        // The last player out closes a run, so a run still open with nobody inside was never reached
+        // or was emptied some other way; left alone it would keep its rooms for the life of the server.
+        private async Task<bool> ClosedForBeingEmptyAsync(ScriptedInstanceRun run, Instant now)
+        {
+            if (!IsEmpty(run))
+            {
+                run.EmptySince = null;
+                return false;
+            }
+
+            run.EmptySince ??= now;
+            return now - run.EmptySince >= EmptyRunLifetime && await DisposeIfEmptyAsync(run);
+        }
+
+        private bool IsEmpty(ScriptedInstanceRun run) =>
+            run.Rooms.Values.All(id => !(_mapInstanceRegistry.GetById(id)?.Sessions.Count > 0));
+
         public async Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run)
         {
-            foreach (var id in run.Rooms.Values)
+            if (!IsEmpty(run))
             {
-                if (_mapInstanceRegistry.GetById(id)?.Sessions.Count > 0)
-                {
-                    return false;
-                }
+                return false;
             }
 
             // Removing a room sends anyone who walked in since the count above back out, so
@@ -355,6 +377,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             await RemoveRoomsAsync(run.Rooms.Values);
+            await run.Host.ClosedAsync(run);
             return true;
         }
 
