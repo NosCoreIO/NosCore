@@ -273,7 +273,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         private void AnItemOwnedByTheOtherMemberLiesNextToTheCharacter() =>
             MapItemVisualId = World.MapItemProvider.NotNull().Create(Session.Character.MapInstance,
                 ItemProvider.Create(ItemVNum, 1), Session.Character.PositionX, Session.Character.PositionY,
-                Owner.Character.CharacterId).VisualId;
+                Owner.Character.CharacterId, Owner.Character.GroupSharing).VisualId;
 
         private void GoldOwnedByTheOtherMemberLiesNextToTheCharacter()
         {
@@ -286,7 +286,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
             ItemProvider = World.Create<ItemGenerationService>();
             MapItemVisualId = World.MapItemProvider.NotNull().Create(Session.Character.MapInstance,
                 World.GenerateItemProvider().Create(GoldVNum, GoldAmount), Session.Character.PositionX, Session.Character.PositionY,
-                Owner.Character.CharacterId).VisualId;
+                Owner.Character.CharacterId, Owner.Character.GroupSharing).VisualId;
         }
 
         private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);

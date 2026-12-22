@@ -72,8 +72,15 @@ public sealed class GoldKillLoot(
         try
         {
             var goldItem = itemGenerationService.Create(gold.VNum, (short)System.Math.Min(goldAmount, short.MaxValue));
+            var dropOwner = NextOwner(kill, loot);
+            var hunter = dropOwner == null ? null : loot.Owner;
             var dropped = mapItemGenerationService.Create(mapInstance, goldItem, victim.PositionX, victim.PositionY,
-                NextOwner(kill, loot));
+                dropOwner, hunter is { } partyHunter && groupLootService.LootsAsParty(partyHunter));
+            if (hunter is { } announcer)
+            {
+                await groupLootService.AnnounceDropAsync(announcer, gold.VNum);
+            }
+
             await mapInstance.SendPacketAsync(dropped.GenerateDrop());
         }
         catch (System.Exception ex)

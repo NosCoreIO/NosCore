@@ -13,6 +13,6 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
     public interface IMapItemGenerationService
     {
         MapItemComponentBundle Create(MapInstance mapInstance, IItemInstance itemInstance, short positionX, short positionY,
-            long? ownerId = null);
+            long? ownerId = null, bool partyLoot = false);
     }
 }

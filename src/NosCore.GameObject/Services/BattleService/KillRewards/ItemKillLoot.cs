@@ -74,27 +74,13 @@ public sealed class ItemKillLoot(
         {
             try
             {
-                var item = CreateDrop(drop.VNum, (short)drop.Amount);
                 var owner = mapInstance.Kind.ReservesDrops ? NextOwner(kill, loot) : null;
-                var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
-                if (owner != null && lootOwner is { } hunter)
-                {
-                    await groupLootService.AnnounceDropAsync(hunter, victim, drop.VNum);
-                }
-
-                await mapInstance.SendPacketAsync(dropped.GenerateDrop());
+                await PlaceAsync(kill, loot, drop, owner);
 
                 // Only a drop assigned to the hunter, not one shared out to the group, can come twice.
                 if (owner is { } ownerId && ownerId == lootOwner?.CharacterId && random.RollsPercent(loot.DoubleChance))
                 {
-                    var again = mapItemGenerationService.Create(mapInstance,
-                        CreateDrop(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
-                    if (lootOwner is { } twiceHunter)
-                    {
-                        await groupLootService.AnnounceDropAsync(twiceHunter, victim, drop.VNum);
-                    }
-
-                    await mapInstance.SendPacketAsync(again.GenerateDrop());
+                    await PlaceAsync(kill, loot, drop, owner);
                 }
             }
             catch (System.Exception ex)
@@ -102,6 +88,19 @@ public sealed class ItemKillLoot(
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.DROP_SPAWN_FAILED], drop.VNum, mob.NpcMonsterVNum);
             }
         }
+    }
+
+    private async Task PlaceAsync(MonsterKill kill, KillLoot loot, DropDto drop, long? owner)
+    {
+        var hunter = owner == null ? null : loot.Owner;
+        var dropped = mapItemGenerationService.Create(kill.Map, CreateDrop(drop.VNum, (short)drop.Amount),
+            kill.Victim.PositionX, kill.Victim.PositionY, owner, hunter is { } partyHunter && groupLootService.LootsAsParty(partyHunter));
+        if (hunter is { } announcer)
+        {
+            await groupLootService.AnnounceDropAsync(announcer, drop.VNum);
+        }
+
+        await kill.Map.SendPacketAsync(dropped.GenerateDrop());
     }
 
     private long? NextOwner(MonsterKill kill, KillLoot loot) =>

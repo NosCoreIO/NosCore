@@ -237,13 +237,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(left, GroupOf(0), "Alice on her own");
             await bob.ExpectSinceAsync(gone, GroupOf(0), "Bob on his own");
             await alice.ExpectSinceAsync(left, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Alice");
-            await bob.ExpectSinceAsync(gone, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Bob");
             await carol.ExpectSinceAsync(seen, Ungrouped(alice), "Alice shown without a group");
             await carol.ExpectSinceAsync(seen, Ungrouped(bob), "Bob shown without a group");
         }
 
         [TestMethod]
-        public async Task TheEndOfAGroupIsAnnouncedOnceToEachMember()
+        public async Task TheEndOfAGroupIsAnnouncedOnceToTheOneLeftBehindAndNotToTheOneLeaving()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
@@ -254,10 +253,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(new PleavePacket());
 
             await alice.ExpectSinceAsync(left, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Alice");
-            await bob.ExpectSinceAsync(gone, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Bob");
+            await bob.ExpectSinceAsync(gone, GroupOf(0), "Bob on his own");
             await Task.Delay(TimeSpan.FromSeconds(1));
             Assert.AreEqual(1, alice.Since<MsgiPacket>(left).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Alice");
-            Assert.AreEqual(1, bob.Since<MsgiPacket>(gone).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Bob");
+            Assert.AreEqual(0, bob.Since<MsgiPacket>(gone).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Bob");
         }
 
         [TestMethod]

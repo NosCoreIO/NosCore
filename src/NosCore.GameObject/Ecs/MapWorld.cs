@@ -463,14 +463,15 @@ public class MapWorld : IDisposable
         long? ownerId,
         Instant droppedAt,
         Guid itemInstanceId,
-        IItemInstance? itemInstance)
+        IItemInstance? itemInstance,
+        bool partyLoot = false)
     {
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         var entity = _world.Create(
             new EntityIdentityComponent(visualId, VisualType.Object),
             new PositionComponent(positionX, positionY, 0, mapInstanceId),
-            new MapItemDataComponent(vNum, amount, ownerId, droppedAt, itemInstanceId, itemInstance)
+            new MapItemDataComponent(vNum, amount, ownerId, droppedAt, itemInstanceId, itemInstance, partyLoot)
         );
         return entity;
     }

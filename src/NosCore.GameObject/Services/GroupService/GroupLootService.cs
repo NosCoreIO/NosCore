@@ -55,6 +55,9 @@ namespace NosCore.GameObject.Services.GroupService
                 : eligible[group.NextLootTurn() % eligible.Count].CharacterId;
         }
 
+        public bool LootsAsParty(PlayerComponentBundle lootOwner) =>
+            IsParty(lootOwner.Group) && GetSharingType(lootOwner.Group) == GroupSharingType.Everyone;
+
         public bool CanPickUp(PlayerComponentBundle picker, MapItemComponentBundle mapItem)
         {
             if (mapItem.OwnerId is not { } ownerId || ownerId == picker.CharacterId
@@ -63,8 +66,7 @@ namespace NosCore.GameObject.Services.GroupService
                 return true;
             }
 
-            var group = picker.Group;
-            return IsParty(group) && group.IsMember(ownerId) && GetSharingType(group) == GroupSharingType.Everyone;
+            return mapItem.PartyLoot && IsParty(picker.Group) && picker.Group.IsMember(ownerId);
         }
 
         public async Task ChangeSharingAsync(PlayerComponentBundle player, bool shareAsGroup)
@@ -92,10 +94,11 @@ namespace NosCore.GameObject.Services.GroupService
                 ? Game18NConstString.ItemBelongsToGroup
                 : Game18NConstString.UnableToPickUp;
 
-        // Only the share-as-group holder is known; the loot-in-turn form of the line is not in any trace yet.
-        public async Task AnnounceDropAsync(PlayerComponentBundle hunter, IAliveEntity victim, short vNum)
+        // Every member hears of a party drop, wherever they are, gold included. Only the share-as-group form of the
+        // line is known; no trace holds the loot-in-turn one.
+        public async Task AnnounceDropAsync(PlayerComponentBundle hunter, short vNum)
         {
-            if (!IsParty(hunter.Group) || GetSharingType(hunter.Group) != GroupSharingType.Everyone)
+            if (!LootsAsParty(hunter))
             {
                 return;
             }
@@ -109,7 +112,7 @@ namespace NosCore.GameObject.Services.GroupService
                 ArgumentType = 12,
                 Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
             };
-            foreach (var member in hunter.PartyOn(victim.MapInstance.EcsWorld))
+            foreach (var member in hunter.Group.MembersInJoiningOrder)
             {
                 await member.SendPacketAsync(line);
             }

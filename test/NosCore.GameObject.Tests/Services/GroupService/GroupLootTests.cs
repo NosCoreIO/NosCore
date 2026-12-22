@@ -130,12 +130,15 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         [TestMethod]
         public async Task ASharingPartyIsToldOfEachDrop()
         {
-            await new Spec("Every member of a party that shares loot reads each drop in the party chat, held by all members")
+            await new Spec("Every member of a party that shares loot reads each drop in the party chat, gold included, held by all members")
                 .Given(BothAreInAParty)
                 .And(TheMasterSharesLootAsAGroup)
                 .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
-                .Then(Member_ReadsTheDropLine, "first")
-                .And(Member_ReadsTheDropLine, "second")
+                .Then(Member_ReadsTheDropLineFor_, "first", DroppableVNum)
+                .And(Member_ReadsTheDropLineFor_, "second", DroppableVNum)
+                .And(Member_ReadsTheDropLineFor_, "first", GoldVNum)
+                .And(Member_ReadsTheDropLineFor_, "second", GoldVNum)
+                .And(TheDropsAreShownAsNobodys)
                 .ExecuteAsync();
         }
 
@@ -149,11 +152,10 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .ExecuteAsync();
         }
 
-        private void Member_ReadsTheDropLine(string member)
+        private void Member_ReadsTheDropLineFor_(string member, short vNum)
         {
-            var line = Session(member).LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupPriority);
-            CollectionAssert.AreEqual(new object[] { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers },
-                line.Game18NArguments.ToArray(), "the item and the whole party");
+            var line = Session(member).LastPackets.OfType<Sayi2Packet>()
+                .Single(p => p.Message == Game18NConstString.GroupPriority && Equals(p.Game18NArguments.First(), (int)vNum));
             PacketAssert.AreEqual(new Sayi2Packet
             {
                 VisualType = VisualType.Player,
@@ -161,9 +163,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = new Game18NArguments(2) { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers }
+                Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
             }, line);
         }
+
+        private void TheDropsAreShownAsNobodys() =>
+            Assert.IsTrue(_map.GetMapItemBundles().All(d => d.GenerateDrop().OwnerId == null && d.OwnerId == CharacterId("second")),
+                "held for the party, shown as nobody's");
 
         private void Member_ReadsNoDropLine(string member) =>
             Assert.IsFalse(Session(member).LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.GroupPriority));

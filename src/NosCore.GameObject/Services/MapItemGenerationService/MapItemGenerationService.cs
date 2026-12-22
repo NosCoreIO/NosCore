@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
         : IMapItemGenerationService
     {
         public MapItemComponentBundle Create(MapInstance mapInstance, IItemInstance itemInstance, short positionX, short positionY,
-            long? ownerId = null)
+            long? ownerId = null, bool partyLoot = false)
         {
             var visualId = mapItemIdService.GetNextId();
             var entity = mapInstance.EcsWorld.CreateMapItem(
@@ -29,7 +29,8 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
                 ownerId,
                 clock.GetCurrentInstant(),
                 itemInstance.Id,
-                itemInstance);
+                itemInstance,
+                partyLoot);
             return new MapItemComponentBundle(entity, mapInstance.EcsWorld);
         }
     }

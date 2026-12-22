@@ -25,7 +25,7 @@ public partial struct MapItemComponentBundle
         {
             Amount = Amount,
             IsQuestRelative = false,
-            Owner = OwnerId ?? -1
+            Owner = ShownOwnerId ?? -1
         }
     };
 
@@ -37,6 +37,8 @@ public partial struct MapItemComponentBundle
         PositionY = PositionY,
         Amount = Amount,
         IsQuest = ItemInstance?.Item.ItemType is ItemType.Quest1 or ItemType.Quest2,
-        OwnerId = OwnerId
+        OwnerId = ShownOwnerId
     };
+
+    private long? ShownOwnerId => PartyLoot ? null : OwnerId;
 }
