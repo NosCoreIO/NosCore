@@ -775,6 +775,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task InGlacernonEachAttackersWeaponRollsItsOwnRarity()
+        {
+            _map.IsAct4 = true;
+            _dropRarity.SetupSequence(d => d.GetRarity(It.IsAny<double>())).Returns(-1).Returns(5);
+            MonsterDrops(1, chance: ItemKillLoot.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
+
+            CollectionAssert.AreEquivalent(new short[] { -1, 5 }, new[] { _first, _second }
+                .Select(s => s.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance.Rare).ToArray());
+        }
+
+        [TestMethod]
         public async Task InGlacernonEveryAttackerGetsTheGold()
         {
             _map.IsAct4 = true;
