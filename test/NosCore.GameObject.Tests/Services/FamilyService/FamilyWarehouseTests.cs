@@ -304,6 +304,21 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ADepositTheWarehouseKeepsAfterAFailedSaveIsInTheHistory()
+        {
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
+            _takenElsewhere = true;
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 4, 0);
+
+            Assert.AreEqual(4, At(0).Amount);
+            var name = _session.Character.Name;
+            _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
+        }
+
+        [TestMethod]
         public async Task DepositingAWholeStackEmptiesTheInventorySlot()
         {
             World.InventoryService.AddItemToPocket(_session.Character,
