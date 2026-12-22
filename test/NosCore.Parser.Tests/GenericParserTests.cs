@@ -47,11 +47,11 @@ namespace NosCore.Parser.Tests
             var content = "VNUM\t1\t100\nNAME\tTestItem\nEND";
             var filePath = CreateTestFile("test.dat", content);
 
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<TestDto, Dictionary<string, string[][]>>>
             {
-                { nameof(TestDto.Id), chunk => Convert.ToInt32(chunk["VNUM"][0][1]) },
-                { nameof(TestDto.Price), chunk => Convert.ToInt64(chunk["VNUM"][0][2]) },
-                { nameof(TestDto.Name), chunk => chunk["NAME"][0][1] }
+                { nameof(TestDto.Id), (dto, chunk) => dto.Id = Convert.ToInt32(chunk["VNUM"][0][1]) },
+                { nameof(TestDto.Price), (dto, chunk) => dto.Price = Convert.ToInt64(chunk["VNUM"][0][2]) },
+                { nameof(TestDto.Name), (dto, chunk) => dto.Name = chunk["NAME"][0][1] }
             };
 
             var parser = new GenericParser<TestDto>(filePath, "END", 0, actionList, _loggerMock.Object, _logLanguageMock.Object);
@@ -69,11 +69,11 @@ namespace NosCore.Parser.Tests
             var content = "VNUM\t1\t100\nNAME\tItem1\nEND\nVNUM\t2\t200\nNAME\tItem2\nEND\nVNUM\t3\t300\nNAME\tItem3\nEND";
             var filePath = CreateTestFile("test.dat", content);
 
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<TestDto, Dictionary<string, string[][]>>>
             {
-                { nameof(TestDto.Id), chunk => Convert.ToInt32(chunk["VNUM"][0][1]) },
-                { nameof(TestDto.Price), chunk => Convert.ToInt64(chunk["VNUM"][0][2]) },
-                { nameof(TestDto.Name), chunk => chunk["NAME"][0][1] }
+                { nameof(TestDto.Id), (dto, chunk) => dto.Id = Convert.ToInt32(chunk["VNUM"][0][1]) },
+                { nameof(TestDto.Price), (dto, chunk) => dto.Price = Convert.ToInt64(chunk["VNUM"][0][2]) },
+                { nameof(TestDto.Name), (dto, chunk) => dto.Name = chunk["NAME"][0][1] }
             };
 
             var parser = new GenericParser<TestDto>(filePath, "END", 0, actionList, _loggerMock.Object, _logLanguageMock.Object);
@@ -88,9 +88,9 @@ namespace NosCore.Parser.Tests
             var content = "";
             var filePath = CreateTestFile("test.dat", content);
 
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<TestDto, Dictionary<string, string[][]>>>
             {
-                { nameof(TestDto.Id), chunk => Convert.ToInt32(chunk["VNUM"][0][1]) }
+                { nameof(TestDto.Id), (dto, chunk) => dto.Id = Convert.ToInt32(chunk["VNUM"][0][1]) }
             };
 
             var parser = new GenericParser<TestDto>(filePath, "END", 0, actionList, _loggerMock.Object, _logLanguageMock.Object);
@@ -105,10 +105,10 @@ namespace NosCore.Parser.Tests
             var content = "DATA\t1\t100\nDATA\t2\t200\nEND";
             var filePath = CreateTestFile("test.dat", content);
 
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<TestDto, Dictionary<string, string[][]>>>
             {
-                { nameof(TestDto.Id), chunk => Convert.ToInt32(chunk["DATA"][0][1]) },
-                { nameof(TestDto.Price), chunk => Convert.ToInt64(chunk["DATA"][1][2]) }
+                { nameof(TestDto.Id), (dto, chunk) => dto.Id = Convert.ToInt32(chunk["DATA"][0][1]) },
+                { nameof(TestDto.Price), (dto, chunk) => dto.Price = Convert.ToInt64(chunk["DATA"][1][2]) }
             };
 
             var parser = new GenericParser<TestDto>(filePath, "END", 0, actionList, _loggerMock.Object, _logLanguageMock.Object);
@@ -125,11 +125,11 @@ namespace NosCore.Parser.Tests
             var content = "VNUM 1 100\nNAME TestItem\nEND";
             var filePath = CreateTestFile("test.dat", content);
 
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<TestDto, Dictionary<string, string[][]>>>
             {
-                { nameof(TestDto.Id), chunk => Convert.ToInt32(chunk["VNUM"][0][1]) },
-                { nameof(TestDto.Price), chunk => Convert.ToInt64(chunk["VNUM"][0][2]) },
-                { nameof(TestDto.Name), chunk => chunk["NAME"][0][1] }
+                { nameof(TestDto.Id), (dto, chunk) => dto.Id = Convert.ToInt32(chunk["VNUM"][0][1]) },
+                { nameof(TestDto.Price), (dto, chunk) => dto.Price = Convert.ToInt64(chunk["VNUM"][0][2]) },
+                { nameof(TestDto.Name), (dto, chunk) => dto.Name = chunk["NAME"][0][1] }
             };
 
             var parser = new GenericParser<TestDto>(filePath, "END", 0, actionList, _loggerMock.Object, _logLanguageMock.Object);
