@@ -239,6 +239,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APartyAStrangerBeatToTheFirstBlowSplitsAThirdAndOnlyTheFinisherIsTold()
+        {
+            var firstId = _first.Character.VisualId;
+            BothPlayersAreInAParty();
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(50, 50), _first.Character.CharacterId + 1000);
+
+            // A sixth of the kill, doubled for a low-level character.
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 333, 150, 0, 0, It.IsAny<int>()), Times.Once);
+            Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
+            Assert.AreEqual(1, _second.LastPackets.OfType<SayiPacket>()
+                .Count(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
+        }
+
+        [TestMethod]
         public async Task SpecialistExperienceShrinksWithTheLevelGapLikeJobExperience()
         {
             var firstId = _first.Character.VisualId;

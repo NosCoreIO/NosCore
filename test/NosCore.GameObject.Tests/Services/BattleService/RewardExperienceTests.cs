@@ -286,10 +286,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             other.Character.Level = 33;
             other.Character.JobLevel = 33;
 
-            await KillAsync((_session, 60), (other, 40));
+            await KillAsync((_session, 90), (other, 10));
 
             Assert.AreEqual((476L, 47L), _awarded[_session.Character.CharacterId]);
             Assert.AreEqual((523L, 52L), _awarded[other.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        [DataRow(89, 11, 0, 500L, 50L)]
+        [DataRow(33, 33, 34, 700L, 70L)]
+        [DataRow(90, 10, 0, 333L, 33L)]
+        [DataRow(50, 0, 50, 500L, 50L)]
+        public async Task MembersWhoEachDealATenthOfTheHpAndMoreRaiseThePartysExperience(int first, int second, int third,
+            long experience, long jobExperience)
+        {
+            var sessions = new[] { _session, await World.CreateSessionAsync(), await World.CreateSessionAsync() };
+            JoinGroup(sessions);
+            foreach (var member in sessions)
+            {
+                member.Character.Level = 30;
+                member.Character.JobLevel = 30;
+            }
+
+            await KillAsync((sessions[0], first), (sessions[1], second), (sessions[2], third));
+
+            foreach (var member in sessions)
+            {
+                Assert.AreEqual((experience, jobExperience), _awarded[member.Character.CharacterId]);
+            }
         }
 
         [TestMethod]

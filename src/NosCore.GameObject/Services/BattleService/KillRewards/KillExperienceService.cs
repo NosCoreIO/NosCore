@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceShareService;
@@ -45,6 +46,9 @@ public sealed class KillExperienceService(
     // Flat fairy XP granted per qualifying kill.
     private const int FairyXpRate = 1;
     private const int NotFirstBlowExperienceDivisor = 3;
+    private const int PartyBonusDamagePercent = 11;
+    // By how many members did their part of the damage.
+    private static readonly double[] PartyBonus = [1, 1, 1.5, 2.1];
 
     // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
     // shares it by level with their party. The members of a raid team each earn only their own kills.
@@ -58,13 +62,26 @@ public sealed class KillExperienceService(
         var inParty = finisher.Group.Type == GroupType.Group;
         var members = inParty ? finisher.PartyOn(kill.Map.EcsWorld) : [finisher];
         var levelSum = members.Sum(m => m.Level);
+        var partyBonus = 1d;
         // The first hitter may have left the map since, but their party still counts as first.
         var landedFirst = kill.FirstHitCharacterId is not { } first || finisher.CharacterId == first
             || (inParty && finisher.Group.IsMember(first));
+        if (landedFirst)
+        {
+            // Only the members' own blows count, not their pets' or partners'.
+            var fighters = members.Count(m => kill.Hits.TryGetValue(m.Entity, out var damage)
+                && damage * 100L >= kill.Victim.MaxHp * (long)PartyBonusDamagePercent);
+            partyBonus = PartyBonus[Math.Min(fighters, PartyBonus.Length - 1)];
+        }
+        else if (inParty)
+        {
+            await finisher.SendPacketAsync(finisher.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
+        }
+
         // A member lying dead still counts towards the split but earns nothing from it.
         foreach (var member in members.Where(m => m.Hp > 0))
         {
-            await AwardMemberAsync(member, kill.Mob, experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
+            await AwardMemberAsync(member, kill.Mob, partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
         }
     }
 
@@ -87,10 +104,6 @@ public sealed class KillExperienceService(
         if (!landedFirst)
         {
             killXp /= NotFirstBlowExperienceDivisor;
-            if (player.Group.Type == GroupType.Group)
-            {
-                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
-            }
         }
 
         var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
