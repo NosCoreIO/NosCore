@@ -10,6 +10,7 @@ using System.Linq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -17,6 +18,21 @@ namespace NosCore.GameObject.Services.BattleService;
 // cards, with no roll involved.
 public static class DamageModifiers
 {
+    // Damage received in PvP is reduced by at most 75%.
+    private const int MaxPvpDefencePercent = 75;
+
+    public static int PvpDamage(int damage, CombatStats attacker, CombatStats defender) =>
+        (int)((long)damage / 2
+            * Math.Max(0, 100 + attacker.PvpAttackPercent + FactionDamagePercent(attacker, defender)) / 100
+            * (100 - Math.Min(MaxPvpDefencePercent, defender.PvpDefencePercent)) / 100);
+
+    private static int FactionDamagePercent(CombatStats attacker, CombatStats defender) => defender.Faction switch
+    {
+        FactionType.Angel => attacker.AngelDamagePercent,
+        FactionType.Demon => attacker.DemonDamagePercent,
+        _ => 0,
+    };
+
     // Types 61/5 and 62/5 on a skill: flat damage per card of one kind the target bears, capped,
     // counting only cards above the level the skill names when it names one.
     public static long BuffStackDamage(SkillInfo skill, CombatStats defender)
