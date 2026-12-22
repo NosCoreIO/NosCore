@@ -268,6 +268,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public async Task<T?> WaitAsync<T>(Func<T, bool>? matches, TimeSpan timeout) where T : class, IPacket =>
             (await WaitAsync(Is(matches), timeout))?.Packet as T;
 
+        // A packet received at or after a mark, or null when none arrives in time.
+        public async Task<T?> WaitSinceAsync<T>(int mark, Func<T, bool>? matches, TimeSpan timeout) where T : class, IPacket =>
+            (await WaitSinceAsync(mark, Is(matches), timeout))?.Packet as T;
+
         // Whether the server has closed the connection by the end of the given time.
         public async Task<bool> ClosedWithinAsync(TimeSpan timeout)
         {
@@ -299,6 +303,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private async Task<Arrival> ExpectSinceAsync(int mark, Func<Arrival, bool> matches, string description, TimeSpan? timeout)
         {
             var limit = timeout ?? DefaultTimeout;
+            return await WaitSinceAsync(mark, matches, limit)
+                ?? throw NotReceived(description, limit, "Received since", Arrivals(mark).TakeLast(15));
+        }
+
+        private async Task<Arrival?> WaitSinceAsync(int mark, Func<Arrival, bool> matches, TimeSpan timeout)
+        {
             var waited = Stopwatch.StartNew();
             while (true)
             {
@@ -309,9 +319,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     return found;
                 }
 
-                if (!await ArrivesWithinAsync(next, limit - waited.Elapsed))
+                if (!await ArrivesWithinAsync(next, timeout - waited.Elapsed))
                 {
-                    throw NotReceived(description, limit, "Received since", Arrivals(mark).TakeLast(15));
+                    return null;
                 }
             }
         }

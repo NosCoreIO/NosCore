@@ -41,29 +41,43 @@ env:
   # scenario not listed here is counted as E2E_DEFAULT_SECONDS; the times are from a local run, and only
   # their order of size matters.
   E2E_SECONDS: |
-    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 375
-    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 345
-    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 280
-    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 277
-    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 152
-    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 92
-    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 92
-    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 21
-    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 180
-    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 155
-    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 145
-    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 120
-    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 100
-    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 95
-    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 95
-    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 90
-    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 70
-    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 35
-    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 30
-    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 25
-    Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 25
-    StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 25
-    GeneratedHandlersTests.TheHandlersInAServerProjectAreTheOnesItGenerates 25
+    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 55
+    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 55
+    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 54
+    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 46
+    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 37
+    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 32
+    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 30
+    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 11
+    RaidPlaythroughTests.LordDracoCanBePlayedToTheBoss 10
+    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 45
+    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 41
+    RestartTests.MaintenanceOutlastsAMasterRestart 40
+    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 39
+    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 39
+    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 39
+    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 41
+    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 30
+    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 24
+    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 19
+    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 18
+    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 16
+    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 15
+    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 13
+    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 12
+    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 10
+    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 28
+    StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 20
+    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 18
+    MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 16
+    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 14
+    NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 14
+    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 10
+    TalentArenaTests.AFighterInTheRingCallsATeammateIn 10
+    TalentArenaTests.AFighterTakenIntoTheRingLosesTheBuffsCastBeforehand 10
+    TalentArenaTests.ABenchedFighterCannotCall 10
+    MinilandTests.WhatStandsInAMinilandIsStillThereWhenItsOwnerComesBack 10
+    MinilandTests.OpeningALargeBatchOfBoxesGivesEveryItemTheyDrew 10
   E2E_DEFAULT_SECONDS: 2
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
