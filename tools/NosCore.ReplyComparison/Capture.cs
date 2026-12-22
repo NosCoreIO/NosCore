@@ -33,12 +33,19 @@ public static partial class Capture
     public static IReadOnlyList<CapturedLine> Read(IEnumerable<string> lines)
     {
         var captured = new List<CapturedLine>();
+        var day = TimeSpan.Zero;
         foreach (var line in lines)
         {
             if (LineFormat.Match(line.TrimEnd()) is { Success: true } match
                 && TimeSpan.TryParse(match.Groups["time"].Value, CultureInfo.InvariantCulture, out var time))
             {
-                captured.Add(new CapturedLine(time, match.Groups["side"].Value is "Client" or "S", match.Groups["packet"].Value));
+                // Only a new day turns the clock back this far.
+                if (captured.Count > 0 && captured[^1].Time - (day + time) > TimeSpan.FromHours(12))
+                {
+                    day += TimeSpan.FromDays(1);
+                }
+
+                captured.Add(new CapturedLine(day + time, match.Groups["side"].Value is "Client" or "S", match.Groups["packet"].Value));
             }
         }
 

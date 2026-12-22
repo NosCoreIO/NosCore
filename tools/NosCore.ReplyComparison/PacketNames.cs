@@ -30,6 +30,7 @@ public sealed class PacketNames
     private sealed class Side
     {
         private readonly Dictionary<string, List<PropertyInfo>> _tellingFields;
+        private readonly Dictionary<string, string> _headerOfAlias;
         private readonly Deserializer _deserializer;
 
         public Side(bool server, Func<IEnumerable<PropertyInfo>, IEnumerable<PropertyInfo>> telling)
@@ -39,6 +40,11 @@ public sealed class PacketNames
                     && type.Namespace?.Contains(".ServerPackets", StringComparison.Ordinal) == server)
                 .ToList();
             _deserializer = new Deserializer(types);
+            _headerOfAlias = types
+                .SelectMany(type => type.GetCustomAttributes<PacketHeaderAliasAttribute>(),
+                    (type, alias) => (Alias: alias.Identification, Header: type.GetCustomAttribute<PacketHeaderAttribute>()?.Identification ?? alias.Identification))
+                .DistinctBy(packet => packet.Alias)
+                .ToDictionary(packet => packet.Alias, packet => packet.Header);
             _tellingFields = types
                 .Select(type => (Type: type, Header: type.GetCustomAttribute<PacketHeaderAttribute>()?.Identification))
                 .Where(packet => packet.Header != null)
@@ -50,6 +56,7 @@ public sealed class PacketNames
         {
             var fields = line.Split([' ', '^'], 3);
             var header = fields.Length > 1 && fields[0].All(char.IsAsciiDigit) ? fields[1] : fields[0];
+            header = _headerOfAlias.GetValueOrDefault(header, header);
             if (!_tellingFields.TryGetValue(header, out var telling) || telling.Count == 0)
             {
                 return telling == null ? null : header;

@@ -7,9 +7,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Packets;
+using NosCore.Packets.Attributes;
 using NosCore.Packets.ClientPackets.Chat;
+using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
@@ -82,11 +85,33 @@ public class ReplyComparisonTests
     public void WhatPlayersWriteStaysOutOfTheReport()
     {
         const string name = "Somebody";
+        const long id = 424242;
+        var spoken = new ClientSayPacket { Message = name };
         var report = Compare(
-            Played(new WhisperPacket { Message = name }, new SayPacket { VisualType = VisualType.Player, VisualId = 1, Message = name }),
-            Played(PickUp));
+            [.. Played(spoken, new SayPacket { VisualType = VisualType.Player, VisualId = id, Message = name }), .. Played(new WhisperPacket { Message = name })],
+            Played(spoken));
 
+        Assert.Contains("then `say`", report);
         Assert.DoesNotContain(name, report);
+        Assert.DoesNotContain($"{id}", report);
+    }
+
+    [TestMethod]
+    public void AReplyAfterMidnightStillAnswersTheActionBeforeIt()
+    {
+        var lines = Capture.Read([$"[23:59:59.900] [World] [Client] {Writer.Serialize(PickUp)}", $"[00:00:00.100] [World] [Server] {Writer.Serialize(BagFull)}"]);
+
+        Assert.AreEqual(TimeSpan.FromMilliseconds(200), lines[1].Time - lines[0].Time);
+    }
+
+    [TestMethod]
+    public void ACommandInAnotherLanguageIsTheSameAction()
+    {
+        var names = new PacketNames();
+        var headers = typeof(FriendInvitePacket).GetCustomAttributes<PacketHeaderAliasAttribute>().Select(alias => alias.Identification).ToList();
+
+        Assert.IsNotEmpty(headers);
+        Assert.IsTrue(headers.All(header => names.Action(header) == names.Action(Writer.Serialize(new FriendInvitePacket { CharacterName = "Somebody" }))));
     }
 
     [TestMethod]
