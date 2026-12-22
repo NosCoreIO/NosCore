@@ -30,6 +30,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.GroupService;
@@ -341,7 +342,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADropWithACertainChanceLandsWhereTheMonsterFell()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -355,7 +356,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ADroppedWeaponLandsWithTheRarityItRolled()
         {
             _dropRarity.Setup(d => d.GetRarity(It.IsAny<double>())).Returns(-1);
-            MonsterDrops(1, chance: RewardService.DropChanceScale);
+            MonsterDrops(1, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -366,7 +367,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADroppedRingRollsNoRarity()
         {
-            MonsterDrops(RingVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(RingVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -378,7 +379,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             _catalog.Setup(c => c.GetMapDrops(_map.Map.MapId)).Returns(new List<DropDto>
             {
-                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MapTypeId = MapTypeType.Act1 },
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MapTypeId = MapTypeType.Act1 },
             });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -389,7 +390,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterOnlyAMapNpcFoughtLeavesNothingBehind()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, MapX = 5, MapY = 5, VNum = 2 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
             var soldier = _map.EnumerateNpcs().Single();
@@ -402,7 +403,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterAPlayerHelpedAMapNpcKillStillDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, MapX = 5, MapY = 5, VNum = 2 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
             var soldier = _map.EnumerateNpcs().Single();
@@ -427,7 +428,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ARollJustUnderTheDropChanceDrops()
         {
             MonsterDrops(DroppableVNum, chance: 2000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(1999);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(1999);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -438,7 +439,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AChanceAboveATenthIsNotACertainDrop()
         {
             MonsterDrops(DroppableVNum, chance: 14000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(20000);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(20000);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -449,7 +450,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ARollAtTheDropChanceDropsNothing()
         {
             MonsterDrops(DroppableVNum, chance: 2000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(2000);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(2000);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -479,7 +480,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACertainDoubleDropChanceDropsTheItemTwice()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 11, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -490,7 +491,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACertainNoDropChanceDropsNothing()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -508,7 +509,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHitterOwnsTheDropAndTheGold()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
 
@@ -519,7 +520,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheTopDamageDealerOwnsTheDropWhenTheFirstHitterIsGone()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character,
                 new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, OfflineCharacterId);
@@ -530,7 +531,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHitterStillOnTheMapOwnsTheDropWithoutALaterHit()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character,
                 new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
@@ -541,7 +542,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHittersGearDecidesTheDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
@@ -552,7 +553,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task WithNoFirstHitterOnlyTheTopDamageDealersGearDecidesTheDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
@@ -572,7 +573,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
             Assert.IsTrue(gold.Amount is >= 40 and <= 120, $"the base 40..120, got {gold.Amount}");
-            Assert.AreEqual(200, _service.GoldBonus(_first.Character, 100));
+            Assert.AreEqual(200, World.Create<LootBonusService>().GoldBonus(_first.Character, 100));
         }
 
         [TestMethod]
@@ -596,7 +597,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 }));
             _catalog.Setup(c => c.GetDrops(3)).Returns(new List<DropDto>
             {
-                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 3 },
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MonsterVNum = 3 },
             });
             return _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == 3);
         }
@@ -605,7 +606,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AKillLeavesAtMostFourItems()
         {
             _catalog.Setup(c => c.GetDrops(1)).Returns(Enumerable.Range(0, 6)
-                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 1 })
+                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MonsterVNum = 1 })
                 .ToList());
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -652,7 +653,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task InGlacernonEveryAttackerGetsTheDropInTheirBag()
         {
             _map.IsAct4 = true;
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
@@ -708,7 +709,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 },
             });
 
-            Assert.AreEqual(-30, _service.GoldBonus(_first.Character, 100));
+            Assert.AreEqual(-30, World.Create<LootBonusService>().GoldBonus(_first.Character, 100));
         }
 
         [TestMethod]
@@ -726,7 +727,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task NothingIsRewardedWhenNobodyDamagedTheMonster()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int>());
 

@@ -24,6 +24,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
     private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
+    private const string KillLoot = "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
     private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
     private const string HubClientSuffix = "HubClient";
@@ -77,6 +78,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
         var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
+        var killLoot = compilation.GetTypeByMetadataName(KillLoot);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
         var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
 
@@ -163,6 +165,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (monsterBehaviour is not null && Implements(type, monsterBehaviour))
             {
                 registrations.Add(new Registration(Display(monsterBehaviour), Display(type), Lifetime.Singleton));
+            }
+
+            if (killLoot is not null && Implements(type, killLoot))
+            {
+                registrations.Add(new Registration(Display(killLoot), Display(type), Lifetime.Singleton));
             }
 
             if (questReward is not null && Implements(type, questReward))
