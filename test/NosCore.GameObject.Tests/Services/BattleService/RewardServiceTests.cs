@@ -270,14 +270,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ABlockRepPenaltyKeepsTheKillsReputationFromItsAccountOnly()
+        public async Task AMonsterKillGivesNoReputation()
         {
-            await new Spec("A BlockRep penalty keeps the kill's reputation from its account only")
+            await new Spec("A monster kill gives no reputation")
                 .Given(BothPlayersStartWith_Reputation, 1000L)
-                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
                 .WhenAsync(BothPlayersKillTheMonster)
-                .Then(TheFirstPlayerShouldHave_Reputation, 1000L)
-                .And(TheSecondPlayerShouldHaveMoreThan_Reputation, 1000L)
+                .Then(BothPlayersShouldHave_Reputation, 1000L)
                 .ExecuteAsync();
         }
 
@@ -292,18 +290,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task ALiftedBlockRepPenaltyGivesTheKillsReputationAgain()
-        {
-            await new Spec("A lifted BlockRep penalty gives the kill's reputation again")
-                .Given(BothPlayersStartWith_Reputation, 1000L)
-                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
-                .AndAsync(TheFirstPlayers_PenaltyIsLifted, PenaltyType.BlockRep)
-                .WhenAsync(BothPlayersKillTheMonster)
-                .Then(TheFirstPlayerShouldHaveMoreThan_Reputation, 1000L)
-                .ExecuteAsync();
-        }
-
         private void BothPlayersStartWith_Reputation(long reputation)
         {
             _first.Character.Reputation = reputation;
@@ -314,19 +300,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<IPenaltyService>().GiveAsync(_first.Account.AccountId, penalty,
                 World.Clock.GetCurrentInstant().Plus(Duration.FromHours(1)), "test", "moderator");
 
-        private Task TheFirstPlayers_PenaltyIsLifted(PenaltyType penalty) =>
-            World.Create<IPenaltyService>().LiftAsync(_first.Account.AccountId, penalty);
-
         private Task BothPlayersKillTheMonster() => _service.DistributeAsync(_monster, _first.Character, Damage(50, 50));
 
-        private void TheFirstPlayerShouldHave_Reputation(long reputation) =>
+        private void BothPlayersShouldHave_Reputation(long reputation)
+        {
             Assert.AreEqual(reputation, _first.Character.Reputation);
-
-        private void TheFirstPlayerShouldHaveMoreThan_Reputation(long reputation) =>
-            Assert.IsTrue(_first.Character.Reputation > reputation);
-
-        private void TheSecondPlayerShouldHaveMoreThan_Reputation(long reputation) =>
-            Assert.IsTrue(_second.Character.Reputation > reputation);
+            Assert.AreEqual(reputation, _second.Character.Reputation);
+        }
 
         private void TheFirstPlayerShouldEarnNoExperience()
         {

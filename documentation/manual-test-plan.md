@@ -1630,7 +1630,6 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear the hat costume 4579 ("XP +10%") and kill a monster: the XP in `lev` rises by a tenth
       more than without it (a 10 000 XP kill gives 11 000)
 - [ ] Gear with a hero XP bonus raises the hero XP of a kill by its percent
-- [ ] Gear with a reputation bonus raises the reputation a kill gives by its percent
 
 ### Skill cooldown and mana cost bonuses
 
@@ -3301,6 +3300,8 @@ The maximum comes from the parser, so re-run it on an existing database first.
       beside your name change on the kill that crosses it, without either of you changing map
 - [ ] At level 20, or against a monster at or below your level, or at dignity 100: kills never move
       dignity
+- [ ] On a field map, kill monsters below, at and above your level, alone and in a party: the
+      reputation in the reputation window never moves
 
 ### Reputation moved by a player kill
 
