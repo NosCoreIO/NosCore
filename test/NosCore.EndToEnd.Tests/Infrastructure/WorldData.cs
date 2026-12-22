@@ -78,6 +78,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short Quarry = 3003;
         public const short QuarryDurability = 1000;
         public const short QuarryBox = 3004;
+        public const short SeparationLetter = 3005;
         public const short QuarrySeeds = 2;
         public const short QuarryPebbles = 3;
 
@@ -402,6 +403,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short DesertRobe = 6202;
         public const byte DesertRobeSpeed = 3;
         public const short HideCard = 90;
+        // The buff a married couple carries while both are in one group.
+        public const short CoupleCard = 91;
         // A skill that casts only under a buff of the haste group, the way Reload needs its Heating card.
         public const short HeatedSkill = 265;
         public const short HeatedSkillCastId = 32;
@@ -683,6 +686,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = QuarryBox, Name = "quarrybox", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Effect = ItemEffectType.MinigameChest, EffectValue = 0
             });
+            context.Add(new Item
+            {
+                VNum = SeparationLetter, Name = "separation", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Effect = ItemEffectType.MarriageSeparation
+            });
             context.Add(new MinigameScore { MinigameScoreId = 1, MinigameType = MinigameType.Quarry, Level = 0, MaximumScore = 999 });
             context.Add(new MinigameScore { MinigameScoreId = 2, MinigameType = MinigameType.Quarry, Level = 1, MaximumScore = 1999 });
             context.Add(new MinigameScore { MinigameScoreId = 3, MinigameType = MinigameType.Quarry, Level = 2, MaximumScore = 2999 });
@@ -912,6 +919,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(Worn(DesertRobe, EquipmentType.CostumeSuit, ItemType.Fashion));
             context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
             context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = CoupleCard, Name = "couple", BuffType = BuffType.Good, Trigger = CardTrigger.SpouseInGroup });
             context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
             context.Add(SelfSkill(HeatedSkill, HeatedSkillCastId));
             context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.FullMoonSkills, SubType = 51, FirstData = SprintCard });

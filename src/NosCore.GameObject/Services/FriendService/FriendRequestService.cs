@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
@@ -62,6 +63,10 @@ namespace NosCore.GameObject.Services.FriendService
             if (sessionRegistry.TryGetCharacter(s => s.VisualId == characterId, out var target))
             {
                 await target.SendPacketAsync(await target.GenerateFinitAsync(friendHttpClient, channelHttpClient, pubSubHub));
+            }
+            else
+            {
+                await pubSubHub.SendMessageAsync(new RelationsChangedData { CharacterId = characterId });
             }
 
             await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient, channelHttpClient,
