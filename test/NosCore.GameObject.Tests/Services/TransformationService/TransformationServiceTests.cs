@@ -55,6 +55,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private const short MountWithABuff = 13752;
         private const short RidingCardId = 4328;
         private const short BoostedRidingCardId = 4329;
+        private const short LowLevelCardId = 684;
+        private Mock<NosCore.GameObject.Services.BattleService.ICardCatalog> Cards;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -64,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             Session.Character.MapInstance = World.GetBaseMap(1);
 
             var cards = World.Freeze<Mock<NosCore.GameObject.Services.BattleService.ICardCatalog>>();
+            Cards = cards;
             Buffs = World.Create<NosCore.GameObject.Services.BattleService.BuffService>();
             World.Inject<NosCore.GameObject.Services.BattleService.IBuffService>(Buffs);
             cards.Setup(c => c.IsGrantedBy(BoostCardId, NosCore.Data.Enumerations.Items.ItemEffectType.SpeedBooster)).Returns(true);
@@ -88,7 +91,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 cards.Object,
                 Wings.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<NosCore.GameObject.Services.BattleService.LowLevelBuffService>());
         }
 
         [TestMethod]
@@ -260,6 +264,30 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Then(TheCardIsTakenDownBeforeTheTransformationLines)
                 .And(ThePlayerIsNoLongerUnderTheCard)
                 .And(TheEndOfTheCardIsNotAnnounced)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingGivesTheLowLevelCardBack()
+        {
+            await new Spec("A low-level player transforming loses the low-level card with the others and gets it back")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .And(ThePlayerIsAtLevel_, 76)
+                .AndAsync(ThePlayerIsUnderTheLowLevelCard)
+                .WhenAsync(Transforming)
+                .Then(ThePlayerIsUnderTheLowLevelCardAgain)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TakingTheCardOffGivesTheLowLevelCardBack()
+        {
+            await new Spec("A low-level player taking the card off loses the low-level card with the others and gets it back")
+                .Given(CharacterHasSpEquipped)
+                .And(ThePlayerIsAtLevel_, 76)
+                .AndAsync(ThePlayerIsUnderTheLowLevelCard)
+                .WhenAsync(RemovingSp)
+                .Then(ThePlayerIsUnderTheLowLevelCardAgain)
                 .ExecuteAsync();
         }
 
@@ -540,6 +568,16 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 BuffLevel = 76,
             }, Session.LastPackets.OfType<BfPacket>().Single());
         }
+
+        private Task ThePlayerIsUnderTheLowLevelCard()
+        {
+            var card = new NosCore.Data.StaticEntities.CardDto { CardId = LowLevelCardId, Duration = 30000 };
+            Cards.Setup(c => c.GetTriggeredCard(NosCore.Data.Enumerations.Buff.CardTrigger.LowLevelCharacter)).Returns(card);
+            Cards.Setup(c => c.GetCardBCards(LowLevelCardId)).Returns(new List<NosCore.Data.StaticEntities.BCardDto>());
+            return Buffs.ApplyAsync(Session.Character, card, new List<NosCore.Data.StaticEntities.BCardDto>(), Session.Character);
+        }
+
+        private void ThePlayerIsUnderTheLowLevelCardAgain() => Assert.IsTrue(Buffs.HasBuff(Session.Character, LowLevelCardId));
 
         private void ThePlayerIsNoLongerUnderTheCard() => Assert.IsFalse(Buffs.HasBuff(Session.Character, MateBlessingCardId));
 
