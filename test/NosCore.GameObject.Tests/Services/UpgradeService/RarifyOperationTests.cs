@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short ArmorVNum = 1;
         private const short CellonVNum = 1014;
         private const short ScrollVNum = 1218;
+        private const short EventScrollVNum = 9458;
         private const short RarityAmuletVNum = 259;
 
         private ClientSession _session;
@@ -192,6 +193,20 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(ProtectedRarifyIsExecuted)
                 .Then(SingleRejectionPacketShouldBeReturned)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheEventCopyOfTheScrollProtectsTheGamble()
+        {
+            await new Spec("A protected gamble is paid with the event copy of the scroll")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(CellonAndEventScrollInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.50)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)5)
+                .And(EventScrollShouldHaveBeenConsumed)
                 .ExecuteAsync();
         }
 
@@ -756,6 +771,18 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private void CellonInInventoryNoScroll() => AddStack(CellonVNum, 100, slot: 0);
+
+        private void CellonAndEventScrollInInventory()
+        {
+            AddStack(CellonVNum, 100, slot: 0);
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = EventScrollVNum, Type = NoscorePocketType.Main, Material = MaterialType.EquipmentProtectionScroll,
+            }) { Amount = 5 }, NoscorePocketType.Main, 1);
+        }
+
+        private void EventScrollShouldHaveBeenConsumed() =>
+            Assert.AreEqual(4, _session.Character.Inventory.CountItem(EventScrollVNum));
 
         private void AddStack(short vnum, short amount, short slot)
         {

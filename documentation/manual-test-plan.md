@@ -2587,6 +2587,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and with those in the bag Upgrade rolls the attempt and a success spends them
 - [ ] Drag a +15 Achilles (8889) in with Dragon Gems and Dimensiolith shards: a success spends
       the gems and one shard
+- [ ] With only the event copies of the Lower SP Protection Scroll (9463) and the Full Moon Crystal
+      (9131) in the bag, a protected upgrade of a +0 card goes ahead and spends one of each; the
+      Higher one (9464) does the same from +10
 
 ### Event specialist card upgrade
 
@@ -2630,6 +2633,9 @@ window uses other ones, so the percentages the window shows are the check.
       attempt keeps the item instead of destroying it
 - [ ] With plain scrolls but no gold scroll, the gold scroll option is refused with the
       missing ingredients message and nothing is taken
+- [ ] With only the event copies (`$CreateItem 9458` and `$CreateItem 9459`) instead of 1218 and
+      5369, the protected upgrade, the protected gamble and the gold scroll option go ahead and each
+      spends one event copy
 - [ ] The gold scroll window (`wopen 43`) asks for half the gold and Cella Powder of the plain
       upgrade (40 000 gold and 110 Cella at +5), and the upgrade takes exactly that
 - [ ] Drag a ring or a fairy onto the upgrade window: the slot stays empty

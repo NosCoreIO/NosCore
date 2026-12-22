@@ -125,18 +125,18 @@ public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryS
 
         var materials = new List<MaterialCost>
         {
-            new(itemCatalog.GetMaterialVNum(MaterialType.CellaPowder),
+            MaterialCost.Of(itemCatalog, MaterialType.CellaPowder,
                 (short)(equipmentUpgradeService.GetCellaCost(upgrade) / GoldAndCellaDivisor)),
-            new(itemCatalog.GetMaterialVNum(gem), equipmentUpgradeService.GetGemCost(upgrade)),
+            MaterialCost.Of(itemCatalog, gem, equipmentUpgradeService.GetGemCost(upgrade)),
         };
         var shards = equipmentUpgradeService.GetShardCost(upgrade);
         if (shards > 0)
         {
-            materials.Add(new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.DimensiolithShard), shards));
+            materials.Add(MaterialCost.Of(itemCatalog, MaterialType.DimensiolithShard, shards));
         }
         if (IsProtected)
         {
-            materials.Add(new MaterialCost(itemCatalog.GetMaterialVNum(ProtectionScroll), 1));
+            materials.Add(MaterialCost.Of(itemCatalog, ProtectionScroll, 1));
         }
 
         return new UpgradeContext(

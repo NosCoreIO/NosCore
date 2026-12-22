@@ -92,11 +92,14 @@ namespace NosCore.GameObject.Services.InventoryService
             }
         }
 
-        public static int CountItem(this Inventory inventory, int itemVNum)
+        public static int CountItem(this Inventory inventory, int itemVNum) =>
+            inventory.CountItem(item => item.ItemVNum == itemVNum);
+
+        public static int CountItem(this Inventory inventory, Func<IItemInstance, bool> matches)
         {
             lock (inventory.Gate)
             {
-                return inventory.Items.Select(s => s.Value).Where(s => !s.Type.IsWorn() && s.ItemInstance?.ItemVNum == itemVNum)
+                return inventory.Items.Select(s => s.Value).Where(s => !s.Type.IsWorn() && s.ItemInstance is { } item && matches(item))
                     .Sum(i => i.ItemInstance?.Amount ?? 0);
             }
         }

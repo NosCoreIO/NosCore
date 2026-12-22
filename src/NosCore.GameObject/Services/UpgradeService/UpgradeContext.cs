@@ -6,7 +6,10 @@
 
 using System;
 using System.Collections.Generic;
+using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -27,4 +30,14 @@ public sealed record UpgradeContext(
         : throw new InvalidOperationException($"This upgrade carries no {typeof(T).Name}.");
 }
 
-public sealed record MaterialCost(short VNum, short Amount, bool OnSuccessOnly = false);
+public sealed record MaterialCost(short VNum, short Amount, bool OnSuccessOnly = false)
+{
+    // Set when any item of that material will do, such as the event copy of a scroll.
+    public MaterialType Material { get; init; }
+
+    public static MaterialCost Of(IItemCatalog catalog, MaterialType material, short amount, bool onSuccessOnly = false) =>
+        new(catalog.GetMaterialVNum(material), amount, onSuccessOnly) { Material = material };
+
+    public bool IsMetBy(IItemInstance item) =>
+        item.ItemVNum == VNum || (Material != MaterialType.None && item.Item.Material == Material);
+}
