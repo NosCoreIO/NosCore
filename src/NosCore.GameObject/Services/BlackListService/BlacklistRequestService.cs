@@ -53,8 +53,7 @@ namespace NosCore.GameObject.Services.BlackListService
             }
 
             await blacklistHttpClient.DeleteAsync(relation.CharacterRelationId);
-            blacklistCache.Invalidate(session.Character.VisualId);
-            await session.SendPacketAsync(await session.Character.GenerateBlinitAsync(blacklistHttpClient));
+            await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
         }
 
         public Task BlacklistAsync(ClientSession session, string characterName)
@@ -95,9 +94,8 @@ namespace NosCore.GameObject.Services.BlackListService
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterAlreadyBlacklisted));
                     break;
                 case LanguageKey.BLACKLIST_ADDED:
-                    blacklistCache.Invalidate(session.Character.VisualId);
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterBlacklisted));
-                    await session.SendPacketAsync(await session.Character.GenerateBlinitAsync(blacklistHttpClient));
+                    await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
                     break;
                 default:
                     logger.LogWarning(logLanguage[LogLanguageKey.FRIEND_REQUEST_DISCONNECTED]);

@@ -4,20 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.Ecs;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.Data.WebApi;
 using NosCore.Packets.ServerPackets.Relations;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BlackListService;
 
 public static class BlacklistPackets
 {
-    public static async Task<BlinitPacket> GenerateBlinitAsync(this PlayerComponentBundle player, IBlacklistHub blacklistHub)
+    public static BlinitPacket GenerateBlinit(IReadOnlyList<CharacterRelationStatus> blacklist)
     {
         var subpackets = new List<BlinitSubPacket?>();
-        var blacklist = await blacklistHub.GetBlacklistedAsync(player.CharacterId);
         foreach (var b in blacklist)
         {
             subpackets.Add(new BlinitSubPacket

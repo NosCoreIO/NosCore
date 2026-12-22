@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.Packets.ClientPackets.Relations;
@@ -76,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .GivenAsync(TargetIsOnline)
                 .WhenAsync(BlacklistingTargetCharacter)
                 .ThenAsync(BlockedRelationShouldExist)
-                .And(TheCachedBlacklistShouldBeDropped)
+                .And(TheBlacklistShouldBeReloaded)
                 .ExecuteAsync();
         }
 
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Given(TheBlacklistAnswers_, LanguageKey.CANT_BLOCK_FRIEND)
                 .WhenAsync(BlacklistingDisconnectedCharacter)
                 .Then(TheCharacterIsTold_, Game18NConstString.CannotBlackListFriend)
-                .And(TheCachedBlacklistShouldBeKept)
+                .And(TheBlacklistShouldNotBeReloaded)
                 .ExecuteAsync();
         }
 
@@ -98,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Given(TheBlacklistAnswers_, LanguageKey.CANT_BLOCK_FAMILY_MEMBER)
                 .WhenAsync(BlacklistingDisconnectedCharacter)
                 .Then(TheCharacterIsTold_, Game18NConstString.CannotBlackListFamily)
-                .And(TheCachedBlacklistShouldBeKept)
+                .And(TheBlacklistShouldNotBeReloaded)
                 .ExecuteAsync();
         }
 
@@ -109,7 +110,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Given(TheBlacklistAnswers_, LanguageKey.ALREADY_BLACKLISTED)
                 .WhenAsync(BlacklistingDisconnectedCharacter)
                 .Then(TheCharacterIsTold_, Game18NConstString.CharacterAlreadyBlacklisted)
-                .And(TheCachedBlacklistShouldBeKept)
+                .And(TheBlacklistShouldNotBeReloaded)
                 .ExecuteAsync();
         }
 
@@ -120,7 +121,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Given(TheBlacklistAnswers_, LanguageKey.BLACKLIST_FULL)
                 .WhenAsync(BlacklistingDisconnectedCharacter)
                 .Then(TheCharacterIsTold_, Game18NConstString.MaximumBlacklistReached)
-                .And(TheCachedBlacklistShouldBeKept)
+                .And(TheBlacklistShouldNotBeReloaded)
                 .ExecuteAsync();
         }
 
@@ -154,16 +155,16 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
         private void TheCharacterIsTold_(Game18NConstString message) =>
             Assert.AreEqual(message, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
-        private void TheCachedBlacklistShouldBeKept() =>
-            BlacklistCache.Verify(s => s.Invalidate(It.IsAny<long>()), Times.Never);
+        private void TheBlacklistShouldNotBeReloaded() =>
+            BlacklistCache.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
 
         private ClientSession TargetSession;
         private Mock<IBlacklistCacheService> BlacklistCache;
 
-        private void TheCachedBlacklistShouldBeDropped()
+        private void TheBlacklistShouldBeReloaded()
         {
-            var visualId = Session.Character.VisualId;
-            BlacklistCache.Verify(s => s.Invalidate(visualId), Times.Once);
+            var characterId = Session.Character.CharacterId;
+            BlacklistCache.Verify(s => s.RefreshAsync(It.Is<PlayerComponentBundle>(c => c.CharacterId == characterId)), Times.Once);
         }
 
         private async Task TargetIsOnline()

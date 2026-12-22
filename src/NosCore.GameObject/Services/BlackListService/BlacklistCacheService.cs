@@ -6,15 +6,17 @@
 
 using NodaTime;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BroadcastService;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BlackListService;
 
-public sealed class BlacklistCacheService(IBlacklistHub blacklistHub, IClock clock)
+public sealed class BlacklistCacheService(IBlacklistHub blacklistHub, IClock clock, ISessionRegistry sessionRegistry)
     : IBlacklistCacheService, ISingletonService
 {
     public static readonly Duration CacheDuration = Duration.FromSeconds(3);
@@ -23,6 +25,11 @@ public sealed class BlacklistCacheService(IBlacklistHub blacklistHub, IClock clo
 
     public async Task<IReadOnlyList<CharacterRelationStatus>> GetBlacklistedAsync(long characterId)
     {
+        if (sessionRegistry.GetSessionByCharacterId(characterId)?.Character.Blacklist is { } online)
+        {
+            return online;
+        }
+
         var now = clock.GetCurrentInstant();
         if (_cached.TryGetValue(characterId, out var cached) && cached.ExpiresAt > now)
         {
@@ -42,7 +49,13 @@ public sealed class BlacklistCacheService(IBlacklistHub blacklistHub, IClock clo
         return blacklist;
     }
 
-    public void Invalidate(long characterId) => _cached.TryRemove(characterId, out _);
+    public async Task<IReadOnlyList<CharacterRelationStatus>> RefreshAsync(PlayerComponentBundle character)
+    {
+        var blacklist = await blacklistHub.GetBlacklistedAsync(character.CharacterId);
+        character.Blacklist = blacklist;
+        _cached.TryRemove(character.CharacterId, out _);
+        return blacklist;
+    }
 
     private sealed record CachedBlacklist(IReadOnlyList<CharacterRelationStatus> Blacklist, Instant ExpiresAt);
 }

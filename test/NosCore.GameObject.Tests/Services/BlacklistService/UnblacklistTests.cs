@@ -95,14 +95,14 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .AndAsync(CharacterHasBlockedTarget)
                 .WhenAsync(DeletingTargetFromBlacklist)
                 .Then(BlacklistShouldBeEmpty)
-                .And(TheCachedBlacklistShouldBeDropped)
+                .And(TheBlacklistShouldBeReloaded)
                 .ExecuteAsync();
         }
 
-        private void TheCachedBlacklistShouldBeDropped()
+        private void TheBlacklistShouldBeReloaded()
         {
-            var visualId = Session.Character.VisualId;
-            BlacklistCache.Verify(s => s.Invalidate(visualId), Times.Once);
+            var characterId = Session.Character.CharacterId;
+            BlacklistCache.Verify(s => s.RefreshAsync(It.Is<PlayerComponentBundle>(c => c.CharacterId == characterId)), Times.Once);
         }
 
         [TestMethod]
