@@ -672,7 +672,7 @@
   "EXCHANGE_ITEM_NOT_RETURNED": "A failed exchange left item {ItemVNum}x{Amount} with character {ReceiverId}, who used part of it before the exchange was undone; character {GiverId} does not get it back",
   "EXCHANGE_GOLD_NOT_RETURNED": "A failed exchange could only take {Returned} of the {Amount} gold back from character {ReceiverId} for character {GiverId}; the rest was spent before the exchange was undone",
   "EXCHANGE_BANK_GOLD_NOT_RETURNED": "A failed exchange could only take {Returned} of the {Amount} bank gold back from character {ReceiverId} for character {GiverId}; the rest was spent before the exchange was undone",
-  "WITHDRAWAL_NOT_SAVED": "Character {CharacterId} could not save its bag after taking item {ItemVNum}x{Amount} from warehouse slot {Slot}, and part of it was used before it could go back",
+  "WITHDRAWAL_NOT_SAVED": "Character {CharacterId} could not save its bag after taking item {ItemVNum}x{Amount} from the warehouse, and part of it was used before it could go back",
   "PARCEL_CLAIMED_BUT_KEPT": "Parcel {MailId} of character {CharacterId} could not be removed after its item {ItemVNum}x{Amount} was taken into the bag and partly used, so it can be claimed again",
   "PARCEL_CLAIM_UNCONFIRMED": "Parcel {MailId} (stored mail {StoredMailId}) of character {CharacterId} may still be in the parcel box: its item {ItemVNum}x{Amount} was kept in the bag after a failed claim, and the box could neither be read nor the parcel removed",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "The portal will open once you have defeated all the monsters.",

@@ -20,7 +20,9 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -30,11 +32,13 @@ using Entities = NosCore.Database.Entities;
 namespace NosCore.Persistence.Tests
 {
     [TestClass]
-    public class WarehouseDepositTransactionTests
+    public class WarehouseTransactionTests
     {
         private const short Vnum = 1012;
         private const short Held = 10;
         private const short Deposited = 4;
+        private const short Withdrawn = 3;
+        private const short Weapon = 1;
         private const short Slot = 2;
         private const int Rounds = 20;
 
@@ -54,6 +58,7 @@ namespace NosCore.Persistence.Tests
             World.Inject<IEnumerable<ICharacterPart>>([World.Create<InventoryPart>()]);
             World.Inject<ISaveService>(World.Create<SaveService>());
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            World.UseReal<IShellOptionService, ShellOptionService>();
             World.UseReal<IWarehouseService, WarehouseService>();
             World.UseReal<IWarehouseHub, WarehouseHub>();
             First = await World.CreateSessionAsync();
@@ -106,6 +111,60 @@ namespace NosCore.Persistence.Tests
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AWithdrawalIsStoredWithTheBagItReached()
+        {
+            await new Spec("A withdrawal and the bag it reached are stored together")
+                .GivenAsync(TheFirstMemberDeposits)
+                .WhenAsync(TheFirstMemberWithdraws_, Withdrawn)
+                .ThenAsync(TheStoredWarehouseHolds_, (short)(Deposited - Withdrawn))
+                .AndAsync(TheStoredBagHolds_, (short)(Held - Deposited + Withdrawn))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWithdrawalWhoseBagTheDatabaseRefusesLeavesEverythingInTheWarehouse()
+        {
+            await new Spec("A withdrawal whose character cannot be saved is not in the bag, and the warehouse still holds it")
+                .GivenAsync(TheFirstMemberDeposits)
+                .And(TheCharacterCannotBeSaved)
+                .WhenAsync(TheFirstMemberWithdraws_, Deposited)
+                .ThenAsync(TheStoredWarehouseHolds_, Deposited)
+                .And(TheBagHolds_, (short)(Held - Deposited))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TwoMembersWithdrawingAtOnceNeverTakeMoreThanIsStored()
+        {
+            await new Spec("Two members emptying one slot at the same moment take as many items as it held")
+                .GivenAsync(TheFirstMemberDeposits)
+                .WhenAsync(BothMembersKeepWithdrawingOneItemAtOnce)
+                .ThenAsync(TheBagsAndTheWarehouseHoldWhatTheyBrought)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWithdrawnWeaponKeepsItsShellOptions()
+        {
+            await new Spec("A weapon taken out of the warehouse keeps the options of its shell")
+                .GivenAsync(TheWarehouseHoldsAWeaponWithAShellOption)
+                .WhenAsync(TheFirstMemberWithdraws_, (short)1)
+                .ThenAsync(TheOnlyStoredOptionBelongsToTheWeaponIn_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWeaponThatDoesNotFitInTheBagStaysInTheWarehouseWithItsShellOptions()
+        {
+            await new Spec("A weapon the bag has no room for stays in the warehouse with the options of its shell")
+                .GivenAsync(TheWarehouseHoldsAWeaponWithAShellOption)
+                .And(TheEquipmentPocketIsFull)
+                .WhenAsync(TheFirstMemberWithdraws_, (short)1)
+                .ThenAsync(TheOnlyStoredOptionBelongsToTheWeaponIn_, false)
+                .ExecuteAsync();
+        }
+
         private void Holds(ClientSession member)
         {
             member.Character.Inventory.Clear();
@@ -122,12 +181,63 @@ namespace NosCore.Persistence.Tests
 
         private Task TheFirstMemberDeposits() => DepositAsync(First, Deposited);
 
+        private Task<IItemInstance?> WithdrawAsync(ClientSession member, short amount) =>
+            World.Create<WarehouseTransferService>().WithdrawAsync(member, Warehouse, Slot, amount);
+
+        private Task TheFirstMemberWithdraws_(short amount) => WithdrawAsync(First, amount);
+
+        private async Task BothMembersKeepWithdrawingOneItemAtOnce()
+        {
+            for (var round = 0; round < Rounds; round++)
+            {
+                await Task.WhenAll(new[] { First, Second }.Select(member => Task.Run(() => WithdrawAsync(member, 1))));
+            }
+
+            Assert.AreEqual(0, await StoredInWarehouseAsync(), "every item was taken out in the end");
+        }
+
+        private async Task TheWarehouseHoldsAWeaponWithAShellOption()
+        {
+            First.Character.Inventory.Clear();
+            var weapon = World.GenerateItemProvider().Create(Weapon, 1);
+            World.InventoryService.AddItemToPocket(First.Character, InventoryItemInstance.Create(weapon, First.Character.CharacterId));
+            Assert.IsTrue(await World.Create<SaveService>().SaveAsync(First));
+            await using (var context = _database.CreateContext())
+            {
+                context.Add(new Entities.EquipmentOption { Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 3, Value = 40 });
+                await context.SaveChangesAsync();
+            }
+
+            Assert.IsNotNull(await World.Create<WarehouseTransferService>()
+                .DepositAsync(First, Warehouse, PocketType.Equipment, 0, 1, Slot));
+        }
+
+        private void TheEquipmentPocketIsFull()
+        {
+            while (World.InventoryService.AddItemToPocket(First.Character, InventoryItemInstance.Create(
+                       World.GenerateItemProvider().Create(Weapon, 1), First.Character.CharacterId)) is { Count: > 0 })
+            {
+            }
+        }
+
+        private async Task TheOnlyStoredOptionBelongsToTheWeaponIn_(bool theBag)
+        {
+            await using var context = _database.CreateContext();
+            var option = await context.Set<Entities.EquipmentOption>().SingleAsync();
+            Assert.AreEqual(theBag, await context.Set<Entities.InventoryItemInstance>()
+                .AnyAsync(i => i.ItemInstanceId == option.WearableInstanceId));
+            Assert.AreEqual(!theBag, await context.Set<Entities.WarehouseItem>()
+                .AnyAsync(i => i.ItemInstanceId == option.WearableInstanceId));
+        }
+
         private async Task BothMembersKeepDepositingOneItemAtOnce()
         {
             for (var round = 0; round < Rounds; round++)
             {
                 await Task.WhenAll(new[] { First, Second }.Select(member => Task.Run(() => DepositAsync(member, 1))));
             }
+
+            Assert.AreNotEqual(0, await StoredInWarehouseAsync());
         }
 
         private async Task TheStoredWarehouseHolds_(short amount) => Assert.AreEqual(amount, await StoredInWarehouseAsync());
@@ -145,7 +255,6 @@ namespace NosCore.Persistence.Tests
         private async Task TheBagsAndTheWarehouseHoldWhatTheyBrought()
         {
             var stored = await StoredInWarehouseAsync();
-            Assert.AreNotEqual(0, stored);
             Assert.AreEqual(2 * Held, stored + First.Character.Inventory.CountItem(Vnum) + Second.Character.Inventory.CountItem(Vnum));
         }
 

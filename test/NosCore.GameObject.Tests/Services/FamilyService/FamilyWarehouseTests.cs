@@ -65,7 +65,23 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _session = await World.CreateSessionAsync();
             _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
-                .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
+                .Returns(async (ClientSession _, Func<Task<bool>> alongside) =>
+                {
+                    var before = _stored.Select(s => (Row: s, _instances[s.ItemInstanceId].Amount)).ToList();
+                    if (await alongside())
+                    {
+                        return true;
+                    }
+
+                    _stored.Clear();
+                    foreach (var (row, amount) in before)
+                    {
+                        _stored.Add(row);
+                        _instances[row.ItemInstanceId].Amount = amount;
+                    }
+
+                    return false;
+                });
             _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
@@ -112,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     return true;
                 });
             hub.Setup(s => s.DeleteWarehouseItemAsync(It.IsAny<Guid>()))
-                .ReturnsAsync((Guid id) => !_takenElsewhere && _stored.RemoveAll(s => s.Id == id) == 1);
+                .ReturnsAsync((Guid itemInstanceId) => !_takenElsewhere && _stored.RemoveAll(s => s.ItemInstanceId == itemInstanceId) == 1);
             hub.Setup(s => s.MoveWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>()))
                 .ReturnsAsync((long _, WarehouseType _, short from, short to) =>
                 {
@@ -127,10 +143,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     return true;
                 });
 
-            hub.Setup(s => s.TakeWarehouseItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
-                .ReturnsAsync((Guid id, short amount) =>
+            warehouse.Setup(s => s.TakeItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
+                .ReturnsAsync((Guid itemInstanceId, short amount) =>
                 {
-                    var index = _stored.FindIndex(s => s.Id == id);
+                    var index = _stored.FindIndex(s => s.ItemInstanceId == itemInstanceId);
                     if (_takenElsewhere || index < 0 || amount <= 0)
                     {
                         return false;
@@ -151,19 +167,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                         instance.Amount -= amount;
                     }
 
-                    return true;
-                });
-            hub.Setup(s => s.ReturnWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<ItemInstanceDto>()))
-                .ReturnsAsync((long _, WarehouseType _, short slot, ItemInstanceDto item) =>
-                {
-                    var existing = _stored.FindIndex(s => s.Slot == slot);
-                    if (existing >= 0 && _instances[_stored[existing].ItemInstanceId].ItemVNum == item.ItemVNum)
-                    {
-                        _instances[_stored[existing].ItemInstanceId].Amount += item.Amount;
-                        return true;
-                    }
-
-                    _stored.Add((Guid.NewGuid(), slot, item.Id));
                     return true;
                 });
             warehouse.Setup(s => s.StackItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>(),

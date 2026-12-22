@@ -33,8 +33,8 @@ namespace NosCore.GameObject.Services.WarehouseService
         IItemCatalog itemCatalog)
         : IWarehouseService
     {
-        // The changes that come through WarehouseHub run one at a time. A channel's deposit does not take this lock: it
-        // writes with the character, and the database refuses whichever of two conflicting changes commits last.
+        // The changes that come through WarehouseHub run one at a time. A channel's deposit or withdrawal does
+        // not take this lock: it writes with the character, and the database refuses whichever of two conflicting changes commits last.
         private static readonly AsyncLock Mutations = new();
 
         private const int DefaultWarehouseSize = 68;
@@ -183,20 +183,9 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
-        public Task<WarehouseItem?> WithdrawItemFromSlotAsync(long ownerId, WarehouseType warehouseType, short slot) =>
-            ChangeAsync(() => TakeSlotAsync(ownerId, warehouseType, slot));
-
-        private async Task<WarehouseItem?> TakeSlotAsync(long ownerId, WarehouseType warehouseType, short slot)
-        {
-            var item = await GetItemBySlotAsync(ownerId, warehouseType, slot);
-            if (item == null)
-            {
-                return null;
-            }
-
-            var success = await WithdrawUnlockedAsync(item.Id);
-            return success ? item : null;
-        }
+        public Task<bool> DiscardItemAsync(Guid itemInstanceId) =>
+            ChangeAsync(async () => await warehouseItemDao.FirstOrDefaultAsync(s => s.ItemInstanceId == itemInstanceId) is { } stored
+                && await WithdrawUnlockedAsync(stored.Id));
 
         public async Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, ItemInstanceDto? itemInstance, short slot)
         {
@@ -322,18 +311,15 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
-        public Task<bool> TakeItemAsync(Guid id, short amount) =>
-            ChangeAsync(() => TakeAsync(id, amount));
-
-        private async Task<bool> TakeAsync(Guid id, short amount)
+        public async Task<bool> TakeItemAsync(Guid itemInstanceId, short amount)
         {
-            var warehouseItem = await warehouseItemDao.FirstOrDefaultAsync(s => s.Id == id);
+            var warehouseItem = await warehouseItemDao.FirstOrDefaultAsync(s => s.ItemInstanceId == itemInstanceId);
             if (warehouseItem == null || amount <= 0)
             {
                 return false;
             }
 
-            var instance = await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == warehouseItem.ItemInstanceId);
+            var instance = await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == itemInstanceId);
             if (instance == null || amount > instance.Amount)
             {
                 return false;
@@ -341,47 +327,11 @@ namespace NosCore.GameObject.Services.WarehouseService
 
             if (amount == instance.Amount)
             {
-                return await WithdrawUnlockedAsync(id);
+                return await WithdrawUnlockedAsync(warehouseItem.Id);
             }
 
             instance.Amount -= amount;
             return await itemInstanceDao.TryInsertOrUpdateAsync(instance) != null;
-        }
-
-        public Task<bool> ReturnItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance) =>
-            ChangeAsync(() => ReturnAsync(ownerId, warehouseType, slot, itemInstance));
-
-        private async Task<bool> ReturnAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance)
-        {
-            var existing = await GetItemBySlotAsync(ownerId, warehouseType, slot);
-            if (existing?.ItemInstance != null && existing.ItemInstance.ItemVNum == itemInstance.ItemVNum)
-            {
-                var stored = await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == existing.ItemInstanceId);
-                if (stored != null)
-                {
-                    stored.Amount += itemInstance.Amount;
-                    if (await itemInstanceDao.TryInsertOrUpdateAsync(stored) == null)
-                    {
-                        return false;
-                    }
-
-                    if (stored.Id != itemInstance.Id)
-                    {
-                        // The returned stack now lives in the stored one; its own row is unreachable.
-                        _ = await itemInstanceDao.TryDeleteAsync(itemInstance.Id);
-                    }
-
-                    return true;
-                }
-            }
-
-            if (existing == null)
-            {
-                return await DepositItemAsync(ownerId, warehouseType, itemInstance, slot);
-            }
-
-            var freeSlot = await GetFreeSlotAsync(ownerId, warehouseType);
-            return freeSlot.HasValue && await DepositItemAsync(ownerId, warehouseType, itemInstance, freeSlot.Value);
         }
 
         public async Task<bool> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum,

@@ -19,10 +19,8 @@ public interface IWarehouseHub
 {
     [RetrySafe]
     Task<List<WarehouseLink>> GetWarehouseItems(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot);
-    Task<bool> DeleteWarehouseItemAsync(Guid id);
+    Task<bool> DeleteWarehouseItemAsync(Guid itemInstanceId);
     Task<bool> MoveWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot);
-    Task<bool> TakeWarehouseItemAsync(Guid id, short amount);
-    Task<bool> ReturnWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance);
     Task<bool> SplitWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split);
     Task<short> MergeWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, short amount, short maxAmount);
 }

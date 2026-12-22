@@ -64,11 +64,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
-        public async Task AWarehouseReturnReachesTheWarehouseService()
+        public async Task DiscardingAWarehouseItemReachesTheWarehouseService()
         {
-            await new Spec("A warehouse return reaches the warehouse service")
-                .Given(WarehouseServiceTakesTheItemBack)
-                .WhenAsync(ReturningAnItem)
+            await new Spec("Discarding a warehouse item reaches the warehouse service")
+                .Given(WarehouseServiceDiscardsTheItem)
+                .WhenAsync(DiscardingAnItem)
                 .Then(ResultShouldBe_, (object)true)
                 .ExecuteAsync();
         }
@@ -100,8 +100,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void BlacklistServiceAcceptsTheRequest() =>
             BlacklistService.Setup(s => s.BlacklistPlayerAsync(CharacterId, TargetId)).ReturnsAsync(LanguageKey.BLACKLIST_ADDED);
 
-        private void WarehouseServiceTakesTheItemBack() =>
-            WarehouseService.Setup(s => s.ReturnItemAsync(CharacterId, WarehouseType.FamilyWareHouse, 4, Item)).ReturnsAsync(true);
+        private void WarehouseServiceDiscardsTheItem() =>
+            WarehouseService.Setup(s => s.DiscardItemAsync(Item.Id)).ReturnsAsync(true);
 
         private void MailServiceAcceptsTheMail() =>
             MailService.Setup(s => s.SendMailAsync(Mail, 1012, 5, 2, 3)).ReturnsAsync(true);
@@ -124,9 +124,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 BlInsPacket = new BlInsPacket { CharacterId = TargetId }
             });
 
-        private async Task ReturningAnItem() =>
-            Result = await new WarehouseHub(WarehouseService.Object).ReturnWarehouseItemAsync(CharacterId,
-                WarehouseType.FamilyWareHouse, 4, Item);
+        private async Task DiscardingAnItem() =>
+            Result = await new WarehouseHub(WarehouseService.Object).DeleteWarehouseItemAsync(Item.Id);
 
         private async Task SendingAMail() =>
             Result = await new MailHub(MailService.Object).SendMailAsync(new MailRequest
