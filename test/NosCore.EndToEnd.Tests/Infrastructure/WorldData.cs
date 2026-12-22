@@ -536,7 +536,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short CritterVNum = 9909;
         public const short CaptureSkill = 269;
         public const short CaptureSkillCastId = 33;
-        public const short ShipDeck = 148;
+        // The deck is drawn on one map's grid and shown to the client as another.
+        private const short ShipGrid = 148;
+        public const short ShipDeck = 149;
+        public const short CaptainVNum = 540;
+        private const short CaptainDialog = 433;
         private const short ShipmasterVNum = 14;
         public const short ShipmasterX = 90;
         public const short ShipmasterY = 112;
@@ -1518,14 +1522,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(OpenMap(AngelCitadel, 60, 60));
             context.Add(OpenMap(DemonCitadel, 60, 60));
             context.Add(OpenMap(Battlefield, 60, 60));
+            context.Add(OpenMap(ShipGrid, 60, 60));
             context.Add(OpenMap(ShipDeck, 60, 60));
             context.Add(new MapType { MapTypeId = MapTypeType.Act4, MapTypeName = "act4" });
-            foreach (short vnum in new short[] { 540, 613 })
+            foreach (short vnum in new short[] { CaptainVNum, 613 })
             {
                 context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "crew" + vnum, Level = 1, MaxHp = 100 });
             }
 
             context.Add(new NpcTalk { DialogId = ShipmasterDialog, Name = "shipmaster" });
+            context.Add(new NpcTalk { DialogId = CaptainDialog, Name = "captain" });
             context.Add(new NpcMonster { NpcMonsterVNum = ShipmasterVNum, Name = "shipmaster", Level = 1, MaxHp = 100 });
             foreach (var (vnum, side) in new[] { (AngelGuardianVNum, NosCore.Packets.Enumerations.FactionType.Angel), (DemonGuardianVNum, NosCore.Packets.Enumerations.FactionType.Demon) })
             {
@@ -1558,7 +1564,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 MapNpcId = Shipmaster, MapId = Town, MapX = ShipmasterX, MapY = ShipmasterY, VNum = ShipmasterVNum, Dialog = ShipmasterDialog
             });
+            context.Add(new MapNpc { MapNpcId = CellId(ShipDeck, 31, 28), MapId = ShipDeck, MapX = 31, MapY = 28, VNum = CaptainVNum, Dialog = CaptainDialog });
             AddDialogLines(context, ShipmasterDialog, NrunRunnerType.GoToShipGlacernon);
+            AddDialogLines(context, CaptainDialog, NrunRunnerType.CancelShipTravelGlacernon);
             await context.SaveChangesAsync();
         }
 

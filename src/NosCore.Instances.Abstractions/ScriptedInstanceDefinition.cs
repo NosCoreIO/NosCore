@@ -47,6 +47,9 @@ namespace NosCore.Instances.Abstractions
 
         // The map id c_map names, when the client knows the room by another id than its grid's.
         public short? ShownMapId { get; init; }
+
+        // The map data lists a map's monsters and NPCs under the id the client is shown.
+        public short InhabitedMapId => ShownMapId ?? VNum;
     }
 
     public record ScriptedInstanceDefinition

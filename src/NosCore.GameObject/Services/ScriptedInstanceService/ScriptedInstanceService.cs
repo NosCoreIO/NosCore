@@ -237,7 +237,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
                 if (room.KeepsMapMonsters)
                 {
-                    mapInstance.LoadMonsters(await _mapMonsters.Where(m => m.MapId == room.VNum).ToListAsync(), _npcMonsters);
+                    mapInstance.LoadMonsters(await _mapMonsters.Where(m => m.MapId == room.InhabitedMapId).ToListAsync(), _npcMonsters);
                 }
 
                 if (room.MapNpcs.Count > 0)
@@ -265,7 +265,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The map's data often lists the same NPC several times over, so one per spot is kept.
         private async Task LoadMapNpcsAsync(MapInstance mapInstance, InstanceRoom room)
         {
-            var npcs = (await _mapNpcs.Where(n => n.MapId == room.VNum).ToListAsync())
+            var npcs = (await _mapNpcs.Where(n => n.MapId == room.InhabitedMapId).ToListAsync())
                 .Where(n => room.MapNpcs.Contains(n.VNum))
                 .GroupBy(n => (n.VNum, n.MapX, n.MapY))
                 .Select(g => g.OrderBy(n => n.MapNpcId).First())
