@@ -866,6 +866,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AClassSkillFiredWithTheBowAtCloseRangeLosesDamage()
+        {
+            var classSkill = MeleeSkill with { Type = 5 };
+
+            Assert.AreEqual(Hit(Archer() with { TargetDistance = 1 }, Chicken(), RangedSkill),
+                Hit(Archer() with { TargetDistance = 1 }, Chicken(), classSkill));
+        }
+
+        [TestMethod]
+        [DataRow(CharacterClassType.Swordsman)]
+        [DataRow(CharacterClassType.Mage)]
+        public void AClassSkillFiredWithTheSecondaryWeaponAtCloseRangeLosesDamage(CharacterClassType attackerClass)
+        {
+            var shooter = Player(attackerClass, 30, attack: 0) with { MinDistance = 300, MaxDistance = 300, DistanceRate = 999 };
+            var classSkill = MeleeSkill with { Type = 5, UsesSecondaryWeapon = true };
+            var far = Hit(shooter with { TargetDistance = 2 }, Chicken(), classSkill);
+            var gap = 30 - 1;
+
+            Assert.AreEqual((int)Math.Ceiling((far - gap) * 0.7) + gap, Hit(shooter with { TargetDistance = 1 }, Chicken(), classSkill));
+        }
+
+        [TestMethod]
         public void AMeleeHitAtCloseRangeKeepsItsDamage()
         {
             var attacker = Player(CharacterClassType.Swordsman, 10, attack: 26);

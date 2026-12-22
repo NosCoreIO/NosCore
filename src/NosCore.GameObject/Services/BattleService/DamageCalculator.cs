@@ -122,7 +122,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         baseDamage -= monsterDefence;
 
-        baseDamage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, baseDamage));
+        baseDamage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, context.Kind, baseDamage));
 
         var elementalDamage = ElementalDamage.Compute(attacker, defender, skill, attack);
 
@@ -173,7 +173,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         attack = WithAttackSurge(attacker, attack);
         attack = attack * (100 + DamageModifiers.SpentTokenAttackPercent(skill)) / 100;
 
-        var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, attack - defence));
+        var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, context.Kind, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);
 
         if (criticalBonus is { } bonus)

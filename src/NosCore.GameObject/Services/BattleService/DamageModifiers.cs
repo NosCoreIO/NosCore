@@ -169,8 +169,8 @@ public static class DamageModifiers
 
     // A ranged hit on a target in the same or a neighbouring cell keeps 70% of what gets past the
     // defence, rounded up, unless the skill or the attacker's cards waive it (16/31).
-    public static int CloseRangePenalty(CombatStats attacker, SkillInfo skill, int damage) =>
-        skill.Type == 1 && attacker.TargetDistance <= 1 && !attacker.NoCloseRangePenalty
+    public static int CloseRangePenalty(CombatStats attacker, SkillInfo skill, AttackKind kind, int damage) =>
+        kind == AttackKind.Ranged && attacker.TargetDistance <= 1 && !attacker.NoCloseRangePenalty
             && !skill.BCards.Any(b => b.Effect() == BCardEffect.GuarantedDodgeRangedAttackNoPenalty)
             ? (int)Math.Ceiling(damage * 0.7)
             : damage;
