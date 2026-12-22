@@ -71,7 +71,8 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             return;
         }
 
-        await session.SendPacketAsync(evt.InventoryItem.GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
+        await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)
+            .GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
         if (!forFamily)
         {
             await character.ChangeFactionAsync(faction);
