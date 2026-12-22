@@ -63,8 +63,8 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
         var characterId = player.CharacterId;
         var quests = player.Quests;
         var questsToDelete = (await characterQuestDao.Where(i => i.CharacterId == characterId).ToListAsync())
-            .Where(i => quests.Values.All(o => o.QuestId != i.QuestId)).ToList();
-        await characterQuestDao.TryDeleteAsync(questsToDelete.Select(s => s.Id)).OrFailAsync("CharacterQuest delete");
+            .Where(i => !quests.ContainsKey(i.Id)).Select(s => s.Id).ToList();
+        await characterQuestDao.TryDeleteAsync(questsToDelete).OrFailAsync("CharacterQuest delete");
         await characterQuestDao.TryInsertOrUpdateAsync(quests.Values).OrFailAsync("CharacterQuest upsert");
 
         var liveObjectives = quests.Values.SelectMany(q =>

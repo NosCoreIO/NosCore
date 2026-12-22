@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private ISaveService Service;
         private IItemGenerationService ItemProvider;
         private IDao<CharacterQuestObjectiveDto, Guid> CharacterQuestObjectiveDao;
+        private IDao<CharacterQuestDto, Guid> CharacterQuestDao;
         private IDao<IItemInstanceDto?, Guid> ItemInstanceDao;
         private IDao<InventoryItemInstanceDto, Guid> InventoryItemInstanceDao;
         private IDao<StaticBuffDto, long> StaticBuffDao;
@@ -78,6 +79,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             CharacterQuestObjectiveDao = characterQuestObjectiveDao;
+            CharacterQuestDao = characterQuestDao;
             ItemInstanceDao = itemInstanceDao;
             InventoryItemInstanceDao = inventoryItemInstanceDao;
             var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
@@ -298,6 +300,47 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 .WhenAsync(SavingCharacter)
                 .ThenAsync(ObjectiveProgressShouldReflectLatestCount)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGivenUpRepeatQuestIsNotSavedBesideItsDoneCopy()
+        {
+            await new Spec("A repeat of a done quest, once given up, is gone after the next save")
+                .Given(CharacterDidAQuestAndTookItAgain)
+                .WhenAsync(SavingCharacter)
+                .Given(CharacterGivesUpTheRepeat)
+                .WhenAsync(SavingCharacter)
+                .ThenAsync(OnlyTheDoneCopyIsStored)
+                .ExecuteAsync();
+        }
+
+        private readonly Guid _doneCopy = Guid.NewGuid();
+        private readonly Guid _repeat = Guid.NewGuid();
+
+        private void CharacterDidAQuestAndTookItAgain()
+        {
+            GameObject.Services.QuestService.CharacterQuest Copy(Guid id, NodaTime.Instant? completedOn) => new()
+            {
+                Id = id,
+                CharacterId = Session.Character.VisualId,
+                QuestId = 1500,
+                CompletedOn = completedOn,
+                Quest = new GameObject.Services.QuestService.Quest { QuestId = 1500, IsDaily = true, QuestObjectives = new List<QuestObjectiveDto>() }
+            };
+            Session.Character.Quests = new ConcurrentDictionary<Guid, GameObject.Services.QuestService.CharacterQuest>
+            {
+                [_doneCopy] = Copy(_doneCopy, World.Clock.GetCurrentInstant()),
+                [_repeat] = Copy(_repeat, null),
+            };
+        }
+
+        private void CharacterGivesUpTheRepeat() => Session.Character.Quests.TryRemove(_repeat, out _);
+
+        private async Task OnlyTheDoneCopyIsStored()
+        {
+            var characterId = Session.Character.CharacterId;
+            var stored = (await CharacterQuestDao.Where(q => q.CharacterId == characterId).ToListAsync()).Select(q => q.Id).ToList();
+            CollectionAssert.AreEquivalent(new[] { _doneCopy }, stored);
         }
 
         private Guid _trackedCharacterQuestId;
