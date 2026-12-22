@@ -357,5 +357,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_service.HasBuff(_target, StunCardId));
             Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
         }
+    
+
+        [TestMethod]
+        public async Task APartnerCardSkillLandsTheCardItCauses()
+        {
+            RollGives(69);
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearCausing, 70, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task APartnerCardSkillMissesWhenTheRollIsAtItsChance()
+        {
+            RollGives(70);
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearCausing, 70, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task APartnerCardSkillRemovesTheCardItNames()
+        {
+            RollGives(0);
+            await Inflict(Declares(BCardEffect.BuffChanceCausing, 100, BlessingCardId));
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearRemoving, 100, BlessingCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
+        }
     }
 }

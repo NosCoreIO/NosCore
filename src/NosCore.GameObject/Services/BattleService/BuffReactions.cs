@@ -122,7 +122,9 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             var bCard = skillBCards[i];
             var effect = bCard.Effect();
             if (bCard.AppliesToCaster != onCaster
-                || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice
+                || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
+                    or BCardEffect.LeonaPassiveSkillOnSpWearCausing or BCardEffect.LeonaPassiveSkillOnSpWearRemoving
+                    or BCardEffect.MeditationSkillSacrifice
                     or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
                     or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
                     or BCardEffect.TauntSkillTauntWhenNormal))
@@ -138,7 +140,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             }
 
             var cardId = (short)bCard.SecondData;
-            if (effect == BCardEffect.BuffChanceRemoving)
+            if (effect is BCardEffect.BuffChanceRemoving or BCardEffect.LeonaPassiveSkillOnSpWearRemoving)
             {
                 await buffService.RemoveAsync(recipient, cardId);
                 continue;
