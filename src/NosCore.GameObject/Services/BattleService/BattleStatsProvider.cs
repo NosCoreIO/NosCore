@@ -228,6 +228,7 @@ public sealed class BattleStatsProvider(
             HeroLevel: character.HeroLevel,
             Class: cls,
             IsPlayer: true,
+            IsTransformed: character.UseSp,
             Faction: character.Faction,
             Morale: level, // morale is Level + MoraleUp buffs; buffs added later
             MinHit: Math.Max(baseMinHit, combat.MinHit),

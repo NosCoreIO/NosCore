@@ -20,6 +20,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
@@ -39,7 +40,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private EquipmentStats Gear = EquipmentStats.None;
         private readonly List<BuffInstance> Buffs = new();
+        private bool Transformed;
         private CombatStats Stats;
+
+        [TestMethod]
+        public async Task ATransformedCharacterFightsAsOne()
+        {
+            await new Spec("A character with the specialist on is transformed in combat, so neutral skills leave the fairy out")
+                .Given(TheSpecialistOn)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(TheyShouldFightTransformed)
+                .ExecuteAsync();
+        }
 
         [TestMethod]
         public async Task ABuffRaisesTheWornFairysElement()
@@ -179,9 +191,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void WornGearWith_Of_(BCardEffect effect, short value) =>
             Gear = Gear with { BCards = new[] { Card(effect, value) } };
 
+        private void TheSpecialistOn() => Transformed = true;
+
+        private void TheyShouldFightTransformed() => Assert.IsTrue(Stats.IsTransformed);
+
         private async Task ResolvingTheCharactersStatsAsync()
         {
             var character = (await (await TestWorld.CreateAsync()).CreateSessionAsync()).Character;
+            if (Transformed)
+            {
+                character.Transform();
+            }
+
             character.Level = 50;
             character.Class = CharacterClassType.Swordsman;
 
