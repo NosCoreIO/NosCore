@@ -45,9 +45,6 @@ namespace NosCore.GameObject.Services.ExperienceService
         FamilyService.IFamilyContributionService familyContributionService,
         IPubSubHub pubSubHub) : IExperienceProgressionService
     {
-        private const byte MaxLevel = 99;
-        private const byte MaxJobLevel = 80;
-        private const byte MaxHeroLevel = 60;
         private const byte MaxSpLevel = 99;
         private const byte ItemNameArgument = 2;
         private const byte HeroicStartLevel = 88;
@@ -65,7 +62,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (levelXpDelta > 0)
             {
                 player.LevelXp += levelXpDelta;
-                while (player.Level < MaxLevel)
+                while (player.Level < experienceService.MaxLevel)
                 {
                     var threshold = experienceService.GetExperience(player.Level);
                     if (threshold <= 0 || player.LevelXp < threshold)
@@ -82,7 +79,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         player.HeroLevelXp = 0;
                     }
                 }
-                if (player.Level >= MaxLevel)
+                if (player.Level >= experienceService.MaxLevel)
                 {
                     player.LevelXp = 0;
                 }
@@ -91,7 +88,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (jobXpDelta > 0)
             {
                 // Adventurer caps at job level 20 until class-change.
-                var jobCap = player.Class == CharacterClassType.Adventurer ? PlayerComponentBundle.AdventurerMaxJobLevel : MaxJobLevel;
+                var jobCap = player.Class == CharacterClassType.Adventurer ? PlayerComponentBundle.AdventurerMaxJobLevel : jobExperienceService.MaxLevel;
                 player.JobLevelXp += jobXpDelta;
                 while (player.JobLevel < jobCap)
                 {
@@ -113,7 +110,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (heroXpDelta > 0 && player.HeroLevel > 0)
             {
                 player.HeroLevelXp += heroXpDelta;
-                while (player.HeroLevel < MaxHeroLevel)
+                while (player.HeroLevel < heroExperienceService.MaxLevel)
                 {
                     var threshold = heroExperienceService.GetHeroExperience(player.HeroLevel);
                     if (threshold <= 0 || player.HeroLevelXp < threshold)
@@ -124,7 +121,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                     player.HeroLevel = (byte)(player.HeroLevel + 1);
                     heroLeveledUp = true;
                 }
-                if (player.HeroLevel >= MaxHeroLevel)
+                if (player.HeroLevel >= heroExperienceService.MaxLevel)
                 {
                     player.HeroLevelXp = 0;
                 }

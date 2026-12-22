@@ -61,6 +61,12 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task UseAsync(ClientSession clientSession, UseSkillPacket packet)
         {
+            if (clientSession.Character.IsVehicled)
+            {
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
+                return;
+            }
+
             if (clientSession.Character.IsSitting)
             {
                 await clientSession.Character.RestAsync();
@@ -244,7 +250,7 @@ namespace NosCore.GameObject.Services.BattleService
             var character = clientSession.Character;
             if (character.IsVehicled || character.MapInstance == null)
             {
-                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
                 return;
             }
 
