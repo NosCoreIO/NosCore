@@ -544,15 +544,15 @@ public class MapWorld : IDisposable
             }
 
             _world.Destroy(entity);
-            ClearVacatedRows();
+            ClearRows(keepLive: true);
             return true;
         }
     }
 
     // Arch moves the last row into a removed one but leaves the old copy behind the chunk's count,
-    // so a player who left would keep their session and map reachable until another entity took
-    // that row.
-    private void ClearVacatedRows()
+    // and a disposed world keeps all its rows; either way a player who left would keep their
+    // session and map reachable for as long as anything still points at this world.
+    private void ClearRows(bool keepLive)
     {
         foreach (var archetype in _world.Archetypes.AsSpan())
         {
@@ -560,15 +560,15 @@ public class MapWorld : IDisposable
             for (var index = 0; index < chunks.Count; index++)
             {
                 ref var chunk = ref chunks[index];
-                var vacated = chunk.Capacity - chunk.Count;
-                if (vacated == 0)
+                var from = keepLive ? chunk.Count : 0;
+                if (from == chunk.Capacity)
                 {
                     continue;
                 }
 
                 foreach (var components in chunk.Components)
                 {
-                    Array.Clear(components, chunk.Count, vacated);
+                    Array.Clear(components, from, chunk.Capacity - from);
                 }
             }
         }
@@ -597,6 +597,7 @@ public class MapWorld : IDisposable
                 }
 
                 _disposed = true;
+                ClearRows(keepLive: false);
                 _world.Dispose();
             }
         }
