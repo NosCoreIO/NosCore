@@ -321,6 +321,22 @@ namespace NosCore.PacketHandlers.Tests.Shops
             _nrunPacketHandler = Dispatcher(_dataHandlerMock.Object, _fakeHandlerMock.Object);
         }
 
+        [TestMethod]
+        [DataRow(0, true)]
+        [DataRow(5, false)]
+        public async Task AHandlerOfOneOptionLeavesTheOthersToTheData(int option, bool answered)
+        {
+            ADataHandlerAlsoServesChangeClass();
+            _fakeHandlerMock.SetupGet(h => h.Option).Returns((short)option);
+
+            await ExecutingNrunPacketWithNullType();
+
+            _fakeHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Exactly(answered ? 1 : 0));
+            _dataHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Exactly(answered ? 0 : 1));
+        }
+
         private void DataHandlerShouldNotBeCalled() =>
             _dataHandlerMock.Verify(h => h.HandleAsync(
                 It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Never);

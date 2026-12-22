@@ -262,7 +262,8 @@ lair.OnEnter(fight =>
 `RequiresWornAmulet(vnum, refusal)` turns away a member not wearing the amulet. Every seal raid derives from
 `BossRaidScript`.
 
-The ships (`act4-ship`, `act5-ship`) derive from `ShipScript`, which takes the time the ship sails and gives
+The Moritius ships (`moritius-ship-mukrash`, `moritius-ship-saint-maria`) derive from `MoritiusShipScript`,
+which counts the crossing down every ten seconds. The other ships (`act4-ship`, `act5-ship`) derive from `ShipScript`, which takes the time the ship sails and gives
 the departure warnings.
 
 ### Who starts a script
@@ -273,6 +274,7 @@ the departure warnings.
 | `raid-*` | A raid gate; `RaidGateScripts` in the parser names the script each gate runs, by the gate's map and cell |
 | `act4-<raid>` | `Act4RaidService`, for each family of the side whose raid opened, through the gate on Glacernon's raid map |
 | `act4-ship`, `act5-ship` | The ship services, on their departure schedule |
+| `moritius-ship-*` | `MoritiusShipService`, for each passenger as they board |
 | `instant-combat`, `ice-breaker`, `land-of-death`, `talent-arena`, `rainbow-battle` | Their event service, at the times listed under `Events` in `configuration/world.yml`, or a GM's `$Event` |
 
 The `Events` list is per channel. An event starts at the times of day in `At`, or every `Every`

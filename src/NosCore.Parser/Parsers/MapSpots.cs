@@ -21,6 +21,7 @@ namespace NosCore.Parser.Parsers
                 [MapSpotType.Act4GuardianAngel] = (132, 114, 92),
                 [MapSpotType.Act4GuardianDemon] = (133, 20, 95),
                 [MapSpotType.Act5ShipLanding] = (170, 127, 47),
+                [MapSpotType.MoritiusShipLanding] = (2631, 7, 46),
             };
     }
 }

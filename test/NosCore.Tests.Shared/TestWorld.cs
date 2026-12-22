@@ -586,6 +586,7 @@ namespace NosCore.Tests.Shared
             new() { MapSpotType = MapSpotType.Act4GuardianAngel, MapId = 132, MapX = 114, MapY = 92 },
             new() { MapSpotType = MapSpotType.Act4GuardianDemon, MapId = 133, MapX = 20, MapY = 95 },
             new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47 },
+            new() { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = 2631, MapX = 7, MapY = 46 },
         ];
 
         public MapSpotDto Spot(MapSpotType type) => MapSpots.Single(s => s.MapSpotType == type);

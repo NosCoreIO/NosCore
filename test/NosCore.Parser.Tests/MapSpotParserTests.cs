@@ -42,7 +42,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task EveryAct4SpotIsWrittenOnItsMap()
         {
-            _maps.AddRange(new short[] { 130, 131, 132, 133, 134, 170 }.Select(id => new MapDto { MapId = id }));
+            _maps.AddRange(new short[] { 130, 131, 132, 133, 134, 170, 2631 }.Select(id => new MapDto { MapId = id }));
 
             await _parser.InsertMapSpotsAsync();
 

@@ -672,6 +672,27 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("moritius-ship-mukrash", 2629, 60)]
+        [DataRow("moritius-ship-saint-maria", 2650, 90)]
+        public async Task AShipToMoritiusCountsDownEveryTenSecondsThenLands(string name, int deck, int crossing)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+
+            foreach (var (_, step) in run.Scheduled.OrderBy(s => s.At))
+            {
+                step(run);
+            }
+
+            Assert.AreEqual(deck, script.Definition.Rooms.Single().VNum);
+            CollectionAssert.AreEqual(Enumerable.Range(0, crossing / 10 + 1).Select(i => i * 10d).ToArray(),
+                run.Scheduled.Select(s => s.At.TotalSeconds).OrderBy(m => m).ToArray());
+            CollectionAssert.AreEqual(Enumerable.Range(0, crossing / 10)
+                .Select(i => $"message(TransportToMoritiusShortly,{crossing - i * 10})").Append("succeed").ToArray(), run.Calls);
+        }
+
+        [TestMethod]
         public async Task TheRaidIsOpenedByItsSealForATeamInItsLevelRange()
         {
             var definition = (await LoadAsync("raid-mother-cuby")).Definition;

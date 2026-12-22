@@ -70,6 +70,18 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheCelestialSpireGuardLeadsToTheGroundFloor()
+        {
+            await _parser.InsertTeleportersAsync([
+                Captured.Talk(NrunRunnerType.EnterCelestialSpireGroundFloor, 0, 1899),
+                Captured.Arrival(2644, 6, 56),
+            ]);
+
+            var guard = _saved.First(t => t.MapNpcId == 1899);
+            Assert.AreEqual((2644, 6, 56), ((int)guard.MapId, (int)guard.MapX, (int)guard.MapY));
+        }
+
+        [TestMethod]
         public async Task TheArrivalAfterATeleportIsTheDestination()
         {
             await _parser.InsertTeleportersAsync([
