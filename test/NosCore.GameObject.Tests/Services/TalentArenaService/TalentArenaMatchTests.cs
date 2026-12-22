@@ -98,6 +98,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
+            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
 
             for (var i = 0; i < 6; i++)

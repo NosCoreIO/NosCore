@@ -22,6 +22,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
@@ -53,6 +54,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             World.Freeze<Mock<IScriptedInstanceService>>()
                 .Setup(s => s.LoadScriptAsync(TalentArena.Script))
                 .ReturnsAsync(new Mock<IInstanceScript>().Object);
+            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
             _first = await World.CreateSessionAsync();
             _second = await World.CreateSessionAsync();
