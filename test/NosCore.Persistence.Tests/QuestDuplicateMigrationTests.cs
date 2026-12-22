@@ -88,7 +88,7 @@ namespace NosCore.Persistence.Tests
             context.Add(new QuestReward { QuestRewardId = 4 });
             foreach (var id in new[] { SecondCopy, Kept, FirstCopy })
             {
-                context.Add(new QuestObjective { QuestObjectiveId = id, QuestId = QuestId, FirstData = 350 });
+                await InsertExistingColumnsAsync(context, new QuestObjective { QuestObjectiveId = id, QuestId = QuestId, FirstData = 350 });
                 context.Add(new QuestQuestReward { Id = Guid.NewGuid(), QuestId = QuestId, QuestRewardId = 4 });
             }
 

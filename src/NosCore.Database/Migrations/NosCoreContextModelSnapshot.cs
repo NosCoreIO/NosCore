@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222201019_AddSpecialistGauges";
+    public override string LastMigrationId => "20261222203445_QuestObjectivePosition";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3321,6 +3321,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<int?>("FourthData")
                     .HasColumnType("integer");
+
+                b.Property<byte>("Position")
+                    .HasColumnType("smallint");
 
                 b.Property<short>("QuestId")
                     .HasColumnType("smallint");

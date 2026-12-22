@@ -130,6 +130,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task QuestParser_NumbersTheObjectivesInFileOrder()
+        {
+            CreateTestFile(CreateQuestData(questId: 1608, questType: 5)
+                .Replace("DATA\t-1\t-1\t-1\t-1\r\n", "DATA\t98\t2\t2\t-1\r\nDATA\t11\t2\t2\t-1\r\nDATA\t1\t2\t2\t-1\r\n"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new[] { (98, 0), (11, 1), (1, 2) },
+                _savedObjectives.Select(o => (o.FirstData, (int)o.Position)).ToArray());
+        }
+
+        [TestMethod]
         [DataRow("932\t6317", (short)932, 6317)]
         [DataRow("0\t0", null, null)]
         [DataRow("-1\t-1", null, null)]
