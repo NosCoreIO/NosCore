@@ -68,6 +68,7 @@
     <PackageVersion Include="SpecLight" Version="1.0.71" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
+    <PackageVersion Include="Verify.MSTest" Version="32.0.0" />
     <PackageVersion Include="WolverineFx" Version="7.0.0-beta.2" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="7.0.0-beta.2" />
     <PackageVersion Include="WolverineFx.RabbitMQ" Version="7.0.0-beta.2" />
