@@ -415,6 +415,7 @@ namespace NosCore.Parser.Parsers
                     SubType = (byte)((int.Parse(row[column + 3]) + 1) * 10 + 1 + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(row[column + 2])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(row[column + 2]) / 4),
                     Recipient = (BCardRecipient)byte.Parse(row[column + 4]),

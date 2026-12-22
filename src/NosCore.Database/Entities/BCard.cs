@@ -51,6 +51,8 @@ namespace NosCore.Database.Entities
 
         public bool IsLevelDivided { get; set; }
 
+        public bool IsSecondLevelScaled { get; set; }
+
         public bool AppliesToCaster { get; set; }
 
         // Percent chance that this BCard takes effect when its card is applied; 0 means always.

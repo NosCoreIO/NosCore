@@ -1117,7 +1117,7 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 ### Damage and cards around the bearer — BCard type 104 subtypes 21, 51 and 52
 
 - [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the
-      monster takes 8 damage, and it also carries card 1054
+      monster takes 8 damage per level of yours (720 at level 90), and it also carries card 1054
 - [ ] A monster further than 4 cells away takes nothing
 - [ ] The damage never takes a monster's last hit point
 - [ ] Hold card 4428 with a second player (not in PvP) within 3 cells: every 1.5 seconds that
@@ -1345,6 +1345,8 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`
       gives Tester's skill 262 a 100% leech of 500 HP and drops Tester to 200 HP; key 1 casts):
       Tester's HP bar jumps by 500 on each cast and the monster loses 500 more than the hit
+- [ ] A leech marked per level takes its amount times your level: Blood Chains (skill 724, 50% chance) takes
+      450 HP at level 90
 - [ ] A leech never kills: a target left with less HP than the leech stays at 1 HP
 - [ ] An MP leech takes no more MP than the target has, and a "convert the enemy's HP into
       your MP" skill fills your MP bar instead of your HP bar

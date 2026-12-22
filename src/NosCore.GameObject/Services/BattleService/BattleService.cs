@@ -244,7 +244,7 @@ namespace NosCore.GameObject.Services.BattleService
                 .Where(card => card.Effect() == BCardEffect.SpecialDamageAndExplosionsExplosionCauses)
                 .ToList();
             var radius = skillCards.Select(card => (int)card.FirstData).Append(stats.ExplosionRadius).Max();
-            var damage = stats.ExplosionDamage + skillCards.Sum(card => card.SecondData);
+            var damage = stats.ExplosionDamage + skillCards.Sum(card => BattleStatsProvider.ScaleSecondByLevel(card, origin.Level));
             if (radius <= 0 || damage <= 0 || origin.MapInstance is not { } map)
             {
                 return null;

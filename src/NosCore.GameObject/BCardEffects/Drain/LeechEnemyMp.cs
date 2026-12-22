@@ -18,12 +18,13 @@ public sealed class LeechEnemyMp : IBCardDrainEffect, IBCardPulseEffect
         var (attacker, target) = (context.Totals.Attacker, context.Totals.Target);
         if (context.Totals.Random.RollsPercent(context.Card.FirstData))
         {
-            var mp = Math.Max(0, Math.Min(context.Card.SecondData, target.Mp));
+            var mp = Math.Max(0, Math.Min(context.Second, target.Mp));
             target.Mp -= mp;
             attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + mp);
         }
     }
 
     public static void Apply(in BCardPulseContext context) =>
-        context.Totals.DrainedMp += context.Totals.Successes(context.Times, context.Card.FirstData) * context.Card.SecondData;
+        context.Totals.DrainedMp += context.Totals.Successes(context.Times, context.Card.FirstData)
+            * BattleStatsProvider.ScaleSecondByLevel(context.Card, context.Buff.CasterLevel ?? context.Totals.Bearer.Level);
 }

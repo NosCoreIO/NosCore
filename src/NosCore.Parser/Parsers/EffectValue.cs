@@ -18,5 +18,8 @@ namespace NosCore.Parser.Parsers
             var flags = raw & 3;
             return new EffectValue(Math.Abs(raw >> 2), flags != 0, flags == 2);
         }
+
+        // The second value carries the same flags; an amount or a damage uses them to grow with the level.
+        public static bool IsSecondLevelScaled(int raw) => (raw & 3) == 1;
     }
 }

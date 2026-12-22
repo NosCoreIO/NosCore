@@ -194,6 +194,18 @@ namespace NosCore.Parser.Tests
             Assert.IsFalse(card.IsLevelScaled);
         }
 
+        [TestMethod]
+        public async Task ALeechMarkedPerLevelKeepsItsMark()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 724, firstBasic: "0\t21\t2\t-200\t21\t0"));
+
+            var card = _savedBCards.Single();
+            Assert.AreEqual(50, card.FirstData);
+            Assert.AreEqual(5, card.SecondData);
+            Assert.IsTrue(card.IsSecondLevelScaled);
+            Assert.IsFalse(card.IsLevelScaled);
+        }
+
         // Two raid boss skills reach the whole map, which the file writes as an area of 9999.
         [TestMethod]
         public async Task AWholeMapSkillIsImported()

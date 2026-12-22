@@ -510,4 +510,7 @@ public sealed class BattleStatsProvider(
         if (card.IsLevelDivided) return card.FirstData == 0 ? 0 : Math.Max(1, level / Math.Max(1, card.FirstData));
         return card.FirstData * Math.Max(1, level);
     }
+
+    public static int ScaleSecondByLevel(BCardDto card, int level) =>
+        card.IsSecondLevelScaled ? card.SecondData * Math.Max(1, level) : card.SecondData;
 }

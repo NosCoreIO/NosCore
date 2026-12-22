@@ -76,6 +76,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AreaDamageMarkedPerLevelGrowsWithTheBearer()
+        {
+            await new Spec("104/21 with a second value per level deals it times the bearer's level")
+                .Given(TheBearerIsLevel_, (byte)50)
+                .AndAsync(TheBearerHoldsAnAuraOf_DamagePerLevel, 7)
+                .WhenAsync(_MillisecondsPass, 1500)
+                .Then(TheNeighbourShouldHave_Hp, 650)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AreaDamageNeverTakesTheLastHitPoint()
         {
             await new Spec("104/21 leaves a neighbour on its last hit point")
@@ -116,6 +127,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Task TheBearerHoldsAnAuraOf_Damage(int damage) => HoldAsync(new BCardDto
         {
             Type = BCardType.CardType.AreaEffectsAndSummons, SubType = 21, FirstData = 4, SecondData = damage,
+        });
+
+        private void TheBearerIsLevel_(byte level) => _bearer.Level = level;
+
+        private Task TheBearerHoldsAnAuraOf_DamagePerLevel(int damage) => HoldAsync(new BCardDto
+        {
+            Type = BCardType.CardType.AreaEffectsAndSummons, SubType = 21, FirstData = 4, SecondData = damage,
+            IsSecondLevelScaled = true,
         });
 
         private Task TheBearerHoldsAnAuraCastingTheCard() => HoldAsync(new BCardDto

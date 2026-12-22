@@ -104,6 +104,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ManaDrainGrowsWithTheCastersLevel()
+        {
+            await new Spec("A Mana Drain marked per level takes its MP times the caster's level")
+                .Given(AMonsterWith_Hp, 5000)
+                .And(TheBearerHas_Mp, 100)
+                .And(ACasterOfLevel_AtOneHp, (byte)10)
+                .AndAsync(TheCasterInflicts_, PerLevel(Card(BCardEffect.DrainAndStealLeechEnemyMp, 100, second: 3)))
+                .WhenAsync(TwoSecondsPassAsync)
+                .Then(TheBearerShouldHave_Mp, 70)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LichMagicBurnsAShareOfTheRemainingMpEveryStep()
         {
             await new Spec("Every step Lich Magic takes 12% of the MP the bearer has left: 1000, then 880, then 775")
@@ -121,6 +134,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second,
             ThirdData = 1, IsLevelScaled = levelScaled,
         };
+
+        private static BCardDto PerLevel(BCardDto card)
+        {
+            card.IsSecondLevelScaled = true;
+            return card;
+        }
 
         private void AMonsterWith_Hp(int maxHp)
         {
