@@ -41,7 +41,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                if (packet is not InPacket { VisualType: VisualType.Monster, VisualId: <= 20000, InNonPlayerSubPacket: not null } inPacket
+                if (packet is not InPacket { VisualType: VisualType.Monster, VisualId: <= 20000, InNonPlayerSubPacket: { } sub } inPacket
                     || !short.TryParse(inPacket.VNum, out var vnum) || !npcMonsterdb.ContainsKey(vnum))
                 {
                     continue;
@@ -55,6 +55,7 @@ namespace NosCore.Parser.Parsers
                     MapX = inPacket.PositionX,
                     MapY = inPacket.PositionY,
                     Direction = inPacket.Direction ?? 0,
+                    Dialog = sub.Dialog > 0 ? sub.Dialog : null,
                     IsDisabled = false
                 };
 
@@ -75,7 +76,7 @@ namespace NosCore.Parser.Parsers
             }
 
             var changed = monsters.Where(s => !stored.TryGetValue(s.MapMonsterId, out var row)
-                || (row.MapId, row.VNum, row.MapX, row.MapY, row.Direction, row.IsDisabled) != (s.MapId, s.VNum, s.MapX, s.MapY, s.Direction, s.IsDisabled)).ToList();
+                || (row.MapId, row.VNum, row.MapX, row.MapY, row.Direction, row.Dialog, row.IsDisabled) != (s.MapId, s.VNum, s.MapX, s.MapY, s.Direction, s.Dialog, s.IsDisabled)).ToList();
             await mapMonsterDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.MONSTERS_PARSED], changed.Count);
         }

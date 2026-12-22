@@ -259,7 +259,13 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     x.MapX, x.MapY, x.Direction,
                     x.MapX, x.MapY,
                     npcMonster.CanWalk, npcMonster.IsHostile, x.IsDisabled);
-                entries[x.MapMonsterId] = new MonsterComponentBundle(entity, EcsWorld);
+                var monster = new MonsterComponentBundle(entity, EcsWorld);
+                if (x.Dialog is { } dialog)
+                {
+                    monster.Dialog = dialog;
+                }
+
+                entries[x.MapMonsterId] = monster;
             }
             _monsters = new ConcurrentDictionary<int, MonsterComponentBundle>(entries);
         }
