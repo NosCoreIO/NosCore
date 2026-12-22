@@ -23,6 +23,11 @@ public sealed class FriendListService(IFriendHub friendHub, IPubSubHub pubSubHub
     public async Task RefreshAsync(PlayerComponentBundle player)
     {
         var friends = await friendHub.GetFriendsAsync(player.CharacterId);
+        if (player.HasLeft)
+        {
+            return;
+        }
+
         await RememberSpouseAsync(player, friends.FirstOrDefault(f => f.RelationType == CharacterRelationType.Spouse)?.CharacterId);
         var friendSubPackets = new List<FinitSubPacket?>();
         if (friends.Count > 0)
