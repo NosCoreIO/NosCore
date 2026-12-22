@@ -25,7 +25,6 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
@@ -40,10 +39,8 @@ namespace NosCore.GameObject.Services.ExchangeService
 
         public static readonly Duration RequestCooldown = Duration.FromSeconds(5);
 
-        // Every claim ends in a close: the settling side waits this long at most for the partner's
-        // packet lock and closes the trade whatever happens, which is what a leaving player waits for.
-        public static readonly TimeSpan PartnerLockWait = TimeSpan.FromSeconds(5);
-
+        // Every claim ends in a close: the settling side waits a limited time for the partner's turn
+        // and closes the trade whatever happens, which is what a leaving player waits for.
         private readonly object _openLock = new();
 
         public Duration? GetRequestCooldown(PlayerComponentBundle requester)
@@ -219,40 +216,35 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             // Only the side that claimed the trade waits for the partner's packet lock, so two cancels
-            // cannot wait on each other; a partner who cannot be locked in time is told anyway.
-            var partnerLock = default(SessionPacketLock.Scope);
+            // cannot wait on each other; a partner who stays busy is told anyway.
+            var closed = false;
             if (sessionRegistry.GetSessionByCharacterId(data.PartnerId) is { } partnerSession)
             {
-                using var timeout = new CancellationTokenSource(PartnerLockWait);
-                try
+                if (await partnerSession.TryWithPartnerAsync(CloseAsync))
                 {
-                    // Asked for here so this flow records the hold; the map is let go while it is waited for, as a
-                    // packet of the partner's holding that lock waits for this map.
-                    var acquiring = partnerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
-                    partnerLock = await MapExecutor.StepAwayAsync(() => acquiring);
+                    return closed;
                 }
-                catch (OperationCanceledException)
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
-                }
+
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
             }
 
-            using (partnerLock)
+            await CloseAsync();
+            return closed;
+
+            async Task CloseAsync()
             {
-                var close = CloseExchange(session.Character, ExchangeResultType.Failure);
-                if (close == null)
+                if (CloseExchange(session.Character, ExchangeResultType.Failure) is not { } close)
                 {
-                    return false;
+                    return;
                 }
 
+                closed = true;
                 await session.SendPacketAsync(close);
                 if (sessionRegistry.TryGetCharacter(c => c.VisualId == data.PartnerId, out var partner))
                 {
                     await partner.SendPacketAsync(close);
                 }
             }
-
-            return true;
         }
 
         // Runs on the map both sides stand on, often inside its life loop, so it never waits for a packet lock.

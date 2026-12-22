@@ -31,7 +31,6 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Threading;
 using System;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
@@ -226,21 +225,11 @@ namespace NosCore.GameObject.Services.ExchangeService
             try
             {
                 var partnerSession = sessionRegistry.GetSessionByCharacterId(exchangeTarget.VisualId);
-                if (partnerSession != null)
+                if (partnerSession != null && !await partnerSession.TryWithPartnerAsync(async () =>
+                        result = await SettleAsync(clientSession, exchangeTarget, claim)))
                 {
-                    using var timeout = new CancellationTokenSource(ExchangeService.PartnerLockWait);
-                    // Asked for here so this flow records the hold; the map is let go while it is waited for, as a
-                    // packet of the partner's holding that lock waits for this map.
-                    var acquiring = partnerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
-                    using (await MapExecutor.StepAwayAsync(() => acquiring))
-                    {
-                        result = await SettleAsync(clientSession, exchangeTarget, claim);
-                    }
+                    logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
             }
             finally
             {

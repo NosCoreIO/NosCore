@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.DignityService;
@@ -159,25 +158,8 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            SessionPacketLock.Scope ownerPackets;
-            try
-            {
-                // The owner's packets come before the shop, as when the owner closes it. Asked for here so this
-                // flow records the hold; the map is let go while it is waited for, as a packet of the owner's
-                // holding that lock waits for this map to run.
-                using var timeout = new CancellationTokenSource(ExchangeService.ExchangeService.PartnerLockWait);
-                var acquiring = ownerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
-                ownerPackets = await MapExecutor.StepAwayAsync(() => acquiring);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-
-            using (ownerPackets)
-            {
-                await SellAsync(buyer, shop, owner, slot, amount, price);
-            }
+            // The owner's packets come before the shop, as when the owner closes it.
+            await ownerSession.TryWithPartnerAsync(() => SellAsync(buyer, shop, owner, slot, amount, price));
         }
 
         private async Task SellAsync(PlayerComponentBundle buyer, Shop shop, PlayerComponentBundle owner, short slot,
