@@ -1002,6 +1002,55 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
         }
 
+        [TestMethod]
+        public async Task ADelayedCastEndsThroughTheCastersMapWork()
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
+            {
+                new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
+            });
+            var ai = Ai(catalog: catalog.Object, random: new Mock<IRandomProvider>().Object,
+                skills: new SkillCatalog([new SkillDto { SkillVNum = 50, CastId = 3, Range = 2, Cooldown = 100, CastTime = 10 }]));
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 3);
+            var map = monster.MapInstance.NotNull();
+            var hitDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
+                .Returns(() =>
+                {
+                    hitDone.TrySetResult();
+                    return Task.FromResult(true);
+                });
+            var mapHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseMap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var holding = map.Executor.RunAsync(async () =>
+            {
+                mapHeld.TrySetResult();
+                await releaseMap.Task;
+            });
+            await mapHeld.Task;
+
+            try
+            {
+                Assert.IsTrue(await ai.TickAsync(monster));
+                await hitDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await Task.Delay(100);
+                Assert.AreNotEqual(Instant.MinValue, monster.CastingUntil, "the wind-up waits for the caster's map");
+            }
+            finally
+            {
+                releaseMap.TrySetResult();
+                await holding;
+            }
+            for (var i = 0; i < 100 && monster.CastingUntil != Instant.MinValue; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.AreEqual(Instant.MinValue, monster.CastingUntil);
+        }
+
         // The shared fixture map declares 8 rows but ships 6, which the pathfinder walks off.
         [TestMethod]
         public async Task AMonsterWindingUpASkillStandsStillUntilItsHitResolvesWithoutHoldingUpTheLoop()

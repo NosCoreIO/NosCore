@@ -93,7 +93,10 @@ public sealed class HitQueue(
 
     private Task ApplyOnMapAsync(MapInstance map, HitRequest request)
     {
-        if (!map.EcsWorld.IsAlive(request.Target.Entity))
+        // A blow that left its caster earlier, such as a delayed cast, lands only if the caster is
+        // still alive and on the target's map.
+        if (!map.EcsWorld.IsAlive(request.Target.Entity) || !request.Origin.IsAlive
+            || !ReferenceEquals(request.Origin.MapInstance, map))
         {
             Cancel(request);
             return Task.CompletedTask;

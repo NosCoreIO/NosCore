@@ -97,6 +97,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ABlowFromACasterThatDiedMeanwhileIsCancelled()
+        {
+            var target = Fighter(100, maxHp: 100);
+            var caster = World.SpawnMonster();
+            caster.IsAlive = false;
+
+            var outcome = await BuildQueue(d => d.Damage = 40).EnqueueAsync(Request(caster, target));
+
+            Assert.AreEqual(HitStatus.Cancelled, outcome.Status);
+            Assert.AreEqual(100, target.Hp);
+        }
+
+        [TestMethod]
+        public async Task ABlowFromACasterOnAnotherMapIsCancelled()
+        {
+            var target = Fighter(100, maxHp: 100);
+            var caster = World.SpawnMonster(map: World.CreateTimeSpaceRoom());
+
+            var outcome = await BuildQueue(d => d.Damage = 40).EnqueueAsync(Request(caster, target));
+
+            Assert.AreEqual(HitStatus.Cancelled, outcome.Status);
+            Assert.AreEqual(100, target.Hp);
+        }
+
+        [TestMethod]
         public async Task ALandedHitInflictsTheSkillsCards()
         {
             var target = Fighter(100, maxHp: 100);
