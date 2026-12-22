@@ -44,7 +44,7 @@ public class GrenigasRaid : BossRaidScript
             way.Lever(new Spot(167, 30), LeverOff, LeverOn),
             way.Lever(new Spot(165, 168), LeverOff, LeverOn));
 
-        temple.Spawn(Monster(Grenigas).At(42, 56))
+        temple.Spawn(Monster(Grenigas).At(42, 56).Boss())
             .Spawn(Pack(1054, (51, 49)))
             .Spawn(Pack(2018, (47, 84), (31, 85), (64, 61), (64, 39), (63, 75)));
     }
