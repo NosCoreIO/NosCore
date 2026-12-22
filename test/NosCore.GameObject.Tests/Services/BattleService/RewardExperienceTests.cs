@@ -88,6 +88,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Inject(catalog.Object);
             World.Inject(progression.Object);
             World.UseReal<IGroupLootService, GroupLootService>();
+            World.UseReal<IMateStatsService, MateStatsService>();
             World.UseReal<IMateProgressionService, MateProgressionService>();
             World.Inject<IBuffService>(_buffs);
             World.HandleKillCreditsInline();
@@ -143,6 +144,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await KillAsync((_session, 100));
 
             Assert.AreEqual((2000L, 200L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task TheOwnersExperienceBonusStaysOutOfThePetsShare()
+        {
+            _session.Character.Level = 30;
+            WearBCards(new BCardDto { Type = BCardType.CardType.Item, SubType = 11, FirstData = 100 });
+            var pet = TestMates.Pet(_session.Character.CharacterId, level: 10);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(2000L, _awarded[_session.Character.CharacterId].Item1);
+            Assert.AreEqual(1000 / 16, pet.Experience);
         }
 
         [TestMethod]

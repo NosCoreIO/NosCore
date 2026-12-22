@@ -21,6 +21,10 @@ namespace NosCore.GameObject.Services.MateService
         IPartnerSkillCatalog partnerSkillCatalog, IPartnerAgilityService partnerAgilityService,
         IBuffService buffService, ICardCatalog cardCatalog) : IMateProgressionService
     {
+        private const int KillShareDivisor = 16;
+        private const int PetKillShare = 1;
+        private const int PartnerKillShare = 3;
+
         public async Task AddAgilityAsync(PlayerComponentBundle owner, byte monsterLevel)
         {
             if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.IsTeamMember) is not { } partner
@@ -44,18 +48,13 @@ namespace NosCore.GameObject.Services.MateService
             }
         }
 
-        public async Task AddExperienceAsync(PlayerComponentBundle owner, long experience)
+        public async Task AddKillExperienceAsync(PlayerComponentBundle owner, long killExperience)
         {
-            if (experience <= 0)
-            {
-                return;
-            }
-
             var bonus = buffService.GetActiveBuffs(owner).Sum(b => cardCatalog.GetCard(b.CardId)?.MateExperienceBonus ?? 0);
-            experience = experience * (100 + bonus) / 100;
             foreach (var mate in owner.Mates.Values.Where(s => s.IsTeamMember))
             {
-                await AddExperienceAsync(owner, mate, experience);
+                var share = mate.MateType == MateType.Pet ? PetKillShare : PartnerKillShare;
+                await AddExperienceAsync(owner, mate, killExperience * share * (100 + bonus) / (100 * KillShareDivisor));
             }
         }
 
@@ -68,7 +67,8 @@ namespace NosCore.GameObject.Services.MateService
 
             var leveledUp = false;
             mateStatsService.ApplyLevel(mate);
-            mate.Experience += experience;
+            // A gain worth a whole bar replaces what the bar held instead of adding to it.
+            mate.Experience = experience >= mate.XpLoad ? experience : mate.Experience + experience;
             // A mate stays below its owner: the client refuses a partner of the same level.
             while (mate.XpLoad > 0 && mate.Experience >= mate.XpLoad && mate.Level + 1 < owner.Level)
             {
