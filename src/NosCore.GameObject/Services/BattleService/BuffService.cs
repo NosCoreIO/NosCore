@@ -569,7 +569,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         foreach (var (cardId, buff) in buffs)
         {
             var limits = buff.BCards.Where(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks).ToList();
-            if (limits.Count == 0)
+            if (limits.Count == 0 && buff.BCards.All(b => b.Effect() != BCardEffect.AttackPerStack))
             {
                 continue;
             }

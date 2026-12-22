@@ -216,6 +216,55 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
         }
 
+        private async Task<(IAliveEntity Origin, IAliveEntity Monster)> HeroSceneAsync(int roll, short castId = 1, bool killed = false, bool skillsOnly = true)
+        {
+            var origin = await PlayerAsync();
+            IAliveEntity monster = World.SpawnMonster(10_000);
+            Lands(origin, monster, Skill(castId), new HitOutcome(HitStatus.Landed, 200, SuPacketHitMode.SuccessAttack, killed));
+            _stats.Setup(s => s.GetStats(origin)).Returns(new CombatStats { SummonedStrikes = [new SummonedStrike(10, 20, skillsOnly)] });
+            World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
+            return (origin, monster);
+        }
+
+        [TestMethod]
+        public async Task ASummonedHeroAddsItsShareOfTheDamageOnce()
+        {
+            var (origin, monster) = await HeroSceneAsync(roll: 9);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40 && !h.IsPrimaryTarget && h.Target == monster)), Times.Once);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task ASummonedDragonAlsoJoinsABasicAttack()
+        {
+            var (origin, monster) = await HeroSceneAsync(roll: 9, castId: 0, skillsOnly: false);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40)), Times.Once);
+        }
+
+        [TestMethod]
+        [DataRow(10, 1, false)]
+        [DataRow(0, 0, false)]
+        [DataRow(0, 1, true)]
+        public async Task NoHeroComesOnAFailedRollABasicAttackOrAKill(int roll, int castId, bool killed)
+        {
+            var (origin, monster) = await HeroSceneAsync(roll, (short)castId, killed);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
+        }
+
         [TestMethod]
         public async Task AMissOnTheGroundIsDrawnAsAMissInTheArea()
         {

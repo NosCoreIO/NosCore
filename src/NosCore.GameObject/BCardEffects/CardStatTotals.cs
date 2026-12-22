@@ -34,10 +34,12 @@ public sealed class CardStatTotals
     public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
     public int MonsterDamage, MonsterDamageTakenReduced, SealedVesselDamage;
     public int FairyElement, DamagePerCell, SecondBasicAttackChance, SecondBasicAttackPercent;
+    public int HeroChance, HeroChanceIncrease, HeroDamagePercent, HeroAttackPercent;
     public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
     public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
     public int FinalCrit, FinalCritTaken;
     public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, DefenceMagicPercent, MaxHpPercentPerHit;
+    public List<SummonedStrike>? SummonedStrikes;
     public List<ChanceDamage>? ChanceDamage;
     public List<ChanceDamage>? AttackPowerChance;
     public List<ChanceDamageTaken>? ChanceDamageTaken;

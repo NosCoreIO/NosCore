@@ -504,6 +504,126 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(true, 330, 130)]
+        [DataRow(false, 330, 100)]
+        [DataRow(true, 100, 110)]
+        public async Task TheLastSkillGrowsWithTheSynchronisation(bool synchronised, int points, int percent)
+        {
+            await new Spec("The strongest skill deals ten percent more for each level of the synchronisation card its caster holds")
+                .Given(TheSpecialistFillsASynchronisationBar)
+                .AndAsync(TheBarGains_, points)
+                .AndAsync(TheSynchronisationCardCarriesAHero_, synchronised)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.HeroSummonAndSyncFinalDamagePerSyncBuffLevel, 10) })
+                .Then(TheStrikeShouldAdd_AttackAndDeal_Percent, 0, percent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true, 6)]
+        [DataRow(false, 0)]
+        public async Task ABlessingGrowsWithTheSynchronisation(bool synchronised, int percent)
+        {
+            await new Spec("A synchronised specialist's blessing adds three percent of attack for each level")
+                .Given(TheSpecialistFillsASynchronisationBar)
+                .AndAsync(TheBarGains_, 200)
+                .AndAsync(TheSynchronisationCardCarriesAHero_, synchronised)
+                .WhenAsync(TheCharacterIsBlessedWithAsync_, Card(BCardEffect.HeroSummonAndSyncAttackWithDimensionalSynchronisation, 3))
+                .ThenAsync(TheBlessingShouldAdd_PercentAsync, percent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, 0)]
+        [DataRow(2, 4)]
+        [DataRow(6, 10)]
+        public async Task TheAttackGrowsWithEachAttackMade(int attacks, int percent)
+        {
+            await new Spec("A card that grows with each attack adds two percent for each, five times at most")
+                .GivenAsync(TheCharacterIsBlessedWithAsync_, Card(BCardEffect.AttackPerStack, 2, 5))
+                .WhenAsync(TheCharacterAttacks_Times, attacks)
+                .ThenAsync(TheBlessingShouldAdd_PercentAsync, percent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(false, 10, 20)]
+        [DataRow(true, 15, 21)]
+        public async Task ABlessingBringsTheHeroMoreOftenAndStronger(bool blessed, int chance, int share)
+        {
+            await new Spec("A blessing adds to the chance of the hero and raises the hero's share of the damage")
+                .GivenAsync(TheCharacterIsBlessedWithAsync_, Card(BCardEffect.HeroSummonAndSyncHeroSummonChanceOnAttackSkill, 10, 20))
+                .WhenAsync(TheHeroIsBlessedAsync_, blessed)
+                .Then(TheHeroShouldComeAt_WithAShareOf_, chance, share)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.LordCalvinasSummonDragonChance)]
+        [DataRow(BCardEffect.LordCalvinasSummonFireDragonChance)]
+        [DataRow(BCardEffect.LordCalvinasSummonIceDragonChance)]
+        [DataRow(BCardEffect.LordCalvinasSummonMoonlightDragonChance)]
+        [DataRow(BCardEffect.SeSpecialistSummonLightDragonChance)]
+        public async Task ADragonsBlessingMaySummonItsDragonOnAnyAttack(BCardEffect effect)
+        {
+            await new Spec("A dragon's blessing may bring its dragon on any attack")
+                .GivenAsync(TheCharacterIsBlessedWithAsync_, Card(effect, 5, 70))
+                .Then(ADragonShouldComeAt_WithAShareOf_, 5, 70)
+                .ExecuteAsync();
+        }
+
+        private void ADragonShouldComeAt_WithAShareOf_(int chance, int share)
+        {
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            Assert.AreEqual(new SummonedStrike(chance, share), World.Create<BattleStatsProvider>().GetStats(Session.Character).SummonedStrikes?.Single());
+        }
+
+        private const short SynchronisedCard = 7;
+        private const short Blessing = 8;
+        private const short HeroBlessing = 9;
+
+        private Task TheSynchronisationCardCarriesAHero_(bool held) => held
+            ? Buffs.ApplyAsync(Session.Character, new CardDto { CardId = SynchronisedCard, Duration = 600 },
+                [Card(BCardEffect.HeroSummonAndSyncHeroSummonChanceOnAttackSkill, 5, 10)], Session.Character)
+            : Task.CompletedTask;
+
+        private Task TheCharacterIsBlessedWithAsync_(BCardDto line) =>
+            Buffs.ApplyAsync(Session.Character, new CardDto { CardId = Blessing, Duration = 600 }, [line], Session.Character);
+
+        private Task TheHeroIsBlessedAsync_(bool blessed) => blessed
+            ? Buffs.ApplyAsync(Session.Character, new CardDto { CardId = HeroBlessing, Duration = 600 },
+                [Card(BCardEffect.HeroSummonAndSyncHeroSummonChanceIncreased, 5), Card(BCardEffect.HeroSummonAndSyncSummonedHeroAttackIncreased, 5)],
+                Session.Character)
+            : Task.CompletedTask;
+
+        private async Task TheCharacterAttacks_Times(int attacks)
+        {
+            for (var i = 0; i < attacks; i++)
+            {
+                await Buffs.CountAttackMadeAsync(Session.Character);
+            }
+        }
+
+        private void TheHeroShouldComeAt_WithAShareOf_(int chance, int share)
+        {
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            var stats = World.Create<BattleStatsProvider>().GetStats(Session.Character);
+            Assert.AreEqual(new SummonedStrike(chance, share, SkillsOnly: true), stats.SummonedStrikes?.Single());
+        }
+
+        private async Task TheBlessingShouldAdd_PercentAsync(int percent)
+        {
+            Session.Character.Level = 99;
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            var stats = World.Create<BattleStatsProvider>();
+            var raised = stats.GetStats(Session.Character).MaxHit;
+            await Buffs.RemoveAsync(Session.Character, Blessing);
+            var normal = stats.GetStats(Session.Character).MaxHit;
+
+            Assert.IsTrue(normal > 0);
+            Assert.AreEqual(normal * (100 + percent) / 100, raised);
+        }
+
         private Task TheCharacterHoldsHighSync_(bool held) => held
             ? Buffs.ApplyAsync(Session.Character, new CardDto { CardId = HighSync, Duration = 600 }, [], Session.Character)
             : Task.CompletedTask;
