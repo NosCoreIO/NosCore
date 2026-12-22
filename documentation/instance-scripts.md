@@ -259,46 +259,11 @@ lair.OnEnter(fight =>
 });
 ```
 
-The other seal raids (`raid-<boss>`) still derive from `RaidScript`. Its constructor takes the clock's length, and the
-base starts that clock, fails the run when it runs out and wins it when the definition's boss falls,
-throwing `Drop` where the boss stood when the script sets one. `Gates` lists each room's levers: the base
-places them and unlocks the way to the next room once they are all pulled and the room's locker is open.
-The script only fills in `Prepare`, and a script that overrides `OnButtonUsed` or `OnMonsterKilled` for
-its own levers or monsters calls the base for the rest.
+`RequiresWornAmulet(vnum, refusal)` turns away a member not wearing the amulet. Every seal raid derives from
+`BossRaidScript`.
 
 The ships (`act4-ship`, `act5-ship`) derive from `ShipScript`, which takes the time the ship sails and gives
 the departure warnings.
-
-From `instances/raid-ginseng.csx`:
-
-```csharp
-public GinsengRaid()
-    : base(TimeSpan.FromHours(2))
-{
-    Definition = InstanceDefinitionBuilder.Named(1, "raid-ginseng", "raid-ginseng")
-        .WithBoss(Ginseng)
-        .ForLevels(40, 59)
-        .ForTeams(5, 15)
-        .Requiring(1128, 1)
-        .StartingAt(23, 179)
-        .WithRoom(2521, out _field, 0, 1)
-        .WithRoom(2522, out _farm, 0, 0)
-        .WithReward(4685, 1, randomRare: true)
-        .WithHelperReward(2320, 1)
-        .WithReputation(1200)
-        .Build();
-    Gates = [new LeverGate(_field, _farm, Levers, LeverOff, LeverOn, Announced: false) { Counted = CountingLevers }];
-    Drop = new BossDrop(GinsengAt, 10, Loot);
-}
-
-protected override void Prepare(IInstanceRun run)
-{
-    run.SpawnPortal(_field, new Spot(31, 13), _farm, new Spot(31, 57));
-    run.SetTargetLocker(_field, MonsterGoal);
-    run.SetMonsterLocker(_farm, 1, Ginseng);
-    // ...
-}
-```
 
 ### Who starts a script
 

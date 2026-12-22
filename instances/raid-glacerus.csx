@@ -1,35 +1,27 @@
 // The rooms, the start point, the lever, the portal and the boss's spot follow a packet trace of
 // the raid. The ghosts the trace shows around Glacerus come in as NPCs, so they are left out until
 // it is known whether they fight for the team or against it.
-public class GlacerusRaid : RaidScript
+public class GlacerusRaid : BossRaidScript
 {
     private const short Glacerus = 2049;
     private const short MysticalGlacierStone = 4504;
 
-    private readonly int _grotto;
-    private readonly int _den;
-
-    public GlacerusRaid()
-        : base(TimeSpan.FromHours(1))
+    public GlacerusRaid() : base(17, "raid-glacerus", Glacerus)
     {
-        Definition = InstanceDefinitionBuilder.Named(17, "raid-glacerus", "raid-glacerus")
-            .WithBoss(Glacerus)
-            .ForLevels(80, 99)
-            .ForTeams(5, 15)
-            .Requiring(5512, 1)
-            .RequiringWornAmulet(MysticalGlacierStone, Game18NConstString.GlacerusAmuletNeeded)
-            .StartingAt(13, 39)
-            .WithRoom(2588, out _grotto, 0, 1)
-            .WithRoom(2589, out _den, 0, 0)
-            .WithReward(4772, 1, randomRare: true)
-            .Build();
-        Gates = [new LeverGate(_grotto, _den, [new Spot(13, 21)], 1000, 1045, Announced: false)];
-    }
+        Levels(80, 99);
+        Teams(5, 15);
+        Requires(5512, 1);
+        RequiresWornAmulet(MysticalGlacierStone, Game18NConstString.GlacerusAmuletNeeded);
+        Clock(TimeSpan.FromHours(1));
+        Start(13, 39);
+        Reward(4772, 1, randomRare: true);
 
-    protected override void Prepare(IInstanceRun run)
-    {
-        run.SpawnPortal(_grotto, new Spot(13, 7), _den, new Spot(32, 48));
-        run.Summon(_den, new MonsterSpawn(Glacerus, new Spot(22, 13)));
+        var grotto = Room(2588, 0, 1);
+        var den = Room(2589, 0, 0);
+        var way = grotto.Portal(new Spot(13, 7), den, new Spot(32, 48));
+        grotto.Lever(new Spot(13, 21)).OnUse(pulled => pulled.Unlock(way));
+
+        den.Spawn(Monster(Glacerus).At(22, 13));
     }
 }
 

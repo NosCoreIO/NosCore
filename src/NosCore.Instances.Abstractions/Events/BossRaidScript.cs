@@ -5,6 +5,7 @@
 //
 
 using System.Linq;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.Instances.Abstractions
 {
@@ -21,6 +22,9 @@ namespace NosCore.Instances.Abstractions
         }
 
         protected void Teams(byte minimum, byte maximum) => Builder.ForTeams(minimum, maximum);
+
+        // Every member must wear the amulet; one who does not is turned away with the line.
+        protected void RequiresWornAmulet(short vNum, Game18NConstString refusal) => Builder.RequiringWornAmulet(vNum, refusal);
 
         // Each character may win it this many times a day.
         protected void WinsPerDay(byte wins) => Builder.LimitedToWinsPerDay(wins);
