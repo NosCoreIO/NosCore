@@ -170,7 +170,8 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             map.IsSleeping = false;
             await map.StartLifeAsync();
 
-            for (var waited = 0; !npc.IsAlive && waited < 100; waited++)
+            // The NPC is back before its packets are sent, so wait for the packets.
+            for (var waited = 0; !map.LastPackets.OfType<GuriPacket>().Any() && waited < 100; waited++)
             {
                 await Task.Delay(50);
             }

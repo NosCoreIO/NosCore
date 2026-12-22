@@ -734,6 +734,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             Assert.IsTrue(row.MinilandInviteBlocked);
             Assert.IsTrue(row.HatInvisible);
             Assert.IsTrue(row.LockInterface);
+            Assert.IsTrue(row.ToggleCooldown);
+            Assert.IsTrue(row.ToggleHp);
         }
     }
 }

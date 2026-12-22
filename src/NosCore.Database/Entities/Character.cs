@@ -188,6 +188,10 @@ namespace NosCore.Database.Entities
 
         public bool LockInterface { get; set; }
 
+        public bool ToggleCooldown { get; set; }
+
+        public bool ToggleHp { get; set; }
+
         public int Mp { get; set; }
 
         [MaxLength(25)]

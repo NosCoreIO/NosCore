@@ -184,6 +184,28 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task TickingToggleCdIsStoredOnItsOwnStatBit()
+        {
+            await new Spec("Ticking toggle CD, which sends the unticked state, is stored and sent on its own stat bit")
+                .WhenAsync(SettingOption_To_, GopPacketType.ToggleCooldown, false)
+                .Then(ToggleCooldownShouldBe_, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.ToggleCooldown, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.LockInterface, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntickingToggleHpClearsItsStatBit()
+        {
+            await new Spec("Unticking toggle HP, which sends the ticked state, clears its stat bit")
+                .Given(ToggleHpIsTicked)
+                .WhenAsync(SettingOption_To_, GopPacketType.ToggleHp, true)
+                .Then(ToggleHpShouldBe_, false)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.ToggleHp, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryOptionIsStoredAndEchoed()
         {
             await new Spec("Every option of the window is stored and echoed in the stat packet")
@@ -291,7 +313,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             {
                 GopPacketType.ExchangeBlocked, GopPacketType.FriendRequestBlocked, GopPacketType.FamilyRequestBlocked,
                 GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing,
-                GopPacketType.HatInVisible, GopPacketType.LockInterface
+                GopPacketType.HatInVisible, GopPacketType.LockInterface, GopPacketType.ToggleCooldown,
+                GopPacketType.ToggleHp
             };
             foreach (var option in Enum.GetValues<GopPacketType>())
             {
@@ -304,6 +327,12 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private void HatIsInvisible() => Session.Character.HatInvisible = true;
 
         private void HatShouldBeInvisible_(bool invisible) => Assert.AreEqual(invisible, Session.Character.HatInvisible);
+
+        private void ToggleCooldownShouldBe_(bool ticked) => Assert.AreEqual(ticked, Session.Character.ToggleCooldown);
+
+        private void ToggleHpIsTicked() => Session.Character.ToggleHp = true;
+
+        private void ToggleHpShouldBe_(bool ticked) => Assert.AreEqual(ticked, Session.Character.ToggleHp);
 
         private void InterfaceShouldBeLocked() => Assert.IsTrue(Session.Character.LockInterface);
 
@@ -340,7 +369,12 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             var stat = Session.LastPackets.OfType<StatPacket>().LastOrDefault();
             Assert.IsNotNull(stat);
-            var bit = 1 << ((int)option - 1);
+            var bit = option switch
+            {
+                GopPacketType.ToggleCooldown => 0x80000,
+                GopPacketType.ToggleHp => 0x100000,
+                _ => 1 << ((int)option - 1),
+            };
             Assert.AreEqual(set, ((int)stat.Option & bit) != 0);
         }
 
