@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Core.Observability;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Data.Enumerations.I18N;
@@ -60,6 +61,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     ICardCatalog cardCatalog,
     IItemCatalog itemCatalog,
     ILandOfDeathService landOfDeathService,
+    ILevelRequirementService levelRequirementService,
     IScriptedInstanceService scriptedInstanceService,
     IClock clock,
     TimeProvider time,
@@ -126,7 +128,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         var character = session.Character;
         var percent = 100;
 
-        if (character.Level > 20)
+        if (!levelRequirementService.RevivesForFree(character.Level))
         {
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
             if (character.Inventory.CountItem(seedOfPower) < SeedsRequired)

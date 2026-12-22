@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.ReputationService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -39,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
     public sealed class OpenWorldFallHandler(IFactionWarService factionWarService, IQuestService questService,
         IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
         IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
-        IReputationService reputationService)
+        IReputationService reputationService, ILevelRequirementService levelRequirementService)
     {
         private const int DeathEffect = 4269;
 
@@ -78,9 +79,9 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
             await player.SendPacketAsync(player.GenerateFd());
             await player.SendPacketAsync(new EffObPacket { EffectId = DeathEffect });
 
-            var question = player.Level > 20
-                ? Game18NConstString.ContinueHereTenSeeds
-                : Game18NConstString.ContinueHereFree;
+            var question = levelRequirementService.RevivesForFree(player.Level)
+                ? Game18NConstString.ContinueHereFree
+                : Game18NConstString.ContinueHereTenSeeds;
 
             await player.SendPacketAsync(new DlgiPacket
             {

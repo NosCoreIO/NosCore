@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -25,7 +26,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class ChangeClassHandler(
         ILogger<ChangeClassHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> languageLocalizer,
-        IClassChangeService classChangeService) : INrunEventHandler
+        IClassChangeService classChangeService,
+        ILevelRequirementService levelRequirementService) : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ChangeClass;
 
@@ -49,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (!session.Character.HasClassChangeLevels)
+            if (!levelRequirementService.CanChangeClass(session.Character.Level, session.Character.JobLevel))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotChangeJobAtThisLevel));
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotChangeJobAtThisJobLevel));

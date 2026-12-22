@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NosCore.Algorithm.MateStatService;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -22,11 +23,8 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateTrainingService(IMinilandRegistry minilandRegistry, ISessionRegistry sessionRegistry,
-        IRandomProvider random) : IMateTrainingService, ISingletonService
+        IRandomProvider random, IMateStatService mateStatService) : IMateTrainingService, ISingletonService
     {
-        // The highest upgrade any equipment reaches.
-        public const byte MaxTrainingLevel = 10;
-
         // The item descriptions only promise "a certain chance"; this is a guess until the game is measured.
         public const int TrainingChance = 10;
 
@@ -84,7 +82,7 @@ namespace NosCore.GameObject.Services.MateService
         private async Task RaiseAsync(MateComponentBundle pet, bool attack)
         {
             var mate = pet.Mate;
-            if (mate.MateType != MateType.Pet || (attack ? mate.Attack : mate.Defence) >= MaxTrainingLevel
+            if (mate.MateType != MateType.Pet || (attack ? mate.Attack : mate.Defence) >= mateStatService.MaxTrainingLevel
                 || random.Next(0, 100) >= TrainingChance
                 || pet.Owner(sessionRegistry) is not { } owner)
             {

@@ -10,6 +10,7 @@ using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.FairyExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Algorithm.JobExperienceService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
@@ -37,6 +38,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         IExperienceService experienceService,
         IJobExperienceService jobExperienceService,
         IHeroExperienceService heroExperienceService, ILevelService levelService,
+        ILevelRequirementService levelRequirementService,
         ISpExperienceService spExperienceService,
         IFairyExperienceService fairyExperienceService,
         ISkillService skillService,
@@ -79,8 +81,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
             if (jobXpDelta > 0)
             {
-                // Adventurer caps at job level 20 until class-change.
-                var jobCap = player.Class == CharacterClassType.Adventurer ? PlayerComponentBundle.AdventurerMaxJobLevel : jobExperienceService.MaxLevel;
+                var jobCap = jobExperienceService.GetMaxLevel(player.Class);
                 player.JobLevelXp += jobXpDelta;
                 while (player.JobLevel < jobCap)
                 {
@@ -226,7 +227,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (jobLeveledUp)
                 {
-                    if (player.Class == CharacterClassType.Adventurer && player.HasClassChangeLevels)
+                    if (player.Class == CharacterClassType.Adventurer && levelRequirementService.CanChangeClass(player.Level, player.JobLevel))
                     {
                         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelForClassChangeReached));
                         await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelForClassChangeReached));

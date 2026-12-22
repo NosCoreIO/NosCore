@@ -113,10 +113,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
         public async Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel)
         {
-            var maxJobLevel = player.Class == CharacterClassType.Adventurer
-                ? PlayerComponentBundle.AdventurerMaxJobLevel
-                : jobExperienceService.MaxLevel;
-            player.JobLevel = Math.Min(jobLevel, maxJobLevel);
+            player.JobLevel = Math.Min(jobLevel, jobExperienceService.GetMaxLevel(player.Class));
             player.JobLevelXp = 0;
             await player.SendPacketAsync(GenerateLev(player));
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
