@@ -278,10 +278,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetSnack, RareAmount: 1 }, "one snack eaten");
         }
 
-        private static async Task<(TestClient Owner, long Pet, Player Player)> OwnerFeedingAsync(short item, short loyalty = 1000)
+        private static async Task<(TestClient Owner, long Pet, Player Player)> OwnerFeedingAsync(short item, short loyalty = 1000,
+            byte ownerLevel = 0, byte petLevel = 1)
         {
-            var player = await Harness.AddPlayerAsync("Fay", WorldData.Meadow, 59, 59);
-            await Harness.GivePetAsync(player, loyalty: loyalty);
+            var player = await Harness.AddPlayerAsync("Fay", WorldData.Meadow, 59, 59,
+                ownerLevel == 0 ? null : c => c.Level = ownerLevel);
+            await Harness.GivePetAsync(player, loyalty: loyalty, level: petLevel);
             await Harness.GiveAsync(player, item, 2, pocket: NoscorePocketType.Main);
             var client = Harness.Client(player);
             try
@@ -370,6 +372,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await using var back = await Harness.ComeBackAsync(player);
             Assert.IsFalse((await StoredPetAsync(player.CharacterId)).IsSummonable, "the effect stays removed");
+        }
+
+        [TestMethod]
+        public async Task GourmetPetFoodIsEatenBeforeThePetLevelsUp()
+        {
+            var (fay, pet, player) = await OwnerFeedingAsync(WorldData.GourmetPetFood, ownerLevel: 30, petLevel: 24);
+            await using (fay)
+            {
+                var fed = fay.Mark();
+
+                await UseOnAsync(fay, pet);
+
+                await fay.ExpectSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main
+                    && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.GourmetPetFood, RareAmount: 1 }, "one food eaten");
+                var liked = await fay.ExpectSinceAsync<SayiPacket>(fed, p => p.Message == Game18NConstString.YourPetLikeItALot, "the pet liked it");
+                Assert.AreEqual(SayColorType.Yellow, liked.Type);
+                var effects = fay.Since<EffectPacket>(fed).Where(e => e.VisualEntityId == pet).Select(e => e.Id).ToList();
+                CollectionAssert.AreEqual(new[] { 5, 5002, 6, 198 }, effects, "eaten, then levelled up");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            Assert.AreEqual(25, (await StoredPetAsync(player.CharacterId)).Level);
+        }
+
+        [TestMethod]
+        public async Task GourmetPetFoodIsRefusedFiveLevelsUnderTheOwner()
+        {
+            var (fay, pet, _) = await OwnerFeedingAsync(WorldData.GourmetPetFood, ownerLevel: 30, petLevel: 25);
+            await using var _ = fay;
+            var fed = fay.Mark();
+
+            await UseOnAsync(fay, pet);
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotRaiseMoreWithFood },
+                await fay.ExpectSinceAsync<MsgiPacket>(fed, p => p.Message == Game18NConstString.CannotRaiseMoreWithFood, "the refusal"));
+            Assert.IsTrue(await fay.NoneSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main, TimeSpan.FromSeconds(1)), "the food stays in the bag");
         }
     }
 }

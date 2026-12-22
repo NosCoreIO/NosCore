@@ -48,6 +48,7 @@ even when its packets are covered here.
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
+| Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
 outcome is a packet or a stored row, add a scenario for it as well (`test/README.md`).
@@ -3801,12 +3802,14 @@ then double-click the item and confirm. `/mnt/project-files/mate-items/reset-mat
 sets up a level 30 character, a level 5 pet and a level 10 partner out, a level 3 pet at home,
 and the items in the Etc bag.
 
-- [ ] Gourmet Pet Food (2158) on a pet five or more levels below you: it goes up one level with
-      the level-up effect, the pet window shows the new level and 100 more loyalty, and the food is
-      used up. Partner Medicine (2159) raises a partner's level but leaves its loyalty as it was
-- [ ] The same food on a pet less than five levels below you: "Your pet cannot currently level
-      up or it would no longer respect you!" and the food stays. Partner Medicine (2159) does
-      the same for a partner
+- [ ] Gourmet Pet Food (2158) on a pet six or more levels below you: the pet shows the eating
+      effect, the chat says "Your pet likes it a lot.", then it goes up one level with the level-up
+      effect, the pet window shows the new level and 100 more loyalty, and the food is used up
+- [ ] Partner Medicine (2159) on a partner: the eating effect, the partner says "Boosts the body's
+      power!" in a bubble, then it goes up one level; its loyalty stays as it was
+- [ ] The same food on a pet five or fewer levels below you: "Cannot be raised any more with food."
+      and the food stays. Partner Medicine on a partner less than five levels below you: "No! If
+      you have the same level as your partner, they will look down on you." and the medicine stays
 - [ ] Pet food on a partner, or partner medicine on a pet: nothing happens and the item stays
 - [ ] Your hair does not change when you use any of these
 - [ ] Strange Pet Food (2325) on the level 5 pet: it drops to level 4, the pet window shows the
