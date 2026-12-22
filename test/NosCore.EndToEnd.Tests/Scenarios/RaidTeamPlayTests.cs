@@ -166,6 +166,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Task<RaidmbfPacket> LivesAsync(TestClient raider, int since, short left) =>
             raider.ExpectSinceAsync<RaidmbfPacket>(since, p => p.LivesLeft == left, $"the team down to {left} lives");
 
+        private static async Task StandUpAsync(TestClient raider)
+        {
+            var revived = raider.Mark();
+            await Harness.Stack.AdvanceClockAsync(0, Revival);
+            await raider.ExpectSinceAsync<RevivePacket>(revived, p => p.VisualId == raider.CharacterId, "the fallen member back on their feet");
+        }
+
         private static async Task FallAsync(TestClient raider)
         {
             var fell = raider.Mark();
@@ -270,7 +277,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await FallAsync(member);
             }
 
-            await Harness.Stack.AdvanceClockAsync(0, Revival);
+            await StandUpAsync(team.Leader);
             var lost = team.Clients.ToDictionary(c => c, c => c.Mark());
             await team.Leader.SendAsync(new KillPacket());
             await team.Leader.ExpectSinceAsync<Msgi2Packet>(lost[team.Leader], p => p.Message == Game18NConstString.TeammateDied,
@@ -433,10 +440,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await FallAsync(member);
             }
 
-            await Harness.Stack.AdvanceClockAsync(0, Revival);
+            await StandUpAsync(team.Leader);
             var lost = team.Leader.Mark();
             await team.Leader.SendAsync(new KillPacket());
-            await LivesAsync(team.Leader, lost, 0);
+            await team.Leader.ExpectSinceAsync<Msgi2Packet>(lost, p => p.Message == Game18NConstString.TeammateDied,
+                "the fall the team had no life for");
             await Task.Delay(500);
             var back = team.Leader.Mark();
             await Harness.Stack.AdvanceClockAsync(0, SentBack);
