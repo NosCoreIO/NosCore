@@ -29,6 +29,7 @@ using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.I18N;
@@ -145,6 +146,13 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             Assert.AreEqual(5, npc.Mp);
             Assert.AreEqual(1, npc.PositionX);
             Assert.IsNull(npc.RespawnAt);
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.CancelTarget,
+                Argument = (uint)VisualType.Npc,
+                SecondArgument = (uint)npc.VisualId,
+                EntityId = null,
+            }, map.LastPackets.OfType<GuriPacket>().Single());
             await map.DisposeAsync();
         }
 

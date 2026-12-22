@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     break;
                 case VisualType.Npc:
                     var npc = character.MapInstance.FindNpc(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (npc is { } found && npcDialogService.IsWithinReach(character, found))
+                    if (npc is { IsAlive: true } found && npcDialogService.IsWithinReach(character, found))
                     {
                         if (found.NpcMonster is { CanCollect: true }
                             || character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
