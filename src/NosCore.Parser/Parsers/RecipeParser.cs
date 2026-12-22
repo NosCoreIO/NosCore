@@ -160,10 +160,14 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            foreach (var (scroll, itemVNum, amount, materials) in ScrollRecipes.All)
+            var scrollsByList = items.Values.Where(s => scrolls.Contains(s.VNum)).ToLookup(s => s.EffectValue, s => s.VNum);
+            foreach (var (list, itemVNum, amount, materials) in ProductionListRecipes.All)
             {
-                recipes.TryAdd((null, scroll, itemVNum), (amount, false,
-                    materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                foreach (var scroll in scrollsByList[list])
+                {
+                    recipes.TryAdd((null, scroll, itemVNum), (amount, false,
+                        materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                }
             }
 
             var desired = recipes

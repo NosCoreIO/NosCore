@@ -180,6 +180,44 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AProductionToolListsItsRecipesWithoutATrace()
+        {
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 22, 1027, 2035 }
+                .Select(v => new ItemDto { VNum = v })
+                .Append(new ItemDto { VNum = 1039, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction, EffectValue = 2 })
+                .ToList());
+            var parser = new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, DaoMock.Create<MapNpcDto, int>().Object,
+                itemDao.Object, new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            var recipe = _savedRecipes.Single();
+            Assert.AreEqual((short)1039, recipe.ScrollVNum);
+            Assert.AreEqual(22, recipe.ItemVNum);
+            Assert.AreEqual(1, recipe.Amount);
+            CollectionAssert.AreEquivalent(new[] { (1027, 30), (1039, 1), (2035, 32) },
+                _savedItems.Select(s => ((int)s.ItemVNum, (int)s.Amount)).ToList());
+        }
+
+        [TestMethod]
+        public async Task EveryItemNamingAProductionListOpensItsRecipes()
+        {
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 13280, 13301 }
+                .Select(v => new ItemDto { VNum = v, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction, EffectValue = 156 })
+                .Append(new ItemDto { VNum = 273 })
+                .ToList());
+            var parser = new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, DaoMock.Create<MapNpcDto, int>().Object,
+                itemDao.Object, new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            CollectionAssert.AreEquivalent(new short?[] { 13280, 13301 },
+                _savedRecipes.Where(s => s.ItemVNum == 273).Select(s => s.ScrollVNum).ToList());
+        }
+
+        [TestMethod]
         public async Task UsingAnItemThatIsNotAScrollListsNothing()
         {
             await _parser.InsertRecipesAsync(Packets(
