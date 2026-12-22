@@ -155,9 +155,9 @@ namespace NosCore.GameObject.Services.BattleService
                     .DistinctBy(t => (t.VisualType, t.VisualId))
                     .ToList();
             }
-            else if (skill.SplashesAroundTarget && origin is not PlayerComponentBundle && target.MapInstance is { } targetMap)
+            else if (skill.SplashesAroundTarget && target.MapInstance is { } targetMap)
             {
-                // Only a player's client sends the list of what its splash reaches.
+                // The client sends no target list for a splash around the target, so the server finds what it reaches.
                 targets = targets
                     .Concat(targetResolver.ResolveArea(origin, targetMap, target.PositionX, target.PositionY, skill))
                     .DistinctBy(t => (t.VisualType, t.VisualId))

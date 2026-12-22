@@ -532,6 +532,9 @@ quick bar.
 
 - [ ] Let a monster whose skill splashes around its target (for example Laser Beams, 473, or Mole
       Attack, 507) attack you with your pet beside you: when the splash lands, the pet takes a hit too
+- [ ] As a Red Magician, cast Meteor Shower (863) or Fire Burst (856) on the middle of a row of
+      monsters standing one cell apart: the client sends no `mtlist` for it, and every monster within
+      the skill's target range of the one you aimed at takes a hit
 - [ ] A partner with Loving Heart (1604) or a pet with Magic Cake (790) casts it: the card's icon
       shows on your buff bar as well as on the NosMate
 - [ ] Cast Battle Cry (206) with a pet out: the pet gets the card too, a friendly player beside you does not
