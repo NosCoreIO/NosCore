@@ -752,6 +752,39 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task TheStoryCanHandOutACompletedQuestAgain()
+        {
+            await new Spec("A story step naming a quest the character already completed hands it out again and moves on")
+                .Given(QuestAlreadyCompleted)
+                .And(CharacterIsOnAStoryStepHandingOutQuest_, (short)1)
+                .WhenAsync(TheClientValidatesStep_OfScript_, (short)192, (byte)1)
+                .Then(Quest_ShouldBeHeldOpen, (short)1)
+                .And(TheNextStepShouldBeSent_OfScript_, (short)194, (byte)1)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIsOnAStoryStepHandingOutQuest_(short questId)
+        {
+            var current = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 192, StepType = "quest", Argument1 = questId };
+            Scripts.Add(current);
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 194, StepType = "q_complete", Argument1 = questId });
+            Session.Character.Script = current;
+            Session.LastPackets.Clear();
+        }
+
+        private Task TheClientValidatesStep_OfScript_(short stepId, byte scriptId) =>
+            Service.RunScriptAsync(Session.Character, new ScriptClientPacket
+            {
+                Type = QuestActionType.Validate,
+                FirstArgument = 1,
+                SecondArgument = scriptId,
+                ThirdArgument = stepId,
+            });
+
+        private void Quest_ShouldBeHeldOpen(short questId) =>
+            Assert.AreEqual(1, Session.Character.Quests.Values.Count(q => q.QuestId == questId && q.CompletedOn == null));
+
+        [TestMethod]
         public async Task AddingDailyQuestAfterCompletionShouldSucceed()
         {
             await new Spec("Adding daily quest after completion should succeed")
