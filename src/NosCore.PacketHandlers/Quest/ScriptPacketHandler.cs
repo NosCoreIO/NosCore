@@ -12,12 +12,12 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Quest
 {
-    public class ScriptPacketHandler(IQuestService questProvider) : PacketHandler<ScriptClientPacket>,
+    public class ScriptPacketHandler(IStoryScriptService storyScriptService) : PacketHandler<ScriptClientPacket>,
         IWorldPacketHandler
     {
         public override Task ExecuteAsync(ScriptClientPacket scriptPacket, ClientSession session)
         {
-            return questProvider.RunScriptAsync(session.Character, scriptPacket);
+            return storyScriptService.RunScriptAsync(session.Character, scriptPacket);
         }
     }
 }

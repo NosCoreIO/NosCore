@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // n_run 3001 {scriptId}: a story chapter picked from the NPC's "Get Quest" list, asked about first and taken on Yes.
     [UsedImplicitly]
-    public sealed class TakeScriptOfferHandler(IQuestService questService) : INrunEventHandler
+    public sealed class TakeScriptOfferHandler(IStoryScriptService storyScriptService) : INrunEventHandler
     {
         public const short Confirmed = 1;
 
@@ -35,11 +35,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             if (packet.Unknown4 == Confirmed)
             {
-                await questService.TakeScriptOfferAsync(session.Character, npc.NpcMonsterVNum, (byte)scriptId);
+                await storyScriptService.TakeScriptOfferAsync(session.Character, npc.NpcMonsterVNum, (byte)scriptId);
                 return;
             }
 
-            if (!questService.CanTakeScriptOffer(session.Character, npc.NpcMonsterVNum, (byte)scriptId))
+            if (!storyScriptService.CanTakeScriptOffer(session.Character, npc.NpcMonsterVNum, (byte)scriptId))
             {
                 return;
             }

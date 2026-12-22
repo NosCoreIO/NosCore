@@ -34,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
     {
         private TestWorld World;
         private GameObject.Services.QuestService.QuestService Service;
+        private StoryScriptService Story;
         private ClientSession Session;
         private List<ScriptDto> Scripts;
         private List<ScriptOfferDto> ScriptOffers;
@@ -176,11 +177,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new QuestObjectiveDto { QuestId = 5007, FirstData = 1103, ThirdData = 12 }
             };
 
+            var catalog = new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives);
             Service = new GameObject.Services.QuestService.QuestService(
                 Scripts,
-                ScriptOffers,
-                World.WorldConfiguration,
-                new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives),
+                catalog,
                 NullLogger<NosCore.GameObject.Services.QuestService.QuestService>.Instance,
                 World.Clock,
                 World.LogLanguageLocalizer,
@@ -191,12 +191,21 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     World.Create<DefeatEnemiesQuestHandler>(),
                     World.Create<GoToQuestHandler>(),
                     World.Create<FlowerQuestHandler>(),
-                    new NpcButtonQuestHandler(new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives)),
+                    new NpcButtonQuestHandler(catalog),
                 },
                 GameEvents.Object,
-                RewardService.Object, RunRewardService.Object,
-                World.Clock,
+                RewardService.Object,
                 Random.Object);
+            Story = new StoryScriptService(
+                Scripts,
+                ScriptOffers,
+                World.WorldConfiguration,
+                catalog,
+                NullLogger<StoryScriptService>.Instance,
+                World.LogLanguageLocalizer,
+                Service,
+                RunRewardService.Object,
+                World.Clock);
         }
 
         [TestMethod]
@@ -315,7 +324,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Service.CompleteQuestAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId));
 
         private Task ClaimingTheSlotOf_(short questId) =>
-            Service.ClaimQuestAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId).Slot);
+            Story.ClaimAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId).Slot);
 
         private void NoRewardShouldBeGiven() =>
             RewardService.Verify(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()), Times.Never);
@@ -773,7 +782,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         private Task TheClientValidatesStep_OfScript_(short stepId, byte scriptId) =>
-            Service.RunScriptAsync(Session.Character, new ScriptClientPacket
+            Story.RunScriptAsync(Session.Character, new ScriptClientPacket
             {
                 Type = QuestActionType.Validate,
                 FirstArgument = 1,
@@ -1043,7 +1052,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private async Task TheClientReachesTheGoToQuestsPlaceThenConfirmsItsStep()
         {
-            await Service.AchieveQuestAsync(Session.Character, 1);
+            await Story.AchieveAsync(Session.Character, 1);
             await TheClientAcknowledgesStep_OfScript_(880, 17);
         }
 
@@ -1078,7 +1087,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual(1, Session.LastPackets.OfType<ScriptPacket>().Count());
         }
 
-        private Task TheClientAchievesQuest_(short questId) => Service.AchieveQuestAsync(Session.Character, questId);
+        private Task TheClientAchievesQuest_(short questId) => Story.AchieveAsync(Session.Character, questId);
 
         private void TheCompletionShouldBeSentInOrder()
         {
@@ -1852,7 +1861,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private Task TheClientAcknowledgesStep_OfScript_(short stepId, byte scriptId)
         {
-            return Service.RunScriptAsync(Session.Character, new ScriptClientPacket
+            return Story.RunScriptAsync(Session.Character, new ScriptClientPacket
             {
                 Type = QuestActionType.Dialog,
                 FirstArgument = scriptId,
@@ -1874,7 +1883,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         private Task TheClientReportsRun_(short run) =>
-            Service.RunScriptAsync(Session.Character, new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = run });
+            Story.RunScriptAsync(Session.Character, new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = run });
 
         private void TheTeleportQuestionTo___ShouldBeSent(int mapId, long x, long y) =>
             PacketAssert.AreEqual(new DlgiPacket
@@ -1917,7 +1926,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private Task RunningTheCurrentStepAs_(QuestActionType type)
         {
-            return Service.RunCurrentScriptStepAsync(Session.Character, type);
+            return Story.RunCurrentScriptStepAsync(Session.Character, type);
         }
 
         private bool _offerResult;
@@ -1947,10 +1956,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private async Task TakingChapter_FromNpc_(byte scriptId, short npcVNum)
         {
-            _offerResult = await Service.TakeScriptOfferAsync(Session.Character, npcVNum, scriptId);
+            _offerResult = await Story.TakeScriptOfferAsync(Session.Character, npcVNum, scriptId);
         }
 
-        private Task TheScriptRuns() => Service.RunScriptAsync(Session.Character);
+        private Task TheScriptRuns() => Story.RunScriptAsync(Session.Character);
 
         private void TheQuestNpcShouldBe_OnMap_AtLevel_(short npcVNum, short mapId, short level) =>
             TheQuestNpcShouldShow(npcVNum, mapId, level);
@@ -2006,7 +2015,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void AskingWhetherNpc_OffersChapter_(short npcVNum, byte scriptId)
         {
-            _offered = Service.CanTakeScriptOffer(Session.Character, npcVNum, scriptId);
+            _offered = Story.CanTakeScriptOffer(Session.Character, npcVNum, scriptId);
         }
 
         private void TheChapterShouldBeOffered_(bool expected)

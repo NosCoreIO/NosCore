@@ -73,7 +73,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private Mock<IChannelService> ChannelService;
         private Mock<ISkillService> SkillService;
         private Mock<IBuffService> BuffService;
-        private Mock<IQuestService> QuestService;
+        private Mock<IStoryScriptService> StoryScriptService;
         private Mock<IRespawnService> RespawnService;
         private Mock<ILogger<QuestScriptStep>> Logger;
         private Mock<IMinilandRegistry> Minilands;
@@ -91,7 +91,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             ChannelService = World.Freeze<Mock<IChannelService>>();
             SkillService = World.Freeze<Mock<ISkillService>>();
             BuffService = World.Freeze<Mock<IBuffService>>();
-            QuestService = World.Freeze<Mock<IQuestService>>();
+            StoryScriptService = World.Freeze<Mock<IStoryScriptService>>();
             RespawnService = World.Freeze<Mock<IRespawnService>>();
             Logger = World.Freeze<Mock<ILogger<QuestScriptStep>>>();
             Minilands = World.Freeze<Mock<IMinilandRegistry>>();
@@ -263,7 +263,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void QuestScriptShouldNotRun()
         {
-            QuestService.Verify(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
+            StoryScriptService.Verify(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
         }
 
         [TestMethod]
@@ -477,11 +477,11 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheQuestScriptIsStillRunning()
         {
             ScriptRun = new TaskCompletionSource();
-            QuestService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>())).Returns(ScriptRun.Task);
+            StoryScriptService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>())).Returns(ScriptRun.Task);
         }
 
         private void TheQuestScriptFails() =>
-            QuestService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()))
+            StoryScriptService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()))
                 .ThrowsAsync(new InvalidOperationException("script data missing"));
 
         private void StartingTheGame() => GameStart = Handler.ExecuteAsync(new GameStartPacket(), Session);
