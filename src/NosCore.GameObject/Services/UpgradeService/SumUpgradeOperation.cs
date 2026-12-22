@@ -81,7 +81,7 @@ public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRan
             Source: source,
             Target: target,
             GoldCost: sumService.GetPrice((byte)level),
-            MaterialCosts: new[] { new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.RiverSand), (short)sumService.GetSandCost((byte)level)) },
+            MaterialCosts: new[] { MaterialCost.Of(itemCatalog, MaterialType.RiverSand, (short)sumService.GetSandCost((byte)level)) },
             ExtraData: level);
     }
 

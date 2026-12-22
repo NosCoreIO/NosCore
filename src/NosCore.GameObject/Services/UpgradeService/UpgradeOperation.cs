@@ -237,7 +237,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         foreach (var cost in ctx.MaterialCosts)
         {
-            if (session.Character.Inventory.CountItem(cost.VNum) < cost.Amount)
+            if (session.Character.Inventory.CountItem(cost.IsMetBy) < cost.Amount)
             {
                 rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
@@ -252,7 +252,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     {
         foreach (var cost in ctx.MaterialCosts.Where(c => !c.OnSuccessOnly || outcome == UpgradeOutcome.Success))
         {
-            outPackets.AddRange(InventoryService.RemoveItemAmountByVNum(session.Character, cost.VNum, cost.Amount));
+            outPackets.AddRange(InventoryService.RemoveItemAmount(session.Character, cost.IsMetBy, cost.Amount));
         }
     }
 

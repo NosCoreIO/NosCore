@@ -133,6 +133,23 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task EventCopiesOfTheScrollAndFullMoonCrystalArePaidWith()
+        {
+            PlaceCard(upgrade: 0, spLevel: 30);
+            Hold(UpgradeMaterials.VNum(MaterialType.AngelsFeather), 0);
+            Hold(UpgradeMaterials.VNum(MaterialType.GreenSoul), 1);
+            Hold(EventLowerScroll, 2, MaterialType.LowerSpProtectionScroll);
+            Hold(EventFullMoonCrystal, 3, MaterialType.FullMoonCrystal);
+            Roll(0.99);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual((byte)1, _card.Upgrade);
+            Assert.AreEqual(100 - 1, Count(EventLowerScroll));
+            Assert.AreEqual(100 - 1, Count(EventFullMoonCrystal));
+        }
+
+        [TestMethod]
         public async Task FromPlusTenTheRedScrollAndBlueSoulsAreUsed()
         {
             PlaceCard(upgrade: 10, spLevel: 60);
@@ -321,6 +338,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                     NoscorePocketType.Main, slot++);
             }
         }
+
+        private const short EventLowerScroll = 9463;
+        private const short EventFullMoonCrystal = 9131;
+
+        private void Hold(short vnum, short slot, MaterialType material = MaterialType.None) =>
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Material = material }) { Amount = 100 },
+                NoscorePocketType.Main, slot);
 
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);
 

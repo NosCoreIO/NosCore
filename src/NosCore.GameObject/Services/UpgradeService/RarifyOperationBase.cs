@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
 public abstract class RarifyOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
-        IGambleService gamble)
+        IGambleService gamble, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
@@ -142,7 +142,8 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             Target: null,
             GoldCost: cost.Gold,
             MaterialCosts: costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId)
-                .Select(s => new MaterialCost(s.ItemVNum, s.Amount)).ToList(),
+                .Select(s => new MaterialCost(s.ItemVNum, s.Amount) { Material = itemCatalog.GetItem(s.ItemVNum)?.Material ?? MaterialType.None })
+                .ToList(),
             ExtraData: new RarifyRollState((sbyte)wearable.Rare, WornBettingAmulet(session),
                 CarriedRisingAmulet(session, wearable))
             {
