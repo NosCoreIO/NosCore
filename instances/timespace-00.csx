@@ -1,6 +1,6 @@
 public class TimeSpace0 : TimeSpaceScript
 {
-    public TimeSpace0() : base(0, "Time-Space Tutorial")
+    public TimeSpace0() : base(0, LanguageKey.TIMESPACE_0_TITLE)
     {
         Levels(1, 99);
         Start(11, 11);

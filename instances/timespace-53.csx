@@ -1,6 +1,6 @@
 public class TimeSpace53 : TimeSpaceScript
 {
-    public TimeSpace53() : base(53, "Trésor mystérieux")
+    public TimeSpace53() : base(53, LanguageKey.TIMESPACE_53_TITLE)
     {
         Levels(60, 99);
         Start(10, 8);

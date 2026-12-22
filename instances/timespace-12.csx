@@ -1,6 +1,6 @@
 public class TimeSpace12 : TimeSpaceScript
 {
-    public TimeSpace12() : base(12, "Monster Fight")
+    public TimeSpace12() : base(12, LanguageKey.TIMESPACE_12_TITLE)
     {
         Levels(22, 99);
         Start(11, 11);

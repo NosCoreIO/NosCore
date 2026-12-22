@@ -1,6 +1,6 @@
 public class TimeSpace18 : TimeSpaceScript
 {
-    public TimeSpace18() : base(18, "Hidden Schemes")
+    public TimeSpace18() : base(18, LanguageKey.TIMESPACE_18_TITLE)
     {
         Levels(28, 99);
         Start(11, 11);

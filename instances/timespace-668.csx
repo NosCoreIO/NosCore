@@ -1,6 +1,6 @@
 public class TimeSpace668 : TimeSpaceScript
 {
-    public TimeSpace668() : base(668, "Heroes of Fire")
+    public TimeSpace668() : base(668, LanguageKey.TIMESPACE_668_TITLE)
     {
         Levels(75, 99);
         Start(13, 15);

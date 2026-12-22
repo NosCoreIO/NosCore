@@ -1,6 +1,6 @@
 public class TimeSpace406 : TimeSpaceScript
 {
-    public TimeSpace406() : base(406, "Black Flame")
+    public TimeSpace406() : base(406, LanguageKey.TIMESPACE_406_TITLE)
     {
         Levels(65, 99);
         Start(12, 13);

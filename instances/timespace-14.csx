@@ -1,6 +1,6 @@
 public class TimeSpace14 : TimeSpaceScript
 {
-    public TimeSpace14() : base(14, "The Mine Manager")
+    public TimeSpace14() : base(14, LanguageKey.TIMESPACE_14_TITLE)
     {
         Levels(24, 99);
         Start(11, 11);

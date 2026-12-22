@@ -1,6 +1,6 @@
 public class TimeSpace39 : TimeSpaceScript
 {
-    public TimeSpace39() : base(39, "Scellement de Fernon")
+    public TimeSpace39() : base(39, LanguageKey.TIMESPACE_39_TITLE)
     {
         Levels(49, 99);
         Start(6, 11);

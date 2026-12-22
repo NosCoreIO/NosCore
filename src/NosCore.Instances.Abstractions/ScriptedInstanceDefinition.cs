@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -55,6 +56,9 @@ namespace NosCore.Instances.Abstractions
         public string? Label { get; init; }
 
         public string? Title { get; init; }
+
+        // A time-space title differs per client language, so the window resolves it for each viewer.
+        public LanguageKey? TitleKey { get; init; }
 
         public byte LevelMinimum { get; init; }
 

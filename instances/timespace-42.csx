@@ -1,6 +1,6 @@
 public class TimeSpace42 : TimeSpaceScript
 {
-    public TimeSpace42() : base(42, "Énergie de Fernon : 3e volet")
+    public TimeSpace42() : base(42, LanguageKey.TIMESPACE_42_TITLE)
     {
         Levels(52, 99);
         Start(16, 12);

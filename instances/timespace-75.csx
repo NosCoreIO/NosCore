@@ -6,7 +6,7 @@
 // - The bonus mark (effect 826) sits on the monster the trace first showed it on.
 public class TimeSpace75 : TimeSpaceScript
 {
-    public TimeSpace75() : base(75, "L'explosion")
+    public TimeSpace75() : base(75, LanguageKey.TIMESPACE_75_TITLE)
     {
         Levels(77, 99);
         Start(21, 16);

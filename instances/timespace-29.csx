@@ -1,6 +1,6 @@
 public class TimeSpace29 : TimeSpaceScript
 {
-    public TimeSpace29() : base(29, "La trahison")
+    public TimeSpace29() : base(29, LanguageKey.TIMESPACE_29_TITLE)
     {
         Levels(39, 99);
         Start(11, 11);

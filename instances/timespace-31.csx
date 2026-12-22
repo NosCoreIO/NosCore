@@ -1,6 +1,6 @@
 public class TimeSpace31 : TimeSpaceScript
 {
-    public TimeSpace31() : base(31, "Deux héros des Koarens")
+    public TimeSpace31() : base(31, LanguageKey.TIMESPACE_31_TITLE)
     {
         Levels(41, 99);
         Start(11, 11);

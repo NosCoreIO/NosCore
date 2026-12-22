@@ -1,6 +1,6 @@
 public class TimeSpace61 : TimeSpaceScript
 {
-    public TimeSpace61() : base(61, "Chasse aux monstres : 4e volet")
+    public TimeSpace61() : base(61, LanguageKey.TIMESPACE_61_TITLE)
     {
         Levels(65, 99);
         Start(11, 13);

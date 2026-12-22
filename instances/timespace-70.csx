@@ -1,6 +1,6 @@
 public class TimeSpace70 : TimeSpaceScript
 {
-    public TimeSpace70() : base(70, "Un ver bizarre")
+    public TimeSpace70() : base(70, LanguageKey.TIMESPACE_70_TITLE)
     {
         Levels(72, 99);
         Start(19, 13);
