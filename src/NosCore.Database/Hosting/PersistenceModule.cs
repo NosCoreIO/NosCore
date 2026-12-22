@@ -39,7 +39,9 @@ public sealed class PersistenceModule : Autofac.Module
 
     protected override void Load(ContainerBuilder builder)
     {
-        builder.RegisterType<NosCoreContext>().As<DbContext>();
+        // Every DAO call takes a context of its own and disposes it, so the container must not keep
+        // a reference to each one until it is itself disposed.
+        builder.RegisterType<NosCoreContext>().As<DbContext>().ExternallyOwned();
         if (MigratesOnStart)
         {
             builder.RegisterBuildCallback(scope =>
