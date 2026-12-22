@@ -7959,6 +7959,15 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] With a story quest and two ordinary quests open, the story quest is at the top of the quest
       window; relog and it is still at the top
 - [ ] Relog halfway through a Collect or Product quest: the counter comes back where it was
+- [ ] Give up a later quest of a chain: with Pyjama card quest 2000 done and 2001 held, give 2001 up in
+      the quest window, then touch the Mysterious Soulstone in map 4 and read the talk inside to its end.
+      2001 is back in the quest window. With the whole chain done, the talk hands out nothing
+- [ ] **Collect from a map object (20)**: harvest what the quest names (quest 3218); each one counts and
+      the last one completes the quest
+- [ ] **Inspect (24) and Dialog2**: Lost Trade Goods quest 5044 completes on inspecting the Abandoned
+      Amakur Merchant Chest in the Port Surroundings, then 5045 on Harbour Guard Tom's report button. The
+      same button at another NPC does nothing, and opening Tom without pressing it leaves 5045 open.
+      Quest 5064 names four chests and stays open until all four are inspected
 
 ## Miniland minigames
 
@@ -8107,21 +8116,11 @@ Recorded so nobody spends time hunting for them:
   on). The cloud client is English only, so only the unit tests cover the other words.
 - **Food and snacks in a miniland** — minilands are created after start-up and never get a
   life loop, so nothing that ticks per map (regeneration, digestion) runs there yet.
-- **Collect-from-a-map-object quests (type 20)** — the ice flowers and water spots they use
-  are not on the maps yet, so those quests are still never completed.
 - **What shell options do** — the options are rolled, shown and kept on the equipment, but no
   combat, experience or gold formula reads them yet, so there is nothing to observe beyond the
   item window.
 - **What a filled card holder contains** — the item window has no description of a holder yet,
   so its card is only visible once taken out.
-- **Inspect and Dialog2 quests in the client** — both are wired (inspecting the object, and the
-  "report" button that sends `n_run 200 <quest>`), but every quest of either type is handed
-  out by a chain that starts at an NPC's `n_run 3006 <quest>` button, which does nothing yet.
-  Once it does, check Lost Trade Goods quest 5044 ("Look for the lost trade goods", inspect the
-  Abandoned Amakur Merchant Chest in the Port Surroundings), then quest 5045 ("Bring them to
-  Harbour Guard Tom", press his report button) — the report button at any other NPC must do
-  nothing, and opening Tom without pressing it must not complete 5045. Quest 5064 names four
-  chests, and must stay open until all four are inspected.
 - **Partner specialist agility and skills** — the card's agility is always sent as 0 and the
   partner keeps its own skills while transformed, since neither is stored or wired yet.
 - **Inspect quests and the item they name** — inspecting completes the objective at once.
