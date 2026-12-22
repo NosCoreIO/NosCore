@@ -1074,13 +1074,41 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[] { "message(ArchangelLuciferZenas13thWingAppeared)", "summon(1,2553)" }, run.Calls.TakeLast(2).ToList());
         }
 
+        // The run as Lucifer falls 90 s in, with nothing left scheduled.
+        private static async Task<RecordingRun> LuciferFallsAsync()
+        {
+            var run = new RecordingRun { Players = 1 };
+            (await LoadAsync("raid-zenas")).OnFirstEnter(run);
+            run.Scheduled[1].Step(run);
+            foreach (var guard in run.Summoned.Where(m => m.OnDeath != null).ToList())
+            {
+                guard.OnDeath!(run);
+            }
+
+            run.Scheduled.Last().Step(run);
+            var lucifer = run.Summoned.Last(m => m.VNum == 2553);
+            run.Scheduled.Clear();
+            run.Calls.Clear();
+            run.Elapsed = TimeSpan.FromSeconds(90);
+            lucifer.OnDeath!(run);
+            return run;
+        }
+
+        // Runs what is scheduled in time order, including what the steps schedule, up to that time.
+        private static void PlayUntil(RecordingRun run, TimeSpan end)
+        {
+            while (run.Scheduled.Where(s => s.At <= end).OrderBy(s => s.At).FirstOrDefault() is { Step: not null } next)
+            {
+                run.Scheduled.Remove(next);
+                run.Elapsed = next.At;
+                next.Step(run);
+            }
+        }
+
         [TestMethod]
         public async Task LuciferFallingClearsTheGuardsAndLeadsToThePrayer()
         {
-            var script = await LoadAsync("raid-zenas");
-            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(90) };
-
-            script.OnMonsterKilled(run, 1, 2553);
+            var run = await LuciferFallsAsync();
 
             CollectionAssert.AreEqual(new[]
             {
@@ -1094,39 +1122,33 @@ namespace NosCore.Instances.Tests
         [TestMethod]
         public async Task ThePrayerLastsAMinuteUnderSevenWavesThenOpensTheWayToZenas()
         {
-            var script = await LoadAsync("raid-zenas");
-            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(90) };
-            script.OnMonsterKilled(run, 1, 2553);
-            run.Elapsed = TimeSpan.FromSeconds(120);
-            run.Scheduled[1].Step(run);
-            run.Scheduled.RemoveRange(0, 2);
+            var run = await LuciferFallsAsync();
+            PlayUntil(run, TimeSpan.FromSeconds(120));
 
             CollectionAssert.IsSubsetOf(new[] { "npcs(1,2550,2551,2549)", "npcs(1,2505,2505,2505,2505,2505,2505,2505)", "roomClock(1,60s)" }, run.Calls);
             Assert.IsTrue(run.SummonedNpcs.Where(n => n.VNum is 2505 or 2549).All(n => n.IsAlly));
             Assert.IsFalse(run.SummonedNpcs.Single(n => n.VNum == 2550).IsAlly);
             Assert.AreEqual(Game18NConstString.ProtectMeDuringPrayer, run.SummonedNpcs.Single(n => n.VNum == 2550).Says);
-            CollectionAssert.AreEqual(new[] { 126, 134, 142, 150, 158, 166, 174, 180, 186 },
-                run.Scheduled.Select(s => (int)s.At.TotalSeconds).ToList());
 
             run.Calls.Clear();
-            foreach (var (_, step) in run.Scheduled)
-            {
-                step(run);
-            }
+            var before = run.Summoned.Count;
+            PlayUntil(run, TimeSpan.FromSeconds(186));
 
             Assert.AreEqual(7, run.Calls.Count(c => c == "summon(1,2506,2507,2508)"));
-            CollectionAssert.AreEqual(new[] { "stopRoomClock(1)", "message(ZenasAllTestPassed)", "teamPortal(1,160,203->159,170)" },
+            var crusaderCells = run.SummonedNpcs.Where(n => n.VNum == 2505).Select(n => n.At).ToList();
+            Assert.IsTrue(run.Summoned.Skip(before).All(m => crusaderCells.Contains(m.At)));
+            CollectionAssert.AreEqual(new[] { "message(ZenasAllTestPassed)", "stopRoomClock(1)", "teamPortal(1,160,203->159,170)" },
                 run.Calls.TakeLast(3).ToList());
         }
 
         [TestMethod]
-        public async Task KillingZenasThrowsTheLootAndWinsTheRaid()
+        public async Task KillingZenasThrowsTheLootWhereHeFellAndWinsTheRaid()
         {
             var run = new RecordingRun();
 
             (await LoadAsync("raid-zenas")).OnMonsterKilled(run, 1, 2504);
 
-            CollectionAssert.AreEqual(new[] { "throw(1,11)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(1,2504,44)", "succeed" }, run.Calls);
         }
 
         [TestMethod]

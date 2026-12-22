@@ -32,6 +32,9 @@ namespace NosCore.Instances.Abstractions
 
         protected void Start(short x, short y) => Builder.StartingAt(x, y);
 
+        // Another start cell: the members are dealt in joining order between the start cells.
+        protected void AlsoStart(short x, short y) => Builder.AlsoStartingAt(x, y);
+
         protected void Requires(short vNum, short amount) => Builder.Requiring(vNum, amount);
 
         protected void RequiresCleared(short timeSpaceId) => Builder.RequiringCleared(timeSpaceId);

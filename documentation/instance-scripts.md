@@ -125,12 +125,14 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Around(x, y, radius)` | A walkable cell picked on each spawn, within radius of the cell |
 | `Near(vnum, radius)` | Within radius of where the living monster of that kind stands as it spawns |
 | `OnAPlayer(radius)` | Within radius of a player of the room still on their feet, picked on each spawn |
+| `AtOneOf(cells…)` | One of those cells, picked on each spawn |
 | `Count(n)` | That many copies, each placed on its own, so two may share a cell |
 | `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
 | `Hatches(after, vnum)` | Replaced on its cell by that monster if still alive that long after it came |
 | `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog, until the room's own `Dialog(dialog)` is closed |
+| `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
@@ -179,6 +181,9 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
 | `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
 | `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
+| `squad.OnRouted(step)` | Each time every monster of a call has fallen |
+| `TeamPortal(at, arrival)` | A raid portal inside the room: whoever steps on it brings everyone in the room, with their team mates, to the arrival cell |
+| `Throw(around, spread, piles…)` | Throws the piles up to spread cells around that cell |
 | `Cast(vnum, skill)` | Every living monster of that kind casts that skill on its next move |
 | `Leap(vnum, skill)`, `MarkLanding(vnum, effect)`, `Land(vnum)` | A monster leaves the ground winding the skill up and cannot be hit, the cell it will come down on is shown, then it lands there and the skill strikes |
 | `In(room)` | The same verbs, acting in another room |
@@ -230,7 +235,8 @@ instead: the constructor passes the rooms, start cell, boss door, boss and rewar
 supplies its entrance monsters, where the boss door lands players and each wave of guards.
 
 A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
-declared like a time-space, with `Teams(min, max)`, `WinsPerDay(n)`, `HudValue(n)`, `Loot(spread, piles…)` and
+declared like a time-space, with `Teams(min, max)`, `AlsoStart(x, y)` (another start cell the members are dealt
+between), `WinsPerDay(n)`, `HudValue(n)`, `InAct6()`, `Loot(spread, piles…)` and
 `Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
 runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
 so each round lands somewhere new. From `instances/raid-draco.csx`:
