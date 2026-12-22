@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Map;
 using System.Collections.Generic;
 using NosCore.GameObject.Services.BattleService;
@@ -29,6 +30,21 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             return placed;
+        }
+
+        // A mate coming out on its own keeps clear of the squares its teammates already stand on.
+        public static (short X, short Y) Beside(PlayerComponentBundle owner, Map.Map map, Mate mate)
+        {
+            var taken = new HashSet<(short, short)>();
+            foreach (var other in owner.Mates.Values)
+            {
+                if (other != mate && other.Entity is { } entity)
+                {
+                    taken.Add((entity.PositionX, entity.PositionY));
+                }
+            }
+
+            return Free(owner.PositionX, owner.PositionY, map, taken);
         }
 
         // A mate that never stood in the Miniland gets a spot in its open middle.

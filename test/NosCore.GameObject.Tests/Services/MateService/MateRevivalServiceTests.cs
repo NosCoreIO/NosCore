@@ -113,6 +113,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ARevivedNosMateDoesNotStandOnItsTeammate()
+        {
+            await new Spec("A revived NosMate does not stand on its teammate")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .AndAsync(TheOwnerStandsAt_With_APartnerBesideThem, (short)5, (short)5)
+                .AndAsync(TheNosMateDies)
+                .WhenAsync(TheMapTicksAfter_Seconds, 180)
+                .Then(TheNosMateIsBackOnAnotherSquareThanThePartner)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AKnockedOutPetTakesItsSkillBarAwayAndBringsItBack()
         {
             await new Spec("A pet's skill bar goes when the pet is knocked out and comes back with it")
@@ -311,6 +323,28 @@ namespace NosCore.GameObject.Tests.Services.MateService
             };
             var instance = new ItemInstance(item) { Amount = amount };
             _session.Character.Hold(instance, NoscorePocketType.Main, 0);
+        }
+
+        private GameObject.Services.MateService.Mate? _partner;
+
+        private async Task TheOwnerStandsAt_With_APartnerBesideThem(short x, short y)
+        {
+            var owner = _session.Character;
+            owner.PositionX = x;
+            owner.PositionY = y;
+            _partner = TestMates.Partner(owner.CharacterId);
+            owner.Mates[_partner.MateTransportId] = _partner;
+            await _partner.SpawnAsync(owner, owner.MapInstance, (short)(x + 1), (short)(y + 1),
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+        }
+
+        private void TheNosMateIsBackOnAnotherSquareThanThePartner()
+        {
+            var pet = _pet.Entity.NotNull();
+            var partner = _partner.NotNull().Entity.NotNull();
+            Assert.AreNotEqual((partner.PositionX, partner.PositionY), (pet.PositionX, pet.PositionY));
+            Assert.IsTrue(System.Math.Abs(pet.PositionX - 5) <= 1 && System.Math.Abs(pet.PositionY - 5) <= 1,
+                "the pet stands beside its owner");
         }
 
         private Task TheNosMateDies() => _service.KnockOutAsync(_session.Character, _pet);

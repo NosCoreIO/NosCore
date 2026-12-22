@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             var mapInstance = character.MapInstance;
-            var (_, x, y) = MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, new[] { mate })[0];
+            var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
             await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             await character.SendPacketAsync(mate.GenerateCond());
         }
