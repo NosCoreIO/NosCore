@@ -6735,13 +6735,17 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       switch back and forth on each pull
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
       portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
-- [ ] Six seconds after the first player enters the grounds, and every twelve seconds after that,
-      Bird's Eggs appear in waves of four, seven and ten; an egg left alive seven seconds hatches
-      into an Eggy, an egg killed in time hatches into nothing
+- [ ] About six seconds after the first player enters the grounds, and then every nine to twenty-one
+      seconds, the Chicken King jumps a few cells and lands with a blow around him; four, seven or ten
+      Bird's Eggs appear around where he lands, each time on other cells; an egg left alive seven
+      seconds hatches into an Eggy, an egg killed in time hatches into nothing
+- [ ] About three seconds after entering, and then every one to fifteen seconds, four chicks (416) drop
+      onto or next to a player who is standing, until the Chicken King falls
 - [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack
       of chickens comes in from the edges
 - [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every
-      member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation
+      member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation; his loot is thrown
+      around the cell he fell on, wherever his jumps took him
 - [ ] Not verifiable yet: where six of the farm's twelve teleport levers lead, which no trace shows;
       those six are not placed
 

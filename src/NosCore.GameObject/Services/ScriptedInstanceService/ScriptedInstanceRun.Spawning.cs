@@ -222,6 +222,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void SetRates(int room, int experience, int drops) => Do(new SetRatesVerb(room, experience, drops));
 
+        public Spot? WhereIs(int room, short vNum) => Ask<WhereIsQuery, Spot?>(new WhereIsQuery(room, vNum));
+
+        public Spot? RandomPlayerCell(int room) => Ask<RandomPlayerCellQuery, Spot?>(new RandomPlayerCellQuery(room));
+
         public Spot RandomCell(int room) => Ask<RandomCellQuery, Spot>(new RandomCellQuery(room));
 
         public Spot RandomCell(int room, Spot around, short radius) => Ask<RandomCellQuery, Spot>(new RandomCellQuery(room, around, radius));

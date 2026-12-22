@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
+
 namespace NosCore.Instances.Abstractions
 {
     // A seal raid, won when its boss falls and lost when its clock runs out.
@@ -25,6 +27,29 @@ namespace NosCore.Instances.Abstractions
 
         // The last number of the raid's raidbf and raidmbf.
         protected void HudValue(byte value) => Builder.WithRaidHudValue(value);
+
+        // Opens the way, telling the run a door has opened, once the room is cleared and every lever has been used,
+        // whichever comes last.
+        protected static void Gate(IRoom room, IPortal way, params IButton[] levers)
+        {
+            room.OnCleared(cleared =>
+            {
+                if (levers.All(cleared.WasUsed))
+                {
+                    cleared.OpenDoor(way);
+                }
+            });
+            foreach (var lever in levers)
+            {
+                lever.OnUse(used =>
+                {
+                    if (used.WasCleared(room) && levers.All(used.WasUsed) && !used.IsOpen(way))
+                    {
+                        used.OpenDoor(way);
+                    }
+                });
+            }
+        }
 
         // Thrown up to spread cells around the cell the boss falls on.
         protected void Loot(int spread, params ItemPile[] piles) => _loot = (spread, piles);

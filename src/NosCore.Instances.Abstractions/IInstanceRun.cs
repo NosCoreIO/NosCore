@@ -154,6 +154,12 @@ namespace NosCore.Instances.Abstractions
         // A walkable cell picked at random within radius of the spot, or the spot itself when there is none.
         Spot RandomCell(int room, Spot around, short radius);
 
+        // Where the first living monster of that kind in the room stands; null when none does.
+        Spot? WhereIs(int room, short vNum);
+
+        // Where a player of the room still on their feet, picked at random, stands; null when nobody does.
+        Spot? RandomPlayerCell(int room);
+
         // A lever or switch drawn with offVNum until it is used, then with onVNum. Button ids run
         // from 1 to 99999 and are unique within their room. A toggling button can be used again
         // to switch it back; any other button is used once.
@@ -187,6 +193,10 @@ namespace NosCore.Instances.Abstractions
         // Every living monster of that kind in the room casts that skill on its next move, whatever its own
         // chance of casting it.
         void Cast(int room, short vNum, short skill);
+
+        // Every living monster of that kind in the room jumps to that cell and strikes around itself with the skill
+        // as it lands.
+        void Jump(int room, short vNum, Spot to, short skill);
 
         // Every living monster of that kind in the room leaves the ground winding that skill up at whoever it is
         // fighting, or at a player of the room when it fights nobody. Until it lands it does nothing else, cannot be

@@ -45,7 +45,8 @@ namespace NosCore.Instances.Abstractions
         // One counter filled by any of these vnums, such as talks of several ids.
         protected void Objective(ObjectiveKind kind, short[] vNums, short count) => Builder.WithObjective(kind, vNums, count);
 
-        protected void Reward(short vNum, short amount) => Builder.WithReward(vNum, amount);
+        // With randomRare, each one is given a rarity of its own.
+        protected void Reward(short vNum, short amount, bool randomRare = false) => Builder.WithReward(vNum, amount, randomRare: randomRare);
 
         protected void Special(short vNum, short amount) => Builder.WithSpecialReward(vNum, amount);
 
@@ -65,6 +66,10 @@ namespace NosCore.Instances.Abstractions
         protected static INpc Npc(short vNum) => new NpcSpec(vNum);
 
         protected static IItem Item(short vNum) => new ItemSpec(vNum);
+
+        // Monsters of one kind, one on each of the cells.
+        protected static IMonster[] Pack(short vNum, params (short X, short Y)[] cells) =>
+            Array.ConvertAll(cells, cell => Monster(vNum).At(cell.X, cell.Y));
 
         // That long after the run started.
         protected void After(TimeSpan elapsed, Action<RunEvent> step) => _timers.Add((elapsed, step));

@@ -53,6 +53,9 @@ namespace NosCore.Instances.Abstractions
         // The room counts as cleared once that many of its monsters of that vnum have fallen.
         IRoom ClearedAfter(short kills, short vNum);
 
+        // The room counts as cleared once that many of its targets have fallen.
+        IRoom ClearedAfterTargets(short kills);
+
         // A room has at most one exit: the run cannot tell two of them apart.
         IExit Exit(Spot at, bool locked = true);
 
@@ -116,10 +119,27 @@ namespace NosCore.Instances.Abstractions
 
         IMonster Around(short x, short y, short radius);
 
+        // A walkable cell within radius of where the living monster of that kind stands as it spawns; anywhere
+        // when none does.
+        IMonster Near(short vNum, short radius);
+
+        // A walkable cell within radius of a player of the room still on their feet, picked on each spawn;
+        // anywhere when nobody stands there.
+        IMonster OnAPlayer(short radius);
+
         // Each copy is placed on its own, so copies sent Anywhere or Around may share a cell.
         IMonster Count(int copies);
 
+        // One of these counts, picked on each spawn.
+        IMonster CountOneOf(params int[] copies);
+
         IMonster Bonus();
+
+        // One of those a target locker counts, marked as such for the players.
+        IMonster Target();
+
+        // Replaced on its cell by the into monster if still alive that long after it came.
+        IMonster Hatches(TimeSpan after, short into);
 
         // Shows its HP bar to the players in its room.
         IMonster Boss();

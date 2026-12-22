@@ -14,7 +14,11 @@ namespace NosCore.Instances.Abstractions
     {
         private Placement? Place { get; init; }
 
-        private int Copies { get; init; } = 1;
+        private int[] Copies { get; init; } = [1];
+
+        private bool IsTarget { get; init; }
+
+        private Hatching? Hatching { get; init; }
 
         private bool IsBonus { get; init; }
 
@@ -56,8 +60,35 @@ namespace NosCore.Instances.Abstractions
         public IMonster Count(int copies)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(copies, 1);
+            return this with { Copies = [copies] };
+        }
+
+        public IMonster CountOneOf(params int[] copies)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(copies.Length, nameof(copies));
+            foreach (var count in copies)
+            {
+                ArgumentOutOfRangeException.ThrowIfLessThan(count, 1, nameof(copies));
+            }
+
             return this with { Copies = copies };
         }
+
+        public IMonster Near(short vNum, short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { Place = new Placement(null, radius) { NearVNum = vNum } };
+        }
+
+        public IMonster OnAPlayer(short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { Place = new Placement(null, radius) { OnAPlayer = true } };
+        }
+
+        public IMonster Target() => this with { IsTarget = true };
+
+        public IMonster Hatches(TimeSpan after, short into) => this with { Hatching = new Hatching(after, into) };
 
         public IMonster Bonus() => this with { IsBonus = true };
 
@@ -95,10 +126,11 @@ namespace NosCore.Instances.Abstractions
                 : HpSteps.OrderByDescending(s => s.Percent)
                     .Select(s => new HpThreshold(s.Percent, r => s.Step(new RoomEvent(r, room))))
                     .ToList();
-            for (var copy = 0; copy < Copies; copy++)
+            var copies = Copies.Length == 1 ? Copies[0] : Copies[Random.Shared.Next(Copies.Length)];
+            for (var copy = 0; copy < copies; copy++)
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: hit, OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds);
+                    OnHit: hit, OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching);
             }
         }
 
@@ -106,13 +138,22 @@ namespace NosCore.Instances.Abstractions
         {
             { At: { } around, Radius: { } radius } => run.RandomCell(room.Key, around, radius),
             { At: { } at } => at,
+            { NearVNum: { } vNum, Radius: { } radius } when run.WhereIs(room.Key, vNum) is { } around =>
+                run.RandomCell(room.Key, around, radius),
+            { OnAPlayer: true, Radius: { } radius } when run.RandomPlayerCell(room.Key) is { } around =>
+                run.RandomCell(room.Key, around, radius),
             _ => run.RandomCell(room.Key)
         };
 
         private static Action<IInstanceRun>? Bind(Action<RoomEvent>? step, RoomHandle room) =>
             step == null ? null : run => step(new RoomEvent(run, room));
 
-        private sealed record Placement(Spot? At, short? Radius);
+        private sealed record Placement(Spot? At, short? Radius)
+        {
+            public short? NearVNum { get; init; }
+
+            public bool OnAPlayer { get; init; }
+        }
     }
 
     internal sealed record NpcSpec(short VNum) : INpc

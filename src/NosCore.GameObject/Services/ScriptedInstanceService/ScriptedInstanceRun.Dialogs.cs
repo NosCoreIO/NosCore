@@ -34,6 +34,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void Cast(int room, short vNum, short skill) => Do(new CastVerb(room, vNum, skill));
 
+        public void Jump(int room, short vNum, Spot to, short skill) => Do(new JumpVerb(room, vNum, to, skill));
+
         public void Leap(int room, short vNum, short skill) => Do(new LeapVerb(room, vNum, skill));
 
         public void MarkLanding(int room, short vNum, short effect) => Do(new MarkLandingVerb(room, vNum, effect));
