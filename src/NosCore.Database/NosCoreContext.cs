@@ -38,8 +38,6 @@ namespace NosCore.Database
 
         public virtual DbSet<AppliedBazaarOperation>? AppliedBazaarOperation { get; set; }
 
-        public virtual DbSet<WarehouseOperation>? WarehouseOperation { get; set; }
-
         public virtual DbSet<Card>? Card { get; set; }
 
         public virtual DbSet<Miniland>? Miniland { get; set; }
@@ -581,9 +579,6 @@ namespace NosCore.Database
             modelBuilder.Entity<BazaarOperation>()
                 .HasIndex(e => new { e.State, e.CreatedAt });
 
-            modelBuilder.Entity<WarehouseOperation>()
-                .HasIndex(e => e.CreatedAt);
-
             modelBuilder.Entity<BazaarItem>()
                 .HasOne(e => e.Seller)
                 .WithMany(e => e.BazaarItem)
@@ -1113,6 +1108,23 @@ namespace NosCore.Database
                 .WithMany(e => e.WarehouseItems)
                 .HasForeignKey(e => e.WarehouseId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WarehouseItem>()
+                .HasIndex(e => new { e.WarehouseId, e.Slot })
+                .IsUnique();
+
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(e => new { e.CharacterId, e.Type })
+                .IsUnique();
+
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(e => new { e.FamilyId, e.Type })
+                .IsUnique();
+
+            // PostgreSQL's own row version: an update of a row changed since it was read is refused.
+            modelBuilder.Entity<ItemInstance>()
+                .Property<uint>("xmin")
+                .IsRowVersion();
 
             modelBuilder.Entity<ActPart>()
                 .HasOne(e => e.Act)

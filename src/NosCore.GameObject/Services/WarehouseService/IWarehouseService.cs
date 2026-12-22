@@ -30,6 +30,7 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<WarehouseItem?> WithdrawItemFromSlotAsync(long ownerId, WarehouseType warehouseType, short slot);
 
+        // Writes in the caller's transaction, so the item leaves the bag and reaches the warehouse together.
         Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, ItemInstanceDto? itemInstance, short slot);
 
         Task<bool> DepositItemAsync(long ownerId, WarehouseType warehouseType, IItemInstance itemInstance);
@@ -41,9 +42,11 @@ namespace NosCore.GameObject.Services.WarehouseService
         Task<bool> ReturnItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance);
 
         Task<bool> SplitItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split);
-        Task<short> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum, short amount, short maxAmount,
-            Guid operationId);
-        Task<short> SettleStackAsync(Guid operationId);
+
+        // Adds the whole amount to the stack already in the slot, or nothing when it does not fit. Like a deposit, it
+        // writes in the caller's transaction.
+        Task<bool> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum, short amount, short maxAmount);
+
         Task<short> MergeItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, short amount, short maxAmount);
     }
 }

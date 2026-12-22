@@ -250,7 +250,7 @@ namespace NosCore.Persistence.Tests
                     continue;
                 }
 
-                foreach (var property in row.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsForeignKey()))
+                foreach (var property in row.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsConcurrencyToken && !p.Metadata.IsForeignKey()))
                 {
                     property.CurrentValue = property.Metadata.IsNullable ? null
                         : property.Metadata.ClrType == typeof(string) ? string.Empty
@@ -279,7 +279,7 @@ namespace NosCore.Persistence.Tests
             {
                 // A pocket place is found again by its id; the other rows are alone in their table, and may be given a new one.
                 var id = row.Entity is Entities.InventoryItemInstance place ? place.Id.ToString() : string.Empty;
-                foreach (var property in row.Properties.Where(p => !p.Metadata.IsPrimaryKey()))
+                foreach (var property in row.Properties.Where(p => !p.Metadata.IsPrimaryKey() && !p.Metadata.IsConcurrencyToken))
                 {
                     values[$"{row.Metadata.ClrType.Name}{id}.{property.Metadata.Name}"] = property.CurrentValue;
                 }

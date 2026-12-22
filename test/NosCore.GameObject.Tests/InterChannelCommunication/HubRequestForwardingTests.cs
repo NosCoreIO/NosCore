@@ -64,11 +64,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         }
 
         [TestMethod]
-        public async Task WarehouseDepositReachesTheWarehouseService()
+        public async Task AWarehouseReturnReachesTheWarehouseService()
         {
-            await new Spec("Warehouse deposit reaches the warehouse service")
-                .Given(WarehouseServiceAcceptsTheDeposit)
-                .WhenAsync(DepositingAnItem)
+            await new Spec("A warehouse return reaches the warehouse service")
+                .Given(WarehouseServiceTakesTheItemBack)
+                .WhenAsync(ReturningAnItem)
                 .Then(ResultShouldBe_, (object)true)
                 .ExecuteAsync();
         }
@@ -100,8 +100,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void BlacklistServiceAcceptsTheRequest() =>
             BlacklistService.Setup(s => s.BlacklistPlayerAsync(CharacterId, TargetId)).ReturnsAsync(LanguageKey.BLACKLIST_ADDED);
 
-        private void WarehouseServiceAcceptsTheDeposit() =>
-            WarehouseService.Setup(s => s.DepositItemAsync(CharacterId, WarehouseType.FamilyWareHouse, Item, 4)).ReturnsAsync(true);
+        private void WarehouseServiceTakesTheItemBack() =>
+            WarehouseService.Setup(s => s.ReturnItemAsync(CharacterId, WarehouseType.FamilyWareHouse, 4, Item)).ReturnsAsync(true);
 
         private void MailServiceAcceptsTheMail() =>
             MailService.Setup(s => s.SendMailAsync(Mail, 1012, 5, 2, 3)).ReturnsAsync(true);
@@ -124,14 +124,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 BlInsPacket = new BlInsPacket { CharacterId = TargetId }
             });
 
-        private async Task DepositingAnItem() =>
-            Result = await new WarehouseHub(WarehouseService.Object).AddWarehouseItemAsync(new WareHouseDepositRequest
-            {
-                OwnerId = CharacterId,
-                WarehouseType = WarehouseType.FamilyWareHouse,
-                ItemInstance = Item,
-                Slot = 4
-            });
+        private async Task ReturningAnItem() =>
+            Result = await new WarehouseHub(WarehouseService.Object).ReturnWarehouseItemAsync(CharacterId,
+                WarehouseType.FamilyWareHouse, 4, Item);
 
         private async Task SendingAMail() =>
             Result = await new MailHub(MailService.Object).SendMailAsync(new MailRequest
