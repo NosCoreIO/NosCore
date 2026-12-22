@@ -28,6 +28,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         private readonly List<ServerProcess> _servers = new();
         private readonly List<ServerProcess> _channels = new();
+        private static int _listers;
         private readonly List<string> _configurations = new();
 
         private ServerStack(int loginPort)
@@ -53,7 +54,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const int RecentLines = 200;
         private const string ClockAdvanced = "The clock moved forward to ";
 
-        public static async Task<ServerStack> StartAsync(string databaseName, int channels = 2)
+        public static async Task<ServerStack> StartAsync(TestDatabase database, int channels = 2)
         {
             var root = RepositoryRoot();
             var binaries = Path.Combine(root, "build", "net11.0");
@@ -66,23 +67,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             try
             {
-                var shared = stack.WriteConfiguration(root, databaseName, 0);
+                var shared = stack.WriteConfiguration(root, database.Name, 0);
                 stack._master = await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
 
-                // Channels are listed in the order they registered, so each one is up before the next
-                // starts; the login server and the unlisted Act 4 world load alongside them.
                 var login = stack.StartAsync(binaries, LoginServer, "Listening Port", shared, environment);
-                var act4 = stack.StartAct4Async(root, binaries, databaseName, environment);
+                var act4 = stack.StartAct4Async(root, binaries, database.Name, environment);
+                var worlds = new List<Task<ServerProcess>>();
                 for (var channel = 0; channel < channels; channel++)
                 {
                     var port = FreePort();
                     var world = new Dictionary<string, string>(environment) { ["WORLD_PORT"] = port.ToString() };
-                    stack._channels.Add(await stack.StartAsync(binaries, WorldServer, "Successfully Loaded",
-                        stack.WriteConfiguration(root, databaseName, port, testClock: true), world));
+                    worlds.Add(stack.StartAsync(binaries, WorldServer, "Successfully Loaded",
+                        stack.WriteConfiguration(root, database.Name, port, testClock: true), world));
                 }
 
+                stack._channels.AddRange(await Task.WhenAll(worlds));
                 stack._login = await login;
                 stack._act4 = await act4;
+                await stack.NumberChannelsAsListedAsync(database);
             }
             catch
             {
@@ -91,6 +93,38 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             return stack;
+        }
+
+        // The worlds load side by side, so they register with the master in no set order, and the login
+        // server lists channels in the order they registered. A channel's number here is its place in that list.
+        private async Task NumberChannelsAsListedAsync(TestDatabase database)
+        {
+            Player lister;
+            await using (var context = database.CreateContext())
+            {
+                lister = await WorldData.AddPlayerAsync(context, $"Lister{Interlocked.Increment(ref _listers)}", WorldData.Town, 80, 116);
+            }
+
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var client = new TestClient(Host, LoginPort, lister.Account, WorldData.Password);
+                var listed = (await client.LoginAsync()).Channels;
+                if (listed.Count == _channels.Count)
+                {
+                    var order = listed.Select(channel => channel.Port).ToList();
+                    _channels.Sort((a, b) => order.IndexOf(int.Parse(a.Variables["WORLD_PORT"]))
+                        .CompareTo(order.IndexOf(int.Parse(b.Variables["WORLD_PORT"]))));
+                    return;
+                }
+
+                if (waited.Elapsed > StartTimeout)
+                {
+                    throw new TimeoutException($"The login server lists {listed.Count} of {_channels.Count} channels.");
+                }
+
+                await Task.Delay(100);
+            }
         }
 
         private Task<ServerProcess> StartAct4Async(string root, string binaries, string databaseName,
