@@ -295,12 +295,12 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private async Task RewardAsync(int bracket, PlayerComponentBundle character)
         {
             var gold = rewardService.GetGold(bracket);
-            character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
-            await character.SendPacketAsync(character.GenerateGold());
-            if (character.Dignity < 100)
+            await character.OnPlayersMapAsync(() =>
             {
-                character.Dignity = 100;
-            }
+                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                character.Dignity = Math.Max(character.Dignity, (short)100);
+                return character.SendPacketAsync(character.GenerateGold());
+            });
 
             await character.GainReputationAsync(penaltyService, rewardService.GetReputation(character.Level));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.EarnedReputationAndReward, 4, gold));

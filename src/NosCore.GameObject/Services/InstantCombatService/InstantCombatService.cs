@@ -325,8 +325,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public async Task RewardAsync(PlayerComponentBundle character)
         {
             var gold = rewardService.GetGold(character.Level);
-            character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
-            await character.SendPacketAsync(character.GenerateGold());
+            await character.OnPlayersMapAsync(() =>
+            {
+                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                return character.SendPacketAsync(character.GenerateGold());
+            });
             var reputation = rewardService.GetReputation(character.Level);
             await character.GainReputationAsync(penaltyService, reputation);
             if (character.Family is { } family)
@@ -335,8 +338,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
 
             var spPoints = rewardService.GetSpAdditionPoints(character.Level);
-            character.AddAdditionalSpPoints(spPoints, worldConfiguration);
-            await character.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            await character.OnPlayersMapAsync(() =>
+            {
+                character.AddAdditionalSpPoints(spPoints, worldConfiguration);
+                return character.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            });
             foreach (var (message, amount) in new[]
                      {
                          (Game18NConstString.VictoryReceivedGold, gold),

@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (entrance.Definition is { } definition)
                 {
                     await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition));
-                    await RewardStepAsync(character, c => OnPlayersMapAsync(c, live => clearRewardService.PayGoldAsync(live, definition, run.MonstersKilled)));
+                    await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
                     await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
                 }
 
@@ -197,33 +197,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // The score shows the base values; the rate, low-level boost and bonuses apply only to what is gained.
         private Task AwardExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate) =>
-            OnPlayersMapAsync(character, live => AddExperienceAsync(live, experience, jobExperience, rate));
-
-        // Experience and gold change on the player's map, as a kill's and a pickup's do, so the two never
-        // write over each other. A player who moved while waiting for a map is followed to the next one.
-        private static async Task OnPlayersMapAsync(PlayerComponentBundle character, Func<PlayerComponentBundle, Task> change)
-        {
-            while (character.MapInstance is { } map)
-            {
-                var done = await map.Executor.RunAsync(async () =>
-                {
-                    var live = character;
-                    if (live.MapInstance != map)
-                    {
-                        return false;
-                    }
-
-                    await change(live);
-                    return true;
-                });
-                if (done)
-                {
-                    return;
-                }
-            }
-
-            await change(character);
-        }
+            character.OnPlayersMapAsync(() => AddExperienceAsync(character, experience, jobExperience, rate));
 
         private Task AddExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)
         {
