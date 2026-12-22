@@ -158,6 +158,12 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.CleftOfDarkness;
                     objectset = true;
                 }
+                else if (((i > 2629) && (i < 2639)) || ((i > 2639) && (i < 2642)))
+                {
+                    // Act 7: the field maps of Moritius. Its harbours, ships and villages have no monsters to loot.
+                    mapTypeId = MapTypeType.Act7;
+                    objectset = true;
+                }
                 else if ((i > 2643) && (i < 2649))
                 {
                     // "Celestial Spire" floors 1-5

@@ -213,7 +213,15 @@ namespace NosCore.Parser.Parsers
                 },
                 new()
                 {
+                    MapTypeId = MapTypeType.Act7,
+                    GoldMultiplier = 10,
+                    MapTypeName = "Act7",
+                    PotionDelay = 300
+                },
+                new()
+                {
                     MapTypeId = MapTypeType.CelestialSpire,
+                    GoldMultiplier = 10,
                     MapTypeName = "CelestialSpire",
                     PotionDelay = 300
                 },

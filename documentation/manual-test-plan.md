@@ -460,6 +460,10 @@ same damage means only one of the two is being read.
 - [ ] Beat Glacerus: every raider gets one Glacerus' Mane (2523) besides the box, and 2 400 reputation;
       Grenigas, Zenas and Erenia pay 2 700
 
+- [ ] After a re-parse, kill many monsters on the Polluted Path (2640): besides their own items they drop common
+      loot such as item 1012, and two or three at once of items 2410, 2411, 2416 and 2417. In the
+      Celestial Spire item 2407 takes the place of item 2410
+
 ### A monster's mana
 
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
@@ -2285,6 +2289,8 @@ with Volcanic Roar on the quicklist:
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level
+- [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641) and in the Celestial Spire (2644 to 2648) the band
+      is ten times that: a level 95 monster drops 3 800 to 11 400 gold
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
       one kill in twenty
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a

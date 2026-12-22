@@ -89,6 +89,7 @@ namespace NosCore.Parser.Tests
                 MapTypeType.Mine1, MapTypeType.Mine2, MapTypeType.MeadowOfMine,
                 MapTypeType.SunnyPlain, MapTypeType.Fernon, MapTypeType.FernonF,
                 MapTypeType.Cliff, MapTypeType.CometPlain, MapTypeType.LandOfTheDead,
+                MapTypeType.Act7, MapTypeType.CelestialSpire,
             })
             {
                 Assert.IsTrue(_savedDrops.Any(d => d.MapTypeId == mapType),

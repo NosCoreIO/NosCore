@@ -56,6 +56,10 @@ namespace NosCore.Parser.Tests
         [DataRow((short)240, MapTypeType.Act62)]
         [DataRow((short)260, MapTypeType.Act32)]
         [DataRow((short)261, MapTypeType.Oasis)]
+        [DataRow((short)2630, MapTypeType.Act7)]
+        [DataRow((short)2638, MapTypeType.Act7)]
+        [DataRow((short)2641, MapTypeType.Act7)]
+        [DataRow((short)2644, MapTypeType.CelestialSpire)]
         public async Task AMapGetsTheTypeOfItsRange(short mapId, MapTypeType type)
         {
             GivenMaps(mapId);
@@ -117,7 +121,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task MapsWithoutAKnownTypeAreSkipped()
         {
-            GivenMaps(19, 290);
+            GivenMaps(19, 290, 2628, 2629, 2639, 2642, 2650);
 
             await _parser.InsertMapTypeMapsAsync();
 
