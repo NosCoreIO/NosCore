@@ -27,18 +27,18 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertShopsAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
+            var npcs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
             var captured = new Dictionary<int, ShopDto>();
             foreach (var packet in packets.OfType<ShopPacket>().Where(s => s.VisualType == VisualType.Npc))
             {
-                if (npcIds.Contains((int)packet.VisualId) && packet.ShopType is { } shopType)
+                if (npcs.TryGetValue((int)packet.VisualId, out var npc) && packet.ShopType is { } shopType)
                 {
                     captured.TryAdd((int)packet.VisualId, new ShopDto
                     {
                         MapNpcId = (int)packet.VisualId,
                         MenuType = packet.MenuType,
                         ShopType = shopType,
-                        NameI18NKey = ShopNames.KeyOf((int)packet.VisualId) ?? string.Empty
+                        NameI18NKey = ShopNames.KeyOf(npc.MapId, npc.VNum)
                     });
                 }
             }
