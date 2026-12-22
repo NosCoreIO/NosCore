@@ -9,7 +9,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
@@ -343,7 +342,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             var inv = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(ItemVNum, 1), Session.Character.CharacterId)).NotNull().First();
-            var mapItem = Session.Character.MapInstance.PutItem(1, inv.ItemInstance, Session).NotNull();
+            var mapItem = World.Create<ItemDropService>().PutItem(Session, inv.ItemInstance, 1).NotNull();
             MapItemVisualId = mapItem.VisualId;
             DroppedInstanceId = mapItem.ItemInstance.NotNull().Id;
             Assert.AreEqual(0, Session.Character.Inventory.CountItem(ItemVNum));
