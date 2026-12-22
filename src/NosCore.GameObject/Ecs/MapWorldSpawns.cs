@@ -94,7 +94,7 @@ public static class MapWorldSpawns
                 new ManaComponent(npcMonster.MaxMp, npcMonster.MaxMp),
                 new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
                 // NoAttack is strictly a "locked/untargetable" state flag here (the faction
-                // rule in BattleService.CanAttack is what actually protects NPCs from
+                // rule in Hostility.CanAttack is what actually protects NPCs from
                 // players — NPCs and players are allies). NPCs default to unlocked so
                 // monsters can land hits on them.
                 new VisualComponent(0, 0, 0, 0, false, false, false),
