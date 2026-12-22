@@ -211,11 +211,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AChanceToIncreaseAttackPowerJoinsTheChanceDamageRolls()
+        public void AChanceToIncreaseAttackPowerIsKeptApartFromTheDamageRolls()
         {
             var stats = StatsWith(Card(BCardEffect.IncreaseDamageIncreasingPropability, 15, 30));
 
-            CollectionAssert.AreEqual(new[] { new ChanceDamage(15, 30) }, stats.ChanceDamage?.ToArray());
+            CollectionAssert.AreEqual(new[] { new ChanceDamage(15, 30) }, stats.AttackPowerChance?.ToArray());
+            Assert.IsNull(stats.ChanceDamage);
         }
 
         [TestMethod]

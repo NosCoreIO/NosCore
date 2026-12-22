@@ -39,6 +39,7 @@ public sealed class CardStatTotals
     public int FinalCrit, FinalCritTaken;
     public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, DefenceMagicPercent, MaxHpPercentPerHit;
     public List<ChanceDamage>? ChanceDamage;
+    public List<ChanceDamage>? AttackPowerChance;
     public List<ChanceDamageTaken>? ChanceDamageTaken;
     public List<LowLevelDamageTaken>? LowLevelDamageTaken;
     public List<ChanceDamage>? DefenceIgnoredChance;

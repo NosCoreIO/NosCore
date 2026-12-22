@@ -11,7 +11,6 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 
 [HandlesBCard(BCardEffect.CriticalDamageIncreasingPropability)]
 [HandlesBCard(BCardEffect.CriticalDamageReducingPropability, Reduces = true)]
-[HandlesBCard(BCardEffect.IncreaseDamageIncreasingPropability)]
 [HandlesBCard(BCardEffect.IncreaseDamageDecreasingPropability, Reduces = true)]
 [HandlesBCard(BCardEffect.LionLoaDamageChance)]
 [HandlesBCard(BCardEffect.EagleLoaDamageChance)]
