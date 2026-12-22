@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            _map = World.GetBaseMap(0);
+            _map = await World.CreateIdleMapAsync(0);
         }
 
         [TestMethod]
