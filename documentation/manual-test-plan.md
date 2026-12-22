@@ -466,7 +466,11 @@ same damage means only one of the two is being read.
 - [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
 - [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
       enough Seed of Power) is sent and you wake up at your save point. The map change clears the
-      centre line before it can be read, so check the packet log
+      centre line before it can be read, so check the packet log. Once you arrive the chat says
+      you do not have enough Seed of Power
+- [ ] Above level 20 with at least 10 Seeds of Power, answer "continue here": a yellow chat line
+      says 10 Seeds of Power were used before the seed stack drops by 10, and you stand up at half
+      HP and MP where you fell
 - [ ] Fall in an Instant Combat: the return-to-village line and the time-space UI clear are sent
       before you wake up in the village
 - [ ] With a second character watching, die often enough for the dignity to cross into a lower
