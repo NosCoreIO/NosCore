@@ -76,6 +76,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             var pairy = _session.Character.GeneratePairy(_fairy);
 
             Assert.AreEqual(17, pairy.Morph);
+            Assert.AreEqual((byte)17, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().FairyMorph);
             Assert.AreEqual(50, pairy.ElementRate);
         }
 

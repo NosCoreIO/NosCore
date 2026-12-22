@@ -55,7 +55,7 @@ public static class PlayerSheetExtensions
                 Fairy = (byte)(fairy == null ? 0 : 4),
                 FairyElement = (byte)(fairy?.Item.Element ?? 0),
                 FairyBooster = false,
-                FairyMorph = (byte)(fairy?.Item.Morph ?? 0),
+                FairyMorph = (byte)player.FairyMorph(fairy),
                 ShowInEffect = false,
                 Morph = player.ShownMorph,
                 WeaponUpgradeRareSubPacket = player.GetWeaponUpgradeRareSubPacket(),
