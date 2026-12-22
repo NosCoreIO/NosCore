@@ -538,6 +538,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AQuickForwardTeleportJumpsItsFieldsTheWayTheCasterFaces()
+        {
+            await new Spec("Type 83 subtype 3 moves the caster its fields in the direction it faces")
+                .Given(TheCasterStandsAt_Facing_, (short)0, (short)7, (byte)1)
+                .And(TheSkillTeleports_FieldsForward, 4)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCasterShouldStandAt_, (short)4, (short)7)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ADiagonalTeleportCountsEachCellAsTheDiagonalOfOne()
         {
             await new Spec("Facing a diagonal, a radius of 8 fields is 6 cells")
@@ -765,6 +776,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                         Type = BCardEffect.SpecialEffects2TeleportInRadius.Type(),
                         SubType = BCardEffect.SpecialEffects2TeleportInRadius.SubType(),
                         FirstData = radius,
+                    },
+                }));
+        }
+
+        private void TheSkillTeleports_FieldsForward(int fields)
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 1194, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.MeteoriteTeleportTeleportForward.Type(),
+                        SubType = BCardEffect.MeteoriteTeleportTeleportForward.SubType(),
+                        FirstData = fields,
                     },
                 }));
         }
