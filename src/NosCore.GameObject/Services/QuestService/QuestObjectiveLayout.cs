@@ -15,14 +15,14 @@ public static class QuestObjectiveLayout
     public static int? ItemVNum(this QuestObjectiveDto objective, QuestType type) => type switch
     {
         QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Required or QuestType.Wear
-            or QuestType.CollectMapEntity => objective.SecondData,
+            or QuestType.CollectMapEntity or QuestType.Needed => objective.SecondData,
         _ => objective.FirstData
     };
 
     public static int? NpcVNum(this QuestObjectiveDto objective, QuestType type) => type switch
     {
         QuestType.Brings => objective.SecondData,
-        QuestType.Required => objective.FirstData,
+        QuestType.Required or QuestType.Needed => objective.FirstData,
         _ => null
     };
 
@@ -37,7 +37,7 @@ public static class QuestObjectiveLayout
     public static int RequiredAmount(this QuestObjectiveDto objective, QuestType type) => type switch
     {
         QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Brings or QuestType.Required
-            or QuestType.CollectMapEntity => objective.ThirdData ?? 0,
+            or QuestType.CollectMapEntity or QuestType.Needed => objective.ThirdData ?? 0,
         // A time-space without a count is cleared once.
         QuestType.TimesSpace => objective.SecondData ?? 1,
         QuestType.FlowerQuest => objective.FirstData,
