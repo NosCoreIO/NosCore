@@ -245,7 +245,7 @@ public override void OnFirstEnter(IInstanceRun run)
 | `raid-*` | A raid gate; `RaidGateScripts` in the parser names the script each gate runs, by the gate's map and cell |
 | `act4-<raid>` | `Act4RaidService`, for each family of the side whose raid opened, through the gate on Glacernon's raid map |
 | `act4-ship`, `act5-ship` | The ship services, on their departure schedule |
-| `instant-combat`, `ice-breaker`, `land-of-death`, `talent-arena`, `rainbow-battle`, `sheep-farm`, `bushi-king-defence` | Their event service, at the times listed under `Events` in `configuration/world.yml`, or a GM's `$Event` |
+| `instant-combat`, `ice-breaker`, `land-of-death`, `talent-arena`, `rainbow-battle`, `sheep-farm`, `bushi-king-defence`, `dodge-meteor` | Their event service, at the times listed under `Events` in `configuration/world.yml`, or a GM's `$Event` |
 
 The `Events` list is per channel. An event starts at the times of day in `At`, or every `Every`
 from midnight shifted by `Offset`, and announces itself with a countdown first.

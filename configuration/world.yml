@@ -74,13 +74,18 @@ Events:
 - Type: RainbowBattle
   Every: 02:00:00
   Offset: 01:00:00
-# The mini-game raids share the quarter past: a packet trace shows each of them there, in different hours.
-- Type: SheepFarm
-  Every: 02:00:00
-  Offset: 01:15:00
+# The mini-game raids take the quarter past in turn, each every third hour: a packet trace shows
+# Dodge Meteor at 02:15, 08:15 and 11:15, Bushi King Defence at 03:15 and 09:15, Sheep Farm at 04:15
+# and 10:15.
+- Type: DodgeMeteor
+  Every: 03:00:00
+  Offset: 02:15:00
 - Type: BushiKingDefence
-  Every: 02:00:00
+  Every: 03:00:00
   Offset: 00:15:00
+- Type: SheepFarm
+  Every: 03:00:00
+  Offset: 01:15:00
 # Sails on the hour and half past; boarding opens 25 minutes before.
 - Type: Act4Ship
   Every: 00:30:00

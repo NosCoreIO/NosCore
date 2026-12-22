@@ -16,6 +16,7 @@ namespace NosCore.Data.Enumerations.Event
         RainbowBattle,
         MasterArena,
         SheepFarm,
-        BushiKingDefence
+        BushiKingDefence,
+        DodgeMeteor
     }
 }

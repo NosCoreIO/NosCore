@@ -78,7 +78,8 @@ namespace NosCore.PacketHandlers.Tests.Game
             CollectionAssert.AreEquivalent(new[]
             {
                 typeof(SheepFarmJoinPacket), typeof(SheepFarmQuestionPacket), typeof(BushiKingJoinPacket),
-                typeof(BushiKingQuestionPacket), typeof(SidedMonsterInPacket),
+                typeof(BushiKingQuestionPacket), typeof(SidedMonsterInPacket), typeof(DodgeMeteorJoinPacket),
+                typeof(DodgeMeteorQuestionPacket),
             }, PacketTypes.LocalVariants());
 
         private async Task ArrivesForAsync(string line, IPacketHandler handler)

@@ -24,6 +24,7 @@ namespace NosCore.Data.Enumerations.Map
         ArenaInstance,
         InstantCombatInstance,
         SheepFarmInstance,
-        BushiKingDefenceInstance
+        BushiKingDefenceInstance,
+        DodgeMeteorInstance
     }
 }
