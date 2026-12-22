@@ -8,7 +8,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261221141440_AddPlayerActionLog : Migration
+public partial class _20261222015823_AddPlayerActionLog : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221183037_UniqueActiveCharacterNames";
+    public override string LastMigrationId => "20261222015823_AddPlayerActionLog";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,7 +28,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "arena_type", new[] { "none", "individual", "family" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "attack_type", new[] { "melee", "ranged", "magical" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_log_type", new[] { "account_creation", "character_creation", "email_update" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authority_type", new[] { "user", "moderator", "game_master", "administrator", "root", "closed", "banned", "unconfirmed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "bazaar_operation_state", new[] { "pending", "settled", "compensated" });
@@ -65,6 +64,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "noscore_pocket_type", new[] { "equipment", "main", "etc", "miniland", "specialist", "costume", "wear", "mount", "raid", "first_partner_inventory", "second_partner_inventory", "third_partner_inventory" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "npc_service", new[] { "equipment_upgrade", "equipment_rarify", "accessory_option", "resistance_sum", "specialist_card_upgrade", "relict_examination", "family_manager", "specialist_card_perfection", "tattoo_application", "tattoo_upgrade" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "penalty_type", new[] { "muted", "banned", "block_exp", "block_f_exp", "block_rep", "warning" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "player_action_type", new[] { "trade_item_given", "trade_gold_given", "trade_bank_gold_given", "item_dropped", "item_picked_up", "item_destroyed", "npc_shop_bought", "npc_shop_sold", "player_shop_bought", "bazaar_listed", "bazaar_bought", "bazaar_claimed", "parcel_claimed", "command_used", "gold_picked_up" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "portal_type", new[] { "ts_normal", "closed", "open", "miniland", "ts_end", "ts_end_closed", "exit", "exit_closed", "raid", "effect", "blue_raid", "dark_raid", "time_space", "shop_teleport", "map_portal" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_reward_type", new[] { "none", "gold", "gold_per_monster", "experience", "experience_per_monster", "job_experience", "consecutive_item", "etc_main_item", "wear_item", "reputation", "gold_per_kill", "experience_per_kill", "job_experience_per_kill", "not_repeatable", "class_item", "hero_experience", "level", "level_and_job_level" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_type", new[] { "hunt", "special_collect", "collect_in_raid", "brings", "capture_without_getting_the_monster", "capture", "times_space", "product", "number_of_kill", "target_reput", "ts_point", "dialog1", "collect_in_ts", "required", "wear", "needed", "collect", "transmit_gold", "go_to", "collect_map_entity", "use", "dialog2", "un_know", "inspect", "win_raid", "flower_quest", "defeat_enemies" });
@@ -191,38 +191,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ActId");
 
                 b.ToTable("ActPart");
-            });
-
-        modelBuilder.Entity("NosCore.Database.Entities.AuditLog", b =>
-            {
-                b.Property<Guid>("AuditId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<int>("AuditLogType")
-                    .HasColumnType("integer");
-
-                b.Property<string>("TargetId")
-                    .IsRequired()
-                    .HasMaxLength(80)
-                    .HasColumnType("character varying(80)");
-
-                b.Property<string>("TargetType")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
-
-                b.Property<Instant>("Time")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Value")
-                    .IsRequired()
-                    .HasMaxLength(255)
-                    .HasColumnType("character varying(255)");
-
-                b.HasKey("AuditId");
-
-                b.ToTable("AuditLog");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.BCard", b =>
@@ -3045,6 +3013,56 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("AccountId");
 
                 b.ToTable("PenaltyLog");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.PlayerActionLog", b =>
+            {
+                var playerActionLogId = b.Property<long>("PlayerActionLogId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(playerActionLogId);
+
+                b.Property<short?>("Amount")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("Command")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<long?>("Gold")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid?>("ItemInstanceId")
+                    .HasColumnType("uuid");
+
+                b.Property<short?>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapId")
+                    .HasColumnType("smallint");
+
+                b.Property<long?>("OtherCharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<byte>("PlayerActionType")
+                    .HasColumnType("smallint");
+
+                b.Property<Instant>("Time")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("PlayerActionLogId");
+
+                b.HasIndex("ItemInstanceId");
+
+                b.HasIndex("OtherCharacterId");
+
+                b.HasIndex("CharacterId", "Time");
+
+                b.ToTable("PlayerActionLog");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Portal", b =>

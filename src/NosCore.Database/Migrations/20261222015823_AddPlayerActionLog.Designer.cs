@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 [DbContext(typeof(NosCoreContext))]
-[Migration("20261221141440_AddPlayerActionLog")]
-partial class _20261221141440_AddPlayerActionLog
+[Migration("20261222015823_AddPlayerActionLog")]
+partial class _20261222015823_AddPlayerActionLog
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -605,11 +605,17 @@ partial class _20261221141440_AddPlayerActionLog
 
                 b.HasKey("CharacterId");
 
-                b.HasIndex("AccountId");
-
                 b.HasIndex("CurrentScriptId");
 
                 b.HasIndex("MapId");
+
+                b.HasIndex("ServerId", "Name")
+                    .IsUnique()
+                    .HasFilter("\"State\" = 1");
+
+                b.HasIndex("AccountId", "ServerId", "Slot")
+                    .IsUnique()
+                    .HasFilter("\"State\" = 1");
 
                 b.ToTable("Character");
             });
@@ -1781,6 +1787,9 @@ partial class _20261221141440_AddPlayerActionLog
                     .IsRequired()
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
+
+                b.Property<bool>("NoPartyExperienceWhileRidden")
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("OnlyForBoundItems")
                     .HasColumnType("boolean");
