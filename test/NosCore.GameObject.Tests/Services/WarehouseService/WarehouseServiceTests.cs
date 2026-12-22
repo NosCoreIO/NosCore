@@ -6,6 +6,7 @@
 
 using NosCore.Database.Mapping;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -38,17 +39,21 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             World = await TestWorld.CreateAsync();
 
             var optionsBuilder = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(
-                Guid.NewGuid().ToString());
+                Guid.NewGuid().ToString()).ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning));
             NosCoreContext ContextBuilder() => new NosCoreContext(optionsBuilder.Options);
 
             WarehouseItemDao = new Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>(NullLogger<Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
             WarehouseDao = new Dao<Database.Entities.Warehouse, WarehouseDto, Guid>(NullLogger<Dao<Database.Entities.Warehouse, WarehouseDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
             ItemInstanceDao = new Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
 
+            var warehouseOperationDao = new Dao<Database.Entities.WarehouseOperation, WarehouseOperationDto, Guid>(NullLogger<Dao<Database.Entities.WarehouseOperation, WarehouseOperationDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
             Service = new GameObject.Services.WarehouseService.WarehouseService(
                 WarehouseItemDao,
                 WarehouseDao,
-                ItemInstanceDao);
+                ItemInstanceDao,
+                warehouseOperationDao,
+                new DaoTransactionScope(ContextBuilder),
+                World.Clock);
 
             var session = await World.CreateSessionAsync();
             OwnerId = session.Character.CharacterId;
@@ -239,15 +244,36 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         public async Task StackingAddsToTheSameItemUpToTheCap()
         {
             await StoreStackAsync(995, 3);
-            Assert.AreEqual<short>(4, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999));
+            Assert.AreEqual<short>(4, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999, Guid.NewGuid()));
             Assert.AreEqual<short?>(999, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task AStackRequestSentAgainAnswersWhatItDidWithoutAddingTwice()
+        {
+            await StoreStackAsync(5, 3);
+            var operationId = Guid.NewGuid();
+            Assert.AreEqual<short>(10, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999, operationId));
+            Assert.AreEqual<short>(10, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999, operationId));
+            Assert.AreEqual<short?>(15, await AmountAtAsync(3));
+            Assert.AreEqual<short>(10, await Service.SettleStackAsync(operationId));
+        }
+
+        [TestMethod]
+        public async Task AStackSettledBeforeItArrivesTakesNothing()
+        {
+            await StoreStackAsync(5, 3);
+            var operationId = Guid.NewGuid();
+            Assert.AreEqual<short>(0, await Service.SettleStackAsync(operationId));
+            Assert.AreEqual<short>(0, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999, operationId));
+            Assert.AreEqual<short?>(5, await AmountAtAsync(3));
         }
 
         [TestMethod]
         public async Task StackingOntoAnotherItemTakesNothing()
         {
             await StoreStackAsync(5, 3);
-            Assert.AreEqual<short>(0, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1013, 10, 999));
+            Assert.AreEqual<short>(0, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1013, 10, 999, Guid.NewGuid()));
             Assert.AreEqual<short?>(5, await AmountAtAsync(3));
         }
 

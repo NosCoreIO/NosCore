@@ -33,8 +33,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub
         public Task<bool> SplitWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split) =>
             warehouseService.SplitItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot, split);
 
-        public Task<short> StackWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum, short amount, short maxAmount) =>
-            warehouseService.StackItemAsync(ownerId, warehouseType, slot, itemVNum, amount, maxAmount);
+        public Task<short> StackWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum, short amount, short maxAmount, Guid operationId) =>
+            warehouseService.StackItemAsync(ownerId, warehouseType, slot, itemVNum, amount, maxAmount, operationId);
+
+        public Task<short> SettleWarehouseStackAsync(Guid operationId) => warehouseService.SettleStackAsync(operationId);
 
         public Task<short> MergeWarehouseItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, short amount, short maxAmount) =>
             warehouseService.MergeItemAsync(ownerId, warehouseType, sourceSlot, destinationSlot, amount, maxAmount);

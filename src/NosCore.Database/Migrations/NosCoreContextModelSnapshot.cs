@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222063945_AppliedBazaarOperations";
+    public override string LastMigrationId => "20261222103152_WarehouseOperations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4292,6 +4292,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("WarehouseId");
 
                 b.ToTable("WarehouseItem");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.WarehouseOperation", b =>
+            {
+                b.Property<Guid>("WarehouseOperationId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<short>("Amount")
+                    .HasColumnType("smallint");
+
+                b.Property<Instant>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("WarehouseOperationId");
+
+                b.HasIndex("CreatedAt");
+
+                b.ToTable("WarehouseOperation");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.UsableInstance", b =>
