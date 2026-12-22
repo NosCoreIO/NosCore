@@ -22,7 +22,7 @@ public interface IChannelHub
     Task SetMaintenance(bool isGlobal, bool value);
 
     [HandWritten]
-    Task<bool> Ping();
+    Task<PingChannelReply> Ping();
 
     [CallerChannel]
     Task<bool> IsInMaintenanceAsync();

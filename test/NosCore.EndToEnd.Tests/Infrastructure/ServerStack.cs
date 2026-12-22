@@ -43,6 +43,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public int Act4Port { get; private set; }
 
         private ServerProcess? _act4;
+        private ServerProcess? _master;
+        private ServerProcess? _login;
 
         // One world server per channel, on one master and one login server.
         private const string WorldServer = "NosCore.WorldServer";
@@ -64,7 +66,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             try
             {
                 var shared = stack.WriteConfiguration(root, databaseName, 0);
-                await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
+                stack._master = await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
 
                 // Channels are listed in the order they registered, so each one is up before the next
                 // starts; the login server and the unlisted Act 4 world load alongside them.
@@ -78,7 +80,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         stack.WriteConfiguration(root, databaseName, port, testClock: true), world));
                 }
 
-                await login;
+                stack._login = await login;
                 stack._act4 = await act4;
             }
             catch
@@ -119,6 +121,31 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 stack.WriteConfiguration(root, databaseName, 0), environment);
             return stack._servers.SelectMany(s => s.Output).ToList();
         }
+
+        // Ends a server the way a crash does, with no chance to save or say goodbye.
+        public Task KillMasterAsync() => Running(_master).StopAsync();
+
+        public Task KillChannelAsync(int channel) => _channels[channel].StopAsync();
+
+        // Starts a killed server again on the same ports, configuration and database.
+        public async Task StartMasterAgainAsync() => _master = await StartAgainAsync(Running(_master));
+
+        public async Task StartChannelAgainAsync(int channel) => _channels[channel] = await StartAgainAsync(_channels[channel]);
+
+        public async Task RestartLoginAsync() => _login = await StartAgainAsync(Running(_login));
+
+        private static ServerProcess Running(ServerProcess? server) =>
+            server ?? throw new InvalidOperationException("That server was not started.");
+
+        private async Task<ServerProcess> StartAgainAsync(ServerProcess server)
+        {
+            await server.StopAsync();
+            return await StartAsync(server.Binaries, server.Name, server.ReadyLine, server.Configuration, server.Variables);
+        }
+
+        // The lines a server wrote, from every run of it, for a scenario about what it reports.
+        public IEnumerable<string> Lines(string server) =>
+            _servers.Where(s => s.Name == server).SelectMany(s => s.Output);
 
         // Moves a channel's clock forward, with every timer and countdown on it, and returns the
         // time the channel reads afterwards.
@@ -214,7 +241,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 start.Environment[key] = value;
             }
 
-            var server = new ServerProcess(name, Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start"));
+            var server = new ServerProcess(name, Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start"))
+            {
+                Binaries = binaries,
+                ReadyLine = readyLine,
+                Configuration = configuration,
+                Variables = environment,
+            };
             _servers.Add(server);
             await server.WaitForAsync(readyLine, StartTimeout);
             return server;
@@ -336,7 +369,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             public string Name { get; }
 
-            public bool HasExited => _process.HasExited;
+            public required string Binaries { get; init; }
+
+            public required string ReadyLine { get; init; }
+
+            public required string Configuration { get; init; }
+
+            public required Dictionary<string, string> Variables { get; init; }
+
+            // A server the stack stopped on purpose has not exited by itself.
+            public bool HasExited => !_stopped && _process.HasExited;
 
             public int ExitCode => _process.ExitCode;
 
@@ -358,7 +400,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         return;
                     }
 
-                    if (_process.HasExited)
+                    if (HasExited)
                     {
                         break;
                     }
@@ -379,15 +421,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             public async Task StopAsync()
             {
-                if (_process.HasExited)
+                if (_stopped)
                 {
                     return;
                 }
 
-                _process.Kill(true);
+                _stopped = true;
+                if (!_process.HasExited)
+                {
+                    _process.Kill(true);
+                }
+
                 await _process.WaitForExitAsync();
                 _process.Dispose();
             }
+
+            private bool _stopped;
 
             private void KillQuietly()
             {

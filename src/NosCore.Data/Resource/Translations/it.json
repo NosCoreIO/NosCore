@@ -64,7 +64,6 @@
   "MAPTYPES_PARSED": "{0} MapTypes Sincronizzati!",
   "MAP_DONT_EXIST": "Questa mappa non esiste!",
   "MASTER_SERVER_PING": "Ping a MasterServer",
-  "MASTER_SERVER_PING_FAILED": "Ping a MasterServer fallito",
   "MASTER_SERVER_RETRY": "Impossibile connettersi al MasterServer! Provando ancora tra {0} secondi...",
   "MONSTERS_PARSED": "{0} MapMonsters Sincronizzati!",
   "NOT_ENOUGH_GOLD": "Non hai abbastanza oro.",

@@ -44,7 +44,8 @@ namespace NosCore.LoginServer
                 logger.LogError(logLanguage[LogLanguageKey.DATABASE_NOT_UPTODATE]);
                 throw;
             }
-            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, logger, logLanguage);
+            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, () => Task.CompletedTask, logger, logLanguage,
+                stoppingToken);
 
             await Task.WhenAny(connectTask, networkManager.RunServerAsync(stoppingToken));
         }

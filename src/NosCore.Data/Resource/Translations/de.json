@@ -70,7 +70,6 @@
   "MAPTYPES_PARSED": "{0} MapTypes geladen!",
   "MAP_DONT_EXIST": "Die Map existiert nicht!",
   "MASTER_SERVER_PING": "Ping zum Master Server",
-  "MASTER_SERVER_PING_FAILED": "Ping zum Master Server fehlgeschlagen!",
   "MASTER_SERVER_RETRY": "Keine Verbindung zum MasterServer! Versuche erneut in {0} sekunden...",
   "MONSTERS_PARSED": "{0} MapMonsters Parsed!",
   "NOT_ENOUGH_GOLD": "Nicht genügend Gold",

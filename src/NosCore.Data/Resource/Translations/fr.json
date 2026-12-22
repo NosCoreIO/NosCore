@@ -97,7 +97,6 @@
   "UNKWNOWN_RECEIVERTYPE": "Type de destinataire inconnu.",
   "VISUALTYPE_UNKNOWN": "Type visuel inconnu : {0}",
   "MASTER_SERVER_PING": "Ping vers le master server.",
-  "MASTER_SERVER_PING_FAILED": "Ping échoué, aucune réponse du serveur master.",
   "CANT_CHANGE_SAME_CLASS": "Vous avez déjà changé de classe, vous ne pouvez donc plus le refaire.",
   "SHOPITEMS_LOADED": "{0} ShopItem chargés.",
   "SHOPITEMS_PARSED": "{0} ShopItems parsés.",

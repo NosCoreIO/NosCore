@@ -47,7 +47,6 @@
   "MAPTYPES_PARSED": "{0} MapTypes wprowadzono!",
   "MAP_DONT_EXIST": "Ta mapa nie istnieje!",
   "MASTER_SERVER_PING": "Ping do Master Server",
-  "MASTER_SERVER_PING_FAILED": "Ping do Master Server nie powiodło się",
   "MASTER_SERVER_RETRY": "Nie można połączyć się z serwerem głównym! Ponowna próba za {0} sekund...",
   "MONSTERS_PARSED": "{0} MapMonsters wprowadzono!",
   "NOT_IN_BLACKLIST": "Ten gracz nie jest na Twojej czarnej liście!",
