@@ -183,6 +183,36 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ACopyOnAnotherCellIsRemovedToo()
+        {
+            var fresh = new Database();
+            await fresh.ImportAsync();
+            var rerun = await AnEarlierImportAsync();
+            await rerun.MapNpcs.TryInsertOrUpdateAsync(new[] { new MapNpcDto { MapNpcId = 101, MapId = 1, VNum = 1, MapX = 12, MapY = 11 } }).OrThrowAsync();
+            await rerun.Shops.TryInsertOrUpdateAsync(new[] { new ShopDto { ShopId = 3, MapNpcId = 101, MenuType = 0, ShopType = 3 } }).OrThrowAsync();
+
+            await rerun.ImportAsync();
+
+            Assert.AreEqual(fresh.Contents(), rerun.Contents());
+        }
+
+        [TestMethod]
+        public async Task WithoutACaptureTheStoredNpcsStay()
+        {
+            var database = await AnEarlierImportAsync();
+            var npcMonsters = DaoMock.Create<NpcMonsterDto, short>();
+            npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
+            var npcTalks = DaoMock.Create<NpcTalkDto, short>();
+            npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
+
+            await new MapNpcParser(database.MapNpcs, npcMonsters.Object, npcTalks.Object, database.Shops, database.ShopItems, database.ShopSkills,
+                database.Teleporters, database.Recipes, database.RecipeItems, new Mock<ILogger<MapNpcParser>>().Object, TestLocalizers.Log)
+                .InsertMapNpcsAsync([]);
+
+            Assert.AreEqual(2, database.MapNpcs.LoadAll().Count());
+        }
+
+        [TestMethod]
         public async Task EachSoulstoneRoomKeepsOnlyItsOwnStone()
         {
             // An earlier import stacked five soulstones on one cell of 2107; a packet trace shows the Pyjama

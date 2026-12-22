@@ -66,12 +66,13 @@ namespace NosCore.Parser.Parsers
                 monsters.Add(monster);
             }
 
-            // A row stored on a captured monster's cell under another id is a copy from an earlier import.
-            var ids = monsters.Select(s => s.MapMonsterId).ToHashSet();
-            var cells = monsters.Select(s => (s.MapId, s.VNum, s.MapX, s.MapY)).ToHashSet();
-            await mapMonsterDao.TryDeleteAsync(stored.Values
-                .Where(s => !ids.Contains(s.MapMonsterId) && cells.Contains((s.MapId, s.VNum, s.MapX, s.MapY)))
-                .Select(s => s.MapMonsterId).ToList()).OrThrowAsync();
+            // The capture is the only source of map monsters, so a stored row it no longer yields is a copy
+            // an earlier import made.
+            if (monsters.Count > 0)
+            {
+                var ids = monsters.Select(s => s.MapMonsterId).ToHashSet();
+                await mapMonsterDao.TryDeleteAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList()).OrThrowAsync();
+            }
 
             var changed = monsters.Where(s => !stored.TryGetValue(s.MapMonsterId, out var row)
                 || (row.MapId, row.VNum, row.MapX, row.MapY, row.Direction, row.IsDisabled) != (s.MapId, s.VNum, s.MapX, s.MapY, s.Direction, s.IsDisabled)).ToList();
