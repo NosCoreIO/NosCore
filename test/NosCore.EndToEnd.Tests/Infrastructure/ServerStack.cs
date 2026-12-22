@@ -122,6 +122,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return stack._servers.SelectMany(s => s.Output).ToList();
         }
 
+        // Runs a server with a command instead of starting it, and returns its exit code.
+        public static async Task<int> RunAloneAsync(string name, string databaseName, params string[] arguments)
+        {
+            var root = RepositoryRoot();
+            await using var stack = new ServerStack(FreePort());
+            var start = new ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = Path.Combine(root, "build", "net11.0"),
+                UseShellExecute = false,
+            };
+            start.ArgumentList.Add(name + ".dll");
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            start.ArgumentList.Add("--config");
+            start.ArgumentList.Add(stack.WriteConfiguration(root, databaseName, 0));
+            using var process = Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start");
+            using var timeout = new CancellationTokenSource(StartTimeout);
+            await process.WaitForExitAsync(timeout.Token);
+            return process.ExitCode;
+        }
+
         // Ends a server the way a crash does, with no chance to save or say goodbye.
         public Task KillMasterAsync() => Running(_master).StopAsync();
 

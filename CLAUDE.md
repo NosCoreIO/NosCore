@@ -223,6 +223,10 @@ dotnet test NosCore.sln
   `instances/`, described in `documentation/instance-scripts.md`. A raid gate's script is named in
   `RaidGateScripts`; an event's times are in `configuration/world.yml`. A missing script means the
   content does not run, with no error.
+- **Wolverine handlers** are generated ahead of time into each server's `Internal/Generated`. After
+  adding or changing a message handler, run the server once with `codegen` from `build/net11.0`
+  (`dotnet NosCore.WorldServer.dll codegen`, with the database up) and commit what it writes. A server
+  whose generated handlers are missing refuses to start; `GeneratedHandlersTests` rewrites them and fails.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that

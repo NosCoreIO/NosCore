@@ -5,6 +5,7 @@
 //
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +17,14 @@ namespace NosCore.Database
             builder.UseNpgsql(connectionString, options => options.UseNodaTime())
                 .ReplaceService<IMigrationsSqlGenerator, EnumLabelMigrationsSqlGenerator>();
 
-        public static IServiceCollection AddNosCoreContext(this IServiceCollection services, string connectionString) =>
-            services.AddDbContext<NosCoreContext>(builder => builder.UseNosCoreDatabase(connectionString));
+        public static IServiceCollection AddNosCoreContext(this IServiceCollection services, string connectionString, IModel? model = null) =>
+            services.AddDbContext<NosCoreContext>(builder =>
+            {
+                builder.UseNosCoreDatabase(connectionString);
+                if (model != null)
+                {
+                    builder.UseModel(model);
+                }
+            });
     }
 }

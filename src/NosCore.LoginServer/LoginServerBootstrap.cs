@@ -66,8 +66,8 @@ namespace NosCore.LoginServer
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "login.yml" });
             var loginConfiguration = conf.Get<LoginConfiguration>()
                 ?? throw new InvalidOperationException("The LoginConfiguration section could not be read.");
-            DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
-            services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
+            services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             services.AddSystemClock();
             services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
@@ -126,7 +126,7 @@ namespace NosCore.LoginServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunAsync(), true);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args), true);
         }
 
         private static IHost BuildHost(string[] args)

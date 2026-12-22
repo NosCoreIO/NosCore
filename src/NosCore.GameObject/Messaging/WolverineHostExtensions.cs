@@ -5,7 +5,11 @@
 //
 
 using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Text.Json;
+using System.Threading.Tasks;
 using JasperFx.Core;
 using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Model;
@@ -54,19 +58,43 @@ namespace NosCore.GameObject.Messaging
                 opts.ServiceName = node.ServiceName;
                 opts.ApplicationAssembly = typeof(WolverineHostExtensions).Assembly;
 
-                // ExtensionDiscovery.ManualOnly below stops WolverineFx.RuntimeCompilation from
-                // self-registering, so it has to be invoked here.
-                opts.UseRuntimeCompilation();
-                opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
+                // The handlers are generated ahead of time into the server's own project, so no server
+                // carries a compiler. A handler added or changed since then fails the start until the
+                // server is run once with `codegen`.
+                var server = Assembly.GetEntryAssembly()
+                    ?? throw new InvalidOperationException("The server assembly is needed to find its generated handlers");
+                opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Static;
+                opts.CodeGeneration.ApplicationAssembly = server;
+                opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(AppContext.BaseDirectory,
+                    "..", "..", "src", server.GetName().Name ?? "", "Internal", "Generated");
 
                 // Wolverine's code generation only sees the IServiceCollection, not Autofac, so
                 // handlers backed by Autofac registrations take IServiceProvider and resolve there.
                 opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
                 opts.Policies.Add<RecurringMessageLoggingPolicy>();
+                opts.Policies.Add<ResolveHandlerDependenciesPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
                 configure?.Invoke(opts);
             }, ExtensionDiscovery.ManualOnly);
+        }
+
+        // `codegen` writes the server's handlers into its project instead of starting it.
+        public static async Task RunOrGenerateHandlersAsync(this IHost host, string[] args)
+        {
+            if (args is not ["codegen", ..])
+            {
+                await host.RunAsync();
+                return;
+            }
+
+            var collections = host.Services.GetServices<ICodeFileCollection>().ToArray();
+            var builder = new DynamicCodeBuilder(host.Services, collections)
+            {
+                ServiceVariableSource = host.Services.GetService<IServiceVariableSource>()
+            };
+            builder.DeleteAllGeneratedCode();
+            builder.WriteGeneratedCode(file => Console.WriteLine(file));
         }
 
         public static void ConfigureMessageSerialization(JsonSerializerOptions json)

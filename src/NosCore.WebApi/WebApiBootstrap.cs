@@ -40,7 +40,7 @@ namespace NosCore.WebApi
     {
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunAsync(), false);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunOrGenerateHandlersAsync(args), false);
         }
 
         private static WebApplication BuildApp(string[] args)
@@ -55,10 +55,10 @@ namespace NosCore.WebApi
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
-            DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
             builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(loginConfiguration.Port));
-            builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
+            builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(ApiConfiguration.MasterCommunication))).ValidateDataAnnotations();

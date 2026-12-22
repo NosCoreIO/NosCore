@@ -41,7 +41,10 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Messaging.ScheduledJobs;
+using NosCore.GameObject.Services.ChannelCommunicationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Instances.Scripting;
 using NosCore.GameObject.Networking.ClientSession;
@@ -93,8 +96,8 @@ namespace NosCore.WorldServer
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "world.yml" });
             var worldConfiguration = conf.Get<WorldConfiguration>()
                 ?? throw new InvalidOperationException("The WorldConfiguration section could not be read.");
-            DatabaseReadiness.EnsureUpToDate(worldConfiguration.Database.ConnectionString);
-            services.AddNosCoreContext(worldConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(worldConfiguration.Database.ConnectionString);
+            services.AddNosCoreContext(worldConfiguration.Database.ConnectionString, model);
             services.AddOptions<WorldConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
@@ -102,6 +105,14 @@ namespace NosCore.WorldServer
             Logger.PrintHeader(ConsoleText);
             CultureInfo.DefaultThreadCurrentCulture = new(worldConfiguration.Language.ToString());
         }
+
+        private static bool HandlesBusMessage(Type type) =>
+            type.Namespace?.StartsWith(typeof(IGameEventDispatcher).Namespace ?? "", StringComparison.Ordinal) == true
+            && !type.IsAssignableTo(typeof(INrunEventHandler))
+            && type.GetMethods(BindingFlags.Public | BindingFlags.Instance).Any(method =>
+                method.Name is "Handle" or "HandleAsync"
+                && method.GetParameters() is [var message, ..]
+                && !message.ParameterType.IsAssignableTo(typeof(IGameEvent)));
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
@@ -177,7 +188,7 @@ namespace NosCore.WorldServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunAsync(), true);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args), true);
         }
 
         private static IHost BuildHost(string[] args)
@@ -187,7 +198,15 @@ namespace NosCore.WorldServer
             return Host.CreateDefaultBuilder(args)
                 .UseSerilog()
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port),
-                    opts => opts.Discovery.IncludeAssembly(typeof(NoS0575PacketHandler).Assembly))
+                    opts =>
+                    {
+                        // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine
+                        // only takes the channel messages and what is published on its bus.
+                        opts.Discovery.DisableConventionalDiscovery();
+                        opts.Discovery.IncludeType(typeof(ChannelMessageHandler));
+                        opts.Discovery.CustomizeHandlerDiscovery(query =>
+                            query.Includes.WithCondition("handles a bus message", HandlesBusMessage));
+                    })
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())
                 .ConfigureContainer<ContainerBuilder>(InitializeContainer)
                 .ConfigureServices((hostContext, services) =>
