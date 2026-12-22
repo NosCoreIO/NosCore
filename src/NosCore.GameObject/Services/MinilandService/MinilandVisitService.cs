@@ -51,6 +51,12 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
+        if (miniland.IsFull(sessionRegistry))
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotInviteInFullMiniland));
+            return;
+        }
+
         if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
         {
             await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
@@ -133,6 +139,12 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
                 return;
             }
 
+            if (invitedTo.IsFull(sessionRegistry))
+            {
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+                return;
+            }
+
             if (invitations.TryRemove(character.CharacterId, out _))
             {
                 await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, ArrivalX, ArrivalY);
@@ -156,12 +168,18 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         var mayEnter = miniland.State == MinilandState.Open
             || (miniland.State == MinilandState.Private
                 && friendList.Any(f => f.RelationType != CharacterRelationType.Blocked && f.CharacterId == owner.VisualId));
-        if (mayEnter)
+        if (!mayEnter)
         {
-            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, ArrivalX, ArrivalY);
+            await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
             return;
         }
 
-        await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
+        if (miniland.IsFull(sessionRegistry))
+        {
+            await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+            return;
+        }
+
+        await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, ArrivalX, ArrivalY);
     }
 }

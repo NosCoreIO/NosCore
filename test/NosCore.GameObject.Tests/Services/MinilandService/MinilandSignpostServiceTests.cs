@@ -78,6 +78,24 @@ public class MinilandSignpostServiceTests
     }
 
     [TestMethod]
+    [DataRow(9, false)]
+    [DataRow(10, true)]
+    public async Task AFullMinilandTurnsTheVisitorAway(int inside, bool refused)
+    {
+        World.SessionRegistry.UpdateCharacter(_owner.Channel?.Id ?? string.Empty, _owner.Character.CharacterId, World.MinilandId);
+        for (var i = 0; i < inside; i++)
+        {
+            var guest = await World.CreateSessionAsync();
+            World.SessionRegistry.UpdateCharacter(guest.Channel?.Id ?? string.Empty, guest.Character.CharacterId, World.MinilandId);
+        }
+
+        Assert.IsTrue(await _service.VisitAsync(_visitor, _signpost));
+
+        Assert.AreEqual(refused, _visitor.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.MinilandFull));
+        _mapChange.Verify(s => s.ChangeMapInstanceAsync(_visitor, World.MinilandId, 5, 8), Times.Exactly(refused ? 0 : 1));
+    }
+
+    [TestMethod]
     public async Task APrivateMinilandTurnsAwayWhoIsNoFriendOfItsOwner()
     {
         _miniland.State = MinilandState.Private;
