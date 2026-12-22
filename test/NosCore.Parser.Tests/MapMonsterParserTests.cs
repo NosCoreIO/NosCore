@@ -86,6 +86,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AMonsterKeepsTheTalkItIsShownWith()
+        {
+            var packets = new List<IPacket>
+            {
+                Captured.Arrival(5),
+                Captured.Monster(1, 1001, 102, 154, dialog: 99),
+                Captured.Monster(2, 1002, 110, 110)
+            };
+
+            var parser = new MapMonsterParser(_mapMonsterDaoMock.Object, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertMapMonsterAsync(packets);
+
+            Assert.AreEqual((short?)99, _savedMonsters.Single(m => m.MapMonsterId == 1001).Dialog);
+            Assert.IsNull(_savedMonsters.Single(m => m.MapMonsterId == 1002).Dialog);
+        }
+
+        [TestMethod]
         public async Task MapMonsterParser_ParsesMultipleMonsters()
         {
             var packets = new List<IPacket>

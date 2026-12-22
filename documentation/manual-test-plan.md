@@ -186,6 +186,8 @@ several times.
 - [ ] On quest 1586 (four Underworld Devils per wave) kill the wave next to the quest giver: about four seconds
       later the next wave of four appears, until the count is reached; a wave still alive holds the
       next one back
+- [ ] On quest 1655 (Whirl of War, chapter 6) click the Broken Red Plate at Mount Krem (5) 102,154 carrying the
+      Magic Powder: the powder is taken and the quest completes; without it nothing happens
 
 ### Quest counts and links from quest.dat
 
