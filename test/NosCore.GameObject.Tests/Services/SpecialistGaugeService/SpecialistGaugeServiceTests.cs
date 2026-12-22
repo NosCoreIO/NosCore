@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         private const short LesserSync = 4352;
         private const short NormalSync = 4353;
         private const short HighSync = 4354;
+        private const short GravityOverload = 4355;
         private const short Skill = 1856;
 
         private TestWorld World;
@@ -65,6 +67,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             {
                 (EnhancementCard, EnhancementCard), (BaseDefence, BaseDefence), (BetterDefence, BaseDefence),
                 (LesserSync, LesserSync), (NormalSync, LesserSync), (HighSync, LesserSync),
+                (GravityOverload, LesserSync),
             })
             {
                 cards.Setup(c => c.GetCard(cardId)).Returns(new CardDto
@@ -72,6 +75,8 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
                     CardId = cardId, GroupId = group, Level = (byte)(cardId - group + 1), Duration = 600,
                 });
             }
+
+            cards.Setup(c => c.GetWeakerCard(BetterDefence)).Returns(() => cards.Object.GetCard(BaseDefence));
 
             Buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(Buffs);
@@ -181,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             await new Spec("Reaching a step of the synchronisation bar gives the card of that step")
                 .Given(TheSpecialistFillsASynchronisationBar)
                 .WhenAsync(TheBarGains_, points)
-                .Then(TheCharacterShouldOnlyHoldSynchronisation_, card)
+                .Then(TheCharacterShouldOnlyHoldTheStep_, card)
                 .ExecuteAsync();
         }
 
@@ -257,26 +262,365 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(60, (short)0)]
+        [DataRow(61, LesserSync)]
+        [DataRow(180, NormalSync)]
+        [DataRow(300, HighSync)]
+        public async Task SharpnessGivesTheCardOfItsStep(int points, short card)
+        {
+            await new Spec("Sharpness gives the card of the step it reaches")
+                .Given(TheSpecialistFillsASharpnessBar)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.HeatAndGravityGainSharpness, points) })
+                .WhenAsync(TheSkillIsCastAsync)
+                .Then(TheCharacterShouldOnlyHoldTheStep_, card)
+                .And(TheBarShouldShow_OutOf_, points, 300)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LosingPointsFallsBackToTheLowerCard()
+        {
+            await new Spec("A skill that costs heat takes the bar back to the card of the lower step")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(TheBarGains_, 75)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.FuelPointsLoseHeat, 40) })
+                .WhenAsync(TheSkillIsCastAsync)
+                .Then(TheCharacterShouldOnlyHoldTheStep_, LesserSync)
+                .And(TheBarShouldShow_OutOf_, 35, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, 3)]
+        [DataRow(50, 9)]
+        [DataRow(100, 15)]
+        public async Task ASkillHitsHarderTheHotterTheBar(int heat, int percent)
+        {
+            await new Spec("A skill that grows with heat adds between its lowest and highest share of attack")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(TheBarGains_, heat)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.HeatPointsAttackByHeatPoints, 3, 15) })
+                .Then(TheStrikeShouldAdd_AttackAndDeal_Percent, percent, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFinalShotBurnsAllHeat()
+        {
+            await new Spec("A skill that consumes all heat deals half of the consumed points more in percent and leaves the bar empty")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(TheBarGains_, 80)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.HeatAndGravityConsumeHeatForDamage, 50) })
+                .Then(TheStrikeShouldAdd_AttackAndDeal_Percent, 0, 140)
+                .And(TheBarShouldShow_OutOf_, 0, 100)
+                .And(TheCharacterShouldOnlyHoldTheStep_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(69, 0)]
+        [DataRow(70, 1)]
+        public async Task EnemiesAreOnlyPulledUnderHighHeating(int heat, int lines)
+        {
+            await new Spec("The pull that needs High Heating stays off the skill below that step")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(TheBarGains_, heat)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.HeatPointsPullEnemiesOnHighHeating, 2, 4) })
+                .Then(TheStrikeShouldKeep_Lines, lines)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastStepCostsItsPointsEvenWhenItsCardEndsInTheSameTick()
+        {
+            await new Spec("The side effect of a card that starts just before the card ends still empties the bar")
+                .Given(TheSpecialistFillsAHeatBar)
+                .AndAsync(ACardLosing_HeatAfter_OfItsSixSecondsAsync, 90, 58)
+                .WhenAsync(TenSecondsPassAsync)
+                .Then(TheBarShouldHaveBeenGiven_, new[] { -90 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(29, 0, (short)0)]
+        [DataRow(35, 0, LesserSync)]
+        [DataRow(0, 35, NormalSync)]
+        [DataRow(40, 30, HighSync)]
+        [DataRow(41, 30, LesserSync)]
+        [DataRow(95, 88, GravityOverload)]
+        public async Task GravityGivesTheCardOfItsStrongerSideOrOfTheirBalance(int gravity, int antiGravity, short card)
+        {
+            await new Spec("The higher of the two gravity values picks the card, unless both are high enough and close to each other")
+                .Given(TheSpecialistFillsAGravityBar)
+                .WhenAsync(TheBarGains_And_, gravity, antiGravity)
+                .Then(TheCharacterShouldOnlyHoldTheStep_, card)
+                .And(TheBarShouldShow_OutOf_, gravity, antiGravity)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGravitationSkillDrawsFromTheOtherSide()
+        {
+            await new Spec("A gravitation skill adds to its side and takes from the other")
+                .Given(TheSpecialistFillsAGravityBar)
+                .AndAsync(TheBarGains_And_, 10, 20)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.HeatAndGravityGainGravity, 25, 15) })
+                .WhenAsync(TheSkillIsCastAsync)
+                .Then(TheBarShouldShow_OutOf_, 35, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABasicAttackWearsTheFieldDown()
+        {
+            await new Spec("The card of an excessive field takes points off with each basic attack")
+                .Given(TheSpecialistFillsAGravityBar)
+                .AndAsync(TheBarGains_And_, 20, 10)
+                .AndAsync(TheCharacterHolds_, Card(BCardEffect.SquadAndGravityGravPointsReducedPerBasicAttack, 2))
+                .WhenAsync(ABasicAttackIsMadeAsync)
+                .Then(TheBarShouldShow_OutOf_, 18, 10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBlackHoleSwallowsBothFields()
+        {
+            await new Spec("A black hole grows with both values and leaves them empty")
+                .Given(TheSpecialistFillsAGravityBar)
+                .AndAsync(TheBarGains_And_, 60, 40)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.HeatAndGravityDamageFromGravityPool, 20) })
+                .Then(TheStrikeShouldAdd_AttackAndDeal_Percent, 0, 120)
+                .And(TheBarShouldShow_OutOf_, 0, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(15, 125, 0)]
+        [DataRow(14, 100, 14)]
+        public async Task FuelIsOnlySpentWhenThereIsEnough(int fuel, int damage, int left)
+        {
+            await new Spec("A skill burns its fuel for more damage, or lands without it and burns nothing")
+                .Given(TheSpecialistFillsAFuelBar)
+                .AndAsync(TheBarGains_, fuel)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.FuelPointsSpentForDamage, 15, 25) })
+                .Then(TheStrikeShouldAdd_AttackAndDeal_Percent, 0, damage)
+                .And(TheBarShouldShow_OutOf_, left, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(15, BetterDefence)]
+        [DataRow(14, BaseDefence)]
+        public async Task FuelBuysTheBetterCard(int fuel, short card)
+        {
+            await new Spec("The card fuel pays for replaces the weaker one the skill gives anyway")
+                .Given(TheSpecialistFillsAFuelBar)
+                .AndAsync(TheBarGains_, fuel)
+                .WhenAsync(ASkillStrikesWith_, new[]
+                {
+                    Card(BCardEffect.BuffChanceCausing, 100, BaseDefence),
+                    Card(BCardEffect.FuelPointsConsumeForEffect, 15, BetterDefence),
+                })
+                .Then(TheSkillShouldCause_, card)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AllFuelTurnsIntoHp()
+        {
+            await new Spec("Every ten points of the emptied bar give back two percent of the HP")
+                .Given(TheSpecialistFillsAFuelBar)
+                .AndAsync(TheBarGains_, 57)
+                .WhenAsync(ASkillStrikesWith_, new[] { Card(BCardEffect.FrozenDebuffAllFuelConsumedForHp, 10, 2) })
+                .Then(TheSkillShouldGiveBack_PercentOfTheHp, 10)
+                .And(TheBarShouldShow_OutOf_, 0, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(10, 49, true, 0)]
+        [DataRow(10, 50, false, 0)]
+        [DataRow(9, 0, false, 9)]
+        public async Task FuelMayResetTheCooldown(int fuel, int roll, bool reset, int left)
+        {
+            await new Spec("Ten points of fuel buy an even chance to reset the cooldown")
+                .Given(TheSpecialistFillsAFuelBar)
+                .AndAsync(TheBarGains_, fuel)
+                .And(TheRollIs_, roll)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.FuelPointsConsumeForCooldownReset, 10, 50) })
+                .ThenAsync(TheCooldownShouldBeReset_Async, reset)
+                .And(TheBarShouldShow_OutOf_, left, 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FuellingCostsMp()
+        {
+            await new Spec("Fuelling takes a tenth of the maximum MP and adds its fuel")
+                .Given(TheSpecialistFillsAFuelBar)
+                .And(TheCharacterHasAThousandMp)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.MaxMpSpentForFuelPoints, 10, 80) })
+                .WhenAsync(TheSkillIsCastAsync)
+                .Then(TheBarShouldShow_OutOf_, 80, 100)
+                .And(TheCharacterShouldHave_Mp, 900)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFuelledCardGivesWayOnceTheFuelRunsOut()
+        {
+            await new Spec("A card that burns fuel becomes the weaker card of its family when the bar is empty")
+                .Given(TheSpecialistFillsAFuelBar)
+                .AndAsync(TheBarGains_, 4)
+                .AndAsync(TheCharacterIsFuelledAsync)
+                .WhenAsync(TheBarGains_, -4)
+                .Then(TheCharacterShouldOnlyHold_, BaseDefence)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task SomeLinesOnlyCountWhileAnotherCardIsHeld(bool balanced)
+        {
+            await new Spec("The resistance and damage lines that name another card only count while it is held")
+                .GivenAsync(TheCharacterHoldsHighSync_, balanced)
+                .WhenAsync(TheCharacterHoldsLinesNamingHighSyncAsync)
+                .Then(TheResistancesShouldRiseBy_AndTheDamageFallBy_, balanced ? 15 : 0, balanced ? 20 : 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true, 0)]
+        [DataRow(false, 40)]
+        public async Task ABalancedFieldMakesHyperGravityFree(bool balanced, int cost)
+        {
+            await new Spec("A skill that names a card costs no MP while its caster holds it")
+                .GivenAsync(TheCharacterHoldsHighSync_, balanced)
+                .And(TheCharacterHasAThousandMp)
+                .And(TheSkillCarries_, new[] { Card(BCardEffect.MpCostReducedWhileBuffActive, 100, HighSync) })
+                .Then(TheSkillShouldCost_Mp, cost)
+                .ExecuteAsync();
+        }
+
+        private Task TheCharacterHoldsHighSync_(bool held) => held
+            ? Buffs.ApplyAsync(Session.Character, new CardDto { CardId = HighSync, Duration = 600 }, [], Session.Character)
+            : Task.CompletedTask;
+
+        private Task TheCharacterHoldsLinesNamingHighSyncAsync() => Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+            [Card(BCardEffect.AllResistancesWhileBuffActive, 15, HighSync), Card(BCardEffect.DamageReducedWhileBuffActive, 20, HighSync)],
+            Session.Character);
+
+        private void TheResistancesShouldRiseBy_AndTheDamageFallBy_(int resistance, int damage)
+        {
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            var stats = World.Create<BattleStatsProvider>().GetStats(Session.Character);
+            Assert.AreEqual((resistance, -damage), (stats.FireResistance, stats.DamageDealtPercent));
+        }
+
+        private void TheSkillShouldCost_Mp(int cost)
+        {
+            var skill = new CharacterSkill { SkillVNum = Skill, Skill = new SkillDto { SkillVNum = Skill, MpCost = 40 } };
+            Assert.AreEqual(SkillCastRefusal.None, World.Create<SkillCastService>().Check(Session.Character, skill, out var mpCost));
+            Assert.AreEqual(cost, mpCost);
+        }
+
+        private void TheSpecialistFillsAFuelBar() => UseBar(SpecialistGaugeType.Fuel, 100, Array.Empty<SpecialistGaugeTierDto>());
+
+        private void TheSpecialistFillsAGravityBar() => UseBar(SpecialistGaugeType.Gravity, 100,
+            new SpecialistGaugeTierDto { Points = 30, CardId = LesserSync }, new() { Points = 90, CardId = GravityOverload },
+            new() { Points = 30, CardId = NormalSync, Side = SpecialistGaugeSide.Second },
+            new() { Points = 30, CardId = HighSync, Side = SpecialistGaugeSide.Balanced });
+
+        private Task TheBarGains_And_(int points, int secondPoints) => Gauge.FillAsync(Session.Character, points, secondPoints);
+
+        private Task ABasicAttackIsMadeAsync() => Gauge.FillByCastAsync(Session.Character, new SkillDto { SkillVNum = Skill, CastId = 0 });
+
+        private void TheSkillShouldCause_(short card) => CollectionAssert.AreEqual(new[] { (int)card },
+            Spent.BCards.Where(b => b.Effect() == BCardEffect.BuffChanceCausing).Select(b => b.SecondData).ToArray());
+
+        private void TheSkillShouldGiveBack_PercentOfTheHp(int percent) =>
+            Assert.AreEqual(percent, Spent.BCards.Single(b => b.Effect() == BCardEffect.RecoveryAndDamagePercentHpRecovered).FirstData);
+
+        private async Task TheCooldownShouldBeReset_Async(bool reset) =>
+            Assert.AreEqual(reset, await Gauge.BuysCooldownResetAsync(Session.Character, new SkillDto { SkillVNum = Skill }));
+
+        private void TheCharacterHasAThousandMp()
+        {
+            Session.Character.MaxMp = 1000;
+            Session.Character.Mp = 1000;
+        }
+
+        private void TheCharacterShouldHave_Mp(int mp) => Assert.AreEqual(mp, Session.Character.Mp);
+
+        private Task TheCharacterIsFuelledAsync() => Buffs.ApplyAsync(Session.Character,
+            new CardDto { CardId = BetterDefence, GroupId = BaseDefence, Level = 2, Duration = 600 },
+            [Card(BCardEffect.FuelPointsSpentForDamageNegated, 4, 10, 2)], Session.Character);
+
+        private void TheCharacterShouldOnlyHold_(short card) =>
+            CollectionAssert.AreEqual(new[] { card }, Buffs.GetActiveBuffs(Session.Character).Select(b => b.CardId).ToArray());
+
+        private void TheSpecialistFillsASharpnessBar() => UseBar(SpecialistGaugeType.Sharpness, 300,
+            (61, LesserSync), (180, NormalSync), (300, HighSync));
+
+        private void TheSpecialistFillsAHeatBar() => UseBar(SpecialistGaugeType.Heat, 100,
+            (20, LesserSync), (70, NormalSync), (100, HighSync));
+
+        private void UseBar(SpecialistGaugeType type, short maximum, params (short Points, short Card)[] tiers) =>
+            UseBar(type, maximum, tiers.Select(t => new SpecialistGaugeTierDto { Points = t.Points, CardId = t.Card }).ToArray());
+
+        private void UseBar(SpecialistGaugeType type, short maximum, params SpecialistGaugeTierDto[] tiers)
+        {
+            foreach (var tier in tiers)
+            {
+                tier.ItemVNum = SpecialistCard;
+            }
+
+            World.Inject(new List<SpecialistGaugeDto> { new() { ItemVNum = SpecialistCard, Type = type, Maximum = maximum } });
+            World.Inject(tiers.ToList());
+            Gauge = World.Create<ISpecialistGaugeService>();
+        }
+
+        private async Task ASkillStrikesWith_(BCardDto[] cards) =>
+            Spent = await Gauge.PrepareStrikeAsync(Session.Character, Strike(cards));
+
+        private static SkillInfo Strike(BCardDto[] cards) =>
+            new(Skill, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, cards);
+
+        private Task ACardLosing_HeatAfter_OfItsSixSecondsAsync(int points, int delay)
+        {
+            var loss = Card(BCardEffect.FuelPointsLoseHeat, points);
+            loss.IsSideEffect = true;
+            return Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 60, Delay = delay }, [loss], Session.Character);
+        }
+
+        private async Task TenSecondsPassAsync()
+        {
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await Buffs.TickAsync(Session.Character);
+        }
+
+        private void TheStrikeShouldAdd_AttackAndDeal_Percent(int attack, int damage) =>
+            Assert.AreEqual((attack, damage), (Spent.AttackPercent, Spent.DamagePercent));
+
+        private void TheStrikeShouldKeep_Lines(int lines) => Assert.AreEqual(lines, Spent.BCards.Count);
+
+        private void TheBarShouldShow_OutOf_(int points, int maximum)
+        {
+            var shown = Session.LastPackets.OfType<FtptPacket>().Last();
+            Assert.AreEqual((points, maximum), (shown.Value, shown.Unknown));
+        }
+
         private static BCardDto Card(BCardEffect effect, int first, int second = 0, short third = 0) => new()
         {
             Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, ThirdData = third,
         };
 
-        private void TheSpecialistFillsATokenBar() => UseBar(SpecialistGaugeType.MineralTokens, []);
+        private void TheSpecialistFillsATokenBar() => UseBar(SpecialistGaugeType.MineralTokens, 300, Array.Empty<SpecialistGaugeTierDto>());
 
-        private void TheSpecialistFillsASynchronisationBar() => UseBar(SpecialistGaugeType.AchillesSynchronisation,
-        [
-            new() { ItemVNum = SpecialistCard, Points = 100, CardId = LesserSync },
-            new() { ItemVNum = SpecialistCard, Points = 200, CardId = NormalSync },
-            new() { ItemVNum = SpecialistCard, Points = 300, CardId = HighSync },
-        ]);
-
-        private void UseBar(SpecialistGaugeType type, List<SpecialistGaugeTierDto> tiers)
-        {
-            World.Inject(new List<SpecialistGaugeDto> { new() { ItemVNum = SpecialistCard, Type = type, Maximum = 300 } });
-            World.Inject(tiers);
-            Gauge = World.Create<ISpecialistGaugeService>();
-        }
+        private void TheSpecialistFillsASynchronisationBar() => UseBar(SpecialistGaugeType.AchillesSynchronisation, 300,
+            (100, LesserSync), (200, NormalSync), (300, HighSync));
 
         private void TheSpecialistHasNoBar() => Gauge = World.Create<ISpecialistGaugeService>();
 
@@ -306,7 +650,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
 
         private async Task ADefenceSkillStrikesAsync()
         {
-            Spent = await Gauge.SpendTokensAsync(Session.Character, new SkillInfo(Skill, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0,
+            Spent = await Gauge.PrepareStrikeAsync(Session.Character, Strike(
             [
                 Card(BCardEffect.BuffChanceCausing, 100, BaseDefence),
                 Card(BCardEffect.TokenSystemSpendForGuaranteedReward, 1, BaseDefence),
@@ -352,9 +696,9 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
 
         private void TokenEnhancementShouldStillBeActive() => Assert.IsTrue(Buffs.HasBuff(Session.Character, EnhancementCard));
 
-        private void TheCharacterShouldOnlyHoldSynchronisation_(short expected)
+        private void TheCharacterShouldOnlyHoldTheStep_(short expected)
         {
-            foreach (var card in new[] { LesserSync, NormalSync, HighSync })
+            foreach (var card in new[] { LesserSync, NormalSync, HighSync, GravityOverload })
             {
                 Assert.AreEqual(card == expected, Buffs.HasBuff(Session.Character, card));
             }

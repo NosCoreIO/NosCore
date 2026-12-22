@@ -32,6 +32,7 @@ namespace NosCore.Parser.Parsers
                 {
                     SpecialistGaugeTierId = id++,
                     ItemVNum = g.Key,
+                    Side = t.Side,
                     Points = t.Points,
                     CardId = t.Card,
                 }))

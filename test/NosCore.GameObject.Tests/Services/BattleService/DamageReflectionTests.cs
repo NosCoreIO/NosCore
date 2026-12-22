@@ -11,10 +11,12 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -61,6 +63,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await TakeHit(100, critical: true);
             Assert.AreEqual(Attacker.MaxHp - 40, Attacker.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(false, 0)]
+        [DataRow(true, 20)]
+        public async Task AHeatedShieldReflectsOnlyUnderHighHeating(bool highlyHeated, int reflected)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            World.Freeze<Mock<ISpecialistGaugeService>>().Setup(g => g.IsHighlyHeated(It.IsAny<PlayerComponentBundle>())).Returns(highlyHeated);
+            Holding(BCardEffect.HeatPointsEnemyHpReducedByDamageTakenOnHighHeating, 20);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp - reflected, Attacker.Hp);
         }
 
         [TestMethod]

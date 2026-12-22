@@ -19,13 +19,21 @@ public interface ISpecialistGaugeService
 
     bool HoldsTokensFor(PlayerComponentBundle character, SkillDto skill);
 
-    // Pays for the best token effect the skill offers and returns the skill with only the lines that were paid for.
-    // Tokens are only spent while a token enhancement card is active, which ends with it.
-    Task<SkillInfo> SpendTokensAsync(IAliveEntity caster, SkillInfo skill);
+    // What the skill is worth with the caster's bar as it is: the lines the bar pays for or allows stay, the
+    // others go. Tokens are only spent while a token enhancement card is active, which ends with it.
+    Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill);
 
+    // High Heating or the step above it.
+    bool IsHighlyHeated(PlayerComponentBundle character);
+
+    // Adds and takes off the points a cast is worth.
     Task FillByCastAsync(PlayerComponentBundle character, SkillDto skill);
 
-    Task FillAsync(PlayerComponentBundle character, int points);
+    // Whether the fuel the cast burned resets its cooldown.
+    Task<bool> BuysCooldownResetAsync(PlayerComponentBundle character, SkillDto skill);
+
+    // Points below zero empty the bar. The character holds the card of the step the bar stands at. Only gravity has second points.
+    Task FillAsync(PlayerComponentBundle character, int points, int secondPoints = 0);
 
     // The bar starts over once the card of its last tier has run out.
     Task EndTierAsync(PlayerComponentBundle character, short cardId);

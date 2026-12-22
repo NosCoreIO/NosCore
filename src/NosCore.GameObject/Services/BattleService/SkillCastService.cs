@@ -66,6 +66,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             mpCost = 0;
         }
 
+        var freed = catalog.GetSkillBCards(skill.Skill.SkillVNum)
+            .Where(b => b.Effect() == BCardEffect.MpCostReducedWhileBuffActive && buffService.HasBuff(character, (short)b.SecondData))
+            .Sum(b => b.FirstData);
+        mpCost = mpCost * Math.Max(0, 100 - freed) / 100;
+
         if (character.Mp < mpCost)
         {
             return SkillCastRefusal.NotEnoughMp;
@@ -91,7 +96,8 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         if (skill.Skill is { } used
             && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
                 || buffService.HasEffect(character, BCardEffect.UsesWithoutCooldown)
-                && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))))
+                && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))
+                || await specialistGauges.BuysCooldownResetAsync(character, used)))
         {
             skill.LastUse = null;
             skill.CommittedCooldown = null;

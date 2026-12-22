@@ -20,7 +20,7 @@ public sealed class PulseTotals(IAliveEntity bearer, int goodBuffs, int debuffs,
 
     public int Debuffs { get; } = debuffs;
 
-    public long HpGainPercent, HpGainFixed, HpLossFixed, MpGainFixed, DrainedHp, DrainedMp, GaugePoints;
+    public long HpGainPercent, HpGainFixed, HpLossFixed, MpGainFixed, DrainedHp, DrainedMp, GaugePoints, SecondGaugePoints;
 
     public bool SpeedChanged;
 

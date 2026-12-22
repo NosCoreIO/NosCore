@@ -57,6 +57,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.HeatAndGravityGainGravity, false)]
+        [DataRow(BCardEffect.HeatAndGravityGainAntiGravity, true)]
+        public async Task AnOverloadedGravitationFieldLocksGravitationSkills(BCardEffect gain, bool accepted)
+        {
+            await new Spec("Too much gravitation makes the skills that add more of it unavailable, and only those")
+                .Given(TheSkillCarries_, gain)
+                .And(TheCasterCannotUse_, BCardEffect.SquadAndGravityGravitationSkillsDisabled)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeAccepted_, accepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACastAtADeadMonsterOnlyEndsTheCast()
         {
             await new Spec("A cast at a monster that is already dead is refused with a cast cancel carrying its cast id")
@@ -218,6 +231,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SkillVnum: 1, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
             Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()) { CastTime = castTime };
+
+        private void TheSkillCarries_(BCardEffect effect) => _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId))
+            .Returns(Skill(castTime: 0) with { BCards = [new BCardDto { Type = effect.Type(), SubType = effect.SubType() }] });
+
+        private void TheCastShouldBeAccepted_(bool accepted) => Assert.AreEqual(accepted, _accepted);
 
         private void TheMonsterIsDead()
         {

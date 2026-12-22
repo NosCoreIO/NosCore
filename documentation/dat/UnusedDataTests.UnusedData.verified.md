@@ -30,8 +30,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 82 | 22 | AngerSkillReduceEnemyHpByDamageChance | HP is reduced by %s%% of the damage inflicted with a probability of %s%%. | 7 cards |
 | 84 | 41 | StealBuffStealGoodEffect | A successful attack can steal good effects below level %s from the target's partner and transfer them to allies within 3 fields. Max. %s effects can be stolen. | 7 cards |
 | 85 | 11 | SwapPlacesWithTarget | Swaps places with the target. Once the effect ends, the character returns to their initial position. | 7 cards |
-| 120 | 21 | HeatAndGravityGainSharpness | You receive %s Sharpness Points. | 6 skills |
-| 122 | 51 | FuelPointsGainHeat | You receive %s Heat Points. | 6 skills |
 | 23 | 52 | HpmpReceiveAdditionalMp | You receive an additional %s MP. (Cannot exceed %s%% of your maximum MP.) | 5 items |
 | 46 | 21 | SpecialBehaviourJumpToEveryObject | Jump onto every object within a distance of %s field(s). | 5 monsters |
 | 53 | 21 | LordHatusSunWolfCommandChance | There's a %s%% chance the Sun Wolf receives the command to cast %s on the target. | 5 skills |
@@ -41,7 +39,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 112 | 51 | MateAndSquadSummonSquad | Summons Squad %s. | 5 cards |
 | 115 | 22 | FishingLineBreakChanceReduced | The probability of your fishing line breaking is reduced by %s%%. | 1 card, 4 items |
 | 115 | 51 | FishingFishingExperienceIncreased | The fishing experience points you receive are increased by %s%%. | 1 card, 4 items |
-| 120 | 32 | HeatAndGravityGainAntiGravity | You receive %s Anti-Grav Points and lose %s Grav Points. | 5 skills |
 | 128 | 21 | CelestialSpireCatacombsAttack | All attacks in the Celestial Spire Catacombs are increased by %s%%. | 1 card, 4 items |
 | 41 | 11 | ModeRange | Range changed to %s. | 4 monsters |
 | 41 | 22 | ModeDirectDamage | Causes direct damage. | 4 monsters |
@@ -51,10 +48,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 63 | 51 | FocusEnemyAttentionSkillExtraIngredientsChance | Provides a %s%% chance to receive extra ingredients. | 1 card, 3 items |
 | 75 | 31 | JumpBackPushMeleeDurationIncreased | The effect duration for a melee attack is increased by %s. | 4 cards |
 | 115 | 11 | FishingCatchChanceIncreased | The probability of catching a fish is increased by %s%%. | 4 items |
-| 118 | 21 | ArmourPiercingCountsAsPinpoint | Counts as a Pinpoint attack. Damage against targets with pierced armour is increased by %s%%. | 4 skills |
-| 120 | 31 | HeatAndGravityGainGravity | You receive %s Grav Points and lose %s Antigrav Points. | 4 skills |
-| 121 | 51 | FuelPointsSpentForDamage | You consume %s Fuel Points. Your damage is increased by %s%%. | 4 skills |
-| 122 | 52 | FuelPointsLoseHeat | You lose %s Heat Points. | 1 card, 3 skills |
 | 130 | 21 | HeroSummonAndSyncHeroSummonChanceIncreased |  | 4 cards |
 | 130 | 31 | HeroSummonAndSyncSummonedHeroAttackIncreased |  | 4 cards |
 | 130 | 41 | HeroSummonAndSyncFinalDamagePerSyncBuffLevel |  | 4 skills |
@@ -69,8 +62,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
 | 77 | 31 | SummonAndRecoverHpHolyEnergyFilled | The Holy Energy bar is filled by %s%%. | 3 skills |
 | 113 | 11 | SquadAndGravitySquadAttackIncreased | Your squads' attack power is increased (%s + level x %s). | 3 cards |
-| 119 | 11 | HeatPointsAttackByHeatPoints | Depending on your Heat Points, your attack power is increased from %s%% to %s%%. | 1 card, 2 skills |
-| 121 | 12 | DamageReducedWhileBuffActive | Increases damage by %s%% if %s is active. | 3 cards |
 | 126 | 32 | ExtraRaidTokenIncludingHardcoreChance | There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens). | 3 items |
 | 129 | 51 | AttackPerStack |  | 3 cards |
 | 18 | 11 | CastingEffectDurationIncreased | Effect duration is increased by %s%%. | 2 cards |
@@ -103,11 +94,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 91 | 51 | IncreaseDamageToMarkedEnemy | The next damage you inflict on a marked enemy will be increased by %s%% and consume the Mark of the Moon. | 2 cards |
 | 113 | 12 | SquadAndGravitySquadDefenceIncreased | Your squads' defence is increased (%s + level x %s). | 2 cards |
 | 113 | 21 | SquadAndGravityMateBuffChance | Your NosMates have a %s%% chance to receive %s. | 2 cards |
-| 113 | 51 | SquadAndGravityGravPointsReduced | Grav Points are reduced by %s. | 2 cards |
-| 113 | 52 | SquadAndGravityAntiGravPointsReduced | Anti-Grav Points are reduced by %s. | 2 cards |
-| 119 | 42 | HeatPointsPullEnemies | Pulls enemies from %s spaces around the target together in one place. | 2 skills |
-| 121 | 41 | MaxMpSpentForFuelPoints | You lose %s%% of your max. MP and receive %s Fuel Points. | 1 card, 1 skill |
-| 122 | 21 | FuelPointsConsumeForEffect | You consume %s Fuel Points and receive the %s effect. | 2 skills |
 | 123 | 11 | TameStarPetChance | Tames %s-star pets with a %s%% chance. | 2 skills |
 | 123 | 21 | DebuffEndsAfterPlayerHits | This debuff disappears when you get hit %sx by other players. | 2 cards |
 | 123 | 31 | UserHpRecovered | %s%% of the user's HP are recovered. | 2 cards |
@@ -158,8 +144,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 72 | 21 | FearSkillTimesUsed | If it is used %s times, %s is produced. Can increase to maximum level 2. | 1 skill |
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |
-| 74 | 41 | FrozenDebuffCriticalChanceByHeatPoints | Depending on your Heat Points, the chance of a critical hit is increased from %s%% to %s%%. | 1 card |
-| 74 | 51 | FrozenDebuffAllFuelConsumedForHp | All fuel is consumed. For every %s Fuel Points consumed, you recover %s%% HP. | 1 skill |
 | 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
 | 77 | 32 | SummonAndRecoverHpHolyEnergyEmptied | The Holy Energy bar is emptied by %s%%. | 1 card |
 | 77 | 51 | SummonAndRecoverHpUltimateSkillDamageIncreased | The damage of ultimate skills is increased by %s%%. | 1 card |
@@ -201,26 +185,8 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 112 | 12 | MateAndSquadDefenceOnMateMonsterKill | If your NosMates defeat a monster, your defences will be increased by %s%%. | 1 card |
 | 112 | 21 | MateAndSquadDebuffEnemiesOnDeath | If you're defeated, all opponents within %s spaces receive %s. | 1 card |
 | 112 | 22 | MateAndSquadBuffMatesOnDeath | If you're defeated, all of your NosMates within %s spaces receive %s. | 1 card |
-| 113 | 31 | SquadAndGravityGravPointsReducedPerBasicAttack | Your Grav Points reduce by %s each time you perform a basic attack. | 1 card |
-| 113 | 32 | SquadAndGravityAntiGravPointsReducedPerBasicAttack | Your Anti-Grav Points reduce by %s each time you perform a basic attack. | 1 card |
-| 113 | 41 | SquadAndGravityGravitationSkillsDisabled | All your gravitation skills are unavailable. | 1 card |
-| 113 | 42 | SquadAndGravityAntiGravitationSkillsDisabled | All your anti-gravitation skills are unavailable. | 1 card |
 | 115 | 31 | FishingBaitNotConsumedChance | There's a %s%% chance of the bait not being consumed when you cast your fishing line. | 1 card |
 | 115 | 41 | FishingFishSizeIncreasedChance | There's a %s%% chance that the size of the fish caught increases by %s%%. | 1 item |
-| 118 | 11 | ArmourPiercingPierceArmour | Pierces armour. Increases damage of Pinpoint attacks. | 1 card |
-| 118 | 12 | ArmourPiercingPierceArmourThoroughly | Pierces armour thoroughly. Significantly increases damage of Pinpoint attacks. | 1 card |
-| 119 | 21 | HeatPointsAttackRangeByHeatPoints | Depending on your Heat Points, your attack range is increased from %s to %s. | 1 card |
-| 119 | 41 | HeatPointsPullEnemiesOnHighHeating | If the High Heating effect is active, enemies from %s spaces around the target are pulled together in one place. | 1 skill |
-| 119 | 51 | HeatPointsEnemyHpReducedByDamageTakenOnHighHeating | If the High Heating effect or higher is active, the opponent's HP is reduced by %s%% of the damage you take. | 1 card |
-| 120 | 11 | HeatAndGravityConsumeHeatForDamage | All Heat Points are consumed. The damage increases by %s%% of the consumed Heat Points. | 1 skill |
-| 120 | 22 | HeatAndGravityLoseSharpness | You lose %s Sharpness Points. | 1 card |
-| 120 | 51 | HeatAndGravityDamageFromGravityPool | Increases damage by (current number of Grav and Anti-Grav Points) * %s%%. All Grav and Anti-Grav Points are consumed. | 1 skill |
-| 121 | 22 | MpCostReducedWhileBuffActive | MP consumption of skills (including magic) is reduced by %s%% if %s is active. | 1 skill |
-| 121 | 32 | AllResistancesWhileBuffActive | All elemental resistances are increased by %s%% if %s is active. | 1 card |
-| 121 | 52 | FuelPointsSpentForDamageNegated | You consume %s Fuel Points. Your damage is increased by %s%%. | 1 card |
-| 122 | 22 | FuelPointsLoseForEffectOnTarget | You lose %s Fuel Points and inflict %s to the target. | 1 skill |
-| 122 | 31 | FuelPointsConsumeForCooldownReset | You consume %s Fuel Points. There's a %s%% chance to reset the cooldown of the used skill. | 1 skill |
-| 122 | 41 | FuelPointsConsumeForDefencePierce | You consume %s Fuel Points and ignore %s%% of the opponent's defence. | 1 skill |
 | 123 | 41 | DiesOnAnyAction | You die as soon as you move, attack or use a skill. | 1 card |
 | 126 | 31 | ExtraRaidTokenChance | Provides a %s%% chance to gain an additional raid token (excluding hardcore raid tokens). | 1 item |
 | 131 | 41 | WieldShadowSword | You wield the sinister shadow sword which channels the shadow element. | 1 card |

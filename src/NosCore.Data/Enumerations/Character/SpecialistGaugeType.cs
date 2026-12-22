@@ -9,6 +9,10 @@ namespace NosCore.Data.Enumerations.Character
     // The bar the client opens for a specialist, by the number it knows it by.
     public enum SpecialistGaugeType : byte
     {
+        Heat = 2,
+        Gravity = 3,
+        Fuel = 4,
+        Sharpness = 5,
         MineralTokens = 8,
         ExplosiveChargeTokens = 9,
         PyrosphereTokens = 10,

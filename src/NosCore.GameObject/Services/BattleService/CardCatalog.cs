@@ -79,6 +79,10 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     public IReadOnlyList<BCardDto> GetCardBCards(short cardId) =>
         _bcardsByCard.TryGetValue(cardId, out var list) ? list : EmptyBCards;
 
+    public CardDto? GetWeakerCard(short cardId) => GetCard(cardId) is { GroupId: not 0 } card
+        ? _cards.Values.Where(c => c.GroupId == card.GroupId && c.Level < card.Level).MaxBy(c => c.Level)
+        : null;
+
     public IReadOnlyList<BCardDto> GetItemBCards(short itemVnum) =>
         _bcardsByItem.TryGetValue(itemVnum, out var list) ? list : EmptyBCards;
 

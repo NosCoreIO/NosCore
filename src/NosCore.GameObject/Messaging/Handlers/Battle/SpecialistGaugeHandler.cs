@@ -15,7 +15,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     public sealed class SpecialistGaugeHandler(ISpecialistGaugeService specialistGaugeService)
     {
         [UsedImplicitly]
-        public Task Handle(SpecialistGaugeFilledEvent evt) => specialistGaugeService.FillAsync(evt.Character, evt.Points);
+        public Task Handle(SpecialistGaugeFilledEvent evt) => specialistGaugeService.FillAsync(evt.Character, evt.Points, evt.SecondPoints);
 
         [UsedImplicitly]
         public Task Handle(BuffExpiredEvent evt) => specialistGaugeService.EndTierAsync(evt.Character, evt.CardId);

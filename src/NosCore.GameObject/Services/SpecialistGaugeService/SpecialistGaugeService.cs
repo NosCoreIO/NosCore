@@ -10,7 +10,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects.Gauge;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -28,16 +30,20 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
     IRandomProvider random, List<SpecialistGaugeDto> gauges, List<SpecialistGaugeTierDto> tiers) : ISpecialistGaugeService, ISingletonService
 {
     private const int HiddenGauge = -1;
+    private const int HighHeatingSteps = 2;
+    private const int BalancedGap = 10;
 
     private readonly Dictionary<short, SpecialistGaugeDto> _gauges = gauges.ToDictionary(g => g.ItemVNum);
     private readonly ILookup<short, SpecialistGaugeTierDto> _tiers = tiers.OrderBy(t => t.Points).ToLookup(t => t.ItemVNum);
 
-    public Task ResetAsync(PlayerComponentBundle character)
+    public async Task ResetAsync(PlayerComponentBundle character)
     {
         character.GaugePoints = 0;
-        return GaugeOf(character) is { } gauge
+        character.SecondGaugePoints = 0;
+        await (GaugeOf(character) is { } gauge
             ? ShowAsync(character, gauge)
-            : character.SendPacketAsync(new FtptPacket { Type = HiddenGauge });
+            : character.SendPacketAsync(new FtptPacket { Type = HiddenGauge }));
+        await HoldTierAsync(character, tiers);
     }
 
     public bool HoldsTokensFor(PlayerComponentBundle character, SkillDto skill) =>
@@ -45,7 +51,31 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             .Where(b => b.Effect() == BCardEffect.TokenSystemRequiresTokens)
             .All(b => b.FirstData <= character.GaugeTokens);
 
-    public async Task<SkillInfo> SpendTokensAsync(IAliveEntity caster, SkillInfo skill)
+    public async Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill)
+    {
+        skill = await SpendTokensAsync(caster, skill);
+        if (caster is not PlayerComponentBundle character || GaugeOf(character) is not { } gauge)
+        {
+            return skill;
+        }
+
+        var strike = gauge.Type switch
+        {
+            SpecialistGaugeType.Heat => HeatStrike.Prepare(skill, character.GaugePoints, IsHighlyHeated(character)),
+            SpecialistGaugeType.Gravity => GravityStrike.Prepare(skill, character.GaugePoints, character.SecondGaugePoints),
+            SpecialistGaugeType.Fuel => FuelStrike.Prepare(skill, character.GaugePoints, cardCatalog),
+            _ => new GaugeStrike(skill),
+        };
+        await FillAsync(character, -strike.Cost, -strike.SecondCost);
+        return strike.Skill;
+    }
+
+    public bool IsHighlyHeated(PlayerComponentBundle character) =>
+        GaugeOf(character) is { Type: SpecialistGaugeType.Heat } gauge
+        && _tiers[gauge.ItemVNum].TakeLast(HighHeatingSteps).FirstOrDefault() is { } highHeating
+        && character.GaugePoints >= highHeating.Points;
+
+    private async Task<SkillInfo> SpendTokensAsync(IAliveEntity caster, SkillInfo skill)
     {
         if (!skill.BCards.Any(IsPaidWithTokens))
         {
@@ -62,32 +92,67 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
         }
 
         var paid = skill.BCards.Where(b => IsPaidWithTokens(b) && b.FirstData == price).ToList();
-        kept.RemoveAll(b => paid.Any(p => Improves(p, b)));
+        kept.RemoveAll(b => paid.Any(p => p.Effect() != BCardEffect.AttackForSpentTokens && cardCatalog.IsInFamilyOf(b, p)));
         character.GaugePoints -= price * SpecialistGaugeComponent.PointsPerToken;
         await ShowAsync(character, gauge);
         await buffService.RemoveEffectAsync(character, BCardEffect.TokenSystemEnhancementActive);
-        return skill with { BCards = [.. kept, .. paid] };
+        return skill with
+        {
+            BCards = [.. kept, .. paid],
+            AttackPercent = skill.AttackPercent + paid.Where(b => b.Effect() == BCardEffect.AttackForSpentTokens).Sum(b => b.SecondData),
+        };
     }
 
-    public Task FillByCastAsync(PlayerComponentBundle character, SkillDto skill) =>
-        FillAsync(character, combatCatalog.GetSkillBCards(skill.SkillVNum).Sum(b => b.Effect() switch
-        {
-            BCardEffect.TokenSystemGaugeIncrease => b.FirstData,
-            BCardEffect.TokenSystemChanceToGainTokens when random.RollsPercent(b.FirstData) =>
-                b.SecondData * SpecialistGaugeComponent.PointsPerToken,
-            _ => 0,
-        }));
-
-    public async Task FillAsync(PlayerComponentBundle character, int points)
+    public async Task<bool> BuysCooldownResetAsync(PlayerComponentBundle character, SkillDto skill)
     {
-        if (points <= 0 || GaugeOf(character) is not { } gauge)
+        if (GaugeOf(character) is not { Type: SpecialistGaugeType.Fuel }
+            || combatCatalog.GetSkillBCards(skill.SkillVNum).FirstOrDefault(b => b.Effect() == BCardEffect.FuelPointsConsumeForCooldownReset) is not { } line
+            || line.FirstData > character.GaugePoints)
+        {
+            return false;
+        }
+
+        await FillAsync(character, -line.FirstData);
+        return random.RollsPercent(line.SecondData);
+    }
+
+    public async Task FillByCastAsync(PlayerComponentBundle character, SkillDto skill)
+    {
+        var (points, secondPoints) = (0, 0);
+        foreach (var line in combatCatalog.GetSkillBCards(skill.SkillVNum))
+        {
+            var (first, second) = line.Effect() == BCardEffect.TokenSystemChanceToGainTokens
+                ? (random.RollsPercent(line.FirstData) ? line.SecondData * SpecialistGaugeComponent.PointsPerToken : 0, 0)
+                : GaugeFill.Points(line);
+            points += first;
+            secondPoints += second;
+            if (line.Effect() == BCardEffect.MaxMpSpentForFuelPoints)
+            {
+                character.Mp = Math.Max(0, character.Mp - character.MaxMp * line.FirstData / 100);
+                await character.SendPacketAsync(character.GenerateStat());
+            }
+        }
+
+        if (skill.CastId == 0)
+        {
+            var held = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards).ToList();
+            points -= held.Where(b => b.Effect() == BCardEffect.SquadAndGravityGravPointsReducedPerBasicAttack).Sum(b => b.FirstData);
+            secondPoints -= held.Where(b => b.Effect() == BCardEffect.SquadAndGravityAntiGravPointsReducedPerBasicAttack).Sum(b => b.FirstData);
+        }
+
+        await FillAsync(character, points, secondPoints);
+    }
+
+    public async Task FillAsync(PlayerComponentBundle character, int points, int secondPoints = 0)
+    {
+        if ((points == 0 && secondPoints == 0) || GaugeOf(character) is not { } gauge)
         {
             return;
         }
 
         var before = character.GaugePoints;
         var gaugeTiers = _tiers[gauge.ItemVNum].ToList();
-        if (gaugeTiers.Count > 0 && before >= gauge.Maximum)
+        if (gauge.Type != SpecialistGaugeType.Gravity && gaugeTiers.Count > 0 && points > 0 && before >= gauge.Maximum)
         {
             if (buffService.HasBuff(character, gaugeTiers[^1].CardId))
             {
@@ -97,29 +162,73 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             before = 0;
         }
 
-        var after = Math.Min(gauge.Maximum, before + points);
-        character.GaugePoints = after;
+        character.GaugePoints = Math.Clamp(before + points, 0, gauge.Maximum);
+        character.SecondGaugePoints = Math.Clamp(character.SecondGaugePoints + secondPoints, 0, gauge.Maximum);
         await ShowAsync(character, gauge);
-        if (gaugeTiers.LastOrDefault(t => before < t.Points && t.Points <= after) is { } reached
-            && cardCatalog.GetCard(reached.CardId) is { } card)
+        await HoldTierAsync(character, gaugeTiers);
+        if (gauge.Type == SpecialistGaugeType.Fuel && character.GaugePoints == 0)
+        {
+            await WeakenFuelledCardsAsync(character);
+        }
+    }
+
+    // A card that burns fuel gives way to the weaker card of its family when the fuel runs out.
+    private async Task WeakenFuelledCardsAsync(PlayerComponentBundle character)
+    {
+        foreach (var fuelled in buffService.GetActiveBuffs(character)
+                     .Where(b => b.BCards.Any(c => c.Effect() == BCardEffect.FuelPointsSpentForDamageNegated)).ToList())
+        {
+            await buffService.RemoveAsync(character, fuelled.CardId);
+            if (cardCatalog.GetWeakerCard(fuelled.CardId) is { } weaker)
+            {
+                await buffService.ApplyAsync(character, weaker, cardCatalog.GetCardBCards(weaker.CardId), character);
+            }
+        }
+    }
+
+    private async Task HoldTierAsync(PlayerComponentBundle character, IReadOnlyList<SpecialistGaugeTierDto> gaugeTiers)
+    {
+        var reached = ReachedTier(gaugeTiers, character.GaugePoints, character.SecondGaugePoints);
+        foreach (var other in gaugeTiers.Where(t => t != reached
+                     && (t.Side != reached?.Side || t.Points > character.GaugePoints) && buffService.HasBuff(character, t.CardId)))
+        {
+            await buffService.RemoveAsync(character, other.CardId);
+        }
+
+        if (reached != null && !buffService.HasBuff(character, reached.CardId) && cardCatalog.GetCard(reached.CardId) is { } card)
         {
             await buffService.ApplyAsync(character, card, cardCatalog.GetCardBCards(card.CardId), character);
         }
     }
 
+    // The higher of the two values counts, unless both are high enough and close enough to balance out.
+    private static SpecialistGaugeTierDto? ReachedTier(IReadOnlyList<SpecialistGaugeTierDto> gaugeTiers, int points, int secondPoints)
+    {
+        var (side, leading) = points >= secondPoints ? (SpecialistGaugeSide.First, points) : (SpecialistGaugeSide.Second, secondPoints);
+        var reached = gaugeTiers.LastOrDefault(t => t.Side == side && t.Points <= leading);
+        var balanced = gaugeTiers.FirstOrDefault(t => t.Side == SpecialistGaugeSide.Balanced);
+        return balanced != null && reached?.Points <= balanced.Points && Math.Min(points, secondPoints) >= balanced.Points
+            && Math.Abs(points - secondPoints) <= BalancedGap
+            ? balanced
+            : reached;
+    }
+
     public Task EndTierAsync(PlayerComponentBundle character, short cardId) =>
-        GaugeOf(character) is { } gauge && character.GaugePoints >= gauge.Maximum && _tiers[gauge.ItemVNum].LastOrDefault()?.CardId == cardId
+        GaugeOf(character) is { Type: not SpecialistGaugeType.Gravity } gauge && character.GaugePoints >= gauge.Maximum && _tiers[gauge.ItemVNum].LastOrDefault()?.CardId == cardId
             ? ResetAsync(character)
             : Task.CompletedTask;
 
-    // A token bar shows what the next token still needs beside the tokens it holds.
-    private static Task ShowAsync(PlayerComponentBundle character, SpecialistGaugeDto gauge) =>
-        character.SendPacketAsync(new FtptPacket
+    // The client drops the packet when its third field is missing, so a bar with nothing to say there sends its maximum.
+    private static Task ShowAsync(PlayerComponentBundle character, SpecialistGaugeDto gauge)
+    {
+        var (value, second) = gauge.Type switch
         {
-            Type = (int)gauge.Type,
-            Value = character.GaugePoints % SpecialistGaugeComponent.PointsPerToken,
-            Unknown = character.GaugeTokens,
-        });
+            SpecialistGaugeType.Gravity => (character.GaugePoints, character.SecondGaugePoints),
+            SpecialistGaugeType.Heat or SpecialistGaugeType.Fuel or SpecialistGaugeType.Sharpness => (character.GaugePoints, gauge.Maximum),
+            _ => (character.GaugePoints % SpecialistGaugeComponent.PointsPerToken, character.GaugeTokens),
+        };
+        return character.SendPacketAsync(new FtptPacket { Type = (int)gauge.Type, Value = value, Unknown = second });
+    }
 
     private SpecialistGaugeDto? GaugeOf(PlayerComponentBundle character) =>
         character.UseSp && character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance is { } card
@@ -128,11 +237,4 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
 
     private static bool IsPaidWithTokens(BCardDto bCard) => bCard.Effect() is BCardEffect.TokenSystemSpendForGuaranteedReward
         or BCardEffect.TokenSystemSpendForGuaranteedEffect or BCardEffect.AttackForSpentTokens;
-
-    // The card tokens pay for is a better one of the family the skill gives anyway.
-    private bool Improves(BCardDto paid, BCardDto given) =>
-        paid.Effect() != BCardEffect.AttackForSpentTokens && given.Effect() == BCardEffect.BuffChanceCausing
-        && given.AppliesToCaster == paid.AppliesToCaster
-        && cardCatalog.GetCard((short)paid.SecondData) is { GroupId: not 0 } card
-        && cardCatalog.GetCard((short)given.SecondData)?.GroupId == card.GroupId;
 }

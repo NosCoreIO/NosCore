@@ -110,6 +110,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, 5)]
+        [DataRow(30, 5)]
+        [DataRow(100, 8)]
+        public async Task EnemiesPulledTogetherEndUpOnTheSameCell(int resistance, int x)
+        {
+            Roll = 40;
+            Target.Character.PositionX = 8;
+
+            await SkillMovement.PullToAsync(World.Random.Object, Target.Character, 5, 5, resistance);
+
+            Assert.AreEqual(x, Target.Character.PositionX);
+        }
+
+        [TestMethod]
         public async Task AFailedRollSendsNoSlide()
         {
             Roll = 60;

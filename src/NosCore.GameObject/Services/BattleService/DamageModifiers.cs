@@ -140,9 +140,12 @@ public static class DamageModifiers
     public static int SkillAttackBonus(SkillInfo skill, AttackKind kind, int level) =>
         AttackBonus(skill.BCards, kind, level) + AttackBonus(skill.ChargeBCards ?? [], kind, level);
 
-    // Lines the caster's tokens did not pay for are off the skill by the time it strikes.
-    public static int SpentTokenAttackPercent(SkillInfo skill) =>
-        skill.BCards.Where(b => b.Effect() == BCardEffect.AttackForSpentTokens).Sum(b => b.SecondData);
+    // A pinpoint attack hits a target with pierced armour harder.
+    public static int PinpointPercent(SkillInfo skill, CombatStats defender) =>
+        defender.Buffs is { } buffs && buffs.Any(buff => buff.BCards.Any(b =>
+            b.Effect() is BCardEffect.ArmourPiercingPierceArmour or BCardEffect.ArmourPiercingPierceArmourThoroughly))
+            ? skill.BCards.Where(b => b.Effect() == BCardEffect.ArmourPiercingCountsAsPinpoint).Sum(b => b.FirstData)
+            : 0;
 
     private static int AttackBonus(IReadOnlyList<BCardDto> cards, AttackKind kind, int level)
     {

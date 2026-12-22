@@ -218,6 +218,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ASkillLetThroughByFuelIgnoresAShareOfTheDefence()
+        {
+            var armoured = Monster with { Defence = 500 };
+
+            Assert.AreEqual(Hit(Attacker, armoured) + 100,
+                World.Create<DamageCalculator>().Calculate(Attacker, armoured, Skill(0) with { DefenceIgnoredPercent = 20 }).Damage);
+        }
+
+        [TestMethod]
         public void DamageToMonstersSkipsAnythingElse()
         {
             var hunter = Attacker with { MonsterDamagePercent = 10 };

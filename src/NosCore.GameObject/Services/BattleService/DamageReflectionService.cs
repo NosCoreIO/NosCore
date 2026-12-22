@@ -13,11 +13,12 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class DamageReflectionService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    IRandomProvider random) : IDamageReflectionService
+    IRandomProvider random, ISpecialistGaugeService specialistGauges) : IDamageReflectionService
 {
     // The card texts of 104/11 and 20/32 cap them at "50% of the max. HP of the player with the buff".
     private const int MaxReflectedPercentOfMaxHp = 50;
@@ -37,7 +38,8 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
             return;
         }
 
-        var totals = new ReflectTotals(damageTaken, critical, (long)target.MaxHp * MaxReflectedPercentOfMaxHp / 100, random);
+        var totals = new ReflectTotals(damageTaken, critical, (long)target.MaxHp * MaxReflectedPercentOfMaxHp / 100, random,
+            target is PlayerComponentBundle heated && specialistGauges.IsHighlyHeated(heated));
         foreach (var card in cards)
         {
             BCardEffectDispatch.ApplyReflect(new BCardLineContext<ReflectTotals>(totals, card, target.Level));

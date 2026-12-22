@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Character;
 using NosCore.Database.Entities.Base;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -20,6 +21,8 @@ namespace NosCore.Database.Entities
         public short ItemVNum { get; set; }
 
         public virtual SpecialistGauge SpecialistGauge { get; set; }
+
+        public SpecialistGaugeSide Side { get; set; }
 
         public short Points { get; set; }
 

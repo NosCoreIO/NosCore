@@ -7,7 +7,7 @@
 namespace NosCore.GameObject.Ecs.Components;
 
 // What the worn specialist's bar holds. Every hundred points of a token bar is one token.
-public record struct SpecialistGaugeComponent(int GaugePoints)
+public record struct SpecialistGaugeComponent(int GaugePoints, int SecondGaugePoints)
 {
     public const int PointsPerToken = 100;
 }

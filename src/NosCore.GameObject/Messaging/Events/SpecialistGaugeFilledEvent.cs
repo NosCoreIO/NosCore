@@ -11,7 +11,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 namespace NosCore.GameObject.Messaging.Events
 {
     // A card on a player adds points to the bar of the specialist they are.
-    public sealed record SpecialistGaugeFilledEvent(PlayerComponentBundle Character, int Points) : IGameEvent, IPlayerEvent
+    public sealed record SpecialistGaugeFilledEvent(PlayerComponentBundle Character, int Points, int SecondPoints = 0) : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => Character;
 

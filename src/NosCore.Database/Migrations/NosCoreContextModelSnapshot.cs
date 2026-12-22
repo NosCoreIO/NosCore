@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222222356_AddAct7MapType";
+    public override string LastMigrationId => "20261222225553_AddSpecialistPowerGauges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -74,7 +74,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_type", new[] { "mineral_tokens", "explosive_charge_tokens", "pyrosphere_tokens", "spare_battery_tokens", "achilles_synchronisation", "admiral_yi_synchronisation", "merlin_synchronisation", "thor_synchronisation" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_side", new[] { "first", "second", "balanced" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_type", new[] { "heat", "gravity", "fuel", "sharpness", "mineral_tokens", "explosive_charge_tokens", "pyrosphere_tokens", "spare_battery_tokens", "achilles_synchronisation", "admiral_yi_synchronisation", "merlin_synchronisation", "thor_synchronisation" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_upgrade_material", new[] { "none", "souls", "dragon_parts", "hero_souls_and_shards", "hero_souls" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "static_bonus_type", new[] { "bazaar_medal_gold", "bazaar_medal_silver", "back_pack", "pet_basket", "pet_back_pack", "inventory_ticket_upgrade", "cuarry_bank_vip", "medal_of_erenia", "adventurers_medal", "medal_of_friendship", "mimis_medal", "family_experience_booster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "team_blessing_scope", new[] { "everywhere", "celestial_spire" });
@@ -4121,6 +4122,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("Points")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Side")
                     .HasColumnType("smallint");
 
                 b.HasKey("SpecialistGaugeTierId");

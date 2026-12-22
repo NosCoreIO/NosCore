@@ -21,6 +21,9 @@ public interface ICardCatalog
     /// <summary>That Card's effects. An empty list if the Card does not exist or has none.</summary>
     IReadOnlyList<BCardDto> GetCardBCards(short cardId);
 
+    /// <summary>The next lower Card of the same family, or null if it is the lowest.</summary>
+    CardDto? GetWeakerCard(short cardId);
+
     /// <summary>The effects an item declares.</summary>
     IReadOnlyList<BCardDto> GetItemBCards(short itemVnum);
 

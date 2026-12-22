@@ -176,9 +176,9 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             }
         }
 
-        if (pulse.GaugePoints > 0 && target is PlayerComponentBundle specialist)
+        if ((pulse.GaugePoints != 0 || pulse.SecondGaugePoints != 0) && target is PlayerComponentBundle specialist)
         {
-            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, (int)pulse.GaugePoints));
+            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, (int)pulse.GaugePoints, (int)pulse.SecondGaugePoints));
         }
 
         if (pulse.SpeedChanged)
