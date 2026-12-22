@@ -73,6 +73,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AStepDueJustBeforeTheCardEndsStillCounts()
+        {
+            var character = _session.Character;
+            character.Hp = character.MaxHp;
+            await _buffs.ApplyAsync(character, new CardDto { CardId = 42, Duration = 21 }, [HpReduced(8, 1)], null);
+
+            World.Clock.Advance(Duration.FromMilliseconds(1900));
+            await _buffs.TickAsync(character);
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await _buffs.TickAsync(character);
+
+            Assert.AreEqual(character.MaxHp - character.MaxHp * 8 / 100, character.Hp);
+        }
+
+        [TestMethod]
+        public async Task AStepDueWhenTheCardEndsDoesNotCount()
+        {
+            var character = _session.Character;
+            character.Hp = character.MaxHp;
+            await _buffs.ApplyAsync(character, new CardDto { CardId = 42, Duration = 20 }, [HpReduced(8, 1)], null);
+
+            World.Clock.Advance(Duration.FromMilliseconds(2300));
+            await _buffs.TickAsync(character);
+
+            Assert.AreEqual(character.MaxHp, character.Hp);
+        }
+
+        [TestMethod]
         public async Task PeriodicDamageLeavesOneHp()
         {
             var character = _session.Character;
