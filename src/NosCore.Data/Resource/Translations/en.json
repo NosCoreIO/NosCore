@@ -275,6 +275,8 @@
   "PACKET_REFUSED_WHILE_DEAD": "Packet {Header} refused while dead",
   "PACKET_REFUSED_IN_STATE": "Packet {Header} refused while {State}",
   "PACKET_IN_FLIGHT_ON_DISCONNECT": "Session {SessionId} still had a packet in flight when it disconnected",
+  "PACKET_LIMIT_REACHED": "Session {SessionId} from {Address} sent packets far faster than a client can, so it is disconnected",
+  "REQUEST_LIMIT_REACHED": "{Address} makes more web API requests than the limit allows, so some are refused",
   "DISCONNECT_STEP_FAILED": "Disconnect step {Step} failed for session {SessionId}",
   "SESSION_IP_UNREGISTER_FAILED": "Failed to unregister session IP for {Account}",
   "ACCOUNT_CLAIM_RELEASE_FAILED": "Failed to release the account claim of session {SessionId}",

@@ -4,8 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core.Configuration;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -17,6 +19,7 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -112,6 +115,50 @@ namespace NosCore.GameObject.Tests.Networking
                 .And(ThePulseHandlerThrows)
                 .WhenAsync(APulseArrivesFromTheNetwork)
                 .Then(NothingShouldBeUnsubscribed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASessionWithinThePacketLimitKeepsPlaying()
+        {
+            await new Spec("A session within the packet limit keeps playing")
+                .GivenAsync(TheSessionMaySend_PacketsAtOnce, 3)
+                .WhenAsync(_PulsesArriveOneByOne, 3)
+                .Then(_PulsesShouldBeHandled, 3)
+                .And(TheSessionShouldStillBeConnected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASessionAboveThePacketLimitIsDisconnected()
+        {
+            await new Spec("A session above the packet limit is disconnected")
+                .GivenAsync(TheSessionMaySend_PacketsAtOnce, 3)
+                .WhenAsync(_PulsesArriveOneByOne, 6)
+                .Then(_PulsesShouldBeHandled, 3)
+                .And(TheSessionShouldBeDisconnectedOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OneFrameAboveThePacketLimitIsRefusedWhole()
+        {
+            await new Spec("One frame above the packet limit is refused whole")
+                .GivenAsync(TheSessionMaySend_PacketsAtOnce, 3)
+                .WhenAsync(_PulsesArriveInOneFrame, 4)
+                .Then(_PulsesShouldBeHandled, 0)
+                .And(TheSessionShouldBeDisconnectedOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EachSessionHasItsOwnPacketLimit()
+        {
+            await new Spec("Each session has its own packet limit")
+                .GivenAsync(AnotherSessionSharingALimitOf_IsFlooding, 3)
+                .WhenAsync(_PulsesArriveOneByOne, 3)
+                .Then(_PulsesShouldBeHandled, 3)
+                .And(TheSessionShouldStillBeConnected)
                 .ExecuteAsync();
         }
 
@@ -332,6 +379,52 @@ namespace NosCore.GameObject.Tests.Networking
 
         private async Task APulseArrivesFromTheNetwork() =>
             await Session.HandlePacketAsync(new NosPackageInfo { Packets = new[] { Pulse() } });
+
+        private async Task TheSessionMaySend_PacketsAtOnce(int burst) =>
+            Session = await SessionLimitedByAsync(new PacketLimiter(Options.Create(new PacketLimitConfiguration { PerSecond = 1, Burst = burst })));
+
+        private async Task AnotherSessionSharingALimitOf_IsFlooding(int burst)
+        {
+            var limiter = new PacketLimiter(Options.Create(new PacketLimitConfiguration { PerSecond = 1, Burst = burst }));
+            Session = await SessionLimitedByAsync(limiter);
+            await _PulsesArriveInOneFrame(burst);
+            Events.Clear();
+            Session = await SessionLimitedByAsync(limiter);
+        }
+
+        private async Task<ClientSession> SessionLimitedByAsync(PacketLimiter limiter)
+        {
+            var session = await World.CreateSessionAsync(new List<IPacketHandler> { PulseHandler },
+                new List<ISessionDisconnectHandler> { DisconnectHandler.Object }, limiter);
+            session.KeepAlive.LastIdentity = 1;
+            return session;
+        }
+
+        private async Task _PulsesArriveOneByOne(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await Session.HandlePacketAsync(new NosPackageInfo { Packets = new[] { PulseNumber(i) } });
+            }
+        }
+
+        private Task _PulsesArriveInOneFrame(int count) =>
+            Session.HandlePacketAsync(new NosPackageInfo { Packets = Enumerable.Range(0, count).Select(PulseNumber).ToList() });
+
+        private PulsePacket PulseNumber(int index)
+        {
+            var pulse = Pulse();
+            pulse.KeepAliveId = (ushort)(index + 2);
+            return pulse;
+        }
+
+        private void _PulsesShouldBeHandled(int count) => Assert.AreEqual(count, Events.Count(e => e == "pulse"));
+
+        private void TheSessionShouldStillBeConnected() =>
+            Mock.Get(Session.ConnectedChannel).Verify(c => c.DisconnectAsync(), Times.Never);
+
+        private void TheSessionShouldBeDisconnectedOnce() =>
+            Mock.Get(Session.ConnectedChannel).Verify(c => c.DisconnectAsync(), Times.Once);
 
         private async Task APacketHoldsTheSessionLock() => HeldPacketLock = await Session.PacketLock.AcquireAsync();
 

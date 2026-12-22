@@ -64,6 +64,7 @@ namespace NosCore.WebApi
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(ApiConfiguration.MasterCommunication))).ValidateDataAnnotations();
+            builder.Services.AddRequestLimit(conf);
             builder.Services.AddI18NLogs();
             builder.Services.AddTranslations();
 
@@ -101,6 +102,7 @@ namespace NosCore.WebApi
             app.UseStaticFiles();
 
             app.UseRouting();
+            app.UseRateLimiter();
 
             app.UseAuthentication();
             app.UseAuthorization();

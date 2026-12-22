@@ -358,6 +358,7 @@ namespace NosCore.Tests.Shared
 
         public async ValueTask DisposeAsync()
         {
+            _packetLimiter.Dispose();
             while (_sessions.TryTake(out var session))
             {
                 NetworkClientRegistry.Unregister(session);
@@ -431,6 +432,8 @@ namespace NosCore.Tests.Shared
         public Mock<IFriendHub> FriendHub { get; }
         public Mock<IBlacklistHub> BlacklistHub { get; }
         public Mock<IPlayerActionLogService> ActionLog { get; }
+
+        private readonly PacketLimiter _packetLimiter = new(Options.Create(new PacketLimitConfiguration()));
 
         public IReadOnlyList<(long CharacterId, PlayerAction Action)> RecordedActions() => ActionLog.Invocations
             .Where(i => i.Method.Name == nameof(IPlayerActionLogService.Record))
@@ -628,7 +631,7 @@ namespace NosCore.Tests.Shared
         }
 
         public async Task<ClientSession> CreateSessionAsync(List<IPacketHandler>? packetHandlers = null,
-            List<ISessionDisconnectHandler>? disconnectHandlers = null)
+            List<ISessionDisconnectHandler>? disconnectHandlers = null, PacketLimiter? packetLimiter = null)
         {
             var id = ++_lastId;
             var account = await AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -638,7 +641,7 @@ namespace NosCore.Tests.Shared
                 Password = new Sha512Hasher().Hash("test")
             }).OrThrowAsync();
 
-            var session = Connect(id, packetHandlers, disconnectHandlers);
+            var session = Connect(id, packetHandlers, disconnectHandlers, packetLimiter);
             var characterDto = new CharacterDto
             {
                 CharacterId = id,
@@ -720,7 +723,8 @@ namespace NosCore.Tests.Shared
             return again;
         }
 
-        private ClientSession Connect(int id, List<IPacketHandler>? packetHandlers, List<ISessionDisconnectHandler>? disconnectHandlers)
+        private ClientSession Connect(int id, List<IPacketHandler>? packetHandlers, List<ISessionDisconnectHandler>? disconnectHandlers,
+            PacketLimiter? packetLimiter = null)
         {
             var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
             {
@@ -746,7 +750,8 @@ namespace NosCore.Tests.Shared
                     ActionLog.Object, Create<ISerializer>()),
                 disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
                 SessionRegistry,
-                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object)
+                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object,
+                packetLimiter ?? _packetLimiter)
             {
                 SessionId = id
             };

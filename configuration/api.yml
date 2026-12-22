@@ -11,6 +11,11 @@ Database:
   Database: noscore
   Username: ${DB_USER,postgres}
   Password: ${DB_PASSWORD,password}
+# How many requests one address may make before it gets 429. Behind a reverse proxy, set
+# ASPNETCORE_FORWARDEDHEADERS_ENABLED=true so that each player counts for themselves.
+RequestLimit:
+  PerSecond: 50
+  Burst: 1000
 Messaging:
   Transport: ${MESSAGING_TRANSPORT,Postgresql}
   PollingIntervalMs: 1000
