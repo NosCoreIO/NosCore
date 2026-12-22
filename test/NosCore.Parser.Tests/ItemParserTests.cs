@@ -498,6 +498,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1078, "150\t0\t10000", ItemEffectType.DroppedSpRecharger, 10000)]
+        [DataRow((short)1119, "151\t0\t2", ItemEffectType.PremiumSpRecharger, 70000)]
+        [DataRow((short)1245, "152\t0\t1", ItemEffectType.CraftedSpRecharger, 10000)]
+        public async Task ItemParser_ASpecialistRechargerRestoresThePointsItsDescriptionGives(short vnum, string effect,
+            ItemEffectType expectedEffect, int points)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 1, indexSubType: 4,
+                data: effect + "\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(expectedEffect, _savedItems.Single().Effect);
+            Assert.AreEqual(points, _savedItems.Single().EffectValue);
+        }
+
+        [TestMethod]
         [DataRow((short)1269, ItemEffectType.MinigameDurabilityCoupon, 300)]
         [DataRow((short)1271, ItemEffectType.ProductionCoupon, 500)]
         public async Task ItemParser_MarksTheMinilandCoupons(short vnum, ItemEffectType effect, int points)

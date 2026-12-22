@@ -675,6 +675,7 @@ namespace NosCore.Parser.Parsers
             item.EffectValue = item.Effect switch
             {
                 ItemEffectType.DroppedSpRecharger or ItemEffectType.PremiumSpRecharger when ItemEffectValues.SpRechargerPoints.TryGetValue(item.EffectValue, out var points) => points,
+                ItemEffectType.CraftedSpRecharger when ItemEffectValues.BasicSpRechargerPoints.TryGetValue(item.EffectValue, out var basicPoints) => basicPoints,
                 ItemEffectType.SpecialistMedal => ItemEffectValues.SpecialistMedalPoints,
                 _ => ItemEffectValues.ByVNum.GetValueOrDefault(item.VNum, item.EffectValue),
             };

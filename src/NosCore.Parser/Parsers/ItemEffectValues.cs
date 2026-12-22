@@ -20,6 +20,12 @@ namespace NosCore.Parser.Parsers
             [3] = 180000,
         };
 
+        // Basic specialist points the crafted recovery potion restores, by the tier its DATA row gives.
+        public static readonly IReadOnlyDictionary<int, int> BasicSpRechargerPoints = new Dictionary<int, int>
+        {
+            [1] = 10000,
+        };
+
         public const int SpecialistMedalPoints = 30_000;
 
         public static readonly IReadOnlyDictionary<short, int> ByVNum = new Dictionary<short, int>
