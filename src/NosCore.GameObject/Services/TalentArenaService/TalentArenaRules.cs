@@ -76,14 +76,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public static long? CallTarget(IReadOnlyCollection<TalentArenaFighter> fighters, long callerId, byte calledIndex, int callsUsed)
         {
             var caller = fighters.FirstOrDefault(f => f.CharacterId == callerId);
-            if (caller is not { InRing: true, Defeated: false } || callsUsed >= CallsPerTeam)
+            if (caller is not { State: FighterState.Fighting } || callsUsed >= CallsPerTeam)
             {
                 return null;
             }
 
             var called = fighters.Where(f => f.Team == caller.Team && f.CharacterId != callerId).OrderBy(f => f.Order)
                 .ElementAtOrDefault(calledIndex);
-            return called is { Defeated: false, InRing: false, Called: false } ? called.CharacterId : null;
+            return called is { State: FighterState.Waiting } ? called.CharacterId : null;
         }
     }
 }

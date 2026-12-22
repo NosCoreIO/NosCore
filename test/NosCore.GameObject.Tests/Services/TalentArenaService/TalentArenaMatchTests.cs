@@ -301,6 +301,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AHelperWhoseTurnComesCannotBeHitBeforeTheNextBoutOpens()
+        {
+            await TheBoutIsOpenAsync();
+            var caller = FirstOf(ArenaTeamType.Zenas);
+            var called = Bench(ArenaTeamType.Zenas)[0];
+            await _service.CallAsync(caller, 0);
+            World.Clock.AdvanceSeconds(4);
+            await Host.TickAsync(_run.NotNull());
+            await Host.PlayerDownAsync(_run.NotNull(), caller.Character);
+
+            Host.CallFighters(_run.NotNull(), _arena);
+
+            Assert.IsFalse(called.Character.InTalentArenaRing);
+        }
+
+        [TestMethod]
         public async Task ASpectatorIsTakenToTheStandsAndShownTheFighters()
         {
             await TheMatchIsMadeAsync();
