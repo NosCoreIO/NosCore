@@ -362,6 +362,14 @@ same damage means only one of the two is being read.
 - [ ] As a demon, walk up to the same Angel Guardian: it notices you and shoots; a Demon Guardian (680)
       does the same to an angel
 
+### Experience from a kill
+
+- [ ] Transformed with a specialist card of level 20 or more, kill a monster of your level, then one
+      20 levels below you: the card's bar moves about a tenth as far on the second kill
+- [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
+      the dead member's level, job and hero bars do not move; the living members get the same share as
+      with the dead member alive
+
 ### A monster's mana
 
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
