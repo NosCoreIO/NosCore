@@ -720,6 +720,48 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AKillOnlyAPetFoughtGivesItsOwnerTheExperience()
+        {
+            var ownerId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == ownerId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task APetsBlowsCountAsItsOwnersInTheExperienceSplit()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int>
+            {
+                [_first.Character.Entity] = 10, [pet.Entity.NotNull().Entity] = 20, [_second.Character.Entity] = 70,
+            });
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task InGlacernonEveryAttackerGetsTheDropInTheirBag()
         {
             _map.IsAct4 = true;

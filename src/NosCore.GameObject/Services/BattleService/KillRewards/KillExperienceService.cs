@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Arch.Core;
 using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
@@ -16,9 +17,11 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -38,6 +41,7 @@ public sealed class KillExperienceService(
     ISpExperienceService spExperienceService,
     IPenaltyService penaltyService,
     IItemCatalog itemCatalog,
+    ISessionRegistry sessionRegistry,
     IGameEventDispatcher gameEvents) : IKillExperienceService
 {
     // Flat fairy XP granted per qualifying kill.
@@ -51,7 +55,7 @@ public sealed class KillExperienceService(
         var parties = new Dictionary<long, (List<PlayerComponentBundle> Members, int Damage)>();
         foreach (var (handle, damage) in kill.Hits)
         {
-            if (!kill.TryFindPlayer(handle, out var player))
+            if (!TryFindHunter(kill, handle, out var player))
             {
                 continue;
             }
@@ -80,6 +84,27 @@ public sealed class KillExperienceService(
                     share * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
             }
         }
+    }
+
+    // A pet or partner earns its owner the experience of the blows it lands, as long as the owner
+    // is on the victim's map.
+    private bool TryFindHunter(MonsterKill kill, Entity handle, out PlayerComponentBundle player)
+    {
+        if (kill.TryFindPlayer(handle, out player))
+        {
+            return true;
+        }
+
+        var world = kill.Map.EcsWorld;
+        if (world.IsAlive(handle) && world.TryGetComponent<MateStateComponent>(handle) is { } mate
+            && sessionRegistry.Character(mate.OwnerId) is { } owner && owner.World == world && world.IsAlive(owner.Entity))
+        {
+            player = owner;
+            return true;
+        }
+
+        player = default;
+        return false;
     }
 
     private bool RidesWithoutPartyExperience(PlayerComponentBundle player) =>
