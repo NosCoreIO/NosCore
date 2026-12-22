@@ -14,6 +14,7 @@ using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 
@@ -180,6 +181,10 @@ namespace NosCore.Parser.Parsers
                         break;
                     case NrunPacket { VisualType: { } type, VisualId: { } id } run:
                         run.VisualId = Resolve(type, id);
+                        break;
+                    // Stones of one kind share their dialog, so only a stone the session showed names its bar.
+                    case DelayPacket { Packet: GuriMapTeleporterPacket stone }:
+                        stone.NpcId = currentIds.TryGetValue((VisualType.Npc, map, stone.NpcId), out var shown) ? shown : UnknownNpc;
                         break;
                     case MovePacket { VisualType: VisualType.Npc } move
                         when currentIds.TryGetValue((VisualType.Npc, map, move.VisualEntityId), out var walker):

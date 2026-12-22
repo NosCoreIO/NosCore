@@ -11,6 +11,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
@@ -117,6 +118,31 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(2001, other.VisualId);
             Assert.AreEqual(2001, otherAgain.VisualId);
             Assert.AreEqual(2001, shop.VisualId);
+        }
+
+        [TestMethod]
+        public void AStoneBarCapturedAgainUnderANewIdNamesTheStoneOfItsOwnMap()
+        {
+            var stone = new GuriMapTeleporterPacket { DestinationX = 12, DestinationY = 28, NpcId = 1907 };
+            var bar = new DelayPacket { Delay = 5000, Type = DelayPacketType.Button, Packet = stone };
+
+            Merge(Captured.Arrival(2), Captured.Npc(928, 1907, 77, 89),
+                Captured.Arrival(1), Captured.Npc(856, 1903, 20, 8),
+                Captured.Arrival(1), Captured.Npc(856, 1907, 20, 8), bar);
+
+            Assert.AreEqual(1903, stone.NpcId);
+        }
+
+        [TestMethod]
+        public void AStoneBarOfAStoneTheSessionNeverShowedNamesNoStone()
+        {
+            var stone = new GuriMapTeleporterPacket { DestinationX = 12, DestinationY = 28, NpcId = 4321 };
+            var bar = new DelayPacket { Delay = 5000, Type = DelayPacketType.Button, Packet = stone };
+
+            Merge(Captured.Arrival(1), Captured.Npc(856, 1903, 20, 8, dialog: 1), Captured.Npc(856, 1904, 60, 40, dialog: 1),
+                Captured.Arrival(1), DialogOpened(4321, 1), bar);
+
+            Assert.AreEqual(-1, stone.NpcId);
         }
 
         [TestMethod]
