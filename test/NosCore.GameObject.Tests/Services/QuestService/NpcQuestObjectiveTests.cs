@@ -139,6 +139,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task TalkingToTheNpcCompletesAButtonQuestThatNamesIt()
+        {
+            await new Spec("A button quest whose objective names an NPC ends on talking to it")
+                .Given(CharacterHasQuest_With_, QuestType.UnKnow, new[] { Objective(QuestGiverVNum) })
+                .WhenAsync(TalkingTo_, QuestGiverVNum)
+                .Then(QuestShouldBeComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OpeningTheNpcAloneLeavesAQuestWithoutObjectivesOpen()
         {
             await new Spec("Opening the NPC without pressing the quest button leaves a quest without objectives open")
