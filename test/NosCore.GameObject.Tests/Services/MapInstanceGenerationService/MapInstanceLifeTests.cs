@@ -59,7 +59,8 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 World.SessionGroupFactory, World.SessionRegistry,
                 new NosCore.GameObject.Services.BattleService.RandomProvider(),
                 new MapTickSchedule([new NpcExpiryTick(), new MapItemDespawnTick(), new SignpostTick()],
-                    [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer)]));
+                    [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
+                        new NosCore.GameObject.Services.BattleService.RandomProvider())]));
 
         [TestMethod]
         public async Task OneFailingEntityDoesNotCostTheRestOfTheMapItsTick()

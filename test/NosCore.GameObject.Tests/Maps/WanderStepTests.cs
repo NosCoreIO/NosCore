@@ -63,5 +63,44 @@ namespace NosCore.GameObject.Tests.Maps
                 Assert.IsTrue(Steps(Home, Home, x, y) <= 4);
             }
         }
+    
+        [TestMethod]
+        public void AWalkerComesBackOnAnyCellUpToFiveFromHome()
+        {
+            var map = OpenMap();
+            var random = new RandomProvider();
+            var seen = new System.Collections.Generic.HashSet<(short, short)>();
+            for (var i = 0; i < 2000; i++)
+            {
+                var cell = map.RespawnCell(Home, Home, random);
+                Assert.IsTrue(Steps(Home, Home, cell.X, cell.Y) <= 5);
+                seen.Add(cell);
+            }
+
+            Assert.IsTrue(seen.Contains((Home - 5, Home + 5)));
+            Assert.IsTrue(seen.Count > 100);
+        }
+
+        [TestMethod]
+        public void AWalkerNeverComesBackInsideAnObstacle()
+        {
+            var map = OpenMap();
+            for (var y = 0; y < 21; y++)
+            {
+                for (var x = 0; x < 21; x++)
+                {
+                    if (x != Home || y != Home)
+                    {
+                        map.Data[4 + y * 21 + x] = 1;
+                    }
+                }
+            }
+
+            var random = new RandomProvider();
+            for (var i = 0; i < 200; i++)
+            {
+                Assert.AreEqual(((short)Home, (short)Home), map.RespawnCell(Home, Home, random));
+            }
+        }
     }
 }

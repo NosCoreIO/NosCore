@@ -29,12 +29,12 @@ public static class MonsterBundleExtensions
             ? npcMonster.CModeVNum
             : (short)0;
 
-    public static void Respawn(this MonsterComponentBundle monster)
+    public static void Respawn(this MonsterComponentBundle monster, (short X, short Y) at)
     {
         monster.Hp = monster.MaxHp;
         monster.Mp = monster.MaxMp;
-        monster.PositionX = monster.FirstX;
-        monster.PositionY = monster.FirstY;
+        monster.PositionX = at.X;
+        monster.PositionY = at.Y;
         monster.HitList.Clear();
         monster.FirstHitCharacterId = null;
         monster.Morph = SpawnLook(monster.NpcMonster);
