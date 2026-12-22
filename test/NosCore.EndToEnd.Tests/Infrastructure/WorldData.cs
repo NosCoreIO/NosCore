@@ -130,6 +130,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Pester = CellId(Meadow, 70, 50);
         private const short PesterVNum = 9905;
 
+        // Notice whoever comes near and wind up CasterSkill on them for two seconds; one hit fells them
+        // for ten minutes, so only one scenario may kill each.
+        public static readonly int Caster = CellId(Meadow, 6, 6);
+        public static readonly int SecondCaster = CellId(Meadow, 6, 20);
+        private const short CasterVNum = 9910;
+        public const short CasterSkill = 290;
+
         // Two monsters far above a low character's level, each felled by one hit, that give no experience.
         public static readonly int FirstElder = CellId(Meadow, 70, 30);
         public static readonly int SecondElder = CellId(Meadow, 70, 34);
@@ -294,6 +301,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte SteedBoostSeconds = 2;
         public const byte SteedHpPerLevel = 10;
         public const short Booster = 5001;
+
+        // A mount whose rider earns no experience from kills while in a party.
+        public const short LoneSteed = 5003;
 
         // Shows what its user writes over their head for this many minutes.
         public const short SpeechBubble = 2173;
@@ -779,6 +789,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
+                VNum = LoneSteed, Name = "lonesteed", Type = NoscorePocketType.Mount, ItemType = ItemType.Special, Speed = SteedSpeed,
+                Morph = SteedLook, NoPartyExperienceWhileRidden = true
+            });
+            context.Add(new Item
+            {
                 VNum = SpeechBubble, Name = "speechbubble", Type = NoscorePocketType.Etc, ItemType = ItemType.Magical,
                 Effect = ItemEffectType.SpeechBubble, EffectValue = SpeechBubbleMinutes
             });
@@ -1129,7 +1144,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
             });
             context.Add(new NpcMonster { NpcMonsterVNum = ElderVNum, Name = "elder", Level = 99, MaxHp = 1, NoticeRange = 0 });
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = CasterVNum, Name = "caster", Level = 1, MaxHp = 1, RespawnTime = 6000, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 0, Range = 2, CastTime = 20,
+                Cooldown = 100, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
             await context.SaveChangesAsync();
+            context.Add(new NpcMonsterSkill { NpcMonsterVNum = CasterVNum, SkillVNum = CasterSkill, Rate = 100 });
+            context.Add(MonsterOn(Caster, CasterVNum));
+            context.Add(MonsterOn(SecondCaster, CasterVNum));
             context.Add(MonsterOn(Pester, PesterVNum));
             context.Add(MonsterOn(FirstElder, ElderVNum));
             context.Add(MonsterOn(SecondElder, ElderVNum));
