@@ -87,6 +87,9 @@ env:
   E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
+  # A time-space played in loser mode may take ten minutes of its own.
+  E2E_SCENARIO_MINUTES: 15
+  E2E_HANG_MINUTES: 20
   # Seconds each shard spends on its unit test projects first, so its processes start that far behind.
   E2E_HEAD_START: 170 125 155 55
   # End-to-end processes each shard runs at once, each with its own database and servers.
@@ -262,9 +265,13 @@ jobs:
         for worker in $(seq 0 $((E2E_WORKERS - 1))); do
           filter=$(awk -v p="$((SHARD * E2E_WORKERS + worker))" '$1 == p { printf "%sFullyQualifiedName=NosCore.EndToEnd.Tests.Scenarios.%s", (c++ ? "|" : ""), $2 }' <<< "$plan")
           if [ -z "$filter" ]; then continue; fi
+          # A worker's output is printed only once it ends, so a hung scenario must fail well inside the job's limit;
+          # the hang timeout catches what the scenario limit can't, such as an assembly cleanup.
           NOSCORE_E2E_WORKER=$worker NOSCORE_E2E_WORKERS=$E2E_WORKERS \
             dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions \
-            --logger "trx;LogFileName=$PWD/e2e-$worker.trx" --filter "$filter" > "e2e-$worker.log" 2>&1 &
+            --logger "trx;LogFileName=$PWD/e2e-$worker.trx" --filter "$filter" \
+            --blame-hang-timeout "$E2E_HANG_MINUTES"m --blame-hang-dump-type none \
+            -- MSTest.TestTimeout=$((E2E_SCENARIO_MINUTES * 60000)) > "e2e-$worker.log" 2>&1 &
           pids[$worker]=$!
         done
         status=0
