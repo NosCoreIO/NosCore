@@ -15,12 +15,13 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.Tests.Shared;
 
-namespace NosCore.GameObject.Tests.Services.BattleService
+namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 {
     [TestClass]
-    public class HeatServiceTests
+    public class ZoneHeatRuleTests
     {
         private TestWorld World;
         private ClientSession _session;
@@ -49,14 +50,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
         }
 
-        private HeatService CreateService(params MapTypeType[] mapTypes)
+        private StandingCardService CreateService(params MapTypeType[] mapTypes)
         {
             foreach (var type in mapTypes)
             {
                 _mapTypes.Add(new MapTypeMapDto { MapId = _session.Character.MapInstance.Map.MapId, MapTypeId = type });
             }
 
-            return World.Create<HeatService>();
+            return World.Create<StandingCardService>();
         }
 
         [TestMethod]

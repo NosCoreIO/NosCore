@@ -29,7 +29,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
         private ClientSession Session;
         private IBuffService Buffs;
         private Mock<IVitalityService> Vitality;
-        private Mock<IHeatService> Heat;
         private BuffTick Tick;
 
         [TestInitialize]
@@ -38,7 +37,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Vitality = World.Freeze<Mock<IVitalityService>>();
-            Heat = World.Freeze<Mock<IHeatService>>();
             Buffs = World.UseReal<IBuffService, BuffService>().Create<IBuffService>();
             Tick = World.Create<BuffTick>();
         }
@@ -61,7 +59,6 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
             Assert.IsFalse(Buffs.GetActiveBuffs(Session.Character).Any());
             Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
             Vitality.Verify(v => v.RefreshAndNotifyAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p))), Times.Once);
-            Heat.Verify(h => h.RefreshAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p))), Times.Once);
         }
 
         [TestMethod]

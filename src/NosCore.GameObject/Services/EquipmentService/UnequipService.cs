@@ -25,8 +25,7 @@ namespace NosCore.GameObject.Services.EquipmentService
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
             IBuffService buffService,
-            ICardCatalog cardCatalog,
-            IWornCardService wornCardService)
+            ICardCatalog cardCatalog)
         : IUnequipService
     {
         public async Task TakeOffAsync(ClientSession clientSession, EquipmentType slot)
@@ -76,7 +75,6 @@ namespace NosCore.GameObject.Services.EquipmentService
             }
 
             clientSession.Character.RefreshWornEffect();
-            await wornCardService.RefreshAsync(clientSession.Character);
             await clientSession.Character.MapInstance.SendPacketAsync(clientSession.Character.GenerateEq());
             await clientSession.SendPacketAsync(clientSession.Character.GenerateEquipment());
             await clientSession.SendPacketAsync(clientSession.Character.GenerateSc(battleStatsProvider));

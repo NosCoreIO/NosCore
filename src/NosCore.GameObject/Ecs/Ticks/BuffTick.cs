@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Ecs.Ticks;
 
 [MapTick(140)]
 public sealed class BuffTick(IBuffService buffs, IVitalityService vitality, IBattleStatsProvider battleStats,
-    ISpeedCalculationService speedCalculation, IHeatService heat) : IMapTick
+    ISpeedCalculationService speedCalculation) : IMapTick
 {
     private readonly BuffSystem _system = new();
     private readonly List<(Entity Entity, VisualType VisualType)> _due = new();
@@ -73,7 +73,5 @@ public sealed class BuffTick(IBuffService buffs, IVitalityService vitality, IBat
             character.Speed = speedCalculation.CalculateSpeed(character);
             await character.SendPacketAsync(character.GenerateCond());
         }
-
-        await heat.RefreshAsync(character);
     }
 }

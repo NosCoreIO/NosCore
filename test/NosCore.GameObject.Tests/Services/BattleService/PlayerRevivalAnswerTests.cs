@@ -65,7 +65,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ILandOfDeathService> _landOfDeath = new();
         private readonly Mock<IScriptedInstanceService> _scriptedInstances = new();
         private BuffService _buffs;
-        private readonly Mock<ILowLevelBuffService> _lowLevelBuffs = new();
         private readonly Mock<IMateRevivalService> _mateRevival = new();
         private readonly List<IPacket> _broadcast = new();
 
@@ -90,7 +89,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Inject(_mapChangeService.Object);
             World.Inject(_respawnService.Object);
             World.Inject(_mateRevival.Object);
-            World.Inject(_lowLevelBuffs.Object);
             World.Inject(UpgradeMaterials.Catalog());
             World.Inject(_landOfDeath.Object);
             World.Inject(_scriptedInstances.Object);
@@ -241,16 +239,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(ReturnToEntranceShouldBeCalled_, 1)
                 .And(SaverStackShouldBe_, (short)2)
                 .And(MapChangeShouldNotBeCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ARevivedCharacterIsOfferedTheLowLevelBuffAgain()
-        {
-            await new Spec("Coming back to life gives back the low-level buff that death took off")
-                .Given(CharacterIsDeadAtLevel_, (byte)20)
-                .WhenAsync(SendingRevivalOfType_, RevivalType.InPlace)
-                .Then(TheLowLevelBuffShouldBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -525,9 +513,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Inject(catalog);
             return World.Create<PlayerRevivalService>();
         }
-
-        private void TheLowLevelBuffShouldBeRefreshed() =>
-            _lowLevelBuffs.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
 
         private void CharacterShouldBeAlive() =>
             Assert.IsTrue(_session.Character.IsAlive);

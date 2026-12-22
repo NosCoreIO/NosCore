@@ -55,7 +55,6 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     IRespawnService respawnService,
     IMapChangeService mapChangeService,
     IMateRevivalService mateRevivalService,
-    ILowLevelBuffService lowLevelBuffService,
     ISessionRegistry sessionRegistry,
     IBuffService buffService,
     ICardCatalog cardCatalog,
@@ -301,6 +300,5 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
 
         await session.SendPacketAsync(character.GeneratePinit());
         await session.SendPacketAsync(character.GenerateStat());
-        await lowLevelBuffService.RefreshAsync(character);
     }
 }

@@ -49,7 +49,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private static readonly ILogger<NosCore.GameObject.Services.TransformationService.TransformationService> Logger = new Mock<ILogger<NosCore.GameObject.Services.TransformationService.TransformationService>>().Object;
         private ITransformationService Service;
         private NosCore.GameObject.Services.BattleService.BuffService Buffs;
-        private Mock<ISpecialistWingsService> Wings = new();
         private Mock<NosCore.GameObject.Services.BattleService.IVitalityService> Vitality = new();
         private ClientSession Session;
         private Mock<ISessionGroup> Onlookers = new();
@@ -92,10 +91,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                 Buffs,
                 cards.Object,
-                Wings.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.BattleService.LowLevelBuffService>(), World.Clock);
+                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), World.Clock);
         }
 
         [TestMethod]
@@ -106,7 +103,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .WhenAsync(RemovingSp)
                 .Then(MorphShouldBeReset)
                 .And(SpCooldownShouldBeSet)
-                .And(TheWingsShouldBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -312,6 +308,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(ThePlayerIsAtLevel_, 76)
                 .AndAsync(ThePlayerIsUnderTheLowLevelCard)
                 .WhenAsync(Transforming)
+                .AndAsync(TheStandingCardsAreRefreshed)
                 .Then(ThePlayerIsUnderTheLowLevelCardAgain)
                 .ExecuteAsync();
         }
@@ -324,6 +321,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(ThePlayerIsAtLevel_, 76)
                 .AndAsync(ThePlayerIsUnderTheLowLevelCard)
                 .WhenAsync(RemovingSp)
+                .AndAsync(TheStandingCardsAreRefreshed)
                 .Then(ThePlayerIsUnderTheLowLevelCardAgain)
                 .ExecuteAsync();
         }
@@ -635,8 +633,16 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         {
             var card = new NosCore.Data.StaticEntities.CardDto { CardId = LowLevelCardId, Duration = 30000 };
             Cards.Setup(c => c.GetTriggeredCard(NosCore.Data.Enumerations.Buff.CardTrigger.LowLevelCharacter)).Returns(card);
+            Cards.Setup(c => c.GetCard(LowLevelCardId)).Returns(card);
             Cards.Setup(c => c.GetCardBCards(LowLevelCardId)).Returns(new List<NosCore.Data.StaticEntities.BCardDto>());
             return Buffs.ApplyAsync(Session.Character, card, new List<NosCore.Data.StaticEntities.BCardDto>(), Session.Character);
+        }
+
+        private Task TheStandingCardsAreRefreshed()
+        {
+            World.Inject<NosCore.GameObject.Services.BattleService.IBuffService>(Buffs);
+            World.Inject(Cards.Object);
+            return World.Create<NosCore.GameObject.Services.BattleService.StandingCards.StandingCardService>().RefreshAsync(Session.Character);
         }
 
         private void ThePlayerIsUnderTheLowLevelCardAgain() => Assert.IsTrue(Buffs.HasBuff(Session.Character, LowLevelCardId));
@@ -786,11 +792,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private void TheMaximumHpAndMpAreRecomputed()
         {
             Vitality.Verify(v => v.Refresh(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
-        }
-
-        private void TheWingsShouldBeRefreshed()
-        {
-            Wings.Verify(w => w.RefreshAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
         }
     }
 }

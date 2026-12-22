@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.TickAsync(It.IsAny<IAliveEntity>())).ThrowsAsync(new InvalidOperationException());
             var map = NewMap(awake: new BuffTick(buffs.Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<ISpeedCalculationService>().Object, new Mock<IHeatService>().Object));
+                new Mock<ISpeedCalculationService>().Object));
             map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1 }, new() { MapMonsterId = 2, VNum = 1 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10 } }));
             var buffed = map.GetMonsterById(1).NotNull();

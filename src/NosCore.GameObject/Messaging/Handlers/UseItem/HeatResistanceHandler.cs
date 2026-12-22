@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.HeatResistance)]
     public sealed class HeatResistanceHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog, IClock clock,
-        IBattleStatsProvider battleStatsProvider, IHeatService heatService)
+        IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -50,7 +50,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var duration = Duration.Min(left + Duration.FromSeconds(item.EffectValue), maximum);
             await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), duration, item.VNum);
-            await heatService.RefreshAsync(character);
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
         }

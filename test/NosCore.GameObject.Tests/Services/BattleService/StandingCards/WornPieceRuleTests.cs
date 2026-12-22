@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -22,10 +23,10 @@ using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.GameObject.Tests.Services.EquipmentService
+namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 {
     [TestClass]
-    public class WornCardServiceTests
+    public class WornPieceRuleTests
     {
         private const short ArmourVNum = 8829;
         private const short ArmourCard = 4310;
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private TestWorld World;
         private ClientSession Session;
         private IBuffService Buffs;
-        private WornCardService Service;
+        private StandingCardService Service;
         private InventoryItemInstance Armour;
 
         [TestInitialize]
@@ -58,7 +59,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             cards.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns([]);
             Buffs = World.Create<BuffService>();
             World.Inject(Buffs);
-            Service = World.Create<WornCardService>();
+            Service = World.Create<StandingCardService>();
         }
 
         [TestMethod]

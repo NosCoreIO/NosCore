@@ -45,7 +45,6 @@ namespace NosCore.GameObject.Services.ExperienceService
         BattleService.IVitalityService vitalityService,
         BattleService.IBattleStatsProvider battleStatsProvider,
         FamilyService.IFamilyContributionService familyContributionService,
-        BattleService.ILowLevelBuffService lowLevelBuffService,
         IPubSubHub pubSubHub) : IExperienceProgressionService
     {
         private const byte MaxLevel = 99;
@@ -231,7 +230,6 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
                     await mapInstance.SendPacketAsync(player.GenerateEff(6));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
-                    await lowLevelBuffService.RefreshAsync(player);
                     if (player.Family is { } family)
                     {
                         await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
