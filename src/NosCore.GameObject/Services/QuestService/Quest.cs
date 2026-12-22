@@ -139,6 +139,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.TsPoint => true,
             Packets.Enumerations.QuestType.CollectInTs => true,
             Packets.Enumerations.QuestType.Required => true,
+            Packets.Enumerations.QuestType.Needed => true,
             Packets.Enumerations.QuestType.Collect => true,
             Packets.Enumerations.QuestType.SpecialCollect => true,
             Packets.Enumerations.QuestType.CollectInRaid => true,

@@ -264,35 +264,46 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
-        public async Task CarryingTheNeededItemsCompletesTheQuest()
+        public async Task ShowingTheNeededItemsToTheNpcCompletesTheQuest()
         {
-            await new Spec("Carrying the items a needed quest asks for completes it and takes nothing")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Needed, 3, QuestItem)
+            await new Spec("Talking to a needed quest's NPC while carrying its items completes it and takes nothing")
+                .Given(TheCharacterHasA_QuestToBring_Of_To_, QuestType.Needed, 3, QuestItem, Npc)
                 .And(TheCharacterCarries_Of_, 3, QuestItem)
-                .WhenAsync(TheCharacterReceives_, QuestItem)
+                .WhenAsync(TheCharacterTalksTo_, Npc)
                 .Then(TheQuestShouldBeCompleted)
                 .And(TheCharacterShouldStillCarry_Of_, 3, QuestItem)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task CarryingTooFewNeededItemsDoesNotComplete()
+        public async Task ShowingTooFewNeededItemsDoesNotComplete()
         {
             await new Spec("A needed quest stays open while fewer items than asked are carried")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Needed, 3, QuestItem)
+                .Given(TheCharacterHasA_QuestToBring_Of_To_, QuestType.Needed, 3, QuestItem, Npc)
                 .And(TheCharacterCarries_Of_, 2, QuestItem)
+                .WhenAsync(TheCharacterTalksTo_, Npc)
+                .Then(TheQuestShouldNotBeCompleted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CarryingTheNeededItemsWithoutShowingThemDoesNotComplete()
+        {
+            await new Spec("Receiving a needed quest's items does not complete it before they are shown to the NPC")
+                .Given(TheCharacterHasA_QuestToBring_Of_To_, QuestType.Needed, 3, QuestItem, Npc)
+                .And(TheCharacterCarries_Of_, 3, QuestItem)
                 .WhenAsync(TheCharacterReceives_, QuestItem)
                 .Then(TheQuestShouldNotBeCompleted)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task NeededQuestIgnoresOtherItems()
+        public async Task ShowingTheNeededItemsToAnotherNpcDoesNotComplete()
         {
-            await new Spec("Receiving an item a needed quest does not ask for changes nothing")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Needed, 3, QuestItem)
-                .And(TheCharacterCarries_Of_, 3, OtherItem)
-                .WhenAsync(TheCharacterReceives_, OtherItem)
+            await new Spec("Talking to an NPC a needed quest does not name changes nothing")
+                .Given(TheCharacterHasA_QuestToBring_Of_To_, QuestType.Needed, 3, QuestItem, Npc)
+                .And(TheCharacterCarries_Of_, 3, QuestItem)
+                .WhenAsync(TheCharacterTalksTo_, OtherNpc)
                 .Then(TheQuestShouldNotBeCompleted)
                 .ExecuteAsync();
         }
