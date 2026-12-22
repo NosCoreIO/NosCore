@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
+using NosCore.GameObject.Services.ItemGenerationService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -53,7 +54,8 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 ItemInstanceDao,
                 warehouseOperationDao,
                 new DaoTransactionScope(ContextBuilder),
-                World.Clock);
+                World.Clock,
+                new ItemCatalog(World.ItemList));
 
             var session = await World.CreateSessionAsync();
             OwnerId = session.Character.CharacterId;
@@ -306,6 +308,37 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual<short?>(6, await AmountAtAsync(3));
             Assert.AreEqual<short?>(999, await AmountAtAsync(7));
         }
+
+        [TestMethod]
+        public async Task TwoOfTheSameWeaponAreNeverMergedIntoOneStack()
+        {
+            await StoreAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1, Amount = 1 }, 3);
+            await StoreAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1, Amount = 1 }, 7);
+            Assert.AreEqual<short>(0, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 1, 999));
+            Assert.AreEqual<short?>(1, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(1, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task AWeaponIsNeverStackedOnto()
+        {
+            await StoreAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1, Amount = 1 }, 3);
+            Assert.AreEqual<short>(0, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1, 1, 999, Guid.NewGuid()));
+            Assert.AreEqual<short?>(1, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task ALimitedStackIsNotMergedIntoAPlainOne()
+        {
+            await StoreAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = 5, IsLimited = true }, 3);
+            await StoreStackAsync(5, 7);
+            Assert.AreEqual<short>(0, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 5, 999));
+            Assert.AreEqual<short?>(5, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(5, await AmountAtAsync(7));
+        }
+
+        private async Task StoreAsync(ItemInstanceDto instance, short slot) =>
+            Assert.IsTrue(await Service.DepositItemAsync(OwnerId, WarehouseType.FamilyWareHouse, instance, slot));
 
         [TestMethod]
         public async Task MergingOntoAnotherItemChangesNothing()
