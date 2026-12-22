@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
     public sealed class GoToArenaHandler(IMapChangeService mapChangeService, IMapInstanceRegistry mapInstanceRegistry,
-        IClock clock, IRandomProvider random) : INrunEventHandler
+        INpcTalkButtonCatalog npcTalkButtons, IClock clock, IRandomProvider random) : INrunEventHandler
     {
         private const short Confirmed = 1;
 
@@ -37,13 +38,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
-            if (target is not NpcComponentBundle
+            var type = packet.Type ?? 0;
+            if (target is not NpcComponentBundle npc
+                || !npcTalkButtons.Offers(npc, packet.Runner, type)
                 || !session.Character.MapInstance.Kind.IsOpenWorld)
             {
                 return;
             }
 
-            var type = packet.Type ?? 0;
             var arenaType = Arena.ArenaForType(type);
             var arena = arenaType == null ? null : mapInstanceRegistry.GetAll()
                 .FirstOrDefault(s => s.MapInstanceType == MapInstanceType.ArenaInstance && s.Map.Arena == arenaType);

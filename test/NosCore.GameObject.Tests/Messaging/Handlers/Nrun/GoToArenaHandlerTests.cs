@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Tests.Services.ArenaService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -31,6 +33,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
     [TestClass]
     public class GoToArenaHandlerTests
     {
+        private const short ArenaDialog = 11;
+        private const short MarketDialog = 9;
+
         private TestWorld World;
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
@@ -47,9 +52,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             _arena.Map = ArenaTestMap.Create();
             _arena.MapInstanceType = MapInstanceType.ArenaInstance;
             _mapChangeService = World.Freeze<Mock<IMapChangeService>>();
+            World.Inject(new List<NpcTalkButtonDto>
+            {
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaDialog, Runner = NrunRunnerType.GoToArena, Argument = 0 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaDialog, Runner = NrunRunnerType.GoToArena, Argument = 1 },
+            });
+            World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             _handler = World.Create<GoToArenaHandler>();
+            var mapId = _session.Character.MapInstance.Map.MapId;
             _session.Character.MapInstance.LoadNpcs(
-                new List<MapNpcDto> { new() { MapNpcId = 100, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1 } },
+                new List<MapNpcDto>
+                {
+                    new() { MapNpcId = 100, MapId = mapId, VNum = 1, Dialog = ArenaDialog },
+                    new() { MapNpcId = 101, MapId = mapId, VNum = 1, Dialog = MarketDialog },
+                },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
             _session.Character.LastPortal = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromSeconds(10);
         }
@@ -144,6 +160,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnNpcWithoutTheArenaLineSendsNobody()
+        {
+            await new Spec("An NPC whose dialog has no arena line neither asks for the fee nor sends the player")
+                .Given(CharacterGoldIs_, 10_000L)
+                .WhenAsync(ThePlayerConfirmsArenaTypeWithTheMarketNpc_, (short)0)
+                .Then(CharacterGoldShouldBe_, 10_000L)
+                .And(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
         private void RunnerShouldBeGoToArena() => Assert.IsTrue(_handler.Handles(NrunRunnerType.GoToArena));
 
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
@@ -162,6 +189,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             var packet = Packet(type);
             packet.Unknown4 = 1;
             return _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(100), packet);
+        }
+
+        private Task ThePlayerConfirmsArenaTypeWithTheMarketNpc_(short type)
+        {
+            var packet = Packet(type);
+            packet.VisualId = 101;
+            packet.Unknown4 = 1;
+            return _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(101), packet);
         }
 
         private void TheyShouldBeAskedToPay_(long fee)

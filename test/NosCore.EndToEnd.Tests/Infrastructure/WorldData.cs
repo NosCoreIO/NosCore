@@ -1537,6 +1537,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Effect = ItemEffectType.ArenaOfMastersTicket
             });
             await context.SaveChangesAsync();
+            context.AddRange(
+                new NpcTalkButton
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaMasterDialog, Runner = NrunRunnerType.GoToArena, Argument = 0
+                },
+                new NpcTalkButton
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaMasterDialog, Runner = NrunRunnerType.GoToArena, Argument = 1
+                });
             context.Add(new MapNpc
             {
                 MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog
