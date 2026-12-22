@@ -265,15 +265,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AHeroLevelCharacterKeepsTheWholeJobExperience()
+        [DataRow((byte)69, (byte)0, 10L)]
+        [DataRow((byte)69, (byte)1, 10L)]
+        [DataRow((byte)70, (byte)0, 100L)]
+        [DataRow((byte)70, (byte)1, 100L)]
+        public async Task AMonsterOfLevelSeventyOrMoreKeepsItsWholeJobExperience(byte monsterLevel, byte heroLevel, long jobExperience)
         {
-            _session.Character.Level = 40;
+            _monster.NpcMonster.Level = monsterLevel;
+            _session.Character.Level = 90;
             _session.Character.JobLevel = 40;
-            _session.Character.HeroLevel = 1;
+            _session.Character.HeroLevel = heroLevel;
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual((100L, 100L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual((100L, jobExperience), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]

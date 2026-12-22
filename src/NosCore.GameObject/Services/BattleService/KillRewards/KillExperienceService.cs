@@ -49,6 +49,8 @@ public sealed class KillExperienceService(
     private const int PartyBonusDamagePercent = 11;
     // By how many members did their part of the damage.
     private static readonly double[] PartyBonus = [1, 1, 1.5, 2.1];
+    // From this level on, a monster's job experience does not shrink with the level gap.
+    private const byte FullJobExperienceMonsterLevel = 70;
 
     // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
     // shares it by level with their party. The members of a raid team each earn only their own kills.
@@ -107,10 +109,7 @@ public sealed class KillExperienceService(
         }
 
         var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
-        // A hero-level character's job experience kept its full value against monsters 12 to 22 levels
-        // below it in a trace, while every character without one lost the same share as its level
-        // experience; that single character is all that backs the exemption.
-        var jobLevelGapPenalty = player.HeroLevel > 0 ? 1 : levelGapPenalty;
+        var jobLevelGapPenalty = mob.Level >= FullJobExperienceMonsterLevel ? 1 : levelGapPenalty;
         var baseJobXp = mob.JobXp * share * jobLevelGapPenalty * rate;
         var jobXp = bonus.ApplyToJobExperience((long)(baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level)));
         var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * rate));

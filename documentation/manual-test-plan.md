@@ -2150,8 +2150,9 @@ with Volcanic Roar on the quicklist:
       level 30 grouped with a level 60 on the map gets a third and the level 60 two thirds, for
       experience and job experience alike
 - [ ] When the other member is on another map, the one who killed gets the whole kill
-- [ ] At level 40 without a hero level, kill a level 30 monster: the job experience drops to a
-      tenth like the level experience; a character with a hero level keeps the whole job experience
+- [ ] At level 40, kill a level 30 monster: the job experience drops to a tenth like the level
+      experience. At level 90, kill a level 75 monster: the level experience drops to a tenth, the job
+      experience does not
 - [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job
       level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
       Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
