@@ -364,6 +364,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APetsGroupBuffLandsOnThePetOnce()
+        {
+            await new Spec("A NosMate's skill buffing everyone around lands once on the NosMate and once on each friend in range")
+                .GivenAsync(ThePetOfTheCasterHasAGroupSkill)
+                .WhenAsync(ThePetCastsItOnItself)
+                .Then(TheCardsShouldReach_, new[] { "caster's pet", "caster", "ally" })
+                .And(TheSkillShouldBeShownLandingOn_, new[] { "caster", "ally" })
+                .ExecuteAsync();
+        }
+
+        private async Task ThePetOfTheCasterHasAGroupSkill()
+        {
+            await ThePetOfTheCasterHasATeamSkill();
+            IAliveEntity caster = _pet;
+            _skillResolver.Setup(r => r.Resolve(caster, It.IsAny<long>())).Returns(new SkillInfo(
+                SkillVnum: 754, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleAoeTargetHit, Range: 0, TargetRange: 30, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: Cards));
+        }
+
         private async Task ThePetOfTheCasterHasATeamSkill()
         {
             var pet = TestMates.Pet(_caster.Character.CharacterId);

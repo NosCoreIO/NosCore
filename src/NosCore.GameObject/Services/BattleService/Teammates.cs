@@ -96,7 +96,8 @@ public static class Teammates
 
             foreach (var mate in player.Mates.Values)
             {
-                if (mate.Entity is { IsAlive: true } entity && ReferenceEquals(entity.MapInstance, mapInstance) && InRange(entity))
+                if (mate.Entity is { IsAlive: true } entity && ReferenceEquals(entity.MapInstance, mapInstance) && InRange(entity)
+                    && !(origin is MateComponentBundle && entity.VisualId == origin.VisualId))
                 {
                     friendlies.Add(entity);
                 }
