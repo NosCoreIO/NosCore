@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Group(_husband, _wife, _friend);
             await RefreshAsync();
 
-            await _wife.Character.LeaveGroupAsync(World.SessionGroupFactory, World.SessionRegistry);
+            _wife.Character.LeaveGroup(World.SessionGroupFactory);
             await RefreshAsync();
 
             Assert.IsFalse(HasBuff(_husband));
