@@ -592,7 +592,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await alice.SendAsync(new RemovePacket { InventorySlot = EquipmentType.MainWeapon, Type = 0 });
 
-                await alice.ExpectSinceAsync<MsgiPacket>(removed, null, "the refusal");
+                await alice.ExpectSinceAsync<SayiPacket>(removed, p => p.Message == Game18NConstString.FullInventory, "the refusal");
                 Assert.IsFalse(alice.Since<IvnPacket>(removed).Any(), "the bag does not change");
             }
 

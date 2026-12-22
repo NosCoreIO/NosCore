@@ -2419,6 +2419,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Wear a Protection Amulet (283), take it off and drop it into a trade window: it is offered.
       Wear Protection Amulet (Event) (8542): the client asks first, and once worn it is bound
 - [ ] Wear a weapon, take it off and trade it to a second character: the trade goes through
+- [ ] Fill the Equipment bag and try to take a worn weapon off: it stays on and a yellow chat line
+      says the inventory is full, with nothing in the centre of the screen
 - [ ] A timed amulet (Amulet of Attack Level, 180) that was never worn can be listed on the
       NosBazaar, put in a personal shop, sold to an NPC and traded. Wear it once and take it off: its
       usage time keeps counting, the NosBazaar ignores the listing, a personal shop refuses to open,

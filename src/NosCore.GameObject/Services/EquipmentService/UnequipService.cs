@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Services.EquipmentService
 
             if (inv == null)
             {
-                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
+                await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FullInventory));
                 return;
             }
 
