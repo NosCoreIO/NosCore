@@ -546,12 +546,14 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 {
                     _lifeCts = new CancellationTokenSource();
                     var token = _lifeCts.Token;
+                    // Armed here rather than in the loop, so the map is ticking once this returns.
+                    var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(400), Time);
 
                     // The loop must not inherit the work that started it, such as a handler on the
                     // entry map, or its ticks would count as that map's work.
                     using (ExecutionContext.SuppressFlow())
                     {
-                        _lifeLoop = Task.Run(() => RunLifeLoopAsync(token));
+                        _lifeLoop = Task.Run(() => RunLifeLoopAsync(timer, token));
                     }
                 }
             }
@@ -559,9 +561,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return Task.CompletedTask;
         }
 
-        private async Task RunLifeLoopAsync(CancellationToken token)
+        private async Task RunLifeLoopAsync(PeriodicTimer timer, CancellationToken token)
         {
-            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(400), Time);
+            using var _ = timer;
             try
             {
                 while (await timer.WaitForNextTickAsync(token))
