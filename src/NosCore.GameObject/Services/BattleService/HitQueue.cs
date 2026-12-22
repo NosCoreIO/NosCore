@@ -197,6 +197,11 @@ public sealed class HitQueue(
             damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
         }
 
+        if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.HitsToKill > 0)
+        {
+            damage = damage with { Damage = Math.Max(1, target.MaxHp / defenderStats.HitsToKill), OnyxDragon = false };
+        }
+
         if (damage.HitMode == SuPacketHitMode.CriticalAttack
             && limitedUseChance.SpendCriticalDamageCap(target, damage.Damage) is { } cap)
         {
@@ -222,7 +227,8 @@ public sealed class HitQueue(
         var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target,
             blow.DebuffOnly ? damage.Damage : await magicArmourService.AbsorbAsync(target, damage.Damage));
         // Damage proportional to HP rather than to the stats, on top of the blow.
-        var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(request.Origin, target, request.Skill.BCards);
+        var hpLoss = blow.Defender.HitsToKill > 0 ? 0 : PercentageHpLoss(request.Origin, target, request.Skill.BCards);
+        var newHp = target.Hp - hpDamage - onyxDamage - hpLoss;
         if (hpDamage < 0)
         {
             newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));

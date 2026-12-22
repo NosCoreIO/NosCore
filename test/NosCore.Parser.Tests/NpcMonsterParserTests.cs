@@ -462,6 +462,32 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(482, monster.CModeVNum);
             Assert.AreEqual(4, monster.CellMinRange);
             Assert.AreEqual(840, monster.OwnerBlessingCardId);
+            Assert.AreEqual(0, monster.HitsToKill);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_ReadsAPositiveLastModeSettingAsTheHitsThatKill()
+        {
+            var mode = string.Join("\t", Enumerable.Repeat("0", 31).Append("28"));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(2611, "zts2611e", 68, mode: mode));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var monster = _savedMonsters.Single();
+            Assert.AreEqual(28, monster.HitsToKill);
+            Assert.AreEqual(0, monster.OwnerBlessingCardId);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_TakesTheHitsThatKillABrokenSealFromTheTable()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(2555, "zts4899e", 90));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(30, _savedMonsters.Single().HitsToKill);
         }
     }
 }

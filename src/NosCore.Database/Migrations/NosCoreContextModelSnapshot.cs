@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222205325_AddMailBoxNumber";
+    public override string LastMigrationId => "20261222211425_RenameMidgardToHitsToKill";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2859,6 +2859,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<int>("HeroXp")
                     .HasColumnType("integer");
 
+                b.Property<int>("HitsToKill")
+                    .HasColumnType("integer");
+
                 b.Property<int>("HpBonus")
                     .HasColumnType("integer");
 
@@ -2902,9 +2905,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<int>("MaxMp")
-                    .HasColumnType("integer");
-
-                b.Property<int>("Midgard")
                     .HasColumnType("integer");
 
                 b.Property<byte>("MonsterType")

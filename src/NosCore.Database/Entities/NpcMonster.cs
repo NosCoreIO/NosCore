@@ -74,7 +74,8 @@ namespace NosCore.Database.Entities
 
         public short CellMinRange { get; set; }
 
-        public int Midgard { get; set; }
+        // How many landed hits kill the monster, whatever they are worth; 0 when it takes the damage dealt.
+        public int HitsToKill { get; set; }
 
         // The card a pet grants its owner while it is in the team, 0 for none.
         public short OwnerBlessingCardId { get; set; }

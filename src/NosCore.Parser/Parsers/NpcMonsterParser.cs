@@ -142,7 +142,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.DontDrainHpAfterSeconds, "ETC", 0, 2, s => (Convert.ToInt64(s) & 268435456) != 0, "ETC bit 28 -> skips HP drain over time")
                 .Field(x => x.CantTargetInfo, "ETC", 0, 2, s => (Convert.ToInt64(s) & 2147483648L) != 0, "ETC bit 31 -> hidden from target-info UI")
                 .Field(x => x.ChatterGroup, "ETC", 0, 3, "Monsters sharing a non-zero group shout the same lines")
-                .Field(x => x.IsPercentileDmg, "ETC", 0, 4, s => s != "0", "Damage output is expressed as % of target max HP (boss mechanic)")
+                .Field(x => x.IsPercentileDmg, "ETC", 0, 4, s => s != "0", "Every landed hit takes the same share of its max HP; no column says how big a share")
                 .Field(x => x.CanOnlyBeDmgedByJajamaruLastSkill, "ETC", 0, 5, s => s != "0", "Only damageable by Jajamaru's final skill (Namaju)")
                 .Field(x => x.VisibleOnMinimapAsGreenDot, "ETC", 0, 7, s => s != "0", "Renders as a green dot on the minimap")
                 .Field(x => x.IsValhallaPartner, "ETC", 0, 9, s => s != "0", "Marks Valhalla raid partner mobs")
@@ -152,7 +152,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.RangeThreshold, "MODE", 0, 30, "Range threshold for mode swap")
                 .Field(x => x.CModeVNum, "MODE", 0, 31, "c_mode vnum (transform target)")
                 .Field(x => x.CellMinRange, "MODE", 0, 32, "Minimum cells before the mode engages")
-                .Field(x => x.Midgard, "MODE", 0, 33, "Midgard-specific data")
+                .Field(x => x.HitsToKill, chunk => HitsToKill(chunk), [("MODE", 0, 33)], source: "ObjectHitCounts",
+                    description: "Positive: landed hits that kill the monster, each taking the same share of its max HP (Act 7 monsters, dimensional pillars)")
                 .Field(x => x.OwnerBlessingCardId, "MODE", 0, 33, s => Convert.ToInt32(s) < 0 ? (short)-Convert.ToInt32(s) : (short)0, "Negative on a pet: the card it grants its owner")
                 .Field(x => x.Level, chunk => Level(chunk),
                     reads: new[] { ("LEVEL", 0, 2) },
@@ -323,6 +324,11 @@ namespace NosCore.Parser.Parsers
         }
 
         // A negative EXP column lowers the level's base award rather than replacing it.
+        private static int HitsToKill(Dictionary<string, string[][]> chunk) =>
+            ObjectHitCounts.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var hits)
+                ? hits
+                : Math.Max(0, Convert.ToInt32(chunk["MODE"][0][33]));
+
         private int ImportJxp(Dictionary<string, string[][]> chunk)
         {
             return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + 105);

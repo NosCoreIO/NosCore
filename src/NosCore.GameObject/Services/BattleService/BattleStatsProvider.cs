@@ -135,6 +135,7 @@ public sealed class BattleStatsProvider(
         MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
+            HitsToKill = monster.NpcMonster.HitsToKill,
         },
         INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level, entity.HeroLevel),
         PlayerComponentBundle character => FromCharacter(character),

@@ -392,6 +392,15 @@ same damage means only one of the two is being read.
 - [ ] Kill a monster with a death effect (a Neil's Patrol Bomber, a Bomber Mummy): the effect plays
       where it fell; an ordinary monster plays none
 
+### Monsters killed by a number of hits
+
+- [ ] Hit an Exterminator Bushi (2611) in Moritius with anything, a basic attack or your strongest skill,
+      critical or not: every hit shows the same number and takes a 28th of its bar. A pet's hit takes
+      as much as yours
+- [ ] A Red Jelly (2606) there dies in 12 landed hits; one that misses takes nothing
+- [ ] Every hit on a Broken Seal takes a 30th of its bar, on a Guardian Stone a 50th
+- [ ] An ordinary Red Jelly outside Moritius still takes the damage you deal
+
 ### Where a monster comes back
 
 - [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it
