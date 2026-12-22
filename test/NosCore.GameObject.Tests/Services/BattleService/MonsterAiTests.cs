@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -436,6 +437,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var petId = pet.MateTransportId;
             _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.Is<IAliveEntity>(t => t.VisualId == petId),
                 It.IsAny<HitArguments>()), Times.Once());
+        }
+
+        [TestMethod]
+        public async Task TheBlowThatKnocksANosMateOutStillStartsTheCooldown()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            PlacePlayer(4, 5);
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_session.Character, _map, 4, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            _aggro.AddThreat(monster, pet.Entity.NotNull(), 5);
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Returns(async () =>
+                {
+                    await pet.DespawnAsync(_map);
+                    return true;
+                });
+
+            await _ai.TickAsync(monster);
+
+            var cooldowns = _map.EcsWorld.TryGetComponent<SkillCooldownComponent>(monster.Entity).NotNull();
+            Assert.IsNotEmpty(cooldowns.NextUsableAt);
         }
 
         [TestMethod]
