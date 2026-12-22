@@ -11,7 +11,7 @@ How NosCore is put together, for someone about to change it. Setting it up is in
 | `NosCore.MasterServer` | The one authority for whatever more than one channel can touch: who is connected, the bazaar, warehouses, mail, friends, family rows. |
 | `NosCore.LoginServer` | Checks an account and hands the client the list of channels. |
 | `NosCore.WorldServer` | One game channel: maps, monsters, players, combat. Several can run against one master. |
-| `NosCore.WebApi` | Account login for the launcher. Optional. |
+| `NosCore.WebApi` | Account login for the launcher, and the player action log for game masters. Optional. |
 | `NosCore.Parser` | Not a server: reads the client's data files into the database and applies the migrations. |
 
 They talk through [Wolverine](https://wolverinefx.net). A channel never reaches another channel
