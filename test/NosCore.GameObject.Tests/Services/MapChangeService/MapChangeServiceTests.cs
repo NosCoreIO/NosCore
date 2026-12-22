@@ -76,22 +76,19 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             minilandService.Setup(s => s.GetMinilandPortals(It.IsAny<long>()))
                 .Returns(new System.Collections.Generic.List<Map.Portal>());
 
-            Service = new GameObject.Services.MapChangeService.MapChangeService(
-                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
-                World.MapInstanceAccessorService,
-                World.Clock,
-                World.LogLanguageLocalizer,
-                minilandService.Object,
-                Logger,
-                World.LogLanguageLocalizer,
-                World.SessionRegistry,
-                new Mock<IGameEventDispatcher>().Object,
-                ScriptedInstances.Object,
-                new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
-                new Mock<NosCore.GameObject.Services.FactionWarService.IFactionWarService>().Object,
-                ChannelService.Object, new NosCore.GameObject.Services.BattleService.RandomProvider(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                Exchange = World.Create<NosCore.GameObject.Services.ExchangeService.ExchangeService>());
+            World.Inject(minilandService.Object);
+            World.Inject(ScriptedInstances.Object);
+            World.Inject(ChannelService.Object);
+            World.Inject(new Mock<IGameEventDispatcher>().Object);
+            World.Inject(new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object);
+            World.Inject(new Mock<NosCore.GameObject.Services.FactionWarService.IFactionWarService>().Object);
+            World.Inject<NosCore.GameObject.Services.BattleService.IRandomProvider>(new NosCore.GameObject.Services.BattleService.RandomProvider());
+            World.Inject<NosCore.GameObject.Services.ExperienceService.ILevelService>(World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>());
+            World.Inject<NosCore.GameObject.Services.MateService.IPartnerSkillCatalog>(World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            Exchange = World.Create<NosCore.GameObject.Services.ExchangeService.ExchangeService>();
+            World.Inject(Exchange);
+            World.Inject(Logger);
+            Service = World.Create<GameObject.Services.MapChangeService.MapChangeService>();
         }
 
         private NosCore.GameObject.Services.ExchangeService.IExchangeService Exchange;
