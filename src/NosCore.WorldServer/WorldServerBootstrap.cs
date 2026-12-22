@@ -41,6 +41,8 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Services.ChannelCommunicationService;
 using NosCore.Instances.Abstractions;
@@ -103,6 +105,14 @@ namespace NosCore.WorldServer
             Logger.PrintHeader(ConsoleText);
             CultureInfo.DefaultThreadCurrentCulture = new(worldConfiguration.Language.ToString());
         }
+
+        private static bool HandlesBusMessage(Type type) =>
+            type.Namespace?.StartsWith(typeof(IGameEventDispatcher).Namespace ?? "", StringComparison.Ordinal) == true
+            && !type.IsAssignableTo(typeof(INrunEventHandler))
+            && type.GetMethods(BindingFlags.Public | BindingFlags.Instance).Any(method =>
+                method.Name is "Handle" or "HandleAsync"
+                && method.GetParameters() is [var message, ..]
+                && !message.ParameterType.IsAssignableTo(typeof(IGameEvent)));
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
@@ -190,12 +200,12 @@ namespace NosCore.WorldServer
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port),
                     opts =>
                     {
-                        // Game events go through GameEventDispatcher, not Wolverine: it only takes the
-                        // channel messages and the recurring jobs.
+                        // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine
+                        // only takes the channel messages and what is published on its bus.
                         opts.Discovery.DisableConventionalDiscovery();
                         opts.Discovery.IncludeType(typeof(ChannelMessageHandler));
                         opts.Discovery.CustomizeHandlerDiscovery(query =>
-                            query.Includes.InNamespace(typeof(TickMaintenanceHandler).Namespace ?? ""));
+                            query.Includes.WithCondition("handles a bus message", HandlesBusMessage));
                     })
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())
                 .ConfigureContainer<ContainerBuilder>(InitializeContainer)
