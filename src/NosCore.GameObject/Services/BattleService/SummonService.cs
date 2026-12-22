@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Services.BattleService;
 
 public interface ISummonService
 {
-    // Spawns, within a few cells of the source, every monster its summon cards call for.
+    // Spawns, within a few cells of the source, every monster its summon cards call for, on the source's side.
     Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards);
 
     // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out on its cell once its MP runs out.
@@ -124,6 +124,12 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             foreach (var npcMonster in summons)
             {
                 var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY, spread);
+                if (source.FightsForPlayers())
+                {
+                    await SpawnAllyAsync(map, source, npcMonster, x, y);
+                    continue;
+                }
+
                 var monster = map.SpawnMonster(npcMonster, x, y, true);
                 await map.SendPacketAsync(monster.GenerateIn());
             }
