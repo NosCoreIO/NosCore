@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.InventoryService
         {
             var packets = new List<IvnPacket>();
             var stacks = holder.Inventory.Values
-                .Where(s => s.Type != NoscorePocketType.Wear && s.ItemInstance?.ItemVNum == vNum)
+                .Where(s => !s.Type.IsWorn() && s.ItemInstance?.ItemVNum == vNum)
                 .OrderBy(s => s.Type).ThenBy(s => s.Slot)
                 .ToList();
             foreach (var stack in stacks)
