@@ -51,6 +51,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillCastService skillCastService,
         ISkillComboService skillComboService,
         ISummonService summonService,
+        ICompanionService companions,
         IFollowUpSkillService followUpSkills,
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
@@ -188,6 +189,11 @@ namespace NosCore.GameObject.Services.BattleService
             if (origin is PlayerComponentBundle caster && skill.BCards.Any(b => b.Effect() == BCardEffect.FalconSkillFalconFollowing))
             {
                 caster.SendFalconAfter(target);
+            }
+
+            if (origin is PlayerComponentBundle leader)
+            {
+                await companions.FollowCastAsync(leader, target, skill.BCards);
             }
 
             await ExplodeAsync(origin, explosion);
@@ -516,6 +522,11 @@ namespace NosCore.GameObject.Services.BattleService
 
             await TeleportForwardAsync(origin, mapInstance, skill);
             await savedLocations.FinishAsync(origin, mapInstance, storedSkill, isReturn);
+            if (origin is PlayerComponentBundle leader)
+            {
+                await companions.FollowCastAsync(leader, target, skill.BCards);
+            }
+
             await FinishCastAsync(origin, skill);
             return true;
         }

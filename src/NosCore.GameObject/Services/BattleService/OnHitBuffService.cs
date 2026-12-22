@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.Enumerations;
@@ -37,6 +38,12 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
                     ? OnHitTrigger.EnemyWhenHittingWithSecondaryWeapon
                     : OnHitTrigger.EnemyWhenHittingWithMainWeapon);
             await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHit);
+            if (attacker.IsCompanion())
+            {
+                await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHitByCompanion);
+                await buffService.ProlongByCompanionAsync(defender);
+            }
+
             if (skillElement == ElementType.Dark)
             {
                 await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHitByDarkness);

@@ -132,6 +132,8 @@ public sealed class BattleStatsProvider(
     private CombatStats ResolveBaseStats(IAliveEntity entity) => entity switch
     {
         MateComponentBundle mate => FromMate(mate.Mate, entity.Level, entity.HeroLevel),
+        MonsterComponentBundle companion when companion.World.TryGetComponent<CompanionComponent>(companion.Entity) is { } growing
+            => WithGrowth(FromMonster(companion.NpcMonster, entity.Level, entity.HeroLevel), growing.Stats),
         MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
@@ -178,6 +180,23 @@ public sealed class BattleStatsProvider(
         RaceType: mob.RaceType,
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
         IsMonster: true);
+
+    private static CombatStats WithGrowth(CombatStats stats, MateService.GrownStats grown) => stats with
+    {
+        MinHit = grown.DamageMinimum,
+        MaxHit = grown.DamageMaximum,
+        HitRate = grown.Concentrate,
+        MinDistance = grown.DamageMinimum,
+        MaxDistance = grown.DamageMaximum,
+        DistanceRate = grown.Concentrate,
+        Defence = grown.CloseDefence,
+        DefenceRate = grown.Dodge,
+        DistanceDefence = grown.DistanceDefence,
+        DistanceDefenceRate = grown.Dodge,
+        MagicDefence = grown.MagicDefence,
+        DefenceDodge = grown.Dodge,
+        DistanceDefenceDodge = grown.Dodge,
+    };
 
     private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel)
     {

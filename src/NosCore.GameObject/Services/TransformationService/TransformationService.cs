@@ -46,7 +46,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
-            SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService, TimeProvider time)
+            SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
+            BattleService.ICompanionService companionService, TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -93,6 +94,7 @@ namespace NosCore.GameObject.Services.TransformationService
             });
             await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
             await skillService.UnloadSpecialistSkillsAsync(character);
+            await companionService.DismissAsync(character, mapInstance);
             await specialistGaugeService.ResetAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
@@ -174,6 +176,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 Value = 0,
                 SecondValue = 0
             });
+            await companionService.CallAsync(character);
         }
 
         public async Task ChangeVehicleAsync(ClientSession session, ItemDto vehicle, ItemDto look)

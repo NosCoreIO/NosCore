@@ -15,4 +15,5 @@ public enum SkillCastRefusal
     NoAmmo,
     MissingBuff,
     NotEnoughTokens,
+    CompanionDead,
 }

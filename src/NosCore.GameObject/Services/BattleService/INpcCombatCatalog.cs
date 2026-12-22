@@ -17,6 +17,9 @@ public interface INpcCombatCatalog
 {
     IReadOnlyList<NpcMonsterSkillDto> GetSkills(short npcMonsterVnum);
 
+    // The first monster kind that has the skill among its own.
+    short? GetMonsterWithSkill(short skillVnum);
+
     IReadOnlyList<DropDto> GetDrops(short npcMonsterVnum);
 
     // Drops every monster on the map can leave, from the map's types.

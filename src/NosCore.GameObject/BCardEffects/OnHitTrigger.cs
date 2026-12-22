@@ -19,6 +19,7 @@ public enum OnHitTrigger
     // On the holder, when a hit lands on the holder.
     SelfWhenHit,
     SelfWhenHitByDarkness,
+    SelfWhenHitByCompanion,
 
     // On the attacker, when a hit lands on the holder.
     AttackerWhenHit,

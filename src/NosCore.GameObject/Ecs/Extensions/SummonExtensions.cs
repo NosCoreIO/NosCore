@@ -4,10 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+using System.Threading.Tasks;
 using Arch.Core;
+using NodaTime;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Networking;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Extensions;
@@ -49,6 +56,26 @@ public static class SummonExtensions
             VisualType.Npc => new NpcComponentBundle(handle, world),
             _ => null,
         };
+    }
+
+    // The living companion a character's specialist brought out, if it is on the character's map.
+    public static MonsterComponentBundle? Companion(this PlayerComponentBundle character) =>
+        character.MapInstance?.EcsWorld is { } world && CompanionSystem.LivingCompanionOf(world, character.CharacterId) is { } entity
+            ? new MonsterComponentBundle(entity, world)
+            : null;
+
+    public static bool IsCompanion(this IAliveEntity entity) =>
+        entity is MonsterComponentBundle monster && monster.World.HasComponent<CompanionComponent>(monster.Entity);
+
+    public static async Task<MonsterComponentBundle> SpawnAllyAsync(this MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster,
+        short x, short y, Instant? disappearsAt = null, bool isMoving = false, Action<MonsterComponentBundle>? prepare = null)
+    {
+        var monster = map.SpawnMonster(npcMonster, x, y, isMoving);
+        monster.Level = summoner.Level;
+        monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(), disappearsAt));
+        prepare?.Invoke(monster);
+        await map.SendPacketAsync(monster.GenerateIn());
+        return monster;
     }
 
     // The character a player, a pet or partner, or a player's summon acts for.

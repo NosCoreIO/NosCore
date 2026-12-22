@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.StaticEntities;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
@@ -23,8 +24,9 @@ public sealed class MateStatsService(IMateExperienceService mateExperienceServic
         mate.XpLoad = mate.MateType == MateType.Pet
             ? mateExperienceService.GetPetExperience(mate.Level)
             : mateExperienceService.GetPartnerExperience(mate.Level);
-        mate.MaxHp = (int)mateHpService.GetHp(monster.Race, mate.Level, (short)monster.PetInfoVal1) + monster.HpBonus;
-        mate.MaxMp = (int)mateMpService.GetMp(monster.Race, mate.Level, (short)monster.PetInfoVal3) + monster.MpBonus;
+        var grown = Grow(monster, mate.Level);
+        mate.MaxHp = grown.MaxHp;
+        mate.MaxMp = grown.MaxMp;
 
         // Partners grow through their gear, which these curves do not cover, so they keep their monster's stats.
         if (mate.MateType != MateType.Pet)
@@ -39,14 +41,28 @@ public sealed class MateStatsService(IMateExperienceService mateExperienceServic
             return;
         }
 
+        mate.DamageMinimum = grown.DamageMinimum;
+        mate.DamageMaximum = grown.DamageMaximum;
+        mate.Concentrate = grown.Concentrate;
+        mate.CloseDefence = grown.CloseDefence;
+        mate.DistanceDefence = grown.DistanceDefence;
+        mate.MagicDefence = grown.MagicDefence;
+        mate.Dodge = grown.Dodge;
+    }
+
+    public GrownStats Grow(NpcMonsterDto monster, byte level)
+    {
         var growth = new MateGrowth((short)monster.PetInfoVal1, (short)monster.PetInfoVal2, (short)monster.PetInfoVal3);
         var attackClass = (MonsterAttackClass)monster.AttackClass;
-        mate.DamageMinimum = (short)(mateStatService.GetMinimumDamage(monster.Race, mate.Level, attackClass, growth) + monster.DamageMinimumBonus);
-        mate.DamageMaximum = (short)(mateStatService.GetMaximumDamage(monster.Race, mate.Level, attackClass, growth) + monster.DamageMaximumBonus);
-        mate.Concentrate = (short)(mateStatService.GetHitRate(monster.Race, mate.Level, attackClass, growth) + monster.ConcentrateBonus);
-        mate.CloseDefence = (short)(mateStatService.GetCloseDefence(monster.Race, mate.Level, growth) + monster.CloseDefenceBonus);
-        mate.DistanceDefence = (short)(mateStatService.GetDistanceDefence(monster.Race, mate.Level, growth) + monster.DistanceDefenceBonus);
-        mate.MagicDefence = (short)(mateStatService.GetMagicDefence(monster.Race, mate.Level, growth) + monster.MagicDefenceBonus);
-        mate.Dodge = (short)(mateStatService.GetDodge(monster.Race, mate.Level, growth) + monster.DodgeBonus);
+        return new GrownStats(
+            MaxHp: (int)mateHpService.GetHp(monster.Race, level, (short)monster.PetInfoVal1) + monster.HpBonus,
+            MaxMp: (int)mateMpService.GetMp(monster.Race, level, (short)monster.PetInfoVal3) + monster.MpBonus,
+            DamageMinimum: (short)(mateStatService.GetMinimumDamage(monster.Race, level, attackClass, growth) + monster.DamageMinimumBonus),
+            DamageMaximum: (short)(mateStatService.GetMaximumDamage(monster.Race, level, attackClass, growth) + monster.DamageMaximumBonus),
+            Concentrate: (short)(mateStatService.GetHitRate(monster.Race, level, attackClass, growth) + monster.ConcentrateBonus),
+            CloseDefence: (short)(mateStatService.GetCloseDefence(monster.Race, level, growth) + monster.CloseDefenceBonus),
+            DistanceDefence: (short)(mateStatService.GetDistanceDefence(monster.Race, level, growth) + monster.DistanceDefenceBonus),
+            MagicDefence: (short)(mateStatService.GetMagicDefence(monster.Race, level, growth) + monster.MagicDefenceBonus),
+            Dodge: (short)(mateStatService.GetDodge(monster.Race, level, growth) + monster.DodgeBonus));
     }
 }

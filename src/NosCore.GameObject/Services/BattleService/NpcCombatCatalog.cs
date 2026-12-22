@@ -23,6 +23,7 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     private static readonly IReadOnlyList<BCardDto> EmptyBCards = Array.Empty<BCardDto>();
 
     private readonly IReadOnlyDictionary<short, IReadOnlyList<NpcMonsterSkillDto>> _skillsByMob;
+    private readonly IReadOnlyDictionary<short, short> _mobBySkill;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<DropDto>> _dropsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<DropDto>> _dropsByMap;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByMob;
@@ -41,6 +42,10 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
         _skillsByMob = npcMonsterSkills
             .GroupBy(s => s.NpcMonsterVNum)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<NpcMonsterSkillDto>)g.ToArray());
+
+        _mobBySkill = npcMonsterSkills
+            .GroupBy(s => s.SkillVNum)
+            .ToDictionary(g => g.Key, g => g.Min(s => s.NpcMonsterVNum));
 
         _dropsByMob = drops
             .Where(d => d.MonsterVNum.HasValue)
@@ -81,6 +86,9 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public IReadOnlyList<NpcMonsterSkillDto> GetSkills(short npcMonsterVnum)
         => _skillsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyNpcSkills;
+
+    public short? GetMonsterWithSkill(short skillVnum)
+        => _mobBySkill.TryGetValue(skillVnum, out var vnum) ? vnum : null;
 
     public IReadOnlyList<DropDto> GetDrops(short npcMonsterVnum)
         => _dropsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyDrops;

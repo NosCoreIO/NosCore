@@ -62,6 +62,9 @@ public interface IBuffService
     // 57/21: each hit taken may strip one random debuff up to the card's level.
     Task ShakeOffDebuffAsync(IAliveEntity target);
 
+    // 51/31: a hit from a companion may make the card carrying it last longer, a limited number of times.
+    Task ProlongByCompanionAsync(IAliveEntity target);
+
     // Ends every buff that carries the effect.
     Task RemoveEffectAsync(IAliveEntity target, BCardEffect effect);
 

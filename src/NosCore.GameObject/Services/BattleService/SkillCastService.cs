@@ -52,6 +52,12 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             return SkillCastRefusal.MissingBuff;
         }
 
+        if (character.Companion() == null
+            && catalog.GetSkillBCards(skill.Skill.SkillVNum).Any(b => b.Effect() == BCardEffect.LordHatusSunWolfCommandChance))
+        {
+            return SkillCastRefusal.CompanionDead;
+        }
+
         if (!specialistGauges.HoldsTokensFor(character, skill.Skill))
         {
             return SkillCastRefusal.NotEnoughTokens;

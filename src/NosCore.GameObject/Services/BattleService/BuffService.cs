@@ -40,6 +40,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     private BuffPulse Pulse => field ??= new(this, cardCatalog, randomProvider, gameEvents, targetResolver, Reactions, Vitals);
 
+    private static readonly Duration CompanionProlongs = Duration.FromSeconds(3);
+
     private static readonly IReadOnlyCollection<BuffInstance> EmptyBuffs = Array.Empty<BuffInstance>();
     private static readonly IReadOnlyList<BuffInstance> EmptyExpired = Array.Empty<BuffInstance>();
 
@@ -415,6 +417,44 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         return false;
+    }
+
+    public async Task ProlongByCompanionAsync(IAliveEntity target)
+    {
+        if (target.BuffState() is not { } buffs)
+        {
+            return;
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (buff.ExpiresAt <= now || buff.ExpiresAt == Instant.MaxValue
+                || buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.DrainSunWolfDurationIncreasedChance) is not { } card
+                || buff.TimesProlonged >= card.SecondData || !randomProvider.RollsPercent(card.FirstData))
+            {
+                continue;
+            }
+
+            var longer = buff with { ExpiresAt = buff.ExpiresAt.Plus(CompanionProlongs), TimesProlonged = buff.TimesProlonged + 1 };
+            if (!buffs.TryUpdate(cardId, longer, buff) || target.MapInstance is not { } map)
+            {
+                continue;
+            }
+
+            await map.SendPacketAsync(new BfPacket
+            {
+                VisualType = target.VisualType,
+                VisualId = target.VisualId,
+                Buff = new BfPacket.BuffElementSubPacket
+                {
+                    ChargeValue = 0,
+                    BuffId = cardId,
+                    Duration = (int)((longer.ExpiresAt - now).TotalMilliseconds / 100),
+                },
+                BuffLevel = longer.CasterLevel ?? 0,
+            });
+        }
     }
 
     public bool HasBuff(IAliveEntity target, short cardId)

@@ -34,6 +34,8 @@ public sealed record BuffInstance(
 
     public bool HasLastingEffect { get; init; }
 
+    public int TimesProlonged { get; init; }
+
     // The item whose use started the buff, for the time-left reminders.
     public short? ItemVNum { get; init; }
 

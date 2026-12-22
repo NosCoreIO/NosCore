@@ -325,15 +325,9 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     private int Offset() => random.Next(1, MeteoriteSpread + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
 
-    private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
-    {
-        var monster = map.SpawnMonster(npcMonster, x, y, false);
-        monster.Level = summoner.Level;
-        monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
-            npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
-        await map.SendPacketAsync(monster.GenerateIn());
-        return monster;
-    }
+    private Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y) =>
+        map.SpawnAllyAsync(summoner, npcMonster, x, y,
+            npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null);
 
     public async Task ReturnHpToSummonerAsync(MonsterComponentBundle summon)
     {
