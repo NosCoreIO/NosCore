@@ -7,6 +7,7 @@
 using System.Threading;
 using NosCore.GameObject.Infrastructure;
 using Stateless;
+using Stateless.Reflection;
 
 namespace NosCore.GameObject.Networking.ClientSession
 {
@@ -50,6 +51,8 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         public SessionState State => _state;
+
+        public StateMachineInfo Moves => _machine.GetInfo();
 
         public bool TryFire(SessionTrigger trigger)
         {

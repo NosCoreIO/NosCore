@@ -113,6 +113,13 @@ Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) en
 - **Extension methods** (`Ecs/Extensions`) are behaviour on one entity, through its bundle.
 - **Systems** (`Ecs/Systems`) are for queries over many entities, such as the map life loop.
 
+## State machines
+
+A connection, a player's death and revival, a pet or partner's place with its owner, a raid or
+time-space run and a Talent Arena fighter are each in exactly one state at a time, held by a
+[Stateless](https://github.com/dotnet-state-machine/stateless) machine that lists every allowed move.
+[state-machines.verified.md](state-machines.verified.md) draws them.
+
 ## A packet's way through a channel
 
 1. `NosCore.Networking` decodes the bytes into a packet from `NosCore.Packets`.

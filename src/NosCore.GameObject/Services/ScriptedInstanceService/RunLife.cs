@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Infrastructure;
 using Stateless;
+using Stateless.Reflection;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
@@ -22,6 +23,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool IsOver => _state is RunState.Ending or RunState.Ended or RunState.Abandoned;
 
+        public StateMachineInfo Moves => Machine().GetInfo();
+
         public bool TryFire(RunTrigger trigger) => Machine().TryFire(trigger);
 
         private StateMachine<RunState, RunTrigger> Machine()
@@ -33,10 +36,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 .Permit(RunTrigger.End, RunState.Ending)
                 .Permit(RunTrigger.Abandon, RunState.Abandoned);
 
-            machine.Configure(RunState.AwaitingConfirmation)
-                .Permit(RunTrigger.Confirm, RunState.UnderWay)
-                .Permit(RunTrigger.End, RunState.Ending)
-                .Permit(RunTrigger.Abandon, RunState.Abandoned);
+            if (asksToStart)
+            {
+                machine.Configure(RunState.AwaitingConfirmation)
+                    .Permit(RunTrigger.Confirm, RunState.UnderWay)
+                    .Permit(RunTrigger.End, RunState.Ending)
+                    .Permit(RunTrigger.Abandon, RunState.Abandoned);
+            }
 
             machine.Configure(RunState.UnderWay)
                 .Permit(RunTrigger.End, RunState.Ending)

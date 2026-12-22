@@ -231,6 +231,8 @@ dotnet test NosCore.sln
   sibling packages. When a parser change alters it, the test fails and writes a `.received.md` beside
   it; review the diff and rename it over the `.verified.md`. `UnusedDataTests.UnusedData.verified.md` lists
   the client data no server code reads, so wiring an effect or a column takes its line out.
+  `documentation/state-machines.verified.md` works the same way and draws every state machine; a new one
+  needs an entry in `StateMachineChartsTests`.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that
