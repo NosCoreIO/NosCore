@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Group;
@@ -52,13 +53,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using ScriptedInstances = NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.RaidService;
-using ServiceUnderTest = NosCore.GameObject.Services.RaidService.RaidService;
 using ReinvitePacket = NosCore.Packets.ServerPackets.Event.ReinvitePacket;
 
 namespace NosCore.GameObject.Tests.Services.RaidService
 {
     [TestClass]
-    public class RaidServiceTests
+    public class RaidTests
     {
         private const short Seal = 1012;
         private const short Box = 1013;
@@ -139,7 +139,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private TestWorld World;
         private readonly List<ClientSession> _players = [];
-        private ServiceUnderTest _raids;
+        private IRaidTeamService _teams;
+        private IRaidBoardService _board;
+        private IRaidGateService _gate;
         private Raid _raid = new();
 
         [TestInitialize]
@@ -191,7 +193,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
-            _raids = World.Create<ServiceUnderTest>();
+            World.Inject<IIdService<Group>>(new IdService<Group>(1));
+            World.UseReal<IRaidTeamBroadcastService, RaidTeamBroadcastService>();
+            World.UseReal<IRaidTeamService, RaidTeamService>();
+            World.UseReal<IRaidRunHostProvider, RaidRunHostProvider>();
+            CreateRaids();
+        }
+
+        private void CreateRaids()
+        {
+            _teams = World.Create<IRaidTeamService>();
+            _board = World.Create<RaidBoardService>();
+            _gate = World.Create<RaidGateService>();
         }
 
         [TestMethod]
@@ -1201,7 +1214,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var character = _players[player].Character;
             var seal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Seal, 1), character.CharacterId)).NotNull().First();
-            await _raids.OpenAsync(_players[player], seal);
+            await _teams.OpenAsync(_players[player], seal);
         }
 
         private void TheSealHasAHardcoreTwin()
@@ -1210,7 +1223,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.ItemList.Add(new NosCore.GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Main, VNum = Seal, Effect = ItemEffectType.RaidSeal, EffectValue = 0 });
             World.ItemList.Add(new NosCore.GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Main, VNum = HardcoreSeal, Effect = ItemEffectType.RaidSeal, EffectValue = 0, IsHardcoreRaidSeal = true });
             World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
-            _raids = World.Create<ServiceUnderTest>();
+            CreateRaids();
         }
 
         private async Task Player_UsesTheHardcoreSealAsync(int player)
@@ -1218,7 +1231,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var character = _players[player].Character;
             var seal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(HardcoreSeal, 1), character.CharacterId)).NotNull().First();
-            await _raids.OpenAsync(_players[player], seal);
+            await _teams.OpenAsync(_players[player], seal);
         }
 
         private void TheTeamIsHardcore() => Assert.IsTrue(Team.IsHardcore);
@@ -1254,14 +1267,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsTrue(Leader.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.AlreadyBlacklisted));
 
         private Task TheLeaderInvites_Async(int player) =>
-            _raids.InviteAsync(Leader, _players[player].Character.CharacterId);
+            _teams.InviteAsync(Leader, _players[player].Character.CharacterId);
 
         private Task Player_AnswersTheLeaderAsync(int player) =>
-            _raids.JoinAsync(_players[player], Leader.Character.CharacterId);
+            _teams.JoinAsync(_players[player], Leader.Character.CharacterId);
 
-        private Task Player_LeavesAsync(int player) => _raids.LeaveAsync(_players[player]);
+        private Task Player_LeavesAsync(int player) => _teams.LeaveAsync(_players[player]);
 
-        private Task Player_StepsOnTheGateAsync(int player) => _raids.UseGateAsync(_players[player]);
+        private Task Player_StepsOnTheGateAsync(int player) => _gate.UseGateAsync(_players[player]);
 
         private void TheLeaderWalksAwayFromTheGate() => Leader.Character.PositionX = 9;
 
@@ -1269,9 +1282,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsTrue(_players[player].LastPackets.OfType<QnaiPacket>()
                 .Any(s => s.Question == Game18NConstString.AskCreateRaidMap && s.YesPacket is MkRaidPacket));
 
-        private Task TheLeaderListsTheTeamAsync() => _raids.ListAsync(Leader);
+        private Task TheLeaderListsTheTeamAsync() => _board.ListAsync(Leader);
 
-        private Task Player_UnlistsTheTeamAsync(int player) => _raids.UnlistAsync(_players[player]);
+        private Task Player_UnlistsTheTeamAsync(int player) => _board.UnlistAsync(_players[player]);
 
         private void TheTeamIsStillListed() => Assert.IsTrue(Team.Listed);
 
@@ -1300,12 +1313,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsTrue(_players[player].LastPackets.OfType<Msgi2Packet>().Any(s => s.Message == Game18NConstString.PlayerBecameNewRaidLeader
                 && s.Game18NArguments.Contains(_players[1].Character.Name)));
 
-        private Task TheLeaderUnlistsTheTeamAsync() => _raids.UnlistAsync(Leader);
+        private Task TheLeaderUnlistsTheTeamAsync() => _board.UnlistAsync(Leader);
 
-        private Task Player_OpensTheBoardAsync(int player) => _raids.ShowBoardAsync(_players[player]);
+        private Task Player_OpensTheBoardAsync(int player) => _board.ShowAsync(_players[player]);
 
         private Task Player_JoinsFromTheBoardAsync(int player) =>
-            _raids.JoinListedAsync(_players[player], Leader.Character.Name);
+            _board.JoinListedAsync(_players[player], Leader.Character.Name);
 
         private void Player_SeesTheTeam_(int player, int[] members)
         {
@@ -1330,7 +1343,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_SeesAnEmptyBoard(int player) =>
             Assert.AreEqual(0, _players[player].LastPackets.OfType<ServerRlPacket>().Last().Teams.NotNull().Count);
 
-        private Task TheLeaderKicks_Async(int player) => _raids.KickAsync(Leader, _players[player].Character.CharacterId);
+        private Task TheLeaderKicks_Async(int player) => _teams.KickAsync(Leader, _players[player].Character.CharacterId);
 
         [TestMethod]
         public async Task EveryMemberSeesTheStartBannerAndTheCounters()
@@ -1704,7 +1717,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_IsNotAskedToInviteTheLastTeamAgain(int player) =>
             Assert.IsFalse(_players[player].LastPackets.OfType<QnaiPacket>().Any(p => p.Question == Game18NConstString.DoYouWantToInviteThe));
 
-        private Task Player_AgreesToInviteTheLastTeamAsync(int player) => _raids.ReinviteAsync(_players[player]);
+        private Task Player_AgreesToInviteTheLastTeamAsync(int player) => _teams.ReinviteAsync(_players[player]);
 
         private void Player_IsToldToInviteTheLastTeam(int player) =>
             PacketAssert.AreEqual(new ReinvitePacket(), _players[player].LastPackets.OfType<ReinvitePacket>().Single());
@@ -1880,7 +1893,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private async Task TheLeaderStartsAsync()
         {
-            await _raids.StartAsync(Leader);
+            await _gate.StartAsync(Leader);
             _run = Team.RaidRun;
         }
 
@@ -2046,7 +2059,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var session = _players[player];
             var channel = session.Channel.NotNull();
             session.Character.MapInstance.Sessions.Remove(channel);
-            await _raids.DisconnectAsync(session);
+            await _teams.DisconnectAsync(session);
             World.SessionRegistry.Unregister(channel.Id);
         }
 
@@ -2315,7 +2328,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var notASeal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Box, 1), character.CharacterId)).NotNull().First();
 
-            await _raids.OpenAsync(_players[0], notASeal);
+            await _teams.OpenAsync(_players[0], notASeal);
 
             Player_WasTold_(0, Game18NConstString.RaidDoesNotExist);
             Assert.IsNull(character.Group.Raid);
@@ -2324,7 +2337,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         [TestMethod]
         public async Task JoiningTheBoardTeamOfSomeoneOfflineIsRefused()
         {
-            await _raids.JoinListedAsync(_players[1], "nobody-by-that-name");
+            await _board.JoinListedAsync(_players[1], "nobody-by-that-name");
 
             Player_WasTold_(1, Game18NConstString.RaidDoesNotExist);
         }
@@ -2334,7 +2347,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(2);
 
-            await _raids.InviteAsync(_players[1], _players[2].Character.CharacterId);
+            await _teams.InviteAsync(_players[1], _players[2].Character.CharacterId);
             await Player_AnswersTheLeaderAsync(2);
 
             Player_IsNotInTheTeam(2);
@@ -2345,7 +2358,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(3);
 
-            await _raids.KickAsync(_players[1], _players[2].Character.CharacterId);
+            await _teams.KickAsync(_players[1], _players[2].Character.CharacterId);
 
             Player_IsInTheTeam(2);
         }
@@ -2355,7 +2368,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await AStartedRaidOf_Async(2);
 
-            await _raids.KickAsync(Leader, _players[1].Character.CharacterId);
+            await _teams.KickAsync(Leader, _players[1].Character.CharacterId);
 
             Player_IsInTheTeam(1);
         }
@@ -2365,7 +2378,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(2);
 
-            await _raids.KickAsync(Leader, _players[3].Character.CharacterId);
+            await _teams.KickAsync(Leader, _players[3].Character.CharacterId);
 
             TheTeamHas_Members(2);
         }
@@ -2376,7 +2389,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await ATeamOf_Async(2);
             var team = Team;
 
-            await _raids.DisbandAsync(Leader);
+            await _teams.DisbandAsync(Leader);
 
             Player_WasTold_(1, Game18NConstString.TeamDisbanded);
             Assert.AreEqual(0, team.Count);
@@ -2388,7 +2401,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(2);
 
-            await _raids.DisbandAsync(_players[1]);
+            await _teams.DisbandAsync(_players[1]);
 
             TheTeamHas_Members(2);
         }
@@ -2396,7 +2409,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         [TestMethod]
         public async Task LeavingWithoutARaidTeamDoesNothing()
         {
-            await _raids.LeaveAsync(_players[3]);
+            await _teams.LeaveAsync(_players[3]);
 
             Assert.IsFalse(_players[3].LastPackets.Any());
         }
@@ -2406,7 +2419,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             await ATeamOf_Async(2);
 
-            await _raids.StartAsync(_players[1]);
+            await _gate.StartAsync(_players[1]);
 
             TheRaidHasNotStarted();
         }
@@ -2417,7 +2430,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await AStartedRaidOf_Async(2);
             var run = Team.RaidRun;
 
-            await _raids.StartAsync(Leader);
+            await _gate.StartAsync(Leader);
 
             Assert.AreSame(run, Team.RaidRun);
         }
@@ -2480,7 +2493,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 new() { ScriptedInstanceId = 8, MapId = TestWorld.TestMapId, PositionX = (short)x, PositionY = (short)y, Type = ScriptedInstanceType.Raid, Script = "other" }
             });
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
-            _raids = World.Create<ServiceUnderTest>();
+            CreateRaids();
         }
 
         private void TheLeaderWalksTo__(int x, int y)

@@ -21,14 +21,14 @@ namespace NosCore.PacketHandlers.Tests.Raid
     {
         private TestWorld World;
         private ClientSession Session;
-        private Mock<IRaidService> Raids;
+        private Mock<IRaidTeamService> Raids;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Raids = World.Freeze<Mock<IRaidService>>();
+            Raids = World.Freeze<Mock<IRaidTeamService>>();
         }
 
         [TestMethod]

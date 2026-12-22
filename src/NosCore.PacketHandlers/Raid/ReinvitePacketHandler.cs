@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
 {
-    public class ReinvitePacketHandler(IRaidService raidService) : PacketHandler<ReinvitePacket>, IWorldPacketHandler
+    public class ReinvitePacketHandler(IRaidTeamService raidTeams) : PacketHandler<ReinvitePacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(ReinvitePacket packet, ClientSession session) =>
-            raidService.ReinviteAsync(session);
+            raidTeams.ReinviteAsync(session);
     }
 }

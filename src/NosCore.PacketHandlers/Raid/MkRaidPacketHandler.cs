@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
 {
-    public class MkRaidPacketHandler(IRaidService raidService) : PacketHandler<MkRaidPacket>, IWorldPacketHandler
+    public class MkRaidPacketHandler(IRaidGateService raidGate) : PacketHandler<MkRaidPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(MkRaidPacket packet, ClientSession session) =>
-            raidService.StartAsync(session);
+            raidGate.StartAsync(session);
     }
 }
