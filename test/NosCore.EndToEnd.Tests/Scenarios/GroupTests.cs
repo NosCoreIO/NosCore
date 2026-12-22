@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Data.CommandPackets;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -219,6 +221,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync(heard, Announced(Game18NConstString.ShareAsGroupChanged), "the new way of looting announced to the member");
             await alice.ExpectSinceAsync(changed, Announced(Game18NConstString.ShareAsGroupChanged), "the new way of looting announced to the leader");
+        }
+
+        [TestMethod]
+        public async Task TheLeaderStillLeadsAfterChangingMap()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", x: 80, y: 116, authority: AuthorityType.GameMaster);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            var formed = alice.Mark();
+            await InviteAsync(alice, bob, 2);
+            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
+
+            var moved = alice.Mark();
+            await alice.SendAsync(new TeleportPacket { TeleportArgument = WorldData.Meadow.ToString(), MapX = 80, MapY = 21 });
+            await alice.ExpectSinceAsync<AtPacket>(moved, p => p.MapId == WorldData.Meadow, "Alice on the meadow");
+            var refused = alice.Mark();
+            var changed = bob.Mark();
+
+            await alice.SendAsync(ShareTheLoot);
+
+            await bob.ExpectSinceAsync(changed, Announced(Game18NConstString.ShareAsGroupChanged), "the leader still sets how the group loots");
+            Assert.IsFalse(alice.Since<InfoiPacket>(refused).Any(Told(Game18NConstString.CanNotChangeGroupMode)), "the leader is not refused");
         }
 
         [TestMethod]

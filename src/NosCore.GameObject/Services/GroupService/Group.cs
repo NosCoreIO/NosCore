@@ -124,6 +124,19 @@ namespace NosCore.GameObject.Services.GroupService
 
         public void LeaveGroup(PlayerComponentBundle player) => Forget(player.VisualId, player.Channel);
 
+        // A member who changes map comes back as a new entity, in the place they held: the joining order decides who leads.
+        public void Rejoin(PlayerComponentBundle player)
+        {
+            var key = new Tuple<VisualType, long>(player.VisualType, player.VisualId);
+            if (TryGetValue(key, out var held))
+            {
+                this[key] = new Tuple<int, PlayerComponentBundle>(held.Item1, player);
+                return;
+            }
+
+            JoinGroup(player);
+        }
+
         // By id, so it also takes out a member whose entity is already gone. False when they were not in it.
         public bool Forget(long characterId, IChannel? channel)
         {
