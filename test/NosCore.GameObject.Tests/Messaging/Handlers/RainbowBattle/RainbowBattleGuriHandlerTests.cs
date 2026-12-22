@@ -24,6 +24,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         private TestWorld World;
         private ClientSession Session;
         private Mock<IRainbowBattleService> RainbowBattle;
+        private Mock<IRainbowBattleFieldService> Field;
         private RainbowBattleGuriHandler Handler;
 
         [TestInitialize]
@@ -32,6 +33,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             RainbowBattle = World.Freeze<Mock<IRainbowBattleService>>();
+            Field = World.Freeze<Mock<IRainbowBattleFieldService>>();
             Handler = World.Create<RainbowBattleGuriHandler>();
         }
 
@@ -52,7 +54,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         {
             await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleCapture, Argument = 4 });
 
-            RainbowBattle.Verify(s => s.CompleteCaptureAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p)), 4), Times.Once);
+            Field.Verify(s => s.CompleteCaptureAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p)), 4), Times.Once);
         }
 
         [TestMethod]
@@ -60,7 +62,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         {
             await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleCapture });
 
-            RainbowBattle.Verify(s => s.CompleteCaptureAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<int>()), Times.Never);
+            Field.Verify(s => s.CompleteCaptureAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<int>()), Times.Never);
         }
 
         [TestMethod]
@@ -68,7 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         {
             await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleUnfreeze, VisualId = 42 });
 
-            RainbowBattle.Verify(s => s.CompleteRescueAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p)), 42), Times.Once);
+            Field.Verify(s => s.CompleteRescueAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p)), 42), Times.Once);
         }
 
         [TestMethod]
@@ -76,7 +78,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         {
             await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleUnfreeze });
 
-            RainbowBattle.Verify(s => s.CompleteRescueAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
+            Field.Verify(s => s.CompleteRescueAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
         }
     }
 }

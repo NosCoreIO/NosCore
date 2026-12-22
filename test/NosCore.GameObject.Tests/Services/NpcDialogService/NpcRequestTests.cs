@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             new(NullLogger<NosCore.GameObject.Services.NpcDialogService.NpcRequestService>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleService>().Object,
+                GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleFieldService>().Object,
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
                 World.Create<MinilandSignpostService>(),
                 shopOpening);

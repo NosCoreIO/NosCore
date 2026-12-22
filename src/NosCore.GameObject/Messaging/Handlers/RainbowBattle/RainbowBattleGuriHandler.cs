@@ -18,7 +18,8 @@ namespace NosCore.GameObject.Messaging.Handlers.RainbowBattle
     [OnGuri(GuriPacketType.RainbowBattleRegistration)]
     [OnGuri(GuriPacketType.RainbowBattleCapture)]
     [OnGuri(GuriPacketType.RainbowBattleUnfreeze)]
-    public sealed class RainbowBattleGuriHandler(IRainbowBattleService rainbowBattleService)
+    public sealed class RainbowBattleGuriHandler(IRainbowBattleService rainbowBattleService,
+        IRainbowBattleFieldService rainbowBattleField)
     {
         [UsedImplicitly]
         public Task Handle(GuriPacketReceivedEvent evt)
@@ -28,9 +29,9 @@ namespace NosCore.GameObject.Messaging.Handlers.RainbowBattle
             {
                 { Type: GuriPacketType.RainbowBattleRegistration } => rainbowBattleService.RegisterAsync(session),
                 { Type: GuriPacketType.RainbowBattleCapture, Argument: { } crystalId } when session.HasPlayerEntity =>
-                    rainbowBattleService.CompleteCaptureAsync(session.Character, crystalId),
+                    rainbowBattleField.CompleteCaptureAsync(session.Character, crystalId),
                 { Type: GuriPacketType.RainbowBattleUnfreeze, VisualId: { } frozenId } when session.HasPlayerEntity =>
-                    rainbowBattleService.CompleteRescueAsync(session.Character, frozenId),
+                    rainbowBattleField.CompleteRescueAsync(session.Character, frozenId),
                 _ => Task.CompletedTask,
             };
         }
