@@ -32,7 +32,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<ItemDto, short>> _itemDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<ItemDto> _savedItems;
         private List<BCardDto> _savedBCards;
 
@@ -54,19 +54,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>()))
                 .Callback<IEnumerable<BCardDto>>(cards => _savedBCards.AddRange(cards))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {

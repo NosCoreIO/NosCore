@@ -33,7 +33,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<CardDto, short>> _cardDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<CardDto> _savedCards;
         private List<BCardDto> _savedBCards;
 
@@ -63,19 +63,10 @@ namespace NosCore.Parser.Tests
             World.Inject(_logLanguageMock.Object);
             World.Inject(_cardDaoMock.Object);
             World.Inject(_bCardDaoMock.Object);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {

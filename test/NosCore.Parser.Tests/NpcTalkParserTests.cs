@@ -24,7 +24,7 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class NpcTalkParserTests
     {
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        private readonly TempFolder _folder = new();
         private readonly List<NpcTalkButtonDto> _buttons = [];
         private readonly NpcTalkParser _parser;
 
@@ -58,7 +58,6 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            Directory.CreateDirectory(_folder);
             File.WriteAllText(Path.Combine(_folder, "npctalk.dat"), string.Join("\r",
                 "# npc talk",
                 "% 1",
@@ -79,7 +78,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private string Buttons() => string.Join(" ", _buttons
             .OrderBy(b => b.DialogId).ThenBy(b => b.NextDialogId).ThenBy(b => b.Runner).ThenBy(b => b.Argument)

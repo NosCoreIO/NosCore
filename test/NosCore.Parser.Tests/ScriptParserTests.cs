@@ -24,7 +24,7 @@ namespace NosCore.Parser.Tests
     public class ScriptParserTests
     {
         private TestWorld World;
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private IDao<ScriptDto, Guid> _scripts;
 
         [TestInitialize]
@@ -33,12 +33,10 @@ namespace NosCore.Parser.Tests
             World = await TestWorld.CreateAsync();
             _scripts = World.Create<Dao<Script, ScriptDto, Guid>>();
             World.Inject(_scripts);
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private async Task ImportAsync(string tutorial)
         {

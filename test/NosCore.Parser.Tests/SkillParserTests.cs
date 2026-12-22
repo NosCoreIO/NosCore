@@ -29,7 +29,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<SkillDto, short>> _skillDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
         private Mock<IDao<ComboDto, int>> _comboDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<SkillDto> _savedSkills;
         private List<BCardDto> _savedBCards;
         private List<ComboDto> _savedCombos;
@@ -59,19 +59,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ComboDto>>()))
                 .Callback<IEnumerable<ComboDto>>(combos => _savedCombos.AddRange(combos))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {
