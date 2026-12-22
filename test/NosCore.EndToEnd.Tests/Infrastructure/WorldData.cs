@@ -1145,7 +1145,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             await context.SaveChangesAsync();
-            context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8 });
+            context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8, SecondData = 13 });
             context.Add(new Skill
             {
                 SkillVNum = ShoveSkill, IsAdventurerSkill = true, Name = "skill" + ShoveSkill, CastId = ShoveSkillCastId, SkillType = 1,

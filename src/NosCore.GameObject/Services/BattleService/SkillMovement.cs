@@ -76,13 +76,26 @@ public static class SkillMovement
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, (int)bCard.SecondData),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
-
-                // The caster closes on the target and stops beside it.
-                case BCardEffect.SpecialActionsCharge when movesCaster:
-                    await SlideAsync(origin, target.PositionX, target.PositionY, Math.Max(1, fields),
-                        away: false, stopAt: 1, ForcedMoveKind.Charge);
-                    break;
             }
+        }
+    }
+
+    // Type 40 subtype 31: the caster closes on its target, at the speed in the second value, and stops beside it.
+    // It belongs to the cast, so a miss, a kill or a caster already beside its target sends it too.
+    public static async Task ChargeAsync(IReadOnlyList<BCardDto> bCards, IAliveEntity origin, IAliveEntity target)
+    {
+        for (var i = 0; i < bCards.Count; i++)
+        {
+            var bCard = bCards[i];
+            if (bCard.Effect() != BCardEffect.SpecialActionsCharge || !origin.IsAlive || origin.MapInstance?.Map is not { } map)
+            {
+                continue;
+            }
+
+            var (x, y) = ForcedMovement.Destination(origin.PositionX, origin.PositionY, target.PositionX, target.PositionY,
+                Math.Max(1, (int)bCard.FirstData), Math.Sign(target.PositionX - origin.PositionX),
+                Math.Sign(target.PositionY - origin.PositionY), stopAt: 1, map.IsWalkable);
+            await origin.ForceMoveAsync(x, y, ForcedMoveKind.Charge, (short)bCard.SecondData);
         }
     }
 

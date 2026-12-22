@@ -605,6 +605,11 @@ namespace NosCore.GameObject.Services.BattleService
             TryInterruptWindUp(origin, target, skill, outcome);
             await HitPackets.SendTargetStatAsync(target, sessionRegistry);
             await HitPackets.BroadcastHitAsync(origin, target, skill, outcome, presentation);
+            if (isPrimary)
+            {
+                await SkillMovement.ChargeAsync(skill.BCards, origin, target);
+            }
+
             if (outcome.OnyxDamage > 0)
             {
                 await onyxDragonService.StrikeAsync(origin, target, skill, outcome.OnyxDamage);

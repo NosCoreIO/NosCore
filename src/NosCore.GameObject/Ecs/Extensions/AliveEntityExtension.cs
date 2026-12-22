@@ -455,22 +455,22 @@ namespace NosCore.GameObject.Ecs.Extensions
             return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateTp()) ?? Task.CompletedTask;
         }
 
-        public static GuriForcedMovePacket GenerateForcedMove(this IAliveEntity aliveEntity, ForcedMoveKind kind) => new()
+        public static GuriForcedMovePacket GenerateForcedMove(this IAliveEntity aliveEntity, ForcedMoveKind kind, short? chargeSpeed = null) => new()
         {
             VisualType = aliveEntity.VisualType,
             VisualId = aliveEntity.VisualId,
             X = aliveEntity.PositionX,
             Y = aliveEntity.PositionY,
             Unknown6 = kind == ForcedMoveKind.Pull ? (byte)4 : (byte)2,
-            Unknown8 = kind == ForcedMoveKind.Charge ? (short)11 : null,
+            Unknown8 = chargeSpeed,
             IsPlayer = aliveEntity.VisualType == VisualType.Player,
         };
 
-        public static Task ForceMoveAsync(this IAliveEntity aliveEntity, short x, short y, ForcedMoveKind kind)
+        public static Task ForceMoveAsync(this IAliveEntity aliveEntity, short x, short y, ForcedMoveKind kind, short? chargeSpeed = null)
         {
             aliveEntity.PositionX = x;
             aliveEntity.PositionY = y;
-            return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateForcedMove(kind)) ?? Task.CompletedTask;
+            return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateForcedMove(kind, chargeSpeed)) ?? Task.CompletedTask;
         }
 
         public static EffectPacket GenerateEff(this IAliveEntity aliveEntity, int effectid)

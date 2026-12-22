@@ -110,17 +110,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AChargeSlidesTheAttackerUpToTheTarget()
-        {
-            Target.Character.PositionX = 8;
-
-            await HitWithAsync(Card(BCardEffect.SpecialActionsCharge, 5, 0));
-
-            Assert.AreEqual(7, Attacker.Character.PositionX);
-            TheMapShouldSeeTheSlide(Attacker.Character, 2, 11);
-        }
-
-        [TestMethod]
         public async Task AFailedRollSendsNoSlide()
         {
             Roll = 60;

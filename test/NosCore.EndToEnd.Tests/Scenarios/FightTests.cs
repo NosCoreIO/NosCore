@@ -423,35 +423,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 62, 66);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
-            var tried = Stopwatch.StartNew();
 
-            while (true)
+            var watched = bob.Mark();
+            await alice.SendAsync(Cast(WorldData.RushSkillCastId, WorldData.SturdyMonster));
+            await bob.ExpectSinceAsync<SuPacket>(watched, HitBy(alice, WorldData.SturdyMonster), "the charge");
+
+            var slide = await bob.ExpectSinceAsync<GuriForcedMovePacket>(watched, p => p.VisualId == alice.CharacterId, "Alice sliding");
+            PacketAssert.AreEqual(new GuriForcedMovePacket
             {
-                var watched = bob.Mark();
-                var cast = alice.Mark();
-                await alice.SendAsync(Cast(WorldData.RushSkillCastId, WorldData.SturdyMonster));
-                var hit = await bob.ExpectSinceAsync<SuPacket>(watched, HitBy(alice, WorldData.SturdyMonster), "the charge");
-                if (hit.Damage != 0)
-                {
-                    var slide = await bob.ExpectSinceAsync<GuriForcedMovePacket>(watched, p => p.VisualId == alice.CharacterId, "Alice sliding");
-                    PacketAssert.AreEqual(new GuriForcedMovePacket
-                    {
-                        VisualType = VisualType.Player,
-                        VisualId = alice.CharacterId,
-                        X = 60,
-                        Y = 61,
-                        Unknown6 = 2,
-                        Unknown8 = 11,
-                        IsPlayer = true,
-                    }, slide);
-                    Assert.IsTrue(await bob.NoneSinceAsync<TpPacket>(watched, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
-                        "no snap to the cell");
-                    return;
-                }
-
-                Assert.IsTrue(tried.Elapsed < TimeSpan.FromSeconds(30), "no charge landed in thirty seconds");
-                await alice.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == WorldData.RushSkillCastId, "the skill ready again");
-            }
+                VisualType = VisualType.Player,
+                VisualId = alice.CharacterId,
+                X = 60,
+                Y = 61,
+                Unknown6 = 2,
+                Unknown8 = 13,
+                IsPlayer = true,
+            }, slide);
+            Assert.IsTrue(await bob.NoneSinceAsync<TpPacket>(watched, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "no snap to the cell");
         }
 
         [TestMethod]
