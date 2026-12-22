@@ -279,6 +279,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task AMateShowsItsOwnersSideOnlyInGlacernonAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
+            }, Creature(ChickenVNum, "Chicken", 157, 10));
+
+            var entity = await OutAsync((await service.LoadAsync(CharacterId))[0]);
+            entity.Faction = NosCore.Packets.Enumerations.FactionType.Demon;
+
+            Assert.AreEqual(InFactionType.None, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+            entity.MapInstance.IsAct4 = true;
+            Assert.AreEqual(InFactionType.Demon, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+        }
+
+        [TestMethod]
         public async Task APartnerIsFlaggedDifferentlyFromAPetOnSpawnAsync()
         {
             // The capture carries 1 after a partner's name and 2 after a pet's.

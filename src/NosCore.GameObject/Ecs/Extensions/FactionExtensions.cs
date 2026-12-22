@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 
@@ -12,6 +13,14 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class FactionExtensions
 {
+    public static InFactionType ShownFaction(this IVisualEntity entity, FactionType faction) =>
+        entity.MapInstance is { IsAct4: true } ? faction switch
+        {
+            FactionType.Angel => InFactionType.Angel,
+            FactionType.Demon => InFactionType.Demon,
+            _ => InFactionType.None,
+        } : InFactionType.None;
+
     // A new Power of Protection starts its contribution points and battle history again.
     public static void SetFaction(this PlayerComponentBundle character, FactionType faction)
     {
