@@ -14,6 +14,7 @@ using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -62,6 +63,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new ItPacket { Mode = ItModeType.ToAct4 }, await client.ExpectAsync<ItPacket>());
             var arrival = await client.FollowAsync(handover);
             Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the character is in its citadel");
+        }
+
+        [TestMethod]
+        public async Task AHandOverIsOnlyPickedUpByTheClientHandedOver()
+        {
+            var player = await InGlacernonAsync("Alice");
+            await using var client = Harness.Client(player);
+            await using var other = Harness.Client(await Harness.AddPlayerAsync("Mallory"));
+            await other.ConnectAsync();
+            await client.StartGameAsync(player.Slot);
+            var handover = await client.ExpectAsync<MzPacket>();
+
+            var claimed = await other.ClaimAsync(handover, player.Account);
+
+            Assert.IsTrue(await other.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "another session is turned away");
+            Assert.IsTrue(await other.NoneSinceAsync<OkPacket>(claimed, null, TimeSpan.Zero));
+            var arrival = await client.FollowAsync(handover);
+            Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the character still arrives");
         }
 
         [TestMethod]

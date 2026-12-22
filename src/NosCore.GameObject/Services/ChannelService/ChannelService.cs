@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 // Taken before anything is committed: the destination only meets the player once this
                 // channel has let them go.
                 if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
-                        clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
+                        clientSession.SessionId, clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
                 {
                     return false;
                 }

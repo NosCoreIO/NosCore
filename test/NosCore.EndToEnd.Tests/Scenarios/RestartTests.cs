@@ -96,7 +96,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 return await client.LoginAsync();
             }
-            catch (Exception notYet) when (notYet is SocketException or OperationCanceledException)
+            catch (Exception notYet) when (notYet is SocketException or TimeoutException)
             {
                 return null;
             }

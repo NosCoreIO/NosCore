@@ -7,7 +7,6 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -16,7 +15,6 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.AuthService;
-using NosCore.Shared.Configuration;
 using NosCore.Tests.Shared;
 using NosCore.WebApi.Authentication;
 using NosCore.WebApi.Controllers;
@@ -24,6 +22,7 @@ using SpecLight;
 using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace NosCore.WebApi.Tests.Authentication
@@ -50,19 +49,30 @@ namespace NosCore.WebApi.Tests.Authentication
         public async Task ATokenTheApiIssuedIsAccepted()
         {
             await new Spec("A token the api issued is accepted")
-                .GivenAsync(ATokenIsIssuedWithPasswordAsync, "123")
-                .When(TheBearerSchemeIsConfiguredWithPassword, "123")
+                .GivenAsync(ATokenIsIssuedAsync)
+                .When(TheBearerSchemeIsConfigured)
                 .And(TheTokenIsValidated)
                 .Then(TheTokenIsAcceptedForTheAccount)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ATokenSignedWithAnotherPasswordIsRefused()
+        public async Task ATokenIssuedBeforeARestartIsRefused()
         {
-            await new Spec("A token signed with another password is refused")
-                .GivenAsync(ATokenIsIssuedWithPasswordAsync, "other")
-                .When(TheBearerSchemeIsConfiguredWithPassword, "123")
+            await new Spec("A token issued before a restart is refused")
+                .GivenAsync(ATokenIsIssuedAsync)
+                .When(TheBearerSchemeIsConfiguredAfterARestart)
+                .And(TheTokenIsValidated)
+                .Then(TheSignatureIsRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATokenSignedWithTheMasterPasswordIsRefused()
+        {
+            await new Spec("A token signed with the master password is refused")
+                .Given(ATokenIsSignedWithTheDefaultMasterPassword)
+                .When(TheBearerSchemeIsConfigured)
                 .And(TheTokenIsValidated)
                 .Then(TheSignatureIsRefused)
                 .ExecuteAsync();
@@ -72,8 +82,8 @@ namespace NosCore.WebApi.Tests.Authentication
         public async Task ATokenIsRefusedOnceItHasExpired()
         {
             await new Spec("A token is refused once it has expired")
-                .Given(AnExpiredTokenSignedWithPassword123)
-                .When(TheBearerSchemeIsConfiguredWithPassword, "123")
+                .Given(AnExpiredTokenIsSigned)
+                .When(TheBearerSchemeIsConfigured)
                 .And(TheTokenIsValidated)
                 .Then(TheLifetimeIsRefused)
                 .ExecuteAsync();
@@ -98,15 +108,12 @@ namespace NosCore.WebApi.Tests.Authentication
         }
 
 
-        private static ConfigureJwtBearerOptions Configurer(string password) =>
-            new(Microsoft.Extensions.Options.Options.Create(new WebApiConfiguration { Password = password }), new Sha512Hasher());
+        private readonly JwtSigning Signing = new();
 
-        private async Task ATokenIsIssuedWithPasswordAsync(string password)
+        private async Task ATokenIsIssuedAsync()
         {
-            var controller = new AuthController(
-                Microsoft.Extensions.Options.Options.Create(new WebApiConfiguration { Password = password }),
-                World.AccountDao, new Mock<ILogger<AuthController>>().Object, new Sha512Hasher(),
-                World.LogLanguageLocalizer, new AuthHub(new AuthCodeService(World.Clock), new MasterClientList()));
+            var controller = new AuthController(Signing, World.AccountDao, new Mock<ILogger<AuthController>>().Object,
+                new Sha512Hasher(), World.LogLanguageLocalizer, new AuthHub(new AuthCodeService(World.Clock), new MasterClientList()));
             var result = (OkObjectResult)await controller.ConnectUserAsync(new ApiSession
             {
                 Identity = Session.Account.Name,
@@ -118,30 +125,37 @@ namespace NosCore.WebApi.Tests.Authentication
             Token = value.GetType().GetProperty("token").NotNull().GetValue(value).NotNull().ToString().NotNull();
         }
 
-        private void AnExpiredTokenSignedWithPassword123()
+        private void ATokenIsSignedWithTheDefaultMasterPassword() =>
+            Token = SignedToken(new SymmetricSecurityKey(Encoding.Default.GetBytes(new Sha512Hasher().Hash("NosCorePassword", null))),
+                new DateTime(2999, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        private void AnExpiredTokenIsSigned() =>
+            Token = SignedToken(Signing.Key, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        private string SignedToken(SecurityKey key, DateTime expires)
         {
             var handler = new JwtSecurityTokenHandler();
-            var expiredAt = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-            Token = handler.WriteToken(handler.CreateToken(new SecurityTokenDescriptor
+            return handler.WriteToken(handler.CreateToken(new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Session.Account.Name)]),
                 Issuer = JwtSigning.Issuer,
                 Audience = JwtSigning.Audience,
-                NotBefore = expiredAt.AddHours(-2),
-                IssuedAt = expiredAt.AddHours(-2),
-                Expires = expiredAt,
-                SigningCredentials = new SigningCredentials(
-                    JwtSigning.Key(new Sha512Hasher(), new WebApiConfiguration { Password = "123" }),
-                    SecurityAlgorithms.HmacSha256Signature)
+                NotBefore = new DateTime(2019, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                IssuedAt = new DateTime(2019, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Expires = expires,
+                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature)
             }));
         }
 
-        private void TheBearerSchemeIsConfiguredWithPassword(string password) =>
-            Configurer(password).Configure(JwtBearerDefaults.AuthenticationScheme, Options);
+        private void TheBearerSchemeIsConfigured() =>
+            new ConfigureJwtBearerOptions(Signing).Configure(JwtBearerDefaults.AuthenticationScheme, Options);
 
-        private void AnotherSchemeIsConfigured() => Configurer("123").Configure("Cookies", Options);
+        private void TheBearerSchemeIsConfiguredAfterARestart() =>
+            new ConfigureJwtBearerOptions(new JwtSigning()).Configure(JwtBearerDefaults.AuthenticationScheme, Options);
 
-        private void TheOptionsAreConfiguredWithoutAName() => Configurer("123").Configure(Options);
+        private void AnotherSchemeIsConfigured() => new ConfigureJwtBearerOptions(Signing).Configure("Cookies", Options);
+
+        private void TheOptionsAreConfiguredWithoutAName() => new ConfigureJwtBearerOptions(Signing).Configure(Options);
 
 
         private void TheTokenIsValidated()

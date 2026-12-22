@@ -10,7 +10,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Kick", AuthorityType.Moderator)]
-    public partial class KickPacket : CommandPacket
+    public partial class KickPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }

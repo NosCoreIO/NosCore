@@ -7,13 +7,11 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using NosCore.Shared.Authentication;
-using NosCore.Shared.Configuration;
 using System;
 
 namespace NosCore.WebApi.Authentication
 {
-    public class ConfigureJwtBearerOptions(IOptions<WebApiConfiguration> webApiConfiguration, IHasher hasher)
+    public class ConfigureJwtBearerOptions(JwtSigning signing)
         : IConfigureNamedOptions<JwtBearerOptions>
     {
         public void Configure(string? name, JwtBearerOptions options)
@@ -29,7 +27,7 @@ namespace NosCore.WebApi.Authentication
                 options.SaveToken = true;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    IssuerSigningKey = JwtSigning.Key(hasher, webApiConfiguration.Value),
+                    IssuerSigningKey = signing.Key,
                     ValidAudience = JwtSigning.Audience,
                     ValidIssuer = JwtSigning.Issuer,
                     ValidateIssuerSigningKey = true,

@@ -189,19 +189,19 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             for (var i = 0; i < count; i++)
             {
                 OtherAccounts++;
-                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", 2, true, false);
+                Reserved = await Hub.ReserveChannelChangeAsync($"Other{OtherAccounts}", 2, 1, true, false);
             }
         }
 
         private async Task TheOtherAccountArrivesOnChannel2() =>
-            Assert.IsNotNull(await Hub.RedeemChannelChangeAsync(ChannelKey, $"Other{OtherAccounts}"));
+            Assert.IsNotNull(await Hub.RedeemChannelChangeAsync(ChannelKey, $"Other{OtherAccounts}", 1));
 
         private void TheOtherAccountIsConnectedToChannel2() => Connect($"Other{OtherAccounts}");
 
-        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, true, false);
+        private async Task AccountReservesChannel2() => Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, false);
 
         private async Task AccountReservesChannel2IgnoringTheLimit() =>
-            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, true, true);
+            Reserved = await Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, true);
 
         private Task TheMoveIsCancelled() => Hub.CancelChannelChangeAsync(AccountName);
 
@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             var next = 0;
             Successes = await CountSuccessesAsync(() =>
-                Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", 2, true, false));
+                Hub.ReserveChannelChangeAsync($"Racer{Interlocked.Increment(ref next)}", 2, 1, true, false));
         }
 
         private void TheReservationShouldBeRefused() => Assert.IsFalse(Reserved);
@@ -355,6 +355,27 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .GivenAsync(AccountIsMovingToChannel2)
                 .WhenAsync(RedeemingChannelChangeOnChannel3)
                 .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelChangeIsRefusedToAnotherSession()
+        {
+            await new Spec("Channel change is refused to another session")
+                .GivenAsync(AccountIsMovingToChannel2)
+                .WhenAsync(AnotherSessionRedeemsTheChannelChange)
+                .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelChangeIsStillGrantedAfterAnotherSessionTried()
+        {
+            await new Spec("Channel change is still granted after another session tried")
+                .GivenAsync(AccountIsMovingToChannel2)
+                .AndAsync(AnotherSessionRedeemsTheChannelChange)
+                .WhenAsync(RedeemingChannelChangeOnChannel2)
+                .Then(EntryShouldBeGranted)
                 .ExecuteAsync();
         }
 
@@ -540,10 +561,10 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TheChannelChangeLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime);
 
-        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, 2, false, false);
+        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.ReserveChannelChangeAsync(AccountName, 2, 1, false, false);
 
         private async Task RedeemingChannelChangeOnAnUnknownChannel() =>
-            Grant = await Hub.RedeemChannelChangeAsync("world-channel-9", AccountName);
+            Grant = await Hub.RedeemChannelChangeAsync("world-channel-9", AccountName, 1);
 
         private void EntryShouldBeGrantedWithoutMfa() => Assert.AreEqual(new WorldEntryGrant(false), Grant);
 
@@ -557,7 +578,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             try
             {
-                Grant = await Hub.RedeemChannelChangeAsync(AccountName);
+                Grant = await Hub.RedeemChannelChangeAsync(AccountName, 1);
             }
             catch (InvalidOperationException e)
             {
@@ -596,7 +617,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Successes = await CountSuccessesAsync(async () => await Hub.RedeemWorldEntryAsync(AccountName, 1) != null);
 
         private async Task SixteenRequestsRedeemTheChannelChangeAtOnce() =>
-            Successes = await CountSuccessesAsync(async () => await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName) != null);
+            Successes = await CountSuccessesAsync(async () => await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName, 1) != null);
 
         private void ExactlyOneRequestShouldSucceed() => Assert.AreEqual(1, Successes);
 
@@ -622,17 +643,22 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private Task AccountIsMovingToChannel2()
         {
-            return Hub.ReserveChannelChangeAsync(AccountName, 2, true, false);
+            return Hub.ReserveChannelChangeAsync(AccountName, 2, 1, true, false);
         }
 
         private async Task RedeemingChannelChangeOnChannel2()
         {
-            Grant = await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName);
+            Grant = await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName, 1);
+        }
+
+        private async Task AnotherSessionRedeemsTheChannelChange()
+        {
+            Grant = await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName, 3);
         }
 
         private async Task RedeemingChannelChangeOnChannel3()
         {
-            Grant = await Hub.RedeemChannelChangeAsync(OtherChannelKey, AccountName);
+            Grant = await Hub.RedeemChannelChangeAsync(OtherChannelKey, AccountName, 1);
         }
 
         private async Task GettingAwaitingConnectionWithNullToken()

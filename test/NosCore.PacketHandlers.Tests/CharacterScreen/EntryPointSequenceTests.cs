@@ -66,8 +66,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task PasswordLoginEntersTheWorld()
         {
             await new Spec("Password login enters the world")
+                .GivenAsync(LoginServerAcceptedThePasswordAsync)
                 .WhenAsync(ClientSendsItsPasswordAsync)
                 .Then(AccountShouldHaveEntered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PasswordLoginTheLoginServerDidNotAcceptIsRefused()
+        {
+            await new Spec("Password login the login server did not accept is refused")
+                .WhenAsync(ClientSendsItsPasswordAsync)
+                .Then(AccountShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -75,6 +85,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task PasswordLoginWithAWrongPasswordIsRefused()
         {
             await new Spec("Password login with a wrong password is refused")
+                .GivenAsync(LoginServerAcceptedThePasswordAsync)
                 .WhenAsync(ClientSendsAWrongPasswordAsync)
                 .Then(AccountShouldBeRefused)
                 .ExecuteAsync();
@@ -89,6 +100,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Then(AccountShouldHaveEntered)
                 .ExecuteAsync();
         }
+
+        private Task LoginServerAcceptedThePasswordAsync() => AuthHub.SetAwaitingWorldEntryAsync(AccountName, SessionId);
 
         private async Task LoginServerAnnouncedTheSessionAsync()
         {

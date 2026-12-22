@@ -151,14 +151,14 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private void AccountIsNotInWaitingState()
         {
             AuthHttpClient.Setup(authHttpClient => authHttpClient
-                    .RedeemChannelChangeAsync(It.IsAny<string>()))
+                    .RedeemChannelChangeAsync(It.IsAny<string>(), It.IsAny<int>()))
                 .ReturnsAsync((WorldEntryGrant?)null);
         }
 
         private void AccountIsInWaitingState()
         {
             AuthHttpClient.Setup(authHttpClient => authHttpClient
-                    .RedeemChannelChangeAsync(AccountName))
+                    .RedeemChannelChangeAsync(AccountName, Session.SessionId))
                 .ReturnsAsync(new WorldEntryGrant(true));
         }
 

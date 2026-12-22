@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("Redeeming a channel change names the channel queue")
                 .Given(TheMasterReplies_, (object?)null)
                 .WhenAsync(TheChannelRedeemsAChangeFor_, "account")
-                .Then(TheRequestShouldBe_, (object)new AuthRedeemChannelChangeRequest(Node.QueueName, "account"))
+                .Then(TheRequestShouldBe_, (object)new AuthRedeemChannelChangeRequest(Node.QueueName, "account", 7))
                 .ExecuteAsync();
         }
 
@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id);
 
         private async Task TheChannelRedeemsAChangeFor_(string account) =>
-            Answer = await Auth().RedeemChannelChangeAsync(account);
+            Answer = await Auth().RedeemChannelChangeAsync(account, 7);
 
         private Task TheLoginServerStoresCode_For_(string code, string account) => Auth().StoreAuthCodeAsync(code, account);
 

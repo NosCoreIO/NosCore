@@ -100,7 +100,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             using var timeout = new CancellationTokenSource(DefaultTimeout);
             while (!ClientCipher.IsCompleteLoginReply(bytes.ToArray()))
             {
-                var read = await stream.ReadAsync(buffer, timeout.Token);
+                int read;
+                try
+                {
+                    read = await stream.ReadAsync(buffer, timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new TimeoutException($"No login reply within {DefaultTimeout.TotalSeconds:0.#} s." + ServerDiagnosis?.Invoke(true));
+                }
+
                 if (read == 0)
                 {
                     break;
@@ -171,7 +180,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await _reading.WaitAsync(DefaultTimeout);
             }
 
+            var mark = await ClaimAsync(destination, _account);
+            await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
+            await SendAsync(new GameStartPacket());
+            await SendAsync(new LbsPacket { Type = 0 });
+            await ArriveAsync();
+            return Since(mark);
+        }
+
+        // Opens a session of its own on the channel an mz packet names and asks for the character
+        // handed over there under an account's name, as a client that is not the one handed over would.
+        public async Task<int> ClaimAsync(MzPacket destination, string account)
+        {
             _world?.Dispose();
+            if (_reading != null)
+            {
+                await _reading.WaitAsync(DefaultTimeout);
+            }
+
             _disconnected = false;
             _world = new TcpClient { NoDelay = true };
             await _world.ConnectAsync(destination.Ip, destination.Port);
@@ -179,12 +205,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             _reading = Task.Run(ReadLoopAsync);
             await Task.Delay(200);
             var mark = Mark();
-            await SendAsync(new DacPacket(_account) { Slot = destination.CharacterSlot });
-            await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
-            await SendAsync(new GameStartPacket());
-            await SendAsync(new LbsPacket { Type = 0 });
-            await ArriveAsync();
-            return Since(mark);
+            await SendAsync(new DacPacket(account) { Slot = destination.CharacterSlot });
+            return mark;
         }
 
         private async Task ArriveAsync()
