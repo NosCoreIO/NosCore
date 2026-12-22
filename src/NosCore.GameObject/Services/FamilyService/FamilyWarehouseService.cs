@@ -106,10 +106,10 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var stored = await transfer.DepositAsync(session, Slots(family), pocket, slot, amount, warehouseSlot);
-            if (stored != null)
+            if (await transfer.DepositAsync(session, Slots(family), pocket, slot, amount, warehouseSlot) is { } deposit)
             {
-                await familyLogService.AddAsync(family.FamilyId, FamilyLogType.WareHouseAdded, session.Character.Name, stored.ItemVNum, amount);
+                await familyLogService.AddAsync(family.FamilyId, FamilyLogType.WareHouseAdded, session.Character.Name,
+                    deposit.Stored.ItemVNum, deposit.Amount);
             }
         }
 
