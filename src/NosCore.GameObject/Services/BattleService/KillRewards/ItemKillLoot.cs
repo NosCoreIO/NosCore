@@ -46,8 +46,15 @@ public sealed class ItemKillLoot(
 
     public int Order => 100;
 
-    public Task DropAsync(MonsterKill kill, KillLoot loot) =>
-        kill.SharesLoot() ? GiveToAttackersAsync(kill) : SpawnAsync(kill, loot);
+    public Task DropAsync(MonsterKill kill, KillLoot loot)
+    {
+        if (!kill.Map.Kind.DropsItems)
+        {
+            return Task.CompletedTask;
+        }
+
+        return kill.SharesLoot() ? GiveToAttackersAsync(kill) : SpawnAsync(kill, loot);
+    }
 
     private bool DropRolls(DropDto drop, MapInstance mapInstance) =>
         random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;

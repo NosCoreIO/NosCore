@@ -40,6 +40,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 
         public virtual bool DropsGold => false;
 
+        // Whether killed monsters leave the items of their own and their map's drop lists.
+        public virtual bool DropsItems => true;
+
         public virtual bool AllowsCapture => false;
 
         public virtual bool AnnouncesPickups => false;

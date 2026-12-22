@@ -7110,7 +7110,7 @@ countdown starts at :55). Use two characters on a base map.
 - [ ] "The battle ends in 12 minutes" shows 3 minutes after the first wave, then 10, 5, 4, 3,
       2 and 1, and "Instant Combat will end in 30 seconds" half a minute
       before the end; no timer bar is shown
-- [ ] Killed monsters do not come back
+- [ ] Killed monsters do not come back, and leave neither items nor gold on the ground
 - [ ] Dying sends the character back where they came from with 1 HP, without the revive question
 - [ ] Clearing the last wave once it is out gives level x 1000 gold, level x 50 reputation and
       level x 100 SP points, each told on its own yellow line ("... Gold received as reward for

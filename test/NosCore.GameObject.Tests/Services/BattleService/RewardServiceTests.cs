@@ -851,6 +851,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnInstantCombatMonsterLeavesNothingBehind()
+        {
+            _map.MapInstanceType = MapInstanceType.InstantCombatInstance;
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(0, _map.MapItemCount);
+        }
+
+        [TestMethod]
         public async Task NothingIsRewardedWhenNobodyDamagedTheMonster()
         {
             MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
