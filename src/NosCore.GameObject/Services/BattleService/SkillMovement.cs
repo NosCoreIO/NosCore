@@ -41,7 +41,7 @@ public static class SkillMovement
     /// <see cref="MonsterAi" />, hiding through the buff service.
     /// </remarks>
     public static async Task ApplyAsync(IRandomProvider random, IReadOnlyList<BCardDto> bCards, IAliveEntity origin,
-        IAliveEntity target, int resistance, bool isPvp)
+        IAliveEntity target, int resistance, bool isPvp, bool movesCaster)
     {
         for (var i = 0; i < bCards.Count; i++)
         {
@@ -63,8 +63,9 @@ public static class SkillMovement
 
                 // Type 75: a chance (first) of moving `second` fields, the caster back from the
                 // target or the target away from the caster; the second push only counts in PvP.
+                // The caster moves once a cast, off its main target, however many the skill hits.
                 case BCardEffect.JumpBackPushJumpBackChance or BCardEffect.JumpBackPushMoveBackChanceNegated
-                    when random.RollsPercent(bCard.FirstData):
+                    when movesCaster && random.RollsPercent(bCard.FirstData):
                     await SlideAsync(origin, target.PositionX, target.PositionY, Math.Max(1, (int)bCard.SecondData),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
@@ -77,7 +78,7 @@ public static class SkillMovement
                     break;
 
                 // The caster closes on the target and stops beside it.
-                case BCardEffect.SpecialActionsCharge:
+                case BCardEffect.SpecialActionsCharge when movesCaster:
                     await SlideAsync(origin, target.PositionX, target.PositionY, Math.Max(1, fields),
                         away: false, stopAt: 1, ForcedMoveKind.Charge);
                     break;
