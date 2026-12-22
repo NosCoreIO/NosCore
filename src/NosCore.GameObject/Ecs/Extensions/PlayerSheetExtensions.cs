@@ -39,7 +39,7 @@ public static class PlayerSheetExtensions
             Direction = player.Direction,
             InCharacterSubPacket = new InCharacterSubPacket
             {
-                Authority = player.Authority >= AuthorityType.Administrator ? AuthorityType.Administrator : AuthorityType.User,
+                Authority = player.Authority >= AuthorityType.GameMaster ? AuthorityType.GameMaster : AuthorityType.User,
                 Gender = player.Gender,
                 HairStyle = player.HairStyle,
                 HairColor = player.ShownHairColor,

@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -141,6 +142,19 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             Assert.AreEqual(0L, untransformed.Morph);
             Assert.AreEqual(3L, transformed.Morph);
+        }
+
+        [TestMethod]
+        [DataRow(AuthorityType.User, AuthorityType.User)]
+        [DataRow(AuthorityType.Moderator, AuthorityType.User)]
+        [DataRow(AuthorityType.GameMaster, AuthorityType.GameMaster)]
+        [DataRow(AuthorityType.Root, AuthorityType.GameMaster)]
+        public void NewcomersSeeTheSameAuthorityAsPlayersAlreadyThere(AuthorityType authority, AuthorityType shown)
+        {
+            _session.Character.Authority = authority;
+
+            Assert.AreEqual(shown, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().Authority);
+            Assert.AreEqual((byte)shown, _session.Character.GenerateEq().Visibility);
         }
 
         [TestMethod]
