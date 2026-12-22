@@ -18,8 +18,9 @@ public sealed class UseQuestHandler : ItemQuestHandlerBase
 {
     public override QuestType QuestType => QuestType.Use;
 
-    public override Task<ItemQuestProgress> OnItemUsedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum) =>
-        Task.FromResult(quest.Quest.QuestObjectives.Any(o => o.ItemVNum(QuestType) == vNum)
+    // The item has to be used on the NPC the quest names, which the client sends as the use's target.
+    public override Task<ItemQuestProgress> OnItemUsedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum, short? targetVNum) =>
+        Task.FromResult(quest.Quest.QuestObjectives.Any(o => o.ItemVNum(QuestType) == vNum && o.NpcVNum(QuestType) == targetVNum)
             ? ItemQuestProgress.Completed
             : ItemQuestProgress.None);
 }

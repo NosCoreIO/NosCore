@@ -170,6 +170,9 @@ several times.
       next story quest
 - [ ] On quest 3078 (The Death of the Kenkos, chapter 15) kill a Sniffer (869) and pick up its drop
       (1180): the objective goes from 0/1 to 1/1 and the quest completes
+- [ ] On quest 5023 (Defence of the Harbour) use the Bag of Poisoned Prickly Pears with nothing selected:
+      the quest stays open. Select a Bag of Prickly Pears (1264) on map 173 and use it again: the quest
+      completes and hands out the next one
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
 - [ ] Play the tutorial from its start (or put a character without the beginner courses on script 1
