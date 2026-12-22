@@ -21,23 +21,25 @@ public static class ChannelHubExtensions
 
     // A channel may start before the master and outlive it. Whenever the master cannot be reached
     // it keeps trying, and whenever the master does not know it, after a restart or a stall, it
-    // registers again, in the maintenance state it last had, and hands over what it holds.
+    // registers again, with the id and maintenance state it last had, and hands over what it holds.
     public static async Task BindUntilConnectedAsync(this IChannelHub channelHub, Channel channel, Func<Task> onRegistered,
         ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, CancellationToken stoppingToken)
     {
         var failures = 0;
         var maintenance = channel.StartInMaintenance;
+        long? registeredId = null;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await channelHub.Bind(WithoutCredentials(channel, maintenance));
+                await channelHub.Bind(WithoutCredentials(channel, maintenance, registeredId));
                 logger.LogDebug(logLanguage[LogLanguageKey.REGISTRED_ON_MASTER]);
                 await onRegistered();
                 failures = 0;
                 while (await channelHub.Ping() is { IsRegistered: true } reply)
                 {
                     maintenance = reply.IsMaintenance;
+                    registeredId = reply.Id;
                     logger.LogTrace(logLanguage[LogLanguageKey.MASTER_SERVER_PING]);
                     await Task.Delay(PingInterval, stoppingToken);
                 }
@@ -60,7 +62,7 @@ public static class ChannelHubExtensions
     private static TimeSpan RetryDelay(int failures) =>
         TimeSpan.FromSeconds(Math.Min(Math.Pow(2, failures), LongestRetryDelay.TotalSeconds));
 
-    private static Channel WithoutCredentials(Channel data, bool maintenance) => new()
+    private static Channel WithoutCredentials(Channel data, bool maintenance, long? registeredId) => new()
     {
         ClientName = data.ClientName,
         ClientType = data.ClientType,
@@ -73,5 +75,6 @@ public static class ChannelHubExtensions
         Host = data.Host,
         ConnectedAccountLimit = data.ConnectedAccountLimit,
         IsAct4 = data.IsAct4,
+        RegisteredId = registeredId,
     };
 }

@@ -9,5 +9,5 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 public record PingChannelRequest(string ChannelKey) : IMasterRequest;
 
 // Its own type rather than Reply<bool> so logger.yml can drop the per-second heartbeat logs alone.
-// The maintenance flag rides along so a channel can restore it on a master that restarted.
-public record PingChannelReply(bool IsRegistered, bool IsMaintenance);
+// The maintenance flag and the id ride along so a channel can restore them on a master that restarted.
+public record PingChannelReply(bool IsRegistered, bool IsMaintenance, long? Id);

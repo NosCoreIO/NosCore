@@ -6,6 +6,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -124,12 +125,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await AddPlayerAsync(database, "Alice");
             await using var alice = Client(stack, player);
             await alice.EnterWorldAsync(player.Slot);
+            var before = await ListedAsync(database, stack, 2);
 
             await stack.KillMasterAsync();
             await stack.StartMasterAgainAsync();
 
             var reply = await ListedAsync(database, stack, 2);
-            Assert.AreEqual(2, reply.Channels.Count, reply.ToString());
+            CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
         }
 
