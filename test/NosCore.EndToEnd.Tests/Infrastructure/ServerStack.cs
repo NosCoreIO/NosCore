@@ -220,7 +220,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return server;
         }
 
-        private static readonly Regex ScheduledInstantCombat = new(@"(?m)^- Type: InstantCombat\r?\n(?:[ \t]+\S.*\r?\n)*");
+        // Every scenario moves its channel's clock, so a scheduled event can fall in any of them and its
+        // countdown lands lines and windows in the middle of the scenario. Scenarios start the events they
+        // test with $Event; only the ship, which announces nothing, keeps its schedule for the Act 4 crossing.
+        private static readonly Regex ScheduledEventsButTheShip = new(@"(?m)^- Type: (?!Act4Ship\b)\w+\r?\n(?:[ \t]+\S.*\r?\n)*");
 
         // The address a world server announces is in its file, so each channel has its own copy.
         private string WriteConfiguration(string root, string databaseName, int worldPort, bool testClock = false)
@@ -235,8 +238,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 text = Regex.Replace(text, @"(?m)^DisplayPort: \d+\s*$", "DisplayPort: " + worldPort);
                 if (Path.GetFileName(file) == "world.yml")
                 {
-                    // The scheduled combat's countdown would refuse the one InstantCombatTests start with $Event.
-                    text = ScheduledInstantCombat.Replace(text, string.Empty);
+                    text = ScheduledEventsButTheShip.Replace(text, string.Empty);
                 }
 
                 if (testClock && Path.GetFileName(file) == "world.yml")
