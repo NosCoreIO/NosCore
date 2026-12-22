@@ -353,8 +353,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     TeamType = fighter.Team,
                     Won = _wins[fighter.Team],
                     LivesLeft = Lives(fighter.Team),
+                    CallsLeft = CallsLeft(fighter.Team),
                     OpponentWon = _wins[TalentArenaRules.Opponent(fighter.Team)],
                     OpponentLivesLeft = Lives(TalentArenaRules.Opponent(fighter.Team)),
+                    OpponentCallsLeft = CallsLeft(TalentArenaRules.Opponent(fighter.Team)),
                 });
                 if (kind == ArenaKind.Masters)
                 {
@@ -516,12 +518,14 @@ namespace NosCore.GameObject.Services.TalentArenaService
             IsArenaOfMasters = kind == ArenaKind.Masters,
         };
 
+        private int CallsLeft(ArenaTeamType team) => TalentArenaRules.CallsPerTeam - _calls[team];
+
         public TaPPacket Lists(ArenaTeamType team, TaWindowMode mode) => new()
         {
             Type = mode,
             TeamType = team,
-            CallsLeft = TalentArenaRules.CallsPerTeam - _calls[team],
-            OpponentCallsLeft = TalentArenaRules.CallsPerTeam - _calls[TalentArenaRules.Opponent(team)],
+            CallsLeft = CallsLeft(team),
+            OpponentCallsLeft = CallsLeft(TalentArenaRules.Opponent(team)),
             Fighters = Slots(team).Select(f => f == null || Session(f.CharacterId)?.Character is not { } p
                     ? new TaPSubPacket()
                     : new TaPSubPacket
