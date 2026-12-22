@@ -157,7 +157,8 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                     or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.TriggerOnAllyChance
                     or BCardEffect.InflictByCurrentHpChance
                     or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
-                    or BCardEffect.TauntSkillTauntWhenNormal or BCardEffect.SpCardUpgradeMonsterAndPlayerEffect))
+                    or BCardEffect.TauntSkillTauntWhenNormal or BCardEffect.SpCardUpgradeMonsterAndPlayerEffect
+                    or BCardEffect.TokenSystemSpendForGuaranteedReward or BCardEffect.TokenSystemSpendForGuaranteedEffect))
             {
                 continue;
             }
@@ -354,6 +355,8 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         BCardEffect.InflictByCurrentHpChance or BCardEffect.InflictByMissingHpChance => 0,
         // Type 49 subtype 3 always lands: FirstData names the card a monster gets, SecondData the one a player gets.
         BCardEffect.SpCardUpgradeMonsterAndPlayerEffect => 100,
+        // Only the lines the caster's tokens paid for reach this point.
+        BCardEffect.TokenSystemSpendForGuaranteedReward or BCardEffect.TokenSystemSpendForGuaranteedEffect => 100,
         _ => bCard.FirstData,
     };
 

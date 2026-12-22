@@ -94,24 +94,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal, out var itemVNum))
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
-                var cancel = CancelPacketType.CancelAutoAttack;
-                switch (refusal)
-                {
-                    case SkillCastRefusal.OnCooldown:
-                        await OnCooldownAsync(character);
-                        cancel = CancelPacketType.CancelCast;
-                        break;
-                    case SkillCastRefusal.NotEnoughMp:
-                        await NotEnoughMpAsync(character);
-                        break;
-                    case SkillCastRefusal.MissingItem:
-                        await MissingItemAsync(character, itemVNum);
-                        break;
-                    case SkillCastRefusal.NoAmmo:
-                        await NoAmmoAsync(character);
-                        break;
-                }
-                await CancelAsync(clientSession, packet.CastId, cancel);
+                await RefuseAsync(clientSession, packet.CastId, refusal, itemVNum);
                 return;
             }
 
@@ -277,30 +260,42 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            switch (skillCastService.Check(character, skill, out var mpCost))
+            var refusal = skillCastService.Check(character, skill, out var mpCost);
+            if (refusal != SkillCastRefusal.None)
             {
-                case SkillCastRefusal.NotEnoughMp:
-                    await NotEnoughMpAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.MissingItem:
-                    await MissingItemAsync(character, skill.Skill.ItemVNum);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.NoAmmo:
-                    await NoAmmoAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.OnCooldown:
-                    await OnCooldownAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
-                    return;
+                await RefuseAsync(clientSession, packet.CastId, refusal, skill.Skill.ItemVNum);
+                return;
             }
 
             if (await battleService.HitArea(character, packet.MapX, packet.MapY, new HitArguments { SkillId = packet.CastId }))
             {
                 await skillCastService.SpendAsync(character, skill, mpCost);
             }
+        }
+
+        // A refusal the client has no line for only ends the cast.
+        private static async Task RefuseAsync(ClientSession session, long castId, SkillCastRefusal refusal, short itemVNum)
+        {
+            var character = session.Character;
+            switch (refusal)
+            {
+                case SkillCastRefusal.OnCooldown:
+                    await OnCooldownAsync(character);
+                    break;
+                case SkillCastRefusal.NotEnoughMp:
+                    await NotEnoughMpAsync(character);
+                    break;
+                case SkillCastRefusal.MissingItem:
+                    await MissingItemAsync(character, itemVNum);
+                    break;
+                case SkillCastRefusal.NoAmmo:
+                    await NoAmmoAsync(character);
+                    break;
+            }
+
+            await CancelAsync(session, castId, refusal == SkillCastRefusal.OnCooldown
+                ? CancelPacketType.CancelCast
+                : CancelPacketType.CancelAutoAttack);
         }
 
         private static Task NotEnoughMpAsync(PlayerComponentBundle character)

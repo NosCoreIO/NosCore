@@ -64,10 +64,14 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             BCardEffectDispatch.ApplyDamageTaken(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
         }
 
-        var (hpPercent, mpPercent) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
+        var (hpPercent, mpPercent, gaugePoints) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
         await RecoverAsync(target,
             totals.Hp + (long)target.MaxHp * (hpPercent + SetRecoveryPercent(target, damageTaken)) / 100,
             totals.Mp + (long)target.MaxMp * mpPercent / 100);
+        if (gaugePoints > 0 && target is PlayerComponentBundle specialist)
+        {
+            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, gaugePoints));
+        }
     }
 
     private int SetRecoveryPercent(IAliveEntity target, int damageTaken) =>
@@ -77,20 +81,21 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
                 && random.Next(0, 100) < set.RecoveryChance)
             .Sum(set => set.RecoveryPercent);
 
-    // FirstData is the share of the maximum restored per hit taken, SecondData how many hits a buff rewards.
-    private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
+    // FirstData is the share of the maximum restored, or the gauge points added, per hit taken; SecondData how many hits a buff rewards.
+    private static (long Hp, long Mp, int GaugePoints) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
     {
         long hp = 0, mp = 0;
+        var gaugePoints = 0;
         var buffs = target.BuffState();
         if (buffs == null)
         {
-            return (0, 0);
+            return (0, 0, 0);
         }
 
         foreach (var (cardId, buff) in buffs)
         {
             var cards = buff.BCards.Where(c => c.Effect() is BCardEffect.DamageHpPerAttackReceived
-                or BCardEffect.DamageMpPerAttackReceived).ToList();
+                or BCardEffect.DamageMpPerAttackReceived or BCardEffect.GaugeIncreasedOnDamageTaken).ToList();
             if (cards.Count == 0 || !active.Contains(cardId) || buff.HitsRecovered >= cards.Max(c => c.SecondData)
                 || !buffs.TryUpdate(cardId, buff with { HitsRecovered = buff.HitsRecovered + 1 }, buff))
             {
@@ -99,18 +104,22 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
             foreach (var card in cards.Where(c => buff.HitsRecovered < c.SecondData))
             {
-                if (card.Effect() == BCardEffect.DamageHpPerAttackReceived)
+                switch (card.Effect())
                 {
-                    hp += card.FirstData;
-                }
-                else
-                {
-                    mp += card.FirstData;
+                    case BCardEffect.DamageHpPerAttackReceived:
+                        hp += card.FirstData;
+                        break;
+                    case BCardEffect.DamageMpPerAttackReceived:
+                        mp += card.FirstData;
+                        break;
+                    default:
+                        gaugePoints += card.FirstData;
+                        break;
                 }
             }
         }
 
-        return (hp, mp);
+        return (hp, mp, gaugePoints);
     }
 
     public async Task DodgedAsync(IAliveEntity target)

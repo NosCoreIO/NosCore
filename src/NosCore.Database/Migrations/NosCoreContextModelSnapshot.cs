@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222193735_EquipmentSet";
+    public override string LastMigrationId => "20261222201019_AddSpecialistGauges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -74,6 +74,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_type", new[] { "mineral_tokens", "explosive_charge_tokens", "pyrosphere_tokens", "spare_battery_tokens", "achilles_synchronisation", "admiral_yi_synchronisation", "merlin_synchronisation", "thor_synchronisation" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_upgrade_material", new[] { "none", "souls", "dragon_parts", "hero_souls_and_shards", "hero_souls" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "static_bonus_type", new[] { "bazaar_medal_gold", "bazaar_medal_silver", "back_pack", "pet_basket", "pet_back_pack", "inventory_ticket_upgrade", "cuarry_bank_vip", "medal_of_erenia", "adventurers_medal", "medal_of_friendship", "mimis_medal", "family_experience_booster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "team_blessing_scope", new[] { "everywhere", "celestial_spire" });
@@ -4083,6 +4084,45 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("SkillSummon");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.SpecialistGauge", b =>
+            {
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("Maximum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("smallint");
+
+                b.HasKey("ItemVNum");
+
+                b.ToTable("SpecialistGauge");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.SpecialistGaugeTier", b =>
+            {
+                b.Property<int>("SpecialistGaugeTierId")
+                    .HasColumnType("integer");
+
+                b.Property<short>("CardId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("Points")
+                    .HasColumnType("smallint");
+
+                b.HasKey("SpecialistGaugeTierId");
+
+                b.HasIndex("CardId");
+
+                b.HasIndex("ItemVNum");
+
+                b.ToTable("SpecialistGaugeTier");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.StaticBonus", b =>
             {
                 var staticBonusId = b.Property<long>("StaticBonusId")
@@ -5585,6 +5625,36 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Skill");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.SpecialistGauge", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Item");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.SpecialistGaugeTier", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Card", "Card")
+                    .WithMany()
+                    .HasForeignKey("CardId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.SpecialistGauge", "SpecialistGauge")
+                    .WithMany("Tiers")
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Card");
+
+                b.Navigation("SpecialistGauge");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.StaticBonus", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Character", "Character")
@@ -6008,6 +6078,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("NpcMonsterSkill");
 
                 b.Navigation("ShopSkill");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.SpecialistGauge", b =>
+            {
+                b.Navigation("Tiers");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.TeamBlessing", b =>

@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Mp = 1000;
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _buffs = World.Create<BuffService>();
-            _service = new SkillCastService(World.InventoryService, World.Clock, _gear.Object, _buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()));
+            _service = new SkillCastService(World.InventoryService, World.Clock, _gear.Object, _buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()), World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>());
         }
 
         [TestMethod]

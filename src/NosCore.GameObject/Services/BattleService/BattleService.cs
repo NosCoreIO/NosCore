@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Services.BattleService
         IBattleStatsProvider statsProvider,
         EquipmentService.IEquipmentStatsService equipmentStats,
         IRandomProvider random,
+        SpecialistGaugeService.ISpecialistGaugeService specialistGauges,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
@@ -140,6 +141,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await TeleportRandomlyAsync(origin, skill);
 
+            skill = await specialistGauges.SpendTokensAsync(origin, skill);
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
@@ -326,6 +328,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            skill = await specialistGauges.SpendTokensAsync(origin, skill);
             await RevealAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             skill = await SkillCharge.SpendAsync(origin, skill);
@@ -447,6 +450,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            skill = await specialistGauges.SpendTokensAsync(origin, skill);
             await TeleportRandomlyAsync(origin, skill);
 
             await mapInstance.SendPacketAsync(new SuPacket

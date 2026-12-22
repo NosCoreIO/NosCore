@@ -1027,6 +1027,18 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold Bed of Lotus Flowers (705), then `$Buff 690` (Full Moon, 25/3 in 2ST, delay 2): Bed of Lotus Flowers is
       gone a moment later
 
+### Token and synchronisation bars of the newest specialists — BCard types 124, 125 and 127/31
+
+- [ ] Transform into Stone Breaker (8712): an empty token bar shows beside the character. Each skill fills it (Fog
+      Hunter 8713, Fire Storm 8714 and Thunderer 8715 have their own), every 100 points light one token, and it stops
+      at three. Returning to normal hides the bar
+- [ ] The skill in slot 7 needs a token: without one the cast is cancelled and costs neither MP nor cooldown
+- [ ] With two tokens, cast the enhancement (slot 2) and then slot 8: Perfect Overdrive (4146) lands instead of
+      Overdrive (4144), two tokens go and the enhancement ends. Without the enhancement Overdrive lands and no token goes
+- [ ] Hold Rotational Defence (slot 9, 4147) and get hit three times: the first two hits add 30 points each
+- [ ] Transform into Achilles (8889; also 8890 to 8892): at 100, 200 and 300 points Lesser, Normal and High
+      Dimensional Synchronisation land. While High lasts the bar gains nothing, and when it ends the bar is empty again
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

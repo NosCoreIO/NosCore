@@ -9,7 +9,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | Type | Subtype | Effect | Client text | Used by |
 |---:|---:|---|---|---|
 | 76 | 41 | FairyXpIncreaseFullnessIncreased | Increases fullness points by %s. Can only be used when satiety is lower than %s. | 60 items |
-| 124 | 41 | TokenSystemGaugeIncrease | Token gauge increased by %s. | 5 cards, 55 skills |
 | 57 | 41 | SummonedMonsterAttackNoHpMpConsumption | No HP/MP consumption | 15 cards, 11 monsters |
 | 62 | 11 | HideBarrelSkillNoHpConsumption | No HP consumption | 20 cards, 6 monsters |
 | 63 | 52 | FocusEnemyAttentionSkillExtraMealsChance | Provides a %s%% chance to receive extra meals. | 1 card, 19 items |
@@ -21,16 +20,13 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 67 | 51 | DamageConvertingSkillReflectMaximumReceivedDamage | Reflects the maximum received damage from %s. | 12 cards |
 | 130 | 11 | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |  | 12 cards |
 | 46 | 31 | SpecialBehaviourInflictOnTeam | At a distance of %s, inflict %s on our team. | 11 cards |
-| 124 | 51 | TokenSystemSpendForGuaranteedReward | If you spend %s tokens, you are guaranteed to receive %s. | 11 skills |
 | 16 | 51 | GuarantedDodgeRangedAttackFairyDamagePerDebuff | The damage from the equipped fairy is increased by %s per debuff. | 10 cards |
 | 1 | 51 | SpecialAttackFailIfMiss | The attack fails if you miss the target. (Excluding magic attacks.) | 9 cards |
 | 23 | 51 | HpmpReceiveAdditionalHp | You receive an additional %s HP. (Cannot exceed %s%% of your maximum HP.) | 1 card, 8 items |
 | 38 | 51 | CountSummonsNpcs | Summons %s NPCs (%s) | 9 monsters |
 | 60 | 21 | InflictSkillRageBarIncreased | The Rage bar increases by %s%%. | 9 skills |
-| 125 | 11 | AttackForSpentTokens | If you spend %s tokens, your attack power increases by %s%%. | 9 skills |
 | 84 | 51 | StealBuffTransformationAborted | There's a %s%% chance that the transformation will be aborted. Cannot be attacked for %s sec. if successfully aborted. The target then returns to their previous state. | 8 cards |
 | 97 | 21 | UltimatePointsOnHit | If the attack is successful, you earn %s ultimate points. | 8 skills |
-| 125 | 31 | GaugeIncreasedOnDamageTaken | When you take damage, the gauge increases by %s (max. %s times). | 8 cards |
 | 132 | 21 | RaidBoxRarity7And8ChanceIncreased | Increases the chance to get a raid box of rarity level 7 & 8 upon completing a regular or hardcore raid by %s%%. | 8 items |
 | 27 | 22 | SpecialEffectsToNonPrefferedAttack | Changes to non-preferred attack with a probability of %s%%. | 2 cards, 5 monsters |
 | 28 | 41 | CapturePetTrainingExperienceIncreased | The pet gains %s%% more training experience. | 3 cards, 4 items |
@@ -38,10 +34,8 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 82 | 22 | AngerSkillReduceEnemyHpByDamageChance | HP is reduced by %s%% of the damage inflicted with a probability of %s%%. | 7 cards |
 | 84 | 41 | StealBuffStealGoodEffect | A successful attack can steal good effects below level %s from the target's partner and transfer them to allies within 3 fields. Max. %s effects can be stolen. | 7 cards |
 | 85 | 11 | SwapPlacesWithTarget | Swaps places with the target. Once the effect ends, the character returns to their initial position. | 7 cards |
-| 124 | 11 | TokenSystemRequiresTokens | Can only be cast if you have %s tokens. | 7 skills |
 | 120 | 21 | HeatAndGravityGainSharpness | You receive %s Sharpness Points. | 6 skills |
 | 122 | 51 | FuelPointsGainHeat | You receive %s Heat Points. | 6 skills |
-| 124 | 52 | TokenSystemSpendForGuaranteedEffect | If you spend %s tokens, you are guaranteed to deal %s to the target. | 6 skills |
 | 23 | 52 | HpmpReceiveAdditionalMp | You receive an additional %s MP. (Cannot exceed %s%% of your maximum MP.) | 5 items |
 | 46 | 21 | SpecialBehaviourJumpToEveryObject | Jump onto every object within a distance of %s field(s). | 5 monsters |
 | 53 | 21 | LordHatusSunWolfCommandChance | There's a %s%% chance the Sun Wolf receives the command to cast %s on the target. | 5 skills |
@@ -66,8 +60,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 120 | 31 | HeatAndGravityGainGravity | You receive %s Grav Points and lose %s Antigrav Points. | 4 skills |
 | 121 | 51 | FuelPointsSpentForDamage | You consume %s Fuel Points. Your damage is increased by %s%%. | 4 skills |
 | 122 | 52 | FuelPointsLoseHeat | You lose %s Heat Points. | 1 card, 3 skills |
-| 124 | 21 | TokenSystemChanceToGainTokens | Provides a %s%% chance to receive %s token(s). | 4 skills |
-| 124 | 31 | TokenSystemEnhancementActive | Token enhancement buff active. | 4 cards |
 | 130 | 21 | HeroSummonAndSyncHeroSummonChanceIncreased |  | 4 cards |
 | 130 | 31 | HeroSummonAndSyncSummonedHeroAttackIncreased |  | 4 cards |
 | 130 | 41 | HeroSummonAndSyncFinalDamagePerSyncBuffLevel |  | 4 skills |
@@ -88,7 +80,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 119 | 11 | HeatPointsAttackByHeatPoints | Depending on your Heat Points, your attack power is increased from %s%% to %s%%. | 1 card, 2 skills |
 | 121 | 12 | DamageReducedWhileBuffActive | Increases damage by %s%% if %s is active. | 3 cards |
 | 126 | 32 | ExtraRaidTokenIncludingHardcoreChance | There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens). | 3 items |
-| 127 | 31 | AttackForSpareBatteryTokens | If you have %s Spare Battery tokens, your attack power is increased by %s%%. | 3 cards |
 | 129 | 51 | AttackPerStack |  | 3 cards |
 | 18 | 11 | CastingEffectDurationIncreased | Effect duration is increased by %s%%. | 2 cards |
 | 28 | 31 | CaptureThrowAcorn | Throw the acorn as hard as you can. | 2 skills |

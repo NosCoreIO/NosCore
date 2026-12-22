@@ -14,4 +14,5 @@ public enum SkillCastRefusal
     MissingItem,
     NoAmmo,
     MissingBuff,
+    NotEnoughTokens,
 }

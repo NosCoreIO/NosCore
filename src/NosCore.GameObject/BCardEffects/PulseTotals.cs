@@ -18,7 +18,7 @@ public sealed class PulseTotals(IAliveEntity bearer, int debuffs, IRandomProvide
 
     public int Debuffs { get; } = debuffs;
 
-    public long HpGainPercent, HpGainFixed, MpGainFixed, DrainedHp, DrainedMp;
+    public long HpGainPercent, HpGainFixed, MpGainFixed, DrainedHp, DrainedMp, GaugePoints;
 
     // Shares of the MP left, taken one after the other.
     public List<int>? MpLosses;

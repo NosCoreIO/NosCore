@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                     World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                    World.Clock),
+                    World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), World.Clock),
                 new SpecialistCardService(new SpecialistPointService()),
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),

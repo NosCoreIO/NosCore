@@ -171,6 +171,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         attack += weapon + PlayerFlatAttack + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level) + DamageModifiers.RaceAttackBonus(attacker, defender, skill);
         attack = WithAttackSurge(attacker, attack);
+        attack = attack * (100 + DamageModifiers.SpentTokenAttackPercent(skill)) / 100;
 
         var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);
