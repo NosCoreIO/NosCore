@@ -246,8 +246,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 // rejoin a team that has just dropped them.
                 using (await Group.MembershipLock.AcquireAsync())
                 {
-                    character.Group.LeaveGroup(character);
-                    character.Group.JoinGroup(character);
+                    character.Group.Rejoin(character);
                 }
 
                 var arrival = new MapArrival(session, character, currentMapInstance, newMapInstance, wasOnMap, placement, teamMates,

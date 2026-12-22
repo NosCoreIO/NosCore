@@ -4626,6 +4626,10 @@ closes Buddy's connection.
 - [ ] Two married characters group up and one logs out: the other's Wedding icon goes away
 - [ ] In a party, one member is wounded or drinks a potion: within a couple of seconds the HP
       and MP bars of that member in the others' party panel follow
+- [ ] The party leader takes a portal to another map and comes back: they still lead (they can
+      change the looting option), and the party panel keeps its order
+- [ ] In a raid, the leader takes the room's portal first: the raid team panel still shows them as
+      leader, and when a member leaves the panel keeps the order the team joined in
 
 ### Sharing the point of return
 
