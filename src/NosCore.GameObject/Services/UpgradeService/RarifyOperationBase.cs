@@ -232,7 +232,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             ? ItemEffectType.ArmorBettingProtectionAmulet
             : ItemEffectType.WeaponBettingProtectionAmulet;
         return session.Character.Inventory.GetAll()
-            .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect);
+            .FirstOrDefault(i => !i.Type.IsWorn() && i.ItemInstance.Item.Effect == effect);
     }
 
     private static InventoryItemInstance? WornBettingAmulet(ClientSession session) =>
@@ -250,7 +250,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
             : (ItemEffectType.RarityIncreaseAmulet, (sbyte)(gamble.MaxRarity - 1));
         return wearable.Rare < ceiling
             ? session.Character.Inventory.GetAll()
-                .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect)
+                .FirstOrDefault(i => !i.Type.IsWorn() && i.ItemInstance.Item.Effect == effect)
             : null;
     }
 

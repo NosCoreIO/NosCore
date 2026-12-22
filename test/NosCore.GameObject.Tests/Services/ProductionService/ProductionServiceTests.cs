@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -289,6 +290,42 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .And(TheCharacterShouldHave_Products, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task WhatAPartnerWearsIsNoMaterial()
+        {
+            await new Spec("Gear a partner wears does not count towards a recipe and is not taken")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)3)
+                .And(APartnerWears_Materials, (short)5)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheCharacterShouldHave_Products, 0)
+                .And(ThePartnerShouldStillWear_Materials, 5)
+                .And(RawMaterialsMissingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ProducingTakesTheMaterialsFromTheBagNotFromAPartner()
+        {
+            await new Spec("With enough in the bag, producing leaves what a partner wears alone")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(APartnerWears_Materials, (short)5)
+                .And(TheCharacterHas_Materials, (short)5)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheCharacterShouldHave_Products, 2)
+                .And(ThePartnerShouldStillWear_Materials, 5)
+                .ExecuteAsync();
+        }
+
+        private void APartnerWears_Materials(short amount) =>
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_itemProvider.Create(Material, amount), _session.Character.CharacterId),
+                NoscorePocketType.FirstPartnerInventory, 0);
+
+        private void ThePartnerShouldStillWear_Materials(int amount) =>
+            Assert.AreEqual(amount, _session.Character.Inventory.Values
+                .Where(s => s.Type == NoscorePocketType.FirstPartnerInventory).Sum(s => s.ItemInstance.Amount));
 
         private void EveryOtherSlotOfThePocketIsTaken()
         {

@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Services.InventoryService
         {
             lock (inventory.Gate)
             {
-                return inventory.Items.Select(s => s.Value).Where(s => s.Type != NoscorePocketType.Wear && s.ItemInstance?.ItemVNum == itemVNum)
+                return inventory.Items.Select(s => s.Value).Where(s => !s.Type.IsWorn() && s.ItemInstance?.ItemVNum == itemVNum)
                     .Sum(i => i.ItemInstance?.Amount ?? 0);
             }
         }
