@@ -11,7 +11,6 @@ using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -27,7 +26,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ChannelService
 {
-    public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, IPubSubHub pubSubHub, ISaveService saveService,
+    public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
             IOptions<WorldConfiguration> worldConfiguration, ILogger<ChannelService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
@@ -79,11 +78,6 @@ namespace NosCore.GameObject.Services.ChannelService
         private async Task<bool> MoveAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
             (short MapId, short MapX, short MapY)? destination = null)
         {
-            if (!clientSession.IsClosing && clientSession.Account.Authority < AuthorityType.Moderator && await IsFullAsync(server))
-            {
-                return false;
-            }
-
             if (await HoldPacketsAsync(clientSession) is not { } packets)
             {
                 return false;
@@ -95,6 +89,14 @@ namespace NosCore.GameObject.Services.ChannelService
                 if (clientSession.IsClosing)
                 {
                     return true;
+                }
+
+                // Taken before anything is committed: the destination only meets the player once this
+                // channel has let them go.
+                if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
+                        clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
+                {
+                    return false;
                 }
 
                 var character = clientSession.Character;
@@ -114,13 +116,13 @@ namespace NosCore.GameObject.Services.ChannelService
                         Restore(character, written, previous);
                     }
 
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                     return false;
                 }
 
                 try
                 {
                     await clientSession.HandOverAsync();
-                    await authHttpClient.SetAwaitingChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.Auth.MfaValidated);
                     await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                     {
                         Port = server.DisplayPort ?? server.Port,
@@ -140,11 +142,6 @@ namespace NosCore.GameObject.Services.ChannelService
                 return true;
             }
         }
-
-        // The destination only meets its own limit once this channel has let the player go, so it is
-        // checked before anything is committed.
-        private async Task<bool> IsFullAsync(ChannelInfo server) =>
-            (await pubSubHub.GetSubscribersAsync()).Count(s => s.ChannelId == server.Id) >= server.ConnectedAccountLimit;
 
         // A field another path has written since holds the newer value, and is kept.
         private static void Restore(PlayerComponentBundle character, (short MapId, short MapX, short MapY) written,

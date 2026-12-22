@@ -17,7 +17,11 @@ public interface IAuthHub
 
     Task<WorldEntryGrant?> RedeemWorldEntryAsync(string accountName, int sessionId);
 
-    Task SetAwaitingChannelChangeAsync(string accountName, long channelId, bool mfaValidated);
+    // Holds a place on the destination until the player arrives or the change expires, so two moves
+    // cannot both take its last one.
+    Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, bool mfaValidated, bool ignoreLimit);
+
+    Task CancelChannelChangeAsync(string accountName);
 
     [CallerChannel]
     Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName);

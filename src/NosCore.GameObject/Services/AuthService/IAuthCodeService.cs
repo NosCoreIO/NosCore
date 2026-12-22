@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 
 namespace NosCore.GameObject.Services.AuthService
 {
@@ -16,7 +17,10 @@ namespace NosCore.GameObject.Services.AuthService
         void MarkReadyForAuth(string accountName, long sessionId);
         WorldEntryGrant? ConsumeReadyForAuth(string accountName, long sessionId);
 
-        void MarkReadyForChannelChange(string accountName, long channelId, bool mfaValidated);
+        // False when the accounts connected to the channel and the places already reserved on it reach the limit.
+        bool TryReserveChannelChange(string accountName, long channelId, bool mfaValidated,
+            IEnumerable<string> connectedAccounts, int limit);
+        void CancelChannelChange(string accountName);
         WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId);
 
         void RegisterSessionIp(string accountName, Guid registration, string ipAddress);

@@ -37,9 +37,26 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.FromResult(authCodeService.ConsumeReadyForAuth(accountName, sessionId));
         }
 
-        public Task SetAwaitingChannelChangeAsync(string accountName, long channelId, bool mfaValidated)
+        public Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, bool mfaValidated, bool ignoreLimit)
         {
-            authCodeService.MarkReadyForChannelChange(accountName, channelId, mfaValidated);
+            var channel = masterClientList.Channels.Values.FirstOrDefault(c => c.Id == channelId);
+            if (channel == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            var connected = masterClientList.ConnectedAccounts.Values
+                .SelectMany(accounts => accounts.Values)
+                .Where(s => s.ChannelId == channelId)
+                .Select(s => s.Name)
+                .OfType<string>();
+            return Task.FromResult(authCodeService.TryReserveChannelChange(accountName, channelId, mfaValidated,
+                connected, ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
+        }
+
+        public Task CancelChannelChangeAsync(string accountName)
+        {
+            authCodeService.CancelChannelChange(accountName);
             return Task.CompletedTask;
         }
 
