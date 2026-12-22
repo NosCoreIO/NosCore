@@ -109,7 +109,18 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             while (true)
             {
                 await using var client = new TestClient(Host, LoginPort, lister.Account, WorldData.Password);
-                var listed = (await client.LoginAsync()).Channels;
+                IReadOnlyList<(string Host, int Port)> listed;
+                try
+                {
+                    listed = (await client.LoginAsync()).Channels;
+                }
+                // The login server logs its port before it binds it.
+                catch (SocketException) when (waited.Elapsed < StartTimeout)
+                {
+                    await Task.Delay(100);
+                    continue;
+                }
+
                 if (listed.Count == _channels.Count)
                 {
                     var order = listed.Select(channel => channel.Port).ToList();
