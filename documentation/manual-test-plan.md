@@ -2339,6 +2339,8 @@ and 686):
 
 - [ ] Mount a vehicle: a three-second bar runs, then the sprite changes **and** you move faster
 - [ ] Dismount: the speed returns to the class value
+- [ ] Wear a wing skin (4435), mount and dismount: the wings are back on your character, for you and
+      for a second client. The same after transforming into a specialist and back
 - [ ] Speed survives a map change while mounted
 - [ ] With a second player watching, ride out of the map and come back: the watcher sees you on
       the mount, not on foot; the same when the watcher enters a map where you already ride
