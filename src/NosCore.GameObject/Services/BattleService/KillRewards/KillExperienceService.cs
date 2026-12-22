@@ -5,19 +5,17 @@
 //
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Arch.Core;
 using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -48,71 +46,37 @@ public sealed class KillExperienceService(
     private const int FairyXpRate = 1;
     private const int NotFirstBlowExperienceDivisor = 3;
 
-    // A group splits the kill by its members' summed damage. Each member on the map receives
-    // the group's part times their level's share of it, whether they hit the monster or not.
+    // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
+    // shares it by level with their party. The members of a raid team each earn only their own kills.
     public async Task AwardAsync(MonsterKill kill)
     {
-        var parties = new Dictionary<long, (List<PlayerComponentBundle> Members, int Damage)>();
-        foreach (var (handle, damage) in kill.Hits)
+        if (Finisher(kill) is not { } finisher)
         {
-            if (!TryFindHunter(kill, handle, out var player))
-            {
-                continue;
-            }
-
-            var key = PartyKey(player);
-            if (parties.TryGetValue(key, out var party))
-            {
-                parties[key] = (party.Members, party.Damage + damage);
-                continue;
-            }
-
-            parties[key] = (player.PartyOn(kill.Victim.MapInstance.EcsWorld), damage);
+            return;
         }
 
-        foreach (var (members, damage) in parties.Values.Where(p => p.Members.Count > 0))
+        var inParty = finisher.Group.Type == GroupType.Group;
+        var members = inParty ? finisher.PartyOn(kill.Map.EcsWorld) : [finisher];
+        var levelSum = members.Sum(m => m.Level);
+        // The first hitter may have left the map since, but their party still counts as first.
+        var landedFirst = kill.FirstHitCharacterId is not { } first || finisher.CharacterId == first
+            || (inParty && finisher.Group.IsMember(first));
+        // A member lying dead still counts towards the split but earns nothing from it.
+        foreach (var member in members.Where(m => m.Hp > 0))
         {
-            var share = damage / (double)kill.TotalDamage;
-            var levelSum = members.Sum(m => m.Level);
-            // The first hitter may have left the map since, but their party still counts as first.
-            var landedFirst = kill.FirstHitCharacterId is not { } first
-                || members.Any(m => m.CharacterId == first || m.Group.IsMember(first));
-            // A member lying dead still counts towards the split but earns nothing from it.
-            foreach (var member in members.Where(m => m.Hp > 0))
-            {
-                await AwardMemberAsync(member, kill.Mob,
-                    share * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
-            }
+            await AwardMemberAsync(member, kill.Mob, experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
         }
     }
 
-    // A pet or partner earns its owner the experience of the blows it lands, as long as the owner
-    // is on the victim's map.
-    private bool TryFindHunter(MonsterKill kill, Entity handle, out PlayerComponentBundle player)
-    {
-        if (kill.TryFindPlayer(handle, out player))
-        {
-            return true;
-        }
-
-        var world = kill.Map.EcsWorld;
-        if (world.IsAlive(handle) && world.TryGetComponent<MateStateComponent>(handle) is { } mate
-            && sessionRegistry.Character(mate.OwnerId) is { } owner && owner.World == world && world.IsAlive(owner.Entity))
-        {
-            player = owner;
-            return true;
-        }
-
-        player = default;
-        return false;
-    }
+    // When an escort or nobody at all lands the last blow, the player who dealt the most stands in.
+    private PlayerComponentBundle? Finisher(MonsterKill kill) =>
+        kill.Killer.ControllingPlayer(sessionRegistry) is { } player && player.World == kill.Map.EcsWorld && player.World.IsAlive(player.Entity)
+            ? player
+            : kill.TopDamageDealer();
 
     private bool RidesWithoutPartyExperience(PlayerComponentBundle player) =>
         player.IsVehicled && player.Group.Count > 1
         && itemCatalog.GetItem(player.VehicleVNum) is { NoPartyExperienceWhileRidden: true };
-
-    private static long PartyKey(PlayerComponentBundle player) =>
-        player.Group.Count > 1 ? player.Group.GroupId : -player.CharacterId - 1;
 
     private async Task AwardMemberAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, bool landedFirst)
     {
@@ -123,7 +87,10 @@ public sealed class KillExperienceService(
         if (!landedFirst)
         {
             killXp /= NotFirstBlowExperienceDivisor;
-            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
+            if (player.Group.Type == GroupType.Group)
+            {
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
+            }
         }
 
         var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));

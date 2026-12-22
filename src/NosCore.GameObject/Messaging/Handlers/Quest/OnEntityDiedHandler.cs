@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
@@ -27,15 +28,16 @@ using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
-    // Bumps kill-count quests (Hunt / NumberOfKill) for each character that contributed damage to the
-    // dead NPC and for every member of their party, whether they hit it or not and wherever they stand.
+    // Bumps kill-count quests (Hunt / NumberOfKill) for whoever landed the last blow, themselves or through
+    // a pet, and for every member of their party, whether they hit it or not and wherever they stand. When no
+    // player's side landed it, every player who hit the dead NPC is credited.
     // It runs after the rewards and the quest drops for the kill. Traces show a member on another map
     // credited for about half of the party's kills there, for a reason they do not show; every such kill
     // counts here.
     [UsedImplicitly]
     [GameEventOrder(2)]
     public sealed class OnEntityDiedHandler(IQuestService questService, IGameEventDispatcher gameEvents,
-        ILogger<OnEntityDiedHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ISessionRegistry sessionRegistry, ILogger<OnEntityDiedHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
@@ -96,7 +98,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             }
         }
 
-        private static IEnumerable<PlayerComponentBundle> Credited(EntityDiedEvent evt) =>
-            evt.Attackers().SelectMany(character => character.Group.Count > 1 ? character.Group.MembersInJoiningOrder : [character]);
+        private IEnumerable<PlayerComponentBundle> Credited(EntityDiedEvent evt) =>
+            (evt.Killer.ControllingPlayer(sessionRegistry) is { } finisher ? [finisher] : evt.Attackers())
+                .SelectMany(character => character.Group.Count > 1 ? character.Group.MembersInJoiningOrder : [character]);
     }
 }
