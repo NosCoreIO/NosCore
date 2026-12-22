@@ -137,6 +137,8 @@ should give the same NPCs.
       this region." with that menu's own level, and stays
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
+- [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the
+      Airship Captain stands on it and you can walk around
 
 ### Quests after an import
 
