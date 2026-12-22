@@ -177,9 +177,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .ExecuteAsync();
         }
 
-        private Task TheCurrentCodeWasUsedElsewhereAsync() =>
-            _authHub.RedeemMfaCodeAsync(_session.Account.Name,
-                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode));
+        private async Task TheCurrentCodeWasUsedElsewhereAsync() =>
+            Assert.IsTrue(await _authHub.RedeemMfaCodeAsync(_session.Account.Name,
+                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode)));
 
         private async Task TheAccountsTriesWereSpentOnOtherConnectionsAsync()
         {
