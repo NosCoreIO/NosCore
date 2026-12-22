@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void WithoutBonusesPvpDamageIsHalved()
         {
-            Assert.AreEqual(500, HitQueue.PvpDamage(1000, StatsWith(), StatsWith()));
+            Assert.AreEqual(500, DamageModifiers.PvpDamage(1000, StatsWith(), StatsWith()));
         }
 
         [TestMethod]
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsWith(Card(BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp, 20));
 
-            Assert.AreEqual(600, HitQueue.PvpDamage(1000, attacker, StatsWith()));
+            Assert.AreEqual(600, DamageModifiers.PvpDamage(1000, attacker, StatsWith()));
         }
 
         [TestMethod]
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var defender = StatsWith(Card(BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp, 20));
 
-            Assert.AreEqual(400, HitQueue.PvpDamage(1000, StatsWith(), defender));
+            Assert.AreEqual(400, DamageModifiers.PvpDamage(1000, StatsWith(), defender));
         }
 
         [TestMethod]
@@ -68,9 +68,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsWith(Card(BCardEffect.IncreaseDamageVsAngelPlayers, 40));
 
-            Assert.AreEqual(700, HitQueue.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Angel }));
-            Assert.AreEqual(500, HitQueue.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Demon }));
-            Assert.AreEqual(500, HitQueue.PvpDamage(1000, attacker, StatsWith()));
+            Assert.AreEqual(700, DamageModifiers.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Angel }));
+            Assert.AreEqual(500, DamageModifiers.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Demon }));
+            Assert.AreEqual(500, DamageModifiers.PvpDamage(1000, attacker, StatsWith()));
         }
 
         [TestMethod]
@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var defender = StatsWith(Card(BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp, 100));
 
-            Assert.AreEqual(125, HitQueue.PvpDamage(1000, StatsWith(), defender));
+            Assert.AreEqual(125, DamageModifiers.PvpDamage(1000, StatsWith(), defender));
         }
     }
 }
