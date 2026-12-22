@@ -141,7 +141,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     // A player's attack is the class table, the weapon scaled by its upgrade over the target's
     // armour, a flat 15 and the skill's own attack bonus. The critical bonus scales that attack
     // against the defence, and the level difference is added after it. The elemental share grows
-    // from the attack itself: the target's defence and level only cut the physical share.
+    // from the attack itself: the target's defence and level only cut the physical share. A monster of
+    // level 45 or more takes off the same flat amount it adds to its own hits, critical or not.
     private DamageResult PlayerHit(CombatStats attacker, CombatStats defender, SkillInfo skill,
         AttackProfile context, int levelDifference)
     {
@@ -181,8 +182,14 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             damage += (int)(Math.Max(0, damage) * bonus);
         }
 
-        return Land(attacker, defender, context.Kind, ElementalDamage.HitElement(attacker, skill), Math.Max(0, damage + levelDifference) + elementalDamage, criticalBonus != null);
+        var landed = Land(attacker, defender, context.Kind, ElementalDamage.HitElement(attacker, skill), Math.Max(0, damage + levelDifference) + elementalDamage, criticalBonus != null);
+        return defender.IsMonster
+            ? landed with { Damage = AtLeastAScratch(landed.Damage - monsterLevelDamageService.GetExtraDamage((byte)defender.Level)) }
+            : landed;
     }
+
+    // A hit that lands always does some damage: anything under 5 becomes 1 to 5.
+    private int AtLeastAScratch(int damage) => damage < 5 ? random.Next(1, 6) : damage;
 
     private const int PlayerFlatAttack = 15;
 
@@ -208,7 +215,6 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             var (inflicted, received) => Math.Max(inflicted ?? 0, received ?? 0),
         };
 
-    // A hit that lands always does some damage: anything under 5 becomes 1 to 5.
     private DamageResult Land(CombatStats attacker, CombatStats defender, AttackKind kind, byte element, int damage, bool isCritical)
     {
         var totalDamage = RollChanceDamageTaken(attacker, defender, kind, element,
@@ -218,13 +224,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             totalDamage = totalDamage * (100 + attacker.FinalCriticalDamagePercent + defender.FinalCriticalDamageTakenPercent) / 100;
         }
 
-        if (totalDamage < 5)
-        {
-            totalDamage = random.Next(1, 6);
-        }
-
         return new DamageResult(
-            Math.Max(1, totalDamage),
+            AtLeastAScratch(totalDamage),
             isCritical ? SuPacketHitMode.CriticalAttack : SuPacketHitMode.SuccessAttack,
             attacker.IsPlayer && attacker.OnyxDragonChance > 0 && random.NextDouble() * 100 < attacker.OnyxDragonChance);
     }

@@ -464,6 +464,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(44, 0)]
+        [DataRow(45, 45)]
+        [DataRow(55, 110)]
+        [DataRow(70, 350)]
+        [DataRow(90, 450)]
+        public void AMonsterFromLevel45OnTakesAFlatAmountOffAPlayersHit(int level, int less)
+        {
+            var archer = Player(CharacterClassType.Archer, level, attack: 1000);
+            var target = Chicken() with { Level = level, Morale = level };
+
+            Assert.AreEqual(Hit(archer, target, MeleeSkill) - less, Hit(archer, target with { IsMonster = true }, MeleeSkill));
+        }
+
+        [TestMethod]
+        public void AWeakHitOnAHighLevelMonsterStillScratchesIt()
+        {
+            var archer = Player(CharacterClassType.Archer, 90, attack: 100);
+
+            Assert.IsTrue(Hit(archer, Chicken() with { Level = 90, Morale = 90, IsMonster = true }, MeleeSkill) is >= 1 and <= 5);
+        }
+
+        [TestMethod]
         public void AnAmbushAddsItsDamageToALandedBlow()
         {
             var swordsman = Player(CharacterClassType.Swordsman, 10, attack: 26);
