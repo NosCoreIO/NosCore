@@ -37,7 +37,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     await WorldData.SeedAsync(context);
                 }
 
-                return (database, await ServerStack.StartAsync(database.Name));
+                var stack = await ServerStack.StartAsync(database.Name);
+                try
+                {
+                    // A world reports itself loaded before the master has it; on a busy machine the
+                    // first login can wait on that, so the scenario starts once both are listed.
+                    await ListedAsync(database, stack, 2);
+                }
+                catch
+                {
+                    await stack.DisposeAsync();
+                    throw;
+                }
+
+                return (database, stack);
             }
             catch
             {
@@ -76,14 +89,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
         }
 
-        // A login server that is starting again refuses connections for a moment.
+        // A login server that is starting again refuses connections, or answers late, for a moment.
         private static async Task<LoginReply?> LoginOrNothingAsync(TestClient client)
         {
             try
             {
                 return await client.LoginAsync();
             }
-            catch (SocketException)
+            catch (Exception notYet) when (notYet is SocketException or OperationCanceledException)
             {
                 return null;
             }
