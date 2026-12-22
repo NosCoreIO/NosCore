@@ -427,6 +427,8 @@ same damage means only one of the two is being read.
 - [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
       enough Seed of Power) is sent and you wake up at your save point. The map change clears the
       centre line before it can be read, so check the packet log
+- [ ] Die on an Act 5 field map (Lost Desert) and go back to the save point: you wake up in Mortaz
+      Desert Port a few steps south of the harbour square (around 88, 60), not by the ship
 - [ ] Fall in an Instant Combat: the return-to-village line and the time-space UI clear are sent
       before you wake up in the village
 - [ ] With a second character watching, die often enough for the dignity to cross into a lower
