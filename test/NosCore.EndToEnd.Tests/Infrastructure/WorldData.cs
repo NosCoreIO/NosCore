@@ -1240,6 +1240,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = BrokerVNum, Name = "broker", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Broker, MapId = Town, MapX = BrokerX, MapY = BrokerY, VNum = BrokerVNum, Dialog = BrokerDialog });
+            AddDialogLines(context, BrokerDialog, NrunRunnerType.ChangeClass, NrunRunnerType.SetPlaceOfRevival,
+                NrunRunnerType.OpenNosBazaar, NrunRunnerType.OpenBankFacilities);
             await context.SaveChangesAsync();
             await SeedMarketAsync(context);
             await SeedFamilyManagerAsync(context);
@@ -1515,8 +1517,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 MapNpcId = Shipmaster, MapId = Town, MapX = ShipmasterX, MapY = ShipmasterY, VNum = ShipmasterVNum, Dialog = ShipmasterDialog
             });
+            AddDialogLines(context, ShipmasterDialog, NrunRunnerType.GoToShipGlacernon);
             await context.SaveChangesAsync();
         }
+
+        private static void AddDialogLines(NosCoreContext context, short dialog, params NrunRunnerType[] runners) =>
+            context.AddRange(runners.Select(runner => new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = dialog, Runner = runner, Argument = 0
+            }));
 
         private static async Task SeedArenaAsync(NosCoreContext context)
         {
@@ -1546,6 +1555,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaMasterDialog, Runner = NrunRunnerType.GoToArena, Argument = 1
                 });
+            AddDialogLines(context, ArenaRegistrarDialog, NrunRunnerType.ArenaRegisterTalent, NrunRunnerType.ArenaRegisterMaster);
             context.Add(new MapNpc
             {
                 MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog

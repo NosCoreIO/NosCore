@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private Task RunAsync(INrunEventHandler handler, NrunRunnerType runner)
         {
             Assert.IsTrue(handler.Handles(runner));
-            Assert.IsTrue(handler.RequiresNpc);
+            Assert.AreEqual(NrunOrigin.DialogLine, handler.Origin);
             return handler.HandleAsync(_session, _npc, new NrunPacket
             {
                 Runner = runner,

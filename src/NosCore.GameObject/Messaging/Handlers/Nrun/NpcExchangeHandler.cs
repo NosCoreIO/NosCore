@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool ServesFromData => true;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.DialogLine;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             target is NpcComponentBundle npc ? npcExchangeService.ExchangeAsync(session, npc, packet.Runner) : Task.CompletedTask;

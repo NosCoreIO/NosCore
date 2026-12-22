@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.PetManagement;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
