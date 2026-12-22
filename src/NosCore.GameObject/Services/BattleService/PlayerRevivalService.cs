@@ -34,6 +34,7 @@ using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -152,15 +153,16 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
             if (character.Inventory.CountItem(seedOfPower) < SeedsRequired)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSeedOfPower));
-                await ReviveAtSavePointAsync(session);
+                await ReviveAtSavePointAsync(session,
+                    character.GenerateSayi(SayColorType.Default, Game18NConstString.NotEnoughPowerSeed));
                 return;
             }
 
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
+                seedOfPower, SeedsRequired));
             await session.SendPacketsAsync(
                 inventoryService.RemoveItemAmountByVNum(character, seedOfPower, SeedsRequired));
             percent = 50;
-
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveUsed, 2, seedOfPower, SeedsRequired));
         }
 
         await ReviveHereAsync(session, percent);
@@ -214,7 +216,9 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         await BroadcastReviveAsync(session, character.PositionX, character.PositionY, inPlace: true);
     }
 
-    public async Task ReviveAtSavePointAsync(ClientSession session)
+    public Task ReviveAtSavePointAsync(ClientSession session) => ReviveAtSavePointAsync(session, null);
+
+    private async Task ReviveAtSavePointAsync(ClientSession session, IPacket? onArrival)
     {
         var character = session.Character;
         var respawnMapTypeId = respawnService.ResolveRevivalMapTypeId(character);
@@ -224,6 +228,11 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         // they have left the map they died on.
         RestoreLife(character, 0, alive: false);
         await mapChangeService.ChangeMapAsync(session, mapId, x, y);
+        if (onArrival != null)
+        {
+            await session.SendPacketAsync(onArrival);
+        }
+
         character.IsAlive = true;
         await BroadcastReviveAsync(session, x, y, inPlace: false);
     }

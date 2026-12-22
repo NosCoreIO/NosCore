@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using System.Linq;
 using NosCore.GameObject.Messaging;
 using NosCore.Packets.ServerPackets.Entities;
@@ -29,6 +30,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.Networking.SessionGroup;
@@ -643,15 +646,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterShouldStillBeDead() =>
             Assert.IsFalse(_session.Character.IsAlive);
 
-        private void SeedsUsedMessageShouldBeSent() =>
-            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
-                .Any(p => p.Message == Game18NConstString.YouHaveUsed && p.ArgumentType == 2
-                    && Convert.ToInt32(p.Game18NArguments[0]) == SeedOfPowerVNum
-                    && Convert.ToInt32(p.Game18NArguments[1]) == 10));
+        private void SeedsUsedMessageShouldBeSent()
+        {
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
+                SeedOfPowerVNum, (short)10), _session.LastPackets.OfType<SayiPacket>().Single());
+            var sent = _session.LastPackets.ToList();
+            Assert.IsTrue(sent.FindIndex(p => p is SayiPacket) < sent.FindIndex(p => p is IvnPacket), "the seeds are named before the bag changes");
+        }
 
-        private void NotEnoughPowerSeedMessageShouldBeSent() =>
+        private void NotEnoughPowerSeedMessageShouldBeSent()
+        {
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotEnoughSeedOfPower));
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Default, Game18NConstString.NotEnoughPowerSeed),
+                _session.LastPackets.OfType<SayiPacket>().Single());
+        }
 
         private void MapChangeShouldNotBeCalled() =>
             _mapChangeService.Verify(m => m.ChangeMapAsync(
