@@ -208,8 +208,30 @@ namespace NosCore.PacketHandlers.Tests.Shops
         [TestMethod]
         public async Task NpcChoiceSentToAPlayerIsIgnored()
         {
-            await new Spec("A dialog choice naming a player instead of an NPC is ignored")
+            await new Spec("A dialog choice naming the player is ignored when no NPC was talked to")
                 .Given(PlayerIsRegistered)
+                .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
+                .Then(NpcHandlerShouldNotBeCalled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestTalkButtonNamingThePlayerGoesToTheNpcTalkedTo()
+        {
+            await new Spec("A quest's closing talk names the player, and its button is served by the NPC the player talked to")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 100)
+                .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
+                .Then(NpcHandlerShouldBeCalledWithNpc_, 100L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestTalkButtonTheNpcTalkedToDoesNotOfferIsIgnored()
+        {
+            await new Spec("A button naming the player that the NPC talked to does not offer is ignored")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
                 .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
                 .Then(NpcHandlerShouldNotBeCalled)
                 .ExecuteAsync();

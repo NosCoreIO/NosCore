@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
@@ -51,7 +52,7 @@ namespace NosCore.PacketHandlers.Shops
             {
                 var npc = packet.VisualType == VisualType.Npc
                     ? character.MapInstance.FindNpc(s => s.VisualId == packet.VisualId)
-                    : null;
+                    : handler.Origin == NrunOrigin.DialogLine ? FindQuestTalkNpc(character, packet) : null;
                 if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc)
                     || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner, handler.Option)))
                 {
@@ -86,5 +87,12 @@ namespace NosCore.PacketHandlers.Shops
 
             return handler.HandleAsync(session, target, packet);
         }
+
+        // The client plays a quest's closing talk itself and sends its buttons with the player as the target,
+        // so the NPC is the one the quest was handed in to.
+        private NpcComponentBundle? FindQuestTalkNpc(PlayerComponentBundle character, NrunPacket packet) =>
+            packet.VisualType == VisualType.Player && packet.VisualId == character.VisualId
+                ? npcDialogService.FindOpenNpc(character, NpcDialogWindow.Conversation)
+                : null;
     }
 }
