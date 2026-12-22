@@ -441,6 +441,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short GlacerusSeal = 5512;
         public const short GlacerusReward = 4772;
         public const short MysticalGlacierStone = 4504;
+
+        public static readonly short[] MartialArtistStarterItems =
+            [884, 885, 886, 887, 4503, MysticalGlacierStone, 4756, 4757, 4999, 4833, 4834, 4870, 4989, 4995, 4996, 4997, 4998];
+        public const short MartialArtistStarterPotion = 9042;
+        public const short MartialArtistPunch = 1525;
+        public const short MartialArtistKick = 1529;
+        public static readonly short[] MartialArtistSkills =
+            [1525, 1526, 1527, 1528, 1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1565];
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
@@ -1015,6 +1023,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 SkillVNum = 209, Name = "skill209", IsAdventurerSkill = true, CastId = 16, SkillType = 1, CastTime = 6, Cooldown = 150, MpCost = 10,
                 UpgradeSkill = 3, LevelMinimum = 1, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
+            // What a new martial artist is given, as world.yml lists it: its equipment and its class skills,
+            // led by its punch and its kick.
+            foreach (var vnum in MartialArtistStarterItems.Where(v => v != MysticalGlacierStone))
+            {
+                context.Add(new Item { VNum = vnum, Name = "item" + vnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Armor });
+            }
+
+            context.Add(new Item { VNum = MartialArtistStarterPotion, Name = "item" + MartialArtistStarterPotion, Type = NoscorePocketType.Main, ItemType = ItemType.Potion });
+            foreach (var vnum in MartialArtistSkills)
+            {
+                context.Add(new Skill
+                {
+                    SkillVNum = vnum, Name = "skill" + vnum, Class = (byte)CharacterClassType.MartialArtist, SkillType = 1,
+                    CastId = (short)(vnum == MartialArtistPunch ? 0 : vnum == MartialArtistKick ? 1 : vnum - 1520),
+                    Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+                });
+            }
+
             // As the client data has them: skill type 2 is an upgrade of the skill its UpgradeSkill names.
             context.Add(new Skill
             {

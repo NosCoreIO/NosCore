@@ -80,7 +80,7 @@ Events:
   Offset: 00:00:00
 # BasicEquipments / BasicSkills are keyed first by class name, then by starter origin:
 #   CreateAndUpgrade : Adventurer creation (lvl 1) and Adventurer -> specialist upgrade
-#   Create56         : specialist direct-create on normal server
+#   Create56         : specialist direct-create on normal server (level 56, martial artist 81)
 #   Create80         : any class direct-create when AllClassAvailableOnCreate=true
 BasicEquipments:
   Adventurer:
@@ -251,6 +251,62 @@ BasicEquipments:
       NoscorePocketType: 0
     Create80: []
   MartialArtist:
+    # The game's Martial Artist Starter Pack, in its untradable versions.
+    Create56:
+    - VNum: 884
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 885
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 886
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 887
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4503
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4504
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4756
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4757
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4999
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4833
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4834
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4870
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4989
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4995
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4996
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4997
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 4998
+      Amount: 1
+      NoscorePocketType: 0
+    - VNum: 9042
+      Amount: 99
+      NoscorePocketType: 1
     Create80: []
 BasicSkills:
   # 200 / 201 / 209 (Adventurer primary / secondary / Pet Catcher) are given to every
@@ -350,4 +406,21 @@ BasicSkills:
     - 58
     Create80: []
   MartialArtist:
+    Create56:
+    - 1525
+    - 1526
+    - 1527
+    - 1528
+    - 1529
+    - 1530
+    - 1531
+    - 1532
+    - 1533
+    - 1534
+    - 1535
+    - 1536
+    - 1537
+    - 1538
+    - 1539
+    - 1565
     Create80: []
