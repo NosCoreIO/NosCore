@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
     }
 
     public class NpcRequestService(ILogger<NpcRequestService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
-            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IRainbowBattleService rainbowBattleService,
+            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IRainbowBattleFieldService rainbowBattleField,
             IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening)
         : INpcRequestService
     {
@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         // No trace shows whether the client reaches a frozen teammate through npc_req.
                         if (character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
                         {
-                            await rainbowBattleService.StartRescueAsync(character, player);
+                            await rainbowBattleField.StartRescueAsync(character, player);
                             return;
                         }
 

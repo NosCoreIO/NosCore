@@ -13,13 +13,13 @@ using NosCore.GameObject.Services.RainbowBattleService;
 namespace NosCore.GameObject.Messaging.Handlers.RainbowBattle
 {
     [UsedImplicitly]
-    public sealed class RainbowCrystalTalkedHandler(IRainbowBattleService rainbowBattleService)
+    public sealed class RainbowCrystalTalkedHandler(IRainbowBattleFieldService rainbowBattleField)
     {
         [UsedImplicitly]
         public Task Handle(NpcTalkedEvent evt)
         {
             return evt.Character is PlayerComponentBundle player && evt.Npc is NpcComponentBundle crystal
-                ? rainbowBattleService.StartCaptureAsync(player, crystal)
+                ? rainbowBattleField.StartCaptureAsync(player, crystal)
                 : Task.CompletedTask;
         }
     }

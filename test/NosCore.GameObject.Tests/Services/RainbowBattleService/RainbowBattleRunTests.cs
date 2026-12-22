@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using Wolverine;
+using NosCore.GameObject.Services.RainbowBattleService;
 using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
 
 namespace NosCore.GameObject.Tests.Services.RainbowBattleService
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private TestWorld World;
         private RainbowBattle _service;
+        private RainbowBattleFieldService _field;
         private Mock<IMapChangeService> _mapChange;
         private Mock<IMessageBus> _bus;
         private readonly Mock<ISessionGroup> _room = new();
@@ -92,7 +94,9 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                     return _run;
                 });
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
+            World.UseReal<IRainbowBattleRunHostProvider, RainbowBattleRunHostProvider>();
             _service = World.Create<RainbowBattle>();
+            _field = World.Create<RainbowBattleFieldService>();
 
             _red = await PlayerOfLevelAsync(60);
             _blue = await PlayerOfLevelAsync(50);
@@ -160,7 +164,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .AndAsync(_CapturesTheCrystalAsync, _red)
                 .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
                 .WhenAsync(AScoringIntervalPassesAsync)
-                .Then(TheRoomShouldBeTold_With_, Game18NConstString.RedEarnedPoints, RainbowBattle.PointsOf(RainbowCrystalSize.Large))
+                .Then(TheRoomShouldBeTold_With_, Game18NConstString.RedEarnedPoints, RainbowBattleRules.PointsOf(RainbowCrystalSize.Large))
                 .ExecuteAsync();
         }
 
@@ -307,16 +311,16 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task _CapturesTheCrystalAsync(ClientSession player)
         {
-            await _service.StartCaptureAsync(player.Character, _crystal);
-            World.Clock.AdvanceSeconds((int)RainbowBattle.CaptureTime.TotalSeconds);
-            await _service.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
+            await _field.StartCaptureAsync(player.Character, _crystal);
+            World.Clock.AdvanceSeconds((int)RainbowBattleRules.CaptureTime.TotalSeconds);
+            await _field.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
         }
 
         private async Task _CapturesTheCrystalTooSoonAsync(ClientSession player)
         {
-            await _service.StartCaptureAsync(player.Character, _crystal);
+            await _field.StartCaptureAsync(player.Character, _crystal);
             World.Clock.AdvanceSeconds(1);
-            await _service.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
+            await _field.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
             await Task.Delay(100);
         }
 
@@ -324,7 +328,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         {
             var run = _run.NotNull();
             await run.Host.TickAsync(run);
-            World.Clock.AdvanceSeconds((int)RainbowBattle.ScoringInterval.TotalSeconds);
+            World.Clock.AdvanceSeconds((int)RainbowBattleRules.ScoringInterval.TotalSeconds);
             await run.Host.TickAsync(run);
         }
 
@@ -334,22 +338,22 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         {
             victim.Character.Hp = 0;
             victim.Character.IsAlive = false;
-            return _service.PlayerDownAsync(victim.Character, killer.Character);
+            return _field.PlayerDownAsync(victim.Character, killer.Character);
         }
 
         private async Task _Rescues_Async(ClientSession rescuer, ClientSession frozen)
         {
-            await _service.StartRescueAsync(rescuer.Character, frozen.Character);
-            World.Clock.AdvanceSeconds((int)RainbowBattle.RescueTime.TotalSeconds);
-            await _service.CompleteRescueAsync(rescuer.Character, frozen.Character.CharacterId);
+            await _field.StartRescueAsync(rescuer.Character, frozen.Character);
+            World.Clock.AdvanceSeconds((int)RainbowBattleRules.RescueTime.TotalSeconds);
+            await _field.CompleteRescueAsync(rescuer.Character, frozen.Character.CharacterId);
         }
 
         private Task _StartsRescuing_Async(ClientSession rescuer, ClientSession frozen) =>
-            _service.StartRescueAsync(rescuer.Character, frozen.Character);
+            _field.StartRescueAsync(rescuer.Character, frozen.Character);
 
         private Task TheFreezeRunsOutAsync()
         {
-            World.Clock.AdvanceSeconds((int)RainbowBattle.FrozenTime.TotalSeconds);
+            World.Clock.AdvanceSeconds((int)RainbowBattleRules.FrozenTime.TotalSeconds);
             return _run.NotNull().Host.TickAsync(_run.NotNull());
         }
 
