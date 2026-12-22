@@ -85,6 +85,8 @@ namespace NosCore.Parser.Tests
                 npcMonsters.Setup(s => s.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
                 var npcTalks = DaoMock.Create<NpcTalkDto, short>();
                 npcTalks.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
+                var npcTalkButtons = DaoMock.Create<NpcTalkButtonDto, Guid>();
+                npcTalkButtons.Setup(s => s.LoadAllAsync()).ReturnsAsync([]);
                 var items = DaoMock.Create<ItemDto, short>();
                 items.Setup(s => s.LoadAllAsync()).ReturnsAsync(new short[] { 1002, 1003, 2029 }.Select(v => new ItemDto { VNum = v }).ToList());
                 var packets = Capture();
@@ -93,7 +95,7 @@ namespace NosCore.Parser.Tests
                 await new MapNpcParser(MapNpcs, npcMonsters.Object, npcTalks.Object, Shops, ShopItems, ShopSkills, Teleporters, Recipes,
                     RecipeItems, new Mock<ILogger<MapNpcParser>>().Object, log).InsertMapNpcsAsync(packets);
                 await new ShopParser(Shops, ShopItems, ShopSkills, MapNpcs, new Mock<ILogger<ShopParser>>().Object, log).InsertShopsAsync(packets);
-                await new TeleporterParser(Teleporters, MapNpcs, new Mock<ILogger<TeleporterParser>>().Object, log).InsertTeleportersAsync(packets);
+                await new TeleporterParser(Teleporters, MapNpcs, npcTalkButtons.Object, new Mock<ILogger<TeleporterParser>>().Object, log).InsertTeleportersAsync(packets);
                 await new ShopItemParser(ShopItems, Shops, new Mock<ILogger<ShopItemParser>>().Object, log).InsertShopItemsAsync(packets);
                 await new ShopSkillParser(ShopSkills, Shops, new Mock<ILogger<ShopSkillParser>>().Object, log).InsertShopSkillsAsync(packets);
                 await new RecipeParser(Recipes, RecipeItems, MapNpcs, items.Object, new Mock<ILogger<RecipeParser>>().Object, log).InsertRecipesAsync(packets);
