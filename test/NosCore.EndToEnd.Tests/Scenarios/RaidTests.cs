@@ -476,7 +476,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     && p.PortalType == PortalType.Closed, "the shut way to the square");
 
                 var waited = System.Diagnostics.Stopwatch.StartNew();
-                while (CountSince(leader, started, VisualType.Monster, Cuby) < 11 && waited.Elapsed < TestClient.DefaultTimeout)
+                while ((CountSince(leader, started, VisualType.Monster, Cuby) < 11 || CountSince(leader, started, VisualType.Object, CubyLever) < 3)
+                    && waited.Elapsed < TestClient.DefaultTimeout)
                 {
                     await Task.Delay(100);
                 }
