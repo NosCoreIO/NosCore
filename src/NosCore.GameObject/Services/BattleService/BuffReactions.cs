@@ -1,0 +1,309 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BattleService.Model;
+
+namespace NosCore.GameObject.Services.BattleService;
+
+// The cards a card brings in or takes away: on the bearer, on its allies, or on a skill's target,
+// each turned away when the recipient resists.
+public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCatalog, IRandomProvider randomProvider,
+    IDebuffResistanceService debuffResistanceService, IGameEventDispatcher gameEvents, ITargetResolver targetResolver,
+    BuffVitals vitals)
+{
+    private const int AllianceRange = 5;
+    private const int NearbyAllyRange = 2;
+
+    // Lines without an interval act once, when the card lands: the HP and MP changes of types 22, 23
+    // and 37, and the 37/51 spread.
+    public async Task ActOnceAsync(IAliveEntity target, BuffInstance buff)
+    {
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0 && IsSpread(b.Effect())))
+        {
+            await SpreadAsync(target, bCard, 1);
+        }
+
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0 && IsCardChance(b.Effect())))
+        {
+            await CauseOrRemoveCardAsync(target, buff, bCard, 1);
+        }
+
+        // Type 87 subtype 4: a bad card that may strip one of its bearer's good cards as it lands.
+        foreach (var bCard in buff.BCards.Where(b => b.Effect() == BCardEffect.RemoveEnemyBuffChance && randomProvider.RollsPercent(b.FirstData)))
+        {
+            var good = buffService.GetActiveBuffs(target).Where(b => b.BuffType == BuffType.Good && !b.Static).ToList();
+            if (good.Count > 0)
+            {
+                await buffService.RemoveAsync(target, good[randomProvider.Next(0, good.Count)].CardId);
+            }
+        }
+
+        var totals = new VitalTotals();
+        long drained = 0, casterShare = 0;
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0))
+        {
+            var effect = bCard.Effect();
+            if (BCardVitals.TryGet(effect, out var vital))
+            {
+                totals.Add(vital, vital.AmountOnce(bCard, target, buff.CasterLevel));
+            }
+            else if (effect == BCardEffect.RecoveryAndDamagePercentEnemyHpDrained)
+            {
+                drained += BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
+                casterShare = Math.Max(casterShare, bCard.SecondData);
+            }
+        }
+
+        var (hpGain, hpLoss, mpGain, mpLoss) = (totals.HpGain, totals.HpLoss + drained, totals.MpGain, totals.MpLoss);
+        if ((hpGain == 0 && hpLoss == 0 && mpGain == 0 && mpLoss == 0) || !target.IsAlive)
+        {
+            return;
+        }
+
+        hpGain = vitals.BlocksHpRecovery(target) ? 0 : hpGain;
+        hpLoss = buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption) ? 0 : hpLoss;
+        mpGain = vitals.BlocksMpRecovery(target) ? 0 : mpGain;
+        mpLoss = buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption) ? 0 : mpLoss;
+        var newHp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
+        var newMp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);
+        var hpChange = newHp - target.Hp;
+        if (hpChange == 0 && newMp == target.Mp)
+        {
+            return;
+        }
+
+        var mpRanOut = target.Mp > 0 && newMp == 0;
+        target.Hp = newHp;
+        target.Mp = newMp;
+        await target.ShowVitalsAsync(hpChange);
+        if (mpRanOut)
+        {
+            await gameEvents.RaiseAsync(new MpDepletedEvent(target));
+        }
+
+        var taken = Math.Min(drained, -hpChange);
+        if (taken > 0 && buff.Caster is { } caster && target.MapInstance is { } map && BuffVitals.IsOn(caster, map))
+        {
+            await vitals.GiveAsync(caster, (int)(taken * casterShare / 100), 0);
+        }
+    }
+
+    // A skill's line lands either on its caster or on its targets, never on both.
+    public async Task RaiseLandedAsync(IAliveEntity target, IReadOnlyList<BCardDto> bCards, bool onCaster = false)
+    {
+        foreach (var bCard in bCards)
+        {
+            if (bCard.AppliesToCaster == onCaster)
+            {
+                await gameEvents.RaiseAsync(new BCardLandedEvent(target, bCard));
+            }
+        }
+    }
+
+    public async Task InflictAsync(IAliveEntity target, IAliveEntity? caster, IReadOnlyList<BCardDto> skillBCards,
+        bool onCaster)
+    {
+        await RaiseLandedAsync(target, skillBCards, onCaster);
+        for (var i = 0; i < skillBCards.Count; i++)
+        {
+            var bCard = skillBCards[i];
+            var effect = bCard.Effect();
+            if (bCard.AppliesToCaster != onCaster
+                || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice
+                    or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
+                    or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
+                    or BCardEffect.TauntSkillTauntWhenNormal))
+            {
+                continue;
+            }
+
+            // Sacrifice's own card goes to whoever casts it: they take the blows meant for its target.
+            var recipient = effect == BCardEffect.MeditationSkillSacrifice ? caster : target;
+            if (recipient == null || !randomProvider.RollsPercent(Chance(bCard, effect, recipient)))
+            {
+                continue;
+            }
+
+            var cardId = (short)bCard.SecondData;
+            if (effect == BCardEffect.BuffChanceRemoving)
+            {
+                await buffService.RemoveAsync(recipient, cardId);
+                continue;
+            }
+
+            var card = cardCatalog.GetCard(cardId);
+            if (card == null || await ResistsAsync(recipient, card))
+            {
+                continue;
+            }
+
+            await buffService.ApplyAsync(recipient, card, cardCatalog.GetCardBCards(cardId), caster);
+        }
+    }
+
+    public static bool IsSpread(BCardEffect effect) => effect is BCardEffect.ApplyToAllianceChance
+        or BCardEffect.RemoveFromAllianceChance or BCardEffect.ApplyToNearbyAllyChance or BCardEffect.RemoveFromNearbyAllyChance;
+
+    // Type 86 subtypes 2 and 5: each ally within 5 cells, or one ally within 2 cells, rolls to receive or
+    // lose the named card.
+    public async Task SpreadAsync(IAliveEntity bearer, BCardDto bCard, long times)
+    {
+        var effect = bCard.Effect();
+        var toAll = effect is BCardEffect.ApplyToAllianceChance or BCardEffect.RemoveFromAllianceChance;
+        if (!bearer.IsAlive || bearer.MapInstance is not { } map
+            || cardCatalog.GetCard((short)bCard.SecondData) is not { } card)
+        {
+            return;
+        }
+
+        var allies = targetResolver.ResolveAlliesAround(bearer, map, toAll ? AllianceRange : NearbyAllyRange);
+        if (allies.Count == 0)
+        {
+            return;
+        }
+
+        for (var interval = 0; interval < times; interval++)
+        {
+            var reached = toAll ? allies : [allies[randomProvider.Next(0, allies.Count)]];
+            foreach (var ally in reached)
+            {
+                if (!randomProvider.RollsPercent(bCard.FirstData))
+                {
+                    continue;
+                }
+
+                if (effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
+                {
+                    // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
+                    if (buffService.GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))
+                    {
+                        await buffService.ApplyAsync(ally, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                    }
+                }
+                else
+                {
+                    await buffService.RemoveAsync(ally, card.CardId);
+                }
+            }
+        }
+    }
+
+    public static bool IsCardChance(BCardEffect effect) => effect is BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving;
+
+    // Type 25 subtypes 1 and 3 on a card: its bearer rolls to receive or lose the named card. A card never names itself.
+    public async Task CauseOrRemoveCardAsync(IAliveEntity bearer, BuffInstance source, BCardDto bCard, long times)
+    {
+        var cardId = (short)bCard.SecondData;
+        if (cardId == source.CardId)
+        {
+            return;
+        }
+
+        for (var interval = 0; interval < times && bearer.IsAlive; interval++)
+        {
+            if (!randomProvider.RollsPercent(bCard.FirstData))
+            {
+                continue;
+            }
+
+            if (bCard.Effect() == BCardEffect.BuffChanceRemoving)
+            {
+                await buffService.RemoveAsync(bearer, cardId);
+                continue;
+            }
+
+            if (cardCatalog.GetCard(cardId) is { } card && !await ResistsAsync(bearer, card))
+            {
+                await buffService.ApplyAsync(bearer, card, cardCatalog.GetCardBCards(cardId), source.Caster);
+            }
+        }
+    }
+
+    public async Task<bool> ResistsAsync(IAliveEntity target, CardDto card)
+    {
+        if (card.BuffType == BuffType.Good)
+        {
+            return buffService.GetActiveBuffs(target).SelectMany(buff => buff.BCards).Any(bCard =>
+                bCard.Effect() is BCardEffect.NegateGoodEffect or BCardEffect.AngerSkillBlockGoodEffect
+                && card.Level < bCard.SecondData && randomProvider.RollsPercent(bCard.FirstData));
+        }
+
+        if (card.BuffType != BuffType.Bad)
+        {
+            return false;
+        }
+
+        if (target is INonPlayableEntity { NpcMonster.CantDebuff: true })
+        {
+            return true;
+        }
+
+        if (await BlockBadEffectAsync(target, card))
+        {
+            return true;
+        }
+
+        var modifier = debuffResistanceService.ChanceModifier(target, card, buffService.GetActiveBuffs(target));
+        return modifier < 0 && !randomProvider.RollsPercent(100 + modifier);
+    }
+
+    // Type 86 subtype 4: the card turns away FirstData bad effects up to level SecondData, then ends.
+    private async Task<bool> BlockBadEffectAsync(IAliveEntity target, CardDto card)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return false;
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            var block = buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.BlockBadEffects && card.Level <= b.SecondData);
+            if (block == null || buff.BadEffectsBlocked >= block.FirstData
+                || !buffs.TryUpdate(cardId, buff with { BadEffectsBlocked = buff.BadEffectsBlocked + 1 }, buff))
+            {
+                continue;
+            }
+
+            if (buff.BadEffectsBlocked + 1 >= block.FirstData)
+            {
+                await buffService.RemoveAsync(target, cardId);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // The HP-scaled ones read the target's share of HP: a skill that marks a foe close to death lands
+    // more often the more HP the foe is missing.
+    // Type 64 subtypes 41 and 42: a taunt lands one card on a knocked-down target (unable to move or
+    // attack) and another on a target in a normal state.
+    private int Chance(BCardDto bCard, BCardEffect effect, IAliveEntity recipient) => effect switch
+    {
+        BCardEffect.TauntSkillTauntWhenKnockdown => IsKnockedDown(recipient) ? bCard.FirstData : 0,
+        BCardEffect.TauntSkillTauntWhenNormal => IsKnockedDown(recipient) ? 0 : bCard.FirstData,
+        BCardEffect.InflictByCurrentHpChance when recipient.MaxHp > 0 => (int)((long)bCard.FirstData * recipient.Hp / recipient.MaxHp),
+        BCardEffect.InflictByMissingHpChance when recipient.MaxHp > 0 =>
+            (int)((long)bCard.FirstData * (recipient.MaxHp - recipient.Hp) / recipient.MaxHp),
+        BCardEffect.InflictByCurrentHpChance or BCardEffect.InflictByMissingHpChance => 0,
+        _ => bCard.FirstData,
+    };
+
+    private bool IsKnockedDown(IAliveEntity target) =>
+        buffService.HasEffect(target, BCardEffect.MoveMovementImpossible) && buffService.HasEffect(target, BCardEffect.SpecialAttackNoAttack);
+}
