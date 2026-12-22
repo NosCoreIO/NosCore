@@ -351,6 +351,9 @@ same damage means only one of the two is being read.
       (`$CreateItem <vnum> 1 <upgrade>`): each step past +10 hits harder than the one before,
       instead of the damage stopping at the +10 value
 - [ ] A critical hit adds its bonus on top of a normal hit; the level gap is not multiplied
+- [ ] A Martial Artist's Fluid Reload and Power Charge (card 8715) grow with the token in the
+      secondary slot and not with the fist; Sonic Rush (card 911) with the bow,
+      and Ocean Slash (card 8890) with the dagger
 - [ ] A level 30 swordsman with a +0 Crossbow (68) fires Crossbow Shot at a level 30 Baby Dander
       from range: every non-critical hit is between 132 and 137
 - [ ] A level 80 swordsman holding a Beginner's Sword (18) and a Ballista (761) fires Stun Shot (298)

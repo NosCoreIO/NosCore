@@ -50,7 +50,7 @@ internal struct AttackProfile
             ctx.MonsterDefence = defender.MagicDefence;
         }
 
-        void UseRanged()
+        void UseSecondary()
         {
             ctx.MainMinDmg = attacker.MinDistance;
             ctx.MainMaxDmg = attacker.MaxDistance;
@@ -65,12 +65,12 @@ internal struct AttackProfile
         switch (skill.Type)
         {
             case 0: // melee
-                if (skill.UsesSecondaryWeapon) UseRanged();
+                if (skill.UsesSecondaryWeapon) UseSecondary();
                 ctx.MonsterDefence = defender.Defence;
                 ctx.MonsterDodge = defender.DefenceDodge;
                 break;
             case 1: // ranged
-                if (skill.UsesSecondaryWeapon) UseRanged();
+                if (skill.UsesSecondaryWeapon) UseSecondary();
                 ctx.MonsterDefence = defender.DistanceDefence;
                 ctx.MonsterDodge = defender.DistanceDefenceDodge;
                 break;
@@ -78,21 +78,17 @@ internal struct AttackProfile
                 UseMagic();
                 ctx.MonsterDodge = 0;
                 break;
-            case 3: // class-typed (self skills that scale off class)
+            case 3: // the kind of attack the class makes with the weapon the skill is fired with
             case 5:
-                switch (attacker.Class)
+                if (skill.UsesSecondaryWeapon) UseSecondary();
+                switch (ctx.Kind)
                 {
-                    case CharacterClassType.Archer:
-                        UseRanged();
+                    case AttackKind.Ranged:
                         ctx.MonsterDefence = defender.DistanceDefence;
                         ctx.MonsterDodge = defender.DistanceDefenceDodge;
                         break;
-                    case CharacterClassType.Mage:
+                    case AttackKind.Magical:
                         UseMagic();
-                        break;
-                    default:
-                        ctx.MonsterDefence = defender.Defence;
-                        ctx.MonsterDodge = defender.DefenceDodge;
                         break;
                 }
                 break;
