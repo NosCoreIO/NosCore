@@ -5,15 +5,11 @@
 //
 
 using NosCore.GameObject.Services.MapInstanceGenerationService;
-using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.FamilyService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,7 +23,6 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
     public async Task SendAsync(MapArrival arrival)
     {
         var (session, character, newMapInstance) = (arrival.Session, arrival.Character, arrival.To);
-        var fairy = character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
         await session.SendPacketAsync(character.GenerateCInfo());
         if (!arrival.WasOnMap)
         {
@@ -50,7 +45,7 @@ public sealed class CharacterSheetArrivalStep(ILevelService levelService, IBattl
         await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
         await session.SendPacketAsync(character.GenerateCharSc());
         await session.SendPacketAsync(character.GenerateGidx());
-        await session.SendPacketAsync(character.GeneratePairy(fairy));
+        await session.SendPacketAsync(character.GeneratePairy());
         await session.SendPacketAsync(character.GenerateMinipet());
         await session.SendPacketsAsync(newMapInstance.MapDesignObjects.Values.Select(mp => mp.GenerateEffect()));
     }

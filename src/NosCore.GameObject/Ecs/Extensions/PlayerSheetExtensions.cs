@@ -7,7 +7,6 @@
 using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -28,23 +27,23 @@ public static class PlayerSheetExtensions
     /// </summary>
     public static InPacket GenerateIn(this PlayerComponentBundle player)
     {
-        var fairy = player.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
+        var look = player.Look;
         return new InPacket
         {
             VisualType = VisualType.Player,
-            Name = player.NamePrefix + player.Name,
+            Name = look.Name,
             VisualId = player.VisualId,
             PositionX = player.PositionX,
             PositionY = player.PositionY,
             Direction = player.Direction,
             InCharacterSubPacket = new InCharacterSubPacket
             {
-                Authority = player.Authority >= AuthorityType.Administrator ? AuthorityType.Administrator : AuthorityType.User,
-                Gender = player.Gender,
-                HairStyle = player.HairStyle,
-                HairColor = player.ShownHairColor,
-                Class = player.Class,
-                Equipment = player.GetEquipmentSubPacket(),
+                Authority = look.Authority,
+                Gender = look.Gender,
+                HairStyle = look.HairStyle,
+                HairColor = look.HairColor,
+                Class = look.Class,
+                Equipment = look.Equipment,
                 InAliveSubPacket = new InAliveSubPacket
                 {
                     Hp = player.MaxHp > 0 ? (int)(player.Hp / (float)player.MaxHp * 100) : 100,
@@ -52,29 +51,29 @@ public static class PlayerSheetExtensions
                 },
                 IsSitting = player.IsSitting,
                 GroupId = player.Group.Count == 1 ? null : player.Group.GroupId,
-                Fairy = (byte)(fairy == null ? 0 : 4),
-                FairyElement = (byte)(fairy?.Item.Element ?? 0),
+                Fairy = (byte)look.FairyMoveType,
+                FairyElement = (byte)look.FairyElement,
                 FairyBooster = false,
-                FairyMorph = (byte)player.FairyMorph(fairy),
+                FairyMorph = (byte)look.FairyMorph,
                 ShowInEffect = false,
-                Morph = player.ShownMorph,
-                WeaponUpgradeRareSubPacket = player.GetWeaponUpgradeRareSubPacket(),
-                ArmorUpgradeRareSubPacket = player.GetArmorUpgradeRareSubPacket(),
+                Morph = look.Morph,
+                WeaponUpgradeRareSubPacket = look.Weapon,
+                ArmorUpgradeRareSubPacket = look.Armor,
                 FamilySubPacket = player.Family is { } family
                     ? new FamilySubPacket { FamilyId = family.FamilyId, FamilyRank = player.FamilyRank() }
                     : null,
                 FamilyName = player.Family?.Name,
-                ReputIco = (short)player.ShownIcon,
-                Invisible = player.Invisible,
-                MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
+                ReputIco = (short)look.Icon,
+                Invisible = look.Invisible,
+                MorphUpgrade = look.MorphUpgrade,
                 Faction = player.ShownFaction(player.Faction),
-                MorphUpgrade2 = player.UseSp ? (byte)player.MorphDesign : (byte)0,
+                MorphUpgrade2 = (byte)look.MorphDesign,
                 Level = player.Level,
                 FamilyLevel = player.Family?.FamilyLevel ?? 0,
                 FamilyIcons = new List<byte> { 0, 0, 0 },
                 ArenaWinner = false,
-                Compliment = (short)(player.Authority >= AuthorityType.Moderator ? 500 : player.Compliment),
-                Size = player.Size,
+                Compliment = look.Compliment,
+                Size = look.Size,
                 HeroLevel = player.HeroLevel,
                 Title = player.VisibleTitle
             }
@@ -92,15 +91,14 @@ public static class PlayerSheetExtensions
             ?.ItemInstance) as WearableInstance;
         var armor = (inv.LoadBySlotAndType(EquipmentType.Armor, NoscorePocketType.Wear)
             ?.ItemInstance) as WearableInstance;
-        var fairy = (inv.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)
-            ?.ItemInstance) as WearableInstance;
+        var look = player.Look;
 
         return new TcInfoPacket
         {
             Level = player.Level,
             Name = player.Name,
-            Element = (ElementType)(fairy?.Item?.Element ?? 0),
-            ElementRate = (fairy?.ElementRate ?? 0) + (fairy?.Item?.ElementRate ?? 0),
+            Element = look.FairyElement,
+            ElementRate = look.FairyElementRate,
             Class = player.Class,
             Gender = player.Gender,
             FamilyId = player.Family?.FamilyId,
@@ -151,26 +149,27 @@ public static class PlayerSheetExtensions
 
     public static CInfoPacket GenerateCInfo(this PlayerComponentBundle player)
     {
+        var look = player.Look;
         return new CInfoPacket
         {
-            Name = player.NamePrefix + player.Name,
+            Name = look.Name,
             Unknown1 = null,
             FamilyId = player.Family?.FamilyId,
             FamilyRank = player.FamilyRank(),
             FamilyName = player.Family?.Name,
             CharacterId = player.VisualId,
-            Authority = player.Authority,
-            Gender = player.Gender,
-            HairStyle = player.HairStyle,
-            HairColor = player.ShownHairColor,
-            Class = player.Class,
-            Icon = player.ShownIcon,
-            Compliment = (short)(player.Authority == AuthorityType.Moderator ? 500 : player.Compliment),
+            Authority = look.Authority,
+            Gender = look.Gender,
+            HairStyle = look.HairStyle,
+            HairColor = look.HairColor,
+            Class = look.Class,
+            Icon = look.Icon,
+            Compliment = look.Compliment,
             // c_info's morph is a short, too small for a monster look; the c_mode sent after it shows that.
-            Morph = player.InMonsterForm ? (short)0 : (short)player.ShownMorph,
-            Invisible = player.Invisible,
+            Morph = player.InMonsterForm ? (short)0 : (short)look.Morph,
+            Invisible = look.Invisible,
             FamilyLevel = player.Family?.FamilyLevel ?? 0,
-            MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
+            MorphUpgrade = look.MorphUpgrade,
             ArenaWinner = false
         };
     }
