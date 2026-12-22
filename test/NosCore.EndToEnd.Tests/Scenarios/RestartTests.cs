@@ -37,20 +37,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     await WorldData.SeedAsync(context);
                 }
 
-                var stack = await ServerStack.StartAsync(database.Name);
-                try
-                {
-                    // A world reports itself loaded before the master has it; on a busy machine the
-                    // first login can wait on that, so the scenario starts once both are listed.
-                    await ListedAsync(database, stack, 2);
-                }
-                catch
-                {
-                    await stack.DisposeAsync();
-                    throw;
-                }
-
-                return (database, stack);
+                return (database, await ServerStack.StartAsync(database));
             }
             catch
             {
