@@ -64,12 +64,12 @@ namespace NosCore.PacketHandlers.Game
             }
         }
 
-        // A character that left the world dead is back on its feet at its save point, barely alive.
+        // A character that left the world dead is back on its feet where it would have revived, barely
+        // alive: its save point, or its side's citadel in Glacernon.
         private async Task ComeBackToLifeAtTheSavePointAsync(ClientSession session)
         {
             var character = session.Character;
-            var (mapId, x, y) = respawnService.GetRespawnLocation(character,
-                respawnService.ResolveRespawnMapTypeId(character.MapId));
+            var (mapId, x, y) = respawnService.GetRespawnLocation(character, respawnService.ResolveRevivalMapTypeId(character));
             character.Mp = 1;
             character.Update(static (ref HealthComponent health) =>
             {

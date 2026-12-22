@@ -66,6 +66,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ACharacterThatLeftGlacernonDeadComesBackInItsCitadel()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Battlefield, 30, 30, c =>
+            {
+                c.Faction = FactionType.Angel;
+                c.Hp = 0;
+            });
+            await using var client = Harness.Client(player);
+
+            await client.StartGameAsync(player.Slot);
+
+            var handover = await client.ExpectAsync<MzPacket>();
+            Assert.AreEqual(Harness.Stack.Act4Port, handover.Port, "the character goes back to Glacernon");
+            var arrival = await client.FollowAsync(handover);
+            var at = arrival.OfType<AtPacket>().Single();
+            Assert.AreEqual(WorldData.AngelCitadel, at.MapId, "the character stands in its citadel");
+            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 3 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 3,
+                "the character stands where its side revives");
+            Assert.AreEqual(1, (await Harness.StoredAsync(player.CharacterId)).Hp, "the character is back on its feet, barely alive");
+        }
+
+        [TestMethod]
         public async Task AHandOverIsOnlyPickedUpByTheClientHandedOver()
         {
             var player = await InGlacernonAsync("Alice");

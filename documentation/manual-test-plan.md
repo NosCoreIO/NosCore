@@ -8182,6 +8182,9 @@ and :30; `$Event Act4Ship` opens boarding at once.
       client reconnects to the ordinary channel in Port Alveus
 - [ ] Log out in Glacernon and log in on the ordinary channel: the client moves straight to the
       Act 4 channel, on the map the character left
+- [ ] Fall in Glacernon (map 134) and close the client before reviving, then log in on the
+      ordinary channel: the client moves to the Act 4 channel and the character stands in its
+      own citadel (130 for an angel, 131 for a demon) with 1 HP and 1 MP, not in NosVille
 - [ ] Without an Act 4 channel running, the ship lands in the citadel on the same channel
 - [ ] Without an Act 4 channel running, the citadel's Leika Passage > "Return to Port Alveus":
       the client reconnects to the same channel, and the faction bar at the bottom of the screen
