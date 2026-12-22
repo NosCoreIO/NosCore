@@ -28,6 +28,9 @@ namespace NosCore.Instances.Abstractions
         // The last number of the raid's raidbf and raidmbf.
         protected void HudValue(byte value) => Builder.WithRaidHudValue(value);
 
+        // What a raid helper, a winner above the recommended level, receives instead of the reward.
+        protected void HelperReward(short vNum, short amount) => Builder.WithHelperReward(vNum, amount);
+
         // raidfPackets: false keeps the ordinary team packets.
         protected void InAct6(bool raidfPackets = true) => Builder.InAct6(raidfPackets);
 

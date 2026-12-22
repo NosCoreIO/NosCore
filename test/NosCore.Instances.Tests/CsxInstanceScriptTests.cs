@@ -1509,7 +1509,27 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task DarkCastraThrowsHerLootAsTheRaidIsWon()
+        public async Task OnlyTheSecondFifthAndSixthCastraLeversCallMonsters()
+        {
+            var script = await LoadAsync("raid-castra");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var before = run.Summoned.Count;
+
+            for (var lever = 1; lever <= 6; lever++)
+            {
+                script.OnButtonUsed(run, 1, lever);
+            }
+
+            var called = run.Summoned.Skip(before).ToList();
+            Assert.AreEqual(30, called.Count(m => m.VNum == 245));
+            Assert.AreEqual(80, called.Count(m => m.VNum is 259 or 263));
+            Assert.AreEqual(10, called.Count(m => m.VNum == 276));
+            Assert.AreEqual(120, called.Count);
+        }
+
+        [TestMethod]
+        public async Task DarkCastraThrowsHerLootWhereSheFellAsTheRaidIsWon()
         {
             var script = await LoadAsync("raid-castra");
             var run = new RecordingRun();
@@ -1517,7 +1537,7 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 1, 245);
             script.OnMonsterKilled(run, 2, 285);
 
-            CollectionAssert.AreEqual(new[] { "throw(2,44)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,285,51)", "succeed" }, run.Calls);
         }
 
         [TestMethod]
