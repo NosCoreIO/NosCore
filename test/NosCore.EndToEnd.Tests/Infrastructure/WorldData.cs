@@ -432,6 +432,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte AboveRaidLevel = 91;
         public const int RaidTeamMinimum = 5;
 
+        // The Lord Draco raid, which a character wins at most five times a day.
+        public const short DracoSeal = 5500;
+        public const short LordDraco = 2034;
+        public const byte DracoLevel = 75;
+        public const byte DracoWinsPerDay = 5;
+
         // The Glacerus raid, short enough to play through: one lever opens the den, whose boss falls to any hit.
         public const short GlacerusEntrance = 2587;
         public const short GlacerusGrotto = 2588;
@@ -1426,6 +1432,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = GlacerusSeal, Name = "glacerusseal", Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = ItemEffectType.RaidSeal
             });
+            context.Add(new Item
+            {
+                VNum = DracoSeal, Name = "dracoseal", Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = ItemEffectType.RaidSeal
+            });
             context.Add(new Item { VNum = RaidReward, Name = "raidreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(new Item { VNum = GlacerusReward, Name = "glacerusreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(Worn(MysticalGlacierStone, EquipmentType.Amulet, ItemType.Jewelery));
@@ -1448,6 +1458,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 MapId = JellyEntrance, PositionX = RaidGateX, PositionY = RaidGateY, Type = ScriptedInstanceType.Raid,
                 Script = "raid-mother-cuby", LevelMinimum = 30, LevelMaximum = 49
+            });
+            context.Add(new ScriptedInstance
+            {
+                MapId = JellyEntrance, PositionX = RaidGateX + 10, PositionY = RaidGateY, Type = ScriptedInstanceType.Raid,
+                Script = "raid-draco", LevelMinimum = 75, LevelMaximum = 99
             });
             context.Add(new ScriptedInstance
             {

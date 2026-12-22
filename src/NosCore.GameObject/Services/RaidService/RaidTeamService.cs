@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Services.RaidService
 
     public sealed class RaidTeamService(IScriptedInstanceService scriptedInstanceService, ISessionRegistry sessionRegistry,
             ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService, IRaidTeamBroadcastService teamBroadcast,
-            IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache)
+            IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache, IRaidWinService raidWins)
         : IRaidTeamService
     {
         public async Task OpenAsync(ClientSession leader, InventoryItemInstance seal)
@@ -126,6 +126,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
             await leader.SendPacketsAsync(TeamPackets(raid, character.CharacterId));
+            await TellWinsLeftAsync(leader, raid);
             await teamBroadcast.RefreshAsync(character.Group);
             if (character.HasWonRaid)
             {
@@ -239,6 +240,10 @@ namespace NosCore.GameObject.Services.RaidService
 
             await MessageAsync(joiner, Game18NConstString.JoinedToTeam);
             await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.LeaderId ?? leaderId));
+            if (team.Raid is { } joined)
+            {
+                await TellWinsLeftAsync(joiner, joined);
+            }
             await teamBroadcast.ChatAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
             await teamBroadcast.RefreshAsync(team);
             if (team.Raid is { } raid)
@@ -246,6 +251,9 @@ namespace NosCore.GameObject.Services.RaidService
                 await WarnAboveLevelAsync(joiner, team, raid);
             }
         }
+
+        private Task TellWinsLeftAsync(ClientSession member, ScriptedInstance raid) =>
+            raid.Definition is { } definition ? raidWins.TellWinsLeftAsync(member, definition) : Task.CompletedTask;
 
         // An overlevelled member may still run the raid, but is told up front that the win gives them no box, and
         // the team that it brings them no life.

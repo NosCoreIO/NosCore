@@ -719,6 +719,27 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task OpeningATeamTellsTheLeaderTheirWinsLeft()
+        {
+            await new Spec("Opening a team for a raid limited per day tells the leader how many wins they have left")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .WhenAsync(ATeamOf_Async, 1)
+                .Then(Player_WasToldTheyHave_WinsLeft, 0, WinsPerDay)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task JoiningATeamTellsTheJoinerTheirWinsLeft()
+        {
+            await new Spec("Joining a team for a raid limited per day tells the joiner how many wins they have left today")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .AndAsync(Player_Won_TimesTodayAsync, 1, 2)
+                .WhenAsync(ATeamOf_Async, 2)
+                .Then(Player_WasToldTheyHave_WinsLeft, 1, (byte)(WinsPerDay - 2))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMemberWithNoWinLeftTodayHoldsTheStart()
         {
             await new Spec("A member who already won the raid as often as the day allows keeps the team out, and is told so")
