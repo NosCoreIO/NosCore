@@ -29,6 +29,11 @@ public class BCardEffectGenerator : IIncrementalGenerator
         new("NosCore.GameObject.BCardEffects.IBCardVitalityEffect", PartShape.Apply, "ApplyVitality", "BCardLineContext<VitalityTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardExperienceEffect", PartShape.Apply, "ApplyExperience", "BCardLineContext<ExperienceTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardSpeedEffect", PartShape.Apply, "ApplySpeed", "BCardLineContext<SpeedTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardReflectEffect", PartShape.Apply, "ApplyReflect", "BCardLineContext<ReflectTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardDrainEffect", PartShape.Apply, "ApplyDrain", "BCardLineContext<DrainTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardDamageDealtEffect", PartShape.Apply, "ApplyDamageDealt", "BCardLineContext<HitRecoveryTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardDamageTakenEffect", PartShape.Apply, "ApplyDamageTaken", "BCardLineContext<HitRecoveryTotals>", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardDodgeEffect", PartShape.Apply, "ApplyDodge", "BCardLineContext<HitRecoveryTotals>", "Apply"),
         new("NosCore.GameObject.BCardEffects.IBCardOnHitEffect", PartShape.Lookup, "OnHitTriggerOf", "OnHitTrigger", "Trigger"),
     ];
 
