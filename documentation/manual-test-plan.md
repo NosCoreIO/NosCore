@@ -4382,6 +4382,9 @@ The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles,
       Adventurers (1035) lists five items, among them the Refined Gold Necklace quest 1516 asks for
 - [ ] With quest 1516 running, produce the Refined Gold Necklace from the tools, a Simple Gold
       Necklace and 14 Dona River Sand: the quest objective completes
+- [ ] Malcolm Mix in NosVille (Use Shop, then the production tab) lists 21 products, among them
+      the Alchemist's Bag and the Magic Speed Booster; the booster takes a Speed Booster Upgrade Kit
+      and 10 of item 5119 and can be produced
 - [ ] Any Raid Token of the Act 1-3 family (Mother Cuby to Massive Slade, or the Act 1-3 Token)
       opens the same list
 

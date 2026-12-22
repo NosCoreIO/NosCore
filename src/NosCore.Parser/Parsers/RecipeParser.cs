@@ -39,7 +39,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertRecipesAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
+            var npcVNums = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.VNum);
             var items = (await itemDao.LoadAllAsync()).ToDictionary(s => s.VNum);
             var scrolls = items.Values
                 .Where(s => s.ItemType == ItemType.Production && s.Effect == ItemEffectType.OpenProduction)
@@ -160,6 +160,19 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            // An NPC whose window the capture opens also makes what its kind of NPC makes elsewhere, in the kind
+            // of window the capture shows.
+            var npcRecipes = NpcRecipes.All.ToLookup(s => s.NpcVNum);
+            foreach (var window in listed.Where(s => s.Key.MapNpcId != null).GroupBy(s => s.Key.MapNpcId ?? 0))
+            {
+                var isExchange = window.All(s => s.Value);
+                foreach (var (_, itemVNum, amount, materials) in npcRecipes[npcVNums.GetValueOrDefault(window.Key)])
+                {
+                    recipes.TryAdd((window.Key, null, itemVNum), (amount, isExchange,
+                        materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                }
+            }
+
             var scrollsByList = items.Values.Where(s => scrolls.Contains(s.VNum)).ToLookup(s => s.EffectValue, s => s.VNum);
             foreach (var (list, itemVNum, amount, materials) in ProductionListRecipes.All)
             {
@@ -171,7 +184,7 @@ namespace NosCore.Parser.Parsers
             }
 
             var desired = recipes
-                .Where(s => (s.Key.MapNpcId == null || npcIds.Contains(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
+                .Where(s => (s.Key.MapNpcId == null || npcVNums.ContainsKey(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
                     && s.Value.Items.Count > 0 && s.Value.Items.All(m => items.ContainsKey(m.ItemVNum)))
                 .ToDictionary(s => s.Key, s => s.Value);
 
