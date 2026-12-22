@@ -236,6 +236,19 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         [TestMethod]
+        public async Task AGoldPickUpIsNotCancelled()
+        {
+            await new Spec("A gold pick-up that goes through is not cancelled")
+                .GivenAsync(TheCharacterIsInAPartyWithTheOwner)
+                .And(TheMasterSharesLootAsAGroup)
+                .And(GoldOwnedByTheOtherMemberLiesNextToTheCharacter)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHas_Gold, (long)GoldAmount)
+                .And(NoPickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SharedGoldIsNotSplit()
         {
             await new Spec("Gold a group member picks up is not split with the party")
