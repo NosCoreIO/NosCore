@@ -9,37 +9,32 @@ using System.Linq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
-using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.QuestService;
 
-public sealed class QuestDropService(INpcCombatCatalog catalog, IRandomProvider random) : IQuestDropService
+public sealed class QuestDropService(IRandomProvider random) : IQuestDropService
 {
-    // The rate is read per 10 000 like monster drops: the rows at 10 000 are bosses that
-    // always drop, but rows of 25 items at 100 make for long hunts, so the scale is doubtful.
-    private const int ChanceScale = 10000;
+    // quest.dat gives the chance out of 1 000; the few rows above it always drop.
+    private const int ChanceScale = 1000;
+
+    // A raid collect quest's fourth column repeats the amount rather than giving a chance. This one is measured on
+    // two quests hunted by a party of two on the open map; whether it differs inside a raid is unknown.
+    private const int RaidChance = 100;
 
     public IReadOnlyList<(short VNum, PlayerComponentBundle Collector)> RollDrops(IReadOnlyList<PlayerComponentBundle> collectors,
         NpcMonsterDto mob, int dropRate, short? timeSpaceId)
     {
         var drops = new List<(short, PlayerComponentBundle)>();
-        var ownDrops = catalog.GetDrops(mob.NpcMonsterVNum).Select(d => (int)d.VNum).ToHashSet();
-        var rolledForParty = new HashSet<(Group Party, int VNum)>();
         foreach (var character in collectors)
         {
-            foreach (var quest in character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null
-                         && q.Quest.QuestType is QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs))
+            foreach (var quest in OpenCollectQuests(character))
             {
                 var type = quest.Quest.QuestType;
                 foreach (var objective in quest.Quest.QuestObjectives.Where(o => DropsFrom(type, o, mob, timeSpaceId)))
                 {
-                    // A raid collect item counts for every member of the party that picks it up, so it falls once per party.
+                    // An item goes on falling once its own count is full, until the whole quest is done.
                     if (objective.ItemVNum(type) is not { } vNum
-                        || ownDrops.Contains(vNum)
-                        || Held(character, quest, objective, vNum) >= quest.RequiredAmount(objective)
-                        || (type == QuestType.CollectInRaid && !rolledForParty.Add((character.Group, vNum)))
                         || !Rolls(type, objective, dropRate))
                     {
                         continue;
@@ -53,21 +48,20 @@ public sealed class QuestDropService(INpcCombatCatalog catalog, IRandomProvider 
         return drops;
     }
 
+    public bool ReplacesLoot(IEnumerable<PlayerComponentBundle> collectors, NpcMonsterDto mob, short vNum) =>
+        collectors.SelectMany(OpenCollectQuests).Any(quest => quest.Quest.QuestType != QuestType.CollectInTs
+            && quest.Quest.QuestObjectives.Any(o => o.FirstData == mob.NpcMonsterVNum && o.ItemVNum(quest.Quest.QuestType) == vNum));
+
+    private static IEnumerable<CharacterQuest> OpenCollectQuests(PlayerComponentBundle character) =>
+        character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null
+            && q.Quest.QuestType is QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs);
+
     // A time-space collect quest names the time-space rather than a monster: any monster in it may drop the item.
     private static bool DropsFrom(QuestType type, QuestObjectiveDto objective, NpcMonsterDto mob, short? timeSpaceId) =>
         type == QuestType.CollectInTs
             ? timeSpaceId is { } id && objective.FirstData == id
             : objective.FirstData == mob.NpcMonsterVNum;
 
-    // A picked-up quest drop goes to the quest's count rather than the bag, so the count is what is held so far.
-    private static int Held(PlayerComponentBundle character, CharacterQuest quest, QuestObjectiveDto objective, int vNum) =>
-        quest.Quest.QuestType == QuestType.CollectInRaid
-            ? quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)
-            : System.Math.Max(quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId),
-                character.Inventory.CountItem(vNum));
-
-    // A raid collect quest's fourth column repeats the amount rather than giving a chance, so every kill drops one.
     private bool Rolls(QuestType type, QuestObjectiveDto objective, int dropRate) =>
-        type == QuestType.CollectInRaid
-        || random.Next(0, ChanceScale) < (objective.FourthData ?? 0) * dropRate;
+        random.Next(0, ChanceScale) < (type == QuestType.CollectInRaid ? RaidChance : objective.FourthData ?? 0) * dropRate;
 }

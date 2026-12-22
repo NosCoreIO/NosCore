@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void TheNamedMonsterDropsTheItemOfAnActiveCollectQuest()
         {
-            Collect(MonsterVNum, 2, chance: 10000);
+            Collect(MonsterVNum, 2, chance: 1000);
 
             CollectionAssert.AreEqual(new[] { QuestItem }, Roll().ToArray());
         }
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void AnotherMonsterDropsNothing()
         {
-            Collect(26, 2, chance: 10000);
+            Collect(26, 2, chance: 1000);
 
             Assert.AreEqual(0, Roll().Count);
         }
@@ -94,46 +94,51 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public void NothingDropsOnceTheBagHoldsEnough()
+        public void AnItemGoesOnFallingOnceItsOwnCountIsFull()
         {
-            Collect(MonsterVNum, 2, chance: 10000);
-            World.InventoryService.AddItemToPocket(Session.Character,
-                InventoryItemInstance.Create(World.GenerateItemProvider().Create(QuestItem, 2), Session.Character.CharacterId));
-
-            Assert.AreEqual(0, Roll().Count);
-        }
-
-        [TestMethod]
-        public void AFinishedQuestDropsNothing()
-        {
-            Collect(MonsterVNum, 2, chance: 10000).CompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1);
-
-            Assert.AreEqual(0, Roll().Count);
-        }
-
-        [TestMethod]
-        public void AnItemTheMonsterAlreadyDropsIsNotRolledAgain()
-        {
-            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetDrops(MonsterVNum))
-                .Returns(new List<DropDto> { new() { VNum = QuestItem, Amount = 1, DropChance = 10000, MonsterVNum = MonsterVNum } });
-            Collect(MonsterVNum, 2, chance: 10000);
-
-            Assert.AreEqual(0, Roll().Count);
-        }
-
-        [TestMethod]
-        public void ARaidCollectQuestDropsOnEveryKill()
-        {
-            Collect(MonsterVNum, 2, chance: 2, QuestType.CollectInRaid);
+            var quest = Collect(MonsterVNum, 2, chance: 1000);
+            quest.ObjectiveProgress[quest.Quest.QuestObjectives[0].QuestObjectiveId] = 2;
 
             CollectionAssert.AreEqual(new[] { QuestItem }, Roll().ToArray());
         }
 
         [TestMethod]
-        public void ARaidCollectQuestStopsDroppingOnceItsCounterIsFull()
+        public void AFinishedQuestDropsNothing()
         {
-            var quest = Collect(MonsterVNum, 2, chance: 2, QuestType.CollectInRaid);
-            quest.ObjectiveProgress[quest.Quest.QuestObjectives[0].QuestObjectiveId] = 2;
+            Collect(MonsterVNum, 2, chance: 1000).CompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1);
+
+            Assert.AreEqual(0, Roll().Count);
+        }
+
+        [TestMethod]
+        [DataRow(QuestType.Collect, true)]
+        [DataRow(QuestType.CollectInRaid, true)]
+        [DataRow(QuestType.Hunt, false)]
+        public void AnOpenCollectQuestLeavesOutTheMonstersOwnDropOfItsItem(QuestType type, bool replaced)
+        {
+            var quest = Collect(MonsterVNum, 2, chance: 1000, type);
+
+            Assert.AreEqual(replaced, World.Create<QuestDropService>().ReplacesLoot([Session.Character], Monster, QuestItem));
+            Assert.IsFalse(World.Create<QuestDropService>().ReplacesLoot([Session.Character], Monster, QuestItem + 1));
+            quest.CompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1);
+            Assert.IsFalse(World.Create<QuestDropService>().ReplacesLoot([Session.Character], Monster, QuestItem));
+        }
+
+        [TestMethod]
+        [DataRow(99, 1)]
+        [DataRow(100, 0)]
+        public void ARaidCollectQuestDropsOnOneKillInTen(int rolled, int dropped)
+        {
+            World.Random.Setup(r => r.Next(0, 1000)).Returns(rolled);
+            Collect(MonsterVNum, 50, chance: 50, QuestType.CollectInRaid);
+
+            Assert.AreEqual(dropped, Roll().Count);
+        }
+
+        [TestMethod]
+        public void ARaidCollectQuestStopsDroppingOnceItIsDone()
+        {
+            Collect(MonsterVNum, 2, chance: 2, QuestType.CollectInRaid).ObjectivesCompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1);
 
             Assert.AreEqual(0, Roll().Count);
         }
@@ -141,7 +146,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void AHuntQuestDropsNothing()
         {
-            Collect(MonsterVNum, 2, chance: 10000, QuestType.Hunt);
+            Collect(MonsterVNum, 2, chance: 1000, QuestType.Hunt);
 
             Assert.AreEqual(0, Roll().Count);
         }
@@ -149,7 +154,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void AnyMonsterOfTheNamedTimeSpaceDropsTheItemOfATimeSpaceCollectQuest()
         {
-            Collect(3, 2, chance: 10000, QuestType.CollectInTs);
+            Collect(3, 2, chance: 1000, QuestType.CollectInTs);
 
             CollectionAssert.AreEqual(new[] { QuestItem }, Roll(timeSpaceId: 3).ToArray());
         }
@@ -157,7 +162,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void AnotherTimeSpaceDropsNothingForATimeSpaceCollectQuest()
         {
-            Collect(3, 2, chance: 10000, QuestType.CollectInTs);
+            Collect(3, 2, chance: 1000, QuestType.CollectInTs);
 
             Assert.AreEqual(0, Roll(timeSpaceId: 4).Count);
         }
@@ -165,53 +170,27 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public void AMonsterOutsideATimeSpaceDropsNothingForATimeSpaceCollectQuest()
         {
-            Collect(MonsterVNum, 2, chance: 10000, QuestType.CollectInTs);
+            Collect(MonsterVNum, 2, chance: 1000, QuestType.CollectInTs);
 
             Assert.AreEqual(0, Roll().Count);
         }
 
         [TestMethod]
-        public void ATimeSpaceCollectQuestStopsDroppingOnceTheBagHoldsEnough()
+        public void ATimeSpaceCollectQuestStopsDroppingOnceItIsDone()
         {
-            Collect(3, 2, chance: 10000, QuestType.CollectInTs);
-            World.InventoryService.AddItemToPocket(Session.Character,
-                InventoryItemInstance.Create(World.GenerateItemProvider().Create(QuestItem, 2), Session.Character.CharacterId));
+            Collect(3, 2, chance: 1000, QuestType.CollectInTs).ObjectivesCompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1);
 
             Assert.AreEqual(0, Roll(timeSpaceId: 3).Count);
         }
 
         [TestMethod]
-        public async Task ARaidCollectItemFallsOnceForAPartyCollectingIt()
+        [DataRow(QuestType.Collect)]
+        [DataRow(QuestType.CollectInRaid)]
+        public async Task EachPartyMemberCollectingAnItemRollsForOne(QuestType type)
         {
             var member = await APartyMemberAsync();
-            Collect(MonsterVNum, 2, chance: 2, QuestType.CollectInRaid);
-            Collect(MonsterVNum, 5, chance: 5, QuestType.CollectInRaid, member);
-
-            var drops = World.Create<QuestDropService>().RollDrops([Session.Character, member.Character], Monster, 1, null);
-
-            Assert.AreEqual(1, drops.Count);
-            Assert.AreEqual(Session.Character.CharacterId, drops[0].Collector.CharacterId);
-        }
-
-        [TestMethod]
-        public async Task AMemberWhoseRaidCounterIsFullLeavesTheDropToTheNext()
-        {
-            var member = await APartyMemberAsync();
-            var full = Collect(MonsterVNum, 2, chance: 2, QuestType.CollectInRaid);
-            full.ObjectiveProgress[full.Quest.QuestObjectives[0].QuestObjectiveId] = 2;
-            Collect(MonsterVNum, 5, chance: 5, QuestType.CollectInRaid, member);
-
-            var drops = World.Create<QuestDropService>().RollDrops([Session.Character, member.Character], Monster, 1, null);
-
-            Assert.AreEqual(member.Character.CharacterId, drops.Single().Collector.CharacterId);
-        }
-
-        [TestMethod]
-        public async Task AnItemCollectedInTheBagFallsForEachMemberCollectingIt()
-        {
-            var member = await APartyMemberAsync();
-            Collect(MonsterVNum, 2, chance: 10000);
-            Collect(MonsterVNum, 2, chance: 10000, collector: member);
+            Collect(MonsterVNum, 2, chance: 1000, type);
+            Collect(MonsterVNum, 5, chance: 1000, type, member);
 
             var drops = World.Create<QuestDropService>().RollDrops([Session.Character, member.Character], Monster, 1, null);
 

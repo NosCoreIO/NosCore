@@ -102,7 +102,8 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
                 mapItem.VNum,
                 mapItem.Amount,
                 mapItem.ItemInstance,
-                getPacket));
+                getPacket,
+                mapItem.ForQuest));
         }
     }
 }

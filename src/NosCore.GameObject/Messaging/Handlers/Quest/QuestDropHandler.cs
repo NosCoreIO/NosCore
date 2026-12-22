@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
@@ -23,12 +24,13 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
-    // A quest item drops for each attacker still collecting it, and for each member of their party on the
-    // map, and only the one it fell for may pick it up. It falls after the kill's own loot.
+    // Each attacker still collecting a quest item, and each member of their party on the map, rolls for one. It
+    // belongs to the party as its other loot does, and falls after the kill's own loot.
     [UsedImplicitly]
     [GameEventOrder(1)]
     public sealed class QuestDropHandler(IQuestDropService questDropService, IScriptedInstanceService scriptedInstanceService,
         IItemGenerationService itemGenerationService, IMapItemGenerationService mapItemGenerationService,
+        IGroupLootService groupLootService,
         ILogger<QuestDropHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         [UsedImplicitly]
@@ -53,7 +55,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
                 try
                 {
                     var dropped = mapItemGenerationService.Create(mapInstance, itemGenerationService.Create(vNum, 1),
-                        victim.PositionX, victim.PositionY, collector.CharacterId);
+                        victim.PositionX, victim.PositionY, collector.CharacterId,
+                        groupLootService.LootsAsParty(collector), forQuest: true);
                     await mapInstance.SendPacketAsync(dropped.GenerateDrop());
                 }
                 catch (Exception ex)

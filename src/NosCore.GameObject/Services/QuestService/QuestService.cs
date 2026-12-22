@@ -62,15 +62,22 @@ namespace NosCore.GameObject.Services.QuestService
         public async Task<bool> CountQuestItemAsync(PlayerComponentBundle character, short vNum, short amount, QuestItemSource source,
             short? fromVNum = null)
         {
-            if (QuestItemObjectives(character, vNum, source, fromVNum).FirstOrDefault() is not ({ } quest, { } objective))
+            var wanted = QuestItemObjectives(character, vNum, source, fromVNum).ToList();
+            if (wanted.FirstOrDefault() is not ({ } quest, { } objective))
             {
                 return false;
             }
 
+            // One item given by several monsters has an objective for each of them, and counts for them all.
+            foreach (var (_, shared) in wanted.Where(w => w.Quest == quest))
+            {
+                quest.ObjectiveProgress[shared.QuestObjectiveId] = Math.Min(quest.RequiredAmount(shared),
+                    quest.ObjectiveProgress.GetValueOrDefault(shared.QuestObjectiveId) + Math.Max((short)1, amount));
+            }
+
             var type = quest.Quest.QuestType;
             var required = quest.RequiredAmount(objective);
-            var count = Math.Min(required, quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId) + Math.Max((short)1, amount));
-            quest.ObjectiveProgress[objective.QuestObjectiveId] = count;
+            var count = quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId);
             await character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, QuestItemSources.ProgressMessage(type), QuestItemArgument,
                 vNum, $"{count}/{required}"));
             if (quest.AreObjectivesComplete())

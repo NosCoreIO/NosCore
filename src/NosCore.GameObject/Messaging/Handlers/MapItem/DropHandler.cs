@@ -42,13 +42,17 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var visualId = evt.VisualId;
             var amount = evt.Amount;
             var mapInstance = session.Character.MapInstance;
-            if (item.Item.ItemType is ItemType.Quest1 or ItemType.Quest2
+            if (evt.ForQuest || item.Item.ItemType is ItemType.Quest1 or ItemType.Quest2
                 && questService.TakesQuestItem(session.Character, evt.VNum, QuestItemSource.Pickup))
             {
-                // A collect quest's drop never reaches the bag.
+                // A collect quest's drop never reaches the bag, not even one more than the quest asks for.
                 if (mapInstance.TryRemoveMapItem(visualId))
                 {
-                    await questService.CountQuestItemAsync(session.Character, evt.VNum, amount, QuestItemSource.Pickup);
+                    foreach (var member in session.Character.PartyOn(mapInstance.EcsWorld))
+                    {
+                        await questService.CountQuestItemAsync(member, evt.VNum, amount, QuestItemSource.Pickup);
+                    }
+
                     await mapInstance.SendPacketAsync(evt.GenerateGet());
                 }
 

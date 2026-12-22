@@ -171,14 +171,15 @@ public static class MapWorldSpawns
         Instant droppedAt,
         Guid itemInstanceId,
         IItemInstance? itemInstance,
-        bool partyLoot = false)
+        bool partyLoot = false,
+        bool forQuest = false)
     {
         return world.Exclusive(w =>
         {
             var entity = w.Create(
                 new EntityIdentityComponent(visualId, VisualType.Object),
                 new PositionComponent(positionX, positionY, 0, mapInstanceId),
-                new MapItemDataComponent(vNum, amount, ownerId, droppedAt, itemInstanceId, itemInstance, partyLoot)
+                new MapItemDataComponent(vNum, amount, ownerId, droppedAt, itemInstanceId, itemInstance, partyLoot, forQuest)
             );
             return entity;
         });
