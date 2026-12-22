@@ -71,19 +71,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACharacterAtTheLastLevelGetsTheBuff()
         {
-            await new Spec("A character up to level 80 is given the buff, shown at the character's own level")
-                .Given(TheCharacterIsAtLevel_, 80)
+            await new Spec("A character up to level 85 is given the buff, shown at the character's own level")
+                .Given(TheCharacterIsAtLevel_, 85)
                 .WhenAsync(TheBuffIsRefreshed)
                 .Then(TheCharacterHasTheBuff_, true)
-                .And(TheBuffIconShowsAtLevel_, 80)
+                .And(TheBuffIconShowsAtLevel_, 85)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task ACharacterPastTheLastLevelGetsNothing()
         {
-            await new Spec("A character past level 80 is not given the buff")
-                .Given(TheCharacterIsAtLevel_, 81)
+            await new Spec("A character past level 85 is not given the buff")
+                .Given(TheCharacterIsAtLevel_, 86)
+                .WhenAsync(TheBuffIsRefreshed)
+                .Then(TheCharacterHasTheBuff_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterWithHeroicLevelsGetsNothing()
+        {
+            await new Spec("A character whose heroic levels are on is not given the buff, even at level 85")
+                .Given(TheCharacterIsAtLevel_, 85)
+                .And(TheCharacterHasHeroLevel_, 1)
+                .WhenAsync(TheBuffIsRefreshed)
+                .Then(TheCharacterHasTheBuff_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task HeroicLevelsTakeTheBuffOff()
+        {
+            await new Spec("A character holding the buff loses it once its heroic levels are on")
+                .Given(TheCharacterIsAtLevel_, 85)
+                .AndAsync(TheCharacterHasBeenGivenTheBuff)
+                .And(TheCharacterHasHeroLevel_, 1)
                 .WhenAsync(TheBuffIsRefreshed)
                 .Then(TheCharacterHasTheBuff_, false)
                 .ExecuteAsync();
@@ -135,8 +158,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task LevellingPastTheLastLevelTakesTheBuffOff()
         {
-            await new Spec("Levelling from 80 to 81 takes the buff off")
-                .Given(TheCharacterIsAtLevel_, 80)
+            await new Spec("Levelling from 85 to 86 takes the buff off")
+                .Given(TheCharacterIsAtLevel_, 85)
                 .AndAsync(TheCharacterHasBeenGivenTheBuff)
                 .WhenAsync(TheCharacterLevelsUp)
                 .Then(TheCharacterHasTheBuff_, false)
@@ -146,8 +169,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task LevellingUpBelowTheLastLevelKeepsTheBuff()
         {
-            await new Spec("Levelling from 79 to 80 keeps the buff")
-                .Given(TheCharacterIsAtLevel_, 79)
+            await new Spec("Levelling from 84 to 85 keeps the buff")
+                .Given(TheCharacterIsAtLevel_, 84)
                 .AndAsync(TheCharacterHasBeenGivenTheBuff)
                 .WhenAsync(TheCharacterLevelsUp)
                 .Then(TheCharacterHasTheBuff_, true)
@@ -155,6 +178,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void TheCharacterIsAtLevel_(int level) => Session.Character.Level = (byte)level;
+
+        private void TheCharacterHasHeroLevel_(int heroLevel) => Session.Character.HeroLevel = (byte)heroLevel;
 
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 

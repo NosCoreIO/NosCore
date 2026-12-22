@@ -12,7 +12,9 @@ namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class LowLevelBuffService(IBuffService buffService, ICardCatalog cardCatalog) : ILowLevelBuffService
 {
-    public const byte LastLevel = 80;
+    // Given while heroic levels are off, seen as high as level 85. No character above 85 without
+    // heroic levels has been observed, so whether the card would stop there too is unknown.
+    public const byte LastLevel = 85;
 
     public async Task RefreshAsync(PlayerComponentBundle character)
     {
@@ -22,7 +24,7 @@ public sealed class LowLevelBuffService(IBuffService buffService, ICardCatalog c
         }
 
         var hasBuff = buffService.HasBuff(character, card.CardId);
-        if (character.Level > LastLevel)
+        if (character.Level > LastLevel || character.HeroLevel > 0)
         {
             if (hasBuff)
             {
