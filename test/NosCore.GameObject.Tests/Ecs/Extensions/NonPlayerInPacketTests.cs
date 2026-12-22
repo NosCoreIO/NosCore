@@ -48,6 +48,15 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
+        public void AMonsterWhoseVnumIsZeroKeepsItInTheMapEntry()
+        {
+            var monster = new MonsterComponentBundle(
+                _map.EcsWorld.CreateMonster(302, new NpcMonsterDto { NpcMonsterVNum = 0, MaxHp = 546, Level = 16 }, _map, 12, 14, 2, 12, 14, false, true, false), _map.EcsWorld);
+
+            Assert.AreEqual("0", monster.GenerateIn().VNum);
+        }
+
+        [TestMethod]
         public void AnNpcAppearsWithItsDialog()
         {
             var npc = new NpcComponentBundle(
