@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
+using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -31,7 +32,7 @@ namespace NosCore.WebApi.Controllers
     [Route("api/[controller]")]
     public class AuthController(JwtSigning signing, IDao<AccountDto, long> accountDao,
             ILogger<AuthController> logger, IHasher hasher, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IAuthHub authHub)
+            IAuthHub authHub, IClock clock)
         : Controller
     {
         [AllowAnonymous]
@@ -55,7 +56,7 @@ namespace NosCore.WebApi.Controllers
             }
 
             if (!string.IsNullOrEmpty(account.MfaSecret)
-                && !await authHub.RedeemMfaCodeAsync(account.Name, MfaCode.SliceOf(account.MfaSecret, session.Mfa)))
+                && !await authHub.RedeemMfaCodeAsync(account.Name, MfaCode.SliceOf(account.MfaSecret, session.Mfa, clock.GetCurrentInstant())))
             {
                 return BadRequest(logLanguage[LogLanguageKey.MFA_INCORRECT]);
             }

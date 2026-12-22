@@ -7,6 +7,7 @@
 using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
@@ -20,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInput)]
-    public sealed class MfaHandler(ICharacterListService characterList, IAuthHub authHub)
+    public sealed class MfaHandler(ICharacterListService characterList, IAuthHub authHub, IClock clock)
     {
         public const int MaxAttempts = 3;
 
@@ -39,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (await authHub.RedeemMfaCodeAsync(session.Account.Name, MfaCode.SliceOf(session.Account.MfaSecret, packet.Value)))
+            if (await authHub.RedeemMfaCodeAsync(session.Account.Name, MfaCode.SliceOf(session.Account.MfaSecret, packet.Value, clock.GetCurrentInstant())))
             {
                 session.Auth.MfaValidated = true;
                 await characterList.SendAsync(session);

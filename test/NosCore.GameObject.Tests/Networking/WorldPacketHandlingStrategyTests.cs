@@ -31,7 +31,6 @@ using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Threading.Tasks;
-using TwoFactorAuthNet;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using NosCore.Data.Enumerations.Audit;
 
@@ -411,7 +410,7 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void AccountHasMfaAndItIsNotValidated()
         {
-            Session.Account.MfaSecret = new TwoFactorAuth().CreateSecret();
+            Session.Account.MfaSecret = TestMfa.CreateSecret();
             Session.Auth.MfaValidated = false;
         }
 

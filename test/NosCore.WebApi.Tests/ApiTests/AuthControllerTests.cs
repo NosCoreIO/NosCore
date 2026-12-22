@@ -26,7 +26,6 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TwoFactorAuthNet;
 
 namespace NosCore.WebApi.Tests.ApiTests
 {
@@ -48,7 +47,7 @@ namespace NosCore.WebApi.Tests.ApiTests
             Session = await World.CreateSessionAsync();
             Logger = new Mock<ILogger<AuthController>>();
             Controller = new AuthController(new JwtSigning(), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer,
-               new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()));
+               new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()), World.Clock);
         }
 
         [TestMethod]
@@ -193,12 +192,10 @@ namespace NosCore.WebApi.Tests.ApiTests
             }
         }
 
-        private TwoFactorAuth Tfa;
 
         private async Task UserHasMfaEnabled()
         {
-            Tfa = new TwoFactorAuth();
-            Session.Account.MfaSecret = Tfa.CreateSecret();
+            Session.Account.MfaSecret = TestMfa.CreateSecret();
             await World.AccountDao.TryInsertOrUpdateAsync(Session.Account).OrThrowAsync();
         }
 
@@ -210,7 +207,7 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test",
-                Mfa = Tfa.GetCode(string.Concat(Session.Account.MfaSecret.NotNull().Reverse())),
+                Mfa = TestMfa.CodeAt(string.Concat(Session.Account.MfaSecret.NotNull().Reverse()), World.Clock.GetCurrentInstant()),
             });
         }
 
@@ -237,7 +234,7 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test2",
-                Mfa = Tfa.GetCode(string.Concat(Session.Account.MfaSecret.NotNull().Reverse())),
+                Mfa = TestMfa.CodeAt(string.Concat(Session.Account.MfaSecret.NotNull().Reverse()), World.Clock.GetCurrentInstant()),
             });
         }
 
@@ -289,7 +286,7 @@ namespace NosCore.WebApi.Tests.ApiTests
         }
 
         // Taken once, so a test that offers it twice offers the same code even across a time slice.
-        private string CurrentCode => _currentCode ??= Tfa.GetCode(Session.Account.MfaSecret);
+        private string CurrentCode => _currentCode ??= TestMfa.CodeAt(Session.Account.MfaSecret.NotNull(), World.Clock.GetCurrentInstant());
         private string? _currentCode;
 
         [TestMethod]

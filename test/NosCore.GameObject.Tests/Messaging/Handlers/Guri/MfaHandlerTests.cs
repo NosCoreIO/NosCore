@@ -22,7 +22,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
-using TwoFactorAuthNet;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 {
@@ -179,7 +178,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private async Task TheCurrentCodeWasUsedElsewhereAsync() =>
             Assert.IsTrue(await _authHub.RedeemMfaCodeAsync(_session.Account.Name,
-                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode)));
+                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode, World.Clock.GetCurrentInstant())));
 
         private async Task TheAccountsTriesWereSpentOnOtherConnectionsAsync()
         {
@@ -192,7 +191,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void TheAttemptWindowPasses() => World.Clock.Advance(GuessLimit.Window);
 
         // Taken once, so a test that offers it twice offers the same code even across a time slice.
-        private string CurrentCode => _currentCode ??= new TwoFactorAuth().GetCode(_session.Account.MfaSecret.NotNull());
+        private string CurrentCode => _currentCode ??= TestMfa.CodeAt(_session.Account.MfaSecret.NotNull(), World.Clock.GetCurrentInstant());
         private string? _currentCode;
 
         private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInput, 3, 0L, CurrentCode);
@@ -221,7 +220,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void SessionShouldNotBeDisconnected() => _channel.Verify(c => c.DisconnectAsync(), Times.Never);
 
         private void AccountHasMfaSecret() =>
-            _session.Account.MfaSecret = new TwoFactorAuth().CreateSecret();
+            _session.Account.MfaSecret = TestMfa.CreateSecret();
 
         private void AccountHasNoMfaSecret() =>
             _session.Account.MfaSecret = null;
