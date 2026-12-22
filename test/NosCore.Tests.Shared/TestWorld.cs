@@ -541,6 +541,30 @@ namespace NosCore.Tests.Shared
 
         public GroupLootService GroupLootService => Create<GroupLootService>();
 
+        // The returned service is also what World.Create<T>() hands out as IMinilandService from then on.
+        public GameObject.Services.MinilandService.MinilandService CreateMinilandService()
+        {
+            Inject<IMinilandRegistry>(Create<MinilandRegistry>());
+            var service = Create<GameObject.Services.MinilandService.MinilandService>();
+            Inject<IMinilandService>(service);
+            return service;
+        }
+
+        public async Task SeedMinilandAsync(ClientSession owner)
+        {
+            await MinilandDao.TryInsertOrUpdateAsync(new MinilandDto { OwnerId = owner.Character.CharacterId }).OrThrowAsync();
+            await SeedMinilandEntrancesAsync();
+        }
+
+        public async Task<GameObject.Services.MinilandService.MinilandService> OpenMinilandAsync(ClientSession owner)
+        {
+            await SeedMinilandAsync(owner);
+            var service = CreateMinilandService();
+            var miniland = await service.InitializeAsync(owner.Character, MapInstanceGeneratorService);
+            owner.Character.MapInstance = GetMap(miniland.MapInstanceId);
+            return service;
+        }
+
         public async Task SeedMinilandEntrancesAsync()
         {
             await PortalDao.TryInsertOrUpdateAsync(new PortalDto
