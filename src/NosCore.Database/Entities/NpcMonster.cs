@@ -234,6 +234,12 @@ namespace NosCore.Database.Entities
 
         public int SpawnMobOrColor { get; set; }
 
+        /// <summary>The quest whose holder, standing next to this monster, makes it call up waves of SpawnMobOrColor; null for any other monster.</summary>
+        public short? SummonsForQuestId { get; set; }
+
+        /// <summary>How many monsters each of those waves holds.</summary>
+        public byte QuestWaveSize { get; set; }
+
         public short SpriteSize { get; set; }
 
         public byte CellSize { get; set; }
