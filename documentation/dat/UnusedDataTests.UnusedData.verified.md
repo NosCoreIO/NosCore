@@ -32,7 +32,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 85 | 11 | SwapPlacesWithTarget | Swaps places with the target. Once the effect ends, the character returns to their initial position. | 7 cards |
 | 23 | 52 | HpmpReceiveAdditionalMp | You receive an additional %s MP. (Cannot exceed %s%% of your maximum MP.) | 5 items |
 | 46 | 21 | SpecialBehaviourJumpToEveryObject | Jump onto every object within a distance of %s field(s). | 5 monsters |
-| 53 | 21 | LordHatusSunWolfCommandChance | There's a %s%% chance the Sun Wolf receives the command to cast %s on the target. | 5 skills |
 | 75 | 41 | JumpBackPushRangedDurationIncreased | The effect duration for a ranged attack is increased by %s. | 5 cards |
 | 75 | 51 | JumpBackPushMagicalDurationIncreased | The effect duration for a magic attack is increased by %s. | 5 cards |
 | 76 | 31 | FairyXpIncreaseSpicesNotConsumedChance | Provides a %s%% chance spices aren't consumed when cooking. | 1 card, 4 items |
@@ -56,7 +55,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 131 | 21 | DurationReducedOnBlackout | The duration is reduced by %s second(s) if a Daze is triggered. | 4 cards |
 | 27 | 31 | SpecialEffectsGibberish | gibberish is spoken. | 3 cards |
 | 36 | 41 | TimeCircleSkillsCancelAllBuff | Cancels all buffs. | 3 monsters |
-| 52 | 31 | BossMonstersSkillSunWolfAndCasterBuffChance | The Sun Wolf and caster have a %s%% chance to receive %s. | 3 skills |
 | 59 | 31 | SummonSkillSummon | Summons 1 %s with a probability of %s%%. | 1 skill, 2 monsters |
 | 63 | 11 | FocusEnemyAttentionSkillFocusEnemyAttention | Attracts nearby enemies' attention to you. | 3 cards |
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
@@ -77,7 +75,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 49 | 11 | SpCardUpgradeLowerSpScroll | Use Lower SP Protection Scroll. | 2 items |
 | 49 | 21 | SpCardUpgradeHigherSpScroll | Use Higher SP Protection Scroll. | 2 items |
 | 49 | 51 | SpCardUpgradePetTrainerExperience | The Pet Trainer specialist gains %s%% more experience. | 2 items |
-| 51 | 41 | DrainSunWolfCastsEffectChance | If you are attacked by the Sun Wolf, there's a %s%% chance %s is cast. | 2 cards |
 | 59 | 51 | SummonSkillDamageFromRageBarAtWaterfallFrenzy | If you have reached Waterfall Frenzy, damage increases by %s%% of the current Rage bar while this in turn drops by %s%%. | 2 skills |
 | 60 | 11 | InflictSkillInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 2 skills |
 | 63 | 21 |  |  | 2 cards |
@@ -114,10 +111,7 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 50 | 21 | HugeSnowmanEarthQuake | An earthquake. All lying players suffer damage of up to 99%. | 1 skill |
 | 50 | 51 | HugeSnowmanHpReducedWithoutDying | Decreases HP without dying. | 1 card |
 | 51 | 11 | DrainCastDrain | Cast Drain on the enemy. | 1 card |
-| 51 | 31 | DrainSunWolfDurationIncreasedChance | If you are attacked by the Sun Wolf, this duration has a %s%% chance of increasing by 3 seconds (max. %s times). | 1 card |
 | 52 | 21 | BossMonstersSkillHpFromSunWolf | You gain additional HP equal to %s%% of the Sun Wolf's HP. (Cannot exceed %s%% of your maximum HP.) | 1 card |
-| 52 | 41 | BossMonstersSkillSunWolfResurrected | If the Sun Wolf is already dead, it is resurrected with %s%% HP. | 1 skill |
-| 52 | 51 | BossMonstersSkillSunchaserAttackWhenSunWolfHealthy | If the Sun Wolf has more than %s%% HP, the Sunchaser's attack power increases by %s%%. | 1 card |
 | 53 | 11 | LordHatusInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
 | 53 | 41 | LordHatusDamageCap | You cannot deal more than %s damage to enemies. | 1 card |
 | 54 | 11 | LordCalvinasInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |

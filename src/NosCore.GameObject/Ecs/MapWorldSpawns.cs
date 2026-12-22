@@ -230,6 +230,8 @@ public static class MapWorldSpawns
             w.Add(entity, FalconComponent.Fresh);
             w.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
             w.Add(entity, default(SpecialistGaugeComponent));
+            w.Add(entity, new SunWolfOwnerComponent(0, Instant.MinValue));
+            w.Add(entity, SunWolfComponent.Fresh);
             w.Add(entity, TeleportMarkComponent.Fresh);
             w.Add(entity, EnergyFieldSearchComponent.Fresh);
             w.Add(entity, new EntityLocationComponent(new EntityLocation(world, entity)));

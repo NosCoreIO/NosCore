@@ -68,6 +68,10 @@ public interface IBuffService
     // Counts a hit that took HP off the target, for the cards that end after enough of them.
     Task CountHitTakenAsync(IAliveEntity target, int damage);
 
+    // Adds three seconds to each running card whose line of this effect rolls under its chance, at most as many
+    // times as the line says.
+    Task ProlongAsync(IAliveEntity target, BCardEffect effect);
+
     Task CountAttackMadeAsync(IAliveEntity attacker);
 
     // A player killed by another player: the cards they wore move the killer's HP by a share of what the killer is missing.

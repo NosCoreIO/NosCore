@@ -17,6 +17,8 @@ namespace NosCore.Parser.Parsers
             {
                 // Sleep ends with the first hit its bearer takes.
                 [36] = (BCardType.CardType.BuffStacks, 41, 1, 36),
+                // Call of the Wild brings a fallen Sun Wolf back.
+                [909] = (BCardType.CardType.BossMonstersSkill, 41, 100, 0),
                 [131] = (BCardType.CardType.FairyElementAndFishing, 11, 30, 0),
             };
     }

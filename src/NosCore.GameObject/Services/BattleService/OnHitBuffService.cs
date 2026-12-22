@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.Enumerations;
@@ -40,6 +41,12 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
             if (skillElement == ElementType.Dark)
             {
                 await InflictAsync(defender, defender, defenderCards, OnHitTrigger.SelfWhenHitByDarkness);
+            }
+
+            if (attacker.IsSunWolf())
+            {
+                await buffService.ProlongAsync(defender, BCardEffect.DrainSunWolfDurationIncreasedChance);
+                await InflictAsync(defender, attacker, defenderCards, OnHitTrigger.SelfWhenHitBySunWolf);
             }
         }
 

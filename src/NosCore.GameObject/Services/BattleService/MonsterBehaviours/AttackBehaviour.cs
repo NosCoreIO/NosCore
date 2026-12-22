@@ -17,6 +17,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -52,7 +53,7 @@ public sealed class AttackBehaviour(
 
         var basic = BasicAttack(entity);
         var ready = IsReady(entity, basic);
-        var ordered = ready ? Ordered(entity) : null;
+        var ordered = ready || entity.IsSunWolf() ? Ordered(entity) : null;
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
@@ -64,18 +65,18 @@ public sealed class AttackBehaviour(
             return BehaviourOutcome.PassOn(target);
         }
 
-        if (ordered != null && entity is MonsterComponentBundle obeying)
+        if (ordered != null)
         {
-            obeying.OrderedSkill = null;
+            entity.ForgetOrder();
         }
 
         await AttackAsync(entity, target, skill, basic, ordered != null);
         return BehaviourOutcome.Driven;
     }
 
-    // The skill a script told the monster to cast on its next move, whatever its chance or its cooldown.
+    // The skill a script or a wolf's owner told the entity to cast on its next move, whatever its chance or its cooldown.
     private ChosenSkill? Ordered(INonPlayableEntity entity) =>
-        entity is MonsterComponentBundle { OrderedSkill: { } vnum } && skillCatalog.GetSkill(vnum) is { } dto
+        entity.OrderedSkillVNum() is { } vnum && skillCatalog.GetSkill(vnum) is { } dto
             ? Chosen(entity, dto)
             : null;
 
@@ -95,11 +96,14 @@ public sealed class AttackBehaviour(
     // cooldown counts tenths: no monster casts a skill again sooner than twice its Skill.dat cooldown.
     private const int BasicCooldownStepMs = 200;
 
+    // In the traces a Sun Wolf strikes every 1.2 seconds, a tenth for each step of its basic cooldown.
+    private const int SunWolfCooldownStepMs = 100;
+
     // Paced by the monster's basic cooldown whether it strikes with a skill or a plain blow.
     private ChosenSkill BasicAttack(INonPlayableEntity entity)
     {
         var npcMonster = entity.NpcMonster;
-        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * BasicCooldownStepMs);
+        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * (entity.IsSunWolf() ? SunWolfCooldownStepMs : BasicCooldownStepMs));
         if (BasicAttackSkill(catalog.GetSkills(npcMonster.NpcMonsterVNum)) is { } basic
             && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
         {

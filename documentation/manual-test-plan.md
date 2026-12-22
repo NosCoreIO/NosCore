@@ -1136,6 +1136,18 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Slot 9 with 20 fuel gives Improved Excess Fuel, which burns 4 fuel at a time and turns into Excess Fuel at 0
 - [ ] Slot 4 empties the bar and gives back 2% of the HP for every 10 points
 
+### The Sunchaser's Sun Wolf — BCard types 51/31, 51/41, 52/31-51 and 53/21
+
+- [ ] Transform into the Sunchaser (4582): a Sun Wolf named after you appears beside you at your level. It walks after
+      you, sits when you sit, and appears beside you once you are more than 16 cells away
+- [ ] Attack a monster: the wolf attacks it too, about every 1.2 seconds. It leaves monsters nobody fights alone
+- [ ] Cast Wolf Charge, Back Kick, Solar Eruption, Wolf Pack or Whirling Wolf: your own cast does no damage, a mark
+      shows under the wolf, and the wolf strikes the target with its own skill, leaping to it first if it is far
+- [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: a new one is back within a second.
+      Without the card it stays away until you cast Nature's Healing or die and revive
+- [ ] Cast Nature's Healing: both of you get the healing card
+- [ ] Mount: the wolf leaves, and it is back when you dismount. Take the card off: it leaves for good
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

@@ -57,6 +57,8 @@ public static partial class GameObjectMapper
     // A row passed as a game object is copied as the row alone.
     public static partial MateDto ToMateDto(MateDto row);
 
+    public static partial NpcMonsterDto ToNpcMonsterDto(NpcMonsterDto row);
+
     public static partial MailDto ToMailDto(MailDto row);
 
     public static partial FamilyDto ToFamilyDto(FamilyDto row);

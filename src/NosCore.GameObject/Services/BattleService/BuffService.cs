@@ -32,6 +32,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     IRandomProvider randomProvider, IDebuffResistanceService debuffResistanceService, IGameEventDispatcher gameEvents,
     ITargetResolver targetResolver) : IBuffService
 {
+    private static readonly Duration Prolongation = Duration.FromSeconds(3);
+
     // A card can bring in or take away other cards, so the parts that do take the service they belong to.
     private BuffVitals Vitals => field ??= new(this);
 
@@ -554,6 +556,42 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 {
                     await RemoveAsync(target, (short)bCard.SecondData);
                 }
+            }
+        }
+    }
+
+    public async Task ProlongAsync(IAliveEntity target, BCardEffect effect)
+    {
+        if (target.BuffState() is not { } buffs)
+        {
+            return;
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (buff.ExpiresAt <= now || buff.ExpiresAt == Instant.MaxValue
+                || buff.BCards.FirstOrDefault(b => b.Effect() == effect) is not { } line
+                || buff.TimesProlonged >= line.SecondData || !randomProvider.RollsPercent(line.FirstData))
+            {
+                continue;
+            }
+
+            var prolonged = buff with { ExpiresAt = buff.ExpiresAt + Prolongation, TimesProlonged = buff.TimesProlonged + 1 };
+            if (buffs.TryUpdate(cardId, prolonged, buff) && target.MapInstance is { } map)
+            {
+                await map.SendPacketAsync(new BfPacket
+                {
+                    VisualType = target.VisualType,
+                    VisualId = target.VisualId,
+                    Buff = new BfPacket.BuffElementSubPacket
+                    {
+                        ChargeValue = 0,
+                        BuffId = cardId,
+                        Duration = (int)((prolonged.ExpiresAt - now).TotalMilliseconds / 100),
+                    },
+                    BuffLevel = buff.CasterLevel ?? 0,
+                });
             }
         }
     }
