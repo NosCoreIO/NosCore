@@ -240,7 +240,8 @@ supplies its entrance monsters, where the boss door lands players and each wave 
 A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
 declared like a time-space, with `Teams(min, max)`, `HelperReward(vnum, amount)`, `AlsoStart(x, y)` (another start cell the members are dealt
 between), `WinsPerDay(n)`, `HudValue(n)`, `InAct6()`, `Loot(spread, piles…)` and
-`Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+`Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used; `QuietGate` opens it
+without the door line) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
 runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
 so each round lands somewhere new. From `instances/raid-draco.csx`:
 

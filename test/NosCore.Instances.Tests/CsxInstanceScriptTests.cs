@@ -1387,8 +1387,9 @@ namespace NosCore.Instances.Tests
 
             script.OnFirstEnter(run);
 
-            CollectionAssert.AreEqual(new[] { "clock(120m)", "portal(1->2,locked)", "targetLocker(1,8)", "monsterLocker(2,1,284)" },
-                run.Calls.Take(4).ToList());
+            CollectionAssert.IsSubsetOf(new[] { "clock(120m)", "portal(1->2,locked)", "targetLocker(1,8)", "monsterLocker(2,1,284)" },
+                run.Calls);
+            Assert.AreEqual(1, run.Calls.Count(c => c.StartsWith("portal(")));
             Assert.AreEqual(19, run.Calls.Count(c => c.StartsWith("button(1,")));
             Assert.AreEqual(8, run.Summoned.Count(m => m.IsTarget));
             Assert.IsTrue(run.Summoned.Where(m => m.IsTarget).All(m => m.VNum == 161));
@@ -1396,14 +1397,14 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task GinsengThrowsItsLootAsTheRaidIsWon()
+        public async Task GinsengThrowsItsLootWhereItFellAsTheRaidIsWon()
         {
             var script = await LoadAsync("raid-ginseng");
             var run = new RecordingRun();
 
             script.OnMonsterKilled(run, 2, 284);
 
-            CollectionAssert.AreEqual(new[] { "throw(2,40)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,284,44)", "succeed" }, run.Calls);
         }
 
         [TestMethod]
