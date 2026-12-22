@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222225553_AddSpecialistPowerGauges";
+    public override string LastMigrationId => "20261222233120_WarehouseWritesWithTheCharacter";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2043,6 +2043,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<byte>("Upgrade")
                     .HasColumnType("smallint");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.HasKey("Id");
 
@@ -4387,9 +4393,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("CharacterId");
+                b.HasIndex("CharacterId", "Type")
+                    .IsUnique();
 
-                b.HasIndex("FamilyId");
+                b.HasIndex("FamilyId", "Type")
+                    .IsUnique();
 
                 b.ToTable("Warehouse");
             });
@@ -4412,28 +4420,10 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ItemInstanceId");
 
-                b.HasIndex("WarehouseId");
+                b.HasIndex("WarehouseId", "Slot")
+                    .IsUnique();
 
                 b.ToTable("WarehouseItem");
-            });
-
-        modelBuilder.Entity("NosCore.Database.Entities.WarehouseOperation", b =>
-            {
-                b.Property<Guid>("WarehouseOperationId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<short>("Amount")
-                    .HasColumnType("smallint");
-
-                b.Property<Instant>("CreatedAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.HasKey("WarehouseOperationId");
-
-                b.HasIndex("CreatedAt");
-
-                b.ToTable("WarehouseOperation");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.UsableInstance", b =>

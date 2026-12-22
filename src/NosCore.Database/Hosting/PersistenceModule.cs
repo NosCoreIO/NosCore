@@ -51,6 +51,7 @@ public sealed class PersistenceModule : Autofac.Module
                 // which costs seconds on every start of an up-to-date database.
                 if (context.Database.GetPendingMigrations().Any())
                 {
+                    context.SeparateWarehouseDuplicatesAsync().GetAwaiter().GetResult();
                     context.Database.Migrate();
                 }
             });
