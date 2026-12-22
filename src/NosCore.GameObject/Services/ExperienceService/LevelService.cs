@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceService;
@@ -61,7 +62,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
         public async Task SetLevelAsync(PlayerComponentBundle player, byte level)
         {
-            player.Level = level;
+            player.Level = Math.Min(level, experienceService.MaxLevel);
             player.LevelXp = 0;
             player.Hp = player.MaxHp;
             player.Mp = player.MaxMp;
@@ -110,9 +111,10 @@ namespace NosCore.GameObject.Services.ExperienceService
 
         public async Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel)
         {
-            player.JobLevel = player.Class == CharacterClassType.Adventurer && jobLevel > PlayerComponentBundle.AdventurerMaxJobLevel
+            var maxJobLevel = player.Class == CharacterClassType.Adventurer
                 ? PlayerComponentBundle.AdventurerMaxJobLevel
-                : jobLevel;
+                : jobExperienceService.MaxLevel;
+            player.JobLevel = Math.Min(jobLevel, maxJobLevel);
             player.JobLevelXp = 0;
             await player.SendPacketAsync(GenerateLev(player));
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
@@ -120,7 +122,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
         public async Task SetHeroLevelAsync(PlayerComponentBundle player, byte level)
         {
-            player.HeroLevel = level;
+            player.HeroLevel = Math.Min(level, heroExperienceService.MaxLevel);
             player.HeroLevelXp = 0;
             await player.SendPacketAsync(player.GenerateStat());
             await player.SendPacketAsync(player.GenerateStatInfo());
