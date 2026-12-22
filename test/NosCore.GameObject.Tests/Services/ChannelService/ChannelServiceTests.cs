@@ -645,7 +645,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private void ThePlayerShouldHaveMovedTo_(long channelId)
         {
             Assert.IsTrue(Moved);
-            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, channelId, It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, channelId, Session.SessionId, It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
         }
 
         private async Task EnteringAnAct4Instance()
