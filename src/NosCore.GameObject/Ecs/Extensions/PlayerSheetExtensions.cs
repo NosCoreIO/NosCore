@@ -168,7 +168,7 @@ public static class PlayerSheetExtensions
             Compliment = (short)(player.Authority == AuthorityType.Moderator ? 500 : player.Compliment),
             // c_info's morph is a short, too small for a monster look; the c_mode sent after it shows that.
             Morph = player.InMonsterForm ? (short)0 : (short)player.ShownMorph,
-            Invisible = false,
+            Invisible = player.Invisible,
             FamilyLevel = player.Family?.FamilyLevel ?? 0,
             MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
             ArenaWinner = false

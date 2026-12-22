@@ -1874,7 +1874,8 @@ Use two clients on the same map.
 - [ ] A hostile monster does not notice a hidden player walking past, and one that was
       chasing you gives up when you hide
 - [ ] A monster that sees hidden things (BCard 40/52) still notices and attacks a hidden player
-- [ ] Enter a map while hidden: players already there do not see you arrive
+- [ ] Enter a map while hidden: players already there do not see you arrive, and you still see
+      yourself see-through
 
 ### The cell and attack class a hit line names
 
