@@ -51,6 +51,12 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(_savedRespawns.Count, _savedRespawns.Select(r => r.RespawnMapTypeId).Distinct().Count());
 
         [TestMethod]
+        [DataRow(MapTypeType.Act7)]
+        [DataRow(MapTypeType.CelestialSpire)]
+        public void MoritiusMonstersCarryTenTimesTheGold(MapTypeType type) =>
+            Assert.AreEqual(10, (int)_saved.Single(m => m.MapTypeId == type).GoldMultiplier);
+
+        [TestMethod]
         public void EveryRespawnAMapTypePointsToIsStored()
         {
             var stored = _savedRespawns.Select(r => r.RespawnMapTypeId).ToHashSet();
