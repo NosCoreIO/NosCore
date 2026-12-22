@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheAngelSizesUpTheDemon()
         {
-            _canFight = GameObject.Services.BattleService.BattleService.AreAct4Opponents(_angel.Character, _demon.Character);
+            _canFight = GameObject.Services.BattleService.Hostility.AreAct4Opponents(_angel.Character, _demon.Character);
         }
 
         private void TheRevivalPointOfIsResolved_(FactionType faction)

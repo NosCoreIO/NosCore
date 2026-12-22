@@ -1,0 +1,111 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Linq;
+using NodaTime;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.ArenaService;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MovementService;
+using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
+using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Shared.I18N;
+using NosCore.Core.Observability;
+
+namespace NosCore.GameObject.Services.BattleService;
+
+// Who may strike whom.
+public static class Hostility
+{
+    // NoAttack is a state-only gate (locked / sleeping / vehicled); the faction
+    // rule below is what decides who's on whose side. Characters and NPCs are
+    // allies — players can't kill a shop NPC via a crafted UseSkill packet, and
+    // guards never friendly-fire a player — so any ally pairing bails first.
+    // Monsters are opposing-faction to both and are free to hit either, apart from
+    // a monster summoned to fight beside one of them, which takes its side. Area
+    // targets go through this too, so PvP only needs deciding here.
+    public static bool CanAttack(IAliveEntity origin, IAliveEntity target)
+    {
+        if (!CanCast(origin) || !target.IsAlive) return false;
+        if (target.NoAttack) return false;
+        if (origin is PlayerComponentBundle attacker && target is PlayerComponentBundle defender)
+        {
+            return Arena.AreOpponents(attacker, defender) || AreTalentArenaOpponents(attacker, defender)
+                || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
+        }
+        if (AreAllies(origin, target)) return false;
+        return !AreOnTheSameSide(origin, target);
+    }
+
+    // Only the two fighters in the ring hit each other, and only once their round has started.
+    public static bool AreTalentArenaOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
+    {
+        return attacker.InTalentArenaRing && defender.InTalentArenaRing
+            && attacker.TalentArenaTeam != defender.TalentArenaTeam
+            && attacker.MapInstance?.MapInstanceType == MapInstanceType.TalentArenaMapInstance
+            && defender.MapInstance?.MapInstanceId == attacker.MapInstance.MapInstanceId;
+    }
+
+    public static bool AreRainbowBattleOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
+    {
+        return attacker.RainbowBattleTeam is { } team && defender.RainbowBattleTeam is { } other && team != other
+            && attacker.RainbowBattleThawsAt == null && defender.RainbowBattleThawsAt == null
+            && attacker.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance
+            && defender.MapInstance?.MapInstanceId == attacker.MapInstance.MapInstanceId;
+    }
+
+    public static bool AreOpponentsOnPvpMap(PlayerComponentBundle attacker, PlayerComponentBundle defender)
+    {
+        return attacker.CharacterId != defender.CharacterId
+            && attacker.MapInstance is { IsPvp: true } mapInstance
+            && defender.MapInstance?.MapInstanceId == mapInstance.MapInstanceId
+            && !attacker.Group.ContainsKey(new Tuple<VisualType, long>(VisualType.Player, defender.VisualId));
+    }
+
+    public static bool AreAct4Opponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
+    {
+        return attacker.MapInstance is { IsAct4: true } mapInstance
+            && defender.MapInstance?.MapInstanceId == mapInstance.MapInstanceId
+            && attacker.Faction != FactionType.Neutral && defender.Faction != FactionType.Neutral
+            && attacker.Faction != defender.Faction;
+    }
+
+    // A mate that has lost all loyalty no longer fights for its owner.
+    public static bool CanCast(IAliveEntity origin) =>
+        origin.IsAlive && !origin.NoAttack && origin is not MateComponentBundle { Mate.Loyalty: <= 0 };
+
+    // A monster of an Act 4 side, its base camp or a guardian, neither fights that side's players
+    // and NosMates nor is fought by them.
+    public static bool AreOnTheSameSide(IAliveEntity origin, IAliveEntity target) =>
+        SidesWith(target, origin) || SidesWith(origin, target);
+
+    private static bool SidesWith(IAliveEntity monster, IAliveEntity other) =>
+        monster is MonsterComponentBundle { Faction: not FactionType.Neutral } sided
+        && other switch
+        {
+            PlayerComponentBundle player => player.Faction == sided.Faction,
+            MateComponentBundle mate => mate.Faction == sided.Faction,
+            _ => false,
+        };
+
+    // Two monsters never hurt each other, and neither does a monster's area skill hurt the monster that cast it.
+    private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() == b.FightsForPlayers();
+}

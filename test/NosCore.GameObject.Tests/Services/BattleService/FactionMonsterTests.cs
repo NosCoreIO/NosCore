@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var angel = await PlayerOf(FactionType.Angel);
 
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(Guardian(FactionType.Angel), angel));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Guardian(FactionType.Angel), angel));
         }
 
         [TestMethod]
@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var demon = await PlayerOf(FactionType.Demon);
 
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(Guardian(FactionType.Angel), demon));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(Guardian(FactionType.Angel), demon));
         }
 
         [TestMethod]
@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var angel = await PlayerOf(FactionType.Angel);
 
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(angel, Guardian(FactionType.Angel)));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(angel, Guardian(FactionType.Angel)));
         }
 
         [TestMethod]
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var angel = await PlayerOf(FactionType.Angel);
 
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(Guardian(FactionType.Neutral), angel));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(Guardian(FactionType.Neutral), angel));
         }
 
         [TestMethod]
