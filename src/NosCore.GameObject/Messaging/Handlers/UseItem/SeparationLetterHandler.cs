@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
@@ -63,6 +64,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await spouse.SendPacketAsync(await spouse.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
                 await coupleBuffService.RefreshAsync([spouse]);
+            }
+            else
+            {
+                await pubSubHub.SendMessageAsync(new RelationsChangedData { CharacterId = spouseId });
             }
 
             await coupleBuffService.RefreshAsync([character]);
