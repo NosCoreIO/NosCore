@@ -129,18 +129,32 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await Task.Delay(1000);
             }
 
+            Stopwatch? caughtUp = null;
             for (var waited = 0; _map != home; waited++)
             {
-                if (waited > 30)
+                if (await AnswerAsync())
+                {
+                    continue;
+                }
+
+                if (waited <= 30)
+                {
+                    await AdvanceAsync("timing out", TimeSpan.FromSeconds(30));
+                    await SettleAsync();
+                    continue;
+                }
+
+                // The world ticks on its own time, and these steps come faster than it handles them, so once the
+                // clock is well past the end it gets real time to catch up.
+                caughtUp ??= Stopwatch.StartNew();
+                if (caughtUp.Elapsed > TimeSpan.FromSeconds(20))
                 {
                     throw new TimeoutException("The run did not time out: " + Describe());
                 }
 
-                if (!await AnswerAsync())
-                {
-                    await AdvanceAsync("timing out", TimeSpan.FromSeconds(30));
-                    await SettleAsync();
-                }
+                await AdvanceAsync("timing out", TimeSpan.FromSeconds(1));
+                await Task.Delay(250);
+                await SettleAsync();
             }
 
             _end = null;
@@ -324,7 +338,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     // A player watching the room's red clock moves on when it runs out, not at their next look.
                     if (_redClockEnds is { } ends && ends > _elapsed && ends - _elapsed < IdlePause)
                     {
-                        var ticking = client.Mark();
+                        // From what was last read, so a stop that came in since is not missed.
+                        var ticking = _read;
                         await AdvanceAsync("waiting", ends - _elapsed + PastTheRedClock);
                         // The world runs out the clock on its own time, not in answer to a packet.
                         var looked = Stopwatch.StartNew();
