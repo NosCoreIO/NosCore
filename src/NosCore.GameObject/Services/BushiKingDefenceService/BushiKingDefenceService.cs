@@ -66,6 +66,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         public const string Script = "bushi-king-defence";
 
         public const short King = 839;
+
+        // The looks the players wore in the raid traced on 2026-12-23: one each, the same on both sides and for every
+        // class. What picks a player's look is not in the trace; here it is drawn at random.
+        public static readonly IReadOnlyList<int> PlayerLooks = [1000581, 1000752, 1000769, 1000815, 1001383, 1001505];
         public const short RedSoldier = 2201;
         public const short BlueSoldier = 2200;
         public const short Heavy = 2202;
@@ -325,6 +329,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 }
 
                 player.BushiKing = new BushiKingDefender(side);
+                await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
                 var arrival = side == BushiKingSide.Red ? RedArrival : BlueArrival;
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
                 await GiveArrivalCardAsync(player);
@@ -364,6 +369,11 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             if (!player.IsAlive)
             {
                 await player.ReviveAsync(fully: true);
+            }
+
+            if (player.InMonsterForm)
+            {
+                await transformationService.RemoveMonsterFormAsync(session);
             }
 
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });

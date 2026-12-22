@@ -189,6 +189,15 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         }
 
         [TestMethod]
+        public async Task EveryPlayerIsGivenOneOfTheRaidsLooks()
+        {
+            await new Spec("Each player moved into the raid is turned into one of the looks the raid gives its players")
+                .WhenAsync(TheRaidBeginsAsync)
+                .Then(EveryPlayerShouldWearOneOfTheRaidsLooks)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APlayerOnASpecialistCardTakesItOff()
         {
             await new Spec("A player who signed up while transformed is taken out of the specialist card first")
@@ -874,6 +883,15 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
                 It.Is<CardDto>(c => c.CardId == cardId), It.IsAny<IReadOnlyList<BCardDto>>(),
                 It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.AtLeastOnce);
+        }
+
+        private void EveryPlayerShouldWearOneOfTheRaidsLooks()
+        {
+            foreach (var session in _players)
+            {
+                _transformation.Verify(t => t.ChangeMonsterFormAsync(session,
+                    It.Is<int>(look => BushiKing.PlayerLooks.Contains(look))), Times.Once);
+            }
         }
 
         private void Player_ShouldHaveLeftTheSpecialistCard(int player) =>
