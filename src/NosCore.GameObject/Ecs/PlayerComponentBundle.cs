@@ -21,6 +21,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quicklist;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Ecs.Lifecycles;
 
 namespace NosCore.GameObject.Ecs;
 
@@ -84,6 +85,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     public const byte AdventurerMaxJobLevel = 20;
     public const byte ClassChangeMinimumLevel = 15;
+
+    public LifeState Life => IsAlive ? LifeState.Alive : DownState;
 
     public bool InExchange => Exchange != null;
     public bool InExchangeOrShop => InShop || InExchange;

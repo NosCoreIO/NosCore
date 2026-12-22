@@ -8,6 +8,7 @@ using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -149,12 +150,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         {
             await player.OnMapAsync(() =>
             {
-                player.Mp = player.MaxMp;
-                player.Update(static (ref HealthComponent health) =>
-                {
-                    health.Hp = health.MaxHp;
-                    health.IsAlive = true;
-                });
+                player.StandUp(player.MaxHp, player.MaxMp);
                 player.NoMove = true;
                 player.NoAttack = true;
                 player.RainbowBattleThawsAt = clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(FrozenTime));

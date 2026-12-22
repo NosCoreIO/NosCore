@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Lifecycles;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -22,12 +23,7 @@ public static class PlayerVitalsExtensions
     {
         await player.OnMapAsync(() =>
         {
-            player.Mp = Math.Max(1, player.MaxMp * percent / 100);
-            player.Update((ref HealthComponent health) =>
-            {
-                health.Hp = Math.Max(1, health.MaxHp * percent / 100);
-                health.IsAlive = true;
-            });
+            player.StandUp(Math.Max(1, player.MaxHp * percent / 100), Math.Max(1, player.MaxMp * percent / 100));
             return Task.CompletedTask;
         });
         await player.TeleportAsync(player.PositionX, player.PositionY);
@@ -43,12 +39,7 @@ public static class PlayerVitalsExtensions
     {
         await player.OnMapAsync(() =>
         {
-            player.Mp = fully ? player.MaxMp : 1;
-            player.Update((ref HealthComponent health) =>
-            {
-                health.Hp = fully ? health.MaxHp : 1;
-                health.IsAlive = true;
-            });
+            player.StandUp(fully ? player.MaxHp : 1, fully ? player.MaxMp : 1);
             return Task.CompletedTask;
         });
         if (player.MapInstance is { } mapInstance)

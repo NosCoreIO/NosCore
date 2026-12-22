@@ -11,6 +11,7 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -136,12 +137,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         {
             await player.OnMapAsync(() =>
             {
-                player.Mp = player.MaxMp;
-                player.Update(static (ref HealthComponent health) =>
-                {
-                    health.Hp = health.MaxHp;
-                    health.IsAlive = true;
-                });
+                player.StandUp(player.MaxHp, player.MaxMp);
                 player.NoMove = true;
                 player.NoAttack = true;
                 return Task.CompletedTask;

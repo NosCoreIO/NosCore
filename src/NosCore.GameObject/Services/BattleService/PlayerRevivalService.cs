@@ -24,7 +24,7 @@ using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NodaTime;
-using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
@@ -78,7 +78,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         if (!session.HasPlayerEntity) return;
         var character = session.Character;
         // Only the dead can be revived: a living player must not spend a Saver to heal or ask to be sent back.
-        if (character.IsAlive || character.IsReviving) return;
+        if (character.Life is LifeState.Alive or LifeState.Reviving) return;
         // A scripted run brings back its own players, from the answer to the dialog it asked. The Land of
         // Death is a scripted run too, but its revival (a Saver on the spot or back to the entrance) is below.
         if (character.MapInstance is { } map && map.MapInstanceType != MapInstanceType.LodInstance
@@ -88,59 +88,39 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
             return;
         }
 
-        // The player stays dead, so nothing can target them, until a branch below restores them where
-        // they will stand.
-        character.IsReviving = true;
-        var protect = false;
+        if (!IsOffered(type, character) || !character.TryStartReviving()) return;
+        await ReviveAsync(session, type);
+    }
+
+    // An arena sells its revive on the spot; everywhere else has its own.
+    private static bool IsOffered(RevivalType type, PlayerComponentBundle character) => type switch
+    {
+        RevivalType.InPlace => character.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance,
+        RevivalType.InArena => character.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance,
+        _ => type == RevivalType.AtSavePoint,
+    };
+
+    private async Task ReviveAsync(ClientSession session, RevivalType type)
+    {
+        var character = session.Character;
+        var inLandOfDeath = character.MapInstance?.MapInstanceType == MapInstanceType.LodInstance;
         try
         {
-            var inLandOfDeath = character.MapInstance?.MapInstanceType == MapInstanceType.LodInstance;
-            switch (type)
+            await (type switch
             {
-                case RevivalType.InPlace when inLandOfDeath:
-                    ClaimPendingRevive(character);
-                    await ReviveWithSaverAsync(session);
-                    break;
-                case RevivalType.AtSavePoint when inLandOfDeath:
-                    ClaimPendingRevive(character);
-                    await landOfDeathService.ReturnToEntranceAsync(session);
-                    break;
-                case RevivalType.InPlace when character.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance:
-                    ClaimPendingRevive(character);
-                    await ReviveInPlaceAsync(session);
-                    break;
-                case RevivalType.AtSavePoint:
-                    ClaimPendingRevive(character);
-                    await ReviveAtSavePointAsync(session);
-                    break;
-                case RevivalType.InArena when character.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance:
-                    protect = await ReviveInArenaAsync(session);
-                    break;
-                default:
-                    return;
-            }
+                RevivalType.InPlace when inLandOfDeath => ReviveWithSaverAsync(session),
+                RevivalType.InPlace => ReviveInPlaceAsync(session),
+                RevivalType.InArena => ReviveInArenaAsync(session),
+                _ when inLandOfDeath => landOfDeathService.ReturnToEntranceAsync(session),
+                _ => ReviveAtSavePointAsync(session),
+            });
         }
         catch
         {
-            character.IsAlive = false;
+            character.FailToRevive();
             throw;
         }
-        finally
-        {
-            character.IsReviving = false;
-        }
-
-        // Outside the try above: the client has already been told the fighter is back, so a failure
-        // here must not undo that.
-        if (protect)
-        {
-            await ApplyArenaProtectionAsync(character);
-        }
     }
-
-    // A revive timeout acts only while the ask it made is still pending; answering it before the first
-    // await keeps that timeout from also sending the player away.
-    private static void ClaimPendingRevive(PlayerComponentBundle character) => character.ReviveAskedAt = default;
 
     private async Task ReviveInPlaceAsync(ClientSession session)
     {
@@ -182,19 +162,18 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         await ReviveHereAsync(session, 100);
     }
 
-    // False when the fighter could not pay and went back to the save point instead.
-    private async Task<bool> ReviveInArenaAsync(ClientSession session)
+    private async Task ReviveInArenaAsync(ClientSession session)
     {
         var character = session.Character;
         if (character.Gold < ArenaReviveCost)
         {
             await ReviveAtSavePointAsync(session);
-            return false;
+            return;
         }
 
         await character.SpendGoldAsync(ArenaReviveCost);
         await ReviveHereAsync(session, 100);
-        return true;
+        await ApplyArenaProtectionAsync(character);
     }
 
     private async Task ApplyArenaProtectionAsync(PlayerComponentBundle character)
@@ -212,7 +191,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     public async Task ReviveHereAsync(ClientSession session, int percent)
     {
         var character = session.Character;
-        RestoreLife(character, percent);
+        character.StandUp(Math.Max(1, character.MaxHp * percent / 100), Math.Max(1, character.MaxMp * percent / 100));
         await BroadcastReviveAsync(session, character.PositionX, character.PositionY, inPlace: true);
     }
 
@@ -226,14 +205,14 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
 
         // The save point gives a single point of HP and MP back, and the player only counts as alive once
         // they have left the map they died on.
-        RestoreLife(character, 0, alive: false);
+        character.SetVitals(1, 1);
         await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         if (onArrival != null)
         {
             await session.SendPacketAsync(onArrival);
         }
 
-        character.IsAlive = true;
+        character.StandUp();
         await BroadcastReviveAsync(session, x, y, inPlace: false);
     }
 
@@ -241,29 +220,20 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     {
         var mapInstanceId = player.MapInstance?.MapInstanceId;
         var askedAt = clock.GetCurrentInstant();
-        player.ReviveAskedAt = askedAt;
+        if (!player.TryAskToRevive(askedAt)) return;
         _ = Task.Run(async () =>
         {
             try
             {
                 await Task.Delay(AnswerTimeout, time);
-                if (player.ReviveAskedAt != askedAt || player.IsAlive || player.IsReviving
+                if (sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session
                     || player.MapInstance?.MapInstanceId != mapInstanceId
-                    || sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session)
+                    || !await player.OnMapAsync(() => Task.FromResult(player.TryTimeOut(askedAt))))
                 {
                     return;
                 }
 
-                player.ReviveAskedAt = default;
-                player.IsReviving = true;
-                try
-                {
-                    await ReviveAtSavePointAsync(session);
-                }
-                finally
-                {
-                    player.IsReviving = false;
-                }
+                await ReviveAsync(session, RevivalType.AtSavePoint);
             }
             catch (Exception e)
             {
@@ -311,16 +281,6 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
             return !player.IsAlive && player.MapInstance?.MapInstanceId == mapInstanceId
                 && (session = sessionRegistry.GetSessionByCharacterId(player.CharacterId)) != null;
         }
-    }
-
-    private static void RestoreLife(PlayerComponentBundle character, int percent, bool alive = true)
-    {
-        character.Mp = Math.Max(1, character.MaxMp * percent / 100);
-        character.Update((ref HealthComponent health) =>
-        {
-            health.Hp = Math.Max(1, health.MaxHp * percent / 100);
-            health.IsAlive = alive;
-        });
     }
 
     private async Task BroadcastReviveAsync(ClientSession session, short x, short y, bool inPlace)
