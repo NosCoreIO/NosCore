@@ -7,10 +7,12 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -73,6 +75,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await first.ClosedWithinAsync(TimeSpan.FromSeconds(1)), "the session on the first channel is closed");
             Assert.AreEqual(player.CharacterId, second.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task AGameMasterChangesToTheChannelNumberedInTheList()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", authority: AuthorityType.GameMaster);
+            await using var bob = Harness.Client(await Harness.AddPlayerAsync("Bob"));
+            var listed = (await bob.LoginAsync()).Channels;
+            await using var alice = await Harness.EnterAsync(player);
+
+            await alice.SendAsync(new ChangeChannelPacket { ChannelNumber = 2 });
+            var handover = await alice.ExpectAsync<MzPacket>();
+
+            Assert.AreEqual(listed[Second].Port, handover.Port);
+            await alice.FollowAsync(handover);
+            Assert.AreEqual(player.CharacterId, alice.CharacterId);
         }
     }
 }

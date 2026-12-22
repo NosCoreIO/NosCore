@@ -13,6 +13,6 @@ namespace NosCore.Data.CommandPackets
     public partial class ChangeChannelPacket : CommandPacket
     {
         [PacketIndex(0)]
-        public int ChannelId { get; set; }
+        public int ChannelNumber { get; set; }
     }
 }
