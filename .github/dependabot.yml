@@ -5,6 +5,11 @@ updates:
   schedule:
     interval: daily
   open-pull-requests-limit: 50
+  ignore:
+    # Verify 33 fails the build unless the project declares a sponsorship or an
+    # exemption, which has not been decided.
+  - dependency-name: Verify.MSTest
+    versions: [">= 33"]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
