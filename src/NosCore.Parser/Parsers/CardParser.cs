@@ -96,6 +96,7 @@ namespace NosCore.Parser.Parsers
                     Type = effect.Type,
                     SubType = effect.SubType,
                     FirstData = effect.FirstData,
+                    SecondData = effect.SecondData,
                 }];
             }
         }

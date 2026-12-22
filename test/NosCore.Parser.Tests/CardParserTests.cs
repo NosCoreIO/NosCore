@@ -148,6 +148,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CardParser_SleepEndsWithTheFirstHitTaken()
+        {
+            CreateTestFile(CreateCardData(cardId: 36));
+
+            var parser = World.Create<CardParser>();
+            await parser.InsertCardsAsync(_tempFolder);
+
+            var card = _savedBCards.Single(b => b.CardId == 36);
+            Assert.AreEqual(BCardEffect.BuffEndsAfterHitCount, card.Effect());
+            Assert.AreEqual(1, card.FirstData);
+            Assert.AreEqual(36, card.SecondData);
+        }
+
+        [TestMethod]
         public async Task CardParser_GuardianAngelsBlessingDoublesNosMateExperience()
         {
             CreateTestFile(CreateCardData(cardId: 122) + "\r\n" + CreateCardData(cardId: 121));
