@@ -508,12 +508,15 @@ namespace NosCore.GameObject.Services.BattleService
                     }
 
                     await buffService.InflictCardsAsync(friendly, origin, skill.BCards);
+                    await buffService.ChangeBarsBySkillAsync(friendly, origin, skill.BCards, onCaster: false);
 
                     if (friendly is MateComponentBundle)
                     {
                         await HitPackets.SendTargetStatAsync(friendly, sessionRegistry);
                     }
                 }
+
+                await buffService.ChangeBarsBySkillAsync(origin, origin, skill.BCards, onCaster: true);
             }
 
             await TeleportForwardAsync(origin, mapInstance, skill);

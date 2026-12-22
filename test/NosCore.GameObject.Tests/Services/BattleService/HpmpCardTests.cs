@@ -104,6 +104,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASupportSkillsHealScalesWithItsCastersLevel()
+        {
+            var healer = (await World.CreateSessionAsync()).Character;
+            healer.Level = 2;
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, healer,
+                [new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreHp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreHp.SubType(), FirstData = 20, IsLevelScaled = true }],
+                onCaster: false);
+
+            Assert.AreEqual(140, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task ASupportSkillsLineForItsCasterLeavesItsRecipientAlone()
+        {
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, Session.Character,
+                [new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreHp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreHp.SubType(), FirstData = 300, AppliesToCaster = true }],
+                onCaster: false);
+
+            Assert.AreEqual(100, Session.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task AShareOfMaxHpRecoveredLandsOnce()
         {
             Session.Character.Hp = 100;

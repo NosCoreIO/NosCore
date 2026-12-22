@@ -67,10 +67,36 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             }
         }
 
-        var (hpGain, hpLoss, mpGain, mpLoss) = (totals.HpGain, totals.HpLoss + drained, totals.MpGain, totals.MpLoss);
+        totals.HpLoss += drained;
+        var hpChange = await ChangeBarsAsync(target, totals);
+        var taken = Math.Min(drained, -hpChange);
+        if (taken > 0 && buff.Caster is { } caster && target.MapInstance is { } map && BuffVitals.IsOn(caster, map))
+        {
+            await vitals.GiveAsync(caster, (int)(taken * casterShare / 100), 0);
+        }
+    }
+
+    // A support skill's own HP and MP lines act once on whoever it lands on, scaled by the caster's level.
+    public Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster)
+    {
+        var totals = new VitalTotals();
+        foreach (var bCard in skillBCards.Where(b => b.AppliesToCaster == onCaster))
+        {
+            if (BCardVitals.TryGet(bCard.Effect(), out var vital))
+            {
+                totals.Add(vital, vital.AmountOnce(bCard, target, caster.Level));
+            }
+        }
+
+        return ChangeBarsAsync(target, totals);
+    }
+
+    private async Task<int> ChangeBarsAsync(IAliveEntity target, VitalTotals totals)
+    {
+        var (hpGain, hpLoss, mpGain, mpLoss) = (totals.HpGain, totals.HpLoss, totals.MpGain, totals.MpLoss);
         if ((hpGain == 0 && hpLoss == 0 && mpGain == 0 && mpLoss == 0) || !target.IsAlive)
         {
-            return;
+            return 0;
         }
 
         hpGain = vitals.BlocksHpRecovery(target) ? 0 : hpGain;
@@ -82,7 +108,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         var hpChange = newHp - target.Hp;
         if (hpChange == 0 && newMp == target.Mp)
         {
-            return;
+            return 0;
         }
 
         var mpRanOut = target.Mp > 0 && newMp == 0;
@@ -94,11 +120,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             await gameEvents.RaiseAsync(new MpDepletedEvent(target));
         }
 
-        var taken = Math.Min(drained, -hpChange);
-        if (taken > 0 && buff.Caster is { } caster && target.MapInstance is { } map && BuffVitals.IsOn(caster, map))
-        {
-            await vitals.GiveAsync(caster, (int)(taken * casterShare / 100), 0);
-        }
+        return hpChange;
     }
 
     // A skill's line lands either on its caster or on its targets, never on both.

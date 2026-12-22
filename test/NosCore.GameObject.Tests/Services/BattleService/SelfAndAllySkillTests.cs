@@ -204,6 +204,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ATargetedSupportSkillChangesTheChosenPlayersBars()
+        {
+            await new Spec("Healing aimed at a friendly player restores that player's HP, not the caster's")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheSkillsBarsShouldChangeFor_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ATargetedSupportSkillCannotBeCastOnAMonster()
         {
             await new Spec("A support skill aimed at a selected character is refused on a monster")
@@ -834,6 +844,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
                 .ToList();
             CollectionAssert.AreEquivalent(expected, reached);
+        }
+
+        private void TheSkillsBarsShouldChangeFor_(string[] who)
+        {
+            var reached = _buffService.Invocations
+                .Where(i => i.Method.Name == nameof(IBuffService.ChangeBarsBySkillAsync) && i.Arguments[3] is false)
+                .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
+                .ToList();
+            CollectionAssert.AreEquivalent(who.Select(VisualIdOf).ToList(), reached);
         }
 
         private void NothingShouldBeHit() => Assert.AreEqual(0, _hitEntities.Count);
