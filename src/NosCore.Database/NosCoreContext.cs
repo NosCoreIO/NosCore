@@ -110,6 +110,10 @@ namespace NosCore.Database
         public virtual DbSet<TeamBlessingMember>? TeamBlessingMember { get; set; }
         public virtual DbSet<MapSpot>? MapSpot { get; set; }
 
+        public virtual DbSet<EquipmentSet>? EquipmentSet { get; set; }
+
+        public virtual DbSet<EquipmentSetPiece>? EquipmentSetPiece { get; set; }
+
         public virtual DbSet<ShopTypeService>? ShopTypeService { get; set; }
 
         public virtual DbSet<NpcExchange>? NpcExchange { get; set; }
@@ -676,6 +680,24 @@ namespace NosCore.Database
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<MinigameReward>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<BCard>()
+                .HasOne(e => e.EquipmentSet)
+                .WithMany(e => e.BCards)
+                .HasForeignKey(e => e.EquipmentSetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<EquipmentSetPiece>()
+                .HasOne(e => e.EquipmentSet)
+                .WithMany(e => e.Pieces)
+                .HasForeignKey(e => e.EquipmentSetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<EquipmentSetPiece>()
                 .HasOne(e => e.Item)
                 .WithMany()
                 .HasForeignKey(e => e.ItemVNum)

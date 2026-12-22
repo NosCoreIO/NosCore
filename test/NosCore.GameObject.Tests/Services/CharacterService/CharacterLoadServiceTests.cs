@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(activeBuffs);
-            var equipment = new EquipmentStatsService(new CardCatalog([], [], []),
+            var equipment = new EquipmentStatsService(new CardCatalog([], [], []), new EquipmentSetCatalog([], [], [], []),
                 new GameObject.Services.SpecialistCardService.SpecialistCardService(
                     new Algorithm.SpecialistPointService.SpecialistPointService()),
                 new Algorithm.SpPerfectionService.SpPerfectionService());

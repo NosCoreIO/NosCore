@@ -66,9 +66,16 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
         var (hpPercent, mpPercent) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
         await RecoverAsync(target,
-            totals.Hp + (long)target.MaxHp * hpPercent / 100,
+            totals.Hp + (long)target.MaxHp * (hpPercent + SetRecoveryPercent(target, damageTaken)) / 100,
             totals.Mp + (long)target.MaxMp * mpPercent / 100);
     }
+
+    private int SetRecoveryPercent(IAliveEntity target, int damageTaken) =>
+        (equipmentStatsService.Resolve(target).Sets ?? [])
+            .Where(set => set.RecoveryChance > 0
+                && damageTaken * 100L >= (long)target.MaxHp * set.RecoveryMinDamagePercent
+                && random.Next(0, 100) < set.RecoveryChance)
+            .Sum(set => set.RecoveryPercent);
 
     // FirstData is the share of the maximum restored per hit taken, SecondData how many hits a buff rewards.
     private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)

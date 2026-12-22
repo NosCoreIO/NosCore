@@ -19,12 +19,14 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.Enumerations;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.SpeedCalculationService
 {
     public class SpeedCalculationService(ISpeedService speedService, IBuffService buffService, ICardCatalog cardCatalog,
-        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog) : ISpeedCalculationService
+        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog,
+        IEquipmentSetCatalog equipmentSets) : ISpeedCalculationService
     {
         private const int MaxSpeedOnFoot = 59;
 
@@ -53,14 +55,16 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
 
             if (aliveEntity is PlayerComponentBundle character)
             {
-                foreach (var slot in Enum.GetValues<EquipmentType>())
+                var worn = character.Inventory.LoadWornBySlot();
+                foreach (var piece in worn)
                 {
-                    if (character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
-                        is { } worn)
+                    if (piece?.ItemInstance is { } item)
                     {
-                        Add(totals, cardCatalog.GetItemBCards(worn.ItemVNum), aliveEntity.Level);
+                        Add(totals, cardCatalog.GetItemBCards(item.ItemVNum), aliveEntity.Level);
                     }
                 }
+
+                Add(totals, equipmentSets.GetWornSets(worn).SelectMany(s => s.BCards), aliveEntity.Level);
             }
 
             return (byte)Math.Clamp((baseSpeed + totals.Bonus) * Math.Max(0, 100 + totals.Percent) / 100, 0, maxSpeed);

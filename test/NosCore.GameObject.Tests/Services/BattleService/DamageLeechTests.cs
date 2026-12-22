@@ -87,6 +87,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(1, 9, 3)]
+        [DataRow(1, 10, 0)]
+        [DataRow(0, 0, 0)]
+        public async Task ASetRestoresAShareOfTheMaximumOnAHitWorthEnough(int hitPercent, int roll, int restoredPercent)
+        {
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
+            {
+                Sets = [new EquipmentSetDto { RecoveryChance = 10, RecoveryPercent = 3, RecoveryMinDamagePercent = 1 }],
+            });
+            Roll = roll;
+            Target.Hp = Target.MaxHp / 2;
+            var before = Target.Hp;
+
+            await World.Create<DamageLeechService>().ReceiveAsync(Target, hitPercent == 0 ? 1 : (Target.MaxHp * hitPercent + 99) / 100);
+
+            Assert.AreEqual(before + Target.MaxHp * restoredPercent / 100, Target.Hp);
+        }
+
+        [TestMethod]
         public async Task ADodgeHealsBySharesOfTheMissingHpAndAFlatAmount()
         {
             Target.Hp = Target.MaxHp / 2;

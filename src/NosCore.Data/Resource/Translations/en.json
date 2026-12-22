@@ -209,6 +209,7 @@
   "NPC_EXCHANGES_PARSED": "{Exchanges} NPC exchanges imported",
   "UPGRADE_COSTS_PARSED": "{Costs} upgrade costs imported",
   "MOUNT_MAP_SPEEDS_PARSED": "{Rows} map speed bonuses imported for {Mounts} mounts",
+  "EQUIPMENT_SETS_PARSED": "{Sets} equipment sets imported from {Pieces} pieces",
   "ITEM_SUMMONS_PARSED": "{Rows} summonable monsters imported for {Items} items",
   "SKILL_SUMMONS_PARSED": "{Rows} summonable monsters imported for {Skills} skills",
   "HAIR_STYLE_DYES_PARSED": "{Rows} hairstyle dyes imported for {Items} items",
