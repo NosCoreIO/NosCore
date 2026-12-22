@@ -177,6 +177,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
+| `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
 | `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
 | `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
 | `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
