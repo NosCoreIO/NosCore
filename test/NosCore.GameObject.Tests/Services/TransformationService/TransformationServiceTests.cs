@@ -29,7 +29,9 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Shared.Enumerations;
+using System;
 using System.Linq;
+using System.Threading;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -92,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Wings.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.BattleService.LowLevelBuffService>());
+                World.Create<NosCore.GameObject.Services.BattleService.LowLevelBuffService>(), World.Clock);
         }
 
         [TestMethod]
@@ -115,6 +117,28 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 60)
                 .WhenAsync(RemovingSp)
                 .Then(TheSideEffectLasts_Seconds, 70)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSideEffectEndsOnTheGameClock()
+        {
+            await new Spec("Once the side effect has run its course the player is told and the cooldown bar clears")
+                .Given(CharacterHasSpEquipped)
+                .WhenAsync(RemovingSp)
+                .And(_SecondsPass, 10)
+                .Then(TheSideEffectIsAnnouncedAsGone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSideEffectDoesNotEndEarly()
+        {
+            await new Spec("The cooldown bar stays until the whole side effect has passed")
+                .Given(CharacterHasSpEquipped)
+                .WhenAsync(RemovingSp)
+                .And(_SecondsPass, 9)
+                .Then(TheCooldownBarIsStillShown)
                 .ExecuteAsync();
         }
 
@@ -149,6 +173,18 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Skill = new NosCore.Data.StaticEntities.SkillDto { SkillVNum = 1000, Class = 32, Cooldown = (short)(seconds * 10) },
                 LastUse = World.Clock.GetCurrentInstant(),
             };
+
+        private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheSideEffectIsAnnouncedAsGone()
+        {
+            Assert.IsTrue(SpinWait.SpinUntil(() => Session.LastPackets.OfType<SdPacket>().Any(p => p.Cooldown == 0),
+                TimeSpan.FromSeconds(30)), "the cooldown bar is cleared");
+            Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.TransformationSideEffectGone));
+        }
+
+        private void TheCooldownBarIsStillShown() =>
+            Assert.IsFalse(Session.LastPackets.OfType<SdPacket>().Any(p => p.Cooldown == 0));
 
         private void TheSideEffectLasts_Seconds(int seconds)
         {
