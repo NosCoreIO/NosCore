@@ -20,6 +20,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
@@ -47,10 +48,10 @@ public sealed class AttackBehaviour(
         if (target == null) return BehaviourOutcome.PassOn(target);
 
         var basic = BasicAttack(entity);
-        var skill = (IsReady(entity, basic) ? PickSkill(entity) : null) ?? basic;
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
+        var skill = (IsReady(entity, basic) ? PickSkill(entity, basic, distance) : null) ?? basic;
 
         if (distance > skill.SkillRange && !ReachesAroundItself(skill))
         {
@@ -134,7 +135,7 @@ public sealed class AttackBehaviour(
     // Each cooldown-ready skill the entity has the mana for is rolled against its own cast chance,
     // in random order; the first that comes up is cast. A selected skill is only used if in range;
     // otherwise the AI pursues.
-    private ChosenSkill? PickSkill(INonPlayableEntity entity)
+    private ChosenSkill? PickSkill(INonPlayableEntity entity, ChosenSkill basic, int distance)
     {
         var map = entity.MapInstance;
         if (map == null) return null;
@@ -173,6 +174,10 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
+            if (KeptForTargetsOutOfBlowReach(entity, dto, basic, distance))
+            {
+                continue;
+            }
             if (random.Next(0, 100) >= sk.Rate)
             {
                 continue;
@@ -188,6 +193,14 @@ public sealed class AttackBehaviour(
         }
         return null;
     }
+
+    // A monster that strikes from afar keeps a skill reaching beyond its plain blow for a target the
+    // blow cannot reach.
+    private static bool KeptForTargetsOutOfBlowReach(INonPlayableEntity entity, SkillDto skill, ChosenSkill basic, int distance) =>
+        (AttackType)entity.NpcMonster.AttackClass != AttackType.Melee
+        && skill.TargetType != SkillReach.SelfSkill
+        && Reach(skill) > basic.SkillRange
+        && distance <= basic.SkillRange;
 
     private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, ChosenSkill basic)
     {

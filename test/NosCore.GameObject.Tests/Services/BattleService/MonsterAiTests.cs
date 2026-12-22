@@ -823,6 +823,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)1, (short)3, 0)]
+        [DataRow((byte)1, (short)7, 1)]
+        [DataRow((byte)2, (short)3, 0)]
+        [DataRow((byte)0, (short)3, 1)]
+        public async Task AMonsterStrikingFromAfarKeepsItsLongerSkillForATargetBeyondItsBlow(byte attackClass, short playerY, int casts)
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 607, CastId = 2, Range = 6, Cooldown = 15 });
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.CanWalk = false;
+                m.AttackClass = attackClass;
+                m.BasicRange = 3;
+            });
+            PlacePlayer(4, playerY);
+            _aggro.AddThreat(monster, _session.Character, 10);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(607, Times.Exactly(casts));
+        }
+
+        [TestMethod]
         public async Task AMonsterCastingASkillSpendsItsMana()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });

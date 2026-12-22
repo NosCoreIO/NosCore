@@ -359,6 +359,9 @@ same damage means only one of the two is being read.
 
 ### A monster's hit on a player
 
+- [ ] In the Instant Combat (or `$SpawnMonster 1304 1`), stand 7-8 cells from a Shay's Guard
+      Hunter: it fires its long shot (skill 607) every few attacks. Walk up to 3 cells: it only
+      shoots plain blows. A melee monster with a longer-reaching skill still casts it beside you
 - [ ] A level 80 swordsman with no gear stands next to a level 60 monster (215): each of its
       non-critical hits is about 180 more than the same monster does at level 44 or below,
       roughly 460 to 560 instead of 265 to 390
