@@ -100,19 +100,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task UsingSkillWhenCannotFightShouldSendCancelAndSkipBattleService()
-        {
-            await new Spec("CanFight=false short-circuits to a cancel packet and never calls Hit")
-                .Given(CharacterIsOnMap)
-                .And(TargetIsOnSameMap)
-                .And(CharacterCannotFight)
-                .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheAutoAttackShouldBeStopped)
-                .And(BattleServiceShouldNotBeCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task UsingSkillWhileSittingStandsTheCharacterUpFirst()
         {
             await new Spec("A skill cast while sitting triggers RestAsync (IsSitting flips to false) before the Hit call")
@@ -682,11 +669,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TargetIsOnSameMap()
         {
             TargetSession.Character.MapInstance = World.GetBaseMap(1);
-        }
-
-        private void CharacterCannotFight()
-        {
-            Session.Character.CanFight = false;
         }
 
         private void CharacterIsSitting()

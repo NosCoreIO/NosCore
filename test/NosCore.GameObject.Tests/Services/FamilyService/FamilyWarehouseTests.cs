@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -388,7 +389,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
-            _session.Character.InShop = true;
+            _session.Character.Occupation = OccupationState.KeepingShop;
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
@@ -400,7 +401,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task NothingIsWithdrawnWhileTheOwnShopIsOpen()
         {
             Store(1012, 5, 3);
-            _session.Character.InShop = true;
+            _session.Character.Occupation = OccupationState.KeepingShop;
 
             await Service().WithdrawAsync(_session, 3, 5);
 
@@ -412,7 +413,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task NothingIsMovedWhileTheOwnShopIsOpen()
         {
             Store(1012, 5, 3);
-            _session.Character.InShop = true;
+            _session.Character.Occupation = OccupationState.KeepingShop;
 
             await Service().MoveAsync(_session, 3, 5, 4);
 

@@ -23,7 +23,7 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
 
     public FairyStored? Store(PlayerComponentBundle character, short beadSlot, NoscorePocketType fairyPocket, short fairySlot)
     {
-        if (character.InExchangeOrShop || fairyPocket != NoscorePocketType.Equipment)
+        if (fairyPocket != NoscorePocketType.Equipment)
         {
             return null;
         }

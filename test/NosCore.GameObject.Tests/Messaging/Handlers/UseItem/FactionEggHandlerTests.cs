@@ -174,14 +174,6 @@ public class FactionEggHandlerTests
     }
 
     [TestMethod]
-    public async Task TradingCharacterCannotUseEgg()
-    {
-        _session.Character.Exchange = ExchangeData.Pair(_session.Character.VisualId, 0).Initiator;
-        await UseAsync(1);
-        AssertUnchanged();
-    }
-
-    [TestMethod]
     public async Task JoiningFamilyAfterPromptPreventsChange()
     {
         await UseAsync(0);

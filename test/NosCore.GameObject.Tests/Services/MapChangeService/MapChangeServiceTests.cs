@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Map;
@@ -532,7 +533,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             var other = await World.CreateSessionAsync();
             await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
-            other.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop { ShopId = 3 };
+            Assert.IsTrue(other.Character.TryOpenShop(new NosCore.GameObject.Services.ShopService.Shop { ShopId = 3 }));
             Session.LastPackets.Clear();
 
             await ChangingToBaseMap1();

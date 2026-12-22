@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -71,7 +72,7 @@ namespace NosCore.Tests.Shared.BDD
             Session.Character.StaticBonusList.Add(new StaticBonusDto { StaticBonusType = bonusType });
         }
 
-        protected void CharacterIsInShop() => Session.Character.InShop = true;
+        protected void CharacterIsInShop() => Session.Character.Occupation = OccupationState.KeepingShop;
 
         protected void InventoryShouldBeEmpty() =>
             Assert.AreEqual(0, Session.Character.Inventory.Count);

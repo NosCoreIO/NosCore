@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
@@ -212,14 +213,9 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return false;
             }
 
-            lock (data.Settlement)
+            if (!TryClaim(data.Settlement))
             {
-                if (data.Settlement.IsClaimed)
-                {
-                    return false;
-                }
-
-                data.Settlement.IsClaimed = true;
+                return false;
             }
 
             // Only the side that claimed the trade waits for the partner's packet lock, so two cancels
@@ -257,6 +253,41 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             return true;
+        }
+
+        // Runs on the map both sides stand on, often inside its life loop, so it never waits for a packet lock.
+        public async Task BreakOffExchangeAsync(PlayerComponentBundle player)
+        {
+            if (player.Exchange is not { } data || !TryClaim(data.Settlement))
+            {
+                return;
+            }
+
+            var hasPartner = sessionRegistry.TryGetCharacter(c => c.VisualId == data.PartnerId, out var partner);
+            if (CloseExchange(player, ExchangeResultType.Failure) is not { } close)
+            {
+                return;
+            }
+
+            await player.SendPacketAsync(close);
+            if (hasPartner)
+            {
+                await partner.SendPacketAsync(close);
+            }
+        }
+
+        private static bool TryClaim(ExchangeSettlement settlement)
+        {
+            lock (settlement)
+            {
+                if (settlement.IsClaimed)
+                {
+                    return false;
+                }
+
+                settlement.IsClaimed = true;
+                return true;
+            }
         }
 
         public async Task<ExcClosePacket?> LeaveExchangeAsync(PlayerComponentBundle player)
@@ -300,11 +331,11 @@ namespace NosCore.GameObject.Services.ExchangeService
                     settlement.IsClaimed = true;
                 }
 
-                player.Exchange = null;
+                player.EndTrade();
                 if (sessionRegistry.TryGetCharacter(c => c.VisualId == data.PartnerId, out var partner)
                     && ReferenceEquals(partner.Exchange, data.Partner))
                 {
-                    partner.Exchange = null;
+                    partner.EndTrade();
                 }
             }
 
@@ -319,15 +350,11 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             lock (_openLock)
             {
-                if (initiator.InExchange || target.InExchange)
+                if (!PlayerOccupation.TryStartTrade(initiator, target))
                 {
                     logger.LogError(logLanguage[LogLanguageKey.ALREADY_EXCHANGE]);
                     return false;
                 }
-
-                var (initiatorData, targetData) = ExchangeData.Pair(initiator.VisualId, target.VisualId);
-                initiator.Exchange = initiatorData;
-                target.Exchange = targetData;
             }
 
             return true;

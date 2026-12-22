@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -76,7 +77,7 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .ExecuteAsync();
         }
 
-        private void TheSenderIsInAShop() => Session.Character.InShop = true;
+        private void TheSenderIsInAShop() => Session.Character.Occupation = OccupationState.KeepingShop;
 
         private Task Inviting_(string? name) =>
             World.Create<GroupInvitePacketHandler>().ExecuteAsync(

@@ -47,7 +47,7 @@ public sealed class TattooSafeguardOperation(IInventoryService inventoryService,
     public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
         var character = session.Character;
-        if (character.InExchangeOrShop || (byte)packet.InventoryType != ProtectedUpgradeMode
+        if ((byte)packet.InventoryType != ProtectedUpgradeMode
             || FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);

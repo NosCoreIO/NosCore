@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MinilandService;
@@ -59,7 +60,7 @@ namespace NosCore.GameObject.Services.ShopService
         public async Task OpenAsync(ClientSession session, string? name, IEnumerable<MShopItemSubPacket?> items)
         {
             var character = session.Character;
-            if (character.Shop != null || character.InExchange)
+            if (character.InExchangeOrShop)
             {
                 return;
             }
@@ -133,8 +134,10 @@ namespace NosCore.GameObject.Services.ShopService
                 shop.Name[key] = shopName;
             }
 
-            character.Shop = shop;
-            character.InShop = true;
+            if (!character.TryOpenShop(shop))
+            {
+                return;
+            }
 
             await character.MapInstance.SendPacketAsync(character.GenerateShop(character.AccountLanguage));
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ShopOpened));

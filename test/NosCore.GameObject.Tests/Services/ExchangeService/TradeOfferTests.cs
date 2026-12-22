@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -224,11 +225,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private void ExchangeIsOpenWithTarget()
         {
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
-            var visualId = Session.Character.VisualId;
-            var targetVisualId = TargetSession.Character.VisualId;
-            var (own, partner) = ExchangeData.Pair(visualId, targetVisualId);
-            Session.Character.Exchange = own;
-            TargetSession.Character.Exchange = partner;
+            Assert.IsTrue(PlayerOccupation.TryStartTrade(Session.Character, TargetSession.Character));
             ExchangeService.Setup(x => x.CancelExchangeAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
         }
 

@@ -4,12 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExchangeService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Core.Observability;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.ClientPackets.Bank;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
@@ -84,6 +86,8 @@ namespace NosCore.GameObject.Tests.Networking
             new RecordingHandler<ISortPacket>(Handled),
             new RecordingHandler<BiPacket>(Handled),
             new RecordingHandler<UseItemPacket>(Handled),
+            new RecordingHandler<PutPacket>(Handled),
+            new RecordingHandler<UpgradePacket>(Handled),
             new RecordingHandler<WearPacket>(Handled),
             new RecordingHandler<NrunPacket>(Handled),
             new RecordingHandler<UseSkillPacket>(Handled),
@@ -186,6 +190,11 @@ namespace NosCore.GameObject.Tests.Networking
         [DataRow(nameof(UseItemPacket))]
         [DataRow(nameof(WearPacket))]
         [DataRow(nameof(NrunPacket))]
+        [DataRow(nameof(SCarrierPacket))]
+        [DataRow(nameof(ClientGuriPacket))]
+        [DataRow(nameof(PutPacket))]
+        [DataRow(nameof(UpgradePacket))]
+        [DataRow(nameof(UseSkillPacket))]
         public async Task PacketOutsideTheTradeScopeIsRefusedDuringAnExchange(string packet)
         {
             await new Spec("A packet the trade scope does not admit is refused during an exchange")
@@ -204,6 +213,11 @@ namespace NosCore.GameObject.Tests.Networking
         [DataRow(nameof(UseItemPacket))]
         [DataRow(nameof(WearPacket))]
         [DataRow(nameof(NrunPacket))]
+        [DataRow(nameof(SCarrierPacket))]
+        [DataRow(nameof(ClientGuriPacket))]
+        [DataRow(nameof(PutPacket))]
+        [DataRow(nameof(UpgradePacket))]
+        [DataRow(nameof(UseSkillPacket))]
         public async Task PacketOutsideTheTradeScopeIsRefusedInAShop(string packet)
         {
             await new Spec("A packet the trade scope does not admit is refused in a shop")
@@ -351,9 +365,9 @@ namespace NosCore.GameObject.Tests.Networking
                 .ExecuteAsync();
         }
 
-        private void TheCharacterIsInAnExchange() => Session.Character.Exchange = ExchangeData.Pair(Session.Character.VisualId, 0).Initiator;
+        private void TheCharacterIsInAnExchange() => Session.Character.Occupation = OccupationState.Trading;
 
-        private void TheCharacterIsInAShop() => Session.Character.InShop = true;
+        private void TheCharacterIsInAShop() => Session.Character.Occupation = OccupationState.KeepingShop;
 
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 
@@ -382,6 +396,9 @@ namespace NosCore.GameObject.Tests.Networking
             nameof(ISortPacket) => new ISortPacket { Header = "isort", PocketType = PocketType.Main },
             nameof(BiPacket) => new BiPacket { Header = "b_i", PocketType = PocketType.Main, Option = RequestDeletionType.Confirmed },
             nameof(UseItemPacket) => new UseItemPacket { Header = "u_i", Type = PocketType.Main },
+            nameof(PutPacket) => new PutPacket { Header = "put", PocketType = PocketType.Main, Amount = 1 },
+            nameof(UpgradePacket) => new UpgradePacket { Header = "up_gr", UpgradeType = UpgradePacketType.UpgradeItem },
+            nameof(ClientGuriPacket) => new ClientGuriPacket { Header = "guri", Type = GuriPacketType.TextInput },
             nameof(WearPacket) => new WearPacket { Header = "wear" },
             nameof(NrunPacket) => new NrunPacket { Header = "n_run", Runner = NrunRunnerType.OpenBankFacilities },
             nameof(UseSkillPacket) => new UseSkillPacket { Header = "u_s", TargetVisualType = VisualType.Monster },

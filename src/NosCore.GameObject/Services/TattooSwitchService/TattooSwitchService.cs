@@ -29,8 +29,7 @@ public sealed class TattooSwitchService(IInventoryService inventoryService, IRan
     public async Task<IReadOnlyList<IPacket>> SwitchAsync(PlayerComponentBundle character, TattooChangeType type,
         short tattooVNum, short? choice)
     {
-        if (character.InExchangeOrShop
-            || !character.Skills.TryGetValue(tattooVNum, out var tattoo) || !tattoo.Skill.IsTattoo()
+        if (!character.Skills.TryGetValue(tattooVNum, out var tattoo) || !tattoo.Skill.IsTattoo()
             || character.Inventory.Values.Select(i => i.ItemInstance.Item)
                 .Where(i => i.Effect == ItemFor(type)).MinBy(i => i.VNum) is not { } item)
         {

@@ -7,6 +7,7 @@
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ShopService;
 
 namespace NosCore.GameObject.Ecs.Extensions;
@@ -19,7 +20,7 @@ public static class PlayerShopExtensions
         {
             using (await shop.Lock.AcquireAsync())
             {
-                CloseShop(characterEntity, shop);
+                characterEntity.CloseShop(shop);
             }
         }
 
@@ -30,16 +31,6 @@ public static class PlayerShopExtensions
         owner.Shop is { IsClosed: false } shop
             ? requester.SendPacketAsync(owner.GenerateNInv(shop, 0, 0))
             : Task.CompletedTask;
-
-    internal static void CloseShop(this PlayerComponentBundle characterEntity, Shop shop)
-    {
-        shop.IsClosed = true;
-        if (ReferenceEquals(characterEntity.Shop, shop))
-        {
-            characterEntity.Shop = null;
-            characterEntity.InShop = false;
-        }
-    }
 
     internal static async Task SendShopClosedAsync(this PlayerComponentBundle characterEntity)
     {

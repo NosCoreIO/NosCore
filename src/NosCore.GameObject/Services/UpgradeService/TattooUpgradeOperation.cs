@@ -46,7 +46,7 @@ public sealed class TattooUpgradeOperation(IInventoryService inventoryService, I
 
     public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        if (session.Character.InExchangeOrShop || FindTattoo(session, packet) is not { } tattoo)
+        if (FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);
         }
