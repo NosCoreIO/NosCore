@@ -54,7 +54,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 63 | 41 | FocusEnemyAttentionSkillCookingMajorSuccessIncreased | Chance of major success when cooking increased by %s%%. | 3 cards, 1 item |
 | 63 | 51 | FocusEnemyAttentionSkillExtraIngredientsChance | Provides a %s%% chance to receive extra ingredients. | 1 card, 3 items |
 | 75 | 31 | JumpBackPushMeleeDurationIncreased | The effect duration for a melee attack is increased by %s. | 4 cards |
-| 77 | 41 | SummonAndRecoverHpRegenerateFromCasterMaxHp | Regenerates %s%% of the caster's max. HP as HP. | 4 skills |
 | 115 | 11 | FishingCatchChanceIncreased | The probability of catching a fish is increased by %s%%. | 4 items |
 | 118 | 21 | ArmourPiercingCountsAsPinpoint | Counts as a Pinpoint attack. Damage against targets with pierced armour is increased by %s%%. | 4 skills |
 | 120 | 31 | HeatAndGravityGainGravity | You receive %s Grav Points and lose %s Antigrav Points. | 4 skills |
@@ -73,7 +72,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 56 | 51 | FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked | You are invisible. This state will not change if you are attacked. | 3 cards |
 | 59 | 31 | SummonSkillSummon | Summons 1 %s with a probability of %s%%. | 1 skill, 2 monsters |
 | 63 | 11 | FocusEnemyAttentionSkillFocusEnemyAttention | Attracts nearby enemies' attention to you. | 3 cards |
-| 65 | 11 | FireCannoneerRangeBuffAoeIncreased | The radius of all area attacks is increased by %s. | 3 cards |
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
 | 77 | 31 | SummonAndRecoverHpHolyEnergyFilled | The Holy Energy bar is filled by %s%%. | 3 skills |
 | 113 | 11 | SquadAndGravitySquadAttackIncreased | Your squads' attack power is increased (%s + level x %s). | 3 cards |
@@ -176,7 +174,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 74 | 51 | FrozenDebuffAllFuelConsumedForHp | All fuel is consumed. For every %s Fuel Points consumed, you recover %s%% HP. | 1 skill |
 | 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
 | 77 | 32 | SummonAndRecoverHpHolyEnergyEmptied | The Holy Energy bar is emptied by %s%%. | 1 card |
-| 77 | 42 | SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster | Regenerates %s%% of the caster's max. HP as HP. This effect does not affect the caster. | 1 skill |
 | 77 | 51 | SummonAndRecoverHpUltimateSkillDamageIncreased | The damage of ultimate skills is increased by %s%%. | 1 card |
 | 79 | 11 | ArenaCameraCallParticipant1 | Call Participant Number 1 | 1 skill |
 | 79 | 21 | ArenaCameraCallParticipant2Negated | Call Participant Number 2 | 1 skill |

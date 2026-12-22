@@ -160,7 +160,8 @@ namespace NosCore.GameObject.Services.BattleService
             itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
             var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
-            if (!SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range, skill.Skill.TargetRange, distance, targetArea,
+            if (!SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
+                    SkillReach.AreaOf(buffService, character, skill.Skill.Kind, skill.Skill.TargetRange), distance, targetArea,
                     SkillReach.RangeBonus(buffService, character)))
             {
                 return false;
@@ -195,13 +196,14 @@ namespace NosCore.GameObject.Services.BattleService
 
             var rangeBonus = SkillReach.RangeBonus(buffService, character);
             var splashes = SkillInfo.IsSplashAroundTarget(skill.TargetType, (TargetHitType)skill.HitType, skill.TargetRange);
+            var splashRange = SkillReach.AreaOf(buffService, character, skill.Kind, skill.TargetRange);
             return listed
                 .Select(t => FindTarget(t.VisualType, t.VisualId, session))
                 .OfType<IAliveEntity>()
                 .Where(t => SkillReach.IsTargetInReach(skill.Range,
                     (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (t.PositionX, t.PositionY)),
                     AreaOf(t), rangeBonus))
-                .Where(t => !splashes || SkillReach.IsInSplash(skill.TargetRange,
+                .Where(t => !splashes || SkillReach.IsInSplash(splashRange,
                     (int)distanceCalculator.GetDistance((target.PositionX, target.PositionY), (t.PositionX, t.PositionY)),
                     AreaOf(t)))
                 .ToList();

@@ -670,6 +670,10 @@ quick bar.
       HP rises by 20 x your level and they get its card. In the arena, aimed at an enemy, the cast is
       refused and the enemy takes no damage
 - [ ] Cast Group Healing (873) with friends around: each of them and you get HP back
+- [ ] Healing (867) also gives its target 5% of your maximum HP, but not when you cast it on yourself. Group Healing (873)
+      gives everyone, you included, 10% of your maximum HP. So do Shining Effect (894), Buddha's Words (1098) and
+      Engorgement (1064)
+- [ ] Hold Explosive Enhancement (card 507): an area attack reaches monsters two cells farther out than without it
 - [ ] As a magician, attack a high-dodge monster with Magic Shot (261) or a gunner specialist's shots
       many times: some of them show Miss. Energy Bolt (260) never misses
 

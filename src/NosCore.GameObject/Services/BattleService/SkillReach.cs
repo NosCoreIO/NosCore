@@ -6,6 +6,7 @@
 
 using System;
 using System.Linq;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Interfaces;
 
@@ -57,6 +58,13 @@ public static class SkillReach
             BCardEffect.FearSkillAttackRangedDecreased => -b.FirstData,
             _ => 0,
         });
+
+    // Type 65 subtype 1: an attack that strikes an area strikes a wider one.
+    public static short AreaOf(IBuffService buffs, IAliveEntity entity, SkillKind kind, short targetRange) =>
+        kind == SkillKind.Attack && targetRange > 0
+            ? (short)(targetRange + buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards)
+                .Where(b => b.Effect() == BCardEffect.FireCannoneerRangeBuffAoeIncreased).Sum(b => b.FirstData))
+            : targetRange;
 
     // A shortened range still reaches the cell next to the caster.
     private static int Reach(byte range, int rangeBonus) => Math.Max(Math.Max((int)range, MeleeRange) + rangeBonus, MeleeRange);

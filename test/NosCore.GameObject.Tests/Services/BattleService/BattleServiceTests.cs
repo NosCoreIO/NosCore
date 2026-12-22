@@ -165,6 +165,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(1, SkillKind.Attack, 3)]
+        [DataRow(0, SkillKind.Attack, 0)]
+        [DataRow(1, SkillKind.Debuff, 1)]
+        public async Task AWiderAreaCardOnlyWidensAreaAttacks(int area, SkillKind kind, int widened)
+        {
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { TargetRange = (short)area, Kind = kind });
+            _targetResolver.Setup(r => r.Resolve(origin, target, It.IsAny<SkillInfo>())).Returns(new[] { target });
+            _buffs.Setup(b => b.GetActiveBuffs(origin)).Returns([new BuffInstance(507, BuffType.Good, origin, default, default,
+                [new BCardDto { Type = BCardEffect.FireCannoneerRangeBuffAoeIncreased.Type(), SubType = BCardEffect.FireCannoneerRangeBuffAoeIncreased.SubType(), FirstData = 2 }])]);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.TargetRange == widened)), Times.Once);
+        }
+
+        [TestMethod]
         public async Task TheAttackerIsNeverCaughtInItsOwnSplash()
         {
             var (origin, target, _) = await SurroundedAsync(chance: 100, roll: 0);
