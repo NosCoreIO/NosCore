@@ -86,6 +86,9 @@ namespace NosCore.GameObject.Services.InventoryService
                 .Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
         }
 
+        public Task ReturnToParcelBoxAsync(PlayerComponentBundle player, IItemInstance item, short amount) =>
+            SendToParcelBoxAsync(player, item, amount);
+
         // The parcel carries a stored copy of the item itself, so its options and what it holds come back with it.
         private async Task SendToParcelBoxAsync(PlayerComponentBundle player, IItemInstance item, short amount)
         {

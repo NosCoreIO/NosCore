@@ -12,9 +12,11 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -29,7 +31,8 @@ namespace NosCore.GameObject.Services.MailService;
 public sealed class ParcelClaimService(IInventoryService inventoryService, IMailHub mailHttpClient, IItemGenerationService itemProvider,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
         ILogger<ParcelClaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPlayerActionLogService playerActionLog)
+        IPlayerActionLogService playerActionLog, ISessionRegistry sessionRegistry, ISaveService saveService,
+        IItemDeliveryService itemDelivery)
     : IParcelClaimService, ISingletonService
 {
     private const bool IsCopy = false;
@@ -105,6 +108,21 @@ public sealed class ParcelClaimService(IInventoryService inventoryService, IMail
                 logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_CLAIMED_BUT_KEPT], giftId,
                     characterId, item.ItemVNum, amount);
             }
+        }
+
+        // The parcel is gone from the master, so the bag is saved at once. A save the database refuses puts the
+        // item back in the parcel box, as long as none of it was used meanwhile.
+        if (sessionRegistry.GetSessionByCharacterId(character.CharacterId) is { } session
+            && !await saveService.SaveAsync(session)
+            && inventory.TryUndoPlacement(placed))
+        {
+            await itemDelivery.ReturnToParcelBoxAsync(character, item, amount);
+            if (options.Count > 0)
+            {
+                _ = await itemInstanceDao.TryDeleteAsync(item.Id);
+            }
+
+            return ParcelClaim.Nothing;
         }
 
         foreach (var action in PlayerAction.OfPlaced(PlayerActionType.ParcelClaimed, placed, mail.MailDto.SenderId))

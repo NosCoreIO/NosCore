@@ -63,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },

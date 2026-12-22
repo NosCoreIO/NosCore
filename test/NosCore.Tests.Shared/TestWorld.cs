@@ -143,6 +143,10 @@ namespace NosCore.Tests.Shared
             DbContextBuilder = () => new NosCoreContext(options);
             Fixture.Inject(DbContextBuilder);
             Fixture.Inject<IDaoTransactionScope>(new DaoTransactionScope(DbContextBuilder));
+            // Saves go through unless a test makes them fail: a refused save undoes what it was meant to store.
+            var saves = new Mock<GameObject.Services.SaveService.ISaveService>();
+            saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+            Fixture.Inject(saves.Object);
 
             AccountDao = Dao<Account, AccountDto, long>();
             CharacterDao = Dao<Character, CharacterDto, long>();

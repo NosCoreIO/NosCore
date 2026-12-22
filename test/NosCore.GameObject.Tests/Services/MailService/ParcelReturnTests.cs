@@ -64,14 +64,41 @@ namespace NosCore.GameObject.Tests.Services.MailService
             _saves = World.Freeze<Mock<ISaveService>>();
             _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _delivery = World.Create<ItemDeliveryService>();
+            World.Inject<IItemDeliveryService>(_delivery);
         }
 
         [TestMethod]
         public async Task AnItemSentToTheParcelBoxSavesTheCharacterAtOnce()
         {
-            await ReturnedToAFullBagAndTakenOutAsync(Holds(WeaponVNum));
+            await AWeaponWaitingInTheParcelBoxAsync();
 
             _saves.Verify(s => s.SaveAsync(_session), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AClaimedParcelSavesTheCharacterAtOnce()
+        {
+            var mail = await AWeaponWaitingInTheParcelBoxAsync();
+            _saves.Invocations.Clear();
+
+            await ClaimAsync(ParcelBox(), mail);
+
+            Assert.AreEqual(1, WeaponsInTheBag());
+            _saves.Verify(s => s.SaveAsync(_session), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AClaimTheDatabaseWillNotSaveGoesBackToTheParcelBox()
+        {
+            var mail = await AWeaponWaitingInTheParcelBoxAsync();
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
+
+            var claim = await ClaimAsync(ParcelBox(), mail);
+
+            Assert.AreEqual(ParcelClaimOutcome.Nothing, claim.Outcome);
+            Assert.AreEqual(0, WeaponsInTheBag());
+            Assert.AreEqual((short)WeaponVNum,
+                _parcels.GetMails(_session.Character.CharacterId, false).Values.Single().ItemInstance?.ItemVNum);
         }
 
         [TestMethod]
