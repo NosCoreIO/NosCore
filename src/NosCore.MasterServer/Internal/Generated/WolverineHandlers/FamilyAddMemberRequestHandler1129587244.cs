@@ -19,10 +19,7 @@ namespace Internal.Generated.WolverineHandlers
         {
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
-            
-            /*
-            * The service registration for NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHub is an 'opaque' lambda factory with the Transient lifetime and requires service location
-            */
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var familyHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHub>(serviceScope.ServiceProvider);
             // The actual message body
             var familyAddMemberRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyAddMemberRequest)context.Envelope.Message;

@@ -19,10 +19,7 @@ namespace Internal.Generated.WolverineHandlers
         {
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
-            
-            /*
-            * The service registration for NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub.BlacklistHub is an 'opaque' lambda factory with the Transient lifetime and requires service location
-            */
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var blacklistHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub.BlacklistHub>(serviceScope.ServiceProvider);
             // The actual message body
             var blacklistDeleteRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub.BlacklistDeleteRequest)context.Envelope.Message;

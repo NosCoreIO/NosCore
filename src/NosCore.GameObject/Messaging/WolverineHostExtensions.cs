@@ -72,6 +72,7 @@ namespace NosCore.GameObject.Messaging
                 // handlers backed by Autofac registrations take IServiceProvider and resolve there.
                 opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
                 opts.Policies.Add<RecurringMessageLoggingPolicy>();
+                opts.Policies.Add<ResolveHandlerDependenciesPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
                 configure?.Invoke(opts);
