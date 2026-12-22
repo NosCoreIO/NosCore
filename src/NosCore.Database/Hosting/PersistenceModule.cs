@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
-using NosCore.Data;
 using NosCore.Data.DataAttributes;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -115,13 +114,13 @@ public sealed class PersistenceModule : Autofac.Module
         builder.Register(c =>
         {
             var items = c.Resolve<IDao<TDto, TPk>>().LoadAll().ToList();
-            var props = StaticDtoExtension.GetI18NProperties(typeof(TDto));
-            if (props.Count > 0)
+            var sources = StaticDtoExtension.GetI18NSources(typeof(TDto));
+            if (sources.Count > 0)
             {
-                var dic = LoadTranslations(c, props.Values);
-                var regions = Enum.GetValues(typeof(RegionType));
-                var accessors = MemberAccessor.For(typeof(TDto));
-                Parallel.ForEach(items.OfType<IStaticDto>(), s => s.InjectI18N(props, dic, regions, accessors));
+                var dic = LoadTranslations(c, sources);
+                var regions = Enum.GetValues<RegionType>();
+                Parallel.ForEach(items.OfType<ITranslatedDto>(),
+                    dto => dto.Translate((source, key) => dic.Translate(source, key, regions)));
             }
 
             if (items.Count != 0 || staticMetaDataAttribute == null ||
@@ -151,9 +150,8 @@ public sealed class PersistenceModule : Autofac.Module
     // The translations are copied into each DTO of the list, so the list reads only the tables it
     // takes text from and nothing holds on to them once it is built.
     private static Dictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>> LoadTranslations(
-        IComponentContext context, IEnumerable<Tuple<PropertyInfo, Type>> sources)
+        IComponentContext context, IReadOnlySet<Type> tables)
     {
-        var tables = sources.Select(source => source.Item2).ToHashSet();
         return context.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>()
             .Select(dao => (Table: dao.GetType().GetGenericArguments()[1], Dao: dao))
             .Where(source => tables.Contains(source.Table))

@@ -14,50 +14,31 @@ namespace NosCore.Data.Dto
 {
     public static class StaticDtoExtension
     {
-        public static IDictionary<PropertyInfo, Tuple<PropertyInfo, Type>> GetI18NProperties(Type staticDto)
-        {
-            var dic = new Dictionary<PropertyInfo, Tuple<PropertyInfo, Type>>();
-            var properties = staticDto.GetProperties();
-            foreach (var prop in properties.Where(p => typeof(I18NString).IsAssignableFrom(p.PropertyType)))
-            {
-                var key = properties.FirstOrDefault(s => s.Name == $"{prop.Name}I18NKey");
-                if (key == null)
-                {
-                    continue;
-                }
+        public static IReadOnlySet<Type> GetI18NSources(Type staticDto) =>
+            staticDto.GetProperties()
+                .Select(property => property.GetCustomAttribute<I18NFromAttribute>()?.Type)
+                .OfType<Type>()
+                .ToHashSet();
 
-                var from = prop.GetCustomAttribute<I18NFromAttribute>()
-                    ?? throw new InvalidOperationException($"{staticDto.Name}.{prop.Name} has an I18N key but no I18NFrom attribute.");
-                dic.Add(prop, new Tuple<PropertyInfo, Type>(key, from.Type));
+        public static I18NString Translate(
+            this IDictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>> langDictionary,
+            Type source, string key, IReadOnlyList<RegionType> regions)
+        {
+            var text = new I18NString();
+            if (!langDictionary[source].TryGetValue(key, out var translations))
+            {
+                return text;
             }
 
-            return dic;
-        }
-
-        public static void InjectI18N(this IStaticDto staticDto,
-            IDictionary<PropertyInfo, Tuple<PropertyInfo, Type>> propertyInfos,
-            IDictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>> langDictionary, Array regions,
-            MemberAccessor accessor)
-        {
-            foreach (var prop in propertyInfos)
+            foreach (var region in regions)
             {
-                var key = accessor[staticDto, prop.Value.Item1.Name]?.ToString() ?? "NONAME";
-                var dic = new I18NString();
-                foreach (var region in regions)
+                if (translations.TryGetValue(region, out var translation))
                 {
-                    if (!langDictionary[prop.Value.Item2].ContainsKey(key))
-                    {
-                        continue;
-                    }
-
-                    if (langDictionary[prop.Value.Item2][key].ContainsKey((RegionType)region))
-                    {
-                        dic[(RegionType)region] = langDictionary[prop.Value.Item2][key][(RegionType)region].Text;
-                    }
+                    text[region] = translation.Text;
                 }
-
-                accessor[staticDto, prop.Key.Name] = dic;
             }
+
+            return text;
         }
     }
 }

@@ -20,7 +20,7 @@ namespace NosCore.Parser.Parsers.Generic
         private readonly string _fileAddress;
         private readonly string _endPattern;
         private readonly int _firstIndex;
-        private readonly Dictionary<string, Func<Dictionary<string, string[][]>, object?>> _actionList = new();
+        private readonly Dictionary<string, Action<T, Dictionary<string, string[][]>>> _actionList = new();
         private readonly List<DatFieldMetadata> _fields = new();
         private readonly List<DatSectionNote> _sectionNotes = new();
         private readonly List<DatSectionSchema> _sectionSchemas = new();
@@ -75,7 +75,8 @@ namespace NosCore.Parser.Parsers.Generic
             string? description = null)
         {
             var propertyName = GetPropertyName(propertyExpression);
-            _actionList[propertyName] = extractor;
+            var set = Setter(propertyExpression);
+            _actionList[propertyName] = (item, chunk) => set(item, (TProperty?)extractor(chunk));
             if (reads.Length == 0)
             {
                 _fields.Add(new DatFieldMetadata(
@@ -104,7 +105,8 @@ namespace NosCore.Parser.Parsers.Generic
             string? description = null)
         {
             var propertyName = GetPropertyName(propertyExpression);
-            _actionList[propertyName] = chunk => ConvertValue<TProperty>(chunk[section][row][column]);
+            var set = Setter(propertyExpression);
+            _actionList[propertyName] = (item, chunk) => set(item, (TProperty?)ConvertValue<TProperty>(chunk[section][row][column]));
             _fields.Add(new DatFieldMetadata(
                 propertyName, typeof(TProperty).Name,
                 section, row, column, Source: null, description));
@@ -120,7 +122,8 @@ namespace NosCore.Parser.Parsers.Generic
             string? description = null)
         {
             var propertyName = GetPropertyName(propertyExpression);
-            _actionList[propertyName] = chunk => converter(chunk[section][row][column]);
+            var set = Setter(propertyExpression);
+            _actionList[propertyName] = (item, chunk) => set(item, converter(chunk[section][row][column]));
             _fields.Add(new DatFieldMetadata(
                 propertyName, typeof(TProperty).Name,
                 section, row, column, Source: null, description));
@@ -168,6 +171,14 @@ namespace NosCore.Parser.Parsers.Generic
             throw new ArgumentException("Expression must be a member expression", nameof(expression));
         }
 
+        // The selector the caller wrote, turned into the assignment to that member.
+        private static Action<T, TProperty?> Setter<TProperty>(Expression<Func<T, TProperty>> property)
+        {
+            var value = Expression.Parameter(typeof(TProperty));
+            return Expression.Lambda<Action<T, TProperty?>>(
+                Expression.Assign(property.Body, value), property.Parameters[0], value).Compile();
+        }
+
         private static object? ConvertValue<TProperty>(string value)
         {
             var targetType = typeof(TProperty);
@@ -201,7 +212,7 @@ namespace NosCore.Parser.Parsers.Generic
             string fileAddress,
             string endPattern,
             int firstIndex,
-            Dictionary<string, Func<Dictionary<string, string[][]>, object?>> actionList,
+            Dictionary<string, Action<T, Dictionary<string, string[][]>>> actionList,
             string splitter,
             ILoggerFactory loggerFactory,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)

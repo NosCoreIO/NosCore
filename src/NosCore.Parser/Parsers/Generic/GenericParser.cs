@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -20,12 +19,10 @@ namespace NosCore.Parser.Parsers.Generic
 {
 
     public class GenericParser<T>(string fileAddress, string endPattern, int firstIndex,
-        Dictionary<string, Func<Dictionary<string, string[][]>, object?>> actionList, ILogger<GenericParser<T>> logger,
+        IReadOnlyDictionary<string, Action<T, Dictionary<string, string[][]>>> actionList, ILogger<GenericParser<T>> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     where T : new()
     {
-        private readonly MemberAccessor _typeAccessor = MemberAccessor.For(typeof(T));
-
         private IEnumerable<string> ParseTextFromFile()
         {
             using var stream = new StreamReader(fileAddress, Encoding.Default);
@@ -54,11 +51,11 @@ namespace NosCore.Parser.Parsers.Generic
                 try
                 {
                     var parsedItem = new T();
-                    foreach (var actionOnKey in actionList.Keys)
+                    foreach (var (actionOnKey, action) in actionList)
                     {
                         try
                         {
-                            _typeAccessor[parsedItem, actionOnKey] = actionList[actionOnKey].Invoke(lines);
+                            action(parsedItem, lines);
                         }
                         catch (Exception ex)
                         {

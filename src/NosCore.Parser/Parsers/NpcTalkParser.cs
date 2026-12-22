@@ -45,10 +45,10 @@ namespace NosCore.Parser.Parsers
 
         public async Task ParseAsync(string folder)
         {
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<NpcTalkDto, Dictionary<string, string[][]>>>
             {
-                {nameof(NpcTalkDto.DialogId), chunk => Convert.ToInt16(chunk["%"][0][1])},
-                {nameof(NpcTalkDto.NameI18NKey), chunk => chunk["t"][0][1]},
+                {nameof(NpcTalkDto.DialogId), (dto, chunk) => dto.DialogId = Convert.ToInt16(chunk["%"][0][1])},
+                {nameof(NpcTalkDto.NameI18NKey), (dto, chunk) => dto.NameI18NKey = chunk["t"][0][1]},
             };
 
             var genericParser = new GenericParser<NpcTalkDto>(folder + _fileNpcTalkDat,
