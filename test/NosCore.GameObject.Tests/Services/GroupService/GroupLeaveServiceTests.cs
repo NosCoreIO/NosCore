@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .Then(Player_ShouldBeAlone, 0)
                 .And(Player_ShouldBeAlone, 1)
                 .And(Player_ShouldHearOfTheDisbanding, 0)
-                .And(Player_ShouldHearOfTheDisbanding, 1)
+                .And(Player_ShouldNotHearOfTheDisbanding, 1)
                 .And(TheGroupIdShouldBeReleased)
                 .ExecuteAsync();
         }
@@ -172,6 +172,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         private void Player_ShouldHearOfTheDisbanding(int index) => Assert.AreEqual(1, DisbandNotices(index).Count());
+
+        private void Player_ShouldNotHearOfTheDisbanding(int index) => Assert.IsFalse(DisbandNotices(index).Any());
 
         private void NobodyShouldHearOfADisbanding() =>
             Assert.IsFalse(Enumerable.Range(0, Players.Count).Any(i => DisbandNotices(i).Any()));

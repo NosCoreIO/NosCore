@@ -167,7 +167,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var killed = bob.Mark();
             var (drop, _) = await KillPreyAsync(alice, 0);
 
-            Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the killer owns it");
+            Assert.IsNull(drop.OwnerId, "a party drop is shown as nobody's");
             var told = await bob.ExpectSinceAsync<Sayi2Packet>(killed, p => p.Message == Game18NConstString.GroupPriority, "the drop told to the party");
             PacketAssert.AreEqual(new Sayi2Packet
             {

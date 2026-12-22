@@ -39,7 +39,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
         }
         else
         {
-            await DisbandAsync(group);
+            await DisbandAsync(group, character.CharacterId);
         }
 
         var stillHere = new List<PlayerComponentBundle>();
@@ -94,7 +94,8 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
         .Select(member => member.Key.Item2)
         .ToList();
 
-    private async Task DisbandAsync(Group group)
+    // Only the one left behind is told the party is over; the one leaving is not.
+    private async Task DisbandAsync(Group group, long leaverId)
     {
         foreach (var memberId in PlayersOf(group))
         {
@@ -105,7 +106,11 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
 
             await target.LeaveGroupAsync(sessionGroupFactory, sessionRegistry);
             await target.SendPacketAsync(target.GeneratePinit());
-            await target.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartyDisbanded));
+            if (memberId != leaverId)
+            {
+                await target.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartyDisbanded));
+            }
+
             await target.MapInstance.SendPacketAsync(target.Group.GeneratePidx(target));
         }
 

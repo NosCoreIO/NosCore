@@ -110,12 +110,12 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
-        public async Task TheEndOfAGroupOfTwoIsAnnouncedOnceToEachMember()
+        public async Task TheEndOfAGroupOfTwoIsAnnouncedOnceToTheOneLeftBehind()
         {
-            await new Spec("Each member of a group of two hears once that it was disbanded")
+            await new Spec("The member left behind by a group of two hears once that it was disbanded, the one leaving does not")
                 .GivenAsync(TwoSessionsAreGroupedAsync)
                 .WhenAsync(Session_LeavesGroupAsync, 0)
-                .Then(Session_ShouldHearOfTheDisbandingOnce, 0)
+                .Then(Session_ShouldNotHearOfTheDisbanding, 0)
                 .And(Session_ShouldHearOfTheDisbandingOnce, 1)
                 .ExecuteAsync();
         }
@@ -217,6 +217,9 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.IsTrue(Sessions[value].Character.Group
                 .IsGroupLeader(Sessions[value].Character.CharacterId));
         }
+
+        private void Session_ShouldNotHearOfTheDisbanding(int value) =>
+            Assert.IsFalse(Sessions[value].LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.PartyDisbanded));
 
         private void Session_ShouldHearOfTheDisbandingOnce(int value) =>
             Assert.AreEqual(1, Sessions[value].LastPackets.OfType<MsgiPacket>()

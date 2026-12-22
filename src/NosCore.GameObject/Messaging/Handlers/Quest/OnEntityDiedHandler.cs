@@ -22,20 +22,25 @@ using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
     // Bumps kill-count quests (Hunt / NumberOfKill) for each character that contributed damage to the
-    // dead NPC and for their party members on its map, whether they hit it or not. It runs after the
-    // rewards and the quest drops for the kill.
+    // dead NPC and for every member of their party, whether they hit it or not and wherever they stand.
+    // It runs after the rewards and the quest drops for the kill. Traces show a member on another map
+    // credited for about half of the party's kills there, for a reason they do not show; every such kill
+    // counts here.
     [UsedImplicitly]
     [GameEventOrder(2)]
-    public sealed class OnEntityDiedHandler(IQuestService questService, ILogger<OnEntityDiedHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public sealed class OnEntityDiedHandler(IQuestService questService, IGameEventDispatcher gameEvents,
+        ILogger<OnEntityDiedHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is not INonPlayableEntity npc || npc.NpcMonster is null)
+            if (evt.Victim is not INonPlayableEntity npc || npc.NpcMonster is null || evt.Victim.MapInstance is not { } map)
             {
                 return;
             }
@@ -50,19 +55,48 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
                     continue;
                 }
 
-                try
+                if (character.World != map.EcsWorld)
                 {
-                    await questService.OnMonsterKilledAsync(character, mob);
+                    CountElsewhere(character, mob);
+                    continue;
                 }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, logLanguage[LogLanguageKey.KILL_QUEST_PROGRESS_FAILED], character.VisualId);
-                    NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
-                }
+
+                await CountAsync(character, mob);
+            }
+        }
+
+        [UsedImplicitly]
+        public Task Handle(PartyKillElsewhereEvent evt) => CountAsync(evt.Character, evt.Mob);
+
+        private async Task CountAsync(PlayerComponentBundle character, NpcMonsterDto mob)
+        {
+            try
+            {
+                await questService.OnMonsterKilledAsync(character, mob);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, logLanguage[LogLanguageKey.KILL_QUEST_PROGRESS_FAILED], character.VisualId);
+                NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
+            }
+        }
+
+        // Work on this map does not wait for another, so the member's count is left to their own map.
+        private void CountElsewhere(PlayerComponentBundle member, NpcMonsterDto mob)
+        {
+            if (ExecutionContext.IsFlowSuppressed())
+            {
+                _ = Task.Run(() => gameEvents.RaiseAsync(new PartyKillElsewhereEvent(member, mob)));
+                return;
+            }
+
+            using (ExecutionContext.SuppressFlow())
+            {
+                _ = Task.Run(() => gameEvents.RaiseAsync(new PartyKillElsewhereEvent(member, mob)));
             }
         }
 
         private static IEnumerable<PlayerComponentBundle> Credited(EntityDiedEvent evt) =>
-            evt.Attackers().SelectMany(character => character.PartyOn(character.World));
+            evt.Attackers().SelectMany(character => character.Group.Count > 1 ? character.Group.MembersInJoiningOrder : [character]);
     }
 }
