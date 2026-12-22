@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
-                if (RoomOf(mapInstanceId) != null && EndState == null && !_abandoned && !_protectedNpcFell)
+                if (RoomOf(mapInstanceId) != null && !IsOver && !_protectedNpcFell)
                 {
                     _protectedNpcFell = true;
                     Later(ProtectedNpcFailDelay, () =>
