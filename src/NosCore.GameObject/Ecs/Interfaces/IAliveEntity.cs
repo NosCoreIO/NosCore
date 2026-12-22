@@ -6,7 +6,7 @@
 
 using Arch.Core;
 using NosCore.GameObject.Services.ShopService;
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 
 namespace NosCore.GameObject.Ecs.Interfaces
 {
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Ecs.Interfaces
 
         Shop? Shop { get; set; }
 
-        ConcurrentDictionary<Entity, int> HitList { get; }
+        Dictionary<Entity, int> HitList { get; }
 
         long? FirstHitCharacterId { get; set; }
     }

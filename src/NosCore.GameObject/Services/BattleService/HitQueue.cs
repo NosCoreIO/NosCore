@@ -276,7 +276,7 @@ public sealed class HitQueue(
             if (credited > 0)
             {
                 var creditedHandle = request.Origin.CreditedHandle();
-                target.HitList.AddOrUpdate(creditedHandle, credited, (_, existing) => existing + credited);
+                target.HitList[creditedHandle] = target.HitList.GetValueOrDefault(creditedHandle) + credited;
                 if (target.FirstHitCharacterId == null
                     && target.MapInstance?.EcsWorld.TryGetComponent<PlayerComponent>(creditedHandle) is { } firstHitter)
                 {

@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Arch.Core;
@@ -27,7 +26,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             var handler = new RewardDistributionHandler(rewards.Object);
 
             var victimMock = new Mock<IAliveEntity>();
-            victimMock.SetupGet(v => v.HitList).Returns(new ConcurrentDictionary<Entity, int>());
+            victimMock.SetupGet(v => v.HitList).Returns(new Dictionary<Entity, int>());
             var victim = victimMock.Object;
             var killer = new Mock<IAliveEntity>().Object;
 

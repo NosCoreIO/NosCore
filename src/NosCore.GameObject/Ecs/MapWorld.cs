@@ -357,7 +357,7 @@ public class MapWorld : IDisposable
             new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue),
             new ChasePathComponent(null),
             new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
-            new HitListComponent(new ConcurrentDictionary<Entity, int>()),
+            new HitListComponent(new Dictionary<Entity, int>()),
             new RespawnComponent(null, respawns),
             new ScriptedMonsterComponent(false, null, null, [], false),
             new ObjectiveMarkComponent(false),
@@ -407,7 +407,7 @@ public class MapWorld : IDisposable
             new AggroComponent(VisualType.Object, 0, 0, Instant.MinValue),
             new ChasePathComponent(null),
             new SkillCooldownComponent(new Dictionary<short, Instant>(), Instant.MinValue),
-            new HitListComponent(new ConcurrentDictionary<Entity, int>()),
+            new HitListComponent(new Dictionary<Entity, int>()),
             new RespawnComponent(null, respawns),
             new EscortComponent(false, 0),
             new ScriptedNpcComponent(null, false),
@@ -447,7 +447,7 @@ public class MapWorld : IDisposable
             new SkillResetComponent(new Dictionary<long, Instant>()),
             new MateStateComponent(mate, mate.CharacterId),
             new FactionComponent(default),
-            new HitListComponent(new ConcurrentDictionary<Entity, int>())
+            new HitListComponent(new Dictionary<Entity, int>())
         );
         _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
         return entity;
@@ -509,7 +509,7 @@ public class MapWorld : IDisposable
             ListedTargetsComponent.Fresh,
             MinigameSessionComponent.Fresh
         );
-        _world.Add(entity, new HitListComponent(new ConcurrentDictionary<Entity, int>()));
+        _world.Add(entity, new HitListComponent(new Dictionary<Entity, int>()));
         _world.Add(entity, new BaseMapPositionComponent(0, 0, 0));
         _world.Add(entity, new SkillResetComponent(new Dictionary<long, Instant>()));
         _world.Add(entity, new FactionComponent(default));
