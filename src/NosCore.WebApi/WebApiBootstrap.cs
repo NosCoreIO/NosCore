@@ -52,6 +52,7 @@ namespace NosCore.WebApi
             builder.Services.AddHealthChecks()
                 .AddDbContextCheck<NosCoreContext>("database");
             builder.Services.AddNosCoreTelemetry("NosCore.WebApi", includeAspNetCore: true);
+            builder.Services.AddSystemClock();
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
             builder.Host.UseNosCoreLogging("NosCore.WebApi");
             var loginConfiguration = conf.Get<ApiConfiguration>()
