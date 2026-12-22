@@ -227,6 +227,28 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
         }
 
         [TestMethod]
+        public async Task TalkingToAMonsterRaisesThatItWasTalkedTo()
+        {
+            await new Spec("Talking to a monster raises that the character talked to it, for quests that name a map object")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldHaveBeenTalkedTo)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATalkWithAMonsterThatMeetsAQuestOpensNoTalk()
+        {
+            await new Spec("A talk with a monster that meets a quest's objectives answers with the quest and no talk")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .And(TheCharacterHoldsAQuestWhoseInterimDialogWithTheNpcIs_, 6317)
+                .And(TalkingToTheNpcMeetsTheQuest)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldNotAnswer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TalkingToAMonsterThatCarriesATalkAnswersWithIt()
         {
             await new Spec("Talking to a monster that carries a talk answers with that talk")
@@ -327,6 +349,15 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
         private void TheMonsterAnswersWithTalk_(short dialog) =>
             PacketAssert.AreEqual(new NpcReqPacket { Type = VisualType.Monster, TargetId = 200, Data = dialog },
                 _session.LastPackets.OfType<NpcReqPacket>().Single());
+
+        private void TheMonsterShouldNotAnswer() => Assert.IsFalse(_session.LastPackets.OfType<NpcReqPacket>().Any());
+
+        private void TheMonsterShouldHaveBeenTalkedTo() =>
+            Assert.AreEqual(2, GameEvents.Invocations
+                .Where(i => i.Method.Name == nameof(IGameEventDispatcher.RaiseAsync))
+                .Select(i => i.Arguments[0])
+                .OfType<NosCore.GameObject.Messaging.Events.NpcTalkedEvent>()
+                .Single().Npc.NpcMonster.NpcMonsterVNum);
 
         private void NpcTalkedEventShouldBeRaised()
         {

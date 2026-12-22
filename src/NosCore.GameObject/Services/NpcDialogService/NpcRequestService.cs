@@ -6,7 +6,9 @@
 
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
@@ -66,11 +68,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         }
 
                         npcDialogService.Open(character, found, NpcDialogWindow.Conversation);
-                        var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
-                        var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
-                        await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
-                        // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
-                        if (open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore)
+                        if (await TalkMovedAQuestAsync(character, found))
                         {
                             return;
                         }
@@ -83,6 +81,12 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     var monster = character.MapInstance.FindMonster(s => s.VisualId == requestNpcPacket.TargetId);
                     if (monster is { } target && npcDialogService.IsWithinReach(character, target))
                     {
+                        // A map object such as the Broken Red Plate is a monster that a quest names as its NPC.
+                        if (await TalkMovedAQuestAsync(character, target))
+                        {
+                            return;
+                        }
+
                         await clientSession.SendPacketAsync(new NpcReqPacket
                         {
                             Type = VisualType.Monster,
@@ -98,6 +102,15 @@ namespace NosCore.GameObject.Services.NpcDialogService
             }
 
             logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
+        }
+
+        // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
+        private async Task<bool> TalkMovedAQuestAsync(PlayerComponentBundle character, INonPlayableEntity entity)
+        {
+            var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
+            var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
+            await gameEvents.RaiseAsync(new NpcTalkedEvent(character, entity));
+            return open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore;
         }
     }
 }
