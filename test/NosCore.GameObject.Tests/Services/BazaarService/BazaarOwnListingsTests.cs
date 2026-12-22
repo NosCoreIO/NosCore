@@ -33,7 +33,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private ClientSession Session;
         private List<BazaarLink> Listings = new();
         private long? SellerFilter;
-        private byte? RequestedPage;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -45,22 +44,43 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             BazaarHub.Setup(b => b.GetBazaar(It.IsAny<long>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
                     It.IsAny<BazaarListType?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
                     It.IsAny<byte?>(), It.IsAny<long?>()))
-                .Callback((long _, byte? index, byte? _, BazaarListType? _, byte? _, byte? _, byte? _, byte? _,
-                    long? seller) =>
-                {
-                    RequestedPage = index;
-                    SellerFilter = seller;
-                })
+                .Callback((long _, byte? _, byte? _, BazaarListType? _, byte? _, byte? _, byte? _, byte? _,
+                    long? seller) => SellerFilter = seller)
                 .ReturnsAsync(() => Listings);
         }
 
         [TestMethod]
         public async Task ListingOwnSalesAsksOnlyForTheCharactersListings()
         {
-            await new Spec("Listing own sales asks the master only for the character's listings on that page")
-                .WhenAsync(ListingPage2)
-                .Then(TheMasterIsAskedForTheCharactersListingsOnPage2)
+            await new Spec("Listing own sales asks the master only for the character's listings")
+                .WhenAsync(ListingPage_, 2)
+                .Then(TheMasterIsAskedForTheCharactersListings)
                 .And(AnEmptyPage2IsSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EverySellersListingIsOnOnePage()
+        {
+            await new Spec("A seller with more listings than the client shows at once finds the rest on the next page")
+                .Given(_ListingsOnSaleInNoParticularOrder, 70)
+                .WhenAsync(ListingPage_, 0)
+                .Then(Listings_To_AreShown, 1, 30)
+                .WhenAsync(ListingPage_, 1)
+                .Then(Listings_To_AreShown, 31, 60)
+                .WhenAsync(ListingPage_, 2)
+                .Then(Listings_To_AreShown, 61, 70)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFilterLooksThroughEveryPage()
+        {
+            await new Spec("Filtering on sold listings finds one that would be on a later page of all of them")
+                .Given(_ListingsOnSaleInNoParticularOrder, 70)
+                .And(Listing_SoldOut, 65)
+                .WhenAsync(ListingOnly_, BazaarStatusType.Solded)
+                .Then(Listings_To_AreShown, 65, 65)
                 .ExecuteAsync();
         }
 
@@ -137,6 +157,20 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Listings.Add(Listing(World.Clock.GetCurrentInstant() - Duration.FromHours(3), 2, 0, medal));
         }
 
+        private void _ListingsOnSaleInNoParticularOrder(int count)
+        {
+            var start = World.Clock.GetCurrentInstant() - Duration.FromHours(1);
+            Listings.AddRange(Enumerable.Range(1, count).Reverse().Select(id =>
+            {
+                var listing = Listing(start, 2, 0, false);
+                listing.BazaarItem.BazaarItemId = id;
+                return listing;
+            }));
+        }
+
+        private void Listing_SoldOut(int id) =>
+            Listings.Single(s => s.BazaarItem.BazaarItemId == id).ItemInstance.Amount = 0;
+
         private BazaarLink Listing(Instant start, byte hours, int sold, bool medal) => new()
         {
             SellerName = Session.Character.Name,
@@ -156,8 +190,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private NosCore.GameObject.Services.BazaarService.BazaarListService Lists => World.Create<NosCore.GameObject.Services.BazaarService.BazaarListService>();
 
-        private Task ListingPage2() =>
-            Lists.SendOwnListingsAsync(Session, new CSListPacket { Index = 2 });
+        private Task ListingPage_(int page) =>
+            Lists.SendOwnListingsAsync(Session, new CSListPacket { Index = (byte)page });
 
         private Task ListingAllSales() => ListingOnly_(BazaarStatusType.Default);
 
@@ -165,13 +199,14 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Lists.SendOwnListingsAsync(Session, new CSListPacket { Index = 0, Filter = filter });
 
         private RcsListPacket SentList() =>
-            Session.LastPackets.OfType<RcsListPacket>().Single();
+            Session.LastPackets.OfType<RcsListPacket>().Last();
 
-        private void TheMasterIsAskedForTheCharactersListingsOnPage2()
-        {
+        private void TheMasterIsAskedForTheCharactersListings() =>
             Assert.AreEqual(Session.Character.CharacterId, SellerFilter);
-            Assert.AreEqual((byte)2, RequestedPage);
-        }
+
+        private void Listings_To_AreShown(int first, int last) =>
+            CollectionAssert.AreEqual(Enumerable.Range(first, last - first + 1).Select(s => (long)s).ToList(),
+                SentList().Items.NotNull().Select(s => s.NotNull().AuctionId).ToList());
 
         private void AnEmptyPage2IsSent()
         {

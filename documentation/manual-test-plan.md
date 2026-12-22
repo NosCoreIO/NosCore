@@ -4362,6 +4362,8 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Listings come in item-name order (in the client's language), then by the chosen price or
       amount order; an expired or sold-out listing does not show; the last page holds only the
       remainder
+- [ ] With a medal and more than 30 listings, the Administration tab pages through every one of them,
+      oldest first, and choosing a status lists only those, starting from page 1
 - [ ] List a pet bead holding a pet, a partner bead holding a partner and an empty pet bead: the
       buy list and the seller's "My listings" show "[pet name] Pet Bead", "[partner name] Partner
       Bead" and a plain "Pet Bead"
