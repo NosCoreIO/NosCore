@@ -491,6 +491,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
             await SendIconRemovalAsync(target, buff);
             await ApplyTimeoutBuffAsync(target, buff);
+            await Vitals.TakeStoredDamageAsync(target, buff);
             if (target is PlayerComponentBundle player)
             {
                 await gameEvents.RaiseAsync(new BuffExpiredEvent(player, buff.CardId));
@@ -529,7 +530,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var (cardId, buff) in buffs)
         {
-            if (!buff.BCards.Any(b => b.Effect() is BCardEffect.BuffEndsAfterHitCount or BCardEffect.BuffEndsAfterDamageTaken))
+            if (!buff.BCards.Any(b => b.Effect() is BCardEffect.BuffEndsAfterHitCount or BCardEffect.BuffEndsAfterDamageTaken
+                    or BCardEffect.StoredDamageTakenAppliedOnExpiry))
             {
                 continue;
             }

@@ -112,7 +112,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 123 | 21 | DebuffEndsAfterPlayerHits | This debuff disappears when you get hit %sx by other players. | 2 cards |
 | 123 | 31 | UserHpRecovered | %s%% of the user's HP are recovered. | 2 cards |
 | 129 | 21 | NezarunRaidDamageIncreased | Increases damage to all monsters in the Nezarun and Crusher Nezarun raids by %s%%. | 2 cards |
-| 131 | 31 | StoredDamageTakenAppliedOnExpiry | Stores %s%% of the damage taken while the debuff is active. After the debuff expires, the HP is reduced by this value (up to %s%% of max. HP). | 2 cards |
 | 4 | 42 | TargetMagicalConcentrationDecreased | Concentration is decreased by %s during the magic attack. | 1 card |
 | 18 | 51 | CastingInterruptCasting | Interrupt casting (including magic) | 1 card |
 | 19 | 51 | MoveTempMaximized | Your speed is temporarily maximised. | 1 card |
@@ -152,7 +151,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 61 | 11 |  |  | 1 skill |
 | 61 | 31 | TransformChance | Provides a %s%% chance to transform into the %s. | 1 card |
 | 62 | 31 | HideBarrelSkillChanceNoDebuffPerStack | Provides a %s%% chance per stack never to receive a debuff up to level %s (max. 30%%). | 1 card |
-| 62 | 42 | HideBarrelSkillHpPerBuffStackReduced | Reduces %s HP per buff stack (max. %s). | 1 card |
 | 65 | 31 | FireCannoneerRangeBuffTeleportToFishingSpot | If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location. | 1 card |
 | 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |

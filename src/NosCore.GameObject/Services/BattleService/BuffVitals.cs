@@ -13,6 +13,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -51,6 +52,18 @@ public sealed class BuffVitals(IBuffService buffService)
         entity.Hp = newHp;
         entity.Mp = newMp;
         await entity.ShowVitalsAsync(hpChange);
+    }
+
+    // Type 131 subtype 31: as the card runs out its bearer loses a share of the damage it took meanwhile,
+    // up to SecondData percent of its maximum HP. Like periodic damage it never takes the last hit point.
+    public async Task TakeStoredDamageAsync(IAliveEntity bearer, BuffInstance buff)
+    {
+        var loss = buff.BCards.Where(b => b.Effect() == BCardEffect.StoredDamageTakenAppliedOnExpiry)
+            .Sum(b => Math.Min(buff.DamageTaken * b.FirstData / 100, (long)bearer.MaxHp * b.SecondData / 100));
+        if (loss > 0)
+        {
+            await GiveAsync(bearer, -(int)Math.Min(loss, bearer.Hp - 1), 0);
+        }
     }
 
     // Only an entity on the bearer's map is changed from the pulse: that map's executor is the one running.

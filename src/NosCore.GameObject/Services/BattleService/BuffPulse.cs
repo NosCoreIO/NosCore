@@ -85,7 +85,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
         List<BuffInstance>? startedSideEffects = null;
         var debuffs = buffs.Values.Count(b => b.BuffType == BuffType.Bad && b.ExpiresAt > now);
-        var pulse = new PulseTotals(target, debuffs, randomProvider);
+        var pulse = new PulseTotals(target, buffs.Values.Count(b => b.BuffType == BuffType.Good && b.ExpiresAt > now), debuffs, randomProvider);
         List<(BCardDto BCard, long Times)>? spreads = null;
         List<(BuffInstance Buff, BCardDto BCard, long Times)>? cardChances = null;
         foreach (var (cardId, buff) in buffs)
