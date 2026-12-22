@@ -83,6 +83,17 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ASessionClaimedAgainAfterTheLoginCheckIsClosedForTheNewOne()
+        {
+            await new Spec("A session a channel claimed again after the login server checked the account is closed for the new one")
+                .Given(AccountIsHeldByASessionThatCanBeClosed)
+                .WhenAsync(ConnectingWhileTheOldSessionClosesAsync)
+                .Then(TheOldSessionShouldHaveBeenClosed)
+                .And(AccountShouldBeSet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ConnectionWithInvalidAccountShouldFail()
         {
             await new Spec("Connection with invalid account should fail")
@@ -339,6 +350,26 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             PubSubHub.Setup(o => o.SubscribeAsync(It.Is<Subscriber>(x => x.Name == AccountName))).ReturnsAsync(false);
         }
+
+        private void AccountIsHeldByASessionThatCanBeClosed()
+        {
+            PubSubHub.SetupSequence(o => o.SubscribeAsync(It.Is<Subscriber>(x => x.Name == AccountName)))
+                .ReturnsAsync(false)
+                .ReturnsAsync(true);
+            PubSubHub.Setup(o => o.DisconnectAccountAsync(AccountName)).ReturnsAsync(true);
+        }
+
+        private async Task ConnectingWhileTheOldSessionClosesAsync()
+        {
+            var armed = World.Clock.ArmedTimers;
+            var connecting = ConnectingWithValidPassword();
+            await World.Clock.WhenArmedAsync(armed);
+            World.Clock.AdvanceMilliseconds(200);
+            await connecting;
+        }
+
+        private void TheOldSessionShouldHaveBeenClosed() =>
+            PubSubHub.Verify(o => o.DisconnectAccountAsync(AccountName), Times.Once);
 
         private void AccountPasswordIsValid()
         {
