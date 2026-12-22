@@ -104,7 +104,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         // Base damage roll from the selected (main) profile. + morale - defender level
         // gives a positive bias when attacker out-levels and damp when under-levelled.
-        var attack = RollBaseDamage(context.MainMinDmg, context.MainMaxDmg);
+        var attack = WithAttackSurge(attacker, RollBaseDamage(context.MainMinDmg, context.MainMaxDmg));
         var baseDamage = attack + morale - defenderMorale;
 
         // Whichever side is ahead on upgrades gets the bonus: the defender's armour or the attacker's damage.
@@ -170,6 +170,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         }
 
         attack += weapon + PlayerFlatAttack + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level) + DamageModifiers.RaceAttackBonus(attacker, defender, skill);
+        attack = WithAttackSurge(attacker, attack);
 
         var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);
@@ -253,6 +254,9 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         ChanceDamageScope.MonsterOfHigherLevel => defender.IsMonster && defender.Level > attacker.Level,
         _ => true,
     };
+
+    private int WithAttackSurge(CombatStats attacker, int attack) =>
+        attack + (int)((long)attack * RollPercent(attacker.AttackPowerChance, 0, int.MaxValue) / 100);
 
     private CombatStats WithFairySurge(CombatStats attacker) => attacker.FairyElementChance is { Count: > 0 } chances
         ? attacker with { ElementRate = attacker.ElementRate + RollPercent(chances, int.MinValue, int.MaxValue) }

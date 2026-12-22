@@ -357,6 +357,8 @@ same damage means only one of the two is being read.
       and Ocean Slash (card 8890) with the dagger
 - [ ] With a weapon of a wide range, critical hits stay in the upper half of it: a 100 to 1,100
       sword's never fall near the damage a 100 roll would give
+- [ ] With a weapon that has a chance to raise attack power, attack a monster with a lot of defence: when
+      the effect goes off, the hit gains that share of the whole attack, not of what is left after defence
 - [ ] A level 30 swordsman with a +0 Crossbow (68) fires Crossbow Shot at a level 30 Baby Dander
       from range: every non-critical hit is between 132 and 137
 - [ ] A level 80 swordsman holding a Beginner's Sword (18) and a Ballista (761) fires Stun Shot (298)

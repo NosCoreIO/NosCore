@@ -771,6 +771,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(secondary, Hit(attacker, Chicken(), skill) > 400);
         }
 
+        // The attack is 77 with the flat 15, so half more adds 38 whatever the target's defence.
+        [TestMethod]
+        [DataRow(18)]
+        [DataRow(60)]
+        public void AnAttackPowerSurgeRaisesTheAttackBeforeTheDefence(int defence)
+        {
+            var swordsman = Player(CharacterClassType.Swordsman, 30, attack: 62);
+            var target = Chicken() with { Defence = defence };
+
+            Assert.AreEqual(Hit(swordsman, target, MeleeSkill) + 38,
+                Hit(swordsman with { AttackPowerChance = [new ChanceDamage(100, 50)] }, target, MeleeSkill));
+        }
+
         // A 70% critical adds 70% of attack less defence, 159, and not of the 29 level gap.
         [TestMethod]
         public void ACriticalHitLeavesTheLevelGapOutOfItsBonus()

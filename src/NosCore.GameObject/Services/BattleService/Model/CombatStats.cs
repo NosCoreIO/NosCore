@@ -175,6 +175,8 @@ public readonly record struct CombatStats(
     IReadOnlyList<SkillBonus>? SkillBonuses = null,
     // Type 96 subtype 2: each roll that lands adds Percent points to the worn fairy's element for that hit.
     IReadOnlyList<ChanceDamage>? FairyElementChance = null,
+    // Type 8 subtype 1: each roll that lands raises the attack of that hit, before the target's defence, by Percent.
+    IReadOnlyList<ChanceDamage>? AttackPowerChance = null,
     // Share of its maximum HP this entity has left, read by type 132 subtype 1 on the attacker.
     int HpPercent = 100,
     IReadOnlyList<LowHpTargetDamage>? LowHpTargetDamage = null);

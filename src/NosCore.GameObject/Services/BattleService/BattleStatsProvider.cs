@@ -379,6 +379,7 @@ public sealed class BattleStatsProvider(
             AngelDamagePercent = stats.AngelDamagePercent + totals.AngelDamage,
             DemonDamagePercent = stats.DemonDamagePercent + totals.DemonDamage,
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
+            AttackPowerChance = totals.AttackPowerChance ?? stats.AttackPowerChance,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
