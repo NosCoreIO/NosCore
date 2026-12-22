@@ -79,9 +79,10 @@ namespace NosCore.Parser.Parsers
             // its own NPCs while the client draws the grid. Where the map also has a file, the client never
             // loads it there: what stands on the map was recorded on the grid.
             var files = maps.ToDictionary(m => m.MapId);
+            var fileData = maps.ToDictionary(m => m.MapId, m => m.Data);
             foreach (var (shown, grid) in ShownMaps.Grids(packets))
             {
-                if (!files.TryGetValue(grid.MapId, out var gridMap))
+                if (!files.TryGetValue(grid.MapId, out var gridMap) || !fileData.TryGetValue(grid.MapId, out var gridData))
                 {
                     continue;
                 }
@@ -89,7 +90,7 @@ namespace NosCore.Parser.Parsers
                 if (files.TryGetValue(shown, out var file))
                 {
                     file.GridMapId = grid.MapId;
-                    file.Data = gridMap.Data;
+                    file.Data = gridData;
                     file.Music = grid.Music;
                     continue;
                 }
@@ -101,7 +102,7 @@ namespace NosCore.Parser.Parsers
                     MapType = gridMap.MapType,
                     MapId = shown,
                     GridMapId = grid.MapId,
-                    Data = gridMap.Data,
+                    Data = gridData,
                     Arena = ArenaType.None
                 });
             }

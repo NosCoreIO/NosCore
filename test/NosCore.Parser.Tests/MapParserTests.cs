@@ -173,6 +173,34 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task MapParser_TakesAGridFromItsFileEvenWhenThatMapIsShownElsewhere()
+        {
+            WriteMapIdDat("");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var second = new byte[] { 1, 0, 1, 0, 0 };
+            File.WriteAllBytes(Path.Combine(maps, "2"), second);
+            File.WriteAllBytes(Path.Combine(maps, "3"), new byte[] { 1, 0, 1, 0, 1 });
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>
+            {
+                new AtPacket { MapId = 3, MapType = MapType.Normal },
+                new CMapPacket { Id = 2, IsEntering = true },
+                new AtPacket { MapId = 2, MapType = MapType.Normal },
+                new CMapPacket { Id = 1, IsEntering = true },
+            });
+
+            var shown = saved.Single(m => m.MapId == 1);
+            Assert.AreEqual((short)2, shown.GridMapId);
+            CollectionAssert.AreEqual(second, shown.Data);
+        }
+
+        [TestMethod]
         public async Task MapParser_ParsesSingleEntry()
         {
             WriteMapIdDat("1 1 0 0 nosvillage\r\nDATA 0\r\n");
