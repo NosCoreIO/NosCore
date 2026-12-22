@@ -14,6 +14,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking.SessionGroup;
@@ -21,6 +22,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using GroupOfPlayers = NosCore.GameObject.Services.GroupService.Group;
 
@@ -34,6 +36,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private readonly List<ClientSession> _sessions = new();
         private GroupInviteService _invites;
+        private GroupLeaveService _leaves;
+        private IIdService<GroupOfPlayers> _groupIds;
         private ISessionGroupFactory _groups;
 
         [TestInitialize]
@@ -48,6 +52,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             var groups = new Mock<ISessionGroupFactory>();
             groups.Setup(g => g.Create()).Returns(() => new Mock<ISessionGroup>().Object);
             _groups = groups.Object;
+            _groupIds = World.Freeze<IIdService<GroupOfPlayers>>();
+            _leaves = World.Create<GroupLeaveService>();
             _invites = World.UseReal<IGroupLootService, GroupLootService>().Create<GroupInviteService>();
         }
 
@@ -59,6 +65,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 session.Character.Group.JoinGroup(session.Character);
                 session.Character.GroupRequestCharacterIds.Clear();
             }
+
+            _groupIds.Items.Clear();
         }
 
         private void Invites(ClientSession inviter, ClientSession invited) =>
@@ -116,6 +124,102 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Assert.AreEqual(1, groupsHoldingTheLeader, $"round {round}");
                 Assert.IsTrue(leader.Character.Group.Count <= (int)GroupType.Group, $"round {round}");
             }
+        }
+
+        private void Grouped(params ClientSession[] members)
+        {
+            var group = new GroupOfPlayers(GroupType.Group, _groups) { GroupId = _groupIds.GetNextId() };
+            _groupIds.Items[group.GroupId] = group;
+            foreach (var member in members)
+            {
+                member.Character.JoinGroup(group);
+            }
+        }
+
+        private static Task AtOnceAsync(params Func<Task>[] actions)
+        {
+            var start = new Barrier(actions.Length);
+            return Task.WhenAll(actions.Select(action => Task.Run(() =>
+            {
+                start.SignalAndWait();
+                return action();
+            })));
+        }
+
+        private static bool IsIn(ClientSession member, ClientSession other) =>
+            member.Character.Group.IsMember(other.Character.CharacterId);
+
+        [TestMethod]
+        public async Task TwoOfThreeLeavingAtOnceEndTheParty()
+        {
+            for (var round = 0; round < 200; round++)
+            {
+                EveryoneAlone();
+                var (first, second, last) = (_sessions[0], _sessions[1], _sessions[2]);
+                Grouped(first, second, last);
+                last.LastPackets.Clear();
+
+                await AtOnceAsync(() => _leaves.LeaveAsync(first.Character), () => _leaves.LeaveAsync(second.Character));
+
+                Assert.IsTrue(new[] { first, second, last }.All(s => s.Character.Group.Count == 1), $"round {round}");
+                Assert.AreEqual(1, last.LastPackets.OfType<MsgiPacket>()
+                    .Count(p => p.Message == Game18NConstString.PartyDisbanded), $"round {round}");
+                Assert.IsEmpty(_groupIds.Items, $"round {round}");
+            }
+        }
+
+        [TestMethod]
+        public async Task JoiningAPartyThatEndsAtTheSameMomentLeavesNobodyHalfIn()
+        {
+            for (var round = 0; round < 200; round++)
+            {
+                EveryoneAlone();
+                var (leader, leaver, joiner) = (_sessions[0], _sessions[1], _sessions[2]);
+                Grouped(leader, leaver);
+                Invites(leader, joiner);
+
+                await AtOnceAsync(() => _leaves.LeaveAsync(leaver.Character), () => AcceptsAsync(joiner, leader));
+
+                Assert.AreEqual(1, leaver.Character.Group.Count, $"round {round}");
+                Assert.AreSame(leader.Character.Group, joiner.Character.Group, $"round {round}");
+                Assert.IsTrue(IsIn(leader, joiner) && IsIn(leader, leader), $"round {round}");
+                Assert.AreSame(leader.Character.Group, _groupIds.Items.Values.Single(), $"round {round}");
+            }
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AnInviteAnsweredOnceARaidTeamIsOpenIsIgnored(bool inviterOpensTheTeam)
+        {
+            EveryoneAlone();
+            var (inviter, invited) = (_sessions[0], _sessions[1]);
+            Invites(inviter, invited);
+            var opener = inviterOpensTheTeam ? inviter : invited;
+            var team = new GroupOfPlayers(GroupType.Team, _groups) { GroupId = 12 };
+            opener.Character.JoinGroup(team);
+
+            await AcceptsAsync(invited, inviter);
+
+            Assert.AreSame(team, opener.Character.Group);
+            Assert.AreEqual(1, team.Count);
+            Assert.AreEqual(12, team.GroupId);
+            Assert.AreEqual(1, inviter.Character.Group.Count);
+            Assert.AreEqual(1, invited.Character.Group.Count);
+        }
+
+        [TestMethod]
+        public async Task AcceptingSomeoneWhoIsLeavingTheWorldFormsNoParty()
+        {
+            EveryoneAlone();
+            var (inviter, invited) = (_sessions[0], _sessions[1]);
+            Invites(inviter, invited);
+            inviter.Character.IsDisconnecting = true;
+
+            await AcceptsAsync(invited, inviter);
+
+            Assert.AreEqual(1, invited.Character.Group.Count);
+            Assert.AreEqual(1, inviter.Character.Group.Count);
         }
     }
 }

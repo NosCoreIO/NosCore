@@ -390,7 +390,7 @@ namespace NosCore.GameObject.Services.RaidService
 
                     var wasLeader = team.LeaderId == character.CharacterId;
                     var run = team.RaidRun;
-                    LeaveTeam(team, character);
+                    character.LeaveGroup(sessionGroupFactory);
                     if (wasLeader)
                     {
                         team.Invited.Clear();
@@ -458,7 +458,7 @@ namespace NosCore.GameObject.Services.RaidService
                         return false;
                     }
 
-                    LeaveTeam(team, character);
+                    character.LeaveGroup(sessionGroupFactory);
                     if (team.Count == 0)
                     {
                         team.Invited.Clear();
@@ -479,7 +479,7 @@ namespace NosCore.GameObject.Services.RaidService
                     var left = teamBroadcast.Members(team).ToList();
                     foreach (var member in left)
                     {
-                        LeaveTeam(team, member.Character);
+                        member.Character.LeaveGroup(sessionGroupFactory);
                     }
 
                     team.Clear();
@@ -499,13 +499,6 @@ namespace NosCore.GameObject.Services.RaidService
 
                 await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
             }
-        }
-
-        private void LeaveTeam(Group team, PlayerComponentBundle character)
-        {
-            team.LeaveGroup(character);
-            character.Group = new Group(GroupType.Group, sessionGroupFactory);
-            character.Group.JoinGroup(character);
         }
 
         // Leaving a team writes the group of members who can stand on other maps, which a map's work may not do,

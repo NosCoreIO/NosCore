@@ -199,6 +199,13 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
             }
 
+            // Either of them can have opened or joined a raid team, or be on the way out, since the invite.
+            if (invited.Group.Type != GroupType.Group || inviter.Group.Type != GroupType.Group
+                || IsLeaving(invited) || IsLeaving(inviter))
+            {
+                return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+            }
+
             if (invited.Group.Count > 1 && inviter.Group.Count > 1 || AreEnemies(invited, inviter))
             {
                 return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
@@ -211,22 +218,12 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
             if (invited.Group.Count > 1)
             {
-                if (invited.Group.Type != GroupType.Group)
-                {
-                    return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
-                }
-
                 inviter.JoinGroup(invited.Group);
                 return Registered(new GroupAcceptResult(GroupAcceptOutcome.Joined, inviter), invited.Group);
             }
 
             if (inviter.Group.Count > 1)
             {
-                if (inviter.Group.Type != GroupType.Group)
-                {
-                    return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
-                }
-
                 invited.JoinGroup(inviter.Group);
                 return Registered(new GroupAcceptResult(GroupAcceptOutcome.Joined, invited), inviter.Group);
             }
@@ -244,6 +241,8 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         groupIdService.Items[group.GroupId] = group;
         return result;
     }
+
+    private static bool IsLeaving(PlayerComponentBundle player) => player.HasLeft || player.IsDisconnecting;
 
     // In Glacernon an angel and a demon fight each other, so neither can bring the other into a party.
     private static bool AreEnemies(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
