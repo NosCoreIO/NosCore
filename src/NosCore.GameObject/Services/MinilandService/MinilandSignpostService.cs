@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -24,7 +25,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.MinilandService;
 
 public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInstanceAccessorService,
-    IMinilandRegistry minilandRegistry, IMapChangeService mapChangeService, IFriendHub friendHub, IClock clock)
+    IMinilandRegistry minilandRegistry, IMapChangeService mapChangeService, IFriendHub friendHub, IClock clock,
+    ISessionRegistry sessionRegistry)
     : IMinilandSignpostService
 {
     // The client refuses signposts outside NosVille. It also has a line limiting them to villages, which no
@@ -77,6 +79,12 @@ public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInsta
                 case MinilandState.Private when !await IsFriendAsync(ownerId, visitor.Character.CharacterId):
                     await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandIsPrivate));
                     return true;
+            }
+
+            if (miniland.IsFull(sessionRegistry))
+            {
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+                return true;
             }
         }
 

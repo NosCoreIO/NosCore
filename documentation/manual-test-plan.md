@@ -3428,6 +3428,8 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
       stays
 - [ ] A locks the Miniland, B clicks the sign: "The Miniland is locked." and B stays in NosVille;
       set to private, a B who is not A's friend gets "The Miniland is private."
+- [ ] With ten visitors in A's open Miniland, B clicks the sign: "The Miniland is full and you cannot enter it."
+      and B stays in NosVille; once a visitor leaves, B gets in
 - [ ] B leaves NosVille half an hour after the sign went up and comes back: the sign's bar is about
       half full
 - [ ] An hour after it went up the sign falls and disappears, and A can put up another
@@ -5013,6 +5015,8 @@ Two accounts on the same channel. The owner holds a Miniland Bell and a Seed of 
 - [ ] Cancel leaves them where they are, and a later Confirm on a stale dialog does nothing
 - [ ] With the miniland locked, without a seed, to someone offline, or to someone blocking
       Miniland invites in their options: each gives its own message and no seed is used
+- [ ] With ten visitors inside, `$Invite <name>`: "Miniland is full. You cannot invite any more." and no seed is
+      used; a player invited before it filled up is told it is full, and gets in once a visitor leaves
 - [ ] To someone who blacklisted the owner, or whom the owner blacklisted: the owner sees
       "You have already been blacklisted.", the other player is not asked, and no seed is used
 - [ ] From the friend list, visit a friend's open miniland from the open world and from your

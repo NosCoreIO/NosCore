@@ -50,6 +50,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             _miniland = new GameObject.Services.MinilandService.Miniland
             {
                 MapInstanceId = _owner.Character.MapInstanceId,
+                OwnerId = _owner.Character.CharacterId,
                 State = MinilandState.Open
             };
             _minilandService = World.Freeze<Mock<IMinilandService>>();
@@ -75,6 +76,50 @@ namespace NosCore.PacketHandlers.Tests.Miniland
 
         private static Game18NConstString? LastInfo(ClientSession session) =>
             session.LastPackets.OfType<InfoiPacket>().LastOrDefault()?.Message;
+
+        private async Task FillAsync(int visitors = GameObject.Services.MinilandService.Miniland.MaxVisitors)
+        {
+            World.SessionRegistry.UpdateCharacter(_guest.Channel?.Id ?? string.Empty, _guestId, World.GetBaseMap(1).MapInstanceId);
+            for (var i = 0; i < visitors; i++)
+            {
+                var visitor = await World.CreateSessionAsync();
+                World.SessionRegistry.UpdateCharacter(visitor.Channel?.Id ?? string.Empty, visitor.Character.CharacterId, _miniland.MapInstanceId);
+            }
+        }
+
+        [TestMethod]
+        public async Task NobodyIsInvitedToAFullMiniland()
+        {
+            await FillAsync();
+
+            await InviteAsync(_guest.Character.Name);
+
+            Assert.AreEqual(Game18NConstString.CanNotInviteInFullMiniland, LastInfo(_owner));
+            Assert.AreEqual(1, _owner.Character.Inventory.CountItem(SeedOfPower));
+            Assert.IsFalse(_guest.LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task AGuestIsInvitedWhileOnePlaceIsLeft()
+        {
+            await FillAsync(GameObject.Services.MinilandService.Miniland.MaxVisitors - 1);
+
+            await InviteAsync(_guest.Character.Name);
+
+            Assert.IsTrue(_guest.LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task AnInvitedGuestIsTurnedAwayWhileTheMinilandIsFull()
+        {
+            await InviteAsync(_guest.Character.Name);
+            await FillAsync();
+
+            await AcceptAsync();
+
+            Assert.AreEqual(Game18NConstString.MinilandFull, LastInfo(_guest));
+            Assert.IsTrue(_owner.Character.MinilandInviteCharacterIds.ContainsKey(_guestId));
+        }
 
         [TestMethod]
         public async Task TheOwnerInvitesFromTheirMinilandForASeed()
