@@ -341,6 +341,17 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // Only while fewer than that many monsters are alive in the room.
+        public RoomEvent IfFewerMonstersThan(int monsters, Action<RoomEvent> step)
+        {
+            if (Run.MonstersAlive(_room.Key) < monsters)
+            {
+                step(this);
+            }
+
+            return this;
+        }
+
         // Only when someone is standing in the room as the event runs.
         public RoomEvent IfAnyoneInside(Action<RoomEvent> step)
         {

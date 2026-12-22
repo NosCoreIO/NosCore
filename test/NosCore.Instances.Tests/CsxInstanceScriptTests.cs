@@ -865,12 +865,11 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(0, run.Scheduled.Count);
             script.OnRoomEntered(run, 2);
 
-            var times = run.Scheduled.Select(s => s.At).OrderBy(t => t).ToList();
-            Assert.AreEqual(TimeSpan.FromSeconds(330), times[0]);
-            Assert.AreEqual(TimeSpan.FromSeconds(350), times[1]);
-            Assert.IsTrue(times[^1] < TimeSpan.FromMinutes(40));
-            run.Scheduled[0].Step(run);
+            Assert.AreEqual(TimeSpan.FromSeconds(330), run.Scheduled.Single().At);
+            run.Elapsed = TimeSpan.FromSeconds(330);
+            run.Scheduled.Single().Step(run);
             Assert.AreEqual(32, run.Summoned.Count);
+            Assert.AreEqual(TimeSpan.FromSeconds(350), run.Scheduled.Last().At);
         }
 
         [TestMethod]
@@ -886,7 +885,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task MotherCubyThrowsHerLootAsTheRaidIsWon()
+        public async Task MotherCubyThrowsHerLootWhereSheFellAsTheRaidIsWon()
         {
             var script = await LoadAsync("raid-mother-cuby");
             var run = new RecordingRun();
@@ -894,7 +893,7 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 1, 283);
             script.OnMonsterKilled(run, 2, 282);
 
-            CollectionAssert.AreEqual(new[] { "throw(2,41)", "succeed" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(2,282,46)", "succeed" }, run.Calls);
         }
 
         [TestMethod]
