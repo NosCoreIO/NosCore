@@ -453,14 +453,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             World.Freeze<Mock<ISkillResolver>>()
                 .Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>())).Returns(BasicAttack());
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            World.Freeze<Mock<IHitQueue>>()
-                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 1446, SuPacketHitMode.CriticalAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            World.EveryHitLands(damage: 1446, mode: SuPacketHitMode.CriticalAttack);
             return World.Create<GameObject.Services.BattleService.BattleService>()
                 .Hit(_ally, _enemy, new HitArguments { BasicAttack = true });
         }

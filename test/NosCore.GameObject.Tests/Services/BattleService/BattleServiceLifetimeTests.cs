@@ -61,44 +61,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 SkillVnum: 1, CastId: 7, Cooldown: 6, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
                 Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
-            var skillResolver = new Mock<ISkillResolver>();
-            skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), 7L)).Returns(skill);
-            var targetResolver = new Mock<ITargetResolver>();
-            targetResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), skill))
+            World.Freeze<Mock<ISkillResolver>>().Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), 7L)).Returns(skill);
+            World.Freeze<Mock<ITargetResolver>>().Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), skill))
                 .Returns(new[] { (IAliveEntity)monster });
-            var hitQueue = new Mock<IHitQueue>();
-            hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+            World.Freeze<Mock<IHitQueue>>().Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .ReturnsAsync(new HitOutcome(HitStatus.Landed, 1, SuPacketHitMode.SuccessAttack, false));
-            var clock = new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0));
-            var service = new GameObject.Services.BattleService.BattleService(
-                skillResolver.Object, targetResolver.Object, hitQueue.Object, new Mock<IGameEventDispatcher>().Object,
-                World.SessionRegistry, clock, new Mock<ICaptureService>().Object,
-                new Mock<NosCore.GameObject.Services.BattleService.ICastDelayService>().Object,
-                new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object,
-                new NosCore.GameObject.Services.BattleService.SkillCastService(World.InventoryService, clock, new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
-                new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
-                new Mock<ISummonService>().Object,
-                new Mock<IFollowUpSkillService>().Object,
-                new Mock<IOnyxDragonService>().Object,
-                new Mock<ISavedLocationService>().Object,
-                new Mock<IBattleStatsProvider>().Object,
-                new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object,
-                new Mock<IRandomProvider>().Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
+            World.UseReal<ISkillCastService, SkillCastService>();
+            var service = World.Create<GameObject.Services.BattleService.BattleService>();
 
             Assert.IsTrue(await service.Hit(session.Character, monster, new HitArguments { SkillId = 7 }));
 
             var system = new SkillResetSystem();
             var ready = new System.Collections.Generic.List<(Arch.Core.Entity Entity, long CastId)>();
-            system.TakeReady(map.EcsWorld, clock.GetCurrentInstant(), ready);
+            system.TakeReady(map.EcsWorld, World.Clock.GetCurrentInstant(), ready);
             Assert.AreEqual(0, ready.Count, "not ready yet");
 
-            clock.Advance(Duration.FromMilliseconds(600));
-            system.TakeReady(map.EcsWorld, clock.GetCurrentInstant(), ready);
+            World.Clock.Advance(Duration.FromMilliseconds(600));
+            system.TakeReady(map.EcsWorld, World.Clock.GetCurrentInstant(), ready);
             CollectionAssert.AreEqual(new[] { (session.Character.Entity, 7L) }, ready);
 
             ready.Clear();
-            system.TakeReady(map.EcsWorld, clock.GetCurrentInstant(), ready);
+            system.TakeReady(map.EcsWorld, World.Clock.GetCurrentInstant(), ready);
             Assert.AreEqual(0, ready.Count, "handed out once");
         }
     }

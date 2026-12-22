@@ -60,16 +60,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), AttackSkillId)).Returns(Skill(200, SkillReach.TargetedSkill, 0, Array.Empty<BCardDto>()));
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), DebuffSkillId))
                 .Returns(Skill(230, SkillReach.TargetedSkill, 1, Array.Empty<BCardDto>()) with { Kind = SkillKind.Debuff });
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            World.Freeze<Mock<IHitQueue>>()
-                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .Callback<HitRequest>(_hits.Add)
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>()))
-                .Returns(new CombatStats());
+            World.EveryHitLands(_hits.Add);
             _buffs = World.Freeze<Mock<IBuffService>>();
         }
 

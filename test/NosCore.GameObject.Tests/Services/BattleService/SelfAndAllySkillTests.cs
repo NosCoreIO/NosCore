@@ -66,34 +66,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _ally.Character.PositionX = 12;
             _ally.Character.PositionY = 10;
 
-            _skillResolver = new Mock<ISkillResolver>();
-            _targetResolver = new Mock<ITargetResolver>();
-            _hitQueue = new Mock<IHitQueue>();
+            _skillResolver = World.Freeze<Mock<ISkillResolver>>();
+            _targetResolver = World.Freeze<Mock<ITargetResolver>>();
+            _hitQueue = World.Freeze<Mock<IHitQueue>>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Callback<HitRequest>(r => _hitEntities.Add(r.Target))
                 .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            _buffService = new Mock<IBuffService>();
-            _buffService.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(Array.Empty<BuffInstance>());
-            _service = new GameObject.Services.BattleService.BattleService(
-                _skillResolver.Object,
-                _targetResolver.Object,
-                _hitQueue.Object,
-                new Mock<IGameEventDispatcher>().Object,
-                World.SessionRegistry,
-                World.Clock,
-                new Mock<ICaptureService>().Object,
-                new Mock<ICastDelayService>().Object,
-                _buffService.Object,
-                new SkillCastService(World.InventoryService, World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, _buffService.Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
-                new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
-                new Mock<ISummonService>().Object,
-                new Mock<IFollowUpSkillService>().Object,
-                new Mock<IOnyxDragonService>().Object,
-                new SavedLocationService(_buffService.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>()),
-                new Mock<IBattleStatsProvider>().Object,
-                new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object,
-                _random.Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
+            _buffService = World.Freeze<Mock<IBuffService>>();
+            World.Inject(_random.Object);
+            World.UseReal<ISkillCastService, SkillCastService>()
+                .UseReal<ISavedLocationService, SavedLocationService>();
+            _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
         [TestMethod]

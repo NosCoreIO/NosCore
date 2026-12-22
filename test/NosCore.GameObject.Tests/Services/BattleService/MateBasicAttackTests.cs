@@ -62,16 +62,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
             World.UseReal<INpcCombatCatalog, NpcCombatCatalog>();
             World.UseReal<ISkillResolver, SkillResolver>();
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            World.Freeze<Mock<IHitQueue>>()
-                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .Callback<HitRequest>(_hits.Add)
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>()))
-                .Returns(new CombatStats());
+            World.EveryHitLands(_hits.Add);
             World.UseReal<IBattleService, GameObject.Services.BattleService.BattleService>();
 
             var pet = TestMates.Pet(_session.Character.CharacterId, vnum: PetVNum);
