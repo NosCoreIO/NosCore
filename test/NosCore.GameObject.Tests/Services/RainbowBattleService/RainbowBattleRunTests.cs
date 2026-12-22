@@ -54,6 +54,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         private ClientSession _blueMate;
         private ScriptedInstanceRun? _run;
         private NpcComponentBundle _crystal;
+        private bool _takenOver;
 
         private sealed class OneRoomBattle : InstanceScript
         {
@@ -248,6 +249,17 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         [TestMethod]
+        public async Task AnAttackOnAnEnemyStaysAnAttack()
+        {
+            await new Spec("Hitting an enemy who stands is a fight, not a capture or a rescue")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(_Hits_Async, _red, _blue)
+                .Then(TheAttackShouldBeFought)
+                .And(_ShouldHaveNoBarRunning, _red)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFrozenPlayerThawsOnTheirOwn()
         {
             await new Spec("A frozen player nobody frees thaws once the freeze runs out")
@@ -311,14 +323,14 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task _CapturesTheCrystalAsync(ClientSession player)
         {
-            await _field.StartCaptureAsync(player.Character, _crystal);
+            await _field.TakeOverAttackAsync(player.Character, _crystal);
             World.Clock.AdvanceSeconds((int)RainbowBattleRules.CaptureTime.TotalSeconds);
             await _field.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
         }
 
         private async Task _CapturesTheCrystalTooSoonAsync(ClientSession player)
         {
-            await _field.StartCaptureAsync(player.Character, _crystal);
+            await _field.TakeOverAttackAsync(player.Character, _crystal);
             World.Clock.AdvanceSeconds(1);
             await _field.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
             await Task.Delay(100);
@@ -343,13 +355,18 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task _Rescues_Async(ClientSession rescuer, ClientSession frozen)
         {
-            await _field.StartRescueAsync(rescuer.Character, frozen.Character);
+            await _field.TakeOverAttackAsync(rescuer.Character, frozen.Character);
             World.Clock.AdvanceSeconds((int)RainbowBattleRules.RescueTime.TotalSeconds);
             await _field.CompleteRescueAsync(rescuer.Character, frozen.Character.CharacterId);
         }
 
         private Task _StartsRescuing_Async(ClientSession rescuer, ClientSession frozen) =>
-            _field.StartRescueAsync(rescuer.Character, frozen.Character);
+            _field.TakeOverAttackAsync(rescuer.Character, frozen.Character);
+
+        private async Task _Hits_Async(ClientSession attacker, ClientSession target) =>
+            _takenOver = await _field.TakeOverAttackAsync(attacker.Character, target.Character);
+
+        private void TheAttackShouldBeFought() => Assert.IsFalse(_takenOver);
 
         private Task TheFreezeRunsOutAsync()
         {

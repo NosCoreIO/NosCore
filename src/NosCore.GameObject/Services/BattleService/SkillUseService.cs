@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MovementService;
+using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Battle;
@@ -51,7 +52,8 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillCastService skillCastService,
         IHeuristic distanceCalculator,
         IWalkService walkService,
-        IBuffService buffService)
+        IBuffService buffService,
+        IRainbowBattleFieldService rainbowBattleField)
         : ISkillUseService
     {
         // Has the client put the name of the item whose vnum follows into the line.
@@ -76,6 +78,11 @@ namespace NosCore.GameObject.Services.BattleService
 
             var target = ResolveTarget(packet, clientSession);
             if (target == null)
+            {
+                return;
+            }
+
+            if (await rainbowBattleField.TakeOverAttackAsync(clientSession.Character, target))
             {
                 return;
             }

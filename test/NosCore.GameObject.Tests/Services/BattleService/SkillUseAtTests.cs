@@ -55,7 +55,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new SkillCastService(World.InventoryService, World.Clock, _gear.Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
-                World.Create<BuffService>());
+                World.Create<BuffService>(),
+                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>());
         }
 
         [TestMethod]

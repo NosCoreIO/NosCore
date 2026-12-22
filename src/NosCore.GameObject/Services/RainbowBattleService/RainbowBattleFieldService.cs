@@ -22,11 +22,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
     // What players do inside a battle under way: capture a crystal, free a frozen teammate, fall.
     public interface IRainbowBattleFieldService
     {
-        Task StartCaptureAsync(PlayerComponentBundle player, NpcComponentBundle crystal);
+        // The client sends a click on a crystal or on a teammate as an attack. True when the click
+        // was one of those and must not be fought: it starts a capture or a rescue instead.
+        Task<bool> TakeOverAttackAsync(PlayerComponentBundle player, IAliveEntity target);
 
         Task CompleteCaptureAsync(PlayerComponentBundle player, int crystalId);
-
-        Task StartRescueAsync(PlayerComponentBundle player, PlayerComponentBundle frozen);
 
         Task CompleteRescueAsync(PlayerComponentBundle player, long frozenId);
 
@@ -36,16 +36,34 @@ namespace NosCore.GameObject.Services.RainbowBattleService
     public sealed class RainbowBattleFieldService(IScriptedInstanceService scriptedInstanceService, ISessionRegistry sessionRegistry,
         IClock clock) : IRainbowBattleFieldService
     {
-        public async Task StartCaptureAsync(PlayerComponentBundle player, NpcComponentBundle crystal)
+        public async Task<bool> TakeOverAttackAsync(PlayerComponentBundle player, IAliveEntity target)
         {
-            if (Battle(player) is not { } battle || SizeOf(crystal.NpcMonster.Role) == null
-                || player.RainbowBattleTeam is null || player.RainbowBattleThawsAt != null
-                || !battle.Host.CanCapture(crystal.VisualId, player.RainbowBattleTeam.Value))
+            if (Battle(player) is not { } battle || player.RainbowBattleTeam is not { } team)
             {
-                return;
+                return false;
             }
 
-            await player.StartDelayAsync(new DelayPacket
+            switch (target)
+            {
+                case NpcComponentBundle crystal when SizeOf(crystal.NpcMonster.Role) != null:
+                    if (player.RainbowBattleThawsAt == null && battle.Host.CanCapture(crystal.VisualId, team))
+                    {
+                        await StartCaptureAsync(player, crystal);
+                    }
+                    return true;
+                case PlayerComponentBundle frozen when frozen.RainbowBattleThawsAt != null && frozen.RainbowBattleTeam == team:
+                    if (player.RainbowBattleThawsAt == null && frozen.MapInstance?.MapInstanceId == player.MapInstance?.MapInstanceId)
+                    {
+                        await StartRescueAsync(player, frozen);
+                    }
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private Task StartCaptureAsync(PlayerComponentBundle player, NpcComponentBundle crystal) =>
+            player.StartDelayAsync(new DelayPacket
             {
                 Delay = (short)CaptureTime.TotalMilliseconds,
                 Type = DelayPacketType.InUse,
@@ -55,7 +73,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     Argument = (int)crystal.VisualId,
                 },
             }, crystal.VisualId, clock.GetCurrentInstant());
-        }
 
         public Task CompleteCaptureAsync(PlayerComponentBundle player, int crystalId)
         {
@@ -68,16 +85,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             return battle.Run.RunHostAsync(() => battle.Host.CaptureAsync(battle.Run, player, crystal));
         }
 
-        public async Task StartRescueAsync(PlayerComponentBundle player, PlayerComponentBundle frozen)
-        {
-            if (Battle(player) is null || player.RainbowBattleTeam is null || player.RainbowBattleThawsAt != null
-                || frozen.RainbowBattleTeam != player.RainbowBattleTeam || frozen.RainbowBattleThawsAt == null
-                || frozen.MapInstance?.MapInstanceId != player.MapInstance?.MapInstanceId)
-            {
-                return;
-            }
-
-            await player.StartDelayAsync(new DelayPacket
+        private Task StartRescueAsync(PlayerComponentBundle player, PlayerComponentBundle frozen) =>
+            player.StartDelayAsync(new DelayPacket
             {
                 Delay = (short)RescueTime.TotalMilliseconds,
                 Type = DelayPacketType.UnFreeze,
@@ -87,7 +96,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     VisualId = frozen.CharacterId,
                 },
             }, frozen.CharacterId, clock.GetCurrentInstant());
-        }
 
         public Task CompleteRescueAsync(PlayerComponentBundle player, long frozenId)
         {
