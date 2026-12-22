@@ -288,6 +288,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     {
                         return;
                     }
+
+                    // Asking without a pause sends enough packets to be disconnected for flooding.
+                    await Task.Delay(100);
                 }
             }
 
