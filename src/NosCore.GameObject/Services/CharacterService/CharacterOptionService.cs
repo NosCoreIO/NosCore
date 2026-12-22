@@ -23,14 +23,16 @@ namespace NosCore.GameObject.Services.CharacterService
             ILogger<CharacterOptionService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : ICharacterOptionService
     {
-        // The client ticks these to accept, so they are stored inverted as "blocked".
-        private static readonly HashSet<GopPacketType> TickedToAccept =
+        // For these boxes the client sends the state from before the click, so the new state is its opposite.
+        private static readonly HashSet<GopPacketType> SentAsPreviousState =
         [
             GopPacketType.ExchangeBlocked,
             GopPacketType.FriendRequestBlocked,
             GopPacketType.FamilyRequestBlocked,
             GopPacketType.WhisperBlocked,
-            GopPacketType.GroupRequestBlocked
+            GopPacketType.GroupRequestBlocked,
+            GopPacketType.HatInVisible,
+            GopPacketType.LockInterface
         ];
 
         private static readonly Dictionary<GopPacketType, (Game18NConstString WhenSet, Game18NConstString WhenCleared)> Messages = new()
@@ -66,7 +68,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            var value = TickedToAccept.Contains(option) ? !isActive : isActive;
+            var value = SentAsPreviousState.Contains(option) ? !isActive : isActive;
             character.SetOption(option, value);
 
             // Friend requests and whispers are checked on the master server, so it needs the new state.

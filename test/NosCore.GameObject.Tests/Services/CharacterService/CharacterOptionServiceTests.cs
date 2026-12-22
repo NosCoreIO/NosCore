@@ -153,6 +153,37 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task TickingHatIsInvisibleHidesTheHat()
+        {
+            await new Spec("Ticking hat is invisible, which sends the unticked state, makes the hat invisible")
+                .WhenAsync(SettingOption_To_, GopPacketType.HatInVisible, false)
+                .Then(HatShouldBeInvisible_, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.HatInVisible, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntickingHatIsInvisibleShowsTheHatAgain()
+        {
+            await new Spec("Unticking hat is invisible, which sends the ticked state, shows the hat again")
+                .Given(HatIsInvisible)
+                .WhenAsync(SettingOption_To_, GopPacketType.HatInVisible, true)
+                .Then(HatShouldBeInvisible_, false)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.HatInVisible, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TickingLockUiLocksTheInterface()
+        {
+            await new Spec("Ticking lock UI, which sends the unticked state, locks the interface")
+                .WhenAsync(SettingOption_To_, GopPacketType.LockInterface, false)
+                .Then(InterfaceShouldBeLocked)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.LockInterface, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryOptionIsStoredAndEchoed()
         {
             await new Spec("Every option of the window is stored and echoed in the stat packet")
@@ -259,7 +290,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var accepted = new[]
             {
                 GopPacketType.ExchangeBlocked, GopPacketType.FriendRequestBlocked, GopPacketType.FamilyRequestBlocked,
-                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing
+                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing,
+                GopPacketType.HatInVisible, GopPacketType.LockInterface
             };
             foreach (var option in Enum.GetValues<GopPacketType>())
             {
@@ -268,6 +300,12 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 StatOptionBit_ShouldBe_(option, expected != (option == GopPacketType.MouseAimLock));
             }
         }
+
+        private void HatIsInvisible() => Session.Character.HatInvisible = true;
+
+        private void HatShouldBeInvisible_(bool invisible) => Assert.AreEqual(invisible, Session.Character.HatInvisible);
+
+        private void InterfaceShouldBeLocked() => Assert.IsTrue(Session.Character.LockInterface);
 
         private void FamilyRequestsShouldBeBlocked() => Assert.IsTrue(Session.Character.FamilyRequestBlocked);
 
