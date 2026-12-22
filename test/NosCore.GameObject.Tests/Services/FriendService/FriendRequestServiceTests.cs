@@ -12,11 +12,9 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FriendService;
 using NosCore.Packets.ClientPackets.Relations;
@@ -40,7 +38,6 @@ namespace NosCore.GameObject.Tests.Services.FriendService
     {
         private TestWorld World;
         private static readonly ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry> Logger = new Mock<ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry>>().Object;
-        private Mock<IChannelHub> ChannelHttpClient => World.ChannelHub;
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient => World.PubSubHub;
         private Mock<IChannelHub> ChannelHub;
@@ -80,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 });
             FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(
                 FriendHttpClient.Object,
-                ChannelHttpClient.Object,
+                new FriendListService(FriendHttpClient.Object, ConnectedAccountHttpClient.Object),
                 ConnectedAccountHttpClient.Object,
                 World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(),
                 World.Clock, World.GameLanguageLocalizer);

@@ -17,7 +17,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.GameObject.Services.SpecialistCardService;
@@ -47,7 +46,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var itemInfo = new Mock<IItemInfoService>();
             itemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>(), It.IsAny<SpecialistLevelBoost>())).Returns(new SlInfoPacket());
             _handler = new SpPointInitializerHandler(World.InventoryService, new SpecialistCardService(new SpecialistPointService()),
-                itemInfo.Object, new Mock<IBattleStatsProvider>().Object, new Mock<IVitalityService>().Object,
+                itemInfo.Object, new Mock<IBattleStatsProvider>().Object,
                 new Mock<IEquipmentStatsService>().Object);
         }
 

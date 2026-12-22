@@ -20,7 +20,7 @@ using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Services.EquipmentService
 {
-    public class UnequipService(IInventoryMoveService inventoryMoves, IVitalityService vitalityService,
+    public class UnequipService(IInventoryMoveService inventoryMoves,
             IBattleStatsProvider battleStatsProvider,
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
@@ -85,7 +85,6 @@ namespace NosCore.GameObject.Services.EquipmentService
                     clientSession.Character.GeneratePairy(null));
             }
 
-            await vitalityService.RefreshAndNotifyAsync(clientSession.Character);
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(clientSession.Character));
         }
     }

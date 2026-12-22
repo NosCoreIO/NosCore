@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 {
     public class FamilyChangedDataMessageChannelCommunicationMessageHandler(ISessionRegistry sessionRegistry,
             IFamilyService familyService,
-            IFamilyManagementService familyManagementService, IVitalityService vitalityService,
+            IFamilyManagementService familyManagementService,
             IBattleStatsProvider battleStatsProvider, IFactionService factionService)
         : ChannelCommunicationMessageHandler<FamilyChangedData>
     {
@@ -56,12 +56,6 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             character.Family = await familyService.GetFamilyAsync(character.CharacterId);
             var won = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
             var bonusesChanged = bonuses.Count != won.Count || bonuses.Except(won).Any();
-            if (bonusesChanged)
-            {
-                // A won or lost bonus can change the maximum HP and MP.
-                await vitalityService.RefreshAndNotifyAsync(character);
-            }
-
             if (bonusesChanged || boost != (character.Family?.AttackAndDefenceBoost ?? 0))
             {
                 await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));

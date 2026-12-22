@@ -4,9 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
-using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FriendService;
@@ -14,8 +11,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 {
-    public class RelationsChangedDataMessageChannelCommunicationMessageHandler(ISessionRegistry sessionRegistry, IFriendHub friendHub,
-            IChannelHub channelHub, IPubSubHub pubSubHub)
+    public class RelationsChangedDataMessageChannelCommunicationMessageHandler(ISessionRegistry sessionRegistry, IFriendListService friendList)
         : ChannelCommunicationMessageHandler<RelationsChangedData>
     {
         public override async Task Handle(RelationsChangedData data)
@@ -25,7 +21,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 return;
             }
 
-            await character.SendPacketAsync(await character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
+            await friendList.RefreshAsync(character);
         }
     }
 }

@@ -5,7 +5,6 @@
 //
 
 using System.Collections.Generic;
-using NosCore.GameObject.Ecs;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -13,21 +12,18 @@ using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
-using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Tests.Shared;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 
-namespace NosCore.GameObject.Tests.Services.GroupService
+namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 {
     [TestClass]
-    public class CoupleBuffTests
+    public class SpouseInGroupRuleTests
     {
         private const short CoupleCardId = 319;
         private TestWorld World;
@@ -35,7 +31,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         private ClientSession _wife;
         private ClientSession _friend;
         private BuffService _buffs;
-        private CoupleBuffService _service;
+        private StandingCardService _service;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -45,14 +41,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             _wife = await World.CreateSessionAsync();
             _friend = await World.CreateSessionAsync();
 
-            var husbandId = _husband.Character.CharacterId;
-            var wifeId = _wife.Character.CharacterId;
-            var friends = World.Freeze<Mock<IFriendHub>>();
-            friends.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
-            friends.Setup(s => s.GetFriendsAsync(husbandId))
-                .ReturnsAsync([Relation(_wife, CharacterRelationType.Spouse), Relation(_friend, CharacterRelationType.Friend)]);
-            friends.Setup(s => s.GetFriendsAsync(wifeId))
-                .ReturnsAsync([Relation(_husband, CharacterRelationType.Spouse)]);
+            _husband.Character.SpouseId = _wife.Character.CharacterId;
+            _wife.Character.SpouseId = _husband.Character.CharacterId;
             var cards = World.Freeze<Mock<ICardCatalog>>();
             var couple = new CardDto { CardId = CoupleCardId, Trigger = CardTrigger.SpouseInGroup };
             cards.Setup(s => s.GetCard(CoupleCardId)).Returns(couple);
@@ -61,11 +51,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _service = World.Create<CoupleBuffService>();
+            _service = World.Create<StandingCardService>();
         }
-
-        private static CharacterRelationStatus Relation(ClientSession other, CharacterRelationType type) =>
-            new() { CharacterId = other.Character.CharacterId, RelationType = type };
 
         private ClientSession[] Everyone => [_husband, _wife, _friend];
 
@@ -78,7 +65,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             }
         }
 
-        private Task RefreshAsync() => _service.RefreshAsync(Everyone.Select(s => (PlayerComponentBundle)s.Character));
+        private async Task RefreshAsync()
+        {
+            foreach (var session in Everyone)
+            {
+                await _service.RefreshAsync(session.Character);
+            }
+        }
 
         private bool HasBuff(ClientSession session) => _buffs.HasBuff(session.Character, CoupleCardId);
 
@@ -120,6 +113,20 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.IsFalse(HasBuff(_husband));
             Assert.IsFalse(HasBuff(_wife));
             Assert.IsFalse(_wife.LastPackets.OfType<VbPacket>().Last().IsActivated);
+        }
+
+        [TestMethod]
+        public async Task SeparatingInTheGroupTakesTheBuffOffBoth()
+        {
+            Group(_husband, _wife);
+            await RefreshAsync();
+
+            _husband.Character.SpouseId = null;
+            _wife.Character.SpouseId = null;
+            await RefreshAsync();
+
+            Assert.IsFalse(HasBuff(_husband));
+            Assert.IsFalse(HasBuff(_wife));
         }
 
         [TestMethod]

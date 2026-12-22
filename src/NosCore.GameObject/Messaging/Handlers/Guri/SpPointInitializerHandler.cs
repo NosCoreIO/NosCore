@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -30,7 +29,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         ISpecialistCardService specialistCardService,
         IItemInfoService itemInfoService,
         IBattleStatsProvider battleStatsProvider,
-        IVitalityService vitalityService,
         IEquipmentStatsService equipmentStats)
     {
         [UsedImplicitly]
@@ -66,7 +64,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             await character.UseUpOneAsync(inventoryService, potion);
-            await vitalityService.RefreshAndNotifyAsync(character);
             await session.SendPacketAsync(itemInfoService.GenerateInfo(specialist, equipmentStats.SpecialistLevelBoost(character)));
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PointsRestored));
