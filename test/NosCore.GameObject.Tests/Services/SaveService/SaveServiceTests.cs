@@ -90,8 +90,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             StaticBuffs = new StaticBuffService(StaticBuffDao, Buffs, new Mock<ICardCatalog>().Object, World.Clock);
 
             var minilandService = new Mock<IMinilandService>();
-            minilandService.Setup(s => s.GetMiniland(It.IsAny<long>()))
-                .Returns(new NosCore.GameObject.Services.MinilandService.Miniland { MinilandMessage = "Test" });
+            minilandService.Setup(s => s.SaveAsync(It.IsAny<long>())).Returns(Task.CompletedTask);
 
             var mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao,
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
@@ -111,7 +110,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                     new RespawnPart(respawnDao),
                     new StaticBuffPart(StaticBuffs),
                     new MatePart(mates),
-                    new MinilandPart(World.MinilandDao, minilandService.Object),
+                    new MinilandPart(minilandService.Object),
                 ],
                 new DaoTransactionScope(contextBuilder),
                 NullLogger<NosCore.GameObject.Services.SaveService.SaveService>.Instance,

@@ -402,6 +402,32 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task TheRegularSaveKeepsWhatStandsInAMinilandWhileItsOwnerStaysOnline()
+        {
+            var owner = await OwnerAsync();
+            await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
+            await using var alice = await Harness.EnterAsync(owner, ClockedChannel);
+            await GoHomeAsync(alice);
+            await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
+            await alice.SendAsync(StandTheBench);
+            await alice.ExpectAsync(BenchStood, "the bench where she stood it");
+
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, TimeSpan.FromMinutes(5));
+
+            MinilandObject? bench = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; bench == null && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                bench = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            Assert.IsTrue(bench is { MapX: 10, MapY: 12 }, "the bench stored where she stood it, with her still online");
+        }
+
+        [TestMethod]
         public async Task WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack()
         {
             var owner = await OwnerAsync();
@@ -641,6 +667,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var gifts = await alice.ExpectSinceAsync<MloPmgPacket>(shown, null, "the boxes visitors left");
             PacketAssert.AreEqual(new MloPmgSubPacket { BoxVNum = WorldData.QuarryBox, BoxAmount = 1 }, gifts.MloPmgSubPackets?.FirstOrDefault());
             Assert.AreEqual(MinilandPoints, gifts.MinilandPoint, "the visitor spent his own production points");
+        }
+
+        [TestMethod]
+        public async Task TheRegularSaveKeepsAVisitorsBoxWhileTheOwnerStaysOnline()
+        {
+            var owner = await QuarryOwnerAsync();
+            await using var alice = await Harness.EnterAsync(owner, ClockedChannel);
+            var visitor = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
+            await GiveProductionPointsAsync(visitor);
+            await using var bob = await Harness.EnterAsync(visitor, ClockedChannel);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var finished = await PlayAsync(bob, 1500);
+            await bob.ExpectSinceAsync<MloLvPacket>(finished, p => p.Level == 0, "the reward level reached");
+            var claimed = bob.Mark();
+            await bob.SendAsync(Minigame(MinigamePacketType.SelectGift, 0));
+            await bob.ExpectSinceAsync<MloRwPacket>(claimed, null, "his reward");
+
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, TimeSpan.FromMinutes(5));
+
+            MinilandObject? quarry = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; quarry?.Level1BoxAmount != 1 && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                quarry = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            Assert.IsTrue(quarry is { Level1BoxAmount: 1 }, "the box Bob left stored, with her still online");
         }
 
         [TestMethod]

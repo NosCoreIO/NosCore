@@ -3157,6 +3157,9 @@ Two clients, A and B.
       in: the object is not standing there, and it is still in the miniland inventory
 - [ ] Visit a miniland whose introduction has spaces in it: the line across the screen on
       entering reads with its spaces, as the introduction in the corner does
+- [ ] Place an object in your miniland and, while you are still logged in, restart the world
+      server: after logging back in the object stands where you put it. A gift box a visitor earned
+      on one of your minigames before the restart is still in its Yield window
 
 ### Map type
 
