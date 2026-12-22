@@ -226,6 +226,7 @@ public static class MapWorldSpawns
             w.Add(entity, SkillComboComponent.Fresh);
             w.Add(entity, WarehouseWindowComponent.Fresh);
             w.Add(entity, new ChargeComponent(null));
+            w.Add(entity, default(StoredDamageComponent));
             w.Add(entity, FalconComponent.Fresh);
             w.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
             w.Add(entity, default(SpecialistGaugeComponent));

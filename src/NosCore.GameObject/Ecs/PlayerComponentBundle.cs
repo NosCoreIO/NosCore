@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(SkillComboComponent),
     typeof(WarehouseWindowComponent),
     typeof(ChargeComponent),
+    typeof(StoredDamageComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
     typeof(SpecialistGaugeComponent),

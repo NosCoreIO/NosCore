@@ -35,7 +35,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             damage = Math.Max(1, damage * (100 + defender.HiddenAttackerDamageTakenPercent) / 100);
         }
 
-        damage += skill.AmbushDamage + (defender.IsHidden ? attacker.HiddenTargetDamage : 0)
+        damage += (long)skill.AmbushDamage + skill.StoredDamage + (defender.IsHidden ? attacker.HiddenTargetDamage : 0)
             + DamageModifiers.BuffStackDamage(skill, defender);
         return result with { Damage = (int)Math.Min(damage, int.MaxValue) };
     }

@@ -472,6 +472,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void StoredDamageIsAddedToALandedBlow()
+        {
+            var swordsman = Player(CharacterClassType.Swordsman, 10, attack: 26);
+
+            Assert.AreEqual(1032, Hit(swordsman, Chicken(), MeleeSkill with { StoredDamage = 1000 }));
+        }
+
+        [TestMethod]
         public void AnAmbushNeverWrapsAHitPastTheLargestDamage()
         {
             var swordsman = Player(CharacterClassType.Swordsman, 10, attack: int.MaxValue / 2);
