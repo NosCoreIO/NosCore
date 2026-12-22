@@ -271,6 +271,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AVisitorFromAnotherMapIsSentBackToThatMap()
+        {
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 20, 20);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var sentOut = bob.Mark();
+
+            await alice.SendAsync(SetState(MinilandState.Lock));
+
+            await bob.ExpectSinceAsync<AtPacket>(sentOut, p => p is { MapId: WorldData.Meadow, PositionX: 20, PositionY: 20 } && p.CharacterId == bob.CharacterId,
+                "the meadow he came from");
+        }
+
+        [TestMethod]
         public async Task AVisitorIsSentBackWhenTheOwnerLeavesTheWorld()
         {
             var owner = await OwnerAsync();

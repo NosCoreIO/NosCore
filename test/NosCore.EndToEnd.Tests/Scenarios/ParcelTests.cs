@@ -117,6 +117,70 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ANoteReachesAReceiverOnAnotherMap()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var alice = await Harness.EnterAsync(sender);
+            await using var bob = await Harness.EnterAsync(receiver);
+
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+
+            var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            Assert.AreEqual((sender.Name, "Lunch", "noon"), (note.SenderName, note.Title, note.Message));
+        }
+
+        [TestMethod]
+        public async Task ANoteReachesAReceiverOnAnotherChannel()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var bob = await Harness.EnterAsync(receiver, channel: 1);
+            await using var alice = await Harness.EnterAsync(sender);
+
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+
+            await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
+            var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            Assert.AreEqual((sender.Name, "Lunch", "noon"), (note.SenderName, note.Title, note.Message));
+        }
+
+        [TestMethod]
+        public async Task AGiftReachesAReceiverOnAnotherChannelAndIsTaken()
+        {
+            var master = await GameMasterAsync();
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var bob = await Harness.EnterAsync(receiver, channel: 1);
+            await using var gm = await Harness.EnterAsync(master);
+
+            var id = await GiftAsync(gm, bob, receiver, 3);
+            var taken = bob.Mark();
+            await bob.SendAsync(Take(id));
+
+            await bob.ExpectSinceAsync(taken, Parcel(ParcelPacketType.Received, id), "the parcel taken");
+            await bob.ExpectSinceAsync(taken, ThreeSeeds, "the three in the bag");
+        }
+
+        [TestMethod]
+        public async Task DeletingTheSendersCopyLeavesTheNoteOfAReceiverOnAnotherChannel()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var bob = await Harness.EnterAsync(receiver, channel: 1);
+            await using var alice = await Harness.EnterAsync(sender);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "her copy");
+            var his = bob.Mark();
+
+            await alice.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Sent, Id = copy.Id });
+
+            await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteDeleted), "the deleted notice");
+            Assert.IsTrue(await bob.NoneSinceAsync<PostPacket>(his, p => p.Type == PostPacketType.Deleted, TimeSpan.FromSeconds(1)), "his note stays listed");
+            Assert.AreEqual("noon", (await StoredMailAsync(receiver.CharacterId)).Single(m => !m.IsSenderCopy).Message, "his note is still stored");
+        }
+
+        [TestMethod]
         public async Task ANoteWaitsForAReceiverWhoIsAway()
         {
             var sender = await Harness.AddPlayerAsync("Alice");
