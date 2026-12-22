@@ -27,6 +27,7 @@ using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -217,6 +218,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             StringAssert.StartsWith(info.Name, "Alice");
             Assert.AreEqual((1, 1), (info.DailyVisitCount, info.VisitCount), "the first visitor of the day");
             await alice.ExpectSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == bob.CharacterId, "the visitor arriving");
+        }
+
+        [TestMethod]
+        public async Task AVisitorWalksBackOutThroughThePortal()
+        {
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
+            await BefriendAsync(alice, bob);
+            var visited = bob.Mark();
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectSinceAsync(visited, InTheMiniland(bob), "the miniland");
+            await bob.ExpectSinceAsync<GpPacket>(visited, p => p is { SourceX: 3, SourceY: 8, PortalType: PortalType.MapPortal, IsDisabled: false }, "the way out");
+            await Task.Delay(PortalRest);
+            await bob.WalkAsync(4, 8);
+            var left = bob.Mark();
+
+            await bob.SendAsync(new PreqPacket());
+
+            await bob.ExpectSinceAsync(left, BackInTown(bob), "the town he came from");
         }
 
         [TestMethod]
