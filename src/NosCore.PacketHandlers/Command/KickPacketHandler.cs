@@ -22,7 +22,7 @@ namespace NosCore.PacketHandlers.Command
     {
         protected override async Task ApplyAsync(KickPacket kickPacket, AccountDto account, ClientSession session)
         {
-            if (!await remoteCharacterService.KickAsync(kickPacket.Name))
+            if (!await remoteCharacterService.KickAccountAsync(account.Name))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
             }

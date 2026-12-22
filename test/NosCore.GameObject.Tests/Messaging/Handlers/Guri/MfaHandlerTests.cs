@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private Task TheCurrentCodeWasUsedElsewhereAsync() =>
             _authHub.RedeemMfaCodeAsync(_session.Account.Name,
-                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), new TwoFactorAuth().GetCode(_session.Account.MfaSecret.NotNull())));
+                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode));
 
         private async Task TheAccountsTriesWereSpentOnOtherConnectionsAsync()
         {
@@ -191,8 +191,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void TheAttemptWindowPasses() => World.Clock.Advance(GuessLimit.Window);
 
-        private Task HandlingTheCorrectCode() =>
-            HandlingGuri_(GuriPacketType.TextInput, 3, 0L, new TwoFactorAuth().GetCode(_session.Account.MfaSecret.NotNull()));
+        // Taken once, so a test that offers it twice offers the same code even across a time slice.
+        private string CurrentCode => _currentCode ??= new TwoFactorAuth().GetCode(_session.Account.MfaSecret.NotNull());
+        private string? _currentCode;
+
+        private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInput, 3, 0L, CurrentCode);
 
         private void SessionShouldBeValidated() => Assert.IsTrue(_session.Auth.MfaValidated);
 

@@ -161,6 +161,7 @@ namespace NosCore.WebApi.Tests.ApiTests
             await new Spec("An MFA code is accepted only once")
                 .GivenAsync(UserHasMfaEnabled)
                 .AndAsync(UserConnectsWithValidMfaCode)
+                .And(ShouldReturnAToken)
                 .WhenAsync(UserConnectsWithValidMfaCode)
                 .Then(ShouldReturnMfaIncorrectError)
                 .ExecuteAsync();
@@ -283,9 +284,13 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test",
-                Mfa = Tfa.GetCode(Session.Account.MfaSecret),
+                Mfa = CurrentCode,
             });
         }
+
+        // Taken once, so a test that offers it twice offers the same code even across a time slice.
+        private string CurrentCode => _currentCode ??= Tfa.GetCode(Session.Account.MfaSecret);
+        private string? _currentCode;
 
         [TestMethod]
         public async Task GetAuthCodeShouldGenerateCodeWhenValidIdentity()

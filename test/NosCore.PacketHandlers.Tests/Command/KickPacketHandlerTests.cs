@@ -43,7 +43,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             Target = await World.CreateSessionAsync();
             TargetName = Target.Character.Name;
             RemoteCharacters = World.Freeze<Mock<IRemoteCharacterService>>();
-            RemoteCharacters.Setup(x => x.KickAsync(TargetName)).ReturnsAsync(true);
+            RemoteCharacters.Setup(x => x.KickAccountAsync(Target.Account.Name)).ReturnsAsync(true);
             Handler = World.Create<KickPacketHandler>();
         }
 
@@ -88,7 +88,7 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         private void TheTargetIsOffline() =>
-            RemoteCharacters.Setup(x => x.KickAsync(TargetName)).ReturnsAsync(false);
+            RemoteCharacters.Setup(x => x.KickAccountAsync(Target.Account.Name)).ReturnsAsync(false);
 
         private async Task TheTargetIsAModeratorAsync()
         {
@@ -103,9 +103,9 @@ namespace NosCore.PacketHandlers.Tests.Command
         private void ShouldReceiveUnknownCharacterMessage() =>
             Assert.AreEqual(Game18NConstString.UnknownCharacter, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
-        private void TargetShouldBeKicked() => RemoteCharacters.Verify(x => x.KickAsync(TargetName), Times.Once);
+        private void TargetShouldBeKicked() => RemoteCharacters.Verify(x => x.KickAccountAsync(Target.Account.Name), Times.Once);
 
-        private void TargetShouldNotBeKicked() => RemoteCharacters.Verify(x => x.KickAsync(It.IsAny<string>()), Times.Never);
+        private void TargetShouldNotBeKicked() => RemoteCharacters.Verify(x => x.KickAccountAsync(It.IsAny<string>()), Times.Never);
 
         private void TheModeratorShouldBeToldOff() =>
             Assert.AreEqual(SayColorType.Red, Session.LastPackets.OfType<SayPacket>().Single().Type);
