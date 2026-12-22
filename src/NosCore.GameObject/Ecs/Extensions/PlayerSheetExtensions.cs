@@ -67,12 +67,7 @@ public static class PlayerSheetExtensions
                 ReputIco = (short)player.ShownIcon,
                 Invisible = player.Invisible,
                 MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
-                Faction = player.MapInstance is { IsAct4: true } ? player.Faction switch
-                {
-                    FactionType.Angel => InFactionType.Angel,
-                    FactionType.Demon => InFactionType.Demon,
-                    _ => InFactionType.None,
-                } : InFactionType.None,
+                Faction = player.ShownFaction(player.Faction),
                 MorphUpgrade2 = player.UseSp ? (byte)player.MorphDesign : (byte)0,
                 Level = player.Level,
                 FamilyLevel = player.Family?.FamilyLevel ?? 0,

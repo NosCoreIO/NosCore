@@ -236,6 +236,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 npc.Skill2 = SkillAt(skills, 1);
                 npc.Skill3 = SkillAt(skills, 2);
                 npc.Unknow7 = mate.StarRating;
+                npc.Faction = entity.ShownFaction(entity.Faction);
             }
 
             return packet;
