@@ -1032,12 +1032,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PlacePlayer(4, 3);
 
             await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
             World.Clock.Advance(Duration.FromMilliseconds(2900));
             await ai.TickAsync(monster);
 
             CastsSkill(503, Times.Once());
             World.Clock.Advance(Duration.FromMilliseconds(100));
             await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
             CastsSkill(503, Times.Exactly(2));
         }
 
