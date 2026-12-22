@@ -73,7 +73,8 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             if (origin is PlayerComponentBundle or MateComponentBundle && Hostility.CanCast(origin) && !IsStunned(origin)
-                && Resolve(origin, arguments) is { SkillVnum: not 0, TargetType: not SkillReach.TargetedSkill and not SkillReach.GroundSkill } supportSkill)
+                && Resolve(origin, arguments) is { SkillVnum: not 0 } supportSkill
+                && (supportSkill.TargetType is not SkillReach.TargetedSkill and not SkillReach.GroundSkill || supportSkill.SupportsItsTarget))
             {
                 if (IsLimitedToBasicAttacks(origin, supportSkill))
                 {
@@ -419,7 +420,7 @@ namespace NosCore.GameObject.Services.BattleService
                 skill = savedLocations.PrepareReturn(skill);
             }
 
-            var recipient = skill.TargetType == SkillReach.AllySkill ? target : origin;
+            var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget ? target : origin;
             var aroundCaster = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
             if (aroundCaster)
             {

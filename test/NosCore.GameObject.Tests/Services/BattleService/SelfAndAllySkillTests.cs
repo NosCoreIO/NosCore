@@ -193,6 +193,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ATargetedSupportSkillLandsOnTheChosenPlayer()
+        {
+            await new Spec("A support skill aimed at a selected character, such as Healing, gives a friendly player its cards")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(TheCardsShouldReach_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillCannotBeCastOnAMonster()
+        {
+            await new Spec("A support skill aimed at a selected character is refused on a monster")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "monster")
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReach_, Array.Empty<string>())
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AGroupBuffLandsOnTheFriendlyPlayersAround()
         {
             await new Spec("A skill buffing everyone around reaches the caster and the friendly players in its range")
@@ -729,6 +751,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 0, TargetRange: 4, TargetType: targetType,
                 Element: 0, MpCost: 0, BCards: Cards));
+        }
+
+        private void TheTargetedSupportSkill()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 867, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 2, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: 0,
+                Element: 0, MpCost: 0, BCards: Cards, Kind: SkillKind.Support));
         }
 
         private void TheSkillAroundTheCasterCarriesAnAmbushOf_(int damage)
