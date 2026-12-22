@@ -2267,6 +2267,10 @@ with Volcanic Roar on the quicklist:
 
 ### Experience from kills
 
+- [ ] Level from 84 to 85: the champion level stays at 0. Take Crusader Graham's ferry in NosVille to the
+      Forgotten Archipelago: "Welcome to the Forgotten Archipelago! Your champion level has been unlocked."
+      shows and the champion level is 1. A second trip says nothing, and below level 85 the trip opens
+      nothing. Not verifiable yet: no trace shows a first arrival, so the message's place on the screen is a guess
 - [ ] A champion of level 60 to 98 still gains champion experience and levels up; the bar stops at level 99
 - [ ] At level 5 and job level 5, kill a Baby Dander (60 XP, 120 job XP): `lev` shows 180
       XP and 360 job XP, three times the monster's values
