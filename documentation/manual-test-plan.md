@@ -1169,6 +1169,14 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 - [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
       mine's own data at your level, as the Mini-Infernos do
 
+### A player's summon in PvP — BCard type 26 subtype 21
+
+In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast
+Holy Totem (872).
+
+- [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
+- [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
+
 ### Summons when MP runs out — BCard type 38 subtypes 11 and 12
 
 Carried on the CARD row of the Weak Skulls (238-240, 258-260), Jajamaru's Pot (433), the Giant
