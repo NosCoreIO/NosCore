@@ -4,20 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.HpService;
-using NosCore.Algorithm.JobExperienceService;
-using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -29,9 +21,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
-using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Tests.Services.CharacterService
 {
@@ -155,7 +144,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var worn = World.InventoryService.AddItemToPocket(_session.Character,
                 GameObject.Services.InventoryService.InventoryItemInstance.Create(World.GenerateItemProvider().Create(Weapon, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment).NotNull().First();
-            Assert.IsNotNull(World.InventoryService.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
+            Assert.IsNotNull(World.InventoryMoves.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
             await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
                 new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,

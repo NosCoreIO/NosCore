@@ -13,7 +13,6 @@ using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging;
-using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -24,7 +23,6 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -49,7 +47,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.MapInstance = World.GetBaseMap(1);
             _session.Character.Level = 50;
             _session.Character.JobLevel = 50;
-            _handler = new WearHandler(World.InventoryService, 
+            _handler = new WearHandler(World.InventoryMoves, 
                 World.Clock,
                 World.WorldConfiguration,
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,

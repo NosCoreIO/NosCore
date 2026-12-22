@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
-using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -87,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { SkillVNum = 1000, CastId = 0, SkillType = 1, UpgradeType = SkillSet }
             });
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }
 
         [TestMethod]
