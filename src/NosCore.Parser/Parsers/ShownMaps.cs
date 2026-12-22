@@ -7,6 +7,7 @@
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.Parser.Parsers
 {
@@ -32,10 +33,12 @@ namespace NosCore.Parser.Parsers
             }
         }
 
-        // Every map shown under an id other than its grid's, with the at packet that loaded its grid.
+        // Every map the capture only ever shows under another map's grid, with the at packet that loaded
+        // that grid. A map also entered on its own grid keeps it.
         public static Dictionary<short, AtPacket> Grids(IEnumerable<IPacket> packets)
         {
             var grids = new Dictionary<short, AtPacket>();
+            var ownGrid = new HashSet<short>();
             AtPacket? arrival = null;
             foreach (var packet in packets)
             {
@@ -49,12 +52,17 @@ namespace NosCore.Parser.Parsers
                         {
                             grids.TryAdd(shown.Id, loaded);
                         }
+                        else
+                        {
+                            ownGrid.Add(shown.Id);
+                        }
 
                         arrival = null;
                         break;
                 }
             }
 
+            grids.Keys.Where(ownGrid.Contains).ToList().ForEach(map => grids.Remove(map));
             return grids;
         }
     }

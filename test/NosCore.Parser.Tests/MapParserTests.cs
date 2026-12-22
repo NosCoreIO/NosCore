@@ -138,6 +138,41 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task MapParser_GivesAMapWithAFileTheGridItIsOnlyEverShownOn()
+        {
+            WriteMapIdDat("");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var grid = new byte[] { 2, 0, 1, 0, 0, 0 };
+            File.WriteAllBytes(Path.Combine(maps, "2527"), grid);
+            File.WriteAllBytes(Path.Combine(maps, "248"), new byte[] { 2, 0, 1, 0, 1, 1 });
+            File.WriteAllBytes(Path.Combine(maps, "20"), new byte[] { 1, 0, 1, 0, 0 });
+            File.WriteAllBytes(Path.Combine(maps, "88"), new byte[] { 1, 0, 1, 0, 1 });
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>
+            {
+                new AtPacket { MapId = 2527, Music = 3, MapType = MapType.Normal },
+                new CMapPacket { Id = 248, IsEntering = true },
+                new AtPacket { MapId = 88, Music = 5, MapType = MapType.Normal },
+                new CMapPacket { Id = 20, IsEntering = true },
+                new AtPacket { MapId = 20, Music = 6, MapType = MapType.Normal },
+                new CMapPacket { Id = 20, IsEntering = true },
+            });
+
+            var airship = saved.Single(m => m.MapId == 248);
+            Assert.AreEqual((short)2527, airship.GridMapId);
+            CollectionAssert.AreEqual(grid, airship.Data);
+            Assert.AreEqual(3, airship.Music);
+            Assert.IsNull(saved.Single(m => m.MapId == 20).GridMapId, "a map also entered on its own grid keeps it");
+            Assert.AreEqual(4, saved.Count);
+        }
+
+        [TestMethod]
         public async Task MapParser_ParsesSingleEntry()
         {
             WriteMapIdDat("1 1 0 0 nosvillage\r\nDATA 0\r\n");

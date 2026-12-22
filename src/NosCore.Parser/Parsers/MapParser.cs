@@ -75,13 +75,22 @@ namespace NosCore.Parser.Parsers
                 Arena = MapArenas.ByMapId.GetValueOrDefault(short.Parse(file.Name), ArenaType.None)
             }).ToList();
 
-            // A map the server shows on another map's grid has no file of its own: it is a copy of the grid
-            // under its own id, so it holds its own NPCs while the client draws the grid.
+            // A map the server shows on another map's grid is a copy of the grid under its own id, so it holds
+            // its own NPCs while the client draws the grid. Where the map also has a file, the client never
+            // loads it there: what stands on the map was recorded on the grid.
             var files = maps.ToDictionary(m => m.MapId);
             foreach (var (shown, grid) in ShownMaps.Grids(packets))
             {
-                if (files.ContainsKey(shown) || !files.TryGetValue(grid.MapId, out var gridMap))
+                if (!files.TryGetValue(grid.MapId, out var gridMap))
                 {
+                    continue;
+                }
+
+                if (files.TryGetValue(shown, out var file))
+                {
+                    file.GridMapId = grid.MapId;
+                    file.Data = gridMap.Data;
+                    file.Music = grid.Music;
                     continue;
                 }
 
