@@ -8,8 +8,6 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.GameObject.BCardEffects.Attack;
 
-[HandlesBCard(BCardEffect.DamageDamageIncreased)]
-[HandlesBCard(BCardEffect.DamageDamageDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.ItemAttackIncreased)]
 [HandlesBCard(BCardEffect.IncreaseAllAttack)]
 [HandlesBCard(BCardEffect.DecreaseAllAttack, Reduces = true)]

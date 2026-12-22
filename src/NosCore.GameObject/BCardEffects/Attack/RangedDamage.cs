@@ -8,8 +8,6 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.GameObject.BCardEffects.Attack;
 
-[HandlesBCard(BCardEffect.DamageRangedIncreased)]
-[HandlesBCard(BCardEffect.DamageRangedDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseRangedAttack)]
 [HandlesBCard(BCardEffect.DecreaseRangedAttack, Reduces = true)]
 public sealed class RangedDamage : IBCardStatEffect

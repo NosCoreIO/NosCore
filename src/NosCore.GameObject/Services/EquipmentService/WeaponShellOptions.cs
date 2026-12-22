@@ -43,7 +43,7 @@ public static class WeaponShellOptions
     private static BCardDto? Card(EquipmentOptionDto option) => EquipmentOptions.Card(option, option.WeaponShell() switch
     {
         WeaponShellOptionType.EnhancedDamage => BCardEffect.AttackPowerAllAttacksIncreased,
-        WeaponShellOptionType.IncreasedDamage => BCardEffect.DamageDamageIncreased,
+        WeaponShellOptionType.IncreasedDamage => BCardEffect.IncreaseAllAttack,
         WeaponShellOptionType.IncreasedCriticalChance => BCardEffect.CriticalInflictingIncreased,
         WeaponShellOptionType.IncreasedCriticalDamage => BCardEffect.CriticalDamageIncreased,
         WeaponShellOptionType.IncreasedFireElement => BCardEffect.ElementFireIncreased,

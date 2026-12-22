@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var stats = StatsOf(
                 Card(BCardEffect.AttackPowerMagicalAttacksIncreased, 50, 0, slot: 0),
-                Card(BCardEffect.DamageMagicalIncreased, 10, 0, slot: 0));
+                Card(BCardEffect.IncreaseMagicAttack, 10, 0, slot: 0));
 
             Assert.AreEqual((100 + 50) * 110 / 100, stats.MinMagic);
             Assert.AreEqual((200 + 50) * 110 / 100, stats.MaxMagic);
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var stats = StatsOf(
                 Card(BCardEffect.AttackPowerMeleeAttacksIncreased, 50, 0, slot: 0),
-                Card(BCardEffect.DamageMeleeIncreased, 10, 0, slot: 0));
+                Card(BCardEffect.IncreaseMeleeAttack, 10, 0, slot: 0));
 
             Assert.AreEqual(100, stats.MinMagic);
             Assert.AreEqual((100 + 50) * 110 / 100, stats.MinHit);

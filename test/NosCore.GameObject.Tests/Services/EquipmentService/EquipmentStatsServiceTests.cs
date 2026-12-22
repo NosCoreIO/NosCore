@@ -608,7 +608,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .ToDictionary(b => b.Effect(), b => b.FirstData);
 
             Assert.AreEqual(80, effects[BCardEffect.AttackPowerAllAttacksIncreased]);
-            Assert.AreEqual(9, effects[BCardEffect.DamageDamageIncreased]);
+            Assert.AreEqual(9, effects[BCardEffect.IncreaseAllAttack]);
             Assert.AreEqual(4, effects[BCardEffect.CriticalInflictingIncreased]);
             Assert.AreEqual(60, effects[BCardEffect.ElementFireIncreased]);
             Assert.AreEqual(12, effects[BCardEffect.ItemIncreaseEarnedGold]);
