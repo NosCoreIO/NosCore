@@ -568,6 +568,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PremiumPetFood = 2040;
         public const short SummoningBookRemover = 2041;
 
+        // Pet food that raises the pet by one level.
+        public const short GourmetPetFood = 2043;
+
         // Brings a knocked-out pet back beside its owner with half its health.
         public const short PetGuardianAngel = 2042;
 
@@ -750,6 +753,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = PetSnack, Name = "petsnack", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.PetFood, EffectValue = PetSnackExperience
+            });
+            context.Add(new Item
+            {
+                VNum = GourmetPetFood, Name = "gourmetpetfood", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
+                Effect = (ItemEffectType)TeacherItemEffectType.PetLevelUp
             });
             context.Add(new Item
             {
