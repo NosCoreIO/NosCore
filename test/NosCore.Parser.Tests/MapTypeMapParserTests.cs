@@ -91,6 +91,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheRuinsBehindTheGatesDropTheirSidesLoot()
+        {
+            GivenMaps(2600, 2601, 2602, 2603, 2604);
+
+            await _parser.InsertMapTypeMapsAsync();
+
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2600));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2601));
+            Assert.AreEqual(0, TypesOf(2602).Count);
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(2603));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(2604));
+        }
+
+        [TestMethod]
         public async Task MapsMissingFromTheDatabaseAreSkipped()
         {
             GivenMaps(1);

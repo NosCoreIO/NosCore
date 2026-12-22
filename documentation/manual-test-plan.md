@@ -443,6 +443,11 @@ same damage means only one of the two is being read.
 - [ ] After a re-parse, kill Sea Sand Scorpions (1010) on the desert maps many times: they drop
       items 2394, 1878 and 2347 now and then, and never an empty stack of item 4030, which their
       data row lists with an amount of 0
+- [ ] After a re-parse, fight in Heaven's Gate, Hell's Gate, the ruins behind them and Celestial Lagoon:
+      about one kill in twenty leaves the diary the quests of that side ask for (5880, 5881, 5866 or 5872),
+      and gems (2446) fall now and then
+- [ ] Beat Glacerus: every raider gets one Glacerus' Mane (2523) besides the box, and 2 400 reputation;
+      Grenigas, Zenas and Erenia pay 2 700
 
 ### A monster's mana
 

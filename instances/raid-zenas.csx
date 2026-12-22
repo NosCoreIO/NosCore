@@ -31,6 +31,7 @@ public class ZenasRaid : BossRaidScript
         Start(90, 103);
         AlsoStart(245, 102);
         Reward(9844, 1);
+        Reputation(2700);
         HudValue(20);
         InAct6();
         Loot(LootSpread,

@@ -15,6 +15,8 @@ public class GlacerusRaid : BossRaidScript
         Clock(TimeSpan.FromHours(1));
         Start(13, 39);
         Reward(4772, 1, randomRare: true);
+        Special(2523, 1);
+        Reputation(2400);
 
         var grotto = Room(2588, 0, 1);
         var den = Room(2589, 0, 0);

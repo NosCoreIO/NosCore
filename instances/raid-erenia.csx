@@ -48,6 +48,7 @@ public class EreniaRaid : BossRaidScript
         Clock(TimeSpan.FromHours(1));
         Start(81, 107);
         Reward(9845, 1);
+        Reputation(2700);
         HudValue(25);
         InAct6(raidfPackets: false);
         Loot(LootSpread,
