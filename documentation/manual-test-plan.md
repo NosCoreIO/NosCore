@@ -980,6 +980,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       is about 30% lower than the same monster's hit from 2 cells or more; at 2 cells nothing is taken off
 - [ ] As an archer with no elemental fairy, hit a monster from 1 cell with a plain ranged skill: the damage is
       about 70% of the hit from 2 cells; with a skill that carries 16/31 (for example skill 1067) it is not
+- [ ] As an archer with specialist 4582 worn, hit a monster with skill 1394 (a dash fired with the bow): it lands beside
+      the target, so each hit loses about 30%; a dash that carries 16/31 (skill 1070) does not
 
 ### Waterfall cards — BCard types 56/31 and 57/21
 
