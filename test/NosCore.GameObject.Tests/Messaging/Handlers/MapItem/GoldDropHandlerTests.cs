@@ -25,6 +25,7 @@ using System.Linq;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 {
@@ -67,6 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .Given(TheCharacterHasNoGold)
                 .WhenAsync(TheGoldIsPickedUpTwice)
                 .Then(TheCharacterHas_Gold, (long)GoldAmount)
+                .And(OnePickUpOf_GoldIsRecorded, (long)GoldAmount)
                 .ExecuteAsync();
         }
 
@@ -81,6 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             Assert.AreEqual(GoldAmount + 200, _session.Character.Gold);
             PacketAssert.AreEqual(_session.Character.GenerateGoldReceived(GoldAmount, "Gold", 200),
                 _session.LastPackets.OfType<Sayi2Packet>().Single());
+            OnePickUpOf_GoldIsRecorded(GoldAmount + 200);
         }
 
         private void TheCharacterHasNoGold() => _session.Character.Gold = 0;
@@ -92,5 +95,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         private void TheCharacterHas_Gold(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
+
+        private void OnePickUpOf_GoldIsRecorded(long gold) => Assert.AreEqual(gold, World.RecordedActions()
+            .Single(r => r.CharacterId == _session.Character.CharacterId && r.Action.Type == PlayerActionType.GoldPickedUp).Action.Gold);
     }
 }

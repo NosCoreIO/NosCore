@@ -82,18 +82,18 @@ namespace NosCore.GameObject.Services.InventoryService
                 }
 
                 Commit(holder, placement);
-                return placement.Merges.Select(m => new PlacedStack(m.Stack, (short)(m.Becomes - m.Was), m.Becomes))
-                    .Concat(placement.NewStacks.Select(n => new PlacedStack(n.Entry, n.Amount, n.Amount)))
-                    .ToList();
+                return Placed(placement).ToList();
             }
         }
 
-        public List<InventoryItemInstance>? AddItemsToPocket(InventoryHolder holder, IReadOnlyCollection<InventoryItemInstance> newItems)
+        public List<InventoryItemInstance>? AddItemsToPocket(InventoryHolder holder, IReadOnlyCollection<InventoryItemInstance> newItems) =>
+            PlaceItems(holder, newItems)?.Select(p => p.Stack).Distinct().ToList();
+
+        public List<PlacedStack>? PlaceItems(InventoryHolder holder, IReadOnlyCollection<InventoryItemInstance> newItems)
         {
             lock (holder.Inventory.Gate)
             {
                 var committed = new List<Placement>();
-                var changed = new List<InventoryItemInstance>();
                 foreach (var newItem in newItems)
                 {
                     var placement = Plan(holder, newItem, null, null);
@@ -104,13 +104,17 @@ namespace NosCore.GameObject.Services.InventoryService
                         return null;
                     }
 
-                    changed.AddRange(Commit(holder, placement));
+                    Commit(holder, placement);
                     committed.Add(placement);
                 }
 
-                return changed.Distinct().ToList();
+                return committed.SelectMany(Placed).ToList();
             }
         }
+
+        private static IEnumerable<PlacedStack> Placed(Placement placement) =>
+            placement.Merges.Select(m => new PlacedStack(m.Stack, (short)(m.Becomes - m.Was), m.Becomes))
+                .Concat(placement.NewStacks.Select(n => new PlacedStack(n.Entry, n.Amount, n.Amount)));
 
         public List<InventoryItemInstance>? ConsumeAndAdd(InventoryHolder holder, InventoryItemInstance source, short amount,
             IReadOnlyCollection<InventoryItemInstance> newItems) =>

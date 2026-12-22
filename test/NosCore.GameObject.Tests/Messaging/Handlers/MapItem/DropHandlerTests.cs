@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Audit;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.MapItem;
@@ -54,6 +55,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         private Mock<IQuestService> _quests;
+
+        private void The_Of_ShouldBeRecorded(PlayerActionType type, int amount) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == _session.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == PickedItem && r.Action.Amount == amount && r.Action.ItemInstanceId != null));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         [TestMethod]
         public async Task ACollectQuestsDropGoesToTheQuest()
@@ -135,6 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 3, PickedItem)
                 .And(TheReceivedItemsShouldBeRaised_Of_, 3, PickedItem)
+                .And(The_Of_ShouldBeRecorded, PlayerActionType.ItemPickedUp, 3)
                 .ExecuteAsync();
         }
 
@@ -159,6 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .And(TheBagIsFull)
                 .WhenAsync(ThePetPicksItUp)
                 .Then(TheOwnerShouldBeToldTheInventoryIsFullAndThePetRefused)
+                .And(NothingShouldBeRecorded)
                 .And(TheDropShouldStayOnTheMap)
                 .ExecuteAsync();
         }

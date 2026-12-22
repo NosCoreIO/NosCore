@@ -4,12 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-namespace NosCore.Data.Enumerations.Audit
+namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public enum AuditLogType
-    {
-        AccountCreation,
-        CharacterCreation,
-        EmailUpdate
-    }
+    public sealed record FlushPlayerActionLogMessage;
 }

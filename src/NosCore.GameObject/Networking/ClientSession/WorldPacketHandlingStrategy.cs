@@ -24,10 +24,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using NosCore.Core.Observability;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Networking.ClientSession;
 
-public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder)
+public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder,
+        IPlayerActionLogService playerActionLog, ISerializer packetSerializer)
     : IPacketHandlingStrategy
 {
     public async Task HandlePacketAsync(IPacket packet, ClientSession session, bool isFromNetwork)
@@ -291,7 +294,21 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     return false;
                 }
 
-                return await ExecuteOnMapAsync(handler, packet, session, attr);
+                if (!await ExecuteOnMapAsync(handler, packet, session, attr))
+                {
+                    return false;
+                }
+
+                // Recorded under the lock, while the character that ran the command is still the session's.
+                if (attr is CommandPacketHeaderAttribute && session.HasPlayerEntity)
+                {
+                    playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.CommandUsed)
+                    {
+                        Command = packetSerializer.Serialize(packet)
+                    });
+                }
+
+                return true;
             }
         }
 

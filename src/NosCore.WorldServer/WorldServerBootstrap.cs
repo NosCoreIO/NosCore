@@ -232,6 +232,7 @@ namespace NosCore.WorldServer
                     services.AddHostedService<WorldServer>();
                     services.AddHostedService<NosCore.GameObject.Services.EventService.EventSchedule>();
                     services.AddRecurringMessage<SaveAllSessionsMessage>(TimeSpan.FromMinutes(5));
+                    services.AddRecurringMessage<FlushPlayerActionLogMessage>(TimeSpan.FromSeconds(10));
                     services.AddRecurringMessage<RemindTimedItemsMessage>(TimeSpan.FromMinutes(10));
                     services.AddRecurringMessage<RemoveTimeoutStaticBonusesMessage>(TimeSpan.FromMinutes(5));
                     services.AddRecurringMessage<RemoveExpiredItemsMessage>(TimeSpan.FromMinutes(1));

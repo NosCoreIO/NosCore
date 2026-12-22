@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
                 new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, PubSubHub.Object,
-                Serializer.Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(BazaarHttpClient.Object, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object));
+                Serializer.Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(BazaarHttpClient.Object, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object));
             Serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
                 .Callback<IEnumerable<IPacket>>(packets => Serialized.AddRange(packets))
                 .Returns("serialized");

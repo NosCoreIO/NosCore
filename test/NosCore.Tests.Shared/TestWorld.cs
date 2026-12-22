@@ -85,6 +85,7 @@ using MapNpc = NosCore.Database.Entities.MapNpc;
 using Miniland = NosCore.Database.Entities.Miniland;
 using Portal = NosCore.Database.Entities.Portal;
 using ShopItem = NosCore.Database.Entities.ShopItem;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.Tests.Shared
 {
@@ -132,6 +133,7 @@ namespace NosCore.Tests.Shared
             FriendHub = Fixture.Freeze<Mock<IFriendHub>>();
             FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             BlacklistHub = Fixture.Freeze<Mock<IBlacklistHub>>();
+            ActionLog = Fixture.Freeze<Mock<IPlayerActionLogService>>();
             BlacklistHub.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistCacheService, GameObject.Services.BlackListService.BlacklistCacheService>();
             // Every roll lands on its lowest value unless a test scripts its own.
@@ -164,6 +166,7 @@ namespace NosCore.Tests.Shared
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
             MailDao = Dao<Mail, MailDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
+            PlayerActionLogDao = Dao<PlayerActionLog, PlayerActionLogDto, long>();
 
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
@@ -402,6 +405,13 @@ namespace NosCore.Tests.Shared
         public Mock<IChannelHub> ChannelHub { get; }
         public Mock<IFriendHub> FriendHub { get; }
         public Mock<IBlacklistHub> BlacklistHub { get; }
+        public Mock<IPlayerActionLogService> ActionLog { get; }
+
+        public IReadOnlyList<(long CharacterId, PlayerAction Action)> RecordedActions() => ActionLog.Invocations
+            .Where(i => i.Method.Name == nameof(IPlayerActionLogService.Record))
+            .Select(i => (i.Arguments[0] is GameObject.Ecs.PlayerComponentBundle character ? character.CharacterId : 0,
+                i.Arguments[1] as PlayerAction ?? throw new InvalidOperationException("A recorded action is missing.")))
+            .ToList();
 
         public Func<DbContext> DbContextBuilder { get; }
         public IDao<AccountDto, long> AccountDao { get; }
@@ -422,6 +432,7 @@ namespace NosCore.Tests.Shared
         public IDao<QuicklistEntryDto, Guid> QuicklistEntryDao { get; }
         public IDao<CompletedTimeSpaceDto, Guid> CompletedTimeSpaceDao { get; }
         public IDao<MallDeliveryDto, Guid> MallDeliveryDao { get; }
+        public IDao<PlayerActionLogDto, long> PlayerActionLogDao { get; }
         public IDao<TimeSpaceRecordDto, Guid> TimeSpaceRecordDao { get; }
         public IDao<RaidHelpDto, Guid> RaidHelpDao { get; }
         public IDao<EquipmentOptionDto, Guid> EquipmentOptionDao { get; }
@@ -586,7 +597,8 @@ namespace NosCore.Tests.Shared
                 LogLanguageLocalizer,
                 PubSubHub.Object,
                 new Mock<NosCore.Networking.Encoding.IEncoder>().Object,
-                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder()),
+                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder(),
+                    ActionLog.Object, Create<ISerializer>()),
                 disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
                 SessionRegistry,
                 new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object)

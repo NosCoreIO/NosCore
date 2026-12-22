@@ -20,11 +20,14 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
-    public sealed class DropHandler(IInventoryService inventoryService, IGameEventDispatcher gameEvents, IQuestService questService)
+    public sealed class DropHandler(IInventoryService inventoryService, IGameEventDispatcher gameEvents, IQuestService questService,
+        IPlayerActionLogService playerActionLog)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -66,12 +69,18 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var pickedUp = (IItemInstance)item.Clone();
             pickedUp.Id = Guid.NewGuid();
             var itemInstance = InventoryItemInstance.Create(pickedUp, session.Character.CharacterId);
-            var added = inventoryService.AddItemToPocket(session.Character, itemInstance) ?? [];
+            var placed = inventoryService.PlaceItem(session.Character, itemInstance) ?? [];
+            var added = placed.Select(p => p.Stack).ToList();
             var pocketChange = added.GeneratePocketChange();
 
             if (pocketChange != null)
             {
                 var inv = added[0];
+                foreach (var action in PlayerAction.OfPlaced(PlayerActionType.ItemPickedUp, placed))
+                {
+                    playerActionLog.Record(session.Character, action);
+                }
+
                 await session.SendPacketAsync(pocketChange);
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
                     2, inv.ItemInstance.ItemVNum.ToString(), amount));

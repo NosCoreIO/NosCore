@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Audit;
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.BankService;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -109,7 +110,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private TradeService TradeWith(ITransferService transfer) =>
             new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock), World.LogLanguageLocalizer,
-                World.SessionRegistry, transfer, Clock, World.Create<IBankService>());
+                World.SessionRegistry, transfer, Clock, World.Create<IBankService>(), World.ActionLog.Object);
 
 
         private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
@@ -297,6 +298,23 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task ASettledTradeRecordsWhatTheGiverGave()
+        {
+            await new Spec("A settled trade records each item, the gold and the bank gold the giver handed over")
+                .GivenAsync(ExchangeIsOpened)
+                .And(RequesterHoldsArmor)
+                .And(RequesterGoldIs_, 1_000L)
+                .And(RequesterBankGoldIs_, 5_000L)
+                .AndAsync(RequesterOffersArmorGoldAndBankUnits)
+                .WhenAsync(BothConfirm)
+                .Then(TheRequesterShouldBeRecordedGiving_, PlayerActionType.TradeItemGiven)
+                .And(TheRequesterShouldBeRecordedGiving_Of_, PlayerActionType.TradeGoldGiven, 1_000L)
+                .And(TheRequesterShouldBeRecordedGiving_Of_, PlayerActionType.TradeBankGoldGiven, 5_000L)
+                .And(TheTargetShouldBeRecordedGivingNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ANegativeGoldOfferIsRefused()
         {
             await new Spec("An exc_list with a negative gold amount is not stored")
@@ -328,6 +346,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .WhenAsync(BothConfirm)
                 .Then(RequesterBankGoldShouldBe_, 0L)
                 .And(TargetBankGoldShouldBe_, 0L)
+                .And(NothingShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -603,6 +622,23 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private void RequesterBankGoldIs_(long gold) => Requester.Character.BankGold = gold;
 
         private void RequesterGoldIs_(long gold) => Requester.Character.Gold = gold;
+
+        private Task RequesterOffersArmorGoldAndBankUnits() => Offers.OfferAsync(Requester, 1_000, 5,
+            new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Equipment, Amount = 1 } });
+
+        private void TheRequesterShouldBeRecordedGiving_(PlayerActionType type) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Requester.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == 1 && r.Action.Amount == 1 && r.Action.ItemInstanceId != null
+                && r.Action.OtherCharacterId == Target.Character.CharacterId));
+
+        private void TheRequesterShouldBeRecordedGiving_Of_(PlayerActionType type, long gold) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Requester.Character.CharacterId
+                && r.Action.Type == type && r.Action.Gold == gold && r.Action.OtherCharacterId == Target.Character.CharacterId));
+
+        private void TheTargetShouldBeRecordedGivingNothing() =>
+            Assert.AreEqual(0, World.RecordedActions().Count(r => r.CharacterId == Target.Character.CharacterId));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         private Task RequesterOffersBankUnits_(long units) => Offers.OfferAsync(Requester, 0, units, null);
 

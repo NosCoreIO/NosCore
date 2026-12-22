@@ -18,11 +18,14 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class ItemDropService(IOptions<WorldConfiguration> worldConfiguration,
-            IGameLanguageLocalizer gameLanguageLocalizer, IMinilandService minilandService)
+            IGameLanguageLocalizer gameLanguageLocalizer, IMinilandService minilandService,
+            IPlayerActionLogService playerActionLog)
         : IItemDropService
     {
         public async Task PutAsync(ClientSession clientSession, PocketType pocketType, byte slot, short amount)
@@ -46,6 +49,9 @@ namespace NosCore.GameObject.Services.InventoryService
                             await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantDropItem));
                             return;
                         }
+
+                        playerActionLog.Record(clientSession.Character,
+                            PlayerAction.OfItem(PlayerActionType.ItemDropped, invitem.ItemInstance, amount));
 
                         invitem = clientSession.Character.Inventory.LoadBySlotAndType(slot,
                             (NoscorePocketType)pocketType);

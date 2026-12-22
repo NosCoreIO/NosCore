@@ -26,12 +26,15 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
     public sealed class ShopPurchaseService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random)
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random,
+        IPlayerActionLogService playerActionLog)
         : IShopPurchaseService
     {
         // Equipment bought with reputation gets rarity i when a roll of 0-99 is at most the i-th entry.
@@ -98,12 +101,19 @@ namespace NosCore.GameObject.Services.ShopService
                 : Enumerable.Range(0, amount).Select(_ => reputprice > 0 && item.ItemInstance.Item.Type == NoscorePocketType.Equipment
                     ? itemProvider.Create(item.ItemInstance.ItemVNum, 1, RollReputationRarity())
                     : itemProvider.Create(item.ItemInstance.ItemVNum, 1)).ToList();
-            var inv = inventoryService.AddItemsToPocket(characterEntity, bought
+            var placed = inventoryService.PlaceItems(characterEntity, bought
                 .Select(it => InventoryItemInstance.Create(it, characterEntity.CharacterId)).ToList());
+            var inv = placed?.Select(p => p.Stack).Distinct().ToList();
 
-            if (inv?.Count > 0)
+            if (placed != null && inv?.Count > 0)
             {
                 inv.ForEach(it => it.CharacterId = characterEntity.CharacterId);
+                foreach (var action in PlayerAction.OfPlaced(PlayerActionType.NpcShopBought, placed,
+                             gold: reputprice == 0 ? (long)(price * percent) : null))
+                {
+                    playerActionLog.Record(characterEntity, action);
+                }
+
                 if (reputprice == 0)
                 {
                     await characterEntity.SpendGoldAsync((long)(price * percent));
@@ -219,9 +229,9 @@ namespace NosCore.GameObject.Services.ShopService
 
                     buyer.Gold -= cost;
                     var wholeStack = !owner.Inventory.ContainsKey(live.ItemInstanceId);
-                    delivered = inventoryService.AddItemToPocket(buyer,
-                        InventoryItemInstance.Create(copy, buyer.CharacterId));
-                    if (delivered is not { Count: > 0 })
+                    var placed = inventoryService.PlaceItem(buyer, InventoryItemInstance.Create(copy, buyer.CharacterId));
+                    delivered = placed?.Select(p => p.Stack).ToList();
+                    if (placed is not { Count: > 0 })
                     {
                         inventoryService.RestoreConsumed(owner, live, amount);
                         buyer.Gold += cost;
@@ -241,6 +251,11 @@ namespace NosCore.GameObject.Services.ShopService
                         if (item.Amount <= 0)
                         {
                             shop.ShopItems.TryRemove(item.Slot, out _);
+                        }
+
+                        foreach (var action in PlayerAction.OfPlaced(PlayerActionType.PlayerShopBought, placed, owner.CharacterId, cost))
+                        {
+                            playerActionLog.Record(buyer, action);
                         }
 
                         sellerSlot = wholeStack ? null : live;

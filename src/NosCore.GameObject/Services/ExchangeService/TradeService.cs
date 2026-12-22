@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Algorithm.BankService;
+using NosCore.Data.Enumerations.Audit;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BankService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
@@ -36,7 +38,8 @@ namespace NosCore.GameObject.Services.ExchangeService
 {
     public class TradeService(IExchangeService exchangeService, ILogger<TradeService> logger,
             IBlacklistCacheService blacklistCache, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService)
+            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService,
+            IPlayerActionLogService playerActionLog)
         : ITradeService
     {
         private static readonly HashSet<PocketType> TradablePockets =
@@ -397,6 +400,8 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return ExchangeResultType.Failure;
             }
 
+            RecordGiven(character, sessionOffer, exchangeTarget);
+            RecordGiven(exchangeTarget, targetOffer, character);
             foreach (var item in itemList)
             {
                 await (item.Key == character.CharacterId ? clientSession.SendPacketAsync(item.Value)
@@ -410,6 +415,27 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             return ExchangeResultType.Success;
+        }
+
+        private void RecordGiven(PlayerComponentBundle giver, TransferOffer offer, PlayerComponentBundle receiver)
+        {
+            foreach (var (item, amount) in offer.Items)
+            {
+                playerActionLog.Record(giver, PlayerAction.OfItem(PlayerActionType.TradeItemGiven, item.ItemInstance, amount)
+                    with { OtherCharacterId = receiver.CharacterId });
+            }
+
+            if (offer.Gold > 0)
+            {
+                playerActionLog.Record(giver, new PlayerAction(PlayerActionType.TradeGoldGiven)
+                    { OtherCharacterId = receiver.CharacterId, Gold = offer.Gold });
+            }
+
+            if (offer.BankGold > 0)
+            {
+                playerActionLog.Record(giver, new PlayerAction(PlayerActionType.TradeBankGoldGiven)
+                    { OtherCharacterId = receiver.CharacterId, Gold = offer.BankGold });
+            }
         }
     }
 }
