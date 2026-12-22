@@ -43,7 +43,7 @@ public static class FairyOptions
             var never = BCardEffect.DebuffResistanceNeverBadEffectChance;
             return new BCardDto
             {
-                Type = never.Type(), SubType = never.SubType(), FirstData = -ResistedDebuffLevel, SecondData = option.Value
+                Type = never.Type(), SubType = never.SubType(), FirstData = ResistedDebuffLevel, SecondData = option.Value
             };
         }
 

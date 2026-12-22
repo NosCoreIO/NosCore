@@ -545,7 +545,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
 
             CollectionAssert.AreEquivalent(new[]
             {
-                (BCardEffect.MaxHpmpMaximumHpIncreased, 500, 0), (BCardEffect.DebuffResistanceNeverBadEffectChance, -4, 5)
+                (BCardEffect.MaxHpmpMaximumHpIncreased, 500, 0), (BCardEffect.DebuffResistanceNeverBadEffectChance, 4, 5)
             }, stats.BCards.NotNull().Select(b => (b.Effect(), (int)b.FirstData, (int)b.SecondData)).ToArray());
             Assert.AreEqual((-8, -8), (stats.PvpShell.EnemyFireResistance, stats.PvpShell.EnemyDarkResistance));
         }
