@@ -110,11 +110,11 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             }).OrThrowAsync();
 
         private void TheChannelStoppedLongAgo() =>
-            World.Clock.Advance(GameObject.Services.BazaarService.BazaarService.AbandonedAfter + NodaTime.Duration.FromMinutes(1));
+            World.Clock.Advance(GameObject.Services.BazaarService.BazaarSettlementService.AbandonedAfter + NodaTime.Duration.FromMinutes(1));
 
         private void TheBuyerIsOnline() => Online.Add(Buyer);
 
-        private Task TheMasterResolvesAbandonedOperations() => Master.Service.ResolveAbandonedAsync(Online);
+        private Task TheMasterResolvesAbandonedOperations() => Master.Settlement.ResolveAbandonedAsync(Online);
 
         private Task TheChannelCompensatesTheBuy() => Master.Hub.CompensateBazaarAsync(OperationId);
 

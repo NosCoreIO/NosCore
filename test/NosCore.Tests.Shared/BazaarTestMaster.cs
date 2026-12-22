@@ -7,7 +7,6 @@
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -40,10 +39,14 @@ namespace NosCore.Tests.Shared
                 NullLogger<Dao<AppliedBazaarOperation, AppliedBazaarOperationDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, DaoMock.Create<CharacterDto, long>().Object,
                 OperationDao);
+            var ledger = new BazaarLedgerService(ItemInstanceDao, OperationDao, new DaoTransactionScope(context), clock,
+                AppliedOperationDao);
+            Query = new BazaarQueryService(Registry, clock, new ItemCatalog(new List<ItemDto>()));
             Service = new BazaarService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao,
-                new DaoTransactionScope(context), clock, new ItemCatalog(new List<ItemDto>()),
-                new BazaarFeeService(), AppliedOperationDao);
-            Hub = new BazaarHub(Service);
+                new DaoTransactionScope(context), clock, new BazaarFeeService(), ledger);
+            Settlement = new BazaarSettlementService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao, clock,
+                AppliedOperationDao, ledger);
+            Hub = new BazaarHub(Query, Service, Settlement);
         }
 
         public IDao<IItemInstanceDto?, Guid> ItemInstanceDao { get; }
@@ -56,7 +59,11 @@ namespace NosCore.Tests.Shared
 
         public BazaarRegistry Registry { get; }
 
+        public BazaarQueryService Query { get; }
+
         public BazaarService Service { get; }
+
+        public BazaarSettlementService Settlement { get; }
 
         public BazaarHub Hub { get; }
 
