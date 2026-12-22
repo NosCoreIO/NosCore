@@ -87,10 +87,22 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             {
                 totals.Add(vital, vital.AmountOnce(bCard, target, caster.Level));
             }
+            else if (HealsByCasterMaxHp(bCard, target, caster))
+            {
+                totals.HpGain += (long)caster.MaxHp * bCard.FirstData / 100;
+            }
         }
 
         return ChangeBarsAsync(target, totals);
     }
+
+    private static bool HealsByCasterMaxHp(BCardDto bCard, IAliveEntity target, IAliveEntity caster) => bCard.Effect() switch
+    {
+        BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHp => true,
+        BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster =>
+            (target.VisualType, target.VisualId) != (caster.VisualType, caster.VisualId),
+        _ => false,
+    };
 
     private async Task<int> ChangeBarsAsync(IAliveEntity target, VitalTotals totals)
     {

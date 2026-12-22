@@ -118,6 +118,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHp, false, 300)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHp, true, 200)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster, false, 300)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster, true, 100)]
+        public async Task AHealByTheCastersMaxHpIgnoresTheRecipientsOwn(BCardEffect effect, bool onSelf, int hp)
+        {
+            var healer = (await World.CreateSessionAsync()).Character;
+            healer.MaxHp = 2000;
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, onSelf ? Session.Character : healer,
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 10 }], onCaster: false);
+
+            Assert.AreEqual(hp, Session.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task ASupportSkillsLineForItsCasterLeavesItsRecipientAlone()
         {
             Session.Character.Hp = 100;

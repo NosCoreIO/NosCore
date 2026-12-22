@@ -696,10 +696,14 @@ namespace NosCore.GameObject.Services.BattleService
         // The client sends the skill as soon as it is used and leaves the wind-up to the server:
         // ct starts the cast animation, and the hit resolves once the cast time has passed and
         // both sides can still fight.
-        private SkillInfo? Resolve(IAliveEntity origin, HitArguments arguments) =>
-            arguments.Skill is { } skill ? skillResolver.Describe(skill, arguments.PartnerSkillRank)
-            : arguments.BasicAttack ? skillResolver.ResolveBasic(origin)
-            : skillResolver.Resolve(origin, arguments.SkillId);
+        private SkillInfo? Resolve(IAliveEntity origin, HitArguments arguments)
+        {
+            var resolved = arguments.Skill is { } skill ? skillResolver.Describe(skill, arguments.PartnerSkillRank)
+                : arguments.BasicAttack ? skillResolver.ResolveBasic(origin)
+                : skillResolver.Resolve(origin, arguments.SkillId);
+            return resolved == null ? null
+                : resolved with { TargetRange = SkillReach.AreaOf(buffService, origin, resolved.Kind, resolved.TargetRange) };
+        }
 
         private const short NoCastShown = -1;
 
