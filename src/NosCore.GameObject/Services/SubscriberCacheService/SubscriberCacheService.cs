@@ -19,8 +19,8 @@ namespace NosCore.GameObject.Services.SubscriberCacheService;
 // For packets a player can repeat at will. A subscriber found in the kept list is answered
 // from it; one that is missing may have logged in since, so the hub is asked before it counts
 // as absent. Anything that must see a logout the moment it happens asks the hub directly.
-// A session that left is hidden only until the master has had time to drop it: a player sent
-// to another channel keeps their session id there, and must be found again.
+// A session that left is hidden only until the master has had time to drop it. One sent to
+// another channel keeps its session id there, so it is looked up again instead of hidden.
 public sealed class SubscriberCacheService(IPubSubHub pubSubHub, IClock clock)
     : ISubscriberCacheService, ISingletonService
 {
@@ -52,6 +52,8 @@ public sealed class SubscriberCacheService(IPubSubHub pubSubHub, IClock clock)
     }
 
     public void Forget(long subscriberId) => _departed[subscriberId] = clock.GetCurrentInstant() + DepartureDuration;
+
+    public void Refresh() => _cached = null;
 
     private bool IsPresent(Subscriber subscriber, Instant now) =>
         !_departed.TryGetValue(subscriber.Id, out var hiddenUntil) || hiddenUntil <= now;

@@ -107,6 +107,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AWhisperReachesAPlayerWhoHasJustMovedToGlacernon()
+        {
+            await using var bob = await Harness.EnterAsync("Bob", channel: First);
+            var alicePlayer = await InGlacernonAsync("Alice");
+            await using var alice = Harness.Client(alicePlayer, channel: First);
+            await alice.StartGameAsync(alicePlayer.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+
+            await bob.SendAsync(new WhisperPacket { Message = $"{alicePlayer.Name} safe travels" });
+
+            var heard = await alice.ExpectAsync<SpeakPacket>(p => p.VisualId == bob.CharacterId);
+            StringAssert.Contains(heard.Message, "safe travels");
+        }
+
+        [TestMethod]
         public async Task AWhisperFromGlacernonNamesTheAct4Channel()
         {
             var alicePlayer = await InGlacernonAsync("Alice");

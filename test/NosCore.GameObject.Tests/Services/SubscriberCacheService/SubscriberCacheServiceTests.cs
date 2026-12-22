@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Collections.Generic;
@@ -26,6 +27,7 @@ namespace NosCore.GameObject.Tests.Services.SubscriberCacheService
         private GameObject.Services.SubscriberCacheService.SubscriberCacheService Cache;
         private List<Subscriber> Listed = new();
         private Subscriber? Found;
+        private readonly Subscriber OnTheOtherChannel = Session(LeftSession);
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -70,6 +72,27 @@ namespace NosCore.GameObject.Tests.Services.SubscriberCacheService
                 .Then(TheSameSessionIsFound)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ASessionHandedOverToAnotherChannelIsFoundThereAtOnce()
+        {
+            await new Spec("A session handed over to another channel is found there at once")
+                .GivenAsync(TheFriendIsOnlineAndKeptAsync)
+                .AndAsync(TheFriendIsHandedOverAsync)
+                .WhenAsync(LookingForTheFriendAsync)
+                .Then(TheSessionOnTheOtherChannelIsFound)
+                .ExecuteAsync();
+        }
+
+        private async Task TheFriendIsHandedOverAsync()
+        {
+            var session = await World.CreateSessionAsync();
+            await session.HandOverAsync();
+            await new SubscriberCacheDisconnectHandler(Cache).HandleDisconnectAsync(session);
+            Listed = new List<Subscriber> { OnTheOtherChannel };
+        }
+
+        private void TheSessionOnTheOtherChannelIsFound() => Assert.AreSame(OnTheOtherChannel, Found);
 
         private void TheMasterHasHadTimeToCatchUp() =>
             World.Clock.Advance(GameObject.Services.SubscriberCacheService.SubscriberCacheService.DepartureDuration);
