@@ -10,6 +10,7 @@ using NosCore.GameObject.Services.CharacterService.Parts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.ExperienceService;
+using NosCore.Core.Concurrency;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Generated;
 using NosCore.GameObject.Infrastructure;
@@ -25,6 +26,8 @@ using NosCore.GameObject.Services.WorldEntryService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Threading;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests
@@ -102,6 +105,27 @@ namespace NosCore.GameObject.Tests
 
             CollectionAssert.AreEqual(expected.OrderBy(s => s, StringComparer.Ordinal).ToList(), actual,
                 $"fan-in contracts changed:{Environment.NewLine}{string.Join(Environment.NewLine, actual)}");
+        }
+
+        // A lock on a transient service guards nothing: each caller resolves its own copy of it.
+        [TestMethod]
+        public void NoTransientServiceHoldsALock()
+        {
+            Type[] lockTypes = [typeof(object), typeof(Lock), typeof(SemaphoreSlim), typeof(AsyncLock)];
+            var assembly = typeof(MapWorld).Assembly;
+
+            var offenders = GeneratedServiceRegistrations.Descriptors
+                .Where(d => d.Lifetime == ServiceLifetime.Transient)
+                .Select(d => d.ImplementationType)
+                .Distinct()
+                .Select(name => assembly.GetType(name))
+                .OfType<Type>()
+                .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                    .Any(f => lockTypes.Contains(f.FieldType)))
+                .Select(type => type.FullName)
+                .ToList();
+
+            Assert.IsEmpty(offenders, string.Join(Environment.NewLine, offenders));
         }
 
         private static IEnumerable<Descriptor> LegacyScan()
