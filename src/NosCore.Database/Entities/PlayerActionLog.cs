@@ -6,6 +6,8 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Audit;
+using NosCore.Data.Enumerations.Miniland;
+using NosCore.Packets.Enumerations;
 using System;
 using System.ComponentModel.DataAnnotations;
 
@@ -37,5 +39,9 @@ namespace NosCore.Database.Entities
 
         [MaxLength(255)]
         public string? Command { get; set; }
+
+        public UpgradePacketType? UpgradeKind { get; set; }
+
+        public WarehouseType? Warehouse { get; set; }
     }
 }

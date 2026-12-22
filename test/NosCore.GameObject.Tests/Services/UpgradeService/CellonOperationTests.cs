@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                     return Task.FromResult<EquipmentOptionDto?>(dto);
                 });
 
-            _operation = new CellonOperation(World.InventoryService, _random.Object,
+            _operation = new CellonOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 _optionDao.Object, new CellonService());
         }
 

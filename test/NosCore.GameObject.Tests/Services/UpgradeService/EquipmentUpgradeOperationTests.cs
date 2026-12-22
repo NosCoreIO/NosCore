@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Services.UpgradeService
 {
@@ -68,9 +69,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Callback((long familyId, FamilyLogType type, object[] arguments) =>
                     _familyEntries.Add(new object[] { familyId, type }.Concat(arguments).ToArray()))
                 .Returns(Task.CompletedTask);
-            _unprotected = new UpgradeItemOperation(World.InventoryService, _random.Object,
+            _unprotected = new UpgradeItemOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
-            _protected = new UpgradeItemProtectedOperation(World.InventoryService, _random.Object,
+            _protected = new UpgradeItemProtectedOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
         }
 
@@ -89,6 +90,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(SmallGemRemainingShouldBe_, (short)9)
                 .And(GoldShouldBe_, 99_500L)
                 .And(PaymentSendsNoChatLine)
+                .And(TheUpgradeIsRecordedAs_, PlayerActionType.UpgradeSucceeded)
                 .ExecuteAsync();
         }
 
@@ -189,6 +191,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(NextRollWillBe_, 0.50)
                 .WhenAsync(UnprotectedUpgradeIsExecuted)
                 .Then(SourceSlotShouldBeEmpty)
+                .And(TheUpgradeIsRecordedAs_, PlayerActionType.UpgradeFailed)
                 .ExecuteAsync();
         }
 
@@ -695,5 +698,12 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void SingleRejectionPacketShouldBeReturned() => Assert.AreEqual(1, _result?.Count ?? 0);
 
         private void TwoRejectionPacketsShouldBeReturned() => Assert.AreEqual(2, _result?.Count ?? 0);
+
+        private void TheUpgradeIsRecordedAs_(PlayerActionType type)
+        {
+            var recorded = World.RecordedActions().Single().Action;
+            Assert.AreEqual(type, recorded.Type);
+            Assert.AreEqual(UpgradePacketType.UpgradeItem, recorded.UpgradeKind);
+        }
     }
 }

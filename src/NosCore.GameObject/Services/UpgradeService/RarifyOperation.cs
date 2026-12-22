@@ -14,14 +14,15 @@ using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class RarifyOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class RarifyOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
         IGambleService gamble)
-    : RarifyOperationBase(inventoryService, random, rarityPoints, costs, costMaterials, gamble)
+    : RarifyOperationBase(inventoryService, random, playerActionLog, rarityPoints, costs, costMaterials, gamble)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItem;
 
@@ -29,10 +30,10 @@ public sealed class RarifyOperation(IInventoryService inventoryService, IRandomP
 }
 
 [UsedImplicitly]
-public sealed class RarifyProtectedOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class RarifyProtectedOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
         IGambleService gamble)
-    : RarifyOperationBase(inventoryService, random, rarityPoints, costs, costMaterials, gamble)
+    : RarifyOperationBase(inventoryService, random, playerActionLog, rarityPoints, costs, costMaterials, gamble)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItemProtected;
 

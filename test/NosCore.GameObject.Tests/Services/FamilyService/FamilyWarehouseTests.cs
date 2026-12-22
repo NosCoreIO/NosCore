@@ -39,6 +39,7 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Services.FamilyService
 {
@@ -189,7 +190,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             return new FamilyWarehouseService(new WarehouseTransferService(World.InventoryService, hub.Object, instances.Object,
                 DaoMock.Create<InventoryItemInstanceDto, Guid>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration), _log.Object, World.Clock,
+                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration, World.ActionLog.Object), _log.Object, World.Clock,
                 new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
         }
 
@@ -272,6 +273,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(6, _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
+            Assert.AreEqual((short)4, World.RecordedActions().Single(r => r.Action.Type == PlayerActionType.WarehouseDeposited
+                && r.Action.Warehouse == WarehouseType.FamilyWareHouse).Action.Amount);
         }
 
         [TestMethod]
@@ -295,6 +298,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 21);
 
             Assert.AreEqual(0, _stored.Count);
+            Assert.AreEqual(0, World.RecordedActions().Count);
         }
 
         [TestMethod]
@@ -401,6 +405,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(2, _session.Character.Inventory.CountItem(1012));
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseRemoved, name, (short)1012, (short)2), Times.Once);
+            var withdrawn = World.RecordedActions().Single(r => r.Action.Type == PlayerActionType.WarehouseWithdrawn).Action;
+            Assert.AreEqual((short)2, withdrawn.Amount);
+            Assert.AreEqual(WarehouseType.FamilyWareHouse, withdrawn.Warehouse);
         }
 
         private void RemovedToday(int byThisMember, int byOthers)
@@ -423,6 +430,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.AreEqual(Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerPlayer, LastInfo(_session));
             Assert.AreEqual(1, _stored.Count);
+            Assert.AreEqual(0, World.RecordedActions().Count);
         }
 
         [TestMethod]

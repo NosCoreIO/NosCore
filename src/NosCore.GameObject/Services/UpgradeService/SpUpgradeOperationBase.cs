@@ -24,6 +24,7 @@ using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -32,12 +33,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // moons and gold are spent on every attempt; souls only on a success. A protection scroll is
 // spent on every attempt and turns a destroyed soul into a plain failure.
 public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
-    IRandomProvider random,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog,
     IUpgradeAnnouncementService announcements,
     IFamilyLogService familyLog)
-    : SpecialistCardOperation(inventoryService, random)
+    : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
     // Every player is told of a card reaching this level or above.
     private const byte AnnouncedFrom = 15;

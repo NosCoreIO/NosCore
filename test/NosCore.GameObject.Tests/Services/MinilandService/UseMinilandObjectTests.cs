@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 new PersonalWarehouseService(new WarehouseTransferService(World.InventoryService, _warehouseHubMock.Object, _itemInstanceDaoMock.Object,
                     DaoMock.Create<InventoryItemInstanceDto, Guid>().Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
                     World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration)),
+                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration, World.ActionLog.Object)),
                 MinigameRewards);
         }
 

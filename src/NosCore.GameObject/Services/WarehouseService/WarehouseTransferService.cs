@@ -32,6 +32,8 @@ using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShellOptionService;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
@@ -39,7 +41,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
         ISaveService saveService, IItemDeliveryService itemDelivery, IShellOptionService shellOptionService,
         ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock,
-        IOptions<WorldConfiguration> worldConfiguration)
+        IOptions<WorldConfiguration> worldConfiguration, IPlayerActionLogService playerActionLog)
         : IWarehouseTransferService
     {
         private const byte ItemArgument = 2;
@@ -209,6 +211,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
             }
 
+            RecordDeposit(session, warehouse, source, amount);
             // The warehouse side is already stored; the bag must not wait for the next save.
             await saveService.SaveAsync(session);
             await SendSlotAsync(session, warehouse.Type, stored, warehouseSlot);
@@ -216,6 +219,11 @@ namespace NosCore.GameObject.Services.WarehouseService
                 .GeneratePocketChange(pocket, slot));
             return stored;
         }
+
+        // The bag stack is named rather than the warehouse copy, so the row joins that stack's other actions.
+        private void RecordDeposit(ClientSession session, WarehouseSlots warehouse, InventoryItemInstance source, short amount) =>
+            playerActionLog.Record(session.Character,
+                PlayerAction.OfItem(PlayerActionType.WarehouseDeposited, source.ItemInstance, amount) with { Warehouse = warehouse.Type });
 
         private static bool CanStack(IItemInstance item, IItemInstance stack) =>
             item.ItemVNum == stack.ItemVNum && item.IsLimited == stack.IsLimited
@@ -268,6 +276,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
             }
 
+            RecordDeposit(session, warehouse, source, stacked);
             await saveService.SaveAsync(session);
             stack.Item.Amount += stacked;
             await SendSlotAsync(session, warehouse.Type, stack.Item, stack.Slot);
@@ -350,9 +359,9 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return null;
             }
 
-            var added = inventoryService.AddItemToPocket(session.Character,
+            var placed = inventoryService.PlaceItem(session.Character,
                 InventoryItemInstance.Create(taken, session.Character.CharacterId));
-            if (added == null || added.Count == 0)
+            if (placed is not { Count: > 0 })
             {
                 // The copy goes back rather than the original, whose row and options went with it.
                 // A partial amount merges back into the stack still stored, so it needs no row of its own.
@@ -374,8 +383,13 @@ namespace NosCore.GameObject.Services.WarehouseService
                 left = stored.Item;
             }
 
+            foreach (var action in PlayerAction.OfPlaced(PlayerActionType.WarehouseWithdrawn, placed))
+            {
+                playerActionLog.Record(session.Character, action with { Warehouse = warehouse.Type });
+            }
+
             await saveService.SaveAsync(session);
-            await session.SendPacketAsync(added.GeneratePocketChange());
+            await session.SendPacketAsync(placed.Select(p => p.Stack).ToList().GeneratePocketChange());
             await SendSlotAsync(session, warehouse.Type, left, warehouseSlot);
             return taken;
         }
