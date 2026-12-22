@@ -150,7 +150,7 @@ public static class FamilyPackets
                         FamilyId = family.FamilyId,
                         Name = character.Name,
                         Level = live?.Level ?? character.Level,
-                        Class = character.Class,
+                        Class = live?.Class ?? character.Class,
                         Authority = (Packets.Enumerations.FamilyAuthority)member.Authority,
                         Rank = (Packets.Enumerations.FamilyMemberRank)member.Rank,
                         IsConnected = connectedCharacterIds.Contains(member.CharacterId),
