@@ -36,6 +36,7 @@ env:
     2 NosCore.Core.Tests
     2 NosCore.WebApi.Tests
     2 NosCore.Persistence.Tests
+    2 NosCore.ReplyComparison.Tests
     3 NosCore.PacketHandlers.Tests
   # Scenarios are dealt longest first, each to the end-to-end process with the least work so far. A
   # scenario not listed here is counted as E2E_DEFAULT_SECONDS. The times are from a CI run, where each
