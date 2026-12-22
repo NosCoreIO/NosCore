@@ -69,6 +69,7 @@ public sealed class PulseVitals
     {
         _hpGainPercent += pulse.HpGainPercent;
         _hpGainFixed += pulse.HpGainFixed;
+        _hpLossFixed += pulse.HpLossFixed;
         _mpGainFixed += pulse.MpGainFixed;
     }
 

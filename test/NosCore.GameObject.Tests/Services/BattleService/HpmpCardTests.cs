@@ -320,5 +320,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(520, Session.Character.Hp);
         }
+
+        [TestMethod]
+        [DataRow(2, 3400)]
+        [DataRow(10, 1600)]
+        public async Task ThirdDegreeBurnsTakeHpForEachBuffUpToTheirCap(int buffs, int expected)
+        {
+            Session.Character.MaxHp = 4000;
+            Session.Character.Hp = 4000;
+            for (short card = 2; card < buffs + 2; card++)
+            {
+                await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = card, Duration = 600, BuffType = BuffType.Good }, [], null);
+            }
+
+            var burns = BCardEffect.HideBarrelSkillHpPerBuffStackReduced;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600, BuffType = BuffType.Bad },
+                [new BCardDto { Type = burns.Type(), SubType = burns.SubType(), FirstData = 300, SecondData = 2400, ThirdData = 1 }], null);
+            World.Clock.Advance(Duration.FromSeconds(2));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(expected, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(100, 1000, 990)]
+        [DataRow(5000, 1000, 950)]
+        [DataRow(5000, 20, 1)]
+        public async Task ACardThatStoresDamageTakesItsShareAsItRunsOut(int damage, int hp, int expected)
+        {
+            Session.Character.MaxHp = 1000;
+            Session.Character.Hp = hp;
+            var stored = BCardEffect.StoredDamageTakenAppliedOnExpiry;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 100, BuffType = BuffType.Bad },
+                [new BCardDto { Type = stored.Type(), SubType = stored.SubType(), FirstData = 10, SecondData = 5 }], null);
+
+            await Buffs.CountHitTakenAsync(Session.Character, damage);
+            Assert.AreEqual(hp, Session.Character.Hp);
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(expected, Session.Character.Hp);
+        }
     }
 }

@@ -790,8 +790,16 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Hit a player with Sea of Fog (card 4372): they slow down by 2 more every 2 seconds, up to 6, and
       walk normally once it ends
 - [ ] Under Curse Power (cards 1800 to 1809) each debuff on you raises your fairy's element by the card's value
-- [ ] Spirit Splitter always lands a critical hit on a target under Mark of Death (card 597), and Sniper on
-      one under Under Sniper's Gaze (card 577); other skills roll as usual
+- [ ] Every Spirit Splitter that lands on a target under Mark of Death (card 597) is a critical hit, and so is every
+      Sniper that lands under Under Sniper's Gaze (card 577); other skills roll as usual
+- [ ] A marked target whose card stops critical hits still takes none
+
+### Stored damage and burns — BCard type 131 subtype 31 and type 62 subtype 42
+
+- [ ] As Merlin, cast Words of Binding on a monster and keep hitting it: when Future
+      Manipulation ends 10 seconds later, it loses a tenth of the damage it took meanwhile, up to 5% of its maximum HP
+- [ ] A player under Third-Degree Burns (card 893, from Emberpunch) loses 300 HP every 2 seconds for each
+      buff they hold, up to 2400, and never their last hit point
 
 ### Skill bonuses, low-HP cards, debuff growth and hidden fighters — BCard types 70, 78, 88 and 97
 

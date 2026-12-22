@@ -12,13 +12,15 @@ namespace NosCore.GameObject.BCardEffects;
 
 // Debuffs is how many bad cards the bearer holds. DrainedHp and DrainedMp are per buff: the caller
 // hands them to the buff's caster and clears them before the next buff.
-public sealed class PulseTotals(IAliveEntity bearer, int debuffs, IRandomProvider random)
+public sealed class PulseTotals(IAliveEntity bearer, int goodBuffs, int debuffs, IRandomProvider random)
 {
     public IAliveEntity Bearer { get; } = bearer;
 
+    public int GoodBuffs { get; } = goodBuffs;
+
     public int Debuffs { get; } = debuffs;
 
-    public long HpGainPercent, HpGainFixed, MpGainFixed, DrainedHp, DrainedMp, GaugePoints;
+    public long HpGainPercent, HpGainFixed, HpLossFixed, MpGainFixed, DrainedHp, DrainedMp, GaugePoints;
 
     public bool SpeedChanged;
 
