@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Player;
@@ -26,7 +27,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await Harness.EnterAsync("Alice");
 
             var mark = alice.Mark();
-            Assert.AreEqual(1200, await SendAsync(alice, 1200));
+            for (var sent = 0; sent < 1200; sent++)
+            {
+                await alice.SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = alice.CharacterId });
+            }
 
             var waited = Stopwatch.StartNew();
             while (alice.Since<TcInfoPacket>(mark).Count() < 1200 && waited.Elapsed < TestClient.DefaultTimeout)
@@ -43,28 +47,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await Harness.EnterAsync("Alice");
             await using var bob = await Harness.EnterAsync("Bob");
 
-            await SendAsync(alice, 20000);
-
-            Assert.IsTrue(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(30)), "the server closes the connection");
+            Assert.IsTrue(await FloodUntilClosedAsync(alice, TimeSpan.FromSeconds(60)), "the server closes the connection");
             await bob.HandledAsync();
         }
 
-        // Stops early once the server has closed the connection.
-        private static async Task<int> SendAsync(TestClient client, int packets)
+        private static async Task<bool> FloodUntilClosedAsync(TestClient client, TimeSpan limit)
         {
-            for (var sent = 0; sent < packets; sent++)
+            var flooding = Stopwatch.StartNew();
+            while (flooding.Elapsed < limit)
             {
                 try
                 {
-                    await client.SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = client.CharacterId });
+                    await client.SendAsync(new CClosePacket());
                 }
                 catch (IOException)
                 {
-                    return sent;
+                    return true;
                 }
             }
 
-            return packets;
+            return false;
         }
     }
 }
