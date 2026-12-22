@@ -31,11 +31,11 @@ namespace NosCore.GameObject.Services.ChannelService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
     {
-        public async Task MoveChannelAsync(ClientSession clientSession, int channelId)
+        public async Task MoveChannelAsync(ClientSession clientSession, int channelNumber)
         {
-            var servers = await channelHttpClient.GetCommunicationChannels();
-            var server = servers.FirstOrDefault(x => x.Id == channelId);
-            if (server == null || server.Type != ServerType.WorldServer)
+            var worlds = (await channelHttpClient.GetCommunicationChannels())
+                .Where(c => c.Type == ServerType.WorldServer && c.ServerId == worldConfiguration.Value.ServerId).ToList();
+            if (worlds.FirstOrDefault(c => worlds.NumberOf(c) == channelNumber) is not { } server)
             {
                 return;
             }

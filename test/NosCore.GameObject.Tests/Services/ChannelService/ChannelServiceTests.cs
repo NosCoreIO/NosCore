@@ -82,6 +82,30 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        [DataRow(1, 1337)]
+        [DataRow(2, 1339)]
+        [DataRow(51, 1338)]
+        public async Task AChannelIsPickedByTheNumberPlayersSee(int channelNumber, int port)
+        {
+            await new Spec("A channel is picked by the number players see")
+                .Given(TheLoginServerRegisteredBeforeTheChannels)
+                .WhenAsync(MovingToChannelNumber_, channelNumber)
+                .Then(ThePlayerShouldBeSentToPort_, port)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANumberNoChannelHasDoesNothing()
+        {
+            await new Spec("A number no channel has does nothing")
+                .Given(TheLoginServerRegisteredBeforeTheChannels)
+                .WhenAsync(MovingToChannelNumber_, 3)
+                .Then(NoPacketsShouldBeSent)
+                .And(CharacterShouldNotBeSaved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task MovingToNonExistentChannelShouldDoNothing()
         {
             await new Spec("Moving to non-existent channel should do nothing")
@@ -788,10 +812,26 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void TheAccountIsAModerator() => Session.Account.Authority = AuthorityType.Moderator;
 
-        private async Task MovingToChannel()
+        private Task MovingToChannel() => MovingToChannelNumber_(1);
+
+        private Task MovingToChannelNumber_(int channelNumber) => Service.MoveChannelAsync(Session, channelNumber);
+
+        private void TheLoginServerRegisteredBeforeTheChannels()
         {
-            await Service.MoveChannelAsync(Session, 2);
+            World.WorldConfiguration.Value.ServerId = 1;
+            ChannelHub.Setup(s => s.GetCommunicationChannels())
+                .ReturnsAsync(new List<ChannelInfo>
+                {
+                    new() { Id = 1, ServerId = 1, Type = ServerType.LoginServer, Host = "127.0.0.1", Port = 4000 },
+                    new() { Id = 2, ServerId = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1340 },
+                    new() { Id = 3, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 4, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 5, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                });
         }
+
+        private void ThePlayerShouldBeSentToPort_(int port) =>
+            Assert.AreEqual(port, Session.LastPackets.OfType<MzPacket>().Single().Port);
 
         private void MzPacketShouldBeSent()
         {

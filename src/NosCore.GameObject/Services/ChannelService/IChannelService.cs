@@ -14,7 +14,8 @@ namespace NosCore.GameObject.Services.ChannelService
 {
     public interface IChannelService
     {
-        Task MoveChannelAsync(ClientSession clientSession, int channelId);
+        // The number is the one the channel list and the client show, not the master's id.
+        Task MoveChannelAsync(ClientSession clientSession, int channelNumber);
 
         // The channel to send a player to for a map this channel does not host: Glacernon belongs to the
         // Act 4 channel and every other map to the ordinary ones. Null when this channel keeps the player,

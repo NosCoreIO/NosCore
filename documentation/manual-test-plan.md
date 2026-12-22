@@ -7744,8 +7744,8 @@ Run the WebApi, the master, the login server and two world servers (two channels
       server disconnects the client instead of showing the character list
 - [ ] Log out to the login screen and log in again through the launcher: it works, with a
       fresh code from the launcher
-- [ ] In game, `$ChangeChannel` to channel 2: the character arrives on channel 2 without
-      a second login prompt
+- [ ] In game, `$ChangeChannel 2`: the character arrives on the second channel of the list without
+      a second login prompt, also when the login server was started before the channels
 - [ ] On an account with MFA set, log in through the launcher: the launcher asks for the
       code, the game does not ask again, and changing channel does not ask either
 
