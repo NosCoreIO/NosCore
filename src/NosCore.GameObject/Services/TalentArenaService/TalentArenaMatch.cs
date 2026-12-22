@@ -75,6 +75,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 await buffService.ClearAsync(player);
+                if (!player.IsAlive)
+                {
+                    await player.ReviveAsync(fully: true);
+                }
+
                 var sentHome = await player.OnMapAsync(async () =>
                 {
                     var team = player.Mates.Values.Where(m => m.IsTeamMember).ToList();

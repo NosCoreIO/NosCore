@@ -7253,6 +7253,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] Tei Ken offers "Register for Arena of Talents"; before the event Tei Ken answers in a speech
       bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
       the arena, and a character in a group is refused
+- [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
+      starts: you enter the ring on your feet with full HP and MP, and can fight when called
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
       clock; three characters within five levels become a team ("Found registered team")
 - [ ] Cancel alone closes the window; Cancel with teammates asks whether to leave first, and the
