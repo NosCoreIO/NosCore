@@ -27,6 +27,7 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByCard;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByItem;
     private readonly HashSet<(short CardId, ItemEffectType Effect)> _grants;
+    private readonly HashSet<short> _wornCards;
     private readonly IReadOnlyDictionary<CardTrigger, CardDto> _triggered;
     private readonly IReadOnlyDictionary<int, short> _wingCardByDesign;
 
@@ -55,6 +56,11 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
             .Select(g => (g.Card.GetValueOrDefault(), g.Effect))
             .ToHashSet();
 
+        _wornCards = bCards
+            .Where(b => b.ItemVNum.HasValue && b.Effect() == BCardEffect.GuaranteedBuffOnOwnerOnly)
+            .Select(b => (short)b.FirstData)
+            .ToHashSet();
+
         _triggered = _cards.Values
             .Where(c => c.Trigger != CardTrigger.None)
             .GroupBy(c => c.Trigger)
@@ -80,6 +86,8 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
         GrantedCardId(itemVnum) is { } cardId ? GetCard(cardId) : null;
 
     public bool IsGrantedBy(short cardId, ItemEffectType effect) => _grants.Contains((cardId, effect));
+
+    public bool IsGrantedWhileWorn(short cardId) => _wornCards.Contains(cardId);
 
     public CardDto? GetSpecialistWingsCard(short design) =>
         _wingCardByDesign.TryGetValue(design, out var cardId) ? GetCard(cardId) : null;

@@ -309,6 +309,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] With items imported by the current parser, look at a Wooden Stick (1) in the inventory: its
       critical damage reads 70 %. Equip it and open the character window: the critical damage
       there goes up by 70 too, and comes back down when the stick is taken off. A wand shows none
+- [ ] Log in wearing Joseon Naval Armour (8831): the Sea Dragon's Ritual icon is in the buff bar.
+      Take the armour off: the icon goes. The other champion pieces whose description says "Provides
+      a 100% chance to receive" (8829, 8833, 8835, 8850, 8853, 8856) do the same with their own card
 
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.
