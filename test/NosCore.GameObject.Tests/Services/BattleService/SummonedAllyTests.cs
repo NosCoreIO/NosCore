@@ -362,6 +362,43 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APartnersSummonSkillCallsAllies()
+        {
+            await new Spec("A partner's skill carrying type 26 subtype 2 calls its monster on the partner's side")
+                .WhenAsync(ThePartnerCastsASummonSkill)
+                .Then(TheSummonedShouldFightFor_, true)
+                .And(TheSummonedShouldBeThePartners)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonstersSummonSkillCallsMonsters()
+        {
+            await new Spec("A monster's skill carrying type 26 subtype 2 calls its monster on the monsters' side")
+                .WhenAsync(TheMonsterCastsASummonSkill)
+                .Then(TheSummonedShouldFightFor_, false)
+                .ExecuteAsync();
+        }
+
+        private static readonly BCardDto[] SummonSkill =
+        [
+            new() { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = MiniInferno },
+        ];
+
+        private Task ThePartnerCastsASummonSkill() => World.Create<ISummonService>().SummonAsync(Partner, SummonSkill);
+
+        private Task TheMonsterCastsASummonSkill() => World.Create<ISummonService>().SummonAsync(_enemy, SummonSkill);
+
+        private void TheSummonedShouldFightFor_(bool players)
+        {
+            var summoned = Allies().Single();
+            Assert.AreEqual(players, summoned.FightsForPlayers());
+            Assert.IsTrue(_map.LastPackets.OfType<InPacket>().Any(i => i.VisualId == summoned.VisualId));
+        }
+
+        private void TheSummonedShouldBeThePartners() => Assert.AreEqual(Partner.Entity, Allies().Single().Summoner()?.Entity);
+
         private Task ThePlayerCastsAMineSkill() => World.Create<ISummonService>().PlantMinesAsync(Player,
         [
             new BCardDto { Type = BCardType.CardType.SecondSpCard, SubType = 21, FirstData = 3, SecondData = FireMine },
