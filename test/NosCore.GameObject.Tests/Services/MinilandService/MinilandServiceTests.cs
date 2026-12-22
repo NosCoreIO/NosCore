@@ -5,14 +5,10 @@
 //
 
 using Microsoft.EntityFrameworkCore;
-using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -27,8 +23,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MinilandService
 {
@@ -209,17 +203,14 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var mapChangeService = new Mock<GameObject.Services.MapChangeService.IMapChangeService>().Object;
 
             _nosvilleInstance = new MapInstance(mapNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.BaseMapInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
             _oldNosvilleInstance = new MapInstance(mapOldNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.BaseMapInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
             _minilandInstance = new MapInstance(mapMiniland, Guid.NewGuid(), false,
-                MapInstanceType.NormalInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.NormalInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
 
             _isolatedAccessor = new Mock<IMapInstanceAccessorService>();
             _isolatedAccessor.Setup(a => a.GetBaseMapById(1)).Returns(_nosvilleInstance);

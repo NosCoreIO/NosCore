@@ -4,56 +4,35 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Arch.Core;
 using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.DigestionService;
-using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds;
-using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Services.SpeedCalculationService;
-using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.PathFinder.Interfaces;
-using NosCore.Packets.ServerPackets.Battle;
-using NosCore.Packets.ServerPackets.Mates;
-using NosCore.Packets.ServerPackets.MiniMap;
-using NosCore.Packets.ServerPackets.Player;
-using NosCore.Packets.ServerPackets.Miniland;
-using NosCore.Packets.ServerPackets.Entities;
-using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
-using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.MapInstanceGenerationService
 {
@@ -63,7 +42,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly ILogger<MapInstance> _logger;
         private readonly ILogLanguageLocalizer<LogLanguageKey> _logLanguage;
 
-        private readonly IMapItemGenerationService _mapItemGenerationService;
         private readonly Lock _sleepLock = new();
         private readonly Lock _spawnLock = new();
         private bool _isSleeping;
@@ -79,18 +57,16 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly IClock _clock;
         private readonly IMapChangeService _mapChangeService;
         private readonly ISessionRegistry _sessionRegistry;
-        private readonly IRandomProvider _random;
-        private readonly MapTickSchedule _ticks;
 
         public MapWorld EcsWorld { get; }
 
         public MapExecutor Executor { get; } = new();
 
-        private bool _reportedAwake;
+        private readonly MapLifeLoop _life;
 
         public MapInstance(Map.Map map, Guid guid, bool shopAllowed, MapInstanceType type,
-            IMapItemGenerationService mapItemGenerationService, ILogger<MapInstance> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock, IMapChangeService mapChangeService,
-            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IRandomProvider random,
+            ILogger<MapInstance> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock, IMapChangeService mapChangeService,
+            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry,
             MapTickSchedule? ticks = null, TimeProvider? time = null)
         {
             LastPackets = new ConcurrentQueue<IPacket>();
@@ -108,18 +84,20 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _clock = clock;
             LastUnregister = _clock.GetCurrentInstant().Plus(Duration.FromMinutes(-1));
             Sessions = sessionGroupFactory.Create();
-            _mapItemGenerationService = mapItemGenerationService;
             _logger = logger;
             _logLanguage = logLanguage;
             _mapChangeService = mapChangeService;
             _sessionRegistry = sessionRegistry;
-            _random = random;
-            _ticks = ticks ?? MapTickSchedule.None;
             EcsWorld = new MapWorld(clock, Executor);
             Time = time ?? TimeProvider.System;
+            _life = new MapLifeLoop(this, ticks ?? MapTickSchedule.None, clock, logger, logLanguage);
         }
 
         public Instant LastUnregister { get; set; }
+
+        public Task StartLifeAsync() => _life.StartAsync();
+
+        public int MonsterCount => _monsters.Count;
 
         public TimeProvider Time { get; }
 
@@ -233,10 +211,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public int XpRate { get; set; }
 
-        private readonly Lock _lifeLock = new();
         private readonly Lock _summonLock = new();
-        private CancellationTokenSource? _lifeCts;
-        private Task? _lifeLoop;
 
         public ISessionGroup Sessions { get; set; }
 
@@ -266,58 +241,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     ? _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY)
                     : _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY, notice));
             }
-        }
-
-        public MapItemComponentBundle? PutItem(short amount, IItemInstance inv, ClientSession session)
-        {
-            var random2 = Guid.NewGuid();
-            var possibilities = new List<(short X, short Y)>();
-
-            for (short x = -1; x < 2; x++)
-            {
-                for (short y = -1; y < 2; y++)
-                {
-                    possibilities.Add((x, y));
-                }
-            }
-
-            short mapX = 0;
-            short mapY = 0;
-            var niceSpot = false;
-            var orderedPossibilities = possibilities.OrderBy(_ => _random.Next(0, 100)).ToList();
-            for (var i = 0; (i < orderedPossibilities.Count) && !niceSpot; i++)
-            {
-                mapX = (short)(session.Character.PositionX + orderedPossibilities[i].X);
-                mapY = (short)(session.Character.PositionY + orderedPossibilities[i].Y);
-                if (Map.IsBlockedZone(session.Character.PositionX, session.Character.PositionY, mapX, mapY))
-                {
-                    continue;
-                }
-
-                niceSpot = true;
-            }
-
-            if (!niceSpot)
-            {
-                return null;
-            }
-
-            if ((amount <= 0) || (amount > inv.Amount))
-            {
-                return null;
-            }
-
-            var newItemInstance = (IItemInstance)inv.Clone();
-            newItemInstance.Id = random2;
-            newItemInstance.Amount = amount;
-            var droppedItem = _mapItemGenerationService.Create(this, newItemInstance, mapX, mapY);
-            inv.Amount -= amount;
-            if (inv.Amount == 0)
-            {
-                session.Character.Inventory.DeleteById(inv.Id);
-            }
-
-            return droppedItem;
         }
 
         public void LoadMonsters(List<MapMonsterDto> monsters, INpcMonsterCatalog npcMonsters)
@@ -456,180 +379,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return null;
         }
 
-        public List<IPacket> GetMapItems(RegionType language)
-        {
-            var packets = new List<IPacket>();
-            // TODO: Parallelize getting of items of mapinstance
-            Portals.ForEach(s => packets.Add(s.GenerateGp()));
-            packets.AddRange(Buttons.Values.Select(button => button.GenerateIn()));
-
-            foreach (var s in _monsters.EnumerateValues())
-            {
-                if (!s.IsAlive)
-                {
-                    continue;
-                }
-
-                packets.Add(s.GenerateIn(SpawnEffectType.NoEffect));
-
-                if (s.Size != 10)
-                {
-                    packets.Add(s.GenerateCharSc());
-                }
-            }
-
-            foreach (var s in _npcs.EnumerateValues())
-            {
-                if (!s.IsAlive)
-                {
-                    continue;
-                }
-
-                packets.Add(s.GenerateIn());
-
-                if (s.Shop != null)
-                {
-                    var shopPacket = s.GenerateShop(language);
-                    packets.Add(shopPacket);
-                }
-
-                if (s.Size != 10)
-                {
-                    packets.Add(s.GenerateCharSc());
-                }
-            }
-
-            foreach (var mapItem in GetMapItemBundles())
-            {
-                packets.Add(mapItem.GenerateIn());
-            }
-            return packets;
-        }
-
-        // The client lists the placed objects next to a visitor from this table; the owner fills it from mlobjlst.
-        public MltobjPacket GenerateMltobj()
-        {
-            return new MltobjPacket
-            {
-                MltobjSubPacket = MapDesignObjects.Values
-                    .OrderBy(o => o.Slot)
-                    .Select(o => (MltobjSubPacket?)new MltobjSubPacket
-                    {
-                        VNum = o.InventoryItemInstance?.ItemInstance.ItemVNum ?? 0,
-                        Slot = o.Slot,
-                        MapX = o.MapX,
-                        MapY = o.MapY
-                    })
-                    .ToList()
-            };
-        }
-
-        public CMapPacket GenerateCMap(bool enter)
-        {
-            return new CMapPacket
-            {
-                Type = 0,
-                Id = ShownMapId ?? Map.MapId,
-                IsEntering = enter
-            };
-        }
-
-        // One awaited loop per map replaces the per-entity 400ms timers: entity AI
-        // steps run sequentially inside the tick, so a slow tick delays the next one
-        // instead of overlapping it, and a sleeping map costs one early-out per tick
-        // instead of thousands of idle timers.
-        public Task StartLifeAsync()
-        {
-            lock (_lifeLock)
-            {
-                if (_lifeLoop == null)
-                {
-                    _lifeCts = new CancellationTokenSource();
-                    var token = _lifeCts.Token;
-                    // Armed here rather than in the loop, so the map is ticking once this returns.
-                    var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(400), Time);
-
-                    // The loop must not inherit the work that started it, such as a handler on the
-                    // entry map, or its ticks would count as that map's work.
-                    using (ExecutionContext.SuppressFlow())
-                    {
-                        _lifeLoop = Task.Run(() => RunLifeLoopAsync(timer, token));
-                    }
-                }
-            }
-
-            return Task.CompletedTask;
-        }
-
-        private async Task RunLifeLoopAsync(PeriodicTimer timer, CancellationToken token)
-        {
-            using var _ = timer;
-            try
-            {
-                while (await timer.WaitForNextTickAsync(token))
-                {
-                    try
-                    {
-                        await Executor.RunAsync(TickLifeAsync);
-                    }
-                    catch (ObjectDisposedException) when (Executor.IsClosed)
-                    {
-                        return;
-                    }
-                    catch (Exception e)
-                    {
-                        NosCoreMetrics.RecordFailure(FailureBoundary.MapTick);
-                        _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_TICK_FAILED], Map.MapId);
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        // Every step of the tick is guarded on its own, so one faulty entity or service does
-        // not cost the rest of the map its buffs, regeneration or respawns for that tick.
-        private async Task TickLifeAsync()
-        {
-            var map = new KeyValuePair<string, object?>("map.id", (int)Map.MapId);
-            await RunTicksAsync(_ticks.Always);
-            if (IsSleeping)
-            {
-                if (_reportedAwake)
-                {
-                    _reportedAwake = false;
-                    NosCoreMetrics.MapPlayers.Record(0, map);
-                    NosCoreMetrics.MapMonsters.Record(0, map);
-                }
-
-                return;
-            }
-
-            var started = Stopwatch.GetTimestamp();
-            await RunTicksAsync(_ticks.Awake);
-            _reportedAwake = true;
-            NosCoreMetrics.MapTickDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, map);
-            NosCoreMetrics.MapPlayers.Record(Sessions.Count, map);
-            NosCoreMetrics.MapMonsters.Record(_monsters.Count, map);
-        }
-
-        private async Task RunTicksAsync(IReadOnlyList<IMapTick> ticks)
-        {
-            foreach (var tick in ticks)
-            {
-                try
-                {
-                    await tick.TickAsync(this, _clock.GetCurrentInstant());
-                }
-                catch (Exception e)
-                {
-                    NosCoreMetrics.RecordFailure(FailureBoundary.MapTick);
-                    _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], tick.GetType().Name, Map.MapId);
-                }
-            }
-        }
-
         public void LogEntityFailure(Exception e, string what, long id)
         {
             NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
@@ -654,29 +403,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         private async Task DisposeCoreAsync()
         {
-            Task? lifeLoop;
-            lock (_lifeLock)
-            {
-                _lifeCts?.Cancel();
-                lifeLoop = _lifeLoop;
-            }
-
-            // A tick already running walks the entities of the world below, so it has to
-            // finish before the world goes - unless the tick is what is disposing the map.
-            if (!Executor.IsCurrent && lifeLoop != null)
-            {
-                await lifeLoop;
-            }
-
+            await _life.StopAsync();
             await Executor.CloseAsync();
-
-            lock (_lifeLock)
-            {
-                _lifeCts?.Dispose();
-                _lifeCts = null;
-                _lifeLoop = null;
-            }
-
             EcsWorld.Dispose();
         }
     }

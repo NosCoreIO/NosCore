@@ -32,8 +32,6 @@ using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
 {
@@ -54,10 +52,9 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                     NameI18NKey = "testMap",
                     Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 },
                 },
-                Guid.NewGuid(), false, type, World.MapItemProvider.NotNull(),
+                Guid.NewGuid(), false, type,
                 NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
                 World.SessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider(),
                 new MapTickSchedule([new NpcExpiryTick(), new MapItemDespawnTick(), new SignpostTick()],
                     [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
                         new NosCore.GameObject.Services.BattleService.RandomProvider())]));

@@ -18,10 +18,8 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
@@ -223,7 +221,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         {
             var item = World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId)).NotNull().First().ItemInstance;
-            _drop = _session.Character.MapInstance.PutItem((short)amount, item, _session).NotNull();
+            _drop = World.Create<ItemDropService>().PutItem(_session, item, (short)amount).NotNull();
             _droppedVNum = vNum;
             _droppedAmount = (short)amount;
             _dropId = _drop.VisualId;
