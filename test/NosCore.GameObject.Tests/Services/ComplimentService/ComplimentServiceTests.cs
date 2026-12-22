@@ -10,9 +10,12 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ComplimentService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.ComplimentService
@@ -25,6 +28,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         private ComplimentResult Result;
         private ClientSession Session;
         private ClientSession Target;
+        private readonly List<ClientSession> Others = [];
         private short InitialCompliment;
         private readonly List<MapTypeMapDto> MapTypeMaps = new();
 
@@ -45,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Compliment should increase target compliment")
                 .Given(OneHourHasPassedSinceConnection)
-                .When(ComplimentingTarget)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 1)
                 .And(TheResultShouldNameTheTarget)
                 .And(LastComplimentShouldBeRecorded)
@@ -58,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
             await new Spec("Compliment at level thirty should be refused")
                 .Given(SenderIsLevel_, (byte)30)
                 .And(OneHourHasPassedSinceConnection)
-                .When(ComplimentingTarget)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 0)
                 .And(OutcomeShouldBe_, ComplimentOutcome.LevelTooLow)
                 .ExecuteAsync();
@@ -69,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Compliment within an hour of connection should be refused")
                 .Given(_MinutesHavePassedSinceConnection, 20)
-                .When(ComplimentingTarget)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 0)
                 .And(MinutesToWaitShouldBe_, 40L)
                 .ExecuteAsync();
@@ -80,8 +84,8 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Second compliment on same day should be refused")
                 .Given(OneHourHasPassedSinceConnection)
-                .And(ComplimentingTarget)
-                .When(ComplimentingTarget)
+                .AndAsync(ComplimentingTargetAsync)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 1)
                 .And(OutcomeShouldBe_, ComplimentOutcome.AlreadyComplimentedToday)
                 .ExecuteAsync();
@@ -92,9 +96,9 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Compliment on next day should succeed")
                 .Given(OneHourHasPassedSinceConnection)
-                .And(ComplimentingTarget)
+                .AndAsync(ComplimentingTargetAsync)
                 .And(ADayHasPassed)
-                .When(ComplimentingTarget)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 2)
                 .ExecuteAsync();
         }
@@ -104,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Complimenting self finds no target")
                 .Given(OneHourHasPassedSinceConnection)
-                .When(ComplimentingSelf)
+                .WhenAsync(ComplimentingSelfAsync)
                 .Then(SenderComplimentShouldBeUnchanged)
                 .And(OutcomeShouldBe_, ComplimentOutcome.NoTarget)
                 .And(LastComplimentShouldNotBeRecorded)
@@ -117,7 +121,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
             await new Spec("Compliment in Glacernon should be refused")
                 .Given(SenderIsOnAMapOfType_, MapTypeType.Act4)
                 .And(OneHourHasPassedSinceConnection)
-                .When(ComplimentingTarget)
+                .WhenAsync(ComplimentingTargetAsync)
                 .Then(TargetComplimentShouldBeIncreasedBy_, 0)
                 .And(OutcomeShouldBe_, ComplimentOutcome.InGlacernon)
                 .ExecuteAsync();
@@ -128,9 +132,41 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
         {
             await new Spec("Complimenting an absent character finds no target")
                 .Given(SenderIsLevel_, (byte)29)
-                .When(ComplimentingAbsentCharacter)
+                .WhenAsync(ComplimentingAbsentCharacterAsync)
                 .Then(OutcomeShouldBe_, ComplimentOutcome.NoTarget)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ComplimentsFromAnotherMapAtTheSameMomentAllCount()
+        {
+            await new Spec("Compliments given at the same moment from another map all count")
+                .GivenAsync(_OthersStandOnAnotherMap, 40)
+                .And(OneHourHasPassedSinceConnection)
+                .WhenAsync(TheyAllComplimentTheTargetAtOnceAsync)
+                .Then(TargetComplimentShouldBeIncreasedBy_, 40)
+                .ExecuteAsync();
+        }
+
+        private async Task _OthersStandOnAnotherMap(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var other = await World.CreateSessionAsync();
+                other.Character.Level = 31;
+                Others.Add(other);
+            }
+        }
+
+        // Each compliment is given the way the packet handler gives it, holding the sender's own map.
+        private async Task TheyAllComplimentTheTargetAtOnceAsync()
+        {
+            using var start = new Barrier(Others.Count);
+            await Task.WhenAll(Others.Select(other => Task.Factory.StartNew(() =>
+            {
+                start.SignalAndWait();
+                return new MapExecutor().RunHandlerAsync(() => Service.ComplimentAsync(other.Character, Target.Character.CharacterId));
+            }, TaskCreationOptions.LongRunning).Unwrap()));
         }
 
         private void SenderIsOnAMapOfType_(MapTypeType type) =>
@@ -144,19 +180,19 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
 
         private void ADayHasPassed() => World.Clock.AdvanceHours(24);
 
-        private void ComplimentingTarget()
+        private async Task ComplimentingTargetAsync()
         {
-            Result = Service.Compliment(Session.Character, Target.Character.CharacterId);
+            Result = await Service.ComplimentAsync(Session.Character, Target.Character.CharacterId);
         }
 
-        private void ComplimentingSelf()
+        private async Task ComplimentingSelfAsync()
         {
-            Result = Service.Compliment(Session.Character, Session.Character.CharacterId);
+            Result = await Service.ComplimentAsync(Session.Character, Session.Character.CharacterId);
         }
 
-        private void ComplimentingAbsentCharacter()
+        private async Task ComplimentingAbsentCharacterAsync()
         {
-            Result = Service.Compliment(Session.Character, long.MaxValue);
+            Result = await Service.ComplimentAsync(Session.Character, long.MaxValue);
         }
 
         private void TargetComplimentShouldBeIncreasedBy_(int amount) =>

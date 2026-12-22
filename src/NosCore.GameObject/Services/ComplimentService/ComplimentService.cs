@@ -8,16 +8,19 @@ using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ComplimentService;
 
 public interface IComplimentService
 {
-    ComplimentResult Compliment(PlayerComponentBundle character, long targetCharacterId);
+    Task<ComplimentResult> ComplimentAsync(PlayerComponentBundle character, long targetCharacterId);
 }
 
 public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegistry, List<MapTypeMapDto> mapTypeMaps)
@@ -26,7 +29,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
     private const byte MinimumLevel = 31;
     private static readonly Duration DelayAfterConnection = Duration.FromMinutes(60);
 
-    public ComplimentResult Compliment(PlayerComponentBundle character, long targetCharacterId)
+    public async Task<ComplimentResult> ComplimentAsync(PlayerComponentBundle character, long targetCharacterId)
     {
         if (targetCharacterId == character.CharacterId
             || !sessionRegistry.TryGetCharacter(s => s.CharacterId == targetCharacterId, out var target))
@@ -59,8 +62,14 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             return ComplimentOutcome.AlreadyComplimentedToday;
         }
 
-        target.Compliment = (short)(target.Compliment + 1);
         account.LastCompliment = now;
+        // The target can stand on another map, which a map's work may not write to, and be complimented by
+        // several players at once.
+        await MapExecutor.StepAwayAsync(() =>
+        {
+            target.Update(static (ref ReputationComponent record) => record.Compliment++);
+            return Task.CompletedTask;
+        });
         return new Complimented(target);
     }
 }

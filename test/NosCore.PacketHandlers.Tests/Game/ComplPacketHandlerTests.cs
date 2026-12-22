@@ -84,14 +84,14 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheComplimentSucceeds()
         {
             PlayerComponentBundle target = Target.Character;
-            ComplimentService.Setup(x => x.Compliment(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()))
-                .Returns(new Complimented(target));
+            ComplimentService.Setup(x => x.ComplimentAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()))
+                .ReturnsAsync(new Complimented(target));
         }
 
         private void TheComplimentIsRefusedWith_(ComplimentResult result)
         {
-            ComplimentService.Setup(x => x.Compliment(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()))
-                .Returns(result);
+            ComplimentService.Setup(x => x.ComplimentAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()))
+                .ReturnsAsync(result);
         }
 
         private async Task Refusal_ShouldShow_(ComplimentOutcome outcome, Game18NConstString message)
@@ -111,7 +111,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheServiceShouldBeAskedToComplimentTheTarget()
         {
             var targetId = Target.Character.CharacterId;
-            ComplimentService.Verify(x => x.Compliment(It.IsAny<PlayerComponentBundle>(), targetId), Times.Once);
+            ComplimentService.Verify(x => x.ComplimentAsync(It.IsAny<PlayerComponentBundle>(), targetId), Times.Once);
         }
 
         private void SenderShouldReceiveHaveCommended()
