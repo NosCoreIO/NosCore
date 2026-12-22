@@ -1788,6 +1788,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Kill monsters on an Act 1 map such as NosVille's fields for a while: the map's own drops
       (for example item 1012) show up among the loot of any monster, not only of one kind
 - [ ] In Glacernon, a map-wide drop goes into the bag of everyone who hit the monster, like its own drops
+- [ ] A weapon or armour that goes straight into the bag, in Glacernon or from an elite monster, has a
+      random rarity like one picked up from the ground
 - [ ] Kill a monster with more than four drops that always fall: four items land, never more
 - [ ] Kill a monster of type Special: no item and no gold land, and the experience still comes
 - [ ] Kill an elite monster with two characters outside Glacernon: both get its items and gold in

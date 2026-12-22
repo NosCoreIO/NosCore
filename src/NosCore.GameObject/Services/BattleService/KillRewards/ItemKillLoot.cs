@@ -115,7 +115,7 @@ public sealed class ItemKillLoot(
             {
                 try
                 {
-                    await itemDeliveryService.DeliverAsync(attacker, itemGenerationService.Create(drop.VNum, (short)drop.Amount));
+                    await itemDeliveryService.DeliverAsync(attacker, CreateDrop(drop.VNum, (short)drop.Amount));
                     await gameEvents.RaiseAsync(new ItemsReceivedEvent(attacker, drop.VNum, (short)drop.Amount));
                 }
                 catch (System.Exception ex)
