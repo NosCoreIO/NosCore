@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -137,6 +138,12 @@ namespace NosCore.GameObject.Services.RaidService
                 await scriptedInstanceService.DisposeIfEmptyAsync(run);
                 await MessageAsync(leader, refusal ?? Game18NConstString.RaidDoesNotExist);
                 return;
+            }
+
+            // The run only brings back those who fall inside it. Done before anyone moves, while the whole team is on this map.
+            foreach (var fallen in members.Where(s => !s.Character.IsAlive))
+            {
+                await fallen.Character.ReviveAsync(fully: false);
             }
 
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
