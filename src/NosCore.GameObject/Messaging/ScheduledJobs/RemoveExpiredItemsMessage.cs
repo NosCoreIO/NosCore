@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RemoveExpiredItemsMessage;
+    public sealed record RemoveExpiredItemsMessage : IRecurringMessage;
 }

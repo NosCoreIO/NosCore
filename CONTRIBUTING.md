@@ -84,9 +84,12 @@ operation must happen even if a later one fails, order the steps that way rather
 
 For "do X every N minutes" jobs, use the Wolverine pattern in `NosCore.GameObject.Messaging.ScheduledJobs/`:
 
-1. Define a message record: `public sealed record FooJobMessage;`
+1. Define a message record: `public sealed record FooJobMessage : IRecurringMessage;`
 2. Define a handler with a `Handle(FooJobMessage _)` method.
-3. Register a `RecurringMessagePublisher<FooJobMessage>` as an `IHostedService` in the relevant `*Bootstrap.cs`.
+3. Register it with `services.AddRecurringMessage<FooJobMessage>(interval)` in the relevant `*Bootstrap.cs`.
+
+`IRecurringMessage` keeps a job's handler out of the log unless it fails, so a job that runs every
+few seconds does not bury the server's console.
 
 For one-shot delayed work, publish via `IMessageBus.PublishAsync` with a `DeliveryOptions { ScheduledTime = ... }` — see Wolverine docs for details.
 
@@ -109,6 +112,6 @@ Game events: `BuffExpiredEvent`, `CharacterMovedEvent`, `EntityCapturedEvent`, `
 
 ### Recurring & scheduled work
 
-Recurring jobs (e.g. periodic save) are registered as `RecurringMessagePublisher<TMessage>` hosted services in the relevant `*Bootstrap.cs`. The publisher fires a fresh message every interval; the Wolverine handler does the work. See `Messaging/ScheduledJobs/` for examples.
+Recurring jobs (e.g. periodic save) are registered with `AddRecurringMessage<TMessage>(interval)` in the relevant `*Bootstrap.cs`, which adds a `RecurringMessagePublisher<TMessage>` hosted service. The publisher fires a fresh message every interval; the Wolverine handler does the work. See `Messaging/ScheduledJobs/` for examples.
 
 For one-shot delayed work (e.g. "expire this buff in 30s"), publish via `IMessageBus.PublishAsync` with `DeliveryOptions { ScheduledTime = ... }`.

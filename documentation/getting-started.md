@@ -11,7 +11,8 @@ Nothing here needs configuration: every default in `configuration/` points at `l
 - The [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
 - PostgreSQL, reachable on `localhost:5432` with the user `postgres` and the password `password`.
   To use other values, set `DB_HOST`, `DB_USER` and `DB_PASSWORD` in the environment of every
-  process below.
+  process below. A fresh Linux install has no password on that user; give it one with
+  `sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password';"`.
 - A NosTale client installed, to play with.
 
 ## 1. Get the game data

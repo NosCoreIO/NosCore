@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RetryHeldParcelsMessage;
+    public sealed record RetryHeldParcelsMessage : IRecurringMessage;
 }

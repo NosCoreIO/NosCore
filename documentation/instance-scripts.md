@@ -28,6 +28,7 @@ public class TimeSpace9 : TimeSpaceScript
         Levels(18, 99);
         Start(8, 8);
         Requires(1012, 1);
+        RequiresCleared(6);
         Lives(4);
         Clock(TimeSpan.FromSeconds(500));
         Objective(ObjectiveKind.KillMonster, 109, 1);
@@ -72,10 +73,14 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | Call | Meaning |
 |---|---|
 | `Levels(min, max)`, `Start(x, y)`, `Requires(vnum, n)`, `Lives(n)` | Who may enter, where they land (each entry draws its own walkable cell within 4 of the start cell, so give the centre of the area), the stone's price, deaths the party can afford |
+| `RequiresCleared(id)` | Only a player who has finished that other time-space may enter |
 | `Solo()` | Entered alone: a player still in a group is told so and stays outside |
 | `Clock(length)` | The run's clock, started as the first player enters |
 | `Objective(kind, vnum, n)` | A goal in the mission window; the exit stays shut until every one is met |
+| `KillAllMonsters()` | Adds "kill every monster" to the mission window, ticked by the step `CompleteKillAll()` |
+| `ProtectNpc(announcesFall)` | Shows "protect the NPC" in the mission window. With `announcesFall`, its fall shows the failed-mission line before the score |
 | `Reward`, `Draw`, `Special` | The reward chest |
+| `RecordCost(gold)` | Lets a player pay that much gold at the entrance to try for the time-space's record |
 | `GoldPerKill(n)`, `Reputation(n)` | The chest's gold for each monster the run killed (it may carry a fraction, the total being rounded down), also shown on the score, and the reputation it pays |
 | `Room(map, x, y)` | A room, at its place on the mission map |
 | `After(elapsed, step)` | A step that long after the run started |

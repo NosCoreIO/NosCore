@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Messaging
                 // Wolverine's code generation only sees the IServiceCollection, not Autofac, so
                 // handlers backed by Autofac registrations take IServiceProvider and resolve there.
                 opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
+                opts.Policies.Add<RecurringMessageLoggingPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
                 configure?.Invoke(opts);
