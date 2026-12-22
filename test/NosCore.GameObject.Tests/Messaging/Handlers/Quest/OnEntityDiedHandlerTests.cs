@@ -126,6 +126,24 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ARaidMembersKillCountsOnlyForThem()
+        {
+            await new Spec("A raid monster counts only for the member who landed the last blow")
+                .Given(TheKillerIsInARaidTeamWithTheMember)
+                .WhenAsync(TheKillerAndTheMemberKillTheMonster)
+                .Then(TheKillShouldCountFor_, _killer)
+                .And(TheKillShouldNotCountFor_, _member)
+                .ExecuteAsync();
+        }
+
+        private void TheKillerIsInARaidTeamWithTheMember()
+        {
+            var team = new Group(GroupType.Team, World.SessionGroupFactory);
+            _killer.Character.JoinGroup(team);
+            _member.Character.JoinGroup(team);
+        }
+
         private async Task TheKillersPetKillsTheMonsterAlone()
         {
             var pet = TestMates.Pet(_killer.Character.CharacterId);

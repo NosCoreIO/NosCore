@@ -505,6 +505,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Done with a single kill of the prey and handed in by nobody, so the kill completes it.
         public const short PreyQuest = 600;
+        public const short RaidBossQuest = 601;
 
         // Hands out a score quest per button: the first for any level, the second only from level 50.
         private const short ScoreKeeperVNum = 1000;
@@ -1776,6 +1777,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestLineId = PreyQuest, Title = "preyquest", Desc = "preyquest"
             });
             context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = PreyQuest, FirstData = PreyVNum, SecondData = 1 });
+            context.Add(new Quest
+            {
+                QuestId = RaidBossQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = RaidBossQuest, Title = "raidbossquest", Desc = "raidbossquest"
+            });
+            context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = RaidBossQuest, FirstData = 2049, SecondData = 2 });
         }
 
         private static async Task SeedScoreKeeperAsync(NosCoreContext context)

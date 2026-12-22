@@ -64,7 +64,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
         }
 
-        private static async Task<Team> TeamAtTheGateAsync(string name, int size, short seals = 1)
+        private static async Task<Team> TeamAtTheGateAsync(string name, int size, short seals = 1, short? quest = null)
         {
             var players = new List<Player>();
             for (var i = 0; i < size; i++)
@@ -78,6 +78,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     }, AuthorityType.GameMaster));
                 await Harness.GiveAsync(players[i], new WearableInstance { ItemVNum = WorldData.MysticalGlacierStone, Amount = 1 },
                     NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+                if (quest is { } held)
+                {
+                    await Harness.GiveQuestAsync(players[i], held);
+                }
             }
 
             await Harness.GiveAsync(players[0], WorldData.GlacerusSeal, seals, pocket: NoscorePocketType.Main);
@@ -208,6 +212,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             foreach (var member in team.Clients)
             {
                 await BackOutsideAsync(member, back[member]);
+            }
+        }
+
+        [TestMethod]
+        public async Task WinningCountsTheBossOnceForTheHuntOfEveryMember()
+        {
+            await using var team = await TeamAtTheGateAsync("Hunter", WorldData.RaidTeamMinimum, quest: WorldData.RaidBossQuest);
+            var marks = await StartAsync(team);
+
+            await WinAsync(team.Leader, marks[team.Leader]);
+
+            foreach (var member in team.Clients)
+            {
+                var counted = await member.ExpectSinceAsync<Sayi2Packet>(marks[member], p => p.Message == Game18NConstString.Hunting,
+                    "the boss counted for the member's hunt", TimeSpan.FromSeconds(10));
+                Assert.AreEqual("1/2", counted.Game18NArguments[1]);
+                Assert.IsTrue(await member.NoneSinceAsync<MsgiPacket>(marks[member], p => p.Message == Game18NConstString.QuestComplete,
+                    TimeSpan.FromMilliseconds(500)), "the boss counted twice");
             }
         }
 
