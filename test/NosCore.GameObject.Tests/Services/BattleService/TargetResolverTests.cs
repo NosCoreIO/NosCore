@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -96,6 +97,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             CollectionAssert.AreEquivalent(new[] { _bystander.Character.VisualId },
                 allies.Select(a => a.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public void APlayersSummonHasThePlayersFriendsForAllies()
+        {
+            var summon = SummonedByTheCaster();
+
+            var allies = _resolver.ResolveAlliesAround(summon, _map, 10);
+
+            CollectionAssert.Contains(allies.Select(a => a.VisualId).ToArray(), _bystander.Character.VisualId);
+        }
+
+        [TestMethod]
+        public void APlayersSummonLeavesThePlayersEnemiesOutOfItsAllies()
+        {
+            _map.IsPvp = true;
+            var summon = SummonedByTheCaster();
+
+            var allies = _resolver.ResolveAlliesAround(summon, _map, 10);
+
+            Assert.IsFalse(allies.Any(a => a.VisualType == VisualType.Player && a.VisualId == _bystander.Character.VisualId));
+            CollectionAssert.Contains(allies.Select(a => a.VisualId).ToArray(), _caster.Character.VisualId);
+        }
+
+        private MonsterComponentBundle SummonedByTheCaster()
+        {
+            var summon = SpawnMonsters((1, 1))[0];
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(_caster.Character.Entity, true, null));
+            return summon;
         }
 
         [TestMethod]
