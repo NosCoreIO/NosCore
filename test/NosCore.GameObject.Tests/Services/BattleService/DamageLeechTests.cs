@@ -228,6 +228,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ALeechMarkedPerLevelGrowsWithTheAttacker()
+        {
+            Attacker.Hp = 1;
+            Attacker.Level = 20;
+            Target.Hp = 200;
+            var card = Card(BCardEffect.DrainAndStealLeechEnemyHp, 50, 5);
+            card.IsSecondLevelScaled = true;
+
+            await DrainWith(card);
+
+            Assert.AreEqual(100, Target.Hp);
+            Assert.AreEqual(101, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task AFailedLeechRollTakesNothing()
         {
             Attacker.Hp = Attacker.MaxHp / 2;

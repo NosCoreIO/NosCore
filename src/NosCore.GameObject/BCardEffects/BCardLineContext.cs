@@ -19,5 +19,7 @@ public readonly record struct BCardLineContext<TTotals>(TTotals Totals, BCardDto
 
     public int First => Reduces ? -Card.FirstData : Card.FirstData;
 
-    public int Second => Reduces ? -Card.SecondData : Card.SecondData;
+    public int Second => Reduces
+        ? -BattleStatsProvider.ScaleSecondByLevel(Card, Level)
+        : BattleStatsProvider.ScaleSecondByLevel(Card, Level);
 }

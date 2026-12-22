@@ -18,7 +18,7 @@ public sealed class LeechEnemyHp : IBCardDrainEffect
         var (attacker, target) = (context.Totals.Attacker, context.Totals.Target);
         if (context.Totals.Random.RollsPercent(context.Card.FirstData))
         {
-            var hp = Math.Max(0, Math.Min(context.Card.SecondData, target.Hp - 1));
+            var hp = Math.Max(0, Math.Min(context.Second, target.Hp - 1));
             target.Hp -= hp;
             attacker.Hp = Math.Min(attacker.MaxHp, attacker.Hp + hp);
         }

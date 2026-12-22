@@ -187,6 +187,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(skill.BCards[2].IsLevelScaled);
         }
 
+        [TestMethod]
+        public void APartnerSkillsLevelScaledSecondValueScalesWithItsRank()
+        {
+            const short immortality = 1239;
+            var leech = new BCardDto
+            {
+                SkillVNum = immortality, Type = BCardType.CardType.DrainAndSteal, SubType = 32,
+                FirstData = 80, SecondData = 1500, IsSecondLevelScaled = true,
+            };
+            var resolver = new SkillResolver(
+                new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = immortality, SkillType = 5 }]),
+                new NpcCombatCatalog(new(), new(), [leech], [], []), _cards.Object, new PartnerSkillMultiplierService());
+
+            var scaled = resolver.Describe(new SkillDto { SkillVNum = immortality, SkillType = 5 }, SpPartnerRank.S).BCards.Single();
+
+            Assert.AreEqual(80, scaled.FirstData);
+            Assert.AreEqual(3750, scaled.SecondData);
+            Assert.IsFalse(scaled.IsSecondLevelScaled);
+        }
+
         private static BCardDto LevelScaled(BCardDto bCard)
         {
             bCard.IsLevelScaled = true;

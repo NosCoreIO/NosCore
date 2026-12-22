@@ -256,6 +256,7 @@ namespace NosCore.Parser.Parsers
                     SubType = (byte)((int.Parse(chunks["BASIC"][j][4]) + 1) * 10 + 1 + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(chunks["BASIC"][j][6])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunks["BASIC"][j][6]) / 4),
                     ThirdData = (short)(int.Parse(chunks["BASIC"][j][7]) / 4),

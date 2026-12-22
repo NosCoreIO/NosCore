@@ -133,7 +133,8 @@ namespace NosCore.Parser.Parsers
                     Chance = Convert.ToByte(row[4 + i * 6]),
                     IsSideEffect = j > 2,
                     IsLevelScaled = value.IsLevelScaled,
-                    IsLevelDivided = value.IsLevelDivided
+                    IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(row[7 + i * 6]))
                 });
             }
 

@@ -329,6 +329,7 @@ namespace NosCore.Parser.Parsers
                         + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(chunk["BUFF"][0][4 + 5 * i])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunk["BUFF"][0][4 + 5 * i]) / 4),
                     ThirdData = (short)(int.Parse(chunk["BUFF"][0][6 + 5 * i]) / 4)

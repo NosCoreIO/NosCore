@@ -31,5 +31,13 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(scaled, decoded.IsLevelScaled);
             Assert.AreEqual(divided, decoded.IsLevelDivided);
         }
+
+        [TestMethod]
+        [DataRow(29, true)]
+        [DataRow(28, false)]
+        [DataRow(42, false)]
+        [DataRow(0, false)]
+        public void ASecondValueGrowsWithTheLevelWhenItsLowBitsAreOne(int raw, bool scaled) =>
+            Assert.AreEqual(scaled, EffectValue.IsSecondLevelScaled(raw));
     }
 }

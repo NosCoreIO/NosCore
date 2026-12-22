@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222211425_RenameMidgardToHitsToKill";
+    public override string LastMigrationId => "20261222213857_AddSecondLevelScaledValues";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -238,6 +238,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean");
 
                 b.Property<bool>("IsLevelScaled")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsSecondLevelScaled")
                     .HasColumnType("boolean");
 
                 b.Property<bool>("IsSideEffect")

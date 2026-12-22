@@ -70,8 +70,11 @@ public sealed class SkillResolver : ISkillResolver
         var tenths = (int)Math.Round(_partnerSkillMultiplier.GetMultiplier((byte)rank) * 10);
         return bCards.Select(b =>
             IsRanked(b) ? Copy(b, b.FirstData, b.SecondData + offset, b.IsLevelScaled)
-            : IsRankScaled(b) ? Copy(b, b.FirstData * tenths / 10, b.SecondData, isLevelScaled: false)
+            : IsRankScaled(b) ? Copy(b, ScaleByRank(b.FirstData, IsFirstRankScaled(b)), ScaleByRank(b.SecondData, b.IsSecondLevelScaled),
+                b.IsLevelScaled && b.IsLevelDivided)
             : b).ToList();
+
+        int ScaleByRank(int value, bool scaled) => scaled ? value * tenths / 10 : value;
     }
 
     private static BCardDto Copy(BCardDto bCard, int firstData, int secondData, bool isLevelScaled) => new()
@@ -96,7 +99,9 @@ public sealed class SkillResolver : ISkillResolver
     private static bool IsRanked(BCardDto bCard) =>
         bCard.Effect().NamesCard() && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;
 
-    private static bool IsRankScaled(BCardDto bCard) => bCard.IsLevelScaled && !bCard.IsLevelDivided;
+    private static bool IsRankScaled(BCardDto bCard) => IsFirstRankScaled(bCard) || bCard.IsSecondLevelScaled;
+
+    private static bool IsFirstRankScaled(BCardDto bCard) => bCard.IsLevelScaled && !bCard.IsLevelDivided;
 
     private SkillInfo? ResolveCharacter(PlayerComponentBundle character, long castId)
     {
