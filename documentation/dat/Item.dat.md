@@ -77,11 +77,11 @@
 | BasicUpgrade | Byte | DATA[varies] | Base upgrade level |
 | BCards | ICollection`1 | BUFF[0..24] | Up to 5 BCard groups (5 fields each) |
 | CloseDefence | Int16 | DATA[varies] | Melee defence |
-| CriticalLuckRate | Byte | DATA[varies] | Critical luck multiplier |
-| CriticalRate | Int16 | DATA[varies] | Critical hit chance |
+| CriticalLuckRate | Byte | DATA[6] (weapon) | Critical hit chance, in percent |
+| CriticalRate | Int16 | DATA[7] (weapon) | Extra damage of a critical hit, in percent |
 | DamageMaximum | Int16 | DATA[varies] | Max weapon damage |
 | DamageMinimum | Int16 | DATA[varies] | Min weapon damage |
-| DarkResistance | Int16 | DATA[11] or DATA[18] | Dark resistance; SP uses DATA[18] |
+| DarkResistance | Int16 | DATA[11] or DATA[18] | Dark resistance; DATA[11] on fashion pieces, DATA[18] on specialist cards |
 | DefenceDodge | Int16 | DATA[varies] | Dodge chance |
 | DistanceDefence | Int16 | DATA[varies] | Ranged defence |
 | DistanceDefenceDodge | Int16 | DATA[varies] | Ranged dodge chance |
@@ -90,7 +90,7 @@
 | Element | ElementType | DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance | Primary elemental alignment |
 | ElementRate | Int16 | DATA[varies] | Element rate % |
 | EquipmentSlot | EquipmentType | INDEX[3] | Equipment slot |
-| FireResistance | Int16 | DATA[7] or DATA[15] | Fire resistance; SP uses DATA[15], others DATA[7] |
+| FireResistance | Int16 | DATA[7] or DATA[15] | Fire resistance; DATA[7] on fashion pieces, DATA[15] on specialist cards |
 | HealsNpcsWithin | Byte | NpcHealingItems | Cells around the user within which every NPC gets EffectValue HP back |
 | Height | Byte | DATA[4] (miniland only) | Miniland object footprint height |
 | HiddenTimeSpaceMapId | Int16 | DATA[5] on hidden time-space stones | Map whose energy field the stone rises on |
@@ -101,7 +101,7 @@
 | ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet) | Expiration duration in seconds; DATA[13] is the usage time in hours |
 | LevelJobMinimum | Byte | DATA[varies] | Minimum job level to use/equip |
 | LevelMinimum | Byte | DATA[varies] | Minimum level to equip/use, per-ItemType |
-| LightResistance | Int16 | DATA[9] or DATA[17] | Light resistance; SP uses DATA[17] |
+| LightResistance | Int16 | DATA[9] or DATA[17] | Light resistance; DATA[9] on fashion pieces, DATA[17] on specialist cards |
 | MagicDefence | Int16 | DATA[varies] | Magic defence |
 | MaxCellon | Byte | DATA[varies] | Max cellons slotted |
 | MaxCellonLvl | Byte | DATA[varies] | Max cellon level |
@@ -125,7 +125,7 @@
 | TransformsOnlyInTimeSpace | Nullable`1 | TimeSpaceSpecialists | Time-space a lent specialist card transforms in only |
 | Type | NoscorePocketType | DATA[0] + INDEX[0,1] | Pocket type: DATA[0]==1000 && INDEX[1]==4 -> Mount, else legacy INDEX[0] map |
 | WaitDelay | Int16 | DATA[varies] | Cooldown / use delay |
-| WaterResistance | Int16 | DATA[8] or DATA[16] | Water resistance; SP uses DATA[16] |
+| WaterResistance | Int16 | DATA[8] or DATA[16] | Water resistance; DATA[8] on fashion pieces, DATA[16] on specialist cards |
 | Width | Byte | DATA[3] (miniland only) | Miniland object footprint width |
 | WornEffect | Int16 | INDEX[7] of an amulet, else AmuletEffects | Effect replayed on the wearer while the amulet is worn |
 

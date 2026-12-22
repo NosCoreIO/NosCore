@@ -102,13 +102,13 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.HiddenTimeSpaceMapId, chunk => ImportHiddenTimeSpaceMapId(chunk),
                     source: "DATA[5] on hidden time-space stones", description: "Map whose energy field the stone rises on")
                 .Field(x => x.FireResistance, chunk => ImportResistance(chunk, ElementType.Fire),
-                    source: "DATA[7] or DATA[15]", description: "Fire resistance; SP uses DATA[15], others DATA[7]")
+                    source: "DATA[7] or DATA[15]", description: "Fire resistance; DATA[7] on fashion pieces, DATA[15] on specialist cards")
                 .Field(x => x.DarkResistance, chunk => ImportResistance(chunk, ElementType.Dark),
-                    source: "DATA[11] or DATA[18]", description: "Dark resistance; SP uses DATA[18]")
+                    source: "DATA[11] or DATA[18]", description: "Dark resistance; DATA[11] on fashion pieces, DATA[18] on specialist cards")
                 .Field(x => x.LightResistance, chunk => ImportResistance(chunk, ElementType.Light),
-                    source: "DATA[9] or DATA[17]", description: "Light resistance; SP uses DATA[17]")
+                    source: "DATA[9] or DATA[17]", description: "Light resistance; DATA[9] on fashion pieces, DATA[17] on specialist cards")
                 .Field(x => x.WaterResistance, chunk => ImportResistance(chunk, ElementType.Water),
-                    source: "DATA[8] or DATA[16]", description: "Water resistance; SP uses DATA[16]")
+                    source: "DATA[8] or DATA[16]", description: "Water resistance; DATA[8] on fashion pieces, DATA[16] on specialist cards")
                 .Field(x => x.Hp, chunk => ImportHp(chunk), source: "DATA[varies]", description: "Hp bonus on equip")
                 .Field(x => x.Mp, chunk => ImportMp(chunk), source: "DATA[varies]", description: "Mp bonus on equip")
                 .Field(x => x.RestoresAllHp, chunk => FullRestorePotions.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var bar) && bar.Hp,
@@ -175,9 +175,9 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.AmmunitionVNum, chunk => ImportAmmunition(chunk),
                     source: "WeaponAmmunition", description: "Box a weapon reloads its ammo from")
                 .Field(x => x.CriticalRate, chunk => ImportCriticalRate(chunk),
-                    source: "DATA[varies]", description: "Critical hit chance")
+                    source: "DATA[7] (weapon)", description: "Extra damage of a critical hit, in percent")
                 .Field(x => x.CriticalLuckRate, chunk => ImportCriticalLuckRate(chunk),
-                    source: "DATA[varies]", description: "Critical luck multiplier")
+                    source: "DATA[6] (weapon)", description: "Critical hit chance, in percent")
                 .Field(x => x.HitRate, chunk => ImportHitRate(chunk),
                     source: "DATA[varies]", description: "Hit rate")
                 .Field(x => x.DamageMaximum, chunk => ImportDamageMaximum(chunk),
@@ -526,13 +526,12 @@ namespace NosCore.Parser.Parsers
         private short ImportResistance(Dictionary<string, string[][]> chunk, ElementType element)
         {
             var row = Row(chunk);
-            var sp = row.EquipmentType == EquipmentType.Sp;
             return Convert.ToInt16(element switch
             {
-                ElementType.Fire => row.Data[sp ? 15 : 7],
-                ElementType.Light => row.Data[sp ? 17 : 9],
-                ElementType.Water => row.Data[sp ? 16 : 8],
-                ElementType.Dark => row.Data[sp ? 18 : 11],
+                ElementType.Fire => row.Column(l => l.FireResistance),
+                ElementType.Water => row.Column(l => l.WaterResistance),
+                ElementType.Light => row.Column(l => l.LightResistance),
+                ElementType.Dark => row.Column(l => l.DarkResistance),
                 _ => "0"
             });
         }
@@ -587,6 +586,10 @@ namespace NosCore.Parser.Parsers
             public int? ReputationMinimum { get; init; }
             public int? MaxCellonLvl { get; init; }
             public int? MaxCellon { get; init; }
+            public int? FireResistance { get; init; }
+            public int? WaterResistance { get; init; }
+            public int? LightResistance { get; init; }
+            public int? DarkResistance { get; init; }
             public int? MinilandObjectPoint { get; init; }
             public int? Width { get; init; }
             public int? Height { get; init; }
@@ -603,11 +606,11 @@ namespace NosCore.Parser.Parsers
 
             private static readonly Dictionary<ItemType, DataLayout> ByType = new()
             {
-                [ItemType.Weapon] = new() { LevelMinimum = 2, DamageMinimum = 3, DamageMaximum = 4, HitRate = 5, CriticalLuckRate = 6, BasicUpgrade = 10 },
-                [ItemType.Armor] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, DistanceDefenceDodge = 6, CriticalRate = 7, BasicUpgrade = 10 },
-                [ItemType.Fashion] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6 },
+                [ItemType.Weapon] = new() { LevelMinimum = 2, DamageMinimum = 3, DamageMaximum = 4, HitRate = 5, CriticalLuckRate = 6, CriticalRate = 7, BasicUpgrade = 10 },
+                [ItemType.Armor] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, DistanceDefenceDodge = 6, BasicUpgrade = 10 },
+                [ItemType.Fashion] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, FireResistance = 7, WaterResistance = 8, LightResistance = 9, DarkResistance = 11 },
                 [ItemType.Jewelery] = Jewel,
-                [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, LevelJobMinimum = 20, ReputationMinimum = 21 },
+                [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, FireResistance = 15, WaterResistance = 16, LightResistance = 17, DarkResistance = 18, LevelJobMinimum = 20, ReputationMinimum = 21 },
                 [ItemType.Box] = new() { LevelMinimum = 4, Effect = 2, EffectValue = 3 },
                 [ItemType.Event] = new() { EffectValue = 7 },
                 [ItemType.Food] = Consumable,
