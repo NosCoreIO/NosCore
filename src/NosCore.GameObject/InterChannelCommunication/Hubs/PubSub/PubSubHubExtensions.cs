@@ -33,14 +33,14 @@ public static class PubSubHubExtensions
         }
 
         var started = time.GetTimestamp();
-        while (time.GetElapsedTime(started) < TakeOverTimeout)
+        do
         {
             await Task.Delay(TakeOverPoll, time);
             if (await released())
             {
                 return true;
             }
-        }
+        } while (time.GetElapsedTime(started) < TakeOverTimeout);
 
         return false;
     }
