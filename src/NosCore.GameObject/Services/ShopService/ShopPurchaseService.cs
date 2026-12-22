@@ -161,10 +161,12 @@ namespace NosCore.GameObject.Services.ShopService
             SessionPacketLock.Scope ownerPackets;
             try
             {
-                // The owner's packets come before the shop, as when the owner closes it. The map is let go
-                // meanwhile: a packet of the owner's holding that lock waits for this map to run.
+                // The owner's packets come before the shop, as when the owner closes it. Asked for here so this
+                // flow records the hold; the map is let go while it is waited for, as a packet of the owner's
+                // holding that lock waits for this map to run.
                 using var timeout = new CancellationTokenSource(ExchangeService.ExchangeService.PartnerLockWait);
-                ownerPackets = await MapExecutor.StepAwayAsync(() => ownerSession.PacketLock.AcquireAsync(timeout.Token).AsTask());
+                var acquiring = ownerSession.PacketLock.AcquireAsync(timeout.Token).AsTask();
+                ownerPackets = await MapExecutor.StepAwayAsync(() => acquiring);
             }
             catch (OperationCanceledException)
             {
