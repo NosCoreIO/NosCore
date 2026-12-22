@@ -92,7 +92,10 @@ public static class NpcBundleExtensions
                 shopItemsList[shopItemDto.ShopItemId] = shopItem;
             }
             var shop = GameObjectMapper.ToShop(shopDto);
-            shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
+            if (string.IsNullOrEmpty(shopDto.NameI18NKey))
+            {
+                shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
+            }
             shop.OwnerCharacter = null;
             shop.ShopItems = shopItemsList;
             shop.ShopSkills = shopSkills?.Where(s => s.ShopId == shopDto.ShopId).ToList() ?? [];

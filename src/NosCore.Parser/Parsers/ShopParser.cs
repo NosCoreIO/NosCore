@@ -27,17 +27,18 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertShopsAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
+            var npcs = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId);
             var captured = new Dictionary<int, ShopDto>();
             foreach (var packet in packets.OfType<ShopPacket>().Where(s => s.VisualType == VisualType.Npc))
             {
-                if (npcIds.Contains((int)packet.VisualId) && packet.ShopType is { } shopType)
+                if (npcs.TryGetValue((int)packet.VisualId, out var npc) && packet.ShopType is { } shopType)
                 {
                     captured.TryAdd((int)packet.VisualId, new ShopDto
                     {
                         MapNpcId = (int)packet.VisualId,
                         MenuType = packet.MenuType,
-                        ShopType = shopType
+                        ShopType = shopType,
+                        NameI18NKey = ShopNames.KeyOf(npc.MapId, npc.VNum)
                     });
                 }
             }
@@ -58,10 +59,11 @@ namespace NosCore.Parser.Parsers
                 {
                     shops.Add(shop);
                 }
-                else if ((row.MenuType, row.ShopType) != (shop.MenuType, shop.ShopType))
+                else if ((row.MenuType, row.ShopType, row.NameI18NKey) != (shop.MenuType, shop.ShopType, shop.NameI18NKey))
                 {
                     row.MenuType = shop.MenuType;
                     row.ShopType = shop.ShopType;
+                    row.NameI18NKey = shop.NameI18NKey;
                     shops.Add(row);
                 }
             }

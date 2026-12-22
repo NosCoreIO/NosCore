@@ -128,8 +128,8 @@ namespace NosCore.Parser.Tests
             }).OrThrowAsync();
             await database.Shops.TryInsertOrUpdateAsync(new[]
             {
-                new ShopDto { ShopId = 1, MapNpcId = 5, MenuType = 0, ShopType = 9 },
-                new ShopDto { ShopId = 2, MapNpcId = 100, MenuType = 0, ShopType = 3 },
+                new ShopDto { ShopId = 1, MapNpcId = 5, MenuType = 0, ShopType = 9, NameI18NKey = string.Empty },
+                new ShopDto { ShopId = 2, MapNpcId = 100, MenuType = 0, ShopType = 3, NameI18NKey = string.Empty },
             }).OrThrowAsync();
             await database.ShopItems.TryInsertOrUpdateAsync(new[]
             {
@@ -191,7 +191,7 @@ namespace NosCore.Parser.Tests
             await fresh.ImportAsync();
             var rerun = await AnEarlierImportAsync();
             await rerun.MapNpcs.TryInsertOrUpdateAsync(new[] { new MapNpcDto { MapNpcId = 101, MapId = 1, VNum = 1, MapX = 12, MapY = 11 } }).OrThrowAsync();
-            await rerun.Shops.TryInsertOrUpdateAsync(new[] { new ShopDto { ShopId = 3, MapNpcId = 101, MenuType = 0, ShopType = 3 } }).OrThrowAsync();
+            await rerun.Shops.TryInsertOrUpdateAsync(new[] { new ShopDto { ShopId = 3, MapNpcId = 101, MenuType = 0, ShopType = 3, NameI18NKey = string.Empty } }).OrThrowAsync();
 
             await rerun.ImportAsync();
 
