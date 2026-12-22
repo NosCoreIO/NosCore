@@ -119,9 +119,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
             var target = new CombatStats { Buffs = [Leveled(BuffType.Bad, 1), Leveled(BuffType.Bad, 3), Leveled(BuffType.Bad, 5), Leveled(BuffType.Good, 5)] };
 
-            Assert.AreEqual(3000, DamageCalculator.BuffStackDamage(skill, target));
-            Assert.AreEqual(9000, DamageCalculator.BuffStackDamage(skill, target with { Buffs = Enumerable.Repeat(Leveled(BuffType.Bad, 4), 8).ToList() }));
-            Assert.AreEqual(0, DamageCalculator.BuffStackDamage(Skill, target));
+            Assert.AreEqual(3000, DamageModifiers.BuffStackDamage(skill, target));
+            Assert.AreEqual(9000, DamageModifiers.BuffStackDamage(skill, target with { Buffs = Enumerable.Repeat(Leveled(BuffType.Bad, 4), 8).ToList() }));
+            Assert.AreEqual(0, DamageModifiers.BuffStackDamage(Skill, target));
         }
 
         [TestMethod]
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var skill = Skill with { BCards = [Card(BCardEffect.DamagePerBuffStack, 100, 1000)] };
             var target = new CombatStats { Buffs = [Leveled(BuffType.Good, 0), Leveled(BuffType.Good, 2), Leveled(BuffType.Bad, 2)] };
 
-            Assert.AreEqual(200, DamageCalculator.BuffStackDamage(skill, target));
+            Assert.AreEqual(200, DamageModifiers.BuffStackDamage(skill, target));
         }
 
         [TestMethod]
