@@ -9,6 +9,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -21,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.ChangeFaction)]
 public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
-    IItemDeliveryService itemDelivery)
+    IItemDeliveryService itemDelivery, IFactionService factionService)
 {
     private const int IndividualAngelEgg = 1;
     private const int IndividualDemonEgg = 2;
@@ -75,7 +76,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             .GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
         if (!forFamily)
         {
-            await character.ChangeFactionAsync(faction);
+            await factionService.ChangeAsync(character, faction);
             return;
         }
 

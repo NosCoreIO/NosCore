@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object);
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
-                management, new Mock<IVitalityService>().Object, World.Create<BattleStatsProvider>());
+                management, new Mock<IVitalityService>().Object, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
 
             _head.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>

@@ -12,6 +12,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using Moq;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,6 +24,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
+using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -63,6 +65,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             {
                 new() { NpcMonsterVNum = 556, Role = MonsterRole.FactionGuardian, MaxHp = 1000, Level = 70 },
             });
+            World.MapSpots.Single(s => s.MapSpotType == MapSpotType.Act4RaidGate).MapId = TestWorld.TestMapId;
             _familyContributions = World.Freeze<Mock<IFamilyContributionService>>();
             _service = World.Create<GameObject.Services.FactionWarService.FactionWarService>();
         }
@@ -109,6 +112,20 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .WhenAsync(_MinutesPass, 5)
                 .Then(TheAngelSideShouldBeIn_, Act4WarMode.Gathering)
                 .And(LordMukrajuShouldStandInTheCamp_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChangingSideSwapsTheBarAndTheRaidGate()
+        {
+            await new Spec("A player who changes side sees the new side's bar, loses the old raid gate and gets the new one")
+                .GivenAsync(TheAngelKillsTheDemon_Times, 100)
+                .AndAsync(LordMukrajuIsKilled)
+                .WhenAsync(TheAngelBecomesADemon)
+                .Then(TheAngelShouldSeeTheDemonBar)
+                .And(TheRaidGateShownLastTo_ShouldBeClosed_, "angel", true)
+                .WhenAsync(TheDemonBecomesAnAngel)
+                .Then(TheRaidGateShownLastTo_ShouldBeClosed_, "demon", false)
                 .ExecuteAsync();
         }
 
@@ -299,6 +316,28 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             {
                 await _service.RecordMonsterKillAsync(_angel.Character);
             }
+        }
+
+        private Task TheAngelBecomesADemon() => ChangeSideAsync(_angel, FactionType.Demon);
+
+        private Task TheDemonBecomesAnAngel() => ChangeSideAsync(_demon, FactionType.Angel);
+
+        private Task ChangeSideAsync(ClientSession session, FactionType faction)
+        {
+            var previous = session.Character.Faction;
+            session.Character.Faction = faction;
+            session.LastPackets.Clear();
+            return _service.ShowNewSideAsync(session.Character, previous);
+        }
+
+        private void TheAngelShouldSeeTheDemonBar() =>
+            Assert.AreEqual(FactionType.Demon, _angel.LastPackets.OfType<FcPacket>().Single().Faction);
+
+        private void TheRaidGateShownLastTo_ShouldBeClosed_(string who, bool closed)
+        {
+            var gate = Named(who).LastPackets.OfType<GpPacket>().Single();
+            Assert.AreEqual(PortalType.BlueRaid, gate.PortalType);
+            Assert.AreEqual(closed, gate.IsDisabled);
         }
 
         private void TheAngelIsNeutral() => _angel.Character.Faction = FactionType.Neutral;

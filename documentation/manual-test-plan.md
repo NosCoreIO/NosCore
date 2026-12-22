@@ -8053,6 +8053,9 @@ waits for its bar before sending the completion.
       about changing protection and resetting points. Cancel: faction, points and egg stay.
 - [ ] Confirm: protection changes to Angel and exactly one egg disappears. The faction
       display updates; in Glacernon, another character on the map sees the new faction.
+- [ ] In Glacernon the faction bar at the top changes to the new side at once, and your pet carries
+      the new side's emblem for the others. On map 134 with a raid open, the gate of the old side
+      disappears and the new side's gate appears if its raid is open too.
 - [ ] Use another Angel egg: the already-Angel message appears and the egg stays.
 - [ ] Repeat with Demon's Egg (Individual), item 1625, from neutral and Angel protection;
       also switch from Demon to Angel. Contribution points reset only on a successful change.
