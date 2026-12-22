@@ -1428,6 +1428,8 @@ an unknown skill, a ground cast) still stop the auto-attack.
 - [ ] Cast a skill, then cast it again before its slot is ready: nothing is hit, the client
       does not freeze in a casting pose, you can walk and cast another skill at once, and the
       monster stays targeted as it does after a refused cast on the live servers
+- [ ] Attack a monster next to a portal and step through while attacking: in the next map you can
+      walk and attack at once, and the packet log shows `cancel 2` if the cast arrived too late
 - [ ] Hold the basic attack on a monster another character kills: the auto-attack ends the
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends

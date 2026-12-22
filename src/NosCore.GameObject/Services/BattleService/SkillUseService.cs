@@ -79,6 +79,8 @@ namespace NosCore.GameObject.Services.BattleService
             var target = ResolveTarget(packet, clientSession);
             if (target == null)
             {
+                // The client holds the character still until its cast is answered.
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
                 return;
             }
 
