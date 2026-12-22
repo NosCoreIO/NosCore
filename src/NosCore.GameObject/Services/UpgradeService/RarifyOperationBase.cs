@@ -262,6 +262,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         // Re-roll the rarity-driven stat bonuses (defence for armor, damage/concentrate for
         // weapons) to match the new rare tier.
         wearable.SetRarityPoint(rarityPoints, Random);
+        wearable.ResetShellUpgrades();
     }
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx)

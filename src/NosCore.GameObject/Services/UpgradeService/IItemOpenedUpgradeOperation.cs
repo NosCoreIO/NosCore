@@ -15,4 +15,6 @@ public interface IItemOpenedUpgradeOperation : IUpgradeOperation
 
     // Tells the window which kind of item opened it.
     short? WindowArgument => null;
+
+    short SecondWindowArgument => 0;
 }

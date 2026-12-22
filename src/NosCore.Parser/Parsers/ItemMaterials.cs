@@ -86,6 +86,14 @@ namespace NosCore.Parser.Parsers
             [9574] = MaterialType.PremiumRuneScroll,
             [9582] = MaterialType.PremiumRuneScroll,
             [9461] = MaterialType.PremiumRuneScroll,
+            [2723] = MaterialType.SimpleShellPowder,
+            [2724] = MaterialType.ShellPowder,
+            [2725] = MaterialType.ImprovedShellPowder,
+            [2726] = MaterialType.LegendaryShellPowder,
+            [2727] = MaterialType.ShellStabiliser,
+            [13448] = MaterialType.ShellProtectionScroll,
+            [13589] = MaterialType.PowerfulShellProtectionScroll,
+            [13590] = MaterialType.DivineShellUpgradeScroll,
         };
     }
 }

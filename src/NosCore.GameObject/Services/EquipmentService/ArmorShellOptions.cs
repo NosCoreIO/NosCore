@@ -88,6 +88,7 @@ public static class ArmorShellOptions
         ArmorShellOptionType.IncreasedLightResistance => BCardEffect.ElementResistanceLightIncreased,
         ArmorShellOptionType.IncreasedShadowResistance => BCardEffect.ElementResistanceDarkIncreased,
         ArmorShellOptionType.IncreasedAllResistances => BCardEffect.ElementResistanceAllIncreased,
+        ArmorShellOptionType.PvpProtectionAgainstManaDamage => BCardEffect.MaxHpmpMaximumMpIncreased,
         ArmorShellOptionType.IncreasedNaturalHpRecovery => BCardEffect.RecoveryHpRecoveryIncreased,
         ArmorShellOptionType.IncreasedNaturalMpRecovery => BCardEffect.RecoveryMpRecoveryIncreased,
         ArmorShellOptionType.ReducedProductionPointConsumption => BCardEffect.DecreaseProductionPointConsume,

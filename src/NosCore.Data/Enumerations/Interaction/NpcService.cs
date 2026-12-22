@@ -26,6 +26,7 @@ namespace NosCore.Data.Enumerations.Interaction
         SpecialistCardPerfection = 45,
         GoldScrollEquipmentUpgrade = 55,
         FairyUpgrade = 96,
-        FairyEnchantment = 97
+        FairyEnchantment = 97,
+        ShellUpgrade = 105
     }
 }

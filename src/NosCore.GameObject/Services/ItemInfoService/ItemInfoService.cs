@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.FairyBeadService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.RuneService;
+using NosCore.GameObject.Services.ShellUpgradeOptionService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.GameObject.Services.SpecialistHolderService;
 using NodaTime;
@@ -39,6 +40,7 @@ public sealed class ItemInfoService(
     ISpecialistHolderService specialistHolderService,
     IFairyBeadService fairyBeadService,
     IRuneEffectService runeEffects,
+    IShellUpgradeOptionService shellUpgradeOptions,
     IPartnerSkillCatalog partnerSkillCatalog,
     IMateExperienceService mateExperienceService,
     IClock clock) : IItemInfoService
@@ -99,7 +101,7 @@ public sealed class ItemInfoService(
     private EInfoWeaponPacket GenerateWeaponInfo(WearableInstance weapon)
     {
         var item = weapon.Item;
-        var options = LoadShellOptions(weapon);
+        var options = shellUpgradeOptions.Describe(weapon);
         var runes = runeEffects.Describe(weapon);
         return new EInfoWeaponPacket
         {
@@ -125,6 +127,7 @@ public sealed class ItemInfoService(
             MaximumAmmo = item.MaximumAmmo,
             Price = item.Price,
             ShellRarity = weapon.ShellRarity ?? 0,
+            ShellLevel = shellUpgradeOptions.GetShownLevel(weapon),
             BoundCharacterId = weapon.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
@@ -139,7 +142,7 @@ public sealed class ItemInfoService(
     private EInfoArmorPacket GenerateArmorInfo(WearableInstance armor)
     {
         var item = armor.Item;
-        var options = LoadShellOptions(armor);
+        var options = shellUpgradeOptions.Describe(armor);
         var runes = runeEffects.Describe(armor);
         return new EInfoArmorPacket
         {
@@ -155,6 +158,7 @@ public sealed class ItemInfoService(
             DefenceDodge = (short)(item.DefenceDodge + (armor.DefenceDodge ?? 0)),
             Price = item.Price,
             ShellRarity = armor.ShellRarity ?? 0,
+            ShellLevel = shellUpgradeOptions.GetShownLevel(armor),
             BoundCharacterId = armor.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
@@ -411,7 +415,7 @@ public sealed class ItemInfoService(
 
     private EInfoShellPacket GenerateShellInfo(WearableInstance shell)
     {
-        var options = LoadShellOptions(shell);
+        var options = shellUpgradeOptions.Describe(shell);
         return new EInfoShellPacket
         {
             ItemVNum = shell.ItemVNum,
@@ -422,15 +426,6 @@ public sealed class ItemInfoService(
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
         };
-    }
-
-    private List<EInfoShellOptionSubPacket> LoadShellOptions(WearableInstance piece)
-    {
-        var isArmor = piece.Item.EquipmentSlot == EquipmentType.Armor;
-        return (piece.EquipmentOptions ?? [])
-            .OrderBy(o => o.Level)
-            .Select(o => new EInfoShellOptionSubPacket { Level = o.Level, Type = o.Type, Value = o.Value, IsArmor = isArmor })
-            .ToList();
     }
 
     private EInfoJewelryPacket GenerateJewelryInfo(WearableInstance jewel)

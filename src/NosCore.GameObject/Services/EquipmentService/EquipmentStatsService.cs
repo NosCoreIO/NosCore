@@ -20,6 +20,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.RuneService;
+using NosCore.GameObject.Services.ShellUpgradeOptionService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Shared.Enumerations;
 using NosCore.Algorithm.SpPerfectionService;
@@ -36,7 +37,8 @@ public sealed class EquipmentStatsService(
     IEquipmentSetCatalog equipmentSets,
     SpecialistCardService.ISpecialistCardService specialistCardService,
     ISpPerfectionService spPerfectionService,
-    IRuneEffectService runeEffects)
+    IRuneEffectService runeEffects,
+    IShellUpgradeOptionService shellUpgradeOptions)
     : IEquipmentStatsService, ISingletonService
 {
     private static readonly EquipmentType[] Slots = Enum.GetValues<EquipmentType>();
@@ -137,7 +139,7 @@ public sealed class EquipmentStatsService(
             // above; only the flat stats below skip them, having already been counted.
             bcards.AddRange(cardCatalog.GetItemBCards(piece.ItemVNum));
             bcards.AddRange(runeEffects.GetEffects(piece));
-            var options = EquipmentOptions.Of(piece);
+            var options = shellUpgradeOptions.GetRaisedOptions(piece);
             stats = piece.Item.EquipmentSlot switch
             {
                 EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet =>
@@ -256,7 +258,7 @@ public sealed class EquipmentStatsService(
             ? cardCatalog.GetItemBCards(title.TitleType)
             : [];
         var options = new[] { Worn(worn, EquipmentType.MainWeapon), Worn(worn, EquipmentType.SecondaryWeapon) }
-            .OfType<WearableInstance>().SelectMany(EquipmentOptions.Of).ToList();
+            .OfType<WearableInstance>().SelectMany(shellUpgradeOptions.GetRaisedOptions).ToList();
         int Sum(WeaponShellOptionType type) =>
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);

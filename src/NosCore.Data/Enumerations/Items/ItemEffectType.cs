@@ -221,6 +221,11 @@ namespace NosCore.Data.Enumerations.Items
         PremiumFortuneRuneScroll = 1048,
         FortuneRuneScroll = 1049,
         PremiumRuneScroll = 1050,
+        ShellSolvent = 1051,
+        ShellPurifier = 1052,
+        ShellProtectionScroll = 1053,
+        PowerfulShellProtectionScroll = 1054,
+        DivineShellUpgradeScroll = 1055,
 
         BuffPotions = 6600,
         MarriageSeparation = 6969

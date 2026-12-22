@@ -74,5 +74,13 @@ namespace NosCore.Data.Enumerations.Items
         PremiumFortuneRuneScroll = 62,
         FortuneRuneScroll = 63,
         PremiumRuneScroll = 64,
+        SimpleShellPowder = 65,
+        ShellPowder = 66,
+        ImprovedShellPowder = 67,
+        LegendaryShellPowder = 68,
+        ShellStabiliser = 69,
+        ShellProtectionScroll = 70,
+        PowerfulShellProtectionScroll = 71,
+        DivineShellUpgradeScroll = 72,
     }
 }
