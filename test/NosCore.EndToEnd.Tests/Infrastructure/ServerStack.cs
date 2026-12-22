@@ -49,6 +49,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // One world server per channel, on one master and one login server.
         private const string WorldServer = "NosCore.WorldServer";
         private const string MasterServer = "NosCore.MasterServer";
+        private const string LoginServer = "NosCore.LoginServer";
         private const int RecentLines = 200;
         private const string ClockAdvanced = "The clock moved forward to ";
 
@@ -70,7 +71,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
                 // Channels are listed in the order they registered, so each one is up before the next
                 // starts; the login server and the unlisted Act 4 world load alongside them.
-                var login = stack.StartAsync(binaries, "NosCore.LoginServer", "Listening Port", shared, environment);
+                var login = stack.StartAsync(binaries, LoginServer, "Listening Port", shared, environment);
                 var act4 = stack.StartAct4Async(root, binaries, databaseName, environment);
                 for (var channel = 0; channel < channels; channel++)
                 {
@@ -204,10 +205,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var report = new StringBuilder();
             Append(report, "World server errors", Errors(WorldServer).TakeLast(6));
             Append(report, "Master server errors", Errors(MasterServer).TakeLast(6));
+            Append(report, "Login server errors", Errors(LoginServer).TakeLast(6));
             if (connectionClosed)
             {
                 Append(report, "Servers that stopped", _servers.Where(s => s.HasExited).Select(s => $"{s.Name} (exit code {s.ExitCode})"));
                 Append(report, "World server log", _servers.Where(s => s.Name == WorldServer).SelectMany(s => s.Recent.TakeLast(25)));
+                Append(report, "Login server log", _servers.Where(s => s.Name == LoginServer).SelectMany(s => s.Recent.TakeLast(25)));
             }
 
             return report.ToString();

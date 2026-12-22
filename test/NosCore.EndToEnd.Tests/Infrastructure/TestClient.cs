@@ -100,7 +100,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             using var timeout = new CancellationTokenSource(DefaultTimeout);
             while (!ClientCipher.IsCompleteLoginReply(bytes.ToArray()))
             {
-                var read = await stream.ReadAsync(buffer, timeout.Token);
+                int read;
+                try
+                {
+                    read = await stream.ReadAsync(buffer, timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new TimeoutException($"No login reply within {DefaultTimeout.TotalSeconds:0.#} s." + ServerDiagnosis?.Invoke(true));
+                }
+
                 if (read == 0)
                 {
                     break;
