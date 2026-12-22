@@ -1037,6 +1037,11 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Note the blows a fire monster deals the untransformed partner, then transform it: the blows now
       follow the Shadow element's matchup against fire and the partner's added fire resistance together
 
+### New mates arrive healthy
+
+- [ ] Hatch a high-level pet or partner from a NosMate bead, capture a pet, or `$Mate 2105 Pet 90`:
+      its party panel bars and the bars above its head are full, not a sliver
+
 ### Pet food and the NosMate Summoning Book
 
 - [ ] Capture or receive a new pet: the pet window shows no summoning book symbol, and using a NosMate

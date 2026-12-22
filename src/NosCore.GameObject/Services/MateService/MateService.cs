@@ -114,6 +114,8 @@ namespace NosCore.GameObject.Services.MateService
         {
             var mate = Build(row, npcMonster);
             mate.PetSlot = (byte)existing.Count(s => s.MateType == row.MateType);
+            mate.Hp = mate.MaxHp;
+            mate.Mp = mate.MaxMp;
             return mate;
         }
 
