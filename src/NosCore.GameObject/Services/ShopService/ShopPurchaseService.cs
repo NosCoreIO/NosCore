@@ -7,24 +7,26 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.DignityService;
 using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Services.ShellOptionService;
+using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Data.Enumerations.Audit;
 using NosCore.GameObject.Services.PlayerActionLogService;
@@ -32,8 +34,8 @@ using NosCore.GameObject.Services.PlayerActionLogService;
 namespace NosCore.GameObject.Services.ShopService
 {
     public sealed class ShopPurchaseService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
-        IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random,
+        IItemGenerationService itemProvider, IDignityService dignityService, IMinilandService minilandService,
+        IRandomProvider random, ITransferService transferService, ISessionRegistry sessionRegistry,
         IPlayerActionLogService playerActionLog)
         : IShopPurchaseService
     {
@@ -92,7 +94,7 @@ namespace NosCore.GameObject.Services.ShopService
 
             if (shop.OwnerCharacter is { } owner)
             {
-                await BuyFromPlayerShopAsync(characterEntity, shop, owner, slot, amount, (long)(price * percent), price);
+                await BuyFromPlayerShopAsync(characterEntity, shop, owner, slot, amount, price);
                 return;
             }
 
@@ -145,23 +147,43 @@ namespace NosCore.GameObject.Services.ShopService
             return (sbyte)Array.FindLastIndex(ReputationRarityThresholds, threshold => roll <= threshold);
         }
 
+        // The sale is written for both characters at once, so neither can keep both the item and the gold
+        // when the other is saved and the channel stops before it is.
         private async Task BuyFromPlayerShopAsync(PlayerComponentBundle buyer, Shop shop, PlayerComponentBundle owner, short slot,
-            short amount, long cost, long sellAmount)
+            short amount, long price)
         {
-            if (owner.CharacterId == buyer.CharacterId)
+            if (owner.CharacterId == buyer.CharacterId
+                || sessionRegistry.GetSessionByCharacterId(owner.CharacterId) is not { } ownerSession)
             {
                 return;
             }
 
+            SessionPacketLock.Scope ownerPackets;
+            try
+            {
+                // The owner's packets come before the shop, as when the owner closes it. The map is let go
+                // meanwhile: a packet of the owner's holding that lock waits for this map to run.
+                using var timeout = new CancellationTokenSource(ExchangeService.ExchangeService.PartnerLockWait);
+                ownerPackets = await MapExecutor.StepAwayAsync(() => ownerSession.PacketLock.AcquireAsync(timeout.Token).AsTask());
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            using (ownerPackets)
+            {
+                await SellAsync(buyer, shop, owner, slot, amount, price);
+            }
+        }
+
+        private async Task SellAsync(PlayerComponentBundle buyer, Shop shop, PlayerComponentBundle owner, short slot,
+            short amount, long price)
+        {
             IPacket? failure = null;
-            var sold = false;
             var closed = false;
-            InventoryItemInstance? sellerSlot = null;
-            NoscorePocketType sellerType = default;
-            short sellerSlotIndex = 0;
             SellListSubPacket? soldLine = null;
-            List<InventoryItemInstance>? delivered = null;
-            IItemInstance? persisted = null;
+            List<KeyValuePair<long, IvnPacket>>? changes = null;
             using (await shop.Lock.AcquireAsync())
             {
                 var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
@@ -170,11 +192,11 @@ namespace NosCore.GameObject.Services.ShopService
                     return;
                 }
 
-                if (cost > buyer.Gold)
+                if (price > buyer.Gold)
                 {
                     failure = new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 };
                 }
-                else if (sellAmount + owner.Gold > worldConfiguration.Value.MaxGoldAmount)
+                else if (price + owner.Gold > worldConfiguration.Value.MaxGoldAmount)
                 {
                     failure = new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.TradeFailedMaxMoney };
                 }
@@ -186,66 +208,19 @@ namespace NosCore.GameObject.Services.ShopService
                 }
                 else
                 {
-                    // The buyer gets a copy under a new id: an instance id belongs to exactly one inventory.
-                    var copy = (IItemInstance)live.ItemInstance.Clone();
-                    copy.Id = Guid.NewGuid();
-                    copy.Amount = amount;
-                    if (copy is WearableInstance wearable)
+                    changes = await transferService.TransferAsync(
+                        buyer, new TransferOffer(price, 0, new Dictionary<InventoryItemInstance, short>()),
+                        owner, new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [live] = amount }));
+                    if (changes == null)
                     {
-                        // Options are stored per instance id; the copy gets its own rows below.
-                        wearable.EquipmentOptions = null;
-                        var carried = false;
-                        try
+                        if (!inventoryService.CanAddItem(buyer, live.ItemInstance.ItemVNum))
                         {
-                            carried = (await itemInstanceDao.TryInsertOrUpdateAsync(copy) != null)
-                                && await shellOptionService.CopyAsync(live.ItemInstance.Id, copy.Id);
+                            failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
                         }
-                        catch
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(copy.Id);
-                            throw;
-                        }
-
-                        if (!carried)
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(copy.Id);
-                            return;
-                        }
-
-                        await shellOptionService.ReloadAsync(wearable);
-                        persisted = copy;
-                    }
-
-                    // The owner's bag can change while the copy is written, so the amount is taken only if still held.
-                    if (!owner.Inventory.TryConsume(live, amount))
-                    {
-                        if (persisted != null)
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(persisted.Id);
-                        }
-
-                        return;
-                    }
-
-                    buyer.Gold -= cost;
-                    var wholeStack = !owner.Inventory.ContainsKey(live.ItemInstanceId);
-                    var placed = inventoryService.PlaceItem(buyer, InventoryItemInstance.Create(copy, buyer.CharacterId));
-                    delivered = placed?.Select(p => p.Stack).ToList();
-                    if (placed is not { Count: > 0 })
-                    {
-                        inventoryService.RestoreConsumed(owner, live, amount);
-                        buyer.Gold += cost;
-                        if (persisted != null)
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(persisted.Id);
-                        }
-
-                        failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
                     }
                     else
                     {
-                        owner.Gold += sellAmount;
-                        shop.Sell += sellAmount;
+                        shop.Sell += price;
                         item.Amount = (short)((item.Amount ?? 0) - amount);
                         soldLine = new SellListSubPacket { Slot = item.Slot, Amount = amount, SellAmount = item.Amount ?? 0 };
                         if (item.Amount <= 0)
@@ -253,15 +228,9 @@ namespace NosCore.GameObject.Services.ShopService
                             shop.ShopItems.TryRemove(item.Slot, out _);
                         }
 
-                        foreach (var action in PlayerAction.OfPlaced(PlayerActionType.PlayerShopBought, placed, owner.CharacterId, cost))
-                        {
-                            playerActionLog.Record(buyer, action);
-                        }
+                        playerActionLog.Record(buyer, PlayerAction.OfItem(PlayerActionType.PlayerShopBought, live.ItemInstance, amount)
+                            with { OtherCharacterId = owner.CharacterId, Gold = price });
 
-                        sellerSlot = wholeStack ? null : live;
-                        sellerType = live.Type;
-                        sellerSlotIndex = live.Slot;
-                        sold = true;
                         if (shop.ShopItems.IsEmpty)
                         {
                             owner.CloseShop(shop);
@@ -277,12 +246,12 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            if (!sold || delivered == null)
+            if (changes == null)
             {
                 return;
             }
 
-            await owner.SendPacketAsync(sellerSlot.GeneratePocketChange(sellerType.ToPocketType(), sellerSlotIndex));
+            await owner.SendPacketsAsync(changes.Where(c => c.Key == owner.VisualId).Select(c => c.Value));
             await owner.SendPacketAsync(owner.GenerateGold());
             await owner.SendPacketAsync(new SellListPacket { ValueSold = shop.Sell, SellListSubPacket = [soldLine] });
             if (closed)
@@ -294,7 +263,7 @@ namespace NosCore.GameObject.Services.ShopService
                 await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
             }
 
-            await buyer.SendPacketsAsync(delivered.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
+            await buyer.SendPacketsAsync(changes.Where(c => c.Key == buyer.VisualId).Select(c => c.Value));
             await buyer.SendPacketAsync(new SMemoiPacket
             {
                 Type = SMemoType.SuccessNpc,

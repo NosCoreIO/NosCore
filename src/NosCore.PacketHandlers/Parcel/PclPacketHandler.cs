@@ -9,6 +9,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -18,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Parcel
 {
-    public class PclPacketHandler(IParcelClaimService parcelClaimService) : PacketHandler<PclPacket>, IWorldPacketHandler
+    public class PclPacketHandler(IParcelClaimService parcelClaimService, ISaveService saveService) : PacketHandler<PclPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PclPacket getGiftPacket, ClientSession clientSession)
         {
@@ -52,6 +53,8 @@ namespace NosCore.PacketHandlers.Parcel
                     await clientSession.SendPacketAsync(new ParcelPacket { Type = ParcelPacketType.NotEnoughSpace, Box = MailBoxType.Received, Id = id });
                     break;
                 case ParcelClaimOutcome.Claimed:
+                    // The parcel is already gone from the master, so the bag must not wait for the next save.
+                    await saveService.SaveAsync(clientSession);
                     await clientSession.SendPacketsAsync(claim.Placed.Select(p => p.Stack.GeneratePocketChange(p.Stack.Type.ToPocketType(), p.Stack.Slot)));
                     await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Red, Game18NConstString.ParcelReceived,
                         2, claim.ItemVNum.ToString(), claim.Amount));

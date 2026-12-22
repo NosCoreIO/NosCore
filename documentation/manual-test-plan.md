@@ -8150,3 +8150,16 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
       nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
 - [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
+
+## A channel that stops after a sale or a claim
+
+Stop the world server process (kill it, no clean shutdown) right after each step, then start it and log
+both characters in again.
+
+- [ ] Buy part of a stack from another player's private shop: the buyer keeps what was bought and paid,
+      and the owner keeps the gold and has only what was left
+- [ ] Take an item out of a parcel: it is in the bag and the parcel is gone
+- [ ] Finish a quest or a raid with a full bag, so the reward goes to the parcel box: the quest is done
+      or the raid seal spent, and the reward waits in the parcel box once
+- [ ] Not verifiable from a stock client: a save the database refuses during a bazaar listing, purchase
+      or collection, which the unit tests cover

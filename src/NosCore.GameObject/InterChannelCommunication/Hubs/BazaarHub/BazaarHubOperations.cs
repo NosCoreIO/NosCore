@@ -10,7 +10,6 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Shared.I18N;
 using System;
@@ -20,8 +19,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 
 // The channel side of a bazaar operation. A request is retried with the same operation id,
 // which the master answers with its first result. Once the master accepted, the channel
-// applies the result, saves the character at once and settles; if it cannot apply it, it
-// compensates instead.
+// applies the result, saves the character at once and settles; if it cannot apply or save it,
+// it compensates instead.
 public static class BazaarHubOperations
 {
     private const int Attempts = 3;
@@ -88,14 +87,10 @@ public static class BazaarHubOperations
         TimeSpan.FromMinutes(30)
     };
 
-    public static async Task SettleAsync(this IBazaarHub hub, ISaveService saveService, ClientSession session,
-        Guid operationId, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
-    {
-        await saveService.SaveAsync(session);
-
-        await ResolveAsync(() => hub.SettleBazaarAsync(operationId), LogLanguageKey.BAZAAR_SETTLE_FAILED,
+    public static Task SettleAsync(this IBazaarHub hub, Guid operationId, ILogger logger,
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) =>
+        ResolveAsync(() => hub.SettleBazaarAsync(operationId), LogLanguageKey.BAZAAR_SETTLE_FAILED,
             operationId, logger, logLanguage);
-    }
 
     public static Task CompensateAsync(this IBazaarHub hub, Guid operationId, ILogger logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) =>

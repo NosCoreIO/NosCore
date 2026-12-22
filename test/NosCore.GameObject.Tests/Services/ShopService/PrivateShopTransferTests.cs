@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -17,9 +18,11 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShopService;
+using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
 using Moq;
 using NosCore.Algorithm.ShellService;
@@ -58,7 +61,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private readonly Dictionary<short, Guid> _ownerInstances = new();
         private Exception _buyFailure;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
-        private IDao<IItemInstanceDto?, Guid> _itemInstanceDao;
         private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
         private Guid _weaponId;
 
@@ -90,9 +92,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
-            _itemInstanceDao = new Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog,
-                World.DbContextBuilder, EntityMapper.Instance);
             _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
 
             _buyer.Character.Gold = 10_000;
@@ -166,11 +165,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         [TestMethod]
-        public async Task BuyingEquipmentWhoseOptionsCannotBeCopiedIsRefused()
+        public async Task ASaleThatCannotBeWrittenIsRefused()
         {
-            await new Spec("Buying equipment whose options cannot be copied is refused")
+            await new Spec("A sale that cannot be written for both characters is refused")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
-                .WhenAsync(TheBuyerBuysTheWeaponButItsOptionsCannotBeCopied)
+                .WhenAsync(TheBuyerBuysTheWeaponButTheSaleCannotBeWritten)
                 .Then(TheBuyerShouldHave_Gold, 10_000L)
                 .And(TheOwnerShouldHave_Gold, 0L)
                 .And(TheOwnerShouldStillHoldTheWeapon)
@@ -181,7 +180,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         [TestMethod]
         public async Task AWeaponTheOwnerGivesUpWhileItsSaleIsWrittenIsNotSoldAsWell()
         {
-            await new Spec("A weapon the owner gives up while its sale is written is not sold as well")
+            await new Spec("A weapon the owner gives up while the buyer waits for the owner is not sold as well")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
                 .WhenAsync(TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp)
                 .Then(TheBuyerShouldHoldNoWeapon)
@@ -348,28 +347,33 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
         }
 
-        private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.InventoryService, World.WorldConfiguration, _items,
-            World.Create<DignityService>(), options ?? _options, _itemInstanceDao, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
-            World.Random.Object, World.ActionLog.Object);
-
-        private Task TheBuyerBuysTheWeapon() =>
-            Purchases(_options).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
-
-        private Task TheBuyerBuysTheWeaponButItsOptionsCannotBeCopied()
+        private ShopPurchaseService Purchases()
         {
-            var options = new Mock<IShellOptionService>();
-            options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>())).ReturnsAsync(false);
-            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+            World.Inject<IItemGenerationService>(_items);
+            return World.Create<ShopPurchaseService>();
         }
 
-        private Task TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp()
+        private Task TheBuyerBuysTheWeapon() =>
+            Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+
+        private Task TheBuyerBuysTheWeaponButTheSaleCannotBeWritten()
         {
-            var options = new Mock<IShellOptionService>();
-            options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
-                .Callback(() => Assert.IsTrue(_owner.Character.Inventory.TryConsume(
-                    _owner.Character.Inventory[_weaponId], 1)))
-                .ReturnsAsync(true);
-            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+            World.Freeze<Mock<ITransferService>>().Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(),
+                    It.IsAny<TransferOffer>(), It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
+                .ReturnsAsync((List<KeyValuePair<long, IvnPacket>>?)null);
+            return Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+        }
+
+        private async Task TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp()
+        {
+            Task purchase;
+            using (await _owner.PacketLock.AcquireAsync())
+            {
+                purchase = Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+                Assert.IsTrue(_owner.Character.Inventory.TryConsume(_owner.Character.Inventory[_weaponId], 1));
+            }
+
+            await purchase;
         }
 
         private void TheOwnerShouldStillHoldTheWeapon() =>

@@ -61,7 +61,8 @@ namespace NosCore.GameObject.Services.BazaarService
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
             IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
-            IBazaarListService bazaarList, IMinilandService minilandService, IPlayerActionLogService playerActionLog)
+            IBazaarListService bazaarList, IMinilandService minilandService, IPlayerActionLogService playerActionLog,
+            IItemDeliveryService itemDelivery)
         : IBazaarTradeService
     {
         private enum TradeState
@@ -69,11 +70,12 @@ namespace NosCore.GameObject.Services.BazaarService
             Unreachable,
             Refused,
             NotApplied,
+            NotSaved,
             Settled
         }
 
         private async Task<(TradeState State, T? Answer)> TradeAsync<T>(ClientSession session, LogLanguageKey failure,
-            Func<Guid, Task<T>> request, Func<T, bool> accepted, Func<T, Task<bool>> apply)
+            Func<Guid, Task<T>> request, Func<T, bool> accepted, Func<T, Task<Func<Task>?>> apply)
         {
             var operationId = Guid.NewGuid();
             T answer;
@@ -93,13 +95,22 @@ namespace NosCore.GameObject.Services.BazaarService
                 return (TradeState.Refused, answer);
             }
 
-            if (!await apply(answer))
+            if (await apply(answer) is not { } undo)
             {
                 await bazaarHub.CompensateAsync(operationId, logger, logLanguage);
                 return (TradeState.NotApplied, answer);
             }
 
-            await bazaarHub.SettleAsync(saveService, session, operationId, logger, logLanguage);
+            // Settled with a character the database still holds as before, the master's side would outlive
+            // a channel that stops before its next save.
+            if (!await saveService.SaveAsync(session))
+            {
+                await undo();
+                await bazaarHub.CompensateAsync(operationId, logger, logLanguage);
+                return (TradeState.NotSaved, answer);
+            }
+
+            await bazaarHub.SettleAsync(operationId, logger, logLanguage);
             return (TradeState.Settled, answer);
         }
 
@@ -177,24 +188,19 @@ namespace NosCore.GameObject.Services.BazaarService
                 {
                     if (!BazaarHubOperations.CanApply(session)
                         || !session.Character.Inventory.TryGetValue(bazar.ItemInstanceId, out var stack)
-                        || (stack.ItemInstance.Amount < listing.Amount) || (session.Character.Gold < tax))
+                        || (session.Character.Gold < tax)
+                        || !session.Character.Inventory.TryConsume(stack, listing.Amount))
                     {
-                        return Task.FromResult(false);
+                        return Task.FromResult<Func<Task>?>(null);
                     }
 
-                    left = stack;
-                    if (stack.ItemInstance.Amount == listing.Amount)
-                    {
-                        session.Character.Inventory.Remove(stack.ItemInstanceId);
-                        left = null;
-                    }
-                    else
-                    {
-                        stack.ItemInstance.Amount -= listing.Amount;
-                    }
-
+                    left = session.Character.Inventory.ContainsKey(stack.ItemInstanceId) ? stack : null;
                     session.Character.Gold -= tax;
-                    return Task.FromResult(true);
+                    return Task.FromResult<Func<Task>?>(async () =>
+                    {
+                        session.Character.Gold += tax;
+                        await itemDelivery.ReturnConsumedAsync(session.Character, stack, listing.Amount);
+                    });
                 });
 
             switch (state)
@@ -281,7 +287,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     if (!BazaarHubOperations.CanApply(session) || (session.Character.Gold < price)
                         || !await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
                     {
-                        return false;
+                        return null;
                     }
 
                     placed = inventoryService.PlaceItem(session.Character,
@@ -289,11 +295,15 @@ namespace NosCore.GameObject.Services.BazaarService
                     if (placed is not { Count: > 0 })
                     {
                         await BazaarHubOperations.DropAsync(itemInstanceDao, item);
-                        return false;
+                        return null;
                     }
 
                     session.Character.Gold -= price;
-                    return true;
+                    return async () =>
+                    {
+                        session.Character.Gold += price;
+                        await TakeBackAsync(session, placed, item);
+                    };
                 });
 
             switch (state)
@@ -377,20 +387,22 @@ namespace NosCore.GameObject.Services.BazaarService
                 {
                     if (answer is null || !BazaarHubOperations.CanApply(session) || (session.Character.Gold + answer.Gold > maxGold))
                     {
-                        return false;
+                        return null;
                     }
+
+                    IItemInstance? item = null;
 
                     if (answer.Item != null)
                     {
                         // Read back from the database: the claim crossed the bus as the base item type.
                         var listedId = answer.Item.Id;
                         var listed = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == listedId);
-                        var item = itemProvider.Convert(listed ?? answer.Item);
+                        item = itemProvider.Convert(listed ?? answer.Item);
                         item.Id = Guid.NewGuid();
                         item.Amount = answer.ReturnedAmount;
                         if (!await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
                         {
-                            return false;
+                            return null;
                         }
 
                         placed = inventoryService.PlaceItem(session.Character,
@@ -398,12 +410,19 @@ namespace NosCore.GameObject.Services.BazaarService
                         if (placed is not { Count: > 0 })
                         {
                             await BazaarHubOperations.DropAsync(itemInstanceDao, item);
-                            return false;
+                            return null;
                         }
                     }
 
                     session.Character.Gold += answer.Gold;
-                    return true;
+                    return async () =>
+                    {
+                        session.Character.Gold -= answer.Gold;
+                        if (placed != null && item != null)
+                        {
+                            await TakeBackAsync(session, placed, item);
+                        }
+                    };
                 });
 
             if (state != TradeState.Settled || claim == null)
@@ -454,6 +473,15 @@ namespace NosCore.GameObject.Services.BazaarService
                 ItemVNum = bz.ItemInstance.ItemVNum
             });
             await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
+        }
+
+        // Runs right after the placement, under the same packet lock, so nothing can have used it since.
+        private async Task TakeBackAsync(ClientSession session, IReadOnlyCollection<PlacedStack> placed, IItemInstance item)
+        {
+            if (session.Character.Inventory.TryUndoPlacement(placed))
+            {
+                await BazaarHubOperations.DropAsync(itemInstanceDao, item);
+            }
         }
 
         private long Payout(BazaarItemDto listing, short soldAmount)

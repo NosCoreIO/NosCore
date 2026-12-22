@@ -22,7 +22,9 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
@@ -33,7 +35,8 @@ namespace NosCore.GameObject.Services.InventoryService
     public class ItemDeliveryService(IInventoryService inventoryService, IMailHub mailHub, IClock clock, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<EquipmentOptionDto, Guid> equipmentOptionDao, IParcelRecoveryService parcelRecovery,
         ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IOptions<WorldConfiguration> worldConfiguration) : IItemDeliveryService
+        IOptions<WorldConfiguration> worldConfiguration, ISessionRegistry sessionRegistry, ISaveService saveService)
+        : IItemDeliveryService
     {
         public Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item) =>
             DeliverAsync(player, item, ItemOverflow.Parcel);
@@ -120,6 +123,7 @@ namespace NosCore.GameObject.Services.InventoryService
                         mailMayBeSent = true;
                         if (await mailHub.SendMailAsync(mail))
                         {
+                            await SaveAsync(player);
                             return;
                         }
 
@@ -154,6 +158,16 @@ namespace NosCore.GameObject.Services.InventoryService
             logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
                 player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize(options, DetailJson));
+        }
+
+        // The parcel is stored at once; the character has to be too, or a channel that stops before the next
+        // save gives back what paid for it (a quest, a raid seal, the item that went to the parcel box).
+        private async Task SaveAsync(PlayerComponentBundle player)
+        {
+            if (sessionRegistry.GetSessionByCharacterId(player.CharacterId) is { } session)
+            {
+                await saveService.SaveAsync(session);
+            }
         }
 
         private static readonly JsonSerializerOptions DetailJson =

@@ -70,6 +70,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             _master = World.Create<BazaarTestMaster>();
             _hub = new InterceptingHub(_master.Hub);
             _saveService = new Mock<ISaveService>();
+            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
             _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
@@ -324,6 +325,61 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AListingWhoseSaveFailsIsCompensated()
+        {
+            await new Spec("A listing the database will not save goes back to the bag and off the bazaar")
+                .Given(TheSellerHolds_Items, (short)99)
+                .And(TheSellerHas_Gold, 1000L)
+                .And(TheDatabaseRefusesEverySave)
+                .WhenAsync(TheSellerLists_, (short)99)
+                .Then(TheSellerShouldHold_Items, 99)
+                .And(TheSellerShouldHave_Gold, 1000L)
+                .And(BuyersShouldSee_Listings, 0)
+                .And(TheSellerShouldHave_Listings, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABuyWhoseSaveFailsIsCompensated()
+        {
+            await new Spec("A buy the database will not save is taken back and the listing keeps its stock")
+                .GivenAsync(AListingOf_At_, (short)10, 50L)
+                .And(TheBuyerHas_Gold, 1000L)
+                .And(TheDatabaseRefusesEverySave)
+                .WhenAsync(TheBuyerBuys_, (short)3)
+                .Then(TheBuyerShouldHold_Items, 0)
+                .And(TheBuyerShouldHave_Gold, 1000L)
+                .And(TheListingShouldHold_, (short)10)
+                .And(BuyersShouldSee_Listings, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACollectionWhoseSaveFailsIsCompensated()
+        {
+            await new Spec("A collection the database will not save is taken back and can be collected again")
+                .GivenAsync(AListingOf_At_, (short)10, 50L)
+                .And(TheBuyerHas_Gold, 1000L)
+                .AndAsync(TheBuyerBuys_, (short)4)
+                .And(TheDatabaseRefusesEverySave)
+                .WhenAsync(TheSellerCollects)
+                .Then(TheSellerShouldHave_Gold, 0L)
+                .And(TheSellerShouldHold_Items, 0)
+                .And(TheDatabaseSavesAgain)
+                .AndAsync(TheSellerCollects)
+                .And(TheSellerShouldHave_Gold, 190L)
+                .And(TheSellerShouldHold_Items, 6)
+                .And(TheListingShouldBeGone)
+                .ExecuteAsync();
+        }
+
+        private void TheDatabaseRefusesEverySave() =>
+            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
+
+        private void TheDatabaseSavesAgain() =>
+            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+
         private IShellOptionService _failingOptions;
 
         private void OptionsCannotBeCopied()
@@ -340,7 +396,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             new(World.InventoryService, World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
                 NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object);
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object,
+                World.Create<ItemDeliveryService>());
 
         private async Task AListingOf_At_(short amount, long price) =>
             _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,
