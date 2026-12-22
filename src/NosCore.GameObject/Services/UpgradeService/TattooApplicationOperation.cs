@@ -50,8 +50,7 @@ public sealed class TattooApplicationOperation(IInventoryService inventoryServic
     public async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
         var character = session.Character;
-        if (character.InExchangeOrShop
-            || character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType)
+        if (character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType)
                 is not { ItemInstance.Item: { Effect: ItemEffectType.TattooPattern } pattern } patternSlot)
         {
             return [];

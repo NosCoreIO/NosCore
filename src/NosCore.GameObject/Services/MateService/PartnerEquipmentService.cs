@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.MateService
             var mate = FindPartner(character, partnerSlot);
             var pocket = mate?.EquipmentPocket;
             var inventoryItem = character.Inventory.LoadBySlotAndType(slot, from);
-            if (character.InExchangeOrShop || mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
+            if (mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
             {
                 return;
             }
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             var mate = FindPartner(character, partnerSlot);
             var pocket = mate?.EquipmentPocket;
-            if (character.InExchangeOrShop || mate == null || pocket == null
+            if (mate == null || pocket == null
                 || character.Inventory.LoadBySlotAndType(slot, pocket.Value) == null)
             {
                 return;

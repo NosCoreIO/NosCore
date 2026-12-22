@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
@@ -110,7 +111,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private void CharacterIsInShop()
         {
-            Session.Character.InShop = true;
+            Session.Character.Occupation = OccupationState.KeepingShop;
         }
 
         private async Task OpeningBazaarViaMiddleware()

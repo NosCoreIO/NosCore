@@ -99,18 +99,6 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         [TestMethod]
-        public async Task DroppingWhileAPrivateShopIsOpenShouldFail()
-        {
-            await new Spec("Dropping while a private shop is open should fail")
-                .Given(CharacterHasDroppableItem)
-                .And(CharacterHasAPrivateShopOpen)
-                .WhenAsync(DroppingOneItem)
-                .Then(ShouldReceiveCantDropMessage)
-                .And(InventoryShouldNotBeEmpty)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task AnItemPutDownShowsNoOwner()
         {
             await new Spec("An item put down shows no owner")
@@ -150,9 +138,6 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void TheDropShouldShowOwner_(long owner) =>
             Assert.AreEqual(owner, Session.Character.MapInstance.LastPackets.OfType<DropPacket>().Single().OwnerId);
-
-        private void CharacterHasAPrivateShopOpen() =>
-            Session.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
 
         private void The_Of_ShouldBeRecorded(PlayerActionType type, int amount) =>
             Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Session.Character.CharacterId

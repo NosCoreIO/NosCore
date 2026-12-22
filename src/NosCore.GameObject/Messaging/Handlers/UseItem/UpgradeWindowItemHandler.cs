@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var operation = operations.OfType<IItemOpenedUpgradeOperation>()
                 .FirstOrDefault(o => o.IsOpenedBy(item));
-            if (operation is null || evt.ClientSession.Character.InExchangeOrShop)
+            if (operation is null)
             {
                 return Task.CompletedTask;
             }

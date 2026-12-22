@@ -40,7 +40,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
 
         var session = evt.ClientSession;
         var character = session.Character;
-        if (character.InExchangeOrShop || character.Hp <= 0
+        if (character.Hp <= 0
             || character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)?.ItemInstanceId
                 != evt.InventoryItem.ItemInstanceId || evt.InventoryItem.ItemInstance.Amount <= 0)
         {

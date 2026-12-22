@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -222,19 +223,6 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         }
 
         [TestMethod]
-        public async Task AFlagIsNotPlantedFromAShop()
-        {
-            await new Spec("A character running a shop cannot plant a flag")
-                .Given(TheAngelHasA_, AngelFlagVNum)
-                .And(TheAngelIsInAShop)
-                .WhenAsync(TheAngelUsesIt)
-                .Then(NoCampShouldStand)
-                .And(TheItemShouldBeKept)
-                .And(TheAngelShouldBeToldNothing)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task ADeadCharacterCannotPlantAFlag()
         {
             await new Spec("A dead character's flag builds nothing")
@@ -316,8 +304,6 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         }
 
         private void GlacernonIsAnInstance() => _glacernon.MapInstanceType = MapInstanceType.NormalInstance;
-
-        private void TheAngelIsInAShop() => _angel.Character.InShop = true;
 
         private void TheAngelIsDead() => _angel.Character.Hp = 0;
 

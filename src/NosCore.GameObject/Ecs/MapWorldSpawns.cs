@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Arch.Core;
 using NodaTime;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -208,7 +209,7 @@ public static class MapWorldSpawns
                 new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, false, false, false, false),
                 new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
                 new SpeedComponent(spawn.Speed),
-                new PlayerStateComponent(spawn.Account, spawn.Script, false, false, false, true, now, now, 0, 0, now),
+                new PlayerStateComponent(spawn.Account, spawn.Script, false, false, OccupationState.Free, now, now, 0, 0, now),
                 new DigestionComponent(new DigestionState()),
                 PendingDelayComponent.Fresh,
                 WalkAllowanceComponent.Fresh,

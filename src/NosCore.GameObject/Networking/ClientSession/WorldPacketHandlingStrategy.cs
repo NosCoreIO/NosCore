@@ -181,13 +181,6 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return true;
         }
 
-        if (session.HasSelectedCharacter && (attr.Scopes & Scope.InTrade) == 0 && session.Character.InExchangeOrShop)
-        {
-            logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], packet.Header);
-            Refused("in_shop");
-            return false;
-        }
-
         var isMfa = packet is GuriPacket guri && guri.Type == GuriPacketType.TextInput && guri.Argument == 3 && guri.VisualId == 0;
         if (session.AwaitsCode && !isMfa)
         {
@@ -239,6 +232,13 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
         {
             logger.LogDebug(logLanguage[LogLanguageKey.PACKET_REFUSED_WHILE_DEAD], packet.Header);
             Refused("dead");
+            return false;
+        }
+
+        if (character.InExchangeOrShop && (attr.Scopes & Scope.InTrade) == 0)
+        {
+            logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], packet.Header);
+            Refused("in_shop");
             return false;
         }
 

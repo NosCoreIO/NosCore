@@ -62,11 +62,6 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        if (session.Character.InExchangeOrShop)
-        {
-            return Array.Empty<IPacket>();
-        }
-
         var earlyReject = TryReject(session, packet);
         if (earlyReject is not null)
         {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -68,18 +69,6 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
                 .Then(TheBeadKeepsTheFairyAt_Percent, (short)40)
                 .And(TheBeadKeepsTheBond)
                 .And(TheFairyIsGoneFromTheBag)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task NothingIsStoredInAShop()
-        {
-            await new Spec("A character running a shop cannot put a fairy in a bead")
-                .Given(A_InTheBeadSlot, FairyBeadVNum)
-                .And(ABoundFairyAt_Percent, (short)40)
-                .And(TheCharacterIsInAShop)
-                .When(StoringTheFairyFrom_, NoscorePocketType.Equipment)
-                .Then(NothingIsStored)
                 .ExecuteAsync();
         }
 
@@ -167,8 +156,6 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
             Bead().ElementRate = elementRate;
             Bead().BoundCharacterId = Session.Character.CharacterId;
         }
-
-        private void TheCharacterIsInAShop() => Session.Character.InShop = true;
 
         private void StoringTheFairyFrom_(NoscorePocketType pocket) =>
             _stored = World.Create<GameObject.Services.FairyBeadService.FairyBeadService>()

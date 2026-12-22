@@ -88,8 +88,9 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     public LifeState Life => IsAlive ? LifeState.Alive : DownState;
 
-    public bool InExchange => Exchange != null;
-    public bool InExchangeOrShop => InShop || InExchange;
+    public bool InExchange => Occupation == OccupationState.Trading;
+    public bool InShop => Occupation == OccupationState.KeepingShop;
+    public bool InExchangeOrShop => Occupation != OccupationState.Free;
 
     // One bit per option at (option - 1), except the last two, which the client reads two bits higher.
     // The mouse aim bit is set while the lock is off.

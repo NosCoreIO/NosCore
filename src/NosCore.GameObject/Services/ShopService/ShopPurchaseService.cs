@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Algorithm.DignityService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;

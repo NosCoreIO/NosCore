@@ -4292,6 +4292,10 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       line shows, the shop sign leaves the map and the character stands up
 - [ ] With a private shop open, drop an item, open a warehouse or use the upgrade window: nothing
       happens; a second character asking the owner to trade is refused
+- [ ] Have a monster hit a player whose private shop is open: the shop sign leaves the map and the
+      owner stands up
+- [ ] Have a monster hit either side of an open trade: both trade windows close and nothing changes
+      hands
 
 ### NosMall deliveries
 
