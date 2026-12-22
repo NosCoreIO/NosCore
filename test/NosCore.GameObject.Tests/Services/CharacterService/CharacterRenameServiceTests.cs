@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             ExistingCharacter = CharacterMapping.Save(Session.Character);
             ExistingCharacter.ShouldRename = true;
             await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
         }
 
         [TestMethod]

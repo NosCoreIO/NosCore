@@ -638,35 +638,7 @@ namespace NosCore.Tests.Shared
                 Password = new Sha512Hasher().Hash("test")
             }).OrThrowAsync();
 
-            var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
-            {
-                Create<CharNewPacketHandler>(),
-                Create<BlInsPackettHandler>(),
-                Create<UseItemPacketHandler>(),
-                Create<FinsPacketHandler>(),
-                Create<FriendInvitePacketHandler>(),
-                Create<SelectPacketHandler>(),
-                Create<CSkillPacketHandler>(),
-                Create<CBuyPacketHandler>(),
-                Create<CRegPacketHandler>(),
-                Create<CScalcPacketHandler>()
-            }, GeneratedPacketMetadata.Instance);
-            var session = new ClientSession(
-                NullLogger<ClientSession>.Instance,
-                registry,
-                new Mock<ILogLanguageLocalizer<Networking.Resource.LogLanguageKey>>().Object,
-                LogLanguageLocalizer,
-                PubSubHub.Object,
-                new Mock<NosCore.Networking.Encoding.IEncoder>().Object,
-                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder(),
-                    ActionLog.Object, Create<ISerializer>()),
-                disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
-                SessionRegistry,
-                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object)
-            {
-                SessionId = id
-            };
-
+            var session = Connect(id, packetHandlers, disconnectHandlers);
             var characterDto = new CharacterDto
             {
                 CharacterId = id,
@@ -687,10 +659,6 @@ namespace NosCore.Tests.Shared
                 MaxPartnerCount = 3
             };
             await CharacterDao.TryInsertOrUpdateAsync(characterDto).OrThrowAsync();
-            var channel = new Mock<IChannel>();
-            channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
-            session.RegisterChannel(channel.Object);
-            _sessions.Add(session);
             session.InitializeAccount(account);
 
             var mapInstance = GetBaseMap(TestMapId);
@@ -730,11 +698,64 @@ namespace NosCore.Tests.Shared
                 new ConcurrentDictionary<long, long>()));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerMatesComponent(
                 new ConcurrentDictionary<long, GameObject.Services.MateService.Mate>()));
+            session.Life.TryFire(SessionTrigger.SelectCharacter);
             session.SetPlayerEntity(playerEntity, ecs);
-
-            SessionWorlds.AddOrUpdate(session, this);
             group.JoinGroup(session.Character);
             session.Account = account;
+            return session;
+        }
+
+        // The player of that session comes back on a new connection, which has not signed in yet.
+        public ClientSession Reconnect(ClientSession session, List<IPacketHandler>? packetHandlers = null)
+        {
+            session.ClearPlayerEntity();
+            return Connect(session.SessionId, packetHandlers, null);
+        }
+
+        // The same, signed in and choosing a character.
+        public ClientSession SignInAgain(ClientSession session, List<IPacketHandler>? packetHandlers = null)
+        {
+            var again = Reconnect(session, packetHandlers);
+            again.InitializeAccount(session.Account);
+            return again;
+        }
+
+        private ClientSession Connect(int id, List<IPacketHandler>? packetHandlers, List<ISessionDisconnectHandler>? disconnectHandlers)
+        {
+            var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
+            {
+                Create<CharNewPacketHandler>(),
+                Create<BlInsPackettHandler>(),
+                Create<UseItemPacketHandler>(),
+                Create<FinsPacketHandler>(),
+                Create<FriendInvitePacketHandler>(),
+                Create<SelectPacketHandler>(),
+                Create<CSkillPacketHandler>(),
+                Create<CBuyPacketHandler>(),
+                Create<CRegPacketHandler>(),
+                Create<CScalcPacketHandler>()
+            }, GeneratedPacketMetadata.Instance);
+            var session = new ClientSession(
+                NullLogger<ClientSession>.Instance,
+                registry,
+                new Mock<ILogLanguageLocalizer<Networking.Resource.LogLanguageKey>>().Object,
+                LogLanguageLocalizer,
+                PubSubHub.Object,
+                new Mock<NosCore.Networking.Encoding.IEncoder>().Object,
+                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder(),
+                    ActionLog.Object, Create<ISerializer>()),
+                disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
+                SessionRegistry,
+                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object)
+            {
+                SessionId = id
+            };
+
+            var channel = new Mock<IChannel>();
+            channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
+            session.RegisterChannel(channel.Object);
+            _sessions.Add(session);
+            SessionWorlds.AddOrUpdate(session, this);
             return session;
         }
 

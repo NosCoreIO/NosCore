@@ -66,13 +66,17 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public bool TryGetCharacter(out PlayerComponentBundle character) => Player.TryGet(out character);
 
-        public bool GameStarted { get; set; }
+        public SessionLife Life { get; } = new();
 
-        public bool IsClosing { get; private set; }
+        public bool AwaitsCode => Life.State == SessionState.AwaitingCode;
 
-        // Once saved and handed to another channel, that channel owns the character: nothing this
-        // session does afterwards is handled or written.
-        public bool IsHandedOver { get; private set; }
+        public bool IsOnCharacterScreen => Life.State == SessionState.ChoosingCharacter;
+
+        public bool IsInGame => Life.State == SessionState.InGame;
+
+        public bool IsClosing => Life.State is SessionState.Closing or SessionState.HandedOver;
+
+        public bool IsHandedOver => Life.State == SessionState.HandedOver;
 
         [AllowNull]
         public AccountDto Account
@@ -105,6 +109,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             Account = accountDto;
             IsAuthenticated = true;
+            Life.TryFire(accountDto.MfaSecret != null && !Auth.MfaValidated ? SessionTrigger.AskForCode : SessionTrigger.SignIn);
             if (Channel != null)
             {
                 sessionRegistry.Register(new SessionInfo
@@ -191,7 +196,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                 _logger.LogWarning(logLanguage[LogLanguageKey.PACKET_IN_FLIGHT_ON_DISCONNECT], SessionId);
             }
 
-            IsClosing = true;
+            Life.TryFire(SessionTrigger.Close);
             try
             {
                 if (!HasSelectedCharacter)
@@ -244,8 +249,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         // claim has to be gone before the client is told where to go.
         public Task HandOverAsync()
         {
-            IsHandedOver = true;
-            IsClosing = true;
+            Life.TryFire(SessionTrigger.HandOver);
             return Auth.ReleaseAsync();
         }
 

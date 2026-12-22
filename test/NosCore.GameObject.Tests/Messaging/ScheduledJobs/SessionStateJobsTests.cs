@@ -132,7 +132,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
         private Task TheSessionIsHandedToAnotherChannel() => Session.HandOverAsync();
 
-        private void TheSessionIsOnTheCharacterScreen() => Session.ClearPlayerEntity();
+        private void TheSessionIsOnTheCharacterScreen() => Session = World.SignInAgain(Session);
 
         private Task ThePeriodicSaveRunsToTheEnd()
         {

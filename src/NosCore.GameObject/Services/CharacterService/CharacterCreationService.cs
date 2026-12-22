@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
         public async Task CreateFromJobAsync(ClientSession clientSession, CharacterCreationRequest request)
         {
-            if (clientSession.HasSelectedCharacter)
+            if (!clientSession.IsOnCharacterScreen)
             {
                 return;
             }
@@ -175,7 +175,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
         public async Task CreateAsync(ClientSession clientSession, CharacterCreationRequest packet)
         {
-            if (clientSession.HasSelectedCharacter)
+            if (!clientSession.IsOnCharacterScreen)
             {
                 return;
             }

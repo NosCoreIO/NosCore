@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Services.AuthService
 
                 logger.LogInformation(logLanguage[LogLanguageKey.ACCOUNT_ARRIVED],
                     clientSession.Account.Name);
-                if (!clientSession.Auth.MfaValidated && clientSession.Account.MfaSecret != null)
+                if (clientSession.AwaitsCode)
                 {
                     await clientSession.SendPacketAsync(new GuriPacket
                     {

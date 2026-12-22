@@ -507,7 +507,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private async Task GameStartShouldFinishAsync()
         {
             await GameStart.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.IsTrue(Session.GameStarted);
+            Assert.IsTrue(Session.IsInGame);
         }
 
         private void AnErrorShouldBeLogged() =>
@@ -521,18 +521,16 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void GameAlreadyStarted()
         {
-            Session.GameStarted = true;
+            Session.Life.TryFire(SessionTrigger.StartGame);
         }
 
         private void NoCharacterSelected()
         {
-            Session.GameStarted = false;
-            Session.HasSelectedCharacter = false;
+            Session = World.SignInAgain(Session);
         }
 
         private void CharacterIsReadyToStart()
         {
-            Session.GameStarted = false;
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
         }
 
@@ -641,12 +639,12 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void GameStartedShouldBeFalse()
         {
-            Assert.IsFalse(Session.GameStarted);
+            Assert.IsFalse(Session.IsInGame);
         }
 
         private void GameStartedShouldBeTrue()
         {
-            Assert.IsTrue(Session.GameStarted);
+            Assert.IsTrue(Session.IsInGame);
         }
 
         private void MapChangeShouldNotBeCalled()

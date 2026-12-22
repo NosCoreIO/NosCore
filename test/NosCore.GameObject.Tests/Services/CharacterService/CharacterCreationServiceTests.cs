@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World.UseReal<IRespawnService, RespawnService>();
             Service = World.Create<CharacterCreationService>();
             Session = await World.CreateSessionAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
         }
 
         [TestMethod]

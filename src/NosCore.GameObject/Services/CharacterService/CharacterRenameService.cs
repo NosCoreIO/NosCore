@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Services.CharacterService
     {
         public async Task RenameAsync(ClientSession session, byte slot, string? name)
         {
-            if (session.HasSelectedCharacter)
+            if (!session.IsOnCharacterScreen)
             {
                 return;
             }

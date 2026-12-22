@@ -196,7 +196,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInput, 3, 0L, CurrentCode);
 
-        private void SessionShouldBeValidated() => Assert.IsTrue(_session.Auth.MfaValidated);
+        private void SessionShouldBeValidated()
+        {
+            Assert.IsTrue(_session.Auth.MfaValidated);
+            Assert.IsTrue(_session.IsOnCharacterScreen);
+        }
 
         private Mock<IChannel> _channel;
 
@@ -219,14 +223,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void SessionShouldNotBeDisconnected() => _channel.Verify(c => c.DisconnectAsync(), Times.Never);
 
-        private void AccountHasMfaSecret() =>
+        private void AccountHasMfaSecret()
+        {
             _session.Account.MfaSecret = TestMfa.CreateSecret();
+            _session = World.SignInAgain(_session);
+        }
 
         private void AccountHasNoMfaSecret() =>
             _session.Account.MfaSecret = null;
 
         private void SessionIsAlreadyValidated() =>
-            _session.Auth.MfaValidated = true;
+            _session.Life.TryFire(SessionTrigger.SignIn);
 
         private async Task HandlingGuri_(GuriPacketType type, int argument, long visualId, string value)
         {
