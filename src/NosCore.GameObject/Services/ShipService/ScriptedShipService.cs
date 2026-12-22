@@ -17,6 +17,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,7 +27,6 @@ namespace NosCore.GameObject.Services.ShipService
     // A ship whose decks are runs of one script, one run per sailing; what happens aboard is the
     // script, and where the passengers go once it ends is the ship's own.
     public abstract class ScriptedShipService<TSailing>(
-        string script,
         IScriptedInstanceService scriptedInstanceService,
         IMapChangeService mapChangeService,
         IMapInstanceAccessorService mapInstanceAccessorService,
@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.ShipService
         protected IMapInstanceAccessorService MapInstances => mapInstanceAccessorService;
         protected IClock Clock => clock;
         private readonly SemaphoreSlim _sailingLock = new(1, 1);
-        private IInstanceScript? _script;
+        private readonly Dictionary<string, IInstanceScript> _scripts = [];
 
         public Task DisembarkAsync(ClientSession session)
         {
@@ -51,11 +51,19 @@ namespace NosCore.GameObject.Services.ShipService
             return mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
         }
 
+        protected abstract string ScriptOf(TSailing sailing);
+
+        // How long the passengers stay aboard after the script has ended.
+        protected virtual TimeSpan LandingDelay => TimeSpan.FromSeconds(10);
+
+        protected bool IsOpen(ScriptedInstanceRun run) => Deck(run) != null;
+
         // Where the passengers go once the run of their sailing has ended.
         protected abstract Task SailAsync(ClientSession session, EndStateType? end);
 
         // Puts the passenger on a free cell of the deck area of the sailing's run, starting the run if needed.
-        protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant openedAt,
+        // A run without an opening time starts when its first passenger enters.
+        protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt,
             (short X, short Y, short Width, short Height) deckArea)
         {
             if (await GetOrCreateDeckAsync(sailing, openedAt) is not { } deck
@@ -72,7 +80,7 @@ namespace NosCore.GameObject.Services.ShipService
         protected (short X, short Y) FreeSpot(MapInstance map, (short X, short Y, short Width, short Height) area) =>
             map.Map.RandomWalkableCell(random, area.X, area.Y, area.Width, area.Height) ?? (area.X, area.Y);
 
-        private async Task<Guid?> GetOrCreateDeckAsync(TSailing sailing, Instant openedAt)
+        private async Task<Guid?> GetOrCreateDeckAsync(TSailing sailing, Instant? openedAt)
         {
             await _sailingLock.WaitAsync();
             try
@@ -82,10 +90,16 @@ namespace NosCore.GameObject.Services.ShipService
                     return open;
                 }
 
-                _script ??= await scriptedInstanceService.LoadScriptAsync(script);
-                if (_script is not { } loaded)
+                var script = ScriptOf(sailing);
+                if (!_scripts.TryGetValue(script, out var loaded))
                 {
-                    return null;
+                    loaded = await scriptedInstanceService.LoadScriptAsync(script);
+                    if (loaded == null)
+                    {
+                        return null;
+                    }
+
+                    _scripts[script] = loaded;
                 }
 
                 var run = await scriptedInstanceService.InstantiateAsync(loaded, MapInstanceType.NormalInstance,
@@ -110,13 +124,15 @@ namespace NosCore.GameObject.Services.ShipService
             return run.EndState == null && scriptedInstanceService.GetRun(room) == run ? room : null;
         }
 
-        private sealed class ShipHost(ScriptedShipService<TSailing> service, string name, IClock clock, Instant openedAt) : IInstanceRunHost
+        private sealed class ShipHost(ScriptedShipService<TSailing> service, string name, IClock clock, Instant? openedAt) : IInstanceRunHost
         {
             private EndStateType? _end;
 
             public string Name => name;
 
-            public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - openedAt).ToTimeSpan();
+            public TimeSpan AlreadyElapsed => openedAt is { } opened ? (clock.GetCurrentInstant() - opened).ToTimeSpan() : TimeSpan.Zero;
+
+            public TimeSpan ReturnDelay => service.LandingDelay;
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {

@@ -50,6 +50,7 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.EnterLandOfLife,
             NrunRunnerType.EnterAdvancedLandOfLife,
             NrunRunnerType.EnterExpertLandOfLife,
+            NrunRunnerType.EnterCelestialSpireGroundFloor,
         };
 
         // Menus whose option is the destination map id: a landing elsewhere answered another request.

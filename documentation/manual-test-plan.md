@@ -49,6 +49,7 @@ even when its packets are covered here.
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
+| The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
@@ -4543,6 +4544,20 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Two players boarding for the same departure share one ship and see each other aboard.
 - [ ] Talk to the sailor aboard and choose to leave the ship: you are back on the harbour you boarded from.
 - [ ] A dead player cannot board.
+
+### The ships to Moritius
+
+- [ ] At the Mortaz Desert Port, talk to Propga (91, 68), choose Off to Moritius! and "Yes. (Free)": you are
+      aboard The Mukrash with Propga and orc townsfolk on deck, and told you will be in Moritius in 60 seconds.
+- [ ] At Port Alveus with the quest "Off to New Shores!" (6501) done, talk to Merchant Ben (50, 28), choose Travel
+      to Port Moritius and "Yes. (Free)": you are aboard The Saint Maria and told you will be in Moritius in 90
+      seconds. The client hides the line until that quest is done.
+- [ ] The line counts down every ten seconds, then you land at Port Moritius near (7, 46).
+- [ ] Reconnect during the crossing: you are back at the harbour you boarded from and can board again.
+- [ ] In Olorun Village with quest 6626 held or done, choose Celestial Spire Ground Floor Entrance at the Orc
+      Guardswoman (153, 84), whose destination the parser reads from a packet.txt that visits it: you stand on the first floor of the Celestial Spire. The client hides the line
+      without that quest.
+- [ ] Not verifiable yet: the way back with Perkichan at Port Moritius, whose arrival cells no recording shows.
 
 ### Daily quests from NPC dialogs
 

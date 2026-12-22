@@ -16,6 +16,9 @@ public interface INrunEventHandler
 {
     bool Handles(NrunRunnerType runner);
 
+    // The one option of the runner this handler answers; null when it answers them all.
+    short? Option => null;
+
     // Serves every runner game data lists for it, and gives way to a handler written for the runner.
     bool ServesFromData => false;
 

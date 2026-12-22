@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         IClock clock, TimeProvider time)
-        : ScriptedShipService<FactionType>(Script, scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
             IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";
@@ -81,6 +81,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
             await Task.Delay(BoardingOpenFor, time);
             Volatile.Write(ref _boarding, 0);
         }
+
+        protected override string ScriptOf(FactionType sailing) => Script;
 
         public async Task BoardAsync(ClientSession session)
         {

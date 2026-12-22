@@ -553,6 +553,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Shipmaster = CellId(Town, ShipmasterX, ShipmasterY);
         private const short ShipmasterDialog = 3;
 
+        // Boards the ship to Moritius, one option of a runner whose others go elsewhere.
+        public const short MoritiusDeck = 2650;
+        public const short PortMoritius = 2631;
+        public const short MoritiusLandingX = 7;
+        public const short MoritiusLandingY = 46;
+        private const short MerchantVNum = 9990;
+        public const short MerchantX = 90;
+        public const short MerchantY = 122;
+        public static readonly int Merchant = CellId(Town, MerchantX, MerchantY);
+        private const short MerchantDialog = 9;
+
         // Gambles an item's rarity, and does nothing else: its shop type offers that one service.
         private const short GamblerVNum = 16;
         public const short GamblerX = 94;
@@ -1303,6 +1314,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
             await SeedAct4Async(context);
+            await SeedMoritiusShipAsync(context);
             SeedDignity(context);
             SeedPreyQuest(context);
             await SeedScoreKeeperAsync(context);
@@ -1582,6 +1594,25 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapNpc { MapNpcId = CellId(ShipDeck, 31, 28), MapId = ShipDeck, MapX = 31, MapY = 28, VNum = CaptainVNum, Dialog = CaptainDialog });
             AddDialogLines(context, ShipmasterDialog, NrunRunnerType.GoToShipGlacernon);
             AddDialogLines(context, CaptainDialog, NrunRunnerType.CancelShipTravelGlacernon);
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedMoritiusShipAsync(NosCoreContext context)
+        {
+            context.Add(OpenMap(MoritiusDeck, 60, 60));
+            context.Add(OpenMap(PortMoritius, 60, 60));
+            context.Add(new NpcTalk { DialogId = MerchantDialog, Name = "merchant" });
+            context.Add(new NpcMonster { NpcMonsterVNum = MerchantVNum, Name = "merchant", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapSpot { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = PortMoritius, MapX = MoritiusLandingX, MapY = MoritiusLandingY });
+            context.Add(new MapNpc
+            {
+                MapNpcId = Merchant, MapId = Town, MapX = MerchantX, MapY = MerchantY, VNum = MerchantVNum, Dialog = MerchantDialog
+            });
+            context.Add(new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = MerchantDialog, Runner = NrunRunnerType.TravelToMap, Argument = MoritiusDeck
+            });
             await context.SaveChangesAsync();
         }
 

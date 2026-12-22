@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         IClock clock)
-        : ScriptedShipService<Instant>(Script, scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        : ScriptedShipService<Instant>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
             IAct5ShipService, ISingletonService
     {
         public const string Script = "act5-ship";
@@ -48,6 +48,8 @@ namespace NosCore.GameObject.Services.Act5ShipService
         private static readonly (short X, short Y, short Width, short Height) DeckArea = (22, 34, 3, 1);
 
         private const short LandingSize = 3;
+
+        protected override string ScriptOf(Instant sailing) => Script;
 
         public async Task BoardAsync(ClientSession session)
         {

@@ -32,7 +32,8 @@ namespace NosCore.PacketHandlers.Shops
     {
         public override Task ExecuteAsync(NrunPacket packet, ClientSession session)
         {
-            var handler = handlers.Where(h => h.Handles(packet.Runner)).MinBy(h => h.ServesFromData);
+            var handler = handlers.Where(h => h.Handles(packet.Runner) && (h.Option is not { } option || option == packet.Type))
+                .MinBy(h => h.ServesFromData);
             if (handler is null)
             {
                 logger.LogDebug(logLanguage[LogLanguageKey.UNHANDLED_NRUN_RUNNER], packet.Runner);
@@ -46,7 +47,7 @@ namespace NosCore.PacketHandlers.Shops
                     ? character.MapInstance.FindNpc(s => s.VisualId == packet.VisualId)
                     : null;
                 if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc)
-                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner)))
+                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner, handler.Option)))
                 {
                     logger.LogDebug(logLanguage[LogLanguageKey.NRUN_WITHOUT_DIALOG], packet.Runner, packet.VisualId);
                     return Task.CompletedTask;
