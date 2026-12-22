@@ -39,9 +39,6 @@ namespace NosCore.GameObject.Services.AuthService
             IOptions<WorldConfiguration> worldConfiguration, IPubSubHub pubSubHub, TimeProvider time)
         : IWorldEntryService
     {
-        private static readonly TimeSpan TakeOverTimeout = TimeSpan.FromSeconds(5);
-        private static readonly TimeSpan TakeOverPoll = TimeSpan.FromMilliseconds(200);
-
         public async Task EnterAsync(ClientSession clientSession, string accountName, string? password)
         {
             if (!clientSession.HasAccount) // we bypass this when Create new char
@@ -171,22 +168,8 @@ namespace NosCore.GameObject.Services.AuthService
                 return true;
             }
 
-            if (!await pubSubHub.DisconnectAccountAsync(account.Name))
-            {
-                return await clientSession.Auth.ClaimAsync(clientSession.SessionId, account);
-            }
-
-            var started = time.GetTimestamp();
-            while (time.GetElapsedTime(started) < TakeOverTimeout)
-            {
-                await Task.Delay(TakeOverPoll, time);
-                if (await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return await pubSubHub.TakeOverAccountAsync(account.Name,
+                () => clientSession.Auth.ClaimAsync(clientSession.SessionId, account), time);
         }
     }
 }
