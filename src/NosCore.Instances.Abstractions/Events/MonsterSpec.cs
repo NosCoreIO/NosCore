@@ -81,7 +81,7 @@ namespace NosCore.Instances.Abstractions
                 ArgumentOutOfRangeException.ThrowIfLessThan(count, 1, nameof(copies));
             }
 
-            return this with { Copies = copies };
+            return this with { Copies = [.. copies] };
         }
 
         public IMonster Near(short vNum, short radius)
@@ -129,6 +129,7 @@ namespace NosCore.Instances.Abstractions
         }
 
         // Each copy is placed on its own: copies sent Anywhere or Around draw their cells independently and may share one.
+        // Copies sent OnAPlayer all go to the same player, and none spawn when nobody is standing.
         internal IEnumerable<MonsterSpawn> Spawns(IInstanceRun run, RoomHandle room)
         {
             var death = Bind(Death, room);
@@ -138,23 +139,29 @@ namespace NosCore.Instances.Abstractions
                 : HpSteps.OrderByDescending(s => s.Percent)
                     .Select(s => new HpThreshold(s.Percent, r => s.Step(new RoomEvent(r, room))))
                     .ToList();
+            var player = Place is { OnAPlayer: true } ? run.RandomPlayerCell(room.Key) : null;
+            if (Place is { OnAPlayer: true } && player == null)
+            {
+                yield break;
+            }
+
             var copies = Copies.Length == 1 ? Copies[0] : Copies[Random.Shared.Next(Copies.Length)];
             for (var copy = 0; copy < copies; copy++)
             {
-                yield return new MonsterSpawn(VNum, PlaceIn(run, room), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
+                yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
                     OnHit: hit, OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
                     Says: Line);
             }
         }
 
-        private Spot PlaceIn(IInstanceRun run, RoomHandle room) => Place switch
+        private Spot PlaceIn(IInstanceRun run, RoomHandle room, Spot? player) => Place switch
         {
             { At: { } around, Radius: { } radius } => run.RandomCell(room.Key, around, radius),
             { At: { } at } => at,
             { OneOf: { } cells } => cells[Random.Shared.Next(cells.Length)],
             { NearVNum: { } vNum, Radius: { } radius } when run.WhereIs(room.Key, vNum) is { } around =>
                 run.RandomCell(room.Key, around, radius),
-            { OnAPlayer: true, Radius: { } radius } when run.RandomPlayerCell(room.Key) is { } around =>
+            { OnAPlayer: true, Radius: { } radius } when player is { } around =>
                 run.RandomCell(room.Key, around, radius),
             _ => run.RandomCell(room.Key)
         };

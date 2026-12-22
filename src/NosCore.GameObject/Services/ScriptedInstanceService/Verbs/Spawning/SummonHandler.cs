@@ -103,6 +103,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
             run.MonstersSummoned++;
             var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
+            hatched.DeathStep = monster.DeathStep;
             hatched.IsTarget = monster.IsTarget;
             hatched.IsObjective = isObjective;
             await mapInstance.SendPacketAsync(hatched.GenerateIn());

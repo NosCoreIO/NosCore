@@ -167,6 +167,16 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void MonstersDroppedOnAPlayerAreNotDroppedWhenNobodyStands()
+        {
+            new Spec("Grunts dropped on a player do not come when no player stands in the room")
+                .Given(EnteringTheHallDropsFourGruntsOnAPlayer)
+                .When(TheHallIsEntered)
+                .Then(NoMonsterShouldBeSummoned)
+                .Execute();
+        }
+
+        [TestMethod]
         public void ACountOneOfPicksOneOfItsCounts()
         {
             new Spec("Each spawn of a CountOneOf brings one of its counts")
@@ -249,6 +259,11 @@ namespace NosCore.Instances.Tests
 
         private void EnteringTheHallDropsAGruntOnAPlayerAndAGuardNearTheBoss() =>
             _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1), Declared.Mob(Guard).Near(Boss, 2)));
+
+        private void EnteringTheHallDropsFourGruntsOnAPlayer() =>
+            _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).OnAPlayer(1).Count(4)));
+
+        private void NoMonsterShouldBeSummoned() => Assert.AreEqual(0, _run.Summoned.Count);
 
         private void EnteringTheHallSpawnsOneOf_Grunts(int[] counts) =>
             _hall.OnEnter(fight => fight.Spawn(Declared.Mob(Grunt).Anywhere().CountOneOf(counts)));
