@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             return item;
         }
 
-        public async Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket,
+        public async Task<Deposit?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket,
             short slot, short amount, short warehouseSlot)
         {
             var inventory = session.Character.Inventory;
@@ -223,7 +223,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             await SendSlotAsync(session, warehouse.Type, stored, warehouseSlot);
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
-            return stored;
+            return new Deposit(stored, amount);
         }
 
         // The bag stack is named rather than the warehouse copy, so the row joins that stack's other actions.
@@ -235,7 +235,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             item.ItemVNum == stack.ItemVNum && item.IsLimited == stack.IsLimited
             && item.Item.Type is NoscorePocketType.Main or NoscorePocketType.Etc;
 
-        private async Task<IItemInstance?> StackAsync(ClientSession session, WarehouseSlots warehouse,
+        private async Task<Deposit?> StackAsync(ClientSession session, WarehouseSlots warehouse,
             InventoryItemInstance source, PocketType pocket, short slot, short amount, StoredItem stack)
         {
             var maxAmount = worldConfiguration.Value.MaxItemAmount;
@@ -293,7 +293,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             await SendSlotAsync(session, warehouse.Type, stack.Item, stack.Slot);
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
-            return stack.Item;
+            return new Deposit(stack.Item, stacked);
         }
 
         // The copy goes back rather than the original, whose row and options went with it.

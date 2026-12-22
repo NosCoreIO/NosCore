@@ -169,6 +169,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     _stored.Add((Guid.NewGuid(), slot, item.Id));
                     return true;
                 });
+            hub.Setup(s => s.StackWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>(),
+                    It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType _, short slot, short _, short amount, short max) =>
+                {
+                    var stack = At(slot);
+                    var added = (short)Math.Min(amount, max - stack.Amount);
+                    stack.Amount += added;
+                    return added;
+                });
             hub.Setup(s => s.SplitWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<ItemInstanceDto>()))
                 .ReturnsAsync((long _, WarehouseType _, short from, short to, ItemInstanceDto split) =>
                 {
@@ -276,6 +285,22 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
             Assert.AreEqual((short)4, World.RecordedActions().Single(r => r.Action.Type == PlayerActionType.WarehouseDeposited
                 && r.Action.Warehouse == WarehouseType.FamilyWareHouse).Action.Amount);
+        }
+
+        [TestMethod]
+        public async Task TheHistoryNamesWhatANearlyFullStackTook()
+        {
+            var max = World.WorldConfiguration.Value.MaxItemAmount;
+            Store(1012, (short)(max - 4), 0);
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
+
+            Assert.AreEqual(max, At(0).Amount);
+            Assert.AreEqual(6, _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
+            var name = _session.Character.Name;
+            _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
         }
 
         [TestMethod]

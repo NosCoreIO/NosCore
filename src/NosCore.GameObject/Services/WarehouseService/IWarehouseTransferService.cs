@@ -18,6 +18,9 @@ namespace NosCore.GameObject.Services.WarehouseService
 
     public readonly record struct StoredItem(Guid LinkId, short Slot, IItemInstance Item);
 
+    // Amount is what left the bag, which a stack near its cap can make less than was asked for.
+    public readonly record struct Deposit(IItemInstance Stored, short Amount);
+
     public interface IWarehouseTransferService
     {
         Task<List<StoredItem>> GetItemsAsync(long ownerId, WarehouseType warehouseType);
@@ -27,7 +30,7 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         Task<IItemInstance?> GetItemAsync(long ownerId, WarehouseType warehouseType, short warehouseSlot);
 
-        Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket, short slot,
+        Task<Deposit?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket, short slot,
             short amount, short warehouseSlot);
 
         Task<IItemInstance?> WithdrawAsync(ClientSession session, WarehouseSlots warehouse, short warehouseSlot, short amount);
