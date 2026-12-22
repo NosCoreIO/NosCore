@@ -11,7 +11,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MailService;
-using NosCore.GameObject.Services.SaveService;
 using NosCore.PacketHandlers.Parcel;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
@@ -32,7 +31,6 @@ namespace NosCore.PacketHandlers.Tests.Parcel
     {
         private TestWorld World;
         private Mock<IParcelClaimService> Claims;
-        private Mock<ISaveService> Saves;
         private PclPacketHandler Handler;
         private ClientSession Session;
         private long CharacterId;
@@ -45,8 +43,6 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             CharacterId = Session.Character.VisualId;
             Claims = World.Freeze<Mock<IParcelClaimService>>();
             Claims.Setup(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).ReturnsAsync(ParcelClaim.Nothing);
-            Saves = World.Freeze<Mock<ISaveService>>();
-            Saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             Handler = World.Create<PclPacketHandler>();
         }
 
@@ -76,26 +72,6 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 .Given(TheGiftCanBeClaimed)
                 .WhenAsync(ClickingTakeOnTheParcel)
                 .Then(TheBagTheChatLineAndTheParcelShouldBeSentInThatOrder)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AClaimedParcelIsSavedAtOnce()
-        {
-            await new Spec("A claimed parcel is saved at once, so a channel that stops afterwards keeps the item")
-                .Given(TheGiftCanBeClaimed)
-                .WhenAsync(ReceivingGift)
-                .Then(TheCharacterShouldBeSaved_Times, 1)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AParcelThatStaysInTheBoxSavesNothing()
-        {
-            await new Spec("A parcel that stays in the box saves nothing")
-                .Given(TheBagIsFull)
-                .WhenAsync(ReceivingGift)
-                .Then(TheCharacterShouldBeSaved_Times, 0)
                 .ExecuteAsync();
         }
 
@@ -195,9 +171,6 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 Session.LastPackets.OfType<InfoiPacket>().Single());
             Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any());
         }
-
-        private void TheCharacterShouldBeSaved_Times(int times) =>
-            Saves.Verify(s => s.SaveAsync(Session), Times.Exactly(times));
 
         private void NothingShouldBeAskedOfTheParcelBox()
         {

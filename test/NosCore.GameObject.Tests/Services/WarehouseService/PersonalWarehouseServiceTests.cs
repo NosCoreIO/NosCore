@@ -78,6 +78,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 21, IsWarehouse = true }
             });
             _session.Character.OpenWarehouse(WarehouseType.Warehouse);
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             _session.Character.OpenWarehouse(WarehouseType.PetWarehouse);
         }
 
@@ -332,6 +333,47 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(6, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual(2, _session.LastPackets.OfType<StashClientPacket>().Single().Items.NotNull().Single().Slot);
             _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored with the deposit");
+        }
+
+        [TestMethod]
+        public async Task ADepositTheBagCannotSaveGoesBackToTheBag()
+        {
+            OwnsAMinilandWarehouse();
+            Holds(1012, 10);
+            _saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(false);
+
+            await DepositAsync(4, 2);
+
+            Assert.IsEmpty(_stored);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+            Assert.IsFalse(_session.LastPackets.OfType<StashClientPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ADepositOntoAStackTheBagCannotSaveGoesBackToTheBag()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 2);
+            Holds(1012, 10);
+            _saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(false);
+
+            await DepositAsync(4, 2);
+
+            Assert.AreEqual(5, At(WarehouseType.Warehouse, 2).Amount);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task AWithdrawalTheBagCannotSaveGoesBackToTheWarehouse()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            _saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(false);
+
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 3, 5);
+
+            Assert.AreEqual(5, At(WarehouseType.Warehouse, 3).Amount);
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]

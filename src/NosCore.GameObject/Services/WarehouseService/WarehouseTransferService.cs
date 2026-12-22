@@ -211,9 +211,15 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
             }
 
-            RecordDeposit(session, warehouse, source, amount);
             // The warehouse side is already stored; the bag must not wait for the next save.
-            await saveService.SaveAsync(session);
+            if (!await saveService.SaveAsync(session))
+            {
+                await UndoDepositAsync(session, warehouse, source, amount, stored.Id);
+                return null;
+            }
+
+            RecordDeposit(session, warehouse, source, amount);
+
             await SendSlotAsync(session, warehouse.Type, stored, warehouseSlot);
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
@@ -276,13 +282,48 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
             }
 
+            if (!await saveService.SaveAsync(session))
+            {
+                await UndoDepositAsync(session, warehouse, source, stacked, stack.Item.Id);
+                return null;
+            }
+
             RecordDeposit(session, warehouse, source, stacked);
-            await saveService.SaveAsync(session);
             stack.Item.Amount += stacked;
             await SendSlotAsync(session, warehouse.Type, stack.Item, stack.Slot);
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
             return stack.Item;
+        }
+
+        // The copy goes back rather than the original, whose row and options went with it.
+        // A partial amount merges back into the stack still stored, so it needs no row of its own.
+        private async Task GiveBackAsync(WarehouseSlots warehouse, short warehouseSlot, IItemInstance taken, bool written,
+            bool whole)
+        {
+            if (written || await itemInstanceDao.TryInsertOrUpdateAsync(taken) != null || !whole)
+            {
+                // A failed return leaves the taken amount in its own row rather than in the warehouse.
+                await warehouseHub.ReturnWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, warehouseSlot,
+                    GameObjectMapper.ToItemInstanceDto(taken)).OrThrowAsync();
+            }
+        }
+
+        // A deposit the bag's save refused is taken back out of the warehouse and returned to the bag. When the
+        // warehouse will not give it up, it stays there and the bag keeps it gone, which the next save stores.
+        private async Task UndoDepositAsync(ClientSession session, WarehouseSlots warehouse, InventoryItemInstance source,
+            short amount, Guid storedId)
+        {
+            var link = (await warehouseHub.GetWarehouseItems(null, warehouse.OwnerId, warehouse.Type, null))
+                .FirstOrDefault(l => l.ItemInstance?.Id == storedId);
+            if (link == null || !await warehouseHub.TakeWarehouseItemAsync(link.WarehouseItemId, amount))
+            {
+                logger.LogError(logLanguage[LogLanguageKey.DEPOSIT_NOT_UNDONE], session.Character.CharacterId,
+                    source.ItemInstance.ItemVNum, amount, storedId);
+                return;
+            }
+
+            await itemDelivery.ReturnConsumedAsync(session.Character, source, amount);
         }
 
         private async Task<short?> StoredAmountAsync(WarehouseSlots warehouse, Guid linkId)
@@ -363,18 +404,27 @@ namespace NosCore.GameObject.Services.WarehouseService
                 InventoryItemInstance.Create(taken, session.Character.CharacterId));
             if (placed is not { Count: > 0 })
             {
-                // The copy goes back rather than the original, whose row and options went with it.
-                // A partial amount merges back into the stack still stored, so it needs no row of its own.
-                if (written || await itemInstanceDao.TryInsertOrUpdateAsync(taken) != null || !whole)
-                {
-                    // A failed return leaves the taken amount in its own row rather than in the warehouse.
-                    await warehouseHub.ReturnWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, warehouseSlot,
-                        GameObjectMapper.ToItemInstanceDto(taken)).OrThrowAsync();
-                }
-
+                await GiveBackAsync(warehouse, warehouseSlot, taken, written, whole);
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return null;
             }
+
+            // The warehouse no longer holds it, so a bag the database will not save hands it back.
+            if (!await saveService.SaveAsync(session))
+            {
+                if (session.Character.Inventory.TryUndoPlacement(placed))
+                {
+                    // Taking a placement back empties the stack it made, which is this copy.
+                    taken.Amount = amount;
+                    await GiveBackAsync(warehouse, warehouseSlot, taken, written, whole);
+                    return null;
+                }
+
+                logger.LogError(logLanguage[LogLanguageKey.WITHDRAWAL_NOT_SAVED], session.Character.CharacterId,
+                    taken.ItemVNum, amount, warehouseSlot);
+            }
+
+            var added = placed.Select(p => p.Stack).ToList();
 
             IItemInstance? left = null;
             if (!whole)
@@ -388,8 +438,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 playerActionLog.Record(session.Character, action with { Warehouse = warehouse.Type });
             }
 
-            await saveService.SaveAsync(session);
-            await session.SendPacketAsync(placed.Select(p => p.Stack).ToList().GeneratePocketChange());
+            await session.SendPacketAsync(added.GeneratePocketChange());
             await SendSlotAsync(session, warehouse.Type, left, warehouseSlot);
             return taken;
         }
