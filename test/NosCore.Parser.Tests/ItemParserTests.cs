@@ -424,6 +424,38 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_AWeaponReadsItsCriticalDamageAndHasNoResistance()
+        {
+            CreateTestFile(CreateItemData(vnum: 1, equipmentSlot: 0, typeClass: 1,
+                data: "1\t20\t28\t20\t4\t70\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var weapon = _savedItems.Single();
+            Assert.AreEqual(4, weapon.CriticalLuckRate);
+            Assert.AreEqual(70, weapon.CriticalRate);
+            Assert.AreEqual(0, weapon.FireResistance);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_GlovesReadTheirResistances()
+        {
+            CreateTestFile(CreateItemData(vnum: 315, indexSubType: 2, equipmentSlot: 3,
+                data: "30\t20\t20\t20\t0\t8\t2\t3\t0\t5\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var gloves = _savedItems.Single();
+            Assert.AreEqual(8, gloves.FireResistance);
+            Assert.AreEqual(2, gloves.WaterResistance);
+            Assert.AreEqual(3, gloves.LightResistance);
+            Assert.AreEqual(5, gloves.DarkResistance);
+            Assert.AreEqual(0, gloves.CriticalRate);
+        }
+
+        [TestMethod]
         public async Task ItemParser_APartnerSpecialistTakesTheElementItsRowNames()
         {
             CreateTestFile(CreateItemData(vnum: 4815, indexType: 8, indexSubType: 4, equipmentSlot: 12,

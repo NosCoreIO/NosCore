@@ -291,6 +291,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Wear an Amulet for Improving Fixed-Level Weapons (260) and upgrade a fixed weapon: it is
       upgraded, and a fixed armour is still refused; the Amulet of Reinforced Equipment (261) is the
       other way round
+- [ ] With items imported by the current parser, look at a Wooden Stick (1) in the inventory: its
+      critical damage reads 70 %. Equip it and open the character window: the critical damage
+      there goes up by 70 too, and comes back down when the stick is taken off. A wand shows none
 
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.
