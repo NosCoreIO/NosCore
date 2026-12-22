@@ -77,9 +77,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Type: attackClass, HitType: hitType, Range: 8, TargetRange: targetRange, TargetType: targetType,
             Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
-        private Task<bool> CastingOnAsync(IAliveEntity target) =>
+        private Task<bool> CastingOnAsync(IAliveEntity target, (short X, short Y)? landingCell = null) =>
             World.Create<GameObject.Services.BattleService.BattleService>()
-                .Hit(_caster.Character, target, new HitArguments { SkillId = _skill.CastId });
+                .Hit(_caster.Character, target, new HitArguments { SkillId = _skill.CastId, LandingCell = landingCell });
 
         private SuPacket Blow(IAliveEntity target, SuPacketHitMode hitMode, uint damage = 10, short x = 0, short y = 0) => new()
         {
@@ -135,6 +135,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var caster = _caster.Character;
             PacketAssert.AreEqual(Blow(_target, SuPacketHitMode.SuccessAttack, x: caster.PositionX, y: caster.PositionY), LineOn(_target));
             PacketAssert.AreEqual(Blow(_neighbour, SuPacketHitMode.SuccessAttack), LineOn(_neighbour));
+        }
+
+        [TestMethod]
+        public async Task ADashPutsItsCasterOnTheCellItNames()
+        {
+            _skill = Skill(Dash, SkillReach.TargetedSkill, TargetHitType.SingleTargetHit);
+
+            await CastingOnAsync(_target, landingCell: (11, 9));
+
+            Assert.AreEqual((11, 9), (_caster.Character.PositionX, _caster.Character.PositionY));
+            PacketAssert.AreEqual(Blow(_target, SuPacketHitMode.SuccessAttack, x: 11, y: 9), LineOn(_target));
+        }
+
+        [TestMethod]
+        public async Task ADashAroundItsCasterNamesTheCellOnTheCastersLineAlone()
+        {
+            _skill = Skill(Dash, SkillReach.SelfSkill, TargetHitType.SingleTargetHitCombo, targetRange: 3);
+
+            await CastingOnAsync(_caster.Character, landingCell: (11, 9));
+
+            Assert.AreEqual((11, 9), (_caster.Character.PositionX, _caster.Character.PositionY));
+            PacketAssert.AreEqual(Blow(_caster.Character, SuPacketHitMode.NoDamageFail, damage: 0, x: 11, y: 9), LineOn(_caster.Character));
+            PacketAssert.AreEqual(Blow(_target, SuPacketHitMode.AttackedInAoe), LineOn(_target));
         }
 
         [TestMethod]

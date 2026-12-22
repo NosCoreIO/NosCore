@@ -41,7 +41,7 @@ public readonly record struct HitPresentation(short X, short Y, bool InArea)
 
     public static HitPresentation Area => new(0, 0, true);
 
-    // A dash names the cell its caster lands on. The caster is not moved, so that is where it stands.
+    // A dash names the cell its caster lands on. It already stands there when the blow is drawn.
     public static HitPresentation StrikeOn(IAliveEntity origin, SkillInfo skill) =>
         skill.IsDash ? new HitPresentation(origin.PositionX, origin.PositionY, false) : Direct;
 }

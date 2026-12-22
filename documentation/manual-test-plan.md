@@ -2056,8 +2056,8 @@ Use three clients: A changes, B stands beside A, and C enters the map afterwards
 ### The cell and attack class a hit line names
 
 A `su` line names no cell and an attack class of 0, as the live game sends it, except for the first
-blow of a dash (a type 5 skill aimed at a target, such as Rocket Charge 366 or Rocket Jump 386),
-which names the caster's cell, and a ground skill's blows, which name the cast cell. Nothing on
+blow of a dash (a type 5 skill, such as Rocket Charge 366 or Rocket Jump 386), which names the cell
+the caster lands on, and a ground skill's blows, which name the cast cell. Nothing on
 screen is expected to change; these checks are for a regression.
 
 - [ ] With a packet logger, let a monster hit you, hit it back with the basic attack, and let a pet
@@ -2067,11 +2067,10 @@ screen is expected to change; these checks are for a regression.
       yourself: the same `0 0` and `0` on every line, the area hits still play on the monsters, and
       the self line still plays on the character
 - [ ] Cast a ground skill: its hits still play on the clicked cell, and their `su` lines name it
-- [ ] Use Rocket Jump on a monster a few cells away: the leap plays and the character ends where
-      it stood; a second player sees it in the same place
-- [ ] Not verifiable yet: a dash carrying its caster onto the target. The live game names the cell
-      the caster lands on, next to the target; the server does not move the caster, so the line
-      names the cell it still stands on
+- [ ] Use Rocket Jump on a monster a few cells away: the leap ends next to the monster, a second player
+      sees the character land there, and its next skill or step starts from that cell
+- [ ] With specialist 4492 worn, use Vengeful Spirit Pendulum (1158) on a monster a few cells away:
+      the character ends beside it and stays there, for a second player as well
 
 ### Area skills and bystanders
 

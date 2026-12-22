@@ -54,13 +54,13 @@ public sealed record SkillInfo(
     int DefenceIgnoredPercent = 0)
 {
     private const byte ChargeType = 4;
-    private const byte DashType = 5;
+    public const byte DashType = 5;
 
     // A charge's cards make the caster's next attack stronger instead of landing when cast.
     public bool IsCharge => Type == ChargeType;
 
-    // A dash rushes or leaps its caster onto the target.
-    public bool IsDash => Type == DashType && TargetType == SkillReach.TargetedSkill;
+    // A dash rushes or leaps its caster to the cell its client picked.
+    public bool IsDash => Type == DashType;
 
     public bool IsAoe => HitType is TargetHitType.SingleAoeTargetHit
                          or TargetHitType.AoeTargetHit
