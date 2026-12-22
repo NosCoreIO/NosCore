@@ -57,6 +57,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private int _counter = Random.Shared.Next(1000, 30000);
         private int _cursor;
         private bool _disconnected;
+        private readonly ExchangeRecorder? _recorder = ExchangeRecorder.Create();
 
         private readonly int _channel;
 
@@ -247,6 +248,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var world = _world ?? throw new InvalidOperationException("Not connected to a world server");
             var counter = _counter;
             _counter = _counter >= 65534 ? 0 : _counter + 1;
+            _recorder?.Record("Client", line);
             await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeWorld($"{counter} {line}", _session), token),
                 $"The world server did not take '{line.Split(' ')[0]}'");
         }
@@ -466,6 +468,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         continue;
                     }
 
+                    packets.ForEach(packet => _recorder?.Record("Server", packet));
                     var arrivals = packets.Select(Arrival.Of).ToList();
                     Signal(() => _received.AddRange(arrivals));
                 }
@@ -488,6 +491,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _closing.Dispose();
+            _recorder?.Dispose();
         }
     }
 
