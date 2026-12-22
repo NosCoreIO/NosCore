@@ -184,7 +184,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        private async Task TheLeaderStartsTheRun() => Assert.IsTrue(await _run.ConfirmStartAsync(_leader));
+        private async Task TheLeaderStartsTheRun()
+        {
+            await _run.StartAsync();
+            Assert.IsTrue(await _run.ConfirmStartAsync(_leader));
+        }
 
         private void TheMemberShouldBeToldTheMissionHasStarted() =>
             PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissionAlreadyStarted2),

@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(async () =>
             {
                 var room = RoomOf(mapInstanceId);
-                if (room == null || EndState != null || _abandoned
+                if (room == null || IsOver
                     || (_clockEndsAt is { } endsAt && _clockPausedAt == null && _clock.GetCurrentInstant() >= endsAt)
                     || !_rooms[room.Value].Buttons.TryGetValue(button, out var used)
                     || (used.IsOn && !used.Toggles))

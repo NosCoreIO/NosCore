@@ -43,8 +43,13 @@ public static class PlayerLife
 
     public static bool TryAskToRevive(this PlayerComponentBundle player, Instant askedAt)
     {
+        if (!Of(player).TryFire(LifeTrigger.Ask))
+        {
+            return false;
+        }
+
         player.ReviveAskedAt = askedAt;
-        return Of(player).TryFire(LifeTrigger.Ask);
+        return true;
     }
 
     // Only the question asked at that moment times out: the player may have been revived and have

@@ -89,8 +89,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly Dictionary<(int Room, short VNum), Spot> _lastFalls = [];
         private Instant? _scriptStartedAt;
         private int _chain;
-        private bool _started;
-        private bool _startConfirmed;
         private long? _opener;
         private bool _hasExit;
         private bool _killedAll;
@@ -102,8 +100,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool _clockBroadcastQueued;
         private Instant? _returnAt;
         private readonly TimeSpan _stepTimeout;
-        private volatile bool _abandoned;
-        private bool _endingApplied;
+        private readonly RunLife _life;
 
         public ScriptedInstanceRun(IInstanceRunHost host, IInstanceScript script,
             IReadOnlyDictionary<int, MapInstance> rooms, INpcMonsterCatalog npcMonsters,
@@ -113,6 +110,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _stepTimeout = stepTimeout;
             _verbs = verbs;
             _host = host;
+            _life = new RunLife(host.AsksToStart && script.Definition.Rooms.Count > 0);
             _script = script;
             _rooms = rooms;
             _npcMonsters = npcMonsters;
@@ -146,15 +144,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public EndStateType? EndState { get; private set; }
 
-        public bool HasStarted => _started;
+        internal bool IsOver => _life.IsOver;
+
+        private bool HasBegun => _scriptStartedAt != null;
 
         // Started and, where the host asks first, confirmed: what giving up the run is measured against.
-        public bool IsUnderWay => _started && !AwaitsStart;
+        public bool IsUnderWay => _life.State == RunState.UnderWay;
 
-        internal bool AwaitsStart => _host.AsksToStart && !_startConfirmed && FirstRoom != null;
+        internal bool AwaitsStart => _life.AwaitsStart;
 
         // Others may join the run only until its start is confirmed.
-        public bool AcceptsJoiners => AwaitsStart && EndState == null && !_abandoned;
+        public bool AcceptsJoiners => _life.AwaitsStart;
 
         private int? FirstRoom => _script.Definition.Rooms is [var first, ..] ? first.Key : null;
 
@@ -189,22 +189,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             ? (_clock.GetCurrentInstant() - startedAt).ToTimeSpan()
             : TimeSpan.Zero;
 
-        public Task StartAsync()
-        {
-            return RunAsync(async () =>
-            {
-                if (_started || _abandoned)
-                {
-                    return;
-                }
-
-                await BeginAsync();
-            });
-        }
+        public Task StartAsync() => RunAsync(BeginAsync);
 
         private Task BeginAsync()
         {
-            _started = true;
+            if (!_life.TryFire(RunTrigger.Begin))
+            {
+                return Task.CompletedTask;
+            }
+
             _scriptStartedAt = _clock.GetCurrentInstant().Minus(Duration.FromTimeSpan(_host.AlreadyElapsed));
             return CallScriptAsync(run => _script.OnFirstEnter(run));
         }
@@ -239,7 +232,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 _killedByRoom[room.Value] = _killedByRoom.GetValueOrDefault(room.Value) + 1;
                 Advance(ObjectiveKind.KillMonster, vNum);
                 _chain = isBonus && killerLevel != null ? _chain + 1 : 0;
-                if (EndState == null && killerLevel is { } level && scorer is { } scorerId
+                if (!IsOver && killerLevel is { } level && scorer is { } scorerId
                     && _npcMonsters.GetNpcMonster(vNum) is { } killed)
                 {
                     AddToScore(scorerId, _host.KillPoints(killed.Level, level, _chain));
@@ -247,7 +240,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 var aliveBefore = _aliveByRoom.GetValueOrDefault(room.Value);
                 _aliveByRoom[room.Value] = Math.Max(0, aliveBefore - 1);
-                if (_abandoned)
+                if (_life.State == RunState.Abandoned)
                 {
                     return;
                 }
@@ -269,7 +262,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     if (!_lockers.TryGetValue(room.Value, out var remaining))
                     {
-                        if (aliveBefore > 0 && _aliveByRoom[room.Value] == 0 && EndState == null)
+                        if (aliveBefore > 0 && _aliveByRoom[room.Value] == 0 && !IsOver)
                         {
                             await RoomClearedAsync(room.Value);
                         }
@@ -324,7 +317,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
-                if (RoomOf(mapInstanceId) == null || EndState != null || _abandoned)
+                if (RoomOf(mapInstanceId) == null || IsOver)
                 {
                     return;
                 }
@@ -361,7 +354,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
             // Every player in the room scores it, whoever made the last kill.
-            if (EndState == null)
+            if (!IsOver)
             {
                 foreach (var player in PlayersOf(_rooms[room]).ToList())
                 {
@@ -381,7 +374,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             vNum = objective?.VNum ?? vNum;
             _objectiveProgress[(kind, vNum)] = _objectiveProgress.GetValueOrDefault((kind, vNum)) + amount;
             if (objective != null
-                && EndState == null && GenerateMissionInfo() is { } missionInfo)
+                && !IsOver && GenerateMissionInfo() is { } missionInfo)
             {
                 _pending.Add(() => BroadcastAsync(missionInfo));
             }
@@ -455,7 +448,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
-                if (RoomOf(mapInstanceId) is not { } room || EndState != null || _abandoned)
+                if (RoomOf(mapInstanceId) is not { } room || IsOver)
                 {
                     return;
                 }
@@ -469,7 +462,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
-                if (RoomOf(mapInstanceId) == null || EndState != null || _abandoned)
+                if (RoomOf(mapInstanceId) == null || IsOver)
                 {
                     return;
                 }
@@ -482,7 +475,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(async () =>
             {
-                if (RoomOf(mapInstanceId) is not { } room || EndState != null || _abandoned)
+                if (RoomOf(mapInstanceId) is not { } room || IsOver)
                 {
                     return;
                 }
@@ -504,7 +497,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
-                if (EndState == null)
+                if (!IsOver)
                 {
                     _pending.Add(work);
                 }
@@ -530,7 +523,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 // The room map and score come before anything the script says, and the map window and
                 // mission window before what the room itself says on entry.
-                var arriving = room != null && session.HasPlayerEntity && EndState == null;
+                var arriving = room != null && session.HasPlayerEntity && !IsOver;
                 var firstSight = false;
                 if (arriving && room is { } arrivedIn)
                 {
@@ -542,12 +535,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                if (!_started && !_abandoned && _host.StartsOnFirstEntry)
+                if (_host.StartsOnFirstEntry)
                 {
                     await BeginAsync();
                 }
 
-                if (arriving && EndState == null)
+                if (arriving && !IsOver)
                 {
                     if (firstSight)
                     {
@@ -561,13 +554,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                if (discovered && room is { } entered && _started && !_abandoned && EndState == null)
+                if (discovered && room is { } entered && HasBegun && !IsOver)
                 {
                     await CallScriptAsync(run => _script.OnRoomEntered(run, entered));
                 }
 
                 // A room's objective set while discovering it reaches this player through Objective.
-                if (room is { } current && session.HasPlayerEntity && EndState == null)
+                if (room is { } current && session.HasPlayerEntity && !IsOver)
                 {
                     if (_roomObjectives.TryGetValue(current, out var objective))
                     {
@@ -592,7 +585,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                if (_clockEndsAt != null && EndState == null && !_clockBroadcastQueued)
+                if (_clockEndsAt != null && !IsOver && !_clockBroadcastQueued)
                 {
                     var clockPacket = GenerateClock();
                     // The talk this arrival opens is registered by an earlier queued step, so the hold is decided when sending.
@@ -620,7 +613,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(() =>
             {
                 // The mission window is not sent again; the fallen player is told how many revivals are left.
-                if (player.MapInstance is { } map && RoomOf(map.MapInstanceId) != null && EndState == null && _down.Add(player.CharacterId))
+                if (player.MapInstance is { } map && RoomOf(map.MapInstanceId) != null && !IsOver && _down.Add(player.CharacterId))
                 {
                     _pending.Add(() => _host.PlayerDownAsync(this, player));
                 }
@@ -633,7 +626,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
-                if (EndState == null && _down.Contains(player.CharacterId))
+                if (!IsOver && _down.Contains(player.CharacterId))
                 {
                     _pending.Add(() => _host.RevivalAnsweredAsync(this, player));
                 }
@@ -652,7 +645,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(async () =>
             {
                 var now = _clock.GetCurrentInstant();
-                if (EndState == null && _started)
+                if (!IsOver && HasBegun)
                 {
                     _pending.Add(() => _host.TickAsync(this));
                     if (_escorts.Count > 0)
@@ -661,14 +654,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
                 }
 
-                if (_started)
+                if (HasBegun)
                 {
                     _pending.Add(() => _host.HudTickAsync(this));
                 }
 
                 if (!_bosses.IsEmpty)
                 {
-                    if (BossFacedAt == null && EndState == null && _bosses.Keys.Any(boss =>
+                    if (BossFacedAt == null && !IsOver && _bosses.Keys.Any(boss =>
                         _sessionRegistry.GetClientSessionsByMapInstance(boss.Room.MapInstanceId).Any()))
                     {
                         BossFacedAt = now;
@@ -682,27 +675,27 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     ResumeClock();
                 }
 
-                if (EndState == null && HeldForTalk)
+                if (!IsOver && HeldForTalk)
                 {
                     FreezeClock();
                 }
 
-                if (EndState == null && _clockEndsAt is { } endsAt && _clockPausedAt == null && now >= endsAt)
+                if (!IsOver && _clockEndsAt is { } endsAt && _clockPausedAt == null && now >= endsAt)
                 {
                     _clockEndsAt = null;
                     await CallScriptAsync(run => _script.OnTimeout(run));
-                    if (EndState == null)
+                    if (!IsOver)
                     {
                         End(EndStateType.Timeout);
                     }
                 }
 
-                while (EndState == null && !_abandoned && NextDueStep(now) is { } step)
+                while (!IsOver && NextDueStep(now) is { } step)
                 {
                     await CallScriptAsync(step);
                 }
 
-                while (EndState == null && !_abandoned && _delayed.FindIndex(d => d.At <= now) is var due and >= 0)
+                while (!IsOver && _delayed.FindIndex(d => d.At <= now) is var due and >= 0)
                 {
                     var work = _delayed[due].Work;
                     _delayed.RemoveAt(due);
@@ -759,7 +752,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void CompleteKillAll()
         {
-            if (!_script.Definition.KillsAllMonsters || _killedAll || EndState != null)
+            if (!_script.Definition.KillsAllMonsters || _killedAll || IsOver)
             {
                 return;
             }
@@ -790,11 +783,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private void End(EndStateType state)
         {
-            if (EndState != null)
+            if (_life.TryFire(RunTrigger.End))
             {
-                return;
+                Settle(state);
             }
+        }
 
+        private void Settle(EndStateType state)
+        {
             EndState = state;
             if (state == EndStateType.Success)
             {
@@ -814,7 +810,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             _pending.Add(() =>
             {
-                _endingApplied = true;
+                _life.TryFire(RunTrigger.ShowEnding);
                 return _host.EndedAsync(this, state);
             });
         }
@@ -856,14 +852,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // other ending.
         private void Abandon()
         {
-            _abandoned = true;
-            if (!_endingApplied)
+            var endingShown = _life.State == RunState.Ended;
+            if (_life.TryFire(RunTrigger.Abandon) && !endingShown)
             {
-                // The ending was asked for but never reached the players, so the failure replaces it.
-                EndState = null;
+                // An ending that was asked for but never reached the players is replaced by the failure.
+                Settle(EndStateType.Fail);
             }
-
-            End(EndStateType.Fail);
         }
 
         private async Task CallScriptAsync(Action<IInstanceRun> call)
@@ -902,7 +896,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // Work left on a room's queue by an abandoned run must not land after the failure.
         private Task OnRoom(MapInstance room, Func<Task> action) =>
-            room.Executor.RunAsync(() => _abandoned ? Task.CompletedTask : action());
+            room.Executor.RunAsync(() => _life.State == RunState.Abandoned ? Task.CompletedTask : action());
 
         // Triggers and the work they ask for run one at a time, in the order they were raised. The work
         // is carried out once the script has returned, so a script never sees the run half-applied.
@@ -988,10 +982,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_STEP_TIMED_OUT], Name, _stepTimeout);
                     NosCoreMetrics.RecordFailure(FailureBoundary.ScriptedInstance);
                     _pending.Clear();
-                    if (!_abandoned)
-                    {
-                        Abandon();
-                    }
+                    Abandon();
                 }
                 catch (Exception exception)
                 {
