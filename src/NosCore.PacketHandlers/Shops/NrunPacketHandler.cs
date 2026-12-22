@@ -26,6 +26,7 @@ namespace NosCore.PacketHandlers.Shops
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry,
             INpcDialogService npcDialogService,
+            INpcTalkButtonCatalog npcTalkButtons,
             IEnumerable<INrunEventHandler> handlers)
         : PacketHandler<NrunPacket>, IWorldPacketHandler
     {
@@ -39,12 +40,13 @@ namespace NosCore.PacketHandlers.Shops
             }
 
             var character = session.Character;
-            if (handler.RequiresNpc)
+            if (handler.Origin != NrunOrigin.Anywhere)
             {
                 var npc = packet.VisualType == VisualType.Npc
                     ? character.MapInstance.FindNpc(s => s.VisualId == packet.VisualId)
                     : null;
-                if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc))
+                if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc)
+                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner)))
                 {
                     logger.LogDebug(logLanguage[LogLanguageKey.NRUN_WITHOUT_DIALOG], packet.Runner, packet.VisualId);
                     return Task.CompletedTask;

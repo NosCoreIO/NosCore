@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool Handles(NrunRunnerType runner) => runner == Runner;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         // Whether the choice sits in the talk that opens the quest rather than the one that closes it; picking
         // an answer then finishes that quest.

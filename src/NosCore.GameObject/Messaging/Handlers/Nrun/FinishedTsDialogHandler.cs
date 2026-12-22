@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog2;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTs;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTS2;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);

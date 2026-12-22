@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ChangeClass;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.DialogLine;
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
