@@ -75,11 +75,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task FoodRaisesAPetThatIsFarEnoughBelowItsOwnerAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 24));
+            pet.Experience = 500;
             Holding(TeacherItemEffectType.PetLevelUp);
 
             await UseOnAsync(pet);
 
             Assert.AreEqual(25, pet.Level);
+            Assert.AreEqual(1, pet.Experience);
             Assert.AreEqual(0, Remaining());
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YourPetLikeItALot),
                 _session.LastPackets.OfType<SayiPacket>().Single());

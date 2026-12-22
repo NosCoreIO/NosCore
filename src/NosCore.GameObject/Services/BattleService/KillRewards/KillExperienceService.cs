@@ -119,15 +119,14 @@ public sealed class KillExperienceService(
         var bonus = experienceBonusService.GetBonus(player);
         var rate = player.MapInstance?.XpRate ?? 1;
         var levelGapPenalty = levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level);
-        var baseLevelXp = (long)(mob.Xp * share * levelGapPenalty
-            * lowLevelBoostService.GetExperienceBoost(player.Level) * rate);
+        var killXp = mob.Xp * share * levelGapPenalty * rate;
         if (!landedFirst)
         {
-            baseLevelXp /= NotFirstBlowExperienceDivisor;
+            killXp /= NotFirstBlowExperienceDivisor;
             await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
         }
 
-        var levelXp = bonus.ApplyToExperience(baseLevelXp);
+        var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
         // A hero-level character's job experience kept its full value against monsters 12 to 22 levels
         // below it in a trace, while every character without one lost the same share as its level
         // experience; that single character is all that backs the exemption.
@@ -158,14 +157,14 @@ public sealed class KillExperienceService(
             fairyXp = bonus.ApplyToFairyExperience(FairyXpRate);
         }
 
-        var gained = 0L;
+        var credited = 0L;
         if (!bonus.NoExperience && !RidesWithoutPartyExperience(player)
             && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
         {
             await experienceProgression.AddExperienceAsync(player, levelXp, jobXp, heroXp, spXp, fairyXp);
-            gained = levelXp;
+            credited = (long)killXp;
         }
 
-        await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, gained, bonus));
+        await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited, bonus));
     }
 }

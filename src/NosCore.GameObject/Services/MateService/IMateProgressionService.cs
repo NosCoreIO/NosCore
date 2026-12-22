@@ -11,7 +11,8 @@ namespace NosCore.GameObject.Services.MateService
 {
     public interface IMateProgressionService
     {
-        Task AddExperienceAsync(PlayerComponentBundle owner, long experience);
+        /// <summary>Gives the owner's team pet and partner their share of a kill's experience.</summary>
+        Task AddKillExperienceAsync(PlayerComponentBundle owner, long killExperience);
 
         Task AddExperienceAsync(PlayerComponentBundle owner, Mate mate, long experience);
 

@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private const int LevelUpAura = 198;
         private const int PickUpEffect = 5;
         private const int PickUpAura = 5002;
+        private const int ExperienceAfterLevelUpItem = 1;
 
         // The effect value that turns pet food of the level-up kind into food that fills loyalty instead.
         private const int FullLoyaltyFood = 1;
@@ -118,6 +119,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             mate.Level++;
+            mate.Experience = ExperienceAfterLevelUpItem;
             mate.Loyalty = (short)Math.Min(mate.Loyalty + loyalty, MaxLoyalty);
             mateStatsService.ApplyLevel(mate);
             if (mate.RefillAfterLevelUp() is { } entity)
