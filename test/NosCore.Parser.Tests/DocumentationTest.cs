@@ -6,6 +6,7 @@
 
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.MateHpService;
@@ -19,57 +20,39 @@ using NosCore.Parser.Parsers.Generic;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging.Abstractions;
 using NosCore.Tests.Shared;
+using VerifyMSTest;
 
 namespace NosCore.Parser.Tests
 {
-    // Generates the per-parser Markdown from its FluentParserBuilder metadata and
-    // writes it under <repo>/documentation/dat/. One method per parser so test
-    // names identify which doc was regenerated.
     [TestClass]
-    public class DatDocumentationSnapshotTests
+    public class DocumentationTest : VerifyBase
     {
-        [TestMethod] public void Item() => RegenerateFor(new ItemParser(
+        [TestMethod] public Task ItemDocumentation() => VerifyDocumentation(new ItemParser(
             Mock<ItemDto, short>(), Mock<BCardDto, int>(), NullLoggerFactory.Instance, LogLang()).BuildParser("."));
 
-        [TestMethod] public void Card() => RegenerateFor(new CardParser(
+        [TestMethod] public Task CardDocumentation() => VerifyDocumentation(new CardParser(
             Mock<CardDto, short>(), Mock<BCardDto, int>(), NullLoggerFactory.Instance, LogLang()).BuildParser("."));
 
-        [TestMethod] public void Skill() => RegenerateFor(new SkillParser(
+        [TestMethod] public Task SkillDocumentation() => VerifyDocumentation(new SkillParser(
             Mock<BCardDto, int>(), Mock<ComboDto, int>(), Mock<SkillDto, short>(), NullLoggerFactory.Instance, LogLang()).BuildParser("."));
 
-        [TestMethod] public void NpcMonster() => RegenerateFor(new NpcMonsterParser(
+        [TestMethod] public Task MonsterDocumentation() => VerifyDocumentation(new NpcMonsterParser(
             Mock<SkillDto, short>(), Mock<BCardDto, int>(), Mock<DropDto, short>(),
             Mock<NpcMonsterSkillDto, long>(), Mock<NpcMonsterDto, short>(), NullLoggerFactory.Instance, LogLang(),
             new MonsterStatService(new MateHpService(), new MateMpService()))
             .BuildParser("."));
 
-        [TestMethod] public void Quest() => RegenerateFor(new QuestParser(
+        [TestMethod] public Task QuestDocumentation() => VerifyDocumentation(new QuestParser(
             Mock<QuestDto, short>(), Mock<QuestObjectiveDto, Guid>(),
             Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), Mock<QuestCardRewardDto, Guid>(), NullLoggerFactory.Instance, LogLang())
             .BuildParser("."));
 
-        [TestMethod] public void Team() => RegenerateFor(new TeamBlessingParser(
+        [TestMethod] public Task TeamDocumentation() => VerifyDocumentation(new TeamBlessingParser(
             Mock<CardDto, short>(), Mock<NpcMonsterDto, short>(), Mock<TeamBlessingDto, short>(),
             Mock<TeamBlessingMemberDto, int>(), NullLoggerFactory.Instance, LogLang()).BuildParser("."));
 
-        private static void RegenerateFor<T>(FluentParserBuilder<T> builder) where T : new()
-        {
-            var md = DatDocumentationGenerator.Generate(builder);
-            var path = DocumentationPaths.For(builder.FileName + ".md");
-            Directory.CreateDirectory(Path.GetDirectoryName(path).NotNull());
-
-            if (Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1")
-            {
-                File.WriteAllText(path, md);
-                return;
-            }
-
-            var existing = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
-            Assert.AreEqual(Normalize(existing), Normalize(md),
-                $"{builder.FileName}.md snapshot mismatch. Run with UPDATE_SNAPSHOTS=1 to regenerate.");
-        }
-
-        private static string Normalize(string text) => text.Replace("\r\n", "\n");
+        private Task VerifyDocumentation<T>(FluentParserBuilder<T> builder) where T : new()
+            => Verify(DatDocumentationGenerator.Generate(builder), "md");
 
         private static IDao<TDto, TKey> Mock<TDto, TKey>() where TDto : class => DaoMock.Create<TDto, TKey>().Object;
         private static ILogLanguageLocalizer<LogLanguageKey> LogLang() => TestLocalizers.Log;

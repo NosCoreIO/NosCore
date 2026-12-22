@@ -227,6 +227,9 @@ dotnet test NosCore.sln
   adding or changing a message handler, run the server once with `codegen` from `build/net11.0`
   (`dotnet NosCore.WorldServer.dll codegen`, with the database up) and commit what it writes. A server
   whose generated handlers are missing refuses to start; `GeneratedHandlersTests` rewrites them and fails.
+- **Generated documentation** (`documentation/dat/*.verified.md`) is a Verify snapshot, as in the
+  sibling packages. When a parser change alters it, the test fails and writes a `.received.md` beside
+  it; review the diff and rename it over the `.verified.md`.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that
