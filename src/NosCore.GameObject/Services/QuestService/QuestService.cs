@@ -105,7 +105,8 @@ namespace NosCore.GameObject.Services.QuestService
                 return;
             }
 
-            await character.SendPacketAsync(questToRemove.GenerateQstiPacket(false));
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.QuestCancelled));
+            await character.SendPacketAsync(character.GenerateQuestPacket());
         }
 
         public async Task<bool> PayQuestAsync(PlayerComponentBundle character, short questId)

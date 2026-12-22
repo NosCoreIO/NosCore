@@ -14,6 +14,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Quest;
+using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -43,7 +44,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 held = list.QuestSubPackets.Single(q => q.QuestId == WorldData.PreyQuest);
 
                 await alice.SendAsync(new QtPacket { Type = QuestActionType.GiveUp, Data = held.QuestSlot });
-                await alice.ExpectAsync<QstiPacket>(p => p.QuestSubPacket.QuestId == WorldData.PreyQuest, "the quest given up");
+                await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.QuestCancelled, "the quest given up");
+                var after = await alice.ExpectAsync<QstlistPacket>(null, "the quest window without it");
+                Assert.IsFalse(after.QuestSubPackets.Any(q => q.QuestId == WorldData.PreyQuest));
             }
             finally
             {
@@ -69,7 +72,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(new QtPacket { Type = QuestActionType.GiveUp, Data = slot + 1 });
 
-            Assert.IsTrue(await alice.NoneSinceAsync<QstiPacket>(mark, null, TimeSpan.FromSeconds(1)), "nothing is given up");
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(mark, p => p.Message == Game18NConstString.QuestCancelled, TimeSpan.FromSeconds(1)), "nothing is given up");
             Assert.IsTrue(await StoredAsync(player.CharacterId, WorldData.PreyQuest));
         }
     }
