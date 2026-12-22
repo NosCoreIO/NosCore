@@ -247,6 +247,20 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(20, _savedItems.Single().Amount);
         }
 
+        [TestMethod]
+        public async Task ARecipeCanMakeMoreThanAByteHolds()
+        {
+            var parser = NpcParser(305, 1002, 1014, 1013);
+
+            await parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 3))));
+
+            Assert.AreEqual(999, _savedRecipes.Single(s => s.ItemVNum == 1014).Amount);
+        }
+
         private RecipeParser NpcParser(short npcVNum, params short[] items)
         {
             var mapNpcDao = DaoMock.Create<MapNpcDto, int>();

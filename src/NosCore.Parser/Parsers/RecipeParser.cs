@@ -46,8 +46,8 @@ namespace NosCore.Parser.Parsers
                 .Select(s => s.VNum).ToHashSet();
 
             var listed = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), bool>();
-            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (byte Amount, bool IsExchange, List<RecipeItemDto> Items)>();
-            var npcShowings = new Dictionary<(bool IsExchange, short ItemVNum), Dictionary<string, (int Count, byte Amount, List<RecipeItemDto> Items)>>();
+            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (short Amount, bool IsExchange, List<RecipeItemDto> Items)>();
+            var npcShowings = new Dictionary<(bool IsExchange, short ItemVNum), Dictionary<string, (int Count, short Amount, List<RecipeItemDto> Items)>>();
             var mainPocket = new Dictionary<short, short>();
             int? mapNpcId = null;
             short? scrollVNum = null;
@@ -66,7 +66,7 @@ namespace NosCore.Parser.Parsers
             {
                 var key = (mapNpcId, scrollVNum, shownItem ?? 0);
                 if (shownItem is not { } itemVNum || shownExchange != isExchange || !listed.TryGetValue(key, out var listedExchange)
-                    || listedExchange != isExchange || amount is < 0 or > byte.MaxValue)
+                    || listedExchange != isExchange || amount is < 0 or > short.MaxValue)
                 {
                     shownItem = null;
                     return;
@@ -75,13 +75,13 @@ namespace NosCore.Parser.Parsers
                 var items = materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList();
                 if (mapNpcId == null)
                 {
-                    recipes.TryAdd(key, ((byte)amount, isExchange, items));
+                    recipes.TryAdd(key, ((short)amount, isExchange, items));
                 }
                 else
                 {
                     var showings = npcShowings.TryGetValue((isExchange, itemVNum), out var found) ? found : npcShowings[(isExchange, itemVNum)] = [];
                     var signature = $"{amount}:{string.Join(',', Materials(items))}";
-                    showings[signature] = showings.TryGetValue(signature, out var seen) ? seen with { Count = seen.Count + 1 } : (1, (byte)amount, items);
+                    showings[signature] = showings.TryGetValue(signature, out var seen) ? seen with { Count = seen.Count + 1 } : (1, (short)amount, items);
                 }
 
                 shownItem = null;

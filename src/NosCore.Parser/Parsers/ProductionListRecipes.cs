@@ -11,7 +11,7 @@ namespace NosCore.Parser.Parsers
     // item naming the same list opens the same recipes. packet.txt never opens these windows.
     public static class ProductionListRecipes
     {
-        public static readonly IReadOnlyList<(int List, short ItemVNum, byte Amount, (short VNum, short Amount)[] Materials)> All =
+        public static readonly IReadOnlyList<(int List, short ItemVNum, short Amount, (short VNum, short Amount)[] Materials)> All =
         [
             (1, 6, 1, [(1027, 10), (1035, 1), (2038, 8)]),
             (1, 16, 1, [(1027, 8), (1035, 1), (2042, 6)]),
