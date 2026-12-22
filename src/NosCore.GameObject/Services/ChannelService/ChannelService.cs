@@ -27,7 +27,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ChannelService
 {
     public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
-            IOptions<WorldConfiguration> worldConfiguration, ILogger<ChannelService> logger,
+            IOptions<WorldConfiguration> worldConfiguration, Channel channel, ILogger<ChannelService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
     {
@@ -60,13 +60,27 @@ namespace NosCore.GameObject.Services.ChannelService
         public async Task<bool> TryMoveToHostAsync(ClientSession clientSession, MapInstance map, short mapX, short mapY)
         {
             if (!map.Kind.IsOpenWorld
-                || await GetChannelHostingAsync(map.IsAct4) is not { } channel)
+                || (await GetChannelHostingAsync(map.IsAct4) ?? await ThisChannelWhenLeavingAct4Async(clientSession, map))
+                    is not { } host)
             {
                 return false;
             }
 
-            return await MoveToMapAsync(clientSession, channel, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
+            return await MoveToMapAsync(clientSession, host, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
                 map.Map.MapId, mapX, mapY);
+        }
+
+        // The client drops its Act 4 mode, faction bar and enemy marks included, only when it enters a
+        // world, so leaving Glacernon reconnects the player even to the channel they are on.
+        private async Task<ChannelInfo?> ThisChannelWhenLeavingAct4Async(ClientSession clientSession, MapInstance map)
+        {
+            if (map.IsAct4 || clientSession.Character.MapInstance is not { IsAct4: true })
+            {
+                return null;
+            }
+
+            return (await channelHttpClient.GetCommunicationChannels())
+                .FirstOrDefault(c => c.Host == channel.Host && c.Port == channel.Port);
         }
 
         public Task<bool> MoveToMapAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
