@@ -288,20 +288,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
-        public async Task AMateSummonedWhileItsOwnerRidesWaitsForThemToDismount()
-        {
-            var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
-            _session.Character.IsVehicled = true;
-
-            await RunAsync(7, home);
-            BarRanOut();
-            await RunAsync(9, home);
-
-            Assert.AreEqual(MateState.WithOwner, home.State);
-            Assert.IsNull(home.Entity);
-        }
-
-        [TestMethod]
         public async Task AnotherPlayersMateIsIgnored()
         {
             var foreign = TestMates.Pet(_session.Character.CharacterId + 1, false);

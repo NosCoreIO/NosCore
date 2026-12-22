@@ -157,7 +157,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            if (!mate.TryJoin() || mate.Entity != null || character.IsVehicled)
+            if (!mate.TryJoin() || mate.Entity != null)
             {
                 return;
             }
