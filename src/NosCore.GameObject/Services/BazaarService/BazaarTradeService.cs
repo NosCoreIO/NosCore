@@ -102,8 +102,13 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             // Settled with a character the database still holds as before, the master's side would outlive
-            // a channel that stops before its next save.
-            if (!await saveService.SaveAsync(session))
+            // a channel that stops before its next save. Any save from here on records the operation with the
+            // character, which is how the master settles it should this channel stop before it does.
+            var character = session.Character;
+            character.AppliedBazaarOperations = (character.AppliedBazaarOperations ?? []).Add(operationId);
+            var saved = await saveService.SaveAsync(session);
+            character.AppliedBazaarOperations = character.AppliedBazaarOperations?.Remove(operationId);
+            if (!saved)
             {
                 await undo();
                 await bazaarHub.CompensateAsync(operationId, logger, logLanguage);

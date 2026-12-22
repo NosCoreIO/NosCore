@@ -150,6 +150,7 @@
   "BAZAAR_SETTLE_FAILED": "Bazaar operation {OperationId} could not be settled.",
   "BAZAAR_COMPENSATE_FAILED": "Bazaar operation {OperationId} could not be compensated.",
   "BAZAAR_DELETE_ERROR": "Failed to delete bazaar item.",
+  "BAZAAR_RESOLVE_ERROR": "Failed to resolve abandoned bazaar operations.",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",
   "BAZAAR_MOD_ERROR": "Failed to modify bazaar item.",
   "DIRECT_ACCESS_OBJECT_DETECTED": "Direct access object detected: {0} - {1}.",

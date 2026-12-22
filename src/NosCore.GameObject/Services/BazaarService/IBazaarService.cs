@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Services.BazaarService
 
         Task<bool> CompensateBazaarAsync(Guid operationId);
 
+        Task<int> ResolveAbandonedAsync(IReadOnlySet<long> onlineCharacterIds);
+
         Task<int> DeleteUncollectedAsync();
     }
 }

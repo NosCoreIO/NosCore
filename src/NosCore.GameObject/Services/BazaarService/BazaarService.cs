@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.BazaarService
     public class BazaarService(IBazaarRegistry bazaarRegistry, IDao<BazaarItemDto, long> bazaarItemDao,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<BazaarOperationDto, Guid> bazaarOperationDao,
             IDaoTransactionScope transactionScope, IClock clock, IItemCatalog itemCatalog,
-            IBazaarFeeService bazaarFeeService)
+            IBazaarFeeService bazaarFeeService, IDao<AppliedBazaarOperationDto, Guid> appliedOperationDao)
         : IBazaarService
     {
         private static readonly ConcurrentDictionary<long, AsyncLock> ListingLocks = new();
@@ -49,6 +49,9 @@ namespace NosCore.GameObject.Services.BazaarService
         private static AsyncLock ListingLock(long id) => ListingLocks.GetOrAdd(id, _ => new AsyncLock());
 
         private static AsyncLock SellerLock(long id) => SellerLocks.GetOrAdd(id, _ => new AsyncLock());
+
+        // Long enough for a live channel to have settled or compensated an operation itself.
+        public static readonly Duration AbandonedAfter = Duration.FromMinutes(10);
 
         public List<BazaarLink> GetBazaar(long id, byte? index, byte? pageSize, BazaarListType? typeFilter,
             byte? subTypeFilter, byte? levelFilter, byte? rareFilter, byte? upgradeFilter, long? sellerFilter)
@@ -305,7 +308,8 @@ namespace NosCore.GameObject.Services.BazaarService
                         if (!await CommitAsync(
                                 async () => await bazaarItemDao.TryDeleteAsync(listing.BazaarItemId) != null,
                                 async () => await itemInstanceDao.TryDeleteAsync(item.Id) != null,
-                                () => SetStateAsync(operation, BazaarOperationState.Settled)))
+                                () => SetStateAsync(operation, BazaarOperationState.Settled),
+                                () => ForgetAppliedAsync(operationId)))
                         {
                             throw new InvalidOperationException();
                         }
@@ -319,7 +323,8 @@ namespace NosCore.GameObject.Services.BazaarService
                         if (!await CommitAsync(
                                 async () => await bazaarItemDao.TryInsertOrUpdateAsync(updated) != null,
                                 () => SaveItemAmountAsync(item, left),
-                                () => SetStateAsync(operation, BazaarOperationState.Settled)))
+                                () => SetStateAsync(operation, BazaarOperationState.Settled),
+                                () => ForgetAppliedAsync(operationId)))
                         {
                             throw new InvalidOperationException();
                         }
@@ -333,7 +338,8 @@ namespace NosCore.GameObject.Services.BazaarService
                 case BazaarOperationType.Claim:
                     return false;
                 default:
-                    if (!await CommitAsync(() => SetStateAsync(operation, BazaarOperationState.Settled)))
+                    if (!await CommitAsync(() => SetStateAsync(operation, BazaarOperationState.Settled),
+                            () => ForgetAppliedAsync(operationId)))
                     {
                         throw new InvalidOperationException();
                     }
@@ -373,7 +379,8 @@ namespace NosCore.GameObject.Services.BazaarService
                     var restored = (short)(item.Amount + operation.Amount);
                     if (!await CommitAsync(
                             () => SaveItemAmountAsync(item, restored),
-                            () => SetStateAsync(operation, BazaarOperationState.Compensated)))
+                            () => SetStateAsync(operation, BazaarOperationState.Compensated),
+                            () => ForgetAppliedAsync(operationId)))
                     {
                         throw new InvalidOperationException();
                     }
@@ -384,7 +391,8 @@ namespace NosCore.GameObject.Services.BazaarService
                     if (!await CommitAsync(
                             async () => await bazaarItemDao.TryDeleteAsync(listing.BazaarItemId) != null,
                             async () => await itemInstanceDao.TryDeleteAsync(item.Id) != null,
-                            () => SetStateAsync(operation, BazaarOperationState.Compensated)))
+                            () => SetStateAsync(operation, BazaarOperationState.Compensated),
+                            () => ForgetAppliedAsync(operationId)))
                     {
                         throw new InvalidOperationException();
                     }
@@ -393,7 +401,8 @@ namespace NosCore.GameObject.Services.BazaarService
                     bazaarRegistry.Show(listing.BazaarItemId);
                     return true;
                 case BazaarOperationType.Claim:
-                    if (!await CommitAsync(() => SetStateAsync(operation, BazaarOperationState.Compensated)))
+                    if (!await CommitAsync(() => SetStateAsync(operation, BazaarOperationState.Compensated),
+                            () => ForgetAppliedAsync(operationId)))
                     {
                         throw new InvalidOperationException();
                     }
@@ -403,6 +412,32 @@ namespace NosCore.GameObject.Services.BazaarService
                 default:
                     return false;
             }
+        }
+
+        // An operation still pending long after it started belongs to a channel that stopped before settling it.
+        // A save that stored its channel side recorded it with the character, so that record decides: settle
+        // what the character holds, compensate what it never got. A character still online is left to its channel.
+        public async Task<int> ResolveAbandonedAsync(IReadOnlySet<long> onlineCharacterIds)
+        {
+            var cutoff = clock.GetCurrentInstant() - AbandonedAfter;
+            var abandoned = (await bazaarOperationDao.Where(s => s.State == BazaarOperationState.Pending
+                    && s.CreatedAt < cutoff).ToListAsync())
+                .Where(s => !onlineCharacterIds.Contains(s.CharacterId))
+                .ToList();
+            var resolved = 0;
+            foreach (var operation in abandoned)
+            {
+                var applied = await appliedOperationDao.FirstOrDefaultAsync(s =>
+                    s.BazaarOperationId == operation.BazaarOperationId) != null;
+                if (applied
+                        ? await SettleBazaarAsync(operation.BazaarOperationId)
+                        : await CompensateBazaarAsync(operation.BazaarOperationId))
+                {
+                    resolved++;
+                }
+            }
+
+            return resolved;
         }
 
         public async Task<int> DeleteUncollectedAsync()
@@ -482,6 +517,10 @@ namespace NosCore.GameObject.Services.BazaarService
             short amount, long price, BazaarOperationState state = BazaarOperationState.Pending) =>
             await bazaarOperationDao.TryInsertOrUpdateAsync(
                 NewOperation(operationId, type, id, characterId, amount, price, state)) != null;
+
+        private async Task<bool> ForgetAppliedAsync(Guid operationId) =>
+            await appliedOperationDao.FirstOrDefaultAsync(s => s.BazaarOperationId == operationId) == null
+            || await appliedOperationDao.TryDeleteAsync(operationId) != null;
 
         private async Task<bool> SetStateAsync(BazaarOperationDto operation, BazaarOperationState state)
         {

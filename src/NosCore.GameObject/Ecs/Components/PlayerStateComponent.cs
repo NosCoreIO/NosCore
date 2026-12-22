@@ -45,5 +45,7 @@ public record struct PlayerStateComponent(
     bool MagicWindUp = false,
     bool WindUpInterrupted = false,
     // From an answer to the revive question (or its timeout) until the player stands again.
-    bool IsReviving = false
+    bool IsReviving = false,
+    // Bazaar operations applied to the character and not yet settled: every save stores them with the character.
+    ImmutableHashSet<System.Guid>? AppliedBazaarOperations = null
 );

@@ -7,14 +7,16 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.Shared.I18N;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
-    public class BazaarExpiryMonitor(IBazaarService bazaarService, TimeProvider time,
+    public class BazaarExpiryMonitor(IBazaarService bazaarService, MasterClientList masterClientList, TimeProvider time,
             ILogger<BazaarExpiryMonitor> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : BackgroundService
     {
@@ -25,6 +27,20 @@ namespace NosCore.GameObject.Services.BazaarService
             using var timer = new PeriodicTimer(SweepInterval, time);
             while (await timer.WaitForNextTickAsync(stoppingToken))
             {
+                try
+                {
+                    var online = masterClientList.ConnectedAccounts.Values
+                        .SelectMany(accounts => accounts.Values)
+                        .Select(subscriber => subscriber.ConnectedCharacter?.Id)
+                        .OfType<long>()
+                        .ToHashSet();
+                    await bazaarService.ResolveAbandonedAsync(online);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, logLanguage[LogLanguageKey.BAZAAR_RESOLVE_ERROR]);
+                }
+
                 try
                 {
                     await bazaarService.DeleteUncollectedAsync();

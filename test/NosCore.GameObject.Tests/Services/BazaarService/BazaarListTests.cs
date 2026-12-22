@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Service = new GameObject.Services.BazaarService.BazaarService(registry.Object,
                 DaoMock.Create<BazaarItemDto, long>().Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object,
                 DaoMock.Create<BazaarOperationDto, Guid>().Object, new Mock<IDaoTransactionScope>().Object, Clock, new ItemCatalog(items),
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService());
+                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), DaoMock.Create<AppliedBazaarOperationDto, Guid>().Object);
             Search = new BazaarSearch { Language = RegionType.EN, PageSize = 50 };
         }
 
