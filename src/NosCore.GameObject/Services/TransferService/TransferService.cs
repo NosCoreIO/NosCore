@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.TransferService
             var sides = new[] { new Side(first, firstOffer, second), new Side(second, secondOffer, first) };
             if (!sides.All(IsCovered))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return null;
             }
 
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.TransferService
             }
 
             Undo(changes);
-            logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+            logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
             return null;
         }
 

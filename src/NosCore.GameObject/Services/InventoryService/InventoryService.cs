@@ -324,7 +324,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     return holder.Inventory.Delete(inv);
                 }
 
-                logger.LogError(logLanguage[LogLanguageKey.INVENTORY_SLOT_EMPTY], slot, type);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVENTORY_SLOT_EMPTY], slot, type);
                 return null;
             }
         }
@@ -343,7 +343,7 @@ namespace NosCore.GameObject.Services.InventoryService
             {
                 if ((sourceSlot == targetSlot) && (sourceType == targetType))
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.ITEM_MOVED_ONTO_ITSELF], sourceSlot, sourceType);
+                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_MOVED_ONTO_ITSELF], sourceSlot, sourceType);
                     return null;
                 }
 
@@ -352,21 +352,21 @@ namespace NosCore.GameObject.Services.InventoryService
                     || (sourceInstance.ItemInstance is not (WearableInstance or SpecialistInstance)
                         && !IsMountBetweenBags(sourceInstance, targetType)))
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.ITEM_CANNOT_CHANGE_POCKET], sourceSlot, sourceType);
+                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_CANNOT_CHANGE_POCKET], sourceSlot, sourceType);
                     return null;
                 }
 
                 if (sourceInstance.ItemInstance is WearableInstance && (targetType != NoscorePocketType.Equipment) &&
                     (targetType != NoscorePocketType.Costume) && !targetType.IsWorn())
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
+                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
                 }
 
                 if (sourceInstance.ItemInstance is SpecialistInstance && (targetType != NoscorePocketType.Equipment) &&
                     (targetType != NoscorePocketType.Specialist) && !targetType.IsWorn())
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
+                    logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
                 }
 
@@ -374,7 +374,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 {
                     if (targetSlot.Value < 0 || targetSlot.Value >= GetMaxSlots(holder, targetType))
                     {
-                        logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
+                        logger.LogWarning(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                         return null;
                     }
 
@@ -397,7 +397,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     }
                     else
                     {
-                        logger.LogError(logLanguage[LogLanguageKey.ITEM_SLOT_TAKEN], targetSlot.Value, targetType);
+                        logger.LogWarning(logLanguage[LogLanguageKey.ITEM_SLOT_TAKEN], targetSlot.Value, targetType);
                         return null;
                     }
 

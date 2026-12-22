@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!hasTarget || !exchangeService.TakeRequest(target, clientSession.Character.VisualId))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!hasTarget || !exchangeService.TakeRequest(target, clientSession.Character.VisualId))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -198,7 +198,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!targetId.HasValue)
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -240,7 +240,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
             catch (OperationCanceledException)
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
             }
             finally
             {
@@ -263,7 +263,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!clientSession.Character.InExchange)
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return;
             }
 
@@ -276,14 +276,14 @@ namespace NosCore.GameObject.Services.ExchangeService
             var targetId = character.Exchange?.PartnerId;
             if (!targetId.HasValue)
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return;
             }
 
             if ((gold < 0) || (bankGold < 0)
                 || (gold > character.Gold) || (bankGold > character.BankGold / BankUnits.GoldPerUnit))
             {
-                logger.LogError(logLanguage[LogLanguageKey.NOT_ENOUGH_GOLD]);
+                logger.LogWarning(logLanguage[LogLanguageKey.NOT_ENOUGH_GOLD]);
                 return;
             }
 
@@ -306,7 +306,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                     if ((value == null) || (item == null) || (item.ItemInstance.Amount < value.Amount) || offer.ContainsKey(item))
                     {
                         await exchangeService.CancelExchangeAsync(clientSession);
-                        logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE_LIST]);
+                        logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE_LIST]);
                         return;
                     }
 

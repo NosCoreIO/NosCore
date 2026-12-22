@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             var data = player.Exchange;
             if (data == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return false;
             }
 
@@ -207,7 +207,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             var data = session.Character.Exchange;
             if (data == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return false;
             }
 
@@ -236,7 +236,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 }
                 catch (OperationCanceledException)
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                    logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 }
             }
 
@@ -289,7 +289,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 var data = player.Exchange;
                 if (data == null)
                 {
-                    logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                    logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                     return null;
                 }
 
