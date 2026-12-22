@@ -303,7 +303,7 @@ namespace NosCore.GameObject.Services.QuestService
             return script.StepType switch
             {
                 "q_complete" => await ValidateQuestAsync(character, script.Argument1 ?? 0),
-                "quest" => await AddQuestAsync(character, type, script.Argument1 ?? 0),
+                "quest" => await AddQuestAsync(character, type, script.Argument1 ?? 0, storyRetake: true),
                 "q_pay" => await QPayAsync(character, script.Argument1 ?? 0),
                 "time" => await TimeAsync(script.Argument1 ?? 0),
                 "targetoff" => await TargetOffPacketAsync(script.Argument1 ?? 0, character),
@@ -386,11 +386,15 @@ namespace NosCore.GameObject.Services.QuestService
             return false;
         }
 
-        public async Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId)
+        public Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId) =>
+            AddQuestAsync(character, type, questId, storyRetake: false);
+
+        // The story hands out some quests more than once, such as the talk with the coach after each lesson.
+        private async Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId, bool storyRetake)
         {
             var charQues = character.Quests.OrderByDescending(s => s.Value.CompletedOn).FirstOrDefault(s => s.Value.QuestId == questId);
             if (!charQues.Equals(new KeyValuePair<Guid, CharacterQuest>()) &&
-                !charQues.Value.Quest.IsRepeatable)
+                !charQues.Value.Quest.IsRepeatable && !(storyRetake && charQues.Value.CompletedOn != null))
             {
                 return false;
             }
