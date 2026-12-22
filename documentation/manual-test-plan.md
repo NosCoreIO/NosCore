@@ -4510,6 +4510,19 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Dialog 28 (Christmas): Exchange Winter Event Gift Box takes 5 Christmas Stockings, 5 Falling
       Stars and 5 Jingle Bells; Exchange Raid Seal of Snowman takes 8 of each
 
+### The Act 8 to 10 maps
+
+- [ ] Walk from Dragonveil (2700) through its three portals to the Eastern Skytrail (144, 36), the Northern
+      Skytrail (62, 5) and Gorge Path 1 (5, 96), and back: each lands you by the matching portal.
+- [ ] From the Undercity (280) take the Western Basement Path at (11, 88): you land at the middle of its gate,
+      and any of the three portals of the gate brings you back.
+- [ ] The miniland entrances of the Undercity (78, 130), Dimensio's Lab (20, 42), Olorun Village (60, 120) and
+      Dragonveil (78, 48) lead to your miniland.
+- [ ] Flake the Snow Fairy stands in NosVille at (41, 113) and opens her winter quest dialog.
+- [ ] Ain, Captain Enrico, Mayor Caesar and the others of Dragonveil stand where their quests send you, and
+      talk.
+- [ ] Not verifiable yet: the monsters and the remaining NPCs of these maps, which no trace places.
+
 ### The ship to the Mortaz Desert
 
 - [ ] Talk to the harbour sailor (dialog "Act 5 - The Joys of Sailing") and choose Go to Mortaz Desert
