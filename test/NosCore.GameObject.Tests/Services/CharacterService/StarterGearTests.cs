@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World.Inject(slots.Object);
             World.UseReal<IRespawnService, RespawnService>();
             var service = World.Create<CharacterCreationService>();
-            _session.ClearPlayerEntity();
+            _session = World.SignInAgain(_session);
             await service.CreateAsync(_session, new CharacterCreationRequest("Starter", 2, @class, default, default, default));
         }
 

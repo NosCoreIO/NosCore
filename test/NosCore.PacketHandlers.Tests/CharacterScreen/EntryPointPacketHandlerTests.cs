@@ -58,8 +58,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             AccountName = Session.Account.Name;
             CharacterId = Session.Character.CharacterId;
             await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
-            Session.ClearPlayerEntity();
-            Session.Account = null;
+            Session = World.Reconnect(Session);
             Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
             AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
             AccountIsInWaitingStateWithoutMfa();

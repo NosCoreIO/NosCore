@@ -526,7 +526,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void NoCharacterSelected()
         {
-            Session.HasSelectedCharacter = false;
+            Session = World.SignInAgain(Session);
         }
 
         private void CharacterIsReadyToStart()

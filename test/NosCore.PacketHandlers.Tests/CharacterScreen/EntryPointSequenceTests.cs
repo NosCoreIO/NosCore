@@ -50,13 +50,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.Inject(AuthHub);
             World.Inject<ISessionRefHolder>(sessionRefHolder);
             World.UseReal<IWorldEntryService, WorldEntryService>();
-            Session = await World.CreateSessionAsync(new List<IPacketHandler>
-            {
-                World.Create<EntryPointPacketHandler>()
-            });
-            AccountName = Session.Account.Name;
-            Session.ClearPlayerEntity();
-            Session.Account = null;
+            var player = await World.CreateSessionAsync();
+            AccountName = player.Account.Name;
+            Session = World.Reconnect(player, [World.Create<EntryPointPacketHandler>()]);
             sessionRefHolder[Session.SessionKey] = new RegionTypeMapping(SessionId, RegionType.EN);
             Strategy = new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance,
                 World.LogLanguageLocalizer, sessionRefHolder, World.ActionLog.Object, World.Create<ISerializer>());

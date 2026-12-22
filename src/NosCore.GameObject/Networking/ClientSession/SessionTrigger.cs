@@ -8,6 +8,9 @@ namespace NosCore.GameObject.Networking.ClientSession
 {
     public enum SessionTrigger
     {
+        AskForCode,
+        SignIn,
+        SelectCharacter,
         StartGame,
         Close,
         HandOver,

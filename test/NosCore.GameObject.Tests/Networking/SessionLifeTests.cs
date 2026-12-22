@@ -17,17 +17,27 @@ namespace NosCore.GameObject.Tests.Networking
     {
         private static readonly Dictionary<SessionState, SessionTrigger[]> WayTo = new()
         {
-            [SessionState.Entering] = [],
-            [SessionState.InGame] = [SessionTrigger.StartGame],
+            [SessionState.SigningIn] = [],
+            [SessionState.AwaitingCode] = [SessionTrigger.AskForCode],
+            [SessionState.ChoosingCharacter] = [SessionTrigger.SignIn],
+            [SessionState.EnteringGame] = [SessionTrigger.SignIn, SessionTrigger.SelectCharacter],
+            [SessionState.InGame] = [SessionTrigger.SignIn, SessionTrigger.SelectCharacter, SessionTrigger.StartGame],
             [SessionState.Closing] = [SessionTrigger.Close],
-            [SessionState.HandedOver] = [SessionTrigger.HandOver],
+            [SessionState.HandedOver] = [SessionTrigger.SignIn, SessionTrigger.SelectCharacter, SessionTrigger.HandOver],
         };
 
         private static readonly Dictionary<(SessionState, SessionTrigger), SessionState> Allowed = new()
         {
-            [(SessionState.Entering, SessionTrigger.StartGame)] = SessionState.InGame,
-            [(SessionState.Entering, SessionTrigger.Close)] = SessionState.Closing,
-            [(SessionState.Entering, SessionTrigger.HandOver)] = SessionState.HandedOver,
+            [(SessionState.SigningIn, SessionTrigger.AskForCode)] = SessionState.AwaitingCode,
+            [(SessionState.SigningIn, SessionTrigger.SignIn)] = SessionState.ChoosingCharacter,
+            [(SessionState.SigningIn, SessionTrigger.Close)] = SessionState.Closing,
+            [(SessionState.AwaitingCode, SessionTrigger.SignIn)] = SessionState.ChoosingCharacter,
+            [(SessionState.AwaitingCode, SessionTrigger.Close)] = SessionState.Closing,
+            [(SessionState.ChoosingCharacter, SessionTrigger.SelectCharacter)] = SessionState.EnteringGame,
+            [(SessionState.ChoosingCharacter, SessionTrigger.Close)] = SessionState.Closing,
+            [(SessionState.EnteringGame, SessionTrigger.StartGame)] = SessionState.InGame,
+            [(SessionState.EnteringGame, SessionTrigger.Close)] = SessionState.Closing,
+            [(SessionState.EnteringGame, SessionTrigger.HandOver)] = SessionState.HandedOver,
             [(SessionState.InGame, SessionTrigger.Close)] = SessionState.Closing,
             [(SessionState.InGame, SessionTrigger.HandOver)] = SessionState.HandedOver,
             [(SessionState.Closing, SessionTrigger.HandOver)] = SessionState.HandedOver,
@@ -61,7 +71,10 @@ namespace NosCore.GameObject.Tests.Networking
             for (var i = 0; i < 1000; i++)
             {
                 var life = new SessionLife();
-                life.TryFire(SessionTrigger.StartGame);
+                foreach (var step in WayTo[SessionState.InGame])
+                {
+                    life.TryFire(step);
+                }
 
                 await Task.WhenAll(
                     Task.Run(() => life.TryFire(SessionTrigger.Close)),

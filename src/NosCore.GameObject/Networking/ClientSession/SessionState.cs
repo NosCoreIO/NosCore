@@ -8,8 +8,16 @@ namespace NosCore.GameObject.Networking.ClientSession
 {
     public enum SessionState
     {
-        // Logging in or on the character screen.
-        Entering,
+        // Connected, but no account behind it yet.
+        SigningIn,
+
+        // The account asks for a second-factor code.
+        AwaitingCode,
+
+        ChoosingCharacter,
+
+        // The character is chosen and loads; the client has not started the game yet.
+        EnteringGame,
 
         InGame,
 

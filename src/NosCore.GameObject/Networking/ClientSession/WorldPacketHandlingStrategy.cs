@@ -189,21 +189,22 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
         }
 
         var isMfa = packet is GuriPacket guri && guri.Type == GuriPacketType.TextInput && guri.Argument == 3 && guri.VisualId == 0;
-        if (session.IsAuthenticated && !session.Auth.MfaValidated && session.HasAccount && session.Account.MfaSecret != null && !isMfa)
+        if (session.AwaitsCode && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_REFUSED_BEFORE_MFA], packet.Header);
             Refused("before_mfa");
             return false;
         }
 
-        if (!session.HasSelectedCharacter && (attr.Scopes & Scope.OnCharacterScreen) == 0 && !isMfa)
+        var hasNoCharacter = session.Life.State is SessionState.SigningIn or SessionState.AwaitingCode or SessionState.ChoosingCharacter;
+        if (hasNoCharacter && (attr.Scopes & Scope.OnCharacterScreen) == 0 && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_USED_WITHOUT_CHARACTER], packet.Header);
             Refused("without_character");
             return false;
         }
 
-        if (session.HasSelectedCharacter && (attr.Scopes & Scope.InGame) == 0)
+        if (!hasNoCharacter && (attr.Scopes & Scope.InGame) == 0)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_USED_WHILE_IN_GAME], packet.Header);
             Refused("in_game");

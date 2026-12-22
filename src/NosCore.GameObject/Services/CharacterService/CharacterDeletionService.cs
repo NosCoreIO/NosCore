@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Services.CharacterService
     {
         public async Task DeleteAsync(ClientSession clientSession, byte slot, string? password)
         {
-            if (clientSession.HasSelectedCharacter)
+            if (!clientSession.IsOnCharacterScreen)
             {
                 return;
             }

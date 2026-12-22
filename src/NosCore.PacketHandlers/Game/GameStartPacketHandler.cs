@@ -29,7 +29,7 @@ namespace NosCore.PacketHandlers.Game
         /// </summary>
         public override async Task ExecuteAsync(GameStartPacket packet, ClientSession session)
         {
-            if (!session.HasSelectedCharacter || !session.Life.TryFire(SessionTrigger.StartGame))
+            if (!session.Life.TryFire(SessionTrigger.StartGame))
             {
                 return;
             }

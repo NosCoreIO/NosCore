@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
 
             World.Inject(Dao<Database.Entities.Title, TitleDto, Guid>());
             _quests = Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>();

@@ -11,6 +11,7 @@ using NodaTime;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var session = evt.ClientSession;
-            if (session.Auth.MfaValidated || session.Account.MfaSecret == null)
+            if (!session.AwaitsCode || session.Account.MfaSecret == null)
             {
                 return;
             }
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             if (await authHub.RedeemMfaCodeAsync(session.Account.Name, MfaCode.SliceOf(session.Account.MfaSecret, packet.Value, clock.GetCurrentInstant())))
             {
                 session.Auth.MfaValidated = true;
+                session.Life.TryFire(SessionTrigger.SignIn);
                 await characterList.SendAsync(session);
                 return;
             }

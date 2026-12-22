@@ -17,13 +17,26 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private readonly Lock _moving = new();
         private readonly StateMachine<SessionState, SessionTrigger> _machine;
-        private volatile SessionState _state = SessionState.Entering;
+        private volatile SessionState _state = SessionState.SigningIn;
 
         public SessionLife()
         {
             _machine = new StateMachine<SessionState, SessionTrigger>(() => _state, state => _state = state);
 
-            _machine.Configure(SessionState.Entering)
+            _machine.Configure(SessionState.SigningIn)
+                .Permit(SessionTrigger.AskForCode, SessionState.AwaitingCode)
+                .Permit(SessionTrigger.SignIn, SessionState.ChoosingCharacter)
+                .Permit(SessionTrigger.Close, SessionState.Closing);
+
+            _machine.Configure(SessionState.AwaitingCode)
+                .Permit(SessionTrigger.SignIn, SessionState.ChoosingCharacter)
+                .Permit(SessionTrigger.Close, SessionState.Closing);
+
+            _machine.Configure(SessionState.ChoosingCharacter)
+                .Permit(SessionTrigger.SelectCharacter, SessionState.EnteringGame)
+                .Permit(SessionTrigger.Close, SessionState.Closing);
+
+            _machine.Configure(SessionState.EnteringGame)
                 .Permit(SessionTrigger.StartGame, SessionState.InGame)
                 .Permit(SessionTrigger.Close, SessionState.Closing)
                 .Permit(SessionTrigger.HandOver, SessionState.HandedOver);

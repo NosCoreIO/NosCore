@@ -68,6 +68,10 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public SessionLife Life { get; } = new();
 
+        public bool AwaitsCode => Life.State == SessionState.AwaitingCode;
+
+        public bool IsOnCharacterScreen => Life.State == SessionState.ChoosingCharacter;
+
         public bool IsInGame => Life.State == SessionState.InGame;
 
         public bool IsClosing => Life.State is SessionState.Closing or SessionState.HandedOver;
@@ -105,6 +109,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             Account = accountDto;
             IsAuthenticated = true;
+            Life.TryFire(accountDto.MfaSecret != null && !Auth.MfaValidated ? SessionTrigger.AskForCode : SessionTrigger.SignIn);
             if (Channel != null)
             {
                 sessionRegistry.Register(new SessionInfo

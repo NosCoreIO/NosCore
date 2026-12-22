@@ -35,8 +35,7 @@ namespace NosCore.Persistence.Tests
         {
             _database = await PostgresDatabase.CreateAsync();
             World = await TestWorld.CreateAsync(_database);
-            Session = await World.CreateSessionAsync(new List<IPacketHandler> { World.Create<CharNewPacketHandler>() });
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(await World.CreateSessionAsync(), [World.Create<CharNewPacketHandler>()]);
         }
 
         [TestCleanup]
