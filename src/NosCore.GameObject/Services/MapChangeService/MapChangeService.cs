@@ -298,7 +298,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 return;
             }
 
-            await newMapInstance.SendPacketsAsync(character.Look.Introduce(arrival.ArrivedAt), new EveryoneBut(channelId));
+            await newMapInstance.SendPacketsAsync(character.Look.Introduce(arrival.ArrivedAt, arrival.WasOnMap), new EveryoneBut(channelId));
         }
 
         // Moves the player's entity, and those of the mates placed beside them, into the other map's world,
