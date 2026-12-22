@@ -60,6 +60,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             AddQuest(3252, QuestType.TimesSpace, (69, 1, 1, null));
             AddQuest(3260, QuestType.TimesSpace, (70, 1, 1, 72));
             AddQuest(3271, QuestType.Collect, (177, 1258, 5, 600));
+            AddQuest(1523, QuestType.Collect, (36, 2006, 2, 1000));
+            Objectives.Add(new QuestObjectiveDto { QuestObjectiveId = Guid.NewGuid(), QuestId = 1523, FirstData = 37, SecondData = 2006, ThirdData = 2, FourthData = 1000 });
             AddQuest(3280, QuestType.TransmitGold, (328, 10, null, null));
             AddQuest(3281, QuestType.CollectInTs, (71, 1295, 1, 100), target: (162, 13, 46));
             AddQuest(3315, QuestType.CollectMapEntity, (941, 1265, 7, null), target: (168, 146, 122));
@@ -217,6 +219,18 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 })
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnItemTwoMonstersGiveCountsForBothObjectives()
+        {
+            await new Spec("Quest 1523 asks for two of 2006 from monster 36 and two from 37: two pickups complete it")
+                .GivenAsync(TakingQuest_, (short)1523)
+                .WhenAsync(Counting__Times, (short)2006, 2)
+                .Then(TheQuestShouldBeDone)
+                .ExecuteAsync();
+        }
+
+        private void TheQuestShouldBeDone() => Assert.IsNotNull(TrackedQuest.ObjectivesCompletedOn);
 
         [TestMethod]
         public async Task ATimeSpaceCollectSaysWhereItCameFrom()

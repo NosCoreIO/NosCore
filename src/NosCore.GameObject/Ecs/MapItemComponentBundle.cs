@@ -36,7 +36,7 @@ public partial struct MapItemComponentBundle
         PositionX = PositionX,
         PositionY = PositionY,
         Amount = Amount,
-        IsQuest = ItemInstance?.Item.ItemType is ItemType.Quest1 or ItemType.Quest2,
+        IsQuest = ForQuest,
         OwnerId = ShownOwnerId
     };
 

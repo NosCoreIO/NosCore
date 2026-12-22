@@ -7478,22 +7478,25 @@ Give a level 65+ character quest 2101 (`2100` is the soulstone's start talk), wi
 
 ### Collect quest drops
 
-Collect quests name a monster, the item it drops and a chance per 10 000. Put a character on
+Collect quests name a monster, the item it drops and a chance per 1 000. Put a character on
 Chicken Farm Path with quest 1600 open (item 1152 from monster 2, chance 250) and a monster 2
 next to them.
 
 - [ ] Kill monster 2 often enough: item 1152 falls where it died
-- [ ] Another player cannot pick that item up; the quest holder can, and the quest window moves
-      to 1/1
-- [ ] Once the item is in the bag, monster 2 no longer drops it
+- [ ] Another player cannot pick that item up; the quest holder can: the chat says "collected: 1/1",
+      the quest window moves to 1/1 and nothing reaches the bag
+- [ ] Once the quest is done, monster 2 no longer drops it
 - [ ] A player without the quest never sees item 1152 drop
-- [ ] Quest 1532 asks for items monsters 27 and 33 already drop for everyone: they still drop at
-      their usual rate, not twice
+- [ ] Quest 1532 asks for items monsters 27 and 33 already drop for everyone: with the quest open
+      every kill drops one, never two, and picking it up does not put it in the bag
+- [ ] In quest 1532, two of the first item collected and none of the second: the first still falls,
+      and picking up a third makes it vanish with no chat line and nothing in the bag
+- [ ] Quest 1523 asks for item 2006 from monsters 36 and 37: one pickup moves both its lines
 - [ ] **Collect in a time-space** (quest type 13) — the quest names a time-space instead of a
       monster. Open quest 1520 with its objective pointed at time-space 1 (`QuestObjective`
-      FirstData 1, FourthData 10 000 so every kill drops) and run the time-space 1 stone on
-      Chicken Farm Path: each kill drops Red Fruit (2099), picking it up moves the quest window,
-      and the second one completes the quest
+      FirstData 1, FourthData 1 000 so every kill drops) and run the time-space 1 stone on
+      Chicken Farm Path: each kill drops Red Fruit (2099), picking it up says "collected from
+      Time-Space Stone: 1/2" and moves the quest window, and the second one completes the quest
 - [ ] The same monsters killed outside the time-space drop no Red Fruit
 - [ ] Not verifiable yet: two events finishing the same quest at the same instant (an area skill
       killing the last two monsters together) giving the reward once; the client can't time two
@@ -7710,7 +7713,7 @@ A level 80 character has quest 2001 ("Give Pyjama a pillow!": 50 Chicken Feather
 with an Angry Chicken (vnum 340) nearby.
 
 - [ ] The quest window reads 0/50 after entering the game
-- [ ] Killing the chicken drops one Chicken Feathers on the ground; picking it up removes it from the ground,
+- [ ] About one kill in ten drops a Chicken Feathers on the ground; picking it up removes it from the ground,
   the quest window reads 1/50 and the bag does not hold a feather
 - [ ] After 50 feathers no more drop and the quest is ready to hand in to the Pyjama Fairy
 - [ ] The count survives a relog
@@ -7725,8 +7728,8 @@ quest 2001 open and does not attack; the other character does the killing and pi
       fall even when only the member collects it
 - [ ] The other character picks that feather up: the member's chat says "Chicken Feathers
       collected: n/50" and their quest window moves by one, and the feather reaches nobody's bag
-- [ ] Both characters have quest 2001 open: one feather falls per kill, not one each, and
-      picking it up moves both quest windows
+- [ ] Both characters have quest 2001 open: about one kill in five drops a feather, now and then
+      two, and picking one up moves both quest windows
 - [ ] The member's counter is already full: a feather the other picks up leaves it at 50/50
 - [ ] The member hands quest 2001 in: the other's pickups no longer touch the member
 - [ ] The member walks to another map: the other's kills and pickups no longer count for them
@@ -7734,8 +7737,9 @@ quest 2001 open and does not attack; the other character does the killing and pi
       and "Hunting" chat line move although the member did not hit it
 - [ ] Two quests on the same monster with different amounts (one asks 50, the other 20): both
       move on the same kill
-- [ ] Collect quests counted from the bag, such as quest 1600, still move only for the character
-      whose bag holds the item
+- [ ] The same goes for collect quests such as 1600: whoever picks the item up, it counts for every
+      member on the map with the quest open
+- [ ] A member without the quest picks one up: it counts for the others and does not reach the bag
 
 ### Quests that only hand out their hand-in
 

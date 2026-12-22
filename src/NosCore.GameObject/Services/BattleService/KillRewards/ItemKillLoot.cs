@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Networking;
 using NosCore.Shared.I18N;
 
@@ -35,6 +36,7 @@ public sealed class ItemKillLoot(
     IGroupLootService groupLootService,
     IItemDeliveryService itemDeliveryService,
     IGameEventDispatcher gameEvents,
+    IQuestDropService questDropService,
     IRandomProvider random,
     ILogger<ItemKillLoot> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IKillLoot
@@ -59,11 +61,12 @@ public sealed class ItemKillLoot(
     private bool DropRolls(DropDto drop, MapInstance mapInstance) =>
         random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;
 
-    private List<DropDto> RolledDrops(NpcMonsterDto mob, MapInstance mapInstance) =>
-        catalog.GetDrops(mob.NpcMonsterVNum)
-            .Concat(catalog.GetMapDrops(mapInstance.Map.MapId))
+    private List<DropDto> RolledDrops(MonsterKill kill) =>
+        catalog.GetDrops(kill.Mob.NpcMonsterVNum)
+            .Where(drop => !questDropService.ReplacesLoot(kill.Attackers(), kill.Mob, drop.VNum))
+            .Concat(catalog.GetMapDrops(kill.Map.Map.MapId))
             .OrderBy(_ => random.Next(0, int.MaxValue))
-            .Where(drop => DropRolls(drop, mapInstance))
+            .Where(drop => DropRolls(drop, kill.Map))
             .Take(MaxItemDropsPerKill)
             .ToList();
 
@@ -77,7 +80,7 @@ public sealed class ItemKillLoot(
     {
         var (victim, mob, mapInstance) = (kill.Victim, kill.Mob, kill.Map);
         var lootOwner = loot.Owner;
-        foreach (var drop in RolledDrops(mob, mapInstance))
+        foreach (var drop in RolledDrops(kill))
         {
             try
             {
@@ -116,7 +119,7 @@ public sealed class ItemKillLoot(
     private async Task GiveToAttackersAsync(MonsterKill kill)
     {
         var attackers = kill.Attackers();
-        foreach (var drop in RolledDrops(kill.Mob, kill.Map))
+        foreach (var drop in RolledDrops(kill))
         {
             foreach (var attacker in attackers)
             {
