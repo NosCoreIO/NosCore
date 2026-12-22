@@ -19,14 +19,12 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Algorithm.ShellService;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.GameObject.Services.ShellOptionService;
-using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
 using SpecLight;
@@ -697,7 +695,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         private void BuyersShouldSee_Listings(int count) =>
-            Assert.AreEqual(count, _master.Service.GetBazaar(-1, null, null, null, null, null, null, null, null).Count);
+            Assert.AreEqual(count, _master.Query.GetBazaar(-1, null, null, null, null, null, null, null, null).Count);
 
         private void TheSellerShouldHave_Listings(int count) =>
             Assert.AreEqual(count, _master.Registry.CountBySellerId(_seller.Character.CharacterId));

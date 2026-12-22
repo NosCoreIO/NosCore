@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
-    public class BazaarExpiryMonitor(IBazaarService bazaarService, MasterClientList masterClientList, TimeProvider time,
+    public class BazaarExpiryMonitor(IBazaarSettlementService bazaarSettlement, MasterClientList masterClientList, TimeProvider time,
             ILogger<BazaarExpiryMonitor> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : BackgroundService
     {
@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         .Select(subscriber => subscriber.ConnectedCharacter?.Id)
                         .OfType<long>()
                         .ToHashSet();
-                    await bazaarService.ResolveAbandonedAsync(online);
+                    await bazaarSettlement.ResolveAbandonedAsync(online);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
                 try
                 {
-                    await bazaarService.DeleteUncollectedAsync();
+                    await bazaarSettlement.DeleteUncollectedAsync();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

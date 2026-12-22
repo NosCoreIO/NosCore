@@ -7,7 +7,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -15,11 +14,9 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -52,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         };
 
         private readonly List<BazaarLink> _links = new();
-        private GameObject.Services.BazaarService.BazaarService _service;
+        private GameObject.Services.BazaarService.BazaarQueryService _service;
 
         [TestInitialize]
         public void Setup()
@@ -70,10 +67,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
             var registry = new Mock<GameObject.Services.BazaarService.IBazaarRegistry>();
             registry.Setup(s => s.GetAll()).Returns(_links);
-            _service = new GameObject.Services.BazaarService.BazaarService(registry.Object, DaoMock.Create<BazaarItemDto, long>().Object,
-                DaoMock.Create<IItemInstanceDto?, Guid>().Object, DaoMock.Create<BazaarOperationDto, Guid>().Object,
-                new Mock<IDaoTransactionScope>().Object, new Mock<IClock>().Object, new ItemCatalog(_items),
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), DaoMock.Create<AppliedBazaarOperationDto, Guid>().Object);
+            _service = new GameObject.Services.BazaarService.BazaarQueryService(registry.Object, new Mock<IClock>().Object, new ItemCatalog(_items));
         }
 
         private void List(short vnum, ItemInstanceDto? instance = null, sbyte rare = 0, byte upgrade = 0)

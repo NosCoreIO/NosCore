@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             });
 
         private async Task ListingAnItem() =>
-            Result = await new BazaarHub(BazaarService.Object).AddBazaarAsync(new BazaarRequest
+            Result = await new BazaarHub(new Mock<IBazaarQueryService>().Object, BazaarService.Object, new Mock<IBazaarSettlementService>().Object).AddBazaarAsync(new BazaarRequest
             {
                 OperationId = OperationId,
                 ItemInstanceId = Item.Id,

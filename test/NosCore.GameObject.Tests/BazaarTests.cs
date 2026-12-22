@@ -372,7 +372,7 @@ namespace NosCore.GameObject.Tests
 
         private void _HoursPass(int hours) => World.Clock.Advance(Duration.FromHours(hours));
 
-        private Task UncollectedListingsAreDeleted() => Master.Service.DeleteUncollectedAsync();
+        private Task UncollectedListingsAreDeleted() => Master.Settlement.DeleteUncollectedAsync();
 
         private Guid FirstBuy;
 
@@ -527,7 +527,7 @@ namespace NosCore.GameObject.Tests
         private void TheResultShouldBe_(LanguageKey key) => Assert.AreEqual(key, LastResult);
 
         private void BuyersShouldSee_Listings(int count) =>
-            Assert.AreEqual(count, Master.Service.GetBazaar(-1, null, null, null, null, null, null, null, null).Count);
+            Assert.AreEqual(count, Master.Query.GetBazaar(-1, null, null, null, null, null, null, null, null).Count);
 
         private void TheSellerShouldHave_Listings(int count) =>
             Assert.AreEqual(count, Master.Registry.CountBySellerId(Seller));
