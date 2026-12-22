@@ -48,7 +48,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public static short Boss(string script) => Named(script, @"WithBoss\((\w+)\)") ?? Named(script, @"base\(\d+,\s*""[\w-]+"",\s*(\w+)\)") ?? 0;
 
-        public static short? WornAmulet(string script) => Named(script, @"RequiringWornAmulet\((\w+),");
+        public static short? WornAmulet(string script) => Named(script, @"(?:RequiringWornAmulet|RequiresWornAmulet)\((\w+),");
 
         private static short? Named(string script, string pattern)
         {
