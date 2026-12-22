@@ -102,7 +102,6 @@ export NOSCORE_LOCAL_PACKAGES=~/LocalPackages      # Windows: setx NOSCORE_LOCAL
 | [NosCore.DeveloperTools](https://github.com/NosCoreIO/NosCore.DeveloperTools) | Packet logger and client creator |
 | [NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab) | The client recompiled to run in a browser, for end-to-end tests, with an MCP server that plays it |
 | [NosCore.ReverseProxy](https://github.com/NosCoreIO/NosCore.ReverseProxy) | TCP proxy in front of the login and world servers |
-| [NosCore.Injector](https://github.com/NosCoreIO/NosCore.Injector) | Loads a DLL into every NosTale client process it sees start |
 | [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher) | Launcher that logs in through the web API and starts the client; not released yet |
 | [NosCoreBot](https://github.com/NosCoreIO/NosCoreBot) | The Discord bot, which also publishes new parser input files when the client's data changes |
 
