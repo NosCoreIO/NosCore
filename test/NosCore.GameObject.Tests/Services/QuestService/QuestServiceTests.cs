@@ -1689,11 +1689,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task GivingUpAQuestRemovesItAndClosesItsWindow()
         {
-            await new Spec("Giving up a quest removes it and sends its closed qsti")
+            await new Spec("Giving up a quest removes it, says so and sends the quest list without it")
                 .Given(QuestFiveIsOpenInSlotTwo)
                 .WhenAsync(GivingUpTheQuestInSlot_, 2)
                 .Then(CharacterShouldHaveNoQuest)
-                .And(AClosedQstiShouldBeSent)
+                .And(TheQuestShouldBeCancelledAndTheListSentWithoutIt)
                 .ExecuteAsync();
         }
 
@@ -1833,9 +1833,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual(0, Session.Character.Quests.Count);
         }
 
-        private void AClosedQstiShouldBeSent()
+        private void TheQuestShouldBeCancelledAndTheListSentWithoutIt()
         {
-            Assert.AreEqual(1, Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Quest.QstiPacket>().Count());
+            var sent = Session.LastPackets.ToList();
+            Assert.AreEqual(2, sent.Count);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.QuestCancelled }, sent[0]);
+            var list = Assert.IsInstanceOfType<QstlistPacket>(sent[1]);
+            Assert.AreEqual(0, list.QuestSubPackets.Count);
         }
 
         private void NoPacketShouldBeSent()
