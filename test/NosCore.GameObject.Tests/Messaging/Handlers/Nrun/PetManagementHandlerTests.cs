@@ -258,6 +258,36 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task AMateSentHomeWhileItRecoversComesBackRested()
+        {
+            var pet = Add(TestMates.Pet(_session.Character.CharacterId));
+            pet.TryKnockOut(World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(3)));
+
+            await RunAsync(5, pet);
+            BarRanOut();
+            await RunAsync(6, pet);
+            await RunAsync(7, pet);
+            BarRanOut();
+            await RunAsync(9, pet);
+
+            Assert.AreEqual(MateState.WithOwner, pet.State);
+            Assert.AreEqual(pet.MaxHp, pet.Entity.NotNull().Hp);
+        }
+
+        [TestMethod]
+        public async Task ARecoveringMateAskedToJoinAgainStaysAway()
+        {
+            InOwnMiniland();
+            var pet = Add(TestMates.Pet(_session.Character.CharacterId));
+            pet.TryKnockOut(World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(3)));
+
+            await RunAsync(2, pet);
+
+            Assert.AreEqual(MateState.Recovering, pet.State);
+            Assert.IsNull(pet.Entity);
+        }
+
+        [TestMethod]
         public async Task AnotherPlayersMateIsIgnored()
         {
             var foreign = TestMates.Pet(_session.Character.CharacterId + 1, false);

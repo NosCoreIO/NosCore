@@ -72,9 +72,13 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
+            if (!mate.TryKnockOut(clock.GetCurrentInstant().Plus(ReviveDelay)))
+            {
+                await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
+                return;
+            }
+
             await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, SeedsRequired));
-            mate.Hp = 0;
-            mate.RevivesAt = clock.GetCurrentInstant().Plus(ReviveDelay);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());
@@ -126,9 +130,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)
         {
-            mate.RevivesAt = null;
-            mate.Refill();
-            if (!mate.IsTeamMember || mate.Entity != null || owner.IsVehicled)
+            if (!mate.TryRecover() || owner.IsVehicled)
             {
                 return;
             }
@@ -180,7 +182,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
         {
-            mate.IsTeamMember = false;
+            mate.TryGoHome();
             mate.Refill();
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));

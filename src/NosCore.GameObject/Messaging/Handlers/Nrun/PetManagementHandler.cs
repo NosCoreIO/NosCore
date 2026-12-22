@@ -157,8 +157,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            mate.IsTeamMember = true;
-            if (mate.Entity != null)
+            if (!mate.TryJoin() || mate.Entity != null)
             {
                 return;
             }
@@ -174,7 +173,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         private async Task StayAsync(PlayerComponentBundle character, Services.MateService.Mate mate, bool inOwnMiniland)
         {
             await partnerSpecialistService.UntransformAsync(character, mate);
-            mate.IsTeamMember = false;
+            mate.TryGoHome();
             if (inOwnMiniland)
             {
                 if (mate.Entity is { } entity)

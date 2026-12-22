@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 }
 
                 // The team walks over with its owner, keeping its buffs and cooldowns; the others stay behind.
-                var teamMates = character.Mates.Values.Where(s => s.IsTeamMember && s.RevivesAt == null).ToList();
+                var teamMates = character.Mates.Values.Where(s => s.State == MateState.WithOwner).ToList();
                 var placement = MatePlacement.Arrange(mapX != null ? (short)mapX : character.PositionX,
                     mapY != null ? (short)mapY : character.PositionY, newMapInstance.Map,
                     character.IsVehicled ? [] : teamMates);

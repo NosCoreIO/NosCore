@@ -287,7 +287,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(condPacket);
             await mapInstance.SendPacketAsync(cModePacket);
 
-            var team = character.Mates.Values.Where(m => m.IsTeamMember && m.RevivesAt == null && m.Entity == null).ToList();
+            var team = character.Mates.Values.Where(m => m.State == MateState.WithOwner && m.Entity == null).ToList();
             foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, team))
             {
                 await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
