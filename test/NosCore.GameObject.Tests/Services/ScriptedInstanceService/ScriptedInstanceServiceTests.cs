@@ -480,6 +480,47 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsTrue(await service.DisposeIfEmptyAsync(run));
             Assert.AreEqual(2, removed.Count);
         }
+
+        [TestMethod]
+        public async Task ARunNobodyEnteredIsClosedAfterFiveEmptyMinutesAsync()
+        {
+            var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+            await service.TickAsync();
+
+            World.Clock.AdvanceMinutes(5);
+            await service.TickAsync();
+
+            Assert.AreEqual(2, removed.Count);
+            Assert.IsNull(service.GetRun(run.Rooms[1]));
+        }
+
+        [TestMethod]
+        public async Task AnEmptyRunIsKeptForFiveMinutesAsync()
+        {
+            var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+            await service.TickAsync();
+
+            World.Clock.AdvanceSeconds(299);
+            await service.TickAsync();
+
+            Assert.AreEqual(0, removed.Count);
+            Assert.AreSame(run, service.GetRun(run.Rooms[1]));
+        }
+
+        [TestMethod]
+        public async Task ClosingARunTellsItsHostAsync()
+        {
+            var (service, _, _) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var host = new Mock<IInstanceRunHost>();
+            var run = (await service.InstantiateAsync(new TwoRoomScript(), NosCore.Data.Enumerations.Map.MapInstanceType.TimeSpaceInstance,
+                host.Object)).NotNull();
+
+            await service.DisposeIfEmptyAsync(run);
+
+            host.Verify(h => h.ClosedAsync(run), Times.Once);
+        }
         [TestMethod]
         public async Task AMapRoomKeepsOneOfItsNamedNpcsPerSpotAsync()
         {

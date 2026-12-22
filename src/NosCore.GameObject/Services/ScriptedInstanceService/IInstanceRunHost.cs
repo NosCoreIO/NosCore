@@ -37,6 +37,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task EndedAsync(ScriptedInstanceRun run, EndStateType state);
 
+        // The run's rooms are gone, whether or not it ever ended; whatever the host keeps for it can go too.
+        Task ClosedAsync(ScriptedInstanceRun run) => Task.CompletedTask;
+
         Task ReturnAsync(ClientSession session);
 
         // How long the players stay after any ending but a timeout before they are sent back.

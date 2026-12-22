@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private TalentArena _service;
         private Mock<IMapChangeService> _mapChange;
         private readonly Mock<ISessionGroup> _ring = new();
+        private readonly TalentArenaMatchCatalog _catalog = new();
         private MapInstance _arena;
         private readonly List<ClientSession> _players = [];
         private ScriptedInstanceRun? _run;
@@ -98,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.Inject<ITalentArenaMatchCatalog>(_catalog);
             World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
 
@@ -125,6 +126,16 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .And(_PlayersShouldFightFor_, 3, ArenaTeamType.Erenia)
                 .And(EveryoneShouldHaveBeenTakenIntoTheRing)
                 .And(EveryoneShouldBeToldTheirSide)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARingClosedBeforeItsEndIsNoLongerListed()
+        {
+            await new Spec("A ring whose rooms were torn down before the match ended no longer shows among the running matches")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .WhenAsync(TheRingIsClosedAsync)
+                .Then(NoMatchShouldBeRunning)
                 .ExecuteAsync();
         }
 
@@ -696,6 +707,10 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void _PlayersShouldFightFor_(int count, ArenaTeamType team) => Assert.AreEqual(count, Side(team).Count);
+
+        private Task TheRingIsClosedAsync() => _run.NotNull().Host.ClosedAsync(_run.NotNull());
+
+        private void NoMatchShouldBeRunning() => Assert.AreEqual(0, _catalog.Running(null).Count);
 
         private void EveryoneShouldHaveBeenTakenIntoTheRing() =>
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()),
