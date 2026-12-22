@@ -428,7 +428,8 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             if (mapInstance == null || !recipient.IsAlive || !ReferenceEquals(recipient.MapInstance, mapInstance)
-                || !ReferenceEquals(recipient, origin) && Hostility.CanAttack(origin, recipient))
+                || !ReferenceEquals(recipient, origin)
+                    && (Hostility.CanAttack(origin, recipient) || Hostility.AreEnemies(origin, recipient)))
             {
                 await CancelAsync(origin, castId, CancelPacketType.CancelAutoAttack);
                 return false;

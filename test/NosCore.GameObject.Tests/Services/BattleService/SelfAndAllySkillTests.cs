@@ -171,6 +171,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnAllyBuffIsRefusedOnAMonsterThatCannotBeStruck()
+        {
+            await new Spec("A monster out of reach of blows, such as one in the middle of a leap, is still no ally")
+                .Given(AMonsterAt_, (short)12, (short)12)
+                .And(TheMonsterCannotBeStruck)
+                .And(TheSkillTargets_WithHitType_, (byte)2, TargetHitType.SingleTargetHit)
+                .WhenAsync(TheCasterCastsItOnTheMonsterAsync)
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReachMonsters_, Array.Empty<int>())
+                .ExecuteAsync();
+        }
+
+        private void TheMonsterCannotBeStruck()
+        {
+            var monster = _monsters[0];
+            monster.NoAttack = true;
+        }
+
+        private async Task TheCasterCastsItOnTheMonsterAsync() =>
+            _accepted = await _service.Hit(_caster.Character, _monsters[0], new HitArguments { SkillId = 1 });
+
+        [TestMethod]
         public async Task AnAllyBuffLandsOnTheChosenPlayer()
         {
             await new Spec("A skill cast on a friendly player gives that player its cards")

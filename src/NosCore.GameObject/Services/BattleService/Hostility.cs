@@ -51,9 +51,12 @@ public static class Hostility
             return Arena.AreOpponents(attacker, defender) || AreTalentArenaOpponents(attacker, defender)
                 || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
         }
-        if (AreAllies(origin, target)) return false;
-        return !AreOnTheSameSide(origin, target);
+        return AreEnemies(origin, target);
     }
+
+    // Whose side each is on, whether or not either can be struck right now.
+    public static bool AreEnemies(IAliveEntity origin, IAliveEntity target) =>
+        !AreAllies(origin, target) && !AreOnTheSameSide(origin, target);
 
     // Only the two fighters in the ring hit each other, and only once their round has started.
     public static bool AreTalentArenaOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
