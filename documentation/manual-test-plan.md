@@ -2151,6 +2151,9 @@ with Volcanic Roar on the quicklist:
       the line, when another member hit the monster first
 - [ ] With a hunt quest running, hit its monster and let a stranger finish it: the quest does not
       count it. Let your pet finish one: the quest counts it
+- [ ] In a raid of players who each hold a hunt quest for the boss, winning counts the boss once for all
+      of them, whoever landed the last blow and whether they hit it or not
+- [ ] In the same raid, another monster someone hunts counts only for the member who lands its last blow
 
 ### Gold from kills
 

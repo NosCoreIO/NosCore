@@ -44,7 +44,9 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.Helpers;
+using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Messaging.Handlers.Raid;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -145,6 +147,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private TestWorld World;
         private readonly List<ClientSession> _players = [];
+        private readonly Mock<IQuestService> _questService = new();
         private IRaidTeamService _teams;
         private IRaidBoardService _board;
         private IRaidGateService _gate;
@@ -186,7 +189,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 new() { NpcMonsterVNum = Boss, MaxHp = BossMaxHp },
                 new() { NpcMonsterVNum = Cuby, MaxHp = 10 }
             });
-            World.Inject(new InlineGameEvents<RaidMemberWonEvent>(won => World.Create<RaidWinnerRewardHandler>().Handle(won)).Object);
+            World.Inject(new InlineGameEvents<RaidMemberWonEvent>(async won =>
+            {
+                await World.Create<RaidWinnerRewardHandler>().Handle(won);
+                await new RaidBossHuntHandler(_questService.Object, World.Create<INpcMonsterCatalog>()).Handle(won);
+            }).Object);
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
@@ -829,6 +836,24 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Then(TheRaidEnded_, EndStateType.Success)
                 .And(EveryMemberHasTheBox)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WinningCountsTheBossOnceForEveryMembersHunt()
+        {
+            await new Spec("Winning the raid counts its boss once for every member's hunt quests")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(TheBossCountedOnceForPlayer_, 0)
+                .And(TheBossCountedOnceForPlayer_, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheBossCountedOnceForPlayer_(int index)
+        {
+            var id = _players[index].Character.VisualId;
+            _questService.Verify(q => q.OnMonsterKilledAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == id),
+                It.Is<NpcMonsterDto>(m => m.NpcMonsterVNum == Boss)), Times.Once);
         }
 
         [TestMethod]

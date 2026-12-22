@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
@@ -24,6 +25,7 @@ using NosCore.Core.Observability;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
@@ -31,6 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
     // Bumps kill-count quests (Hunt / NumberOfKill) for whoever landed the last blow, themselves or through
     // a pet, and for every member of their party, whether they hit it or not and wherever they stand. When no
     // player's side landed it, every player who hit the dead NPC is credited.
+    // A raid team does not share its kills, except the boss's: it counts for every member when the raid is won.
     // It runs after the rewards and the quest drops for the kill. Traces show a member on another map
     // credited for about half of the party's kills there, for a reason they do not show; every such kill
     // counts here.
@@ -100,6 +103,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
 
         private IEnumerable<PlayerComponentBundle> Credited(EntityDiedEvent evt) =>
             (evt.Killer.ControllingPlayer(sessionRegistry) is { } finisher ? [finisher] : evt.Attackers())
-                .SelectMany(character => character.Group.Count > 1 ? character.Group.MembersInJoiningOrder : [character]);
+                .Where(character => !IsRaidBoss(character.Group, evt.Victim.VNum))
+                .SelectMany(character => character.Group is { Type: GroupType.Group, Count: > 1 } party ? party.MembersInJoiningOrder : [character]);
+
+        private static bool IsRaidBoss(Group group, short vNum) =>
+            group is { RaidRun: not null, Raid.Definition.BossVNum: { } boss } && boss == vNum;
     }
 }
