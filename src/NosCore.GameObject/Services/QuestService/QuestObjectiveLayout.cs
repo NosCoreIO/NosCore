@@ -21,7 +21,7 @@ public static class QuestObjectiveLayout
 
     public static int? NpcVNum(this QuestObjectiveDto objective, QuestType type) => type switch
     {
-        QuestType.Brings => objective.SecondData,
+        QuestType.Brings or QuestType.Use => objective.SecondData,
         QuestType.Required or QuestType.Needed => objective.FirstData,
         _ => null
     };

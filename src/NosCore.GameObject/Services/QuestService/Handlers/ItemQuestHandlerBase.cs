@@ -36,7 +36,7 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
     public virtual Task<ItemQuestProgress> OnItemProducedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum, short amount) =>
         OnItemsReceivedAsync(character, quest, vNum);
 
-    public virtual Task<ItemQuestProgress> OnItemUsedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum) =>
+    public virtual Task<ItemQuestProgress> OnItemUsedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum, short? targetVNum) =>
         Task.FromResult(ItemQuestProgress.None);
 
     public virtual Task<ItemQuestProgress> OnItemWornAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum) =>

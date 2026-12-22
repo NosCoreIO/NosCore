@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Quest;
@@ -533,13 +534,35 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
-        public async Task UsingTheItemCompletesTheQuest()
+        public async Task UsingTheItemOnTheNamedNpcCompletesTheQuest()
         {
-            await new Spec("Using the item of a use quest completes it")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Use, 0, QuestItem)
+            await new Spec("Using the item of a use quest on the NPC it names completes it")
+                .Given(TheCharacterHasA_QuestToUse_On_, QuestItem, Npc)
+                .And(TheCharacterCarries_Of_, 1, QuestItem)
+                .WhenAsync(TheCharacterUses_On_, QuestItem, Npc)
+                .Then(TheQuestShouldBeCompleted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UsingTheItemWithNothingSelectedDoesNotComplete()
+        {
+            await new Spec("Using the item of a use quest on oneself leaves it open")
+                .Given(TheCharacterHasA_QuestToUse_On_, QuestItem, Npc)
                 .And(TheCharacterCarries_Of_, 1, QuestItem)
                 .WhenAsync(TheCharacterUses_, QuestItem)
-                .Then(TheQuestShouldBeCompleted)
+                .Then(TheQuestShouldNotBeCompleted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UsingTheItemOnAnotherNpcDoesNotComplete()
+        {
+            await new Spec("Using the item of a use quest on an NPC it does not name leaves it open")
+                .Given(TheCharacterHasA_QuestToUse_On_, QuestItem, Npc)
+                .And(TheCharacterCarries_Of_, 1, QuestItem)
+                .WhenAsync(TheCharacterUses_On_, QuestItem, OtherNpc)
+                .Then(TheQuestShouldNotBeCompleted)
                 .ExecuteAsync();
         }
 
@@ -547,9 +570,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         public async Task UsingAnotherItemIsIgnored()
         {
             await new Spec("Using an item a use quest does not name leaves it open")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Use, 0, QuestItem)
+                .Given(TheCharacterHasA_QuestToUse_On_, QuestItem, Npc)
                 .And(TheCharacterCarries_Of_, 1, OtherItem)
-                .WhenAsync(TheCharacterUses_, OtherItem)
+                .WhenAsync(TheCharacterUses_On_, OtherItem, Npc)
                 .Then(TheQuestShouldNotBeCompleted)
                 .ExecuteAsync();
         }
@@ -593,6 +616,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 QuestType.Wear => Objective(-1, vNum, null),
                 _ => Objective(vNum, amount == 0 ? null : amount, null)
             });
+
+        private void TheCharacterHasA_QuestToUse_On_(short vNum, short npc) =>
+            GiveQuest(QuestType.Use, Objective(vNum, npc, null));
 
         private void TheCharacterHasA_QuestToBring_Of_To_(QuestType type, int amount, short vNum, short npc) =>
             GiveQuest(type, type == QuestType.Brings ? Objective(vNum, npc, amount) : Objective(npc, vNum, amount));
@@ -663,6 +689,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         {
             var item = _session.Character.Inventory.Values.First(s => s.ItemInstance.ItemVNum == vNum);
             return _handler.HandleRoutedAsync(ItemUse.By(_session, item, type: item.Type.ToPocketType(), slot: item.Slot));
+        }
+
+        private Task TheCharacterUses_On_(short vNum, short npcVNum)
+        {
+            var item = _session.Character.Inventory.Values.First(s => s.ItemInstance.ItemVNum == vNum);
+            var npc = _session.Character.MapInstance.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = npcVNum }, 1, 1);
+            return _handler.HandleRoutedAsync(new ItemUsedEvent(_session, item, new UseItemPacket
+            {
+                VisualType = VisualType.Npc,
+                VisualId = npc.VisualId,
+                Type = item.Type.ToPocketType(),
+                Slot = item.Slot,
+            }));
         }
 
         private void TheObjectiveShouldRead_(int expected) =>

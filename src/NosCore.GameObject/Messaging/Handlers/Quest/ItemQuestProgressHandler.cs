@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
@@ -43,7 +44,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         {
             PlayerComponentBundle character = evt.ClientSession.Character;
             var vNum = evt.InventoryItem.ItemInstance.ItemVNum;
-            return AdvanceAsync(character, (h, q) => h.OnItemUsedAsync(character, q, vNum));
+            var target = evt.Packet.VisualType switch
+            {
+                VisualType.Npc => character.MapInstance.GetNpcById((int)evt.Packet.VisualId)?.NpcMonster,
+                VisualType.Monster => character.MapInstance.GetMonsterById((int)evt.Packet.VisualId)?.NpcMonster,
+                _ => null
+            };
+            return AdvanceAsync(character, (h, q) => h.OnItemUsedAsync(character, q, vNum, target?.NpcMonsterVNum));
         }
 
         [UsedImplicitly]
