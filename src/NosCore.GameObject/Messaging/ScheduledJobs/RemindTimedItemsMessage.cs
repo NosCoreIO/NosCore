@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RemindTimedItemsMessage;
+    public sealed record RemindTimedItemsMessage : IRecurringMessage;
 }

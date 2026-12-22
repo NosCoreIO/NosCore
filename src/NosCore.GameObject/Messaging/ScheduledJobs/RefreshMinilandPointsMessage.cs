@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RefreshMinilandPointsMessage;
+    public sealed record RefreshMinilandPointsMessage : IRecurringMessage;
 }

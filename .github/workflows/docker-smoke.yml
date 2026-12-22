@@ -61,6 +61,9 @@ jobs:
     - name: Start the servers
       run: docker compose up -d --wait
 
+    - name: Instance scripts are in the world image
+      run: docker compose exec -T world test -f instances/timespace-09.csx
+
     - name: Server logs
       if: always()
       run: docker compose logs --no-color --tail 200

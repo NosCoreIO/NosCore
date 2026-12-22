@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record ResetMasterArenaMessage;
+    public sealed record ResetMasterArenaMessage : IRecurringMessage;
 }

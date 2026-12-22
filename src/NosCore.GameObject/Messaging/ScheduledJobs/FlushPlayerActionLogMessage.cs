@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record FlushPlayerActionLogMessage;
+    public sealed record FlushPlayerActionLogMessage : IRecurringMessage;
 }

@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record SaveAllSessionsMessage;
+    public sealed record SaveAllSessionsMessage : IRecurringMessage;
 }
