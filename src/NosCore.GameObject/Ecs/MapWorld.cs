@@ -349,7 +349,7 @@ public class MapWorld : IDisposable
             new VisualComponent(MonsterBundleExtensions.SpawnLook(npcMonster), 0, 0, 0, false, false, false),
             new NpcDataComponent(npcMonster.NpcMonsterVNum, npcMonster.Race, npcMonster.Level, npcMonster.HeroLevel, npcMonster.Speed, 10),
             new SpawnComponent(firstX, firstY, isMoving, isHostile),
-            new EffectComponent(0, 0),
+            new EffectComponent(npcMonster.EffectIdConstantly, MonsterBundleExtensions.AuraDelayMilliseconds),
             new TimingComponent(now, now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
             new NpcStateComponent(npcMonster, mapInstance, null, isDisabled),
             new NpcShopComponent(null),

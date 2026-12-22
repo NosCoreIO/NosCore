@@ -60,6 +60,33 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         }
 
         [TestMethod]
+        public void AMonsterPlaysItsAuraEveryFiveSeconds()
+        {
+            var witch = new NpcMonsterDto { NpcMonsterVNum = 2057, MaxHp = 100, Level = 1, EffectIdConstantly = 4764 };
+            _map.EcsWorld.CreateMonster(303, witch, _map, 12, 14, 2, 12, 14, false, true, false);
+
+            var first = TakeDue();
+            Assert.AreEqual(1, first.Count);
+            Assert.AreEqual(VisualType.Monster, first[0].EffectType);
+            Assert.AreEqual(303, first[0].VisualEntityId);
+            Assert.AreEqual(4764, first[0].Id);
+
+            World.Clock.Advance(Duration.FromMilliseconds(4999));
+            Assert.AreEqual(0, TakeDue().Count);
+
+            World.Clock.Advance(Duration.FromMilliseconds(1));
+            Assert.AreEqual(1, TakeDue().Count);
+        }
+
+        [TestMethod]
+        public void AMonsterWithoutAuraPlaysNothing()
+        {
+            _map.EcsWorld.CreateMonster(304, _tower, _map, 12, 14, 2, 12, 14, false, true, false);
+
+            Assert.AreEqual(0, TakeDue().Count);
+        }
+
+        [TestMethod]
         public void APetThatPicksUpShowsItEveryFiveSeconds()
         {
             var pet = TestMates.Pet(1);

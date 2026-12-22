@@ -3093,6 +3093,12 @@ Run the parser's map NPC import first: an NPC's aura now comes from its `monster
 - [ ] A Holy Altar (vnum 867) and an Easter Sack (vnum 985) play their own aura the same way
 - [ ] An ordinary NPC such as a NosVille guard plays nothing
 
+### Monster auras
+
+- [ ] `$SpawnMonster 2057 1` (Ice Cold Ice Witch): the witch plays its frosty aura about every five
+      seconds while it lives, also for a player who arrives later, and stops when it dies
+- [ ] `$SpawnMonster 5 1`: an ordinary monster plays nothing
+
 ### Changing map
 
 Two clients, A and B.
