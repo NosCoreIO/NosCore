@@ -19,8 +19,8 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // A hostile entity without a target takes the closest enemy within its NoticeRange. Two-faction
 // rule: NPCs and players are on one side, monsters on the other. NPCs and the monsters summoned
-// to their side scan the monster pool; monsters scan both players and NPCs and just take the
-// closest, no player preference.
+// to their side scan the monster pool; monsters scan players, and inside instances NPCs too, and
+// just take the closest, no player preference.
 public sealed class NoticeBehaviour(
     IAggroService aggroService,
     IMonsterTargetResolver targets,
@@ -94,6 +94,12 @@ public sealed class NoticeBehaviour(
             bestDistance = d;
             best = player;
         }
+        // On open maps a monster leaves NPCs alone unless they hit it first, which its aggro list covers.
+        if (map.Kind.IsOpenWorld)
+        {
+            return best;
+        }
+
         foreach (var npc in map.EnumerateNpcs())
         {
             if (!Closer(npc, out var d) || !npc.IsAlive || npc.NpcMonster == null) continue;
