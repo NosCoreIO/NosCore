@@ -26,7 +26,9 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService.KillRewards;
@@ -41,7 +43,8 @@ public sealed class KillExperienceService(
     IPenaltyService penaltyService,
     IItemCatalog itemCatalog,
     ISessionRegistry sessionRegistry,
-    IGameEventDispatcher gameEvents) : IKillExperienceService
+    IGameEventDispatcher gameEvents,
+    IScriptedInstanceService scriptedInstances) : IKillExperienceService
 {
     // Flat fairy XP granted per qualifying kill.
     private const int FairyXpRate = 1;
@@ -62,7 +65,8 @@ public sealed class KillExperienceService(
         }
 
         var inParty = finisher.Group.Type == GroupType.Group;
-        var members = inParty ? finisher.PartyOn(kill.Map.EcsWorld) : [finisher];
+        var present = inParty ? finisher.PartyOn(kill.Map.EcsWorld) : [finisher];
+        var members = inParty ? [.. present, .. MembersInOtherRooms(finisher, kill.Map)] : present;
         var levelSum = members.Sum(m => m.Level);
         var partyBonus = 1d;
         // The first hitter may have left the map since, but their party still counts as first.
@@ -71,7 +75,7 @@ public sealed class KillExperienceService(
         if (landedFirst)
         {
             // Only the members' own blows count, not their pets' or partners'.
-            var fighters = members.Count(m => kill.Hits.TryGetValue(m.Entity, out var damage)
+            var fighters = present.Count(m => kill.Hits.TryGetValue(m.Entity, out var damage)
                 && damage * 100L >= kill.Victim.MaxHp * (long)PartyBonusDamagePercent);
             partyBonus = PartyBonus[Math.Min(fighters, PartyBonus.Length - 1)];
         }
@@ -83,9 +87,23 @@ public sealed class KillExperienceService(
         // A member lying dead still counts towards the split but earns nothing from it.
         foreach (var member in members.Where(m => m.Hp > 0))
         {
-            await AwardMemberAsync(member, kill.Mob, partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
+            var share = partyBonus * experienceShareService.GetExperienceShare(member.Level, levelSum);
+            if (member.World != kill.Map.EcsWorld)
+            {
+                gameEvents.RaiseElsewhere(new PartyKillExperienceElsewhereEvent(member, kill.Mob, share, landedFirst));
+                continue;
+            }
+
+            await AwardMemberAsync(member, kill.Mob, share, landedFirst);
         }
     }
+
+    // On the open world a party shares only on the map of the kill; in a time-space, wherever its members are in it.
+    private List<PlayerComponentBundle> MembersInOtherRooms(PlayerComponentBundle finisher, MapInstance map) =>
+        finisher.Group.MembersInJoiningOrder
+            .Where(m => m.World != map.EcsWorld && m.World.IsAlive(m.Entity) && m.MapInstance is { } room
+                && scriptedInstances.AreInOneRun(map.MapInstanceId, room.MapInstanceId))
+            .ToList();
 
     // When an escort or nobody at all lands the last blow, the player who dealt the most stands in.
     private PlayerComponentBundle? Finisher(MonsterKill kill) =>
@@ -97,7 +115,7 @@ public sealed class KillExperienceService(
         player.IsVehicled && player.Group.Count > 1
         && itemCatalog.GetItem(player.VehicleVNum) is { NoPartyExperienceWhileRidden: true };
 
-    private async Task AwardMemberAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, bool landedFirst)
+    public async Task AwardMemberAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, bool landedFirst)
     {
         var bonus = experienceBonusService.GetBonus(player);
         var rate = player.MapInstance?.XpRate ?? 1;

@@ -42,6 +42,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         ScriptedInstanceRun? GetRun(Guid mapInstanceId);
 
+        bool AreInOneRun(Guid mapInstanceId, Guid otherMapInstanceId);
+
         // The client's id of the time-space whose room this is; null outside a time-space.
         short? TimeSpaceOf(Guid mapInstanceId);
 
