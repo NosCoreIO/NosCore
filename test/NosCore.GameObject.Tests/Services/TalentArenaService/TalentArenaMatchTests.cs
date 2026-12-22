@@ -515,6 +515,19 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AFighterDownWhenTheMatchStartsEntersOnTheirFeet()
+        {
+            var fallen = _players[0].Character;
+            fallen.Hp = 0;
+            fallen.IsAlive = false;
+
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(fallen.IsAlive);
+            Assert.AreEqual(fallen.MaxHp, fallen.Hp);
+        }
+
+        [TestMethod]
         public async Task FightersEnterTheRingWithoutTheBuffsTheyHadBefore()
         {
             foreach (var session in _players)
