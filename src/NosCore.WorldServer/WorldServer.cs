@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -31,7 +32,8 @@ namespace NosCore.WorldServer
             ILogger<WorldServer> logger, IMapInstanceGeneratorService mapInstanceGeneratorService,
             ISaveService saveService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
-            ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog)
+            ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog,
+            ISessionReclaimService sessionReclaimService)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -40,7 +42,8 @@ namespace NosCore.WorldServer
             logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]);
 
             ConsoleHelper.AppendTitle($@" - Port : {worldConfiguration.Value.Port}");
-            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, logger, logLanguage);
+            var connectTask = channelHubClient.BindUntilConnectedAsync(channel, sessionReclaimService.ReclaimAsync, logger, logLanguage,
+                stoppingToken);
             await Task.WhenAny(connectTask, networkManager.RunServerAsync(stoppingToken));
         }
 

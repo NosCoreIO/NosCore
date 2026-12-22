@@ -10,6 +10,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 
 public sealed partial class ChannelHubClient
 {
-    public async Task<bool> Ping() =>
-        (await bus.InvokeMasterAsync<PingChannelReply>(new PingChannelRequest(node.QueueName))).IsRegistered;
+    public Task<PingChannelReply> Ping() =>
+        bus.InvokeMasterAsync<PingChannelReply>(new PingChannelRequest(node.QueueName));
 }

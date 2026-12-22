@@ -53,7 +53,6 @@
   "MAPTYPES_PARSED": "Â¡{0} MapTypes (Tipos de Mapas) Analizados!",
   "MAP_DONT_EXIST": "Â¡Este mapa no existe!",
   "MASTER_SERVER_PING": "Comprobando el estado del Servidor Maestro...",
-  "MASTER_SERVER_PING_FAILED": "Â¡No se obtuvo respuesta del Servidor Maestro!",
   "MASTER_SERVER_RETRY": "Â¡No se pudo conectar al Servidor Maestro! Reintentando en {0} segundos...",
   "MONSTERS_PARSED": "Â¡{0} MapMonsters (Monstruos de los Mapas) Analizados!",
   "NOT_IN_BLACKLIST": "Â¡Este jugador no estÃ¡ en tu lista negra!",

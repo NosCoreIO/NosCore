@@ -1,0 +1,237 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Diagnostics;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    // Each scenario crashes part of a deployment of its own, so the shared servers stay up.
+    [TestClass]
+    public class RestartTests
+    {
+        private const int Second = 1;
+        private static readonly TimeSpan ComingBack = TimeSpan.FromSeconds(40);
+        private static int _players;
+
+        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync()
+        {
+            _ = Harness.Stack;
+            var database = await TestDatabase.TryCreateAsync() ?? throw new InvalidOperationException("PostgreSQL stopped answering.");
+            try
+            {
+                await using (var context = database.CreateContext())
+                {
+                    await WorldData.SeedAsync(context);
+                }
+
+                return (database, await ServerStack.StartAsync(database.Name));
+            }
+            catch
+            {
+                await database.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static async Task<Player> AddPlayerAsync(TestDatabase database, string name, AuthorityType authority = AuthorityType.User)
+        {
+            await using var context = database.CreateContext();
+            return await WorldData.AddPlayerAsync(context, $"{name}{Interlocked.Increment(ref _players)}", WorldData.Town, 80, 116,
+                authority: authority);
+        }
+
+        private static TestClient Client(ServerStack stack, Player player, int channel = 0) =>
+            new(stack.Host, stack.LoginPort, player.Account, WorldData.Password, channel);
+
+        // The login server lists a channel again once the master knows it again. Logging in closes
+        // the account's world session, so it is asked with an account of its own; a game master's,
+        // since channels in maintenance are listed to game masters only.
+        private static async Task<LoginReply> ListedAsync(TestDatabase database, ServerStack stack, int channels)
+        {
+            var player = await AddPlayerAsync(database, "Looker", AuthorityType.GameMaster);
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var client = Client(stack, player);
+                var reply = await LoginOrNothingAsync(client);
+                if (reply?.Channels.Count == channels || waited.Elapsed > ComingBack)
+                {
+                    return reply ?? new LoginReply(null);
+                }
+
+                await Task.Delay(500);
+            }
+        }
+
+        // A login server that is starting again refuses connections for a moment.
+        private static async Task<LoginReply?> LoginOrNothingAsync(TestClient client)
+        {
+            try
+            {
+                return await client.LoginAsync();
+            }
+            catch (SocketException)
+            {
+                return null;
+            }
+        }
+
+        // A character that was online on a server that went down, in the world again once the
+        // servers have let go of the session it had.
+        private static async Task<TestClient> ComeBackAsync(ServerStack stack, Player player, int channel)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                var client = Client(stack, player, channel);
+                try
+                {
+                    await client.EnterWorldAsync(player.Slot);
+                    return client;
+                }
+                catch (Exception refused) when (refused is InvalidOperationException or TimeoutException or SocketException
+                    && waited.Elapsed < ComingBack)
+                {
+                    await client.DisposeAsync();
+                    await Task.Delay(500);
+                }
+                catch
+                {
+                    await client.DisposeAsync();
+                    throw;
+                }
+            }
+        }
+
+        [TestMethod]
+        public async Task PlayersStayOnlineWhileTheMasterRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+
+            var reply = await ListedAsync(database, stack, 2);
+            Assert.AreEqual(2, reply.Channels.Count, reply.ToString());
+            Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var first = Client(stack, player);
+            await first.EnterWorldAsync(player.Slot);
+
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            await using var second = Client(stack, player, Second);
+            await second.EnterWorldAsync(player.Slot);
+
+            Assert.IsTrue(await first.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the session on the first channel is closed");
+        }
+    
+        [TestMethod]
+        public async Task APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using (var alice = Client(stack, player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await stack.KillChannelAsync(0);
+            }
+
+            await stack.StartChannelAgainAsync(0);
+
+            await using var back = await ComeBackAsync(stack, player, 0);
+            Assert.AreEqual(player.CharacterId, back.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task APlayerOnAChannelThatCrashedCanEnterAnotherOne()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using (var alice = Client(stack, player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await stack.KillChannelAsync(0);
+            }
+
+            var reply = await ListedAsync(database, stack, 1);
+            Assert.AreEqual(1, reply.Channels.Count, "the channel that crashed leaves the list: " + reply);
+            await using var elsewhere = await ComeBackAsync(stack, player, 0);
+
+            Assert.AreEqual(player.CharacterId, elsewhere.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task MaintenanceOutlastsAMasterRestart()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var master = await AddPlayerAsync(database, "Gm", AuthorityType.GameMaster);
+            await using (var gm = Client(stack, master))
+            {
+                await gm.EnterWorldAsync(master.Slot);
+                await gm.SendAsync(new SetMaintenancePacket { IsGlobal = true, MaintenanceMode = true });
+                await gm.HandledAsync();
+            }
+
+            // The channels hear of it on their next ping to the master.
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            await using var player = Client(stack, await AddPlayerAsync(database, "Alice"));
+
+            var reply = await player.LoginAsync();
+
+            Assert.AreEqual(LoginFailType.Maintenance, reply.Refusal?.Type, reply.ToString());
+        }
+
+        [TestMethod]
+        public async Task PlayersCanLogInAfterTheLoginServerRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            await stack.RestartLoginAsync();
+
+            var reply = await ListedAsync(database, stack, 2);
+            Assert.AreEqual(2, reply.Channels.Count, reply.ToString());
+            Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player is still in the world");
+        }
+    }
+}

@@ -27,6 +27,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private MasterClientList Clients;
         private ChannelHub Hub;
         private bool Answer;
+        private PingChannelReply? Ping;
         private Exception? Thrown;
 
         [TestInitialize]
@@ -102,6 +103,31 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .When(Channel_Pings, First)
                 .Then(TheAnswerShouldBe_, true)
                 .And(Channel_ShouldBeLastSeenNow, First)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APingCarriesTheChannelsMaintenance()
+        {
+            await new Spec("A ping carries the channel's maintenance")
+                .Given(Channel_IsBound_, First, true)
+                .When(Channel_Pings, First)
+                .Then(ThePingShouldReportMaintenance_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelBindingAgainReleasesTheAccountsItHeld()
+        {
+            await new Spec("A channel binding again releases the accounts it held")
+                .Given(Channel_IsBound_, First, false)
+                .And(Channel_IsBound_, Second, false)
+                .And(Account_IsClaimedOn_, "alpha", First)
+                .And(Account_IsClaimedOn_, "beta", Second)
+                .When(Channel_IsBound_, First, false)
+                .Then(Account_ShouldBeFree, "alpha")
+                .And(Account_ShouldBeClaimedOn_, "beta", Second)
+                .And(Channel_ShouldHoldNoAccount, First)
                 .ExecuteAsync();
         }
 
@@ -186,8 +212,13 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void Channel_Pings(string key)
         {
-            Answer = ChannelHub.Handle(new PingChannelRequest(key), Hub).IsRegistered;
+            Ping = ChannelHub.Handle(new PingChannelRequest(key), Hub);
+            Answer = Ping.IsRegistered;
         }
+
+        private void ThePingShouldReportMaintenance_(bool expected) => Assert.AreEqual(expected, Ping?.IsMaintenance);
+
+        private void Channel_ShouldHoldNoAccount(string key) => Assert.IsTrue(Clients.ConnectedAccounts[key].IsEmpty);
 
         private void TheClockMoves_Seconds(long seconds) => World.Clock.AdvanceSeconds(seconds);
 

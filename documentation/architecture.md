@@ -94,6 +94,14 @@ channel: it hosts Glacernon, stays out of the channel list, and the ship and Gla
 players to it and back through the master. Without one, every channel hosts Glacernon itself.
 Each channel runs its own scheduled events, listed under `Events` in `configuration/world.yml`.
 
+The master keeps who is connected in memory only, so a channel outlives it. A channel and the
+login server ping the master every second; when the master cannot be reached they keep trying, and
+when it answers that it does not know them, because it restarted or lost sight of them for 15
+seconds, they register again. A channel then claims again every account still online on it, with
+the address the mall checks, and restores the maintenance state it last had. Players stay in the
+game throughout. A channel that stops answering is dropped from the list after 15 seconds and its
+accounts are free to log in elsewhere.
+
 ## Entities
 
 Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) entities.

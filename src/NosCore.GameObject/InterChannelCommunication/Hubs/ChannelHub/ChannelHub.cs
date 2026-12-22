@@ -26,7 +26,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
     {
         public Task Bind(Channel data) => throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> Ping() => throw new InvalidOperationException("The master server is not a channel");
+        public Task<PingChannelReply> Ping() => throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> IsInMaintenanceAsync() => throw new InvalidOperationException("The master server is not a channel");
 
@@ -59,7 +59,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             logger.LogDebug(logLanguage[LogLanguageKey.AUTHENTICATED_SUCCESS],
                 id.ToString(CultureInfo.CurrentCulture),
                 data.ClientName);
-            masterClientList.ConnectedAccounts.TryAdd(channelKey, new ConcurrentDictionary<long, Subscriber>());
+            // A channel binding again, after it restarted or this master lost sight of it, claims the
+            // accounts it still holds afresh; whatever it held before is gone with it.
+            ReleaseAccountsOf(channelKey);
+            masterClientList.ConnectedAccounts[channelKey] = new ConcurrentDictionary<long, Subscriber>();
             var serv = new ChannelInfo
             {
                 Name = data.ClientName,
@@ -94,15 +97,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
-        public bool PingChannel(string channelKey)
+        public PingChannelReply PingChannel(string channelKey)
         {
-            if (!masterClientList.Channels.ContainsKey(channelKey))
+            if (!masterClientList.Channels.TryGetValue(channelKey, out var channel))
             {
-                return false;
+                return new PingChannelReply(false, false);
             }
 
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
-            return true;
+            return new PingChannelReply(true, channel.IsMaintenance);
         }
 
         public void RemoveChannel(string channelKey)
@@ -116,6 +119,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             logger.LogDebug(logLanguage[LogLanguageKey.CONNECTION_LOST],
                 channel.Id.ToString(CultureInfo.CurrentCulture),
                 channel.Name);
+            ReleaseAccountsOf(channelKey);
+        }
+
+        private void ReleaseAccountsOf(string channelKey)
+        {
             masterClientList.ConnectedAccounts.TryRemove(channelKey, out _);
             foreach (var claim in masterClientList.AccountClaims)
             {
@@ -128,6 +136,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         [WolverineLogging(telemetryEnabled: false, successLogLevel: LogLevel.None, executionLogLevel: LogLevel.None)]
         public static PingChannelReply Handle(PingChannelRequest request, ChannelHub hub) =>
-            new(hub.PingChannel(request.ChannelKey));
+            hub.PingChannel(request.ChannelKey);
     }
 }
