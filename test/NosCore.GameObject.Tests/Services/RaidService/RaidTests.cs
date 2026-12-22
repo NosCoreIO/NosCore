@@ -77,6 +77,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short LeverOn = 1136;
         private const int Lever = 1;
         private const int ReputationWon = 900;
+        private const byte WinsPerDay = 5;
 
         // Mother Cuby's maximum HP.
         private const int BossMaxHp = 1006894;
@@ -86,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             private readonly int _room;
 
             public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false, short map = TestWorld.TestMapId,
-                bool paysClaw = false, short box = Box)
+                bool paysClaw = false, short box = Box, byte winsPerDay = 0)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -104,6 +105,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 if (needsAmulet)
                 {
                     builder.RequiringWornAmulet(Amulet, Game18NConstString.GlacerusAmuletNeeded);
+                }
+
+                if (winsPerDay > 0)
+                {
+                    builder.LimitedToWinsPerDay(winsPerDay);
                 }
 
                 if (paysClaw)
@@ -190,6 +196,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.UseReal<IPassiveSkillService, PassiveSkillService>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             World.UseReal<IRaidHelpService, RaidHelpService>();
+            World.UseReal<IRaidWinService, RaidWinService>();
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
@@ -696,6 +703,42 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(ATeamOf_Async, 2)
                 .Then(Player_WasWarnedOfNoBox, 1)
                 .And(Player_WasNotWarnedOfNoBox, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task StartingARaidLimitedPerDayTellsEachMemberTheirWinsLeft()
+        {
+            await new Spec("Starting a raid limited to a number of wins a day tells each member how many they have left")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .AndAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(EveryMemberIsInTheRaid)
+                .And(Player_WasToldTheyHave_WinsLeft, 1, WinsPerDay)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberWithNoWinLeftTodayHoldsTheStart()
+        {
+            await new Spec("A member who already won the raid as often as the day allows keeps the team out, and is told so")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .AndAsync(ATeamOf_Async, 2)
+                .AndAsync(Player_Won_TimesTodayAsync, 1, (int)WinsPerDay)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(TheRaidHasNotStarted)
+                .And(Player_WasToldTheyHaveNoWinLeft, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WinningARaidLimitedPerDayUsesOneWin()
+        {
+            await new Spec("Winning a raid limited to a number of wins a day uses one of them, and the winner is told how many remain")
+                .Given(TheRaidAllows_WinsADay, WinsPerDay)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_WasToldTheyHave_WinsLeft, 0, (byte)(WinsPerDay - 1))
                 .ExecuteAsync();
         }
 
@@ -2509,6 +2552,39 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void TheRaidsRoomIsOnAMissingMap() => _raid = new Raid(map: 9999);
 
         private void TheRaidPaysAClaw() => _raid = new Raid(paysClaw: true);
+
+        private void TheRaidAllows_WinsADay(byte wins) => _raid = new Raid(winsPerDay: wins);
+
+        private async Task Player_Won_TimesTodayAsync(int player, int times)
+        {
+            var wins = World.Create<RaidWinService>();
+            for (var i = 0; i < times; i++)
+            {
+                await wins.CountWinAsync(_players[player].Character.CharacterId, _raid.Definition.Id, WinsPerDay);
+            }
+        }
+
+        private void Player_WasToldTheyHave_WinsLeft(int player, byte left) =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _players[player].Character.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.DailyEntriesLimitInfo,
+                ArgumentType = 8,
+                Game18NArguments = { Boss, left }
+            }, _players[player].LastPackets.OfType<SayiPacket>().Last(s => s.Message == Game18NConstString.DailyEntriesLimitInfo));
+
+        private void Player_WasToldTheyHaveNoWinLeft(int player) =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _players[player].Character.CharacterId,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.RaidEntriesLimitReached,
+                ArgumentType = 8,
+                Game18NArguments = { Boss, 0 }
+            }, _players[player].LastPackets.OfType<SayiPacket>().Last(s => s.Message == Game18NConstString.RaidEntriesLimitReached));
 
         private void Player_HoldsAClaw(int player) =>
             Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Claw));

@@ -47,6 +47,7 @@ namespace NosCore.Instances.Abstractions
         private bool _announcesProtectedNpcFall;
         private bool _usesRaidfPackets;
         private WornRequirement? _requiredWorn;
+        private byte _winsPerDay;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -170,6 +171,13 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // Each character may win the raid this many times a day; a lost or abandoned run uses none.
+        public InstanceDefinitionBuilder LimitedToWinsPerDay(byte wins)
+        {
+            _winsPerDay = wins;
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithBoss(short vNum)
         {
             _bossVNum = vNum;
@@ -274,6 +282,7 @@ namespace NosCore.Instances.Abstractions
                 RequiredItems = [.. _required],
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
                 RequiredWorn = _requiredWorn,
+                WinsPerDay = _winsPerDay,
                 GiftItems = [.. _gifts],
                 ConsolationItems = [.. _consolations],
                 HelperItems = [.. _helperGifts],

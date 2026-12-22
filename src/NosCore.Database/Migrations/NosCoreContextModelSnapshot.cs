@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222020930_LogUpgradesAndWarehouseMoves";
+    public override string LastMigrationId => "20261222044255_RaidWin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3369,6 +3369,31 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("RaidHelp");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.RaidWin", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<Instant>("LastWonAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<short>("RaidId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Wins")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CharacterId", "RaidId")
+                    .IsUnique();
+
+                b.ToTable("RaidWin");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.Recipe", b =>
             {
                 var recipeId = b.Property<short>("RecipeId")
@@ -5207,6 +5232,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.RaidWin", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Character", "Character")
+                    .WithMany("RaidWin")
+                    .HasForeignKey("CharacterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Character");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.Recipe", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Item", "Item")
@@ -5627,6 +5663,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("QuicklistEntry");
 
                 b.Navigation("RaidHelp");
+
+                b.Navigation("RaidWin");
 
                 b.Navigation("Respawn");
 
