@@ -18,6 +18,7 @@ even when its packets are covered here.
 |---|---|
 | Login: handover to the world, a wrong password, the character list, the same account twice | `LoginToWorldTests` |
 | The servers refusing to start on a database that is behind its migrations | `StartupTests` |
+| Each server's pre-generated message handlers matching what it handles | `GeneratedHandlersTests` |
 | Character screen: creating, a name that is taken, deleting, a creation that cannot be stored | `CharacterScreenTests` |
 | The map: seeing someone arrive, walk and talk, portals and their delay, the position saved on leaving | `MapTests` |
 | Items: what a character carries on entering, dropping and picking up, an NPC shop selling and buying back | `ItemTests` |
