@@ -160,6 +160,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.EnterWorldAsync(player.Slot);
             await WhenBoardingOpensAsync(() => BoardAsync(client));
             var captain = await client.ExpectAsync<InPacket>(p => p.VisualType == VisualType.Npc && p.VNum == $"{WorldData.CaptainVNum}");
+            // Boarding lands on a random cell of the deck, which can be too far to talk from.
+            var aboard = client.Received.OfType<AtPacket>().Last();
+            await client.WalkAsync((short)((aboard.PositionX + captain.PositionX) / 2), (short)((aboard.PositionY + captain.PositionY) / 2));
             await client.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = captain.VisualId });
             await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == captain.VisualId);
             var asked = client.Mark();
