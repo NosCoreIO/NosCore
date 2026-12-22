@@ -32,7 +32,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             return;
         }
 
-        var formerMembers = group.Values.Select(s => s.Item2).ToList();
+        var formerMembers = PlayersOf(group);
         if (group.Count > 2)
         {
             await LeaveLargeGroupAsync(group, character);
@@ -42,7 +42,16 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             await DisbandAsync(group);
         }
 
-        await coupleBuffService.RefreshAsync(formerMembers);
+        var stillHere = new List<PlayerComponentBundle>();
+        foreach (var memberId in formerMembers)
+        {
+            if (sessionRegistry.TryGetCharacter(s => s.VisualId == memberId, out var member))
+            {
+                stillHere.Add(member);
+            }
+        }
+
+        await coupleBuffService.RefreshAsync(stillHere);
     }
 
     private async Task LeaveLargeGroupAsync(Group group, PlayerComponentBundle character)

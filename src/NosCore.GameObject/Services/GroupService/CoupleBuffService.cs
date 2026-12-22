@@ -4,12 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Core.Concurrency;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
@@ -22,31 +24,50 @@ public sealed class CoupleBuffService(IFriendHub friendHub, IBuffService buffSer
     : ICoupleBuffService, ISingletonService
 {
     // A refresh that read the group before a leave must not apply the buff after the leave's own refresh.
+    // The spouse is looked up before the lock: that asks the master, which gives the map back, and
+    // map work may be waiting on this lock.
     private readonly AsyncLock _lock = new();
 
     public async Task RefreshAsync(IEnumerable<PlayerComponentBundle> characters)
     {
-        using var _ = await _lock.AcquireAsync();
         if (cardCatalog.GetTriggeredCard(CardTrigger.SpouseInGroup) is not { } card)
         {
             return;
         }
 
-        foreach (var character in characters.DistinctBy(s => s.VisualId))
+        var refreshed = new HashSet<long>();
+        foreach (var character in characters)
         {
-            var spouses = (await friendHub.GetFriendsAsync(character.VisualId))
-                .Where(s => s.RelationType == CharacterRelationType.Spouse)
-                .Select(s => s.CharacterId);
-            var withSpouse = character.Group is { Count: > 1 } group && spouses.Any(group.IsMember);
-            var hasBuff = buffService.HasBuff(character, card.CardId);
-            if (withSpouse && !hasBuff)
+            // A member leaving the world while the group changes has no entity left to refresh.
+            try
             {
-                await buffService.ApplyPermanentAsync(character, card, cardCatalog.GetCardBCards(card.CardId));
+                if (refreshed.Add(character.VisualId))
+                {
+                    await RefreshAsync(character, card);
+                }
             }
-            else if (!withSpouse && hasBuff)
+            catch (InvalidOperationException) when (character.HasLeft)
             {
-                await buffService.RemoveAsync(character, card.CardId);
             }
+        }
+    }
+
+    private async Task RefreshAsync(PlayerComponentBundle character, CardDto card)
+    {
+        var spouses = (await friendHub.GetFriendsAsync(character.VisualId))
+            .Where(s => s.RelationType == CharacterRelationType.Spouse)
+            .Select(s => s.CharacterId)
+            .ToList();
+        using var _ = await _lock.AcquireAsync();
+        var withSpouse = character.Group is { Count: > 1 } group && spouses.Any(group.IsMember);
+        var hasBuff = buffService.HasBuff(character, card.CardId);
+        if (withSpouse && !hasBuff)
+        {
+            await buffService.ApplyPermanentAsync(character, card, cardCatalog.GetCardBCards(card.CardId));
+        }
+        else if (!withSpouse && hasBuff)
+        {
+            await buffService.RemoveAsync(character, card.CardId);
         }
     }
 }
