@@ -28,7 +28,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 return Task.FromResult<string?>(null);
             }
 
-            authCodeService.MarkReadyForAuth(username, sessionId);
+            authCodeService.MarkReadyForAuth(username, sessionId, true);
             return Task.FromResult<string?>(username);
         }
 
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.FromResult(authCodeService.ConsumeReadyForAuth(accountName, sessionId));
         }
 
-        public Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, bool mfaValidated, bool ignoreLimit)
+        public Task<bool> ReserveChannelChangeAsync(string accountName, long channelId, int sessionId, bool mfaValidated, bool ignoreLimit)
         {
             var channel = masterClientList.Channels.Values.FirstOrDefault(c => c.Id == channelId);
             if (channel == null)
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
                 .Where(s => s.ChannelId == channelId)
                 .Select(s => s.Name)
                 .OfType<string>();
-            return Task.FromResult(authCodeService.TryReserveChannelChange(accountName, channelId, mfaValidated,
+            return Task.FromResult(authCodeService.TryReserveChannelChange(accountName, channelId, sessionId, mfaValidated,
                 connected, ignoreLimit ? int.MaxValue : channel.ConnectedAccountLimit));
         }
 
@@ -60,13 +60,13 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
             return Task.CompletedTask;
         }
 
-        public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName) =>
+        public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName, int sessionId) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string channelKey, string accountName)
+        public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string channelKey, string accountName, int sessionId)
         {
             return Task.FromResult(masterClientList.Channels.TryGetValue(channelKey, out var channel)
-                ? authCodeService.ConsumeChannelChange(accountName, channel.Id)
+                ? authCodeService.ConsumeChannelChange(accountName, channel.Id, sessionId)
                 : null);
         }
 
@@ -96,6 +96,19 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         public Task StoreAuthCodeAsync(string authCode, string accountName)
         {
             authCodeService.StoreAuthCode(authCode, accountName);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> RedeemPasswordAsync(string accountName, string address, bool matches) =>
+            Task.FromResult(authCodeService.RedeemPassword(accountName, address, matches));
+
+        public Task<bool> RedeemMfaCodeAsync(string accountName, long? timeSlice) =>
+            Task.FromResult(authCodeService.RedeemMfaCode(accountName, timeSlice));
+
+        // A login with the password itself: the second factor is still to be asked in the world.
+        public Task SetAwaitingWorldEntryAsync(string accountName, int sessionId)
+        {
+            authCodeService.MarkReadyForAuth(accountName, sessionId, false);
             return Task.CompletedTask;
         }
 

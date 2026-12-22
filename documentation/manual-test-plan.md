@@ -87,6 +87,8 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] On an account with a second factor, type five wrong codes (in the launcher or the game's code
+      window, across reconnects): the right code is refused until five minutes have passed, then accepted
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty

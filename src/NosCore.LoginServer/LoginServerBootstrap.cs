@@ -95,7 +95,7 @@ namespace NosCore.LoginServer
                 return new PipelineConfiguration { UseDelimiter = false, Language = conf.Value.Language };
             }).As<IPipelineConfiguration>().SingleInstance();
 
-            containerBuilder.RegisterType<SpamRequestFilter>().SingleInstance().AsImplementedInterfaces();
+            containerBuilder.Register(_ => new List<IRequestFilter>()).As<IEnumerable<IRequestFilter>>();
 
             containerBuilder.RegisterType<LoginService>().AsImplementedInterfaces();
             containerBuilder.RegisterType<ChannelHubClient>().AsImplementedInterfaces().SingleInstance();

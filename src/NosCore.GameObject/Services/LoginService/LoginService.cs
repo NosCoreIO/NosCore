@@ -66,7 +66,8 @@ namespace NosCore.GameObject.Services.LoginService
                 var acc = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
 
                 if ((acc == null)
-                    || (!useApiAuth && !acc.MatchesPasswordHash(passwordToken)))
+                    || (!useApiAuth && !await authHttpClient.RedeemPasswordAsync(acc.Name,
+                        clientSession.Channel?.RemoteAddress ?? string.Empty, acc.MatchesPasswordHash(passwordToken))))
                 {
                     await clientSession.SendPacketAsync(new FailcPacket
                     {
@@ -175,6 +176,11 @@ namespace NosCore.GameObject.Services.LoginService
                         {
                             nstest.ServerCharacters[index].WorldId = serverId;
                             nstest.ServerCharacters[index].CharacterCount = (byte)characterCounts[serverId];
+                        }
+
+                        if (!useApiAuth)
+                        {
+                            await authHttpClient.SetAwaitingWorldEntryAsync(acc.Name, clientSession.SessionId);
                         }
 
                         await clientSession.SendPacketAsync(nstest);

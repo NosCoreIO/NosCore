@@ -9,17 +9,18 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Data.CommandPackets;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
-using TwoFactorAuthNet;
+using NosCore.GameObject.Services.AuthService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInput)]
-    public sealed class MfaHandler(ICharacterListService characterList)
+    public sealed class MfaHandler(ICharacterListService characterList, IAuthHub authHub)
     {
         public const int MaxAttempts = 3;
 
@@ -38,8 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var tfa = new TwoFactorAuth();
-            if (tfa.VerifyCode(session.Account.MfaSecret, packet.Value))
+            if (await authHub.RedeemMfaCodeAsync(session.Account.Name, MfaCode.SliceOf(session.Account.MfaSecret, packet.Value)))
             {
                 session.Auth.MfaValidated = true;
                 await characterList.SendAsync(session);

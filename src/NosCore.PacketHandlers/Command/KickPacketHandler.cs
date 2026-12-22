@@ -5,19 +5,22 @@
 //
 
 using NosCore.Data.CommandPackets;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.RemoteCharacterService;
 using NosCore.Packets.Enumerations;
+using NosCore.Core.I18N;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class KickPacketHandler(IRemoteCharacterService remoteCharacterService) : PacketHandler<KickPacket>,
-        IWorldPacketHandler
+    public class KickPacketHandler(IRemoteCharacterService remoteCharacterService, IPenaltyService penaltyService,
+            IGameLanguageLocalizer gameLanguageLocalizer)
+        : PenaltyCommandHandler<KickPacket>(penaltyService, gameLanguageLocalizer)
     {
-        public override async Task ExecuteAsync(KickPacket kickPacket, ClientSession session)
+        protected override async Task ApplyAsync(KickPacket kickPacket, AccountDto account, ClientSession session)
         {
             if (!await remoteCharacterService.KickAsync(kickPacket.Name))
             {

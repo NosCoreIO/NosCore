@@ -4,24 +4,19 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System;
-using System.Text;
+using System.Security.Cryptography;
 using Microsoft.IdentityModel.Tokens;
-using NosCore.Shared.Authentication;
-using NosCore.Shared.Configuration;
 
 namespace NosCore.WebApi.Authentication
 {
-    // The web API signs its tokens and checks them with the same key and names.
-    public static class JwtSigning
+    // A token only ever comes back to the process that issued it, minutes later, so the key is
+    // drawn at start-up: nothing in a configuration file can be used to sign one.
+    public sealed class JwtSigning
     {
         public const string Issuer = "Issuer";
 
         public const string Audience = "Audience";
 
-        public static SymmetricSecurityKey Key(IHasher hasher, WebApiConfiguration configuration) =>
-            new(Encoding.Default.GetBytes(hasher.Hash(
-                configuration.Password ?? throw new InvalidOperationException("The web API password is not configured."),
-                configuration.Salt)));
+        public SymmetricSecurityKey Key { get; } = new(RandomNumberGenerator.GetBytes(32));
     }
 }

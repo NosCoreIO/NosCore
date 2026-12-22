@@ -62,6 +62,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session.Account = null;
             Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
             AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
+            AccountIsInWaitingStateWithoutMfa();
             PubSubHub = World.PubSubHub;
             PubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
@@ -120,6 +121,17 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Given(AccountPasswordIsValid)
                 .WhenAsync(ConnectingWithValidPassword)
                 .Then(AccountShouldBeSet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APasswordTheLoginServerDidNotAcceptForTheSessionIsRefused()
+        {
+            await new Spec("A password the login server did not accept for the session is refused")
+                .Given(AccountIsNotInWaitingState)
+                .WhenAsync(ConnectingWithValidPassword)
+                .Then(InvalidPasswordErrorShouldBeLogged)
+                .And(AccountShouldBeNull)
                 .ExecuteAsync();
         }
 
@@ -371,9 +383,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private void TheOldSessionShouldHaveBeenClosed() =>
             PubSubHub.Verify(o => o.DisconnectAccountAsync(AccountName), Times.Once);
 
+        // TestWorld sets the password "test", and the login server has accepted it for this session.
         private void AccountPasswordIsValid()
         {
-            // Password "test" is already set by TestWorld with Sha512 hash
         }
 
         private void AccountIsNotInWaitingState()

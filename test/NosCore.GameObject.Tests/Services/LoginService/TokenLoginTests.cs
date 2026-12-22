@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         private TestWorld World;
         private readonly string TokenGuid = Guid.NewGuid().ToString();
         private IHasher Encryption;
-        private readonly Mock<IAuthHub> AuthHttpClient = new();
+        private readonly Mock<IAuthHub> AuthHttpClient = new Mock<IAuthHub>().WithoutGuessLimit();
         private Mock<IPubSubHub> PubSubHub => World.PubSubHub;
         private readonly IOptions<LoginConfiguration> LoginConfiguration = Options.Create(new LoginConfiguration
         {

@@ -65,6 +65,7 @@ namespace NosCore.WebApi
             builder.Services.AddI18NLogs();
             builder.Services.AddTranslations();
 
+            builder.Services.AddSingleton<JwtSigning>();
             builder.Services.ConfigureOptions<Authentication.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
             builder.Services.AddAuthorization();

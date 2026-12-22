@@ -44,14 +44,13 @@ namespace NosCore.GameObject.Services.AuthService
             if (!clientSession.HasAccount) // we bypass this when Create new char
             {
                 var secret = password ?? throw new InvalidOperationException();
-                await VerifyConnectionAsync(clientSession, accountName, secret == "thisisgfmode"
-                        ? async _ =>
-                        {
-                            var grant = await authHub.RedeemWorldEntryAsync(accountName, clientSession.SessionId);
-                            clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
-                            return grant != null;
-                        }
-                        : account => Task.FromResult(account.MatchesPassword(hasher, secret)), false);
+                // Only a session the login server has just accepted gets in, whichever way it logged in.
+                await VerifyConnectionAsync(clientSession, accountName, async account =>
+                {
+                    var grant = await authHub.RedeemWorldEntryAsync(accountName, clientSession.SessionId);
+                    clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
+                    return grant != null && (secret == "thisisgfmode" || account.MatchesPassword(hasher, secret));
+                }, false);
                 if (!clientSession.HasAccount)
                 {
                     return;
@@ -78,7 +77,7 @@ namespace NosCore.GameObject.Services.AuthService
         {
             await VerifyConnectionAsync(clientSession, accountName, async _ =>
             {
-                var grant = await authHub.RedeemChannelChangeAsync(accountName);
+                var grant = await authHub.RedeemChannelChangeAsync(accountName, clientSession.SessionId);
                 clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
                 return grant != null;
             }, true);
