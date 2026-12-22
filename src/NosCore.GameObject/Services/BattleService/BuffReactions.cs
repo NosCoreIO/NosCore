@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
@@ -127,7 +128,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                     or BCardEffect.MeditationSkillSacrifice
                     or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
                     or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
-                    or BCardEffect.TauntSkillTauntWhenNormal))
+                    or BCardEffect.TauntSkillTauntWhenNormal or BCardEffect.SpCardUpgradeMonsterAndPlayerEffect))
             {
                 continue;
             }
@@ -139,7 +140,9 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 continue;
             }
 
-            var cardId = (short)bCard.SecondData;
+            var cardId = (short)(effect == BCardEffect.SpCardUpgradeMonsterAndPlayerEffect && recipient is not PlayerComponentBundle
+                ? bCard.FirstData
+                : bCard.SecondData);
             if (effect is BCardEffect.BuffChanceRemoving or BCardEffect.LeonaPassiveSkillOnSpWearRemoving)
             {
                 await buffService.RemoveAsync(recipient, cardId);
@@ -303,6 +306,8 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         BCardEffect.InflictByMissingHpChance when recipient.MaxHp > 0 =>
             (int)((long)bCard.FirstData * (recipient.MaxHp - recipient.Hp) / recipient.MaxHp),
         BCardEffect.InflictByCurrentHpChance or BCardEffect.InflictByMissingHpChance => 0,
+        // Type 49 subtype 3 always lands: FirstData names the card a monster gets, SecondData the one a player gets.
+        BCardEffect.SpCardUpgradeMonsterAndPlayerEffect => 100,
         _ => bCard.FirstData,
     };
 
