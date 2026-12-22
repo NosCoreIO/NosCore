@@ -50,7 +50,7 @@ public static class ElementalDamage
             _ => 0,
         };
 
-        var elementalDamage = (attack + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0);
+        var elementalDamage = (attack + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0) + attacker.ElementalAttack;
         elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }

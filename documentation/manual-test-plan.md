@@ -1647,6 +1647,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       Baby Dander whose defences are 300: each hit does 45 more than without the card
 - [ ] Wear an item with "all elements are increased by 10%" (4598) and hit with a skill of your
       fairy's element: the elemental share of the damage grows by a tenth; a neutral skill is unchanged
+- [ ] As a transformed Draconic Fist with a 50% fire fairy, swap a plain fist (4719) for the Flame of Ifrit
+      (4734, "fire element is increased by 200"): Jab on Logs gains a few hundred damage, not thousands
+- [ ] With the same fairy, Blaze ("fire element is increased by 1200") hits over 1 500 harder than Jab
 - [ ] Under card 829 ("all elemental damage is reduced by 90%"), an elemental skill hits far softer,
       while a neutral skill keeps its damage
 - [ ] With an item that raises damage against monsters of your level or above (8717), hit a monster
