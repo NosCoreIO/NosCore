@@ -1009,13 +1009,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
             await mapHeld.Task;
 
-            Assert.IsTrue(await ai.TickAsync(monster));
-            await hitDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await Task.Delay(100);
-            var windingUpWhileTheMapIsBusy = monster.CastingUntil != Instant.MinValue;
-            releaseMap.TrySetResult();
-            await holding;
-            Assert.IsTrue(windingUpWhileTheMapIsBusy, "the wind-up waits for the caster's map");
+            try
+            {
+                Assert.IsTrue(await ai.TickAsync(monster));
+                await hitDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await Task.Delay(100);
+                Assert.AreNotEqual(Instant.MinValue, monster.CastingUntil, "the wind-up waits for the caster's map");
+            }
+            finally
+            {
+                releaseMap.TrySetResult();
+                await holding;
+            }
             for (var i = 0; i < 100 && monster.CastingUntil != Instant.MinValue; i++)
             {
                 await Task.Delay(50);
