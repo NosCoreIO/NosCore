@@ -672,7 +672,8 @@ quick bar.
 - [ ] Pull a monster that stands off to one side and further away along the other axis (say
       two cells across and ten down): it comes straight to you and stops beside you, rather
       than running on past you to the next wall
-- [ ] **Charge (subtype 31)** — you move to the target
+- [ ] **Charge (subtype 31)** — the caster moves to the target. Soul of a Warrior (400) rushes at
+      you with every charge, also when its hit misses you
 - [ ] In all three, a wall stops the movement in front of it — nobody ends up inside
       geometry or on the far side
 - [ ] A value of 0 on a pull means "up against you", not "no movement"
@@ -681,7 +682,7 @@ quick bar.
 - [ ] In all three the moved character or monster glides to its new cell instead of vanishing and
       reappearing there, and a second player watching sees the same glide. A packet logger shows
       `guri 3 <type> <id> <x> <y> 3 ...` for the move and no `tp`: `3 2 2 -1` after the cell for
-      a push, `3 4 2 -1` for a pull, `3 2 2 11` for a charge, then `1` when a player moved and `0`
+      a push, `3 4 2 -1` for a pull, `3 2 2 <speed>` for a charge (11 to 13, the skill's own), then `1` when a player moved and `0`
       for a monster
 
 ### Damage as a percentage of HP — BCard type 37 subtype 31

@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -563,6 +564,63 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var monster = World.SpawnMonster(hp);
             monster.NoAttack = noAttack;
             return monster;
+        }
+
+        [TestMethod]
+        [DataRow(HitStatus.Landed, false, (short)11)]
+        [DataRow(HitStatus.Landed, true, (short)13)]
+        [DataRow(HitStatus.Missed, false, (short)13)]
+        public async Task AChargeEndsBesideTheTargetAtItsOwnSpeedWhateverTheHitDoes(HitStatus status, bool killed, short speed)
+        {
+            var (origin, target) = await ChargingAsync(status, killed, speed, distance: 4);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            Assert.AreEqual(target.PositionX - 1, origin.PositionX);
+            TheMapShouldSeeTheCharge(origin, speed);
+        }
+
+        [TestMethod]
+        public async Task AChargeIsShownEvenFromBesideTheTarget()
+        {
+            var (origin, target) = await ChargingAsync(HitStatus.Landed, false, 13, distance: 1);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            TheMapShouldSeeTheCharge(origin, 13);
+        }
+
+        private async Task<(IAliveEntity Origin, IAliveEntity Target)> ChargingAsync(HitStatus status, bool killed, short speed, short distance)
+        {
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
+            origin.PositionX = 2;
+            origin.PositionY = target.PositionY = 5;
+            target.PositionX = (short)(2 + distance);
+            var charge = BCardEffect.SpecialActionsCharge;
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with
+            {
+                BCards = [new BCardDto { Type = charge.Type(), SubType = charge.SubType(), FirstData = 6, SecondData = speed }],
+            });
+            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(status, 0, status == HitStatus.Missed ? SuPacketHitMode.Miss : SuPacketHitMode.SuccessAttack, killed));
+            return (origin, target);
+        }
+
+        private static void TheMapShouldSeeTheCharge(IAliveEntity origin, short speed)
+        {
+            var map = origin.MapInstance;
+            Assert.IsNotNull(map);
+            PacketAssert.AreEqual(new GuriForcedMovePacket
+            {
+                VisualType = origin.VisualType,
+                VisualId = origin.VisualId,
+                X = origin.PositionX,
+                Y = origin.PositionY,
+                Unknown6 = 2,
+                Unknown8 = speed,
+                IsPlayer = true,
+            }, map.LastPackets.OfType<GuriForcedMovePacket>().Single());
         }
 
         private void SetupLanding(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
