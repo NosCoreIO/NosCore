@@ -238,6 +238,12 @@ namespace NosCore.Tests.Shared
                     .ToList());
             Fixture.UseReal<GameObject.Services.BattleService.KillRewards.IKillExperienceService, GameObject.Services.BattleService.KillRewards.KillExperienceService>();
             Fixture.UseReal<GameObject.Services.BattleService.KillRewards.ILootBonusService, GameObject.Services.BattleService.KillRewards.LootBonusService>();
+            Fixture.Register<IEnumerable<GameObject.Services.BattleService.StandingCards.IStandingCardRule>>(() =>
+                typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.BattleService.StandingCards.IStandingCardRule)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.Register<IEnumerable<GameObject.Services.BattleService.KillRewards.IKillLoot>>(() =>
                 typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).Assembly.GetTypes()
                     .Where(t => t is { IsClass: true, IsAbstract: false }

@@ -1,0 +1,48 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Arch.Core;
+using NodaTime;
+using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Services.BattleService.StandingCards;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+
+namespace NosCore.GameObject.Ecs.Ticks;
+
+// After the buffs have run out, so a card that is still due starts over on the same tick.
+[MapTick(145)]
+public sealed class StandingCardTick(IStandingCardService standingCards) : IMapTick
+{
+    private readonly QueryDescription _players = new QueryDescription().WithAll<PlayerComponent, PlayerStateComponent>();
+    private readonly List<Entity> _settled = new();
+
+    public async Task TickAsync(MapInstance map, Instant now)
+    {
+        _settled.Clear();
+        map.EcsWorld.Exclusive(w => w.Query(in _players, (Entity entity, ref PlayerStateComponent state) =>
+        {
+            if (!state.IsChangingMapInstance)
+            {
+                _settled.Add(entity);
+            }
+        }));
+
+        foreach (var entity in _settled)
+        {
+            try
+            {
+                await standingCards.RefreshAsync(new PlayerComponentBundle(entity, map.EcsWorld));
+            }
+            catch (Exception e)
+            {
+                map.LogEntityFailure(e, "standing cards", map.EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualId ?? 0);
+            }
+        }
+    }
+}

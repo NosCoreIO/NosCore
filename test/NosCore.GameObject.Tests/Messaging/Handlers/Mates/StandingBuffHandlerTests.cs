@@ -71,51 +71,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Mates
         }
 
         [TestMethod]
-        public async Task EnteringAMapRefreshesTheLowLevelBuff()
-        {
-            var lowLevel = World.Freeze<Mock<ILowLevelBuffService>>();
-
-            await World.Create<LowLevelBuffHandler>().Handle(Entered());
-
-            lowLevel.Verify(l => l.RefreshAsync(_character), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task AnExpiredLowLevelBuffIsRenewed()
-        {
-            var lowLevel = World.Freeze<Mock<ILowLevelBuffService>>();
-
-            await World.Create<LowLevelBuffHandler>().Handle(new BuffExpiredEvent(_character, CardId));
-
-            lowLevel.Verify(l => l.RenewAsync(_character, CardId), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task EnteringAMapRefreshesTheZoneHeat()
-        {
-            var heat = World.Freeze<Mock<IHeatService>>();
-
-            await World.Create<HeatEntranceHandler>().Handle(Entered());
-
-            heat.Verify(h => h.RefreshAsync(_character), Times.Once);
-        }
-
-        [TestMethod]
         public async Task APlayerWhoLeftGetsNoMapEntryBuffs()
         {
             var blessing = World.Freeze<Mock<IMateBlessingService>>();
             var team = World.Freeze<Mock<ITeamBlessingService>>();
-            var lowLevel = World.Freeze<Mock<ILowLevelBuffService>>();
             var entered = Entered();
             _session.ClearPlayerEntity();
 
             await World.Create<MateBlessingHandler>().Handle(entered);
             await World.Create<TeamBlessingHandler>().Handle(entered);
-            await World.Create<LowLevelBuffHandler>().Handle(entered);
 
             blessing.VerifyNoOtherCalls();
             team.VerifyNoOtherCalls();
-            lowLevel.VerifyNoOtherCalls();
         }
 
         [TestMethod]

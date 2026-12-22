@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -85,6 +86,7 @@ namespace NosCore.GameObject.Tests
                 "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler",
                 "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot",
                 "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour",
+                "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule",
                 "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.EventService.IScheduledEvent",
                 "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep",
@@ -200,6 +202,13 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(IMonsterBehaviour).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IMonsterBehaviour)), Name(impl), ServiceLifetime.Singleton));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IStandingCardRule).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IStandingCardRule)), Name(impl), ServiceLifetime.Singleton));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()

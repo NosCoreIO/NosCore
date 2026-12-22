@@ -50,11 +50,10 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IBattleStatsProvider battleStatsProvider,
             BattleService.IBuffService buffService,
             BattleService.ICardCatalog cardCatalog,
-            ISpecialistWingsService specialistWingsService,
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
-            BattleService.ILowLevelBuffService lowLevelBuffService, TimeProvider time)
+            TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -84,7 +83,6 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
             await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
             await buffService.LiftAllAsync(character);
-            await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
             vitalityService.Refresh(character);
 
@@ -106,7 +104,6 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(levelService.GenerateLev(character));
             await session.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateStat());
-            await lowLevelBuffService.RefreshAsync(character);
 
             _ = EndCooldownAsync(session, character.LastSp, spCooldown);
         }
@@ -163,7 +160,6 @@ namespace NosCore.GameObject.Services.TransformationService
             character.MorphUpgrade = (byte)sp.Upgrade;
             character.MorphDesign = (byte)sp.Design;
 
-            await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
             vitalityService.Refresh(character);
 
@@ -185,7 +181,6 @@ namespace NosCore.GameObject.Services.TransformationService
                 Value = 0,
                 SecondValue = 0
             });
-            await lowLevelBuffService.RefreshAsync(character);
         }
 
         public async Task ChangeVehicleAsync(ClientSession session, ItemDto vehicle, ItemDto look)

@@ -13,14 +13,15 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.GameObject.Tests.Services.TransformationService
+namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 {
     [TestClass]
-    public class SpecialistWingsServiceTests
+    public class SpecialistWingsRuleTests
     {
         private const short TitanWingsDesign = 6;
         private const short TitanWingsCard = 387;
@@ -30,7 +31,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private TestWorld World;
         private ClientSession Session;
         private IBuffService Buffs;
-        private SpecialistWingsService Service;
+        private StandingCardService Service;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -42,10 +43,11 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             cards.Setup(c => c.GetSpecialistWingsCard(ArchangelWingsDesign)).Returns(new CardDto { CardId = ArchangelWingsCard });
             cards.Setup(c => c.IsGrantedBy(It.IsIn(TitanWingsCard, ArchangelWingsCard), ItemEffectType.ChangeSpecialistWings))
                 .Returns(true);
+            cards.Setup(c => c.GetCard(It.IsAny<short>())).Returns((short id) => new CardDto { CardId = id });
             cards.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns([]);
             Buffs = World.Create<BuffService>();
             World.Inject(Buffs);
-            Service = World.Create<SpecialistWingsService>();
+            Service = World.Create<StandingCardService>();
         }
 
         [TestMethod]

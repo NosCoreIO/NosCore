@@ -7,11 +7,10 @@
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 
-namespace NosCore.GameObject.Services.EquipmentService;
+namespace NosCore.GameObject.Services.BattleService.StandingCards;
 
-public interface IWornCardService
+public interface IStandingCardService
 {
-    // Keeps on the character every card a worn piece grants its wearer, and takes off the ones
-    // whose piece is no longer worn.
+    /// <summary>Gives the character the standing cards they are due and lack, and takes off those no longer due.</summary>
     Task RefreshAsync(PlayerComponentBundle character);
 }

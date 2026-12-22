@@ -25,6 +25,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string MapArrivalStep = "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep";
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
     private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
+    private const string StandingCardRule = "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule";
     private const string KillLoot = "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
     private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
@@ -80,6 +81,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var mapArrivalStep = compilation.GetTypeByMetadataName(MapArrivalStep);
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
         var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
+        var standingCardRule = compilation.GetTypeByMetadataName(StandingCardRule);
         var killLoot = compilation.GetTypeByMetadataName(KillLoot);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
         var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
@@ -172,6 +174,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (monsterBehaviour is not null && Implements(type, monsterBehaviour))
             {
                 registrations.Add(new Registration(Display(monsterBehaviour), Display(type), Lifetime.Singleton));
+            }
+
+            if (standingCardRule is not null && Implements(type, standingCardRule))
+            {
+                registrations.Add(new Registration(Display(standingCardRule), Display(type), Lifetime.Singleton));
             }
 
             if (killLoot is not null && Implements(type, killLoot))

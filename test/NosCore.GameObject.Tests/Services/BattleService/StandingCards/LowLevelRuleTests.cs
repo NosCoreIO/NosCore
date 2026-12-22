@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -24,10 +25,10 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using CharacterExperience = NosCore.Algorithm.ExperienceService.ExperienceService;
 
-namespace NosCore.GameObject.Tests.Services.BattleService
+namespace NosCore.GameObject.Tests.Services.BattleService.StandingCards
 {
     [TestClass]
-    public class LowLevelBuffServiceTests
+    public class LowLevelRuleTests
     {
         private const short MartialArtsCardId = 684;
         private static readonly CardDto MartialArts = new()
@@ -38,7 +39,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession Session;
         private BuffService Buffs;
-        private LowLevelBuffService Service;
+        private StandingCardService Service;
         private readonly List<IPacket> Broadcast = new();
 
         [TestInitialize]
@@ -64,8 +65,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
             Buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(Buffs);
-            Service = World.Create<LowLevelBuffService>();
-            World.Inject<ILowLevelBuffService>(Service);
+            Service = World.Create<StandingCardService>();
         }
 
         [TestMethod]
@@ -146,16 +146,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AnotherCardRunningOutGivesNothing()
-        {
-            await new Spec("Another card running out does not give the buff")
-                .Given(TheCharacterIsAtLevel_, 10)
-                .WhenAsync(AnotherCardRunsOut)
-                .Then(TheCharacterHasTheBuff_, false)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task LevellingPastTheLastLevelTakesTheBuffOff()
         {
             await new Spec("Levelling from 85 to 86 takes the buff off")
@@ -196,16 +186,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Clock.Advance(Duration.FromSeconds(3001));
             await Buffs.TickAsync(Session.Character);
             Assert.IsFalse(Buffs.HasBuff(Session.Character, MartialArtsCardId));
-            await Service.RenewAsync(Session.Character, MartialArtsCardId);
+            await Service.RefreshAsync(Session.Character);
         }
 
-        private Task AnotherCardRunsOut() => Service.RenewAsync(Session.Character, 685);
-
-        private Task TheCharacterLevelsUp()
+        private async Task TheCharacterLevelsUp()
         {
             var level = Session.Character.Level;
             Session.Character.LevelXp = new CharacterExperience().GetExperience(level) - 1;
-            return World.Create<ExperienceProgressionService>().AddExperienceAsync(Session.Character, 1, 0, 0, 0, 0);
+            await World.Create<ExperienceProgressionService>().AddExperienceAsync(Session.Character, 1, 0, 0, 0, 0);
+            await Service.RefreshAsync(Session.Character);
         }
 
         private void TheCharacterHasTheBuff_(bool expected) =>
