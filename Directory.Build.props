@@ -1,4 +1,11 @@
 <Project>
+  <!-- Verify 33+ fails the build without a maintenance-fee declaration. NosCore is MIT-licensed and
+       earns no revenue (donations are not revenue), so it claims the open-source exemption. The
+       claim may run at most 12 months ahead and must be renewed before it lapses. -->
+  <PropertyGroup>
+    <Verify_SponsorshipExemption>OpenSource</Verify_SponsorshipExemption>
+    <Verify_SponsorshipExemptionUntil>2027-12</Verify_SponsorshipExemptionUntil>
+  </PropertyGroup>
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
