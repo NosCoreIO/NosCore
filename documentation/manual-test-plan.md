@@ -3363,6 +3363,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       and the cells beside it without a map change
 - [ ] Walk away or get hit while the bar runs: nobody moves
 - [ ] Click an ordinary NPC: its talk opens as before
+- [ ] On Rock Cliff (map 120) click the stone at (11, 101): the bar runs and drops you at (42, 125)
+- [ ] On Rock Canyon (map 121) talk to the Chrysos Statue at (6, 119): its own talk answers and you
+      stay where you are, rather than a bar that leaves you inside the cliff at (64, 94)
 
 ### Picking up and using items
 
