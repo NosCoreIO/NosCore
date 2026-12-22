@@ -59,6 +59,41 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                     [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
                         new NosCore.GameObject.Services.BattleService.RandomProvider())]));
 
+        // 3x1 grid: a wall on the first two cells, open on the third.
+        private MapInstance WalledMap() =>
+            new(new GameObject.Map.Map { MapId = 0, NameI18NKey = "testMap", Data = new byte[] { 3, 0, 1, 0, 1, 1, 0 } },
+                Guid.NewGuid(), false, MapInstanceType.NormalInstance,
+                NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
+                World.SessionGroupFactory, World.SessionRegistry);
+
+        [TestMethod]
+        public void AWalkerRecordedOnAWallLivesAroundTheClosestOpenCell()
+        {
+            var map = WalledMap();
+            map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1, MapX = 0, MapY = 0 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, CanWalk = true, Speed = 5 } }));
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 0, IsMoving = true } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, Speed = 5 } }));
+
+            var monster = map.GetMonsterById(1).NotNull();
+            var npc = map.GetNpcById(1).NotNull();
+            Assert.AreEqual((2, 0, 2, 0), (monster.PositionX, monster.PositionY, monster.FirstX, monster.FirstY));
+            Assert.AreEqual((2, 0, 2, 0), (npc.PositionX, npc.PositionY, npc.FirstX, npc.FirstY));
+        }
+
+        [TestMethod]
+        public void OneThatNeverMovesStaysWhereItWasRecorded()
+        {
+            var map = WalledMap();
+            map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1, MapX = 0, MapY = 0 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, CanWalk = false, Speed = 5 } }));
+
+            Assert.AreEqual(0, map.GetMonsterById(1).NotNull().PositionX);
+        }
+
         [TestMethod]
         public async Task OneFailingEntityDoesNotCostTheRestOfTheMapItsTick()
         {
