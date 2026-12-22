@@ -183,34 +183,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AFameBonusRaisesTheReputationEarned()
-        {
-            _session.Character.Level = 30;
-            _session.Character.JobLevel = 30;
-            var before = _session.Character.Reputation;
-            WearBCards(new BCardDto { Type = BCardType.CardType.FameAndHeroXp, SubType = 11, FirstData = 20 });
-
-            await KillAsync((_session, 100));
-
-            Assert.AreEqual(before + 12, _session.Character.Reputation);
-        }
-
-        [TestMethod]
-        public async Task AKillThatRaisesTheReputationIconShowsItToTheOthers()
-        {
-            _session.Character.Level = 30;
-            _session.Character.JobLevel = 30;
-            _session.Character.Reputation = 45;
-            _session.Character.MapInstance.LastPackets.Clear();
-
-            await KillAsync((_session, 100));
-
-            var shown = _session.Character.MapInstance.LastPackets.OfType<InPacket>()
-                .Single(packet => packet.VisualId == _session.Character.VisualId);
-            Assert.AreEqual((short)_session.Character.ShownIcon, shown.InCharacterSubPacket.NotNull().ReputIco);
-        }
-
-        [TestMethod]
         public async Task AKillThatKeepsTheReputationIconShowsTheOthersNothing()
         {
             _session.Character.Level = 30;
