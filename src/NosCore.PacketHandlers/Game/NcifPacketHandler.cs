@@ -40,7 +40,7 @@ namespace NosCore.PacketHandlers.Game
                         ?? FindMate(session, ncifPacket.TargetId);
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
                         ncifPacket.Type);
                     return;
             }

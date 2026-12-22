@@ -103,11 +103,11 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     }
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], requestNpcPacket.Type);
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], requestNpcPacket.Type);
                     return;
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
+            logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
         }
     }
 }

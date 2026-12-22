@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.ShopService
                     break;
 
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
                         visualType);
                     return Task.CompletedTask;
             }
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Services.ShopService
                     : shopPurchaseService.BuyAsync(clientSession.Character, shop, slot, quantity);
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], visualId);
+            logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], visualId);
             return Task.CompletedTask;
 
         }

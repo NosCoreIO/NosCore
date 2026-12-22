@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Assert.IsNull(_service.DeleteFromTypeAndSlot(_holder, NoscorePocketType.Main, slot));
 
         private void TheLogCarriesTheIdOf_(LogLanguageKey key) =>
-            _logger.Verify(l => l.Log(LogLevel.Error, LogEventIds.For(key.ToString()), It.IsAny<It.IsAnyType>(),
+            _logger.Verify(l => l.Log(LogLevel.Warning, LogEventIds.For(key.ToString()), It.IsAny<It.IsAnyType>(),
                 It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 }

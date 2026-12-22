@@ -238,14 +238,14 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (packet.TargetVisualType is not (VisualType.Player or VisualType.Npc or VisualType.Monster))
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.TargetVisualType);
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.TargetVisualType);
                 return null;
             }
 
             var candidate = FindTarget(packet.TargetVisualType, packet.TargetId, clientSession);
             if (candidate == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
                 return null;
             }
             return candidate;
