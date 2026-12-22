@@ -910,27 +910,6 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheDracoLairStaysShutUntilTheLobbyLeverIsPulled()
-        {
-            var script = await LoadAsync("raid-draco");
-            var run = new RecordingRun();
-
-            script.OnFirstEnter(run);
-
-            CollectionAssert.IsSubsetOf(new[]
-            {
-                "clock(60m)", "button(1,1,16,19,1000,1045,False)", "portal(1->2,locked)", "portal(2->1,locked)", "summon(2,2034)"
-            }, run.Calls);
-            run.Calls.Clear();
-            run.ButtonsOn.Add(1);
-
-            script.OnButtonUsed(run, 1, 1);
-            script.OnButtonUsed(run, 1, 1);
-
-            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
-        }
-
-        [TestMethod]
         public async Task TheGinsengFarmStaysShutUntilTheLeversAndTheMonsterGoalAreDone()
         {
             var script = await LoadAsync("raid-ginseng");
@@ -1497,8 +1476,8 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual((short)2034, script.Definition.BossVNum);
             CollectionAssert.AreEqual(new[]
             {
-                "clock(60m)", "portal(1->2,locked)", "portal(2->1,locked)", "monsterLocker(2,1,2034)", "summon(2,2034)",
-                "button(1,1,16,19,1000,1045,False)", "unlock(1->2)", "message(ADoorHasOpened)"
+                "clock(60m)", "portal(1->2,locked)", "portal(2->1,locked)", "button(1,1,16,19,1000,1045,False)",
+                "monsterLocker(2,1,2034)", "summon(2,2034)", "unlock(1->2)", "message(ADoorHasOpened)"
             }, run.Calls);
             var draco = run.Summoned.Single();
             Assert.IsTrue(draco.IsBoss);
@@ -1545,8 +1524,7 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[]
             {
                 $"summon(2,{string.Join(",", Enumerable.Repeat(2048, 20))})",
-                $"summon(2,{string.Join(",", Enumerable.Repeat(2043, 10))})",
-                $"summon(2,{string.Join(",", Enumerable.Repeat(2044, 10))})",
+                $"summon(2,{string.Join(",", Enumerable.Repeat(2043, 10).Concat(Enumerable.Repeat(2044, 10)))})",
                 "mark(2,2034,4431)", "land(2,2034)", "cast(2,2034,1226)"
             }, run.Calls);
             Assert.AreEqual(40, run.RandomCellRooms.Count(room => room == 2));

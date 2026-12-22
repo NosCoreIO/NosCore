@@ -20,6 +20,12 @@ namespace NosCore.Instances.Abstractions
 
         private short Dialog { get; init; }
 
+        private bool IsBoss { get; init; }
+
+        private IReadOnlyList<short>? HeldSkills { get; init; }
+
+        private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
+
         private Action<RoomEvent>? Death { get; init; }
 
         private Action<RoomEvent>? Hit { get; init; }
@@ -55,6 +61,13 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster Bonus() => this with { IsBonus = true };
 
+        public IMonster Boss() => this with { IsBoss = true };
+
+        public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };
+
+        public IMonster Sound(short skill, SkillSounds sounds) =>
+            this with { Sounds = new Dictionary<short, SkillSounds>(Sounds ?? new Dictionary<short, SkillSounds>()) { [skill] = sounds } };
+
         public IMonster Talk(short dialog)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dialog);
@@ -85,7 +98,7 @@ namespace NosCore.Instances.Abstractions
             for (var copy = 0; copy < Copies; copy++)
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: hit, OnHpBelow: thresholds);
+                    OnHit: hit, OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds);
             }
         }
 

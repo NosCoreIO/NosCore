@@ -6783,8 +6783,13 @@ his `MaxHp` to see the end, keep it to see his leaps.
 - [ ] About two seconds after landing he casts 1226, which shows on him 8.2 seconds later and hurts
       nobody
 - [ ] Killing him wins: his loot and eight piles of 20,000 gold scatter up to ten cells around the cell
-      he fell on, and every member still inside gets a Raid Box of Lord Draco (9871) and a Draco's Claw
-      (2522)
+      he fell on, and every member still inside gets a Raid Box of Lord Draco (9871), a Draco's Claw
+      (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the gate 30
+      seconds later
+- [ ] On entering the cave every member reads a red line saying Lord Draco can be won 5 more times today;
+      after the win it says 4. After a member's fifth win of the day, starting again from the gate is
+      refused with the yellow line that the raid's daily limit is reached
+- [ ] Over two runs, the fireballs and the summons land on different cells each leap and each run
 - [ ] Not verifiable yet, as one trace with two leaps is all there is: what sets a leap off (taken to
       be the clock above), whether the summons come at every leap or only while none is left, where
       the fireballs and the summons appear (drawn at random; the trace shows a quarter of the summons on

@@ -128,6 +128,9 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
+| `Boss()` | Shows its HP bar to the players in its room |
+| `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
+| `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
@@ -165,6 +168,11 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
+| `Every(interval, round, from)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); a round's own `After` steps count from that round |
+| `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
+| `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
+| `Cast(vnum, skill)` | Every living monster of that kind casts that skill on its next move |
+| `Leap(vnum, skill)`, `MarkLanding(vnum, effect)`, `Land(vnum)` | A monster leaves the ground winding the skill up and cannot be hit, the cell it will come down on is shown, then it lands there and the skill strikes |
 | `In(room)` | The same verbs, acting in another room |
 | `ClockScale` | How many times longer the run's clock is: 2 in Loser Mode, for a line that names the time added |
 
@@ -213,7 +221,26 @@ The four Glacernon boss raids (`act4-<raid>`) share one timeline, so they derive
 instead: the constructor passes the rooms, start cell, boss door, boss and reward, and the script only
 supplies its entrance monsters, where the boss door lands players and each wave of guards.
 
-The seal raids (`raid-<boss>`) derive from `RaidScript`. Its constructor takes the clock's length, and the
+A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
+declared like a time-space, with `Teams(min, max)`, `WinsPerDay(n)`, `HudValue(n)` and `Loot(spread, piles…)`
+on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
+so each round lands somewhere new. From `instances/raid-draco.csx`:
+
+```csharp
+lair.OnEnter(fight =>
+{
+    var guards = fight.Squad(Monster(FlameGiant).Anywhere().Count(10), Monster(LavaSpirit).Anywhere().Count(10));
+    fight.Every(LeapEvery, from: FirstLeap, round: leap => leap
+        .Leap(LordDraco, Leap)
+        .After(TimeSpan.FromSeconds(2), e => e.Spawn(Monster(Fireball).Anywhere().Count(20)))
+        .After(TimeSpan.FromSeconds(4), e => e.Call(guards))
+        .After(TimeSpan.FromSeconds(7), e => e.MarkLanding(LordDraco, LandingMark))
+        .After(TimeSpan.FromSeconds(8.65), e => e.Land(LordDraco).Cast(LordDraco, AfterLanding)));
+});
+```
+
+The other seal raids (`raid-<boss>`) still derive from `RaidScript`. Its constructor takes the clock's length, and the
 base starts that clock, fails the run when it runs out and wins it when the definition's boss falls,
 throwing `Drop` where the boss stood when the script sets one. `Gates` lists each room's levers: the base
 places them and unlocks the way to the next room once they are all pulled and the room's locker is open.

@@ -36,17 +36,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static string Source(string script) =>
             File.ReadAllText(Path.Combine(ServerStack.RepositoryRoot(), "instances", script + ".csx"));
 
-        public static short Seal(string script) => short.Parse(Regex.Match(Source(script), @"Requiring\((\d+),").Groups[1].Value);
+        public static short Seal(string script) => short.Parse(Regex.Match(Source(script), @"(?:Requiring|Requires)\((\d+),").Groups[1].Value);
 
-        public static int TeamSize(string script) => int.Parse(Regex.Match(Source(script), @"ForTeams\((\d+),").Groups[1].Value);
+        public static int TeamSize(string script) => int.Parse(Regex.Match(Source(script), @"(?:ForTeams|Teams)\((\d+),").Groups[1].Value);
 
         public static (byte Minimum, byte Maximum) Levels(string script)
         {
-            var levels = Regex.Match(Source(script), @"ForLevels\((\d+),\s*(\d+)\)");
+            var levels = Regex.Match(Source(script), @"(?:For)?Levels\((\d+),\s*(\d+)\)");
             return (byte.Parse(levels.Groups[1].Value), byte.Parse(levels.Groups[2].Value));
         }
 
-        public static short Boss(string script) => Named(script, @"WithBoss\((\w+)\)") ?? 0;
+        public static short Boss(string script) => Named(script, @"WithBoss\((\w+)\)") ?? Named(script, @"base\(\d+,\s*""[\w-]+"",\s*(\w+)\)") ?? 0;
 
         public static short? WornAmulet(string script) => Named(script, @"RequiringWornAmulet\((\w+),");
 
@@ -64,18 +64,18 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             var constants = Regex.Matches(source, @"const short (\w+) = (\d+);")
                 .ToDictionary(m => m.Groups[1].Value, m => short.Parse(m.Groups[2].Value));
-            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss)\(\s*(\w+)")
+            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss|Monster)\(\s*(\w+)")
                 .Select(m => m.Groups[1].Value)
                 .Select(name => constants.TryGetValue(name, out var vnum) ? vnum : short.TryParse(name, out vnum) ? vnum : (short)0)
                 .Where(vnum => vnum > 0);
         }
 
         private static IEnumerable<short> Items(string source) =>
-            Regex.Matches(source, @"(?:Requiring|WithReward|WithHelperReward|ItemPile)\((\d+),")
-                .Select(m => short.Parse(m.Groups[1].Value));
+            Regex.Matches(source, @"(?:Requiring|Requires|WithReward|Reward|Special|WithHelperReward|ItemPile)\((\d+),|new\((\d+), \d+, \d+\)")
+                .Select(m => short.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
 
         private static IEnumerable<short> Rooms(string source) =>
-            Regex.Matches(source, @"WithRoom\((\d+),").Select(m => short.Parse(m.Groups[1].Value));
+            Regex.Matches(source, @"(?:WithRoom|Room)\((\d+),").Select(m => short.Parse(m.Groups[1].Value));
 
         public static async Task SeedAsync(NosCoreContext context)
         {

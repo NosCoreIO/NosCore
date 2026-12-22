@@ -225,6 +225,62 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // From this event on, every interval for the rest of the run, the first time that long from now unless
+        // from says otherwise. Each round's own After steps count from the start of that round.
+        public RoomEvent Every(TimeSpan interval, Action<RoomEvent> round, TimeSpan? from = null)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, TimeSpan.Zero);
+            Round(Run.Elapsed + (from ?? interval), interval, round);
+            return this;
+        }
+
+        private void Round(TimeSpan at, TimeSpan interval, Action<RoomEvent> round) =>
+            Run.At(at, now =>
+            {
+                round(new RoomEvent(now, _room));
+                Round(at + interval, interval, round);
+            });
+
+        // Monsters this room brings in together, again and again, but only once none of the last call still stands.
+        public ISquad Squad(params IMonster[] monsters) => new SquadHandle(_room, MonsterSpec.All(monsters));
+
+        // Brings the squad in, unless some of those it brought last time still stand.
+        public RoomEvent Call(ISquad squad)
+        {
+            SquadHandle.Of(squad).Call(Run);
+            return this;
+        }
+
+        // Every living monster of that kind in the room casts that skill on its next move.
+        public RoomEvent Cast(short vNum, short skill)
+        {
+            Run.Cast(_room.Key, vNum, skill);
+            return this;
+        }
+
+        // Every living monster of that kind in the room leaves the ground winding that skill up at whoever it
+        // fights; until it lands it cannot be hit.
+        public RoomEvent Leap(short vNum, short skill)
+        {
+            Run.Leap(_room.Key, vNum, skill);
+            return this;
+        }
+
+        // Settles and shows with that effect where the leaping monsters of that kind come down: on the player each
+        // leapt at, where that player stands now.
+        public RoomEvent MarkLanding(short vNum, short effect)
+        {
+            Run.MarkLanding(_room.Key, vNum, effect);
+            return this;
+        }
+
+        // The leaping monsters of that kind come down and their skill strikes around them.
+        public RoomEvent Land(short vNum)
+        {
+            Run.Land(_room.Key, vNum);
+            return this;
+        }
+
         // Only when someone is standing in the room as the event runs.
         public RoomEvent IfAnyoneInside(Action<RoomEvent> step)
         {

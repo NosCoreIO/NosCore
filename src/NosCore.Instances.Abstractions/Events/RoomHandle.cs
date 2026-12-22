@@ -11,7 +11,7 @@ using System.Linq;
 namespace NosCore.Instances.Abstractions
 {
     // Holds only what the script declared, which every run shares; a run's own state stays in the run.
-    internal sealed class RoomHandle(TimeSpaceScript script, int key) : IRoom
+    internal sealed class RoomHandle(RoomScript script, int key) : IRoom
     {
         private readonly Dictionary<int, Action<RoomEvent>> _dialogsClosed = [];
         private readonly Dictionary<int, Action<RoomEvent>> _kills = [];
