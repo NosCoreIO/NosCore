@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -22,7 +23,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // A dialog button whose argument is the id of the quest it hands out; the NPC's dialog must offer
-    // that quest under the button's runner.
+    // that quest under the button's runner. The button only names the first quest of a chain, so once that
+    // one is done it stands for the first quest after it the character has yet to do.
     [UsedImplicitly]
     public sealed class TakeQuestFromDialogHandler(IQuestService questService, IQuestCatalog quests,
         INpcTalkButtonCatalog npcTalkButtons) : INrunEventHandler
@@ -43,13 +45,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
-            if (packet.Type is not { } questId || quests.GetQuest(questId) is not { } quest
+            if (packet.Type is not { } questId || quests.GetQuest(questId) is not { } offered
                 || target is not NpcComponentBundle npc || !npcTalkButtons.Offers(npc, packet.Runner, questId))
             {
                 return;
             }
 
-            if (!session.Character.HasDoneRequiredQuest(quest))
+            if (NextToDo(session.Character, offered) is not { } quest || !session.Character.HasDoneRequiredQuest(quest))
             {
                 return;
             }
@@ -61,7 +63,26 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            await questService.AddQuestAsync(session.Character, QuestActionType.Achieve, questId);
+            await questService.AddQuestAsync(session.Character, QuestActionType.Achieve, quest.QuestId);
+        }
+
+        private QuestDto? NextToDo(PlayerComponentBundle character, QuestDto offered)
+        {
+            var done = character.Quests.Values.Where(q => q.CompletedOn != null && !q.Quest.IsRepeatable)
+                .Select(q => q.QuestId).ToHashSet();
+            var passed = new HashSet<short>();
+            QuestDto? quest = offered;
+            while (quest != null && done.Contains(quest.QuestId))
+            {
+                if (!passed.Add(quest.QuestId))
+                {
+                    return null;
+                }
+
+                quest = quest.NextQuestFor(character.Class) is { } next ? quests.GetQuest(next) : null;
+            }
+
+            return quest;
         }
     }
 }
