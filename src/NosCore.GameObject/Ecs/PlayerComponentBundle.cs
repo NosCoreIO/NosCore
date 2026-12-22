@@ -91,7 +91,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public bool InExchange => Exchange != null;
     public bool InExchangeOrShop => InShop || InExchange;
 
-    // One bit per option at (option - 1). The mouse aim bit is set while the lock is off.
+    // One bit per option at (option - 1), except the last two, which the client reads two bits higher.
+    // The mouse aim bit is set while the lock is off.
     public double StatOption
     {
         get
@@ -99,9 +100,12 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
             var player = this;
             return Enum.GetValues<GopPacketType>()
                 .Where(option => player.GetOption(option) != (option == GopPacketType.MouseAimLock))
-                .Sum(option => 1 << ((int)option - 1));
+                .Sum(option => 1 << StatOptionBit(option));
         }
     }
+
+    private static int StatOptionBit(GopPacketType option) =>
+        option >= GopPacketType.ToggleCooldown ? (int)option + 1 : (int)option - 1;
 
     public RegionType AccountLanguage => Account.Language;
 
@@ -280,6 +284,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
         GopPacketType.MinilandInviteBlocked => MinilandInviteBlocked,
         GopPacketType.HatInVisible => HatInvisible,
         GopPacketType.LockInterface => LockInterface,
+        GopPacketType.ToggleCooldown => ToggleCooldown,
+        GopPacketType.ToggleHp => ToggleHp,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
     };
 

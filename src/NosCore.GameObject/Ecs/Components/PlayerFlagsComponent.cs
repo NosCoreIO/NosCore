@@ -20,6 +20,8 @@ public record struct PlayerFlagsComponent(
     bool GroupSharing,
     bool HatInvisible,
     bool LockInterface,
+    bool ToggleCooldown,
+    bool ToggleHp,
     AuthorityType Authority,
     bool UseSp,
     bool IsVehicled,

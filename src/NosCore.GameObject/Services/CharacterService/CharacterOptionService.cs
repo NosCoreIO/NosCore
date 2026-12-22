@@ -32,7 +32,9 @@ namespace NosCore.GameObject.Services.CharacterService
             GopPacketType.WhisperBlocked,
             GopPacketType.GroupRequestBlocked,
             GopPacketType.HatInVisible,
-            GopPacketType.LockInterface
+            GopPacketType.LockInterface,
+            GopPacketType.ToggleCooldown,
+            GopPacketType.ToggleHp
         ];
 
         private static readonly Dictionary<GopPacketType, (Game18NConstString WhenSet, Game18NConstString WhenCleared)> Messages = new()

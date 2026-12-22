@@ -4746,6 +4746,8 @@ own message, in the client's language.
       put
 - [ ] Tick "Hat is invisible" and "Lock UI": each box stays ticked, unticks on a second click,
       and is still ticked after a relog
+- [ ] Tick "Toggle CD" and "Toggle HP": each box stays ticked, unticks on a second click, and is still
+      ticked after a relog
 - [ ] Set a mix of options, log out and back in: every checkbox in the options window is
       in the state it was left in, and the blocks above still apply
 - [ ] Change map with options set: nothing resets
