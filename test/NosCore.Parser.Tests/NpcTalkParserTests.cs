@@ -72,6 +72,11 @@ namespace NosCore.Parser.Tests
                 "b zts5967e  . n_run 3002 1",
                 "b zts5967e  . n_run 3002 1",
                 "b zts5968e  . n_run 9999 0",
+                "s 1",
+                "c zts5969e",
+                "% c",
+                "c zts5970e",
+                "b zts5971e  . n_run 3006 4530",
                 "% 9700",
                 "t zts9700e",
                 "b zts18090e  . n_run 201 0&@KR T_KR"));
@@ -89,7 +94,15 @@ namespace NosCore.Parser.Tests
         {
             await _parser.ParseAsync(_folder);
 
-            Assert.AreEqual("1:14:0 1>54 54:3002:0 54:3002:1 9700:201:0", Buttons());
+            Assert.AreEqual("1:14:0 1>54 54:3002:0 54:3002:1 54:3006:4530 9700:201:0", Buttons());
+        }
+
+        [TestMethod]
+        public async Task APageMarkerInsideADialogKeepsTheButtonsAfterIt()
+        {
+            await _parser.ParseAsync(_folder);
+
+            Assert.IsTrue(_buttons.Any(b => b is { DialogId: 54, Runner: NrunRunnerType.GetXQuest, Argument: 4530 }));
         }
 
         [TestMethod]

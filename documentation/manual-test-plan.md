@@ -154,6 +154,8 @@ several times.
       the centre of the screen say "You cannot accept any more quests." and the quest window is unchanged
 - [ ] Take Priestess Serizad's daily quest (5514), meet its goal without claiming the reward, then press
       "Daily Quest" and "Yes, I understand." again: the quest window still holds one copy of it
+- [ ] At level 90, talk to Mimi Mentor in NosVille and open the page with Lord Cuarry's letter: its
+      button hands out To the Front (4530)
 
 ### Story chapter deliveries and rewards
 
