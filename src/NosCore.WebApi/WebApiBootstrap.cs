@@ -53,6 +53,7 @@ namespace NosCore.WebApi
                 .AddDbContextCheck<NosCoreContext>("database");
             builder.Services.AddNosCoreTelemetry("NosCore.WebApi", includeAspNetCore: true);
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
+            builder.Host.UseNosCoreLogging("NosCore.WebApi");
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
             var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);

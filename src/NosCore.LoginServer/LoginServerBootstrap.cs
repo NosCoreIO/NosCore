@@ -134,7 +134,7 @@ namespace NosCore.LoginServer
             var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "login.yml" });
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
-                .UseSerilog()
+                .UseNosCoreLogging("NosCore.LoginServer")
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.LoginServer", "login", server.Host, server.Port),
                     opts => opts.Discovery.DisableConventionalDiscovery())
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())
