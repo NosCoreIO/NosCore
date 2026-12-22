@@ -70,6 +70,5 @@
     <PackageVersion Include="WolverineFx" Version="7.0.0-beta.2" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="7.0.0-beta.2" />
     <PackageVersion Include="WolverineFx.RabbitMQ" Version="7.0.0-beta.2" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.0.0-beta.2" />
   </ItemGroup>
 </Project>

@@ -63,6 +63,7 @@ env:
     Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 25
     Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 25
     StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 25
+    GeneratedHandlersTests.TheHandlersInAServerProjectAreTheOnesItGenerates 25
   E2E_DEFAULT_SECONDS: 2
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
