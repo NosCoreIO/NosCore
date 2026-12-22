@@ -352,6 +352,19 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
         }
 
         [TestMethod]
+        public async Task RequestNpcOnAKilledNpcOpensNothing()
+        {
+            await new Spec("req_npc on an NPC that monsters killed opens no dialog")
+                .Given(NpcWithDialogExistsOnMap)
+                .And(TheNpcIsDead)
+                .WhenAsync(ExecutingRequestNpcPacketWithNpcType)
+                .Then(NoDialogShouldBeRecorded)
+                .ExecuteAsync();
+        }
+
+        private void TheNpcIsDead() => _session.Character.MapInstance.GetNpcById(100).NotNull().IsAlive = false;
+
+        [TestMethod]
         public async Task RequestNpcNearbyRecordsTheDialog()
         {
             await new Spec("req_npc on an NPC next to the character records the dialog with it")

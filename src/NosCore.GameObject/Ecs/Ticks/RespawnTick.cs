@@ -47,7 +47,7 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 {
                     var npc = new NpcComponentBundle(entity, world);
                     npc.Respawn();
-                    await map.SendPacketAsync(npc.GenerateIn());
+                    await map.SendPacketsAsync([npc.GenerateCancelTarget(), npc.GenerateIn()]);
                 }
             }
             catch (Exception e)

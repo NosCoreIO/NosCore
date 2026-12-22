@@ -357,6 +357,10 @@ same damage means only one of the two is being read.
 
 - [ ] On a field map, let hostile monsters kill an NPC standing among them: once it is down,
       it is back at its spawn point with full HP after its respawn time
+- [ ] The killing blow takes it off the screen (a `die` line naming the NPC as its own killer);
+      clicking where it stood opens nothing until it is back
+- [ ] When it comes back, a client that had it selected loses the selection (`guri 11`) before
+      it appears again
 - [ ] A cooking station or a signpost a player put down that monsters destroy does not come back
 
 ### A monster's hit on a player
