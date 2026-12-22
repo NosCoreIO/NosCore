@@ -10,7 +10,6 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Dto;
-using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -37,7 +36,6 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
         IRuneEffectService runeEffects, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
-    private const byte RemoveRunes = 2;
     private const byte ItemArgument = 2;
     private const byte MinimumWeaponLevel = 80;
     private const double SparedMaterialsChance = 0.5;
@@ -77,7 +75,7 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
     protected override bool AnnouncesResult => false;
 
     public override async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet) =>
-        (byte)packet.InventoryType == RemoveRunes ? Remove(session, packet) : await base.ExecuteAsync(session, packet);
+        packet.RuneAction == RuneAction.Remove ? Remove(session, packet) : await base.ExecuteAsync(session, packet);
 
     protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
     {
@@ -93,7 +91,8 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
 
         if (gear.IsRuneDamaged)
         {
-            return Refuse(ItemMessage(Game18NConstString.WeaponIsDamaged, ItemEffectType.RuneRepairAnvil));
+            return Refuse(ItemMessage(Game18NConstString.WeaponIsDamaged,
+                itemCatalog.GetItemWithEffect(ItemEffectType.RuneRepairAnvil)?.VNum ?? 0));
         }
 
         return gear.RuneLevel() >= runeCarvingService.MaxLevel
@@ -114,13 +113,16 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             .Where(c => c.Amount > 0)
             .ToList();
         var gold = runeCarvingService.GetGoldCost(level);
+        short? scrollVNum = null;
         if (Scroll is { } scroll)
         {
-            materials.Add(MaterialCost.Of(itemCatalog, scroll.Material, 1) with { IsScroll = true });
+            var cost = MaterialCost.Of(itemCatalog, scroll.Material, 1) with { IsScroll = true };
+            materials.Add(cost);
             gold = gold * scroll.GoldPercent / 100;
+            scrollVNum = session.Character.Inventory.Values.Select(i => i.ItemInstance).FirstOrDefault(cost.IsMetBy)?.ItemVNum;
         }
 
-        return new UpgradeContext(source, null, gold, materials);
+        return new UpgradeContext(source, null, gold, materials, scrollVNum);
     }
 
     protected override UpgradeOutcome DetermineOutcome(double roll, UpgradeContext ctx)
@@ -176,10 +178,10 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             return Task.CompletedTask;
         }
 
-        playerPackets.Add((outcome, Scroll) switch
+        playerPackets.Add(outcome switch
         {
-            (UpgradeOutcome.ProtectedSave, { } scroll) => ItemMessage(ProtectedSaveMessage, scroll.Effect),
-            (UpgradeOutcome.MaterialsSpared, { } scroll) => ItemMessage(Game18NConstString.RuneUpFailButProtectedMaterials, scroll.Effect),
+            UpgradeOutcome.ProtectedSave => ItemMessage(ProtectedSaveMessage, ctx.Data<short>()),
+            UpgradeOutcome.MaterialsSpared => ItemMessage(Game18NConstString.RuneUpFailButProtectedMaterials, ctx.Data<short>()),
             _ => I18NPackets.Msgi(MessageType.Default, MsgMessageFor(outcome)),
         });
         return Task.CompletedTask;
@@ -250,16 +252,15 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
         ];
     }
 
-    private MsgiPacket ItemMessage(Game18NConstString message, ItemEffectType item) =>
-        I18NPackets.Msgi(MessageType.Default, message, ItemArgument, itemCatalog.GetItemWithEffect(item)?.VNum ?? 0);
+    private static MsgiPacket ItemMessage(Game18NConstString message, short itemVNum) =>
+        I18NPackets.Msgi(MessageType.Default, message, ItemArgument, itemVNum);
 
     private static RuneGear KindOf(WearableInstance gear) =>
         gear.Item.EquipmentSlot == EquipmentType.Armor ? RuneGear.Armor : RuneGear.Weapon;
 
     // Main weapons from level 80 and armours with a champion level.
     private static InventoryItemInstance? LoadGear(ClientSession session, UpgradePacket packet) =>
-        packet.RuneGearSlot is { } slot
-        && session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Equipment) is
+        packet.InventoryType == PocketType.Equipment && LoadSource(session, packet) is
         {
             ItemInstance: WearableInstance
             {
@@ -270,5 +271,5 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             ? source
             : null;
 
-    protected sealed record RuneScroll(MaterialType Material, ItemEffectType Effect, int SuccessBonus, int PowerBonus, int GoldPercent = 100);
+    protected sealed record RuneScroll(MaterialType Material, int SuccessBonus, int PowerBonus, int GoldPercent = 100);
 }

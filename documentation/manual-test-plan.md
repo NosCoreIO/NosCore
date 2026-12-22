@@ -3156,6 +3156,28 @@ takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707
 - [ ] Store the upgraded fairy in a Fairy Bead: the bead's info lists the level and the effects, and taking it
       out gives them back. The fairy itself cannot be traded, the bead can
 
+### Rune carving
+
+Ain (map 2700) opens the window through "Use Shop", on the anvil tab. Needed: a champion weapon or armour (4900,
+8828), the materials the window lists, and gold.
+
+- [ ] Drop the weapon into Carve Runes: the three odds, the gold and the materials show. Carve and confirm: gold and
+      materials are gone. A success opens a box naming the rune and its level, and the weapon's info lists its runes,
+      with the newest one marked, and "This weapon belongs to you."
+- [ ] A failed attempt says the materials have been consumed and the runes stay as they were
+- [ ] An attempt can also damage the weapon: its info says so, its runes do nothing while worn, and the client refuses
+      to carve it. Double-click a Rune Repair Anvil (5811), then click the weapon: it can be carved again
+- [ ] Double-click a premium rune scroll (5813, 9460 or 9461): the same window opens with the scroll beside the costs, a
+      failed attempt never damages the weapon, and sometimes the materials are kept while the scroll is spent
+- [ ] A rune solvent (9771) takes the newest rune level away, once until the next successful carving
+- [ ] Remove Rune with a Rune Removal Hammer (5812) in the bag: "Rune removed." and every rune is gone
+- [ ] Wear the weapon: a rune that raises the attack raises it in the character window, and taking the weapon off takes
+      it back
+- [ ] The third carving usually gives a power, a rune with a chance to trigger. Hit a monster that can be debuffed until
+      the power triggers: the hit is stronger than the others and the power's icon shows on the monster
+- [ ] Do the same with an armour power such as the Power of Healing: it triggers while monsters hit you and
+      "You are under the effect of" the power appears
+
 ### Specialist wings
 
 - [ ] Without transforming, use Angel Wings (`$CreateItem 1685`): "You must first transform

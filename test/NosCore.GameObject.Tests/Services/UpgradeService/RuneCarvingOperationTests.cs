@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
@@ -25,9 +26,6 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
     [TestClass]
     public class RuneCarvingOperationTests
     {
-        private const byte Carve = 1;
-        private const byte Remove = 2;
-
         private static readonly RuneCarvingService Rules = new();
 
         private RuneBench _bench;
@@ -111,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
             Assert.IsFalse(_bench.Gear.IsRuneDamaged);
             Assert.AreEqual((99, spared), (_bench.Count(MaterialType.FortuneRuneScroll), _bench.Count(MaterialType.LoaRunicPowder) == 100));
-            Assert.AreEqual(message, Message().Message);
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, message, 2, 3000 + (int)MaterialType.FortuneRuneScroll), Message());
         }
 
         [TestMethod]
@@ -168,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _bench.WithGear(runes: new CarvedRune(RuneType.WeaponAttackIncreased, 4, true)).WithMaterials();
             _bench.Gear.IsRuneDamaged = true;
 
-            await SendAsync<RuneCarvingOperation>(action: Remove);
+            await SendAsync<RuneCarvingOperation>(action: RuneAction.Remove);
 
             Assert.AreEqual((0, false, 99), (_bench.Gear.RuneLevel(), _bench.Gear.IsRuneDamaged, _bench.Count(MaterialType.RuneRemovalHammer)));
             Assert.AreEqual(Game18NConstString.RuneRemoved, Message().Message);
@@ -176,10 +174,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private MsgiPacket Message() => _result.OfType<MsgiPacket>().Single();
 
-        private async Task SendAsync<T>(UpgradePacketType kind = UpgradePacketType.CarveRune, byte action = Carve) where T : class, IUpgradeOperation =>
+        private async Task SendAsync<T>(UpgradePacketType kind = UpgradePacketType.CarveRune, RuneAction action = RuneAction.Carve) where T : class, IUpgradeOperation =>
             _result = await _bench.World.Create<T>().ExecuteAsync(_bench.Session, new UpgradePacket
             {
-                UpgradeType = kind, InventoryType = (PocketType)action, Slot = 0, RuneGearSlot = RuneBench.GearSlot
+                UpgradeType = kind, RuneAction = action, InventoryType = PocketType.Equipment, Slot = RuneBench.GearSlot
             });
     }
 }

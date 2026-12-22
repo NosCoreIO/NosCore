@@ -51,7 +51,7 @@ public sealed class PremiumFortuneRuneCarvingOperation(IInventoryService invento
 
     public short? WindowArgument => null;
 
-    protected override RuneScroll? Scroll { get; } = new(MaterialType.PremiumFortuneRuneScroll, ItemEffectType.PremiumFortuneRuneScroll, SuccessBonus: 2, PowerBonus: 5);
+    protected override RuneScroll? Scroll { get; } = new(MaterialType.PremiumFortuneRuneScroll, SuccessBonus: 2, PowerBonus: 5);
 
     public bool IsOpenedBy(ItemDto item) => item.Effect == ItemEffectType.PremiumFortuneRuneScroll;
 }
@@ -68,7 +68,7 @@ public sealed class FortuneRuneCarvingOperation(IInventoryService inventoryServi
 
     public short? WindowArgument => null;
 
-    protected override RuneScroll? Scroll { get; } = new(MaterialType.FortuneRuneScroll, ItemEffectType.FortuneRuneScroll, SuccessBonus: 0, PowerBonus: 5);
+    protected override RuneScroll? Scroll { get; } = new(MaterialType.FortuneRuneScroll, SuccessBonus: 0, PowerBonus: 5);
 
     public bool IsOpenedBy(ItemDto item) => item.Effect == ItemEffectType.FortuneRuneScroll;
 }
@@ -85,7 +85,7 @@ public sealed class PremiumRuneCarvingOperation(IInventoryService inventoryServi
 
     public short? WindowArgument => null;
 
-    protected override RuneScroll? Scroll { get; } = new(MaterialType.PremiumRuneScroll, ItemEffectType.PremiumRuneScroll, SuccessBonus: 30, PowerBonus: 5, GoldPercent: 50);
+    protected override RuneScroll? Scroll { get; } = new(MaterialType.PremiumRuneScroll, SuccessBonus: 30, PowerBonus: 5, GoldPercent: 50);
 
     public bool IsOpenedBy(ItemDto item) => item.Effect == ItemEffectType.PremiumRuneScroll;
 }
