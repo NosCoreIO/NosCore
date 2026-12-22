@@ -237,6 +237,18 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
         }
 
         [TestMethod]
+        public async Task TalkingToADeadMonsterDoesNothing()
+        {
+            await new Spec("A dead monster waiting to respawn cannot be talked to")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .And(TheMonsterIsDead)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldNotHaveBeenTalkedTo)
+                .And(TheMonsterShouldNotAnswer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ATalkWithAMonsterThatMeetsAQuestOpensNoTalk()
         {
             await new Spec("A talk with a monster that meets a quest's objectives answers with the quest and no talk")
@@ -351,6 +363,15 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 _session.LastPackets.OfType<NpcReqPacket>().Single());
 
         private void TheMonsterShouldNotAnswer() => Assert.IsFalse(_session.LastPackets.OfType<NpcReqPacket>().Any());
+
+        private void TheMonsterIsDead() => _session.Character.MapInstance.GetMonsterById(200).NotNull().IsAlive = false;
+
+        private void TheMonsterShouldNotHaveBeenTalkedTo() =>
+            Assert.IsFalse(GameEvents.Invocations
+                .Where(i => i.Method.Name == nameof(IGameEventDispatcher.RaiseAsync))
+                .Select(i => i.Arguments[0])
+                .OfType<NosCore.GameObject.Messaging.Events.NpcTalkedEvent>()
+                .Any());
 
         private void TheMonsterShouldHaveBeenTalkedTo() =>
             Assert.AreEqual(2, GameEvents.Invocations

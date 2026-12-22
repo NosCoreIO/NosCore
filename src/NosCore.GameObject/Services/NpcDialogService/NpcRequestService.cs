@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     break;
                 case VisualType.Monster:
                     var monster = character.MapInstance.FindMonster(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (monster is { } target && npcDialogService.IsWithinReach(character, target))
+                    if (monster is { IsAlive: true } target && npcDialogService.IsWithinReach(character, target))
                     {
                         // A map object such as the Broken Red Plate is a monster that a quest names as its NPC.
                         if (await TalkMovedAQuestAsync(character, target))
