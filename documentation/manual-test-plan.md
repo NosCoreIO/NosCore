@@ -2120,11 +2120,17 @@ with Volcanic Roar on the quicklist:
       level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
       Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
 - [ ] A job level that teaches nothing new says nothing about skills
-- [ ] Two characters not grouped hit the same Baby Dander, the first one first: the second one
-      sees the yellow "Because you did not land the first blow, you only receive a fraction of the
-      experience points." and gets a third of its level experience share (job experience unchanged);
-      the first one gets its full share and no line
-- [ ] Grouped, the same kill gives both their full share and no line, whichever of them hit first
+- [ ] Two characters not grouped hit the same Baby Dander, the first one first, and the second one
+      lands the last blow: the second one sees the yellow "Because you did not land the first blow, you
+      only receive a fraction of the experience points." and gets a third of the monster's level
+      experience (job experience unchanged); the first one gets nothing
+- [ ] The same, but the first one also lands the last blow: it gets all the experience however much
+      the second one hit, and the second one gets nothing
+- [ ] Grouped, the kill gives both their share and no line, whichever of them hit first or last
+- [ ] In a raid, only the member who lands the last blow gains the experience; it is a third, without
+      the line, when another member hit the monster first
+- [ ] With a hunt quest running, hit its monster and let a stranger finish it: the quest does not
+      count it. Let your pet finish one: the quest counts it
 
 ### Gold from kills
 
@@ -4140,8 +4146,7 @@ Have a pet and a partner out, and a second client on the same map watching.
 - [ ] The pet hits no faster than its basic cooldown, however often the client sends it in
 - [ ] Kill a monster with the pet's help: it collapses as it does from your own hits, and what
       falls is what an ordinary kill of the same monster on the same map drops (drops are rolled,
-      so compare a few kills); the pet's share of the damage gives no experience yet, to you or
-      the pet
+      so compare a few kills)
 - [ ] Select a monster across the map: the pet does not hit it from where it stands
 - [ ] Send the pet at another player or at an NPC: nothing happens
 - [ ] In a time-space with an escort following you, attack a monster: the escort hits it with

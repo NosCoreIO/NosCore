@@ -114,7 +114,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task OnlyTheSideThatDidNotLandTheFirstBlowIsToldItsExperienceIsCut()
+        public async Task TheLastBlowEarnsTheExperienceCutWhenAnotherSideLandedTheFirst()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 51);
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 21, 50);
@@ -126,10 +126,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync<SayiPacket>(kill.Cast, p => p.VisualId == bob.CharacterId
                 && p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced, "the cut told to Bob");
-            Assert.IsTrue(await alice.NoneSinceAsync<SayiPacket>(aliceFought,
-                p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced, TimeSpan.FromSeconds(1)),
-                "the one who landed the first blow was told the same");
-            await alice.ExpectSinceAsync<LevPacket>(aliceFought, null, "Alice's experience for the kill");
+            await bob.ExpectSinceAsync<LevPacket>(kill.Cast, null, "Bob's experience for the kill");
+            Assert.IsTrue(await alice.NoneSinceAsync<LevPacket>(aliceFought, _ => true, TimeSpan.FromSeconds(1)),
+                "Alice earned experience for a kill Bob finished");
         }
     }
 }

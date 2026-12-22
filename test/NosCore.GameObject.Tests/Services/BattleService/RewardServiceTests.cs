@@ -121,7 +121,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
 
         [TestMethod]
-        public async Task ExperienceIsSharedByTheDamageEachPlayerDealt()
+        public async Task TheLastBlowEarnsTheWholeKillHoweverLittleOfTheDamageItWas()
         {
             var firstId = _first.Character.VisualId;
             var secondId = _second.Character.VisualId;
@@ -132,12 +132,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             }
 
             // Level 10 earns the low-level boost: twice the experience and three times the job experience.
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70));
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
         }
 
         [TestMethod]
@@ -151,15 +151,58 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 character.JobLevel = 25;
             }
 
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.CharacterId);
+            await _service.DistributeAsync(_monster, _second.Character, Damage(30, 70), _first.Character.CharacterId);
 
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 466, 210, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 666, 300, 0, 0, It.IsAny<int>()), Times.Once);
             PacketAssert.AreEqual(_second.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced),
                 _second.LastPackets.OfType<SayiPacket>().Single());
             Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ARaidMemberEarnsOnlyTheirOwnKillsAndTheFirstBlowRuleSilently()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            var team = new Group(GroupType.Team, World.SessionGroupFactory);
+            _first.Character.JoinGroup(team);
+            _second.Character.JoinGroup(team);
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(30, 70), _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 666, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            Assert.IsFalse(_second.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task WhenNoPlayersSideLandsTheLastBlowTheTopDamageDealerEarnsTheKill()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            await _service.DistributeAsync(_monster, null, Damage(30, 70));
+
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]
@@ -299,6 +342,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await new Spec("A BlockExp penalty keeps the kill's experience from its account only")
                 .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockExp)
+                .And(BothPlayersAreInAParty)
                 .WhenAsync(BothPlayersKillTheMonster)
                 .Then(TheFirstPlayerShouldEarnNoExperience)
                 .And(TheSecondPlayerShouldEarnExperience)
@@ -400,13 +444,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ANonPlayerInTheHitListEarnsNothing()
         {
-            var damage = Damage(50, 50);
+            var firstId = _first.Character.VisualId;
+            var damage = Damage(50, 10);
             damage[_monster.Entity] = 100;
 
-            await _service.DistributeAsync(_monster, _first.Character, damage);
+            await _service.DistributeAsync(_monster, null, damage);
 
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Exactly(2));
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Once);
+            _experience.VerifyNoOtherCalls();
         }
 
         [TestMethod]
@@ -736,7 +782,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APetsBlowsCountAsItsOwnersInTheExperienceSplit()
+        public async Task APetsLastBlowEarnsItsOwnerTheExperience()
         {
             var firstId = _first.Character.VisualId;
             var secondId = _second.Character.VisualId;
@@ -750,15 +796,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _first.Character.Mates[pet.MateTransportId] = pet;
             await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
-            await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int>
+            await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int>
             {
-                [_first.Character.Entity] = 10, [pet.Entity.NotNull().Entity] = 20, [_second.Character.Entity] = 70,
+                [pet.Entity.NotNull().Entity] = 20, [_second.Character.Entity] = 80,
             });
 
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
         }
 
         [TestMethod]

@@ -42,18 +42,17 @@ public sealed class RewardService(
                 return;
             }
 
-            var totalDamage = hitSnapshot.Values.Sum();
-            if (totalDamage <= 0)
+            if (hitSnapshot.Values.Sum() <= 0)
             {
                 return;
             }
 
-            var kill = new MonsterKill(victim, mob, mapInstance, hitSnapshot, totalDamage, firstHitCharacterId);
+            var kill = new MonsterKill(victim, killer, mob, mapInstance, hitSnapshot, firstHitCharacterId);
             // Kills are rewarded in parallel; each one's experience goes in on the map, so two
             // kills credited to one player at once neither lose experience nor level up twice.
             await mapInstance.Executor.RunAsync(() => experience.AwardAsync(kill));
 
-            var lootOwner = FindFirstHitter(victim, firstHitCharacterId) ?? FindTopDamageDealer(kill);
+            var lootOwner = FindFirstHitter(victim, firstHitCharacterId) ?? kill.TopDamageDealer();
             var (doubleChance, noDropChance) = lootOwner is { } hunter ? lootBonus.DropChances(hunter) : (0, 0);
             if (mob.MonsterType == MonsterType.Special
                 || !hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) || random.RollsPercent(noDropChance))
@@ -108,22 +107,6 @@ public sealed class RewardService(
             && victim.MapInstance is { } map && player.World == map.EcsWorld && player.World.IsAlive(player.Entity)
                 ? player
                 : null;
-
-    private static PlayerComponentBundle? FindTopDamageDealer(MonsterKill kill)
-    {
-        PlayerComponentBundle? topDamageDealer = null;
-        var topDamage = 0;
-        foreach (var (handle, damage) in kill.Hits)
-        {
-            if (damage > topDamage && kill.TryFindPlayer(handle, out var player))
-            {
-                topDamage = damage;
-                topDamageDealer = player;
-            }
-        }
-
-        return topDamageDealer;
-    }
 
     // A monster that only map NPCs fought leaves nothing behind.
     private static bool FightsForAPlayer(MapWorld world, Entity handle) =>

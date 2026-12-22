@@ -16,8 +16,8 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService.KillRewards;
 
-public sealed record MonsterKill(IAliveEntity Victim, NpcMonsterDto Mob, MapInstance Map,
-    IReadOnlyDictionary<Entity, int> Hits, int TotalDamage, long? FirstHitCharacterId)
+public sealed record MonsterKill(IAliveEntity Victim, IAliveEntity? Killer, NpcMonsterDto Mob, MapInstance Map,
+    IReadOnlyDictionary<Entity, int> Hits, long? FirstHitCharacterId)
 {
     // Hits are keyed by entity handle, so each one is walked back to a player on the victim's map.
     public bool TryFindPlayer(Entity handle, out PlayerComponentBundle player)
@@ -45,6 +45,22 @@ public sealed record MonsterKill(IAliveEntity Victim, NpcMonsterDto Mob, MapInst
         }
 
         return attackers;
+    }
+
+    public PlayerComponentBundle? TopDamageDealer()
+    {
+        PlayerComponentBundle? topDamageDealer = null;
+        var topDamage = 0;
+        foreach (var (handle, damage) in Hits)
+        {
+            if (damage > topDamage && TryFindPlayer(handle, out var player))
+            {
+                topDamage = damage;
+                topDamageDealer = player;
+            }
+        }
+
+        return topDamageDealer;
     }
 
     // In Glacernon and on elite monsters nothing falls to the ground: loot goes into every attacker's bag.

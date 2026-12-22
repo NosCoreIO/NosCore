@@ -98,14 +98,45 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
-        public async Task AKillWithoutAPartyCountsOnlyForWhoHitIt()
+        public async Task AKillWithoutAPartyCountsOnlyForTheKiller()
         {
-            await new Spec("Without a party, a kill counts only for the players who hit the monster")
+            await new Spec("Without a party, a kill counts only for the player who landed the last blow")
                 .WhenAsync(TheKillerKillsTheMonsterAlone)
                 .Then(TheKillShouldCountFor_, _killer)
                 .And(TheKillShouldNotCountFor_, _member)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task HittingAMonsterAnotherPlayerFinishesCountsForNothing()
+        {
+            await new Spec("A player whose monster is finished by a stranger is not credited")
+                .WhenAsync(TheKillerFinishesAMonsterTheStrangerHit)
+                .Then(TheKillShouldCountFor_, _killer)
+                .And(TheKillShouldNotCountFor_, _stranger)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APetsKillCountsForItsOwner()
+        {
+            await new Spec("A monster a pet finishes counts for the pet's owner")
+                .WhenAsync(TheKillersPetKillsTheMonsterAlone)
+                .Then(TheKillShouldCountFor_, _killer)
+                .ExecuteAsync();
+        }
+
+        private async Task TheKillersPetKillsTheMonsterAlone()
+        {
+            var pet = TestMates.Pet(_killer.Character.CharacterId);
+            _killer.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_killer.Character, _killer.Character.MapInstance, 6, 5,
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            await Handle(new EntityDiedEvent(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 }));
+        }
+
+        private Task TheKillerFinishesAMonsterTheStrangerHit() =>
+            Kill(new Dictionary<Entity, int> { [_stranger.Character.Entity] = 90, [_killer.Character.Entity] = 10 });
 
         private async Task TheKillerIsInAPartyWithOneMemberHereAndOneElsewhere()
         {
@@ -124,9 +155,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             Kill(new Dictionary<Entity, int> { [_killer.Character.Entity] = 60, [_member.Character.Entity] = 40 });
 
         private Task Kill(Dictionary<Entity, int> hits) =>
-            new OnEntityDiedHandler(_questService.Object, _gameEvents.Object, NullLogger<OnEntityDiedHandler>.Instance,
-                    TestLocalizers.Log)
-                .Handle(new EntityDiedEvent(_monster, _killer.Character, hits));
+            Handle(new EntityDiedEvent(_monster, _killer.Character, hits));
+
+        private Task Handle(EntityDiedEvent death) =>
+            new OnEntityDiedHandler(_questService.Object, _gameEvents.Object, World.SessionRegistry,
+                NullLogger<OnEntityDiedHandler>.Instance, TestLocalizers.Log).Handle(death);
 
         private void TheKillShouldCountFor_(ClientSession session)
         {
