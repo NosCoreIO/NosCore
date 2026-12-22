@@ -4313,10 +4313,9 @@ NosVille alchemist, makes potions.
 
 ### Production scrolls
 
-Scroll recipes are only imported when a capture shows the scroll in use, so seed them by hand
-otherwise (a `Recipe` row with `ScrollVNum` set and its `RecipeItem` rows). The Consumables
-Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions, 5 Orichalcum
-and 5 Apples.
+A parse stores what every production item lists (tools, recipes, parchments, blueprints, tokens).
+The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions,
+5 Orichalcum and 5 Apples.
 
 - [ ] Double-click the scroll in the Main pocket, away from any NPC: the Combine window opens
       with the scroll's products, and a Produce (Loop) button
@@ -4324,6 +4323,12 @@ and 5 Apples.
       Orichalcum and Apples
 - [ ] Press Produce and confirm: after the bar, "[Attack Potion] has been produced." pops up,
       the potion appears, the materials are gone and one scroll is used up
+- [ ] Production Tools for Swordsmen (1039) lists eight weapons and armours; Production Tools for
+      Adventurers (1035) lists five items, among them the Refined Gold Necklace quest 1516 asks for
+- [ ] With quest 1516 running, produce the Refined Gold Necklace from the tools, a Simple Gold
+      Necklace and 14 Dona River Sand: the quest objective completes
+- [ ] Any Raid Token of the Act 1-3 family (Mother Cuby to Massive Slade, or the Act 1-3 Token)
+      opens the same list
 
 ### NPC exchanges
 
