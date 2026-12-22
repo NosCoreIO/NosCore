@@ -10,6 +10,7 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -32,7 +33,7 @@ namespace NosCore.GameObject.Services.ExchangeService
     public class ExchangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILogger<ExchangeService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, IClock clock)
-        : IExchangeService
+        : IExchangeService, ISingletonService
     {
         public static readonly Duration RequestLifetime = Duration.FromSeconds(30);
 

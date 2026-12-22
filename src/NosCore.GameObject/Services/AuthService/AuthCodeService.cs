@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Infrastructure;
 using NodaTime;
 using System;
 using System.Collections.Concurrent;
@@ -12,7 +13,7 @@ using System.Linq;
 
 namespace NosCore.GameObject.Services.AuthService
 {
-    public class AuthCodeService(IClock clock) : IAuthCodeService
+    public class AuthCodeService(IClock clock) : IAuthCodeService, ISingletonService
     {
         public static readonly Duration AuthCodeLifetime = Duration.FromMinutes(2);
 
