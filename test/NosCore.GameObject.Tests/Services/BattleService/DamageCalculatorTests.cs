@@ -727,6 +727,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 MeleeSkill with { BCards = basicMagic.BCards }));
         }
 
+        // A level 90 monster's "melee attack +20 a level" adds 1800 to the hit, and a magic bonus nothing.
+        [TestMethod]
+        [DataRow(21, 1800)]
+        [DataRow(41, 0)]
+        public void AMonstersSkillAddsItsAttackBonus(int subType, int added)
+        {
+            var monster = StatsBuilder.Default() with { Level = 90, Morale = 90, HitRate = 999, MinHit = 700, MaxHit = 700 };
+            var skill = MeleeSkill with
+            {
+                BCards = [new BCardDto { Type = BCardType.CardType.AttackPower, SubType = (byte)subType, FirstData = 20, IsLevelScaled = true }],
+            };
+
+            Assert.AreEqual(Hit(monster, Chicken(), MeleeSkill) + added, Hit(monster, Chicken(), skill));
+        }
+
         // Charge Power's "melee attack +250" on a naked level 10 swordsman's basic attack: 26 + 15 + 250 - 18 + 9.
         [TestMethod]
         public void AChargeAddsItsAttackBonusToTheMatchingAttack()

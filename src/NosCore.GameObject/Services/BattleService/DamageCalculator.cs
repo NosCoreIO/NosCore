@@ -106,7 +106,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         // Base damage roll from the selected (main) profile. + morale - defender level
         // gives a positive bias when attacker out-levels and damp when under-levelled.
-        var attack = WithAttackSurge(attacker, RollBaseDamage(context.MainMinDmg, context.MainMaxDmg));
+        var attack = WithAttackSurge(attacker, RollBaseDamage(context.MainMinDmg, context.MainMaxDmg)
+            + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level));
         var baseDamage = attack + morale - defenderMorale;
 
         // Whichever side is ahead on upgrades gets the bonus: the defender's armour or the attacker's damage.
