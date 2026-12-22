@@ -6,6 +6,7 @@
 
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
@@ -38,7 +39,8 @@ namespace NosCore.Parser.Parsers
 
     public class QuestParser(IDao<QuestDto, short> questDao, IDao<QuestObjectiveDto, Guid> questObjectiveDao,
         IDao<QuestRewardDto, short> questRewardDao, IDao<QuestQuestRewardDto, Guid> questQuestRewardDao,
-        IDao<QuestCardRewardDto, Guid> questCardRewardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
+        IDao<QuestCardRewardDto, Guid> questCardRewardDao, IDao<CharacterQuestObjectiveDto, Guid> characterQuestObjectiveDao,
+        ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
         public Task ImportAsync(ImportInput input) => ImportQuestsAsync(input.Folder);
 
@@ -112,10 +114,11 @@ namespace NosCore.Parser.Parsers
             _questRewards = (await questRewardDao.LoadAllAsync()).ToDictionary(x => x.QuestRewardId, x => x);
             var parser = BuildParser(folder).Build(loggerFactory, logLanguage);
             var quests = await parser.GetDtosAsync();
-            await KeepExistingIdsAsync(quests);
+            var replaced = await KeepExistingIdsAsync(quests);
             SetQuestLines(quests);
             DropUnknownRequirements(quests);
 
+            await RemoveAsync(replaced);
             await questDao.TryInsertOrUpdateAsync(quests).OrThrowAsync();
             await questQuestRewardDao.TryInsertOrUpdateAsync(quests.Where(s => s.QuestQuestReward != null).SelectMany(s => s.QuestQuestReward)).OrThrowAsync();
             await questObjectiveDao.TryInsertOrUpdateAsync(quests.Where(s => s.QuestObjective != null).SelectMany(s => s.QuestObjective)).OrThrowAsync();
@@ -172,42 +175,82 @@ namespace NosCore.Parser.Parsers
             }
         }
 
-        // Child rows have no id in the file, so a re-import reuses the stored row with the same
-        // content instead of adding a duplicate that character progress would not point to.
-        private async Task KeepExistingIdsAsync(IEnumerable<QuestDto> quests)
+        private sealed record ReplacedRows(List<Guid> Objectives, List<Guid> Rewards, List<Guid> Cards);
+
+        // Child rows have no id in the file, so a re-import reuses the stored row with the same content, which
+        // character progress points to. An objective whose numbers changed takes over the row at its position.
+        // What is left over in these quests is no longer in the file.
+        private async Task<ReplacedRows> KeepExistingIdsAsync(List<QuestDto> quests)
         {
-            var links = (await questQuestRewardDao.LoadAllAsync())
-                .ToDictionary(l => (l.QuestId, l.QuestRewardId), l => l.Id);
-            var cards = (await questCardRewardDao.LoadAllAsync())
-                .ToDictionary(c => (c.QuestId, c.CardId), c => c.Id);
-            var objectives = (await questObjectiveDao.LoadAllAsync())
-                .ToDictionary(o => (o.QuestId, o.FirstData, o.SecondData, o.ThirdData, o.FourthData), o => o.QuestObjectiveId);
+            var imported = quests.Select(q => q.QuestId).ToHashSet();
+            var links = (await questQuestRewardDao.LoadAllAsync()).Where(l => imported.Contains(l.QuestId)).ToList();
+            var cards = (await questCardRewardDao.LoadAllAsync()).Where(c => imported.Contains(c.QuestId)).ToList();
+            var objectives = (await questObjectiveDao.LoadAllAsync()).Where(o => imported.Contains(o.QuestId))
+                .GroupBy(o => o.QuestId).ToDictionary(g => g.Key, g => g.ToList());
+            var linkIds = links.ToLookup(l => (l.QuestId, l.QuestRewardId), l => l.Id);
+            var cardIds = cards.ToLookup(c => (c.QuestId, c.CardId), c => c.Id);
 
             foreach (var quest in quests)
             {
                 foreach (var link in quest.QuestQuestReward ?? [])
                 {
-                    if (links.TryGetValue((link.QuestId, link.QuestRewardId), out var id))
-                    {
-                        link.Id = id;
-                    }
+                    link.Id = linkIds[(link.QuestId, link.QuestRewardId)].FirstOrDefault(link.Id);
                 }
 
                 foreach (var card in quest.QuestCardReward ?? [])
                 {
-                    if (cards.TryGetValue((card.QuestId, card.CardId), out var id))
-                    {
-                        card.Id = id;
-                    }
+                    card.Id = cardIds[(card.QuestId, card.CardId)].FirstOrDefault(card.Id);
                 }
 
-                foreach (var objective in quest.QuestObjective ?? [])
+                if (objectives.TryGetValue(quest.QuestId, out var stored))
                 {
-                    if (objectives.TryGetValue((objective.QuestId, objective.FirstData, objective.SecondData, objective.ThirdData, objective.FourthData), out var id))
-                    {
-                        objective.QuestObjectiveId = id;
-                    }
+                    var changed = (quest.QuestObjective ?? []).Where(o => !TakeOver(stored, o, SameContent)).ToList();
+                    changed.ForEach(o => TakeOver(stored, o, (x, y) => x.Position == y.Position));
                 }
+            }
+
+            var keptLinks = quests.SelectMany(q => q.QuestQuestReward ?? []).Select(l => l.Id).ToHashSet();
+            var keptCards = quests.SelectMany(q => q.QuestCardReward ?? []).Select(c => c.Id).ToHashSet();
+            return new ReplacedRows(objectives.Values.SelectMany(o => o).Select(o => o.QuestObjectiveId).ToList(),
+                links.Select(l => l.Id).Where(id => !keptLinks.Contains(id)).ToList(),
+                cards.Select(c => c.Id).Where(id => !keptCards.Contains(id)).ToList());
+        }
+
+        private static bool SameContent(QuestObjectiveDto stored, QuestObjectiveDto objective) =>
+            (stored.FirstData, stored.SecondData, stored.ThirdData, stored.FourthData)
+            == (objective.FirstData, objective.SecondData, objective.ThirdData, objective.FourthData);
+
+        private static bool TakeOver(List<QuestObjectiveDto> stored, QuestObjectiveDto objective,
+            Func<QuestObjectiveDto, QuestObjectiveDto, bool> matches)
+        {
+            var row = stored.Find(o => matches(o, objective));
+            if (row is null)
+            {
+                return false;
+            }
+
+            objective.QuestObjectiveId = row.QuestObjectiveId;
+            return stored.Remove(row);
+        }
+
+        private async Task RemoveAsync(ReplacedRows replaced)
+        {
+            if (replaced.Objectives.Count > 0)
+            {
+                await DeleteAsync(characterQuestObjectiveDao, (await characterQuestObjectiveDao.LoadAllAsync())
+                    .Where(o => replaced.Objectives.Contains(o.QuestObjectiveId)).Select(o => o.Id).ToList());
+            }
+
+            await DeleteAsync(questObjectiveDao, replaced.Objectives);
+            await DeleteAsync(questQuestRewardDao, replaced.Rewards);
+            await DeleteAsync(questCardRewardDao, replaced.Cards);
+        }
+
+        private static async Task DeleteAsync<TDto>(IDao<TDto, Guid> dao, List<Guid> ids)
+        {
+            if (ids.Count > 0)
+            {
+                await dao.TryDeleteAsync(ids).OrThrowAsync();
             }
         }
 

@@ -13,6 +13,7 @@ using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
 using NosCore.Algorithm.MonsterStatService;
 using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
@@ -44,7 +45,8 @@ namespace NosCore.Parser.Tests
 
         [TestMethod] public Task QuestDocumentation() => VerifyDocumentation(new QuestParser(
             Mock<QuestDto, short>(), Mock<QuestObjectiveDto, Guid>(),
-            Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), Mock<QuestCardRewardDto, Guid>(), NullLoggerFactory.Instance, LogLang())
+            Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), Mock<QuestCardRewardDto, Guid>(),
+            Mock<CharacterQuestObjectiveDto, Guid>(), NullLoggerFactory.Instance, LogLang())
             .BuildParser("."));
 
         [TestMethod] public Task TeamDocumentation() => VerifyDocumentation(new TeamBlessingParser(
