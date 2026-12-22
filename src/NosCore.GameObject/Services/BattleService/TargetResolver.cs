@@ -97,10 +97,19 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         return results;
     }
 
-    private static bool IsAlly(IAliveEntity holder, IAliveEntity other) =>
-        other.IsAlive && !(other.VisualType == holder.VisualType && other.VisualId == holder.VisualId)
-        && holder.FightsForPlayers() == other.FightsForPlayers()
-        && (holder is not PlayerComponentBundle || other is not PlayerComponentBundle || !Hostility.CanAttack(holder, other));
+    // A summon takes its summoner's side, so a player's summon in PvP leaves that player's enemies out.
+    private bool IsAlly(IAliveEntity holder, IAliveEntity other)
+    {
+        var side = (holder as MonsterComponentBundle?)?.Summoner() switch
+        {
+            PlayerComponentBundle player => player,
+            MateComponentBundle mate => mate.Owner(sessionRegistry) ?? holder,
+            _ => holder,
+        };
+        return other.IsAlive && !(other.VisualType == holder.VisualType && other.VisualId == holder.VisualId)
+            && holder.FightsForPlayers() == other.FightsForPlayers()
+            && (side is not PlayerComponentBundle || other is not PlayerComponentBundle || !Hostility.CanAttack(side, other));
+    }
 
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)
