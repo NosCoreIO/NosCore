@@ -25,6 +25,7 @@ using NosCore.Packets.ClientPackets.Infrastructure;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -37,6 +38,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private Mock<ILogger<WorldEntryService>> Logger;
         private DacPacketHandler DacPacketHandler;
         private ClientSession Session;
+        private ClientSession Previous;
         private Mock<IAuthHub> AuthHttpClient;
         private Mock<IPubSubHub> PubSubHub;
         private Mock<IChannelHub> ChannelHub;
@@ -49,6 +51,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             AccountName = Session.Account.Name;
             await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
+            Previous = Session;
             Session = World.Reconnect(Session);
             Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
             AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
@@ -127,6 +130,40 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWithAccount)
                 .Then(AccountShouldBeSet)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMoveBackToTheSameChannelWaitsForThePreviousSessionToLeave()
+        {
+            AccountIsInWaitingState();
+            await Previous.HandOverAsync();
+
+            var connecting = ConnectingWithAccount();
+            var arrivedEarly = connecting.IsCompleted || Session.HasAccount;
+            await Previous.OnDisconnectedAsync();
+            await connecting.WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.IsFalse(arrivedEarly, "the arrival waits while the previous session is leaving");
+            Assert.IsTrue(Previous.Disconnected.IsCompleted);
+            AccountShouldBeSet();
+        }
+
+        [TestMethod]
+        public async Task AMoveBackIsLetInWhenThePreviousSessionNeverFinishesLeaving()
+        {
+            AccountIsInWaitingState();
+            await Previous.HandOverAsync();
+
+            var connecting = ConnectingWithAccount();
+            for (var i = 0; i < 100 && !connecting.IsCompleted; i++)
+            {
+                World.Clock.AdvanceSeconds(10);
+                await Task.WhenAny(connecting, Task.Delay(50));
+            }
+
+            Assert.IsTrue(connecting.IsCompletedSuccessfully);
+
+            AccountShouldBeSet();
         }
 
         private void TheChannelIsFull()

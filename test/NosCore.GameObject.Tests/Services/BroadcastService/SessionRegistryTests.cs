@@ -131,6 +131,21 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ACharacterBackOnANewSessionIsStillFoundOnceTheOldOneIsGone()
+        {
+            await new Spec("A character back on a new session is still found once the old one is gone")
+                .Given(MultipleSessionsAreRegistered)
+                .And(UpdatingCharacter)
+                .And(TheCharacterIsBackOnTheSecondSession)
+                .When(UnregisteringSession)
+                .Then(CharacterShouldBeAssociated)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterIsBackOnTheSecondSession() =>
+            Registry.UpdateCharacter(TestChannelId2, TestCharacterId, TestMapInstanceId);
+
         private const string TestChannelId = "channel-1";
         private const string TestChannelId2 = "channel-2";
         private const long TestCharacterId = 100;

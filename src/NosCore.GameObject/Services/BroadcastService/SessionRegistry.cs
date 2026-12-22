@@ -114,9 +114,10 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
 
             NosCoreMetrics.SessionsOnline.Add(-1);
-            if (session.CharacterId.HasValue)
+            if (session.CharacterId is { } characterId)
             {
-                _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
+                // Left alone when a newer session of the character holds the entry.
+                _channelIdByCharacterId.TryRemove(new KeyValuePair<long, string>(characterId, channelId));
             }
         }
 
@@ -128,7 +129,7 @@ namespace NosCore.GameObject.Services.BroadcastService
                 {
                     if (session.CharacterId.HasValue && session.CharacterId.Value != characterId)
                     {
-                        _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
+                        _channelIdByCharacterId.TryRemove(new KeyValuePair<long, string>(session.CharacterId.Value, channelId));
                     }
 
                     Unindex(session);
