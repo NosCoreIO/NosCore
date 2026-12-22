@@ -17,6 +17,6 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         [UsedImplicitly]
         public Task Handle(RemoveExpiredItemsMessage _) =>
             sessionRegistry.ForEachPlayerAsync(session =>
-                session.GameStarted ? expiredItemService.RemoveExpiredAsync(session.Character) : Task.CompletedTask);
+                session.IsInGame ? expiredItemService.RemoveExpiredAsync(session.Character) : Task.CompletedTask);
     }
 }

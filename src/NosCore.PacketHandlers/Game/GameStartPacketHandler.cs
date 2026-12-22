@@ -29,13 +29,10 @@ namespace NosCore.PacketHandlers.Game
         /// </summary>
         public override async Task ExecuteAsync(GameStartPacket packet, ClientSession session)
         {
-            if (session.GameStarted || !session.HasSelectedCharacter)
+            if (!session.HasSelectedCharacter || !session.Life.TryFire(SessionTrigger.StartGame))
             {
-                // character should have been selected in SelectCharacter
                 return;
             }
-
-            session.GameStarted = true;
 
             var character = session.Character;
             if (character.Hp > 0 && character.MapInstance is { } map
