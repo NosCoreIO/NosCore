@@ -14,6 +14,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -45,9 +46,15 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
             var mapItemNullable = mapInstance.TryGetMapItem(getPacket.VisualId);
             if (mapItemNullable == null)
             {
-                if (getPacket.PickerType == VisualType.Player)
+                // An item already taken, by this player's earlier get or by someone else, ends the client's pick-up.
+                if (getPacket.PickerType == VisualType.Player
+                    && !await mapButtonService.PressAsync(clientSession.Character, getPacket.VisualId))
                 {
-                    await mapButtonService.PressAsync(clientSession.Character, getPacket.VisualId);
+                    await clientSession.SendPacketAsync(new CancelPacket
+                    {
+                        Type = CancelPacketType.CancelPicking,
+                        TargetId = getPacket.VisualId
+                    });
                 }
 
                 return;
