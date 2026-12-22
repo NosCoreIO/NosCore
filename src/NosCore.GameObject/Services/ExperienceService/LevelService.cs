@@ -30,7 +30,8 @@ namespace NosCore.GameObject.Services.ExperienceService
 {
     public sealed class LevelService(IExperienceService experienceService, IJobExperienceService jobExperienceService,
         IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService,
-        ISkillPointService skillPointService, ISessionRegistry sessionRegistry)
+        ISkillPointService skillPointService, ISessionRegistry sessionRegistry,
+        BattleService.IVitalityService vitalityService)
         : ILevelService
     {
         // Packet traces show 1 in the hero experience bar's size until the first hero level.
@@ -64,6 +65,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         {
             player.Level = Math.Min(level, experienceService.MaxLevel);
             player.LevelXp = 0;
+            vitalityService.Refresh(player);
             player.Hp = player.MaxHp;
             player.Mp = player.MaxMp;
 

@@ -110,6 +110,8 @@ compute and will mask a regression.
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added
+- [ ] `$SetLevel 35` on a level 20 character: the HP and MP bars show the level 35 maximum, full,
+      without logging out
 
 ### NPCs after an import
 
