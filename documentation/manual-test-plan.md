@@ -492,6 +492,8 @@ same damage means only one of the two is being read.
 - [ ] Under Blackout (7), Freeze (27), Sleep (36) or Knockdown (500), `$Buff <card>` on yourself:
       the character can neither walk nor attack, `cond` reports both, and both come back when the
       icon goes
+- [ ] `$Buff 36` (Sleep) on yourself, then let a monster hit you: the first hit that does damage ends it, a miss
+      does not
 - [ ] Under Blind (37) a ranged skill is refused; melee and magic still go off
 - [ ] Under Internal Injuries (695, casting skill failed) every skill, a self buff included, is
       refused with a cast cancel, while the basic attack still goes off

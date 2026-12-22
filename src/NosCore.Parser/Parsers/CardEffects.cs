@@ -12,10 +12,12 @@ namespace NosCore.Parser.Parsers
     // Cards whose effect rows leave out an effect the card has, added unless Card.dat already lists it.
     public static class CardEffects
     {
-        public static readonly IReadOnlyDictionary<short, (BCardType.CardType Type, byte SubType, int FirstData)> ByCardId =
-            new Dictionary<short, (BCardType.CardType, byte, int)>
+        public static readonly IReadOnlyDictionary<short, (BCardType.CardType Type, byte SubType, int FirstData, int SecondData)> ByCardId =
+            new Dictionary<short, (BCardType.CardType, byte, int, int)>
             {
-                [131] = (BCardType.CardType.FairyElementAndFishing, 11, 30),
+                // Sleep ends with the first hit its bearer takes.
+                [36] = (BCardType.CardType.BuffStacks, 41, 1, 36),
+                [131] = (BCardType.CardType.FairyElementAndFishing, 11, 30, 0),
             };
     }
 }
