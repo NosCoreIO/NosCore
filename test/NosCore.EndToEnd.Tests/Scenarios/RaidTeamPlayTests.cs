@@ -450,5 +450,113 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await team.Leader.ExpectSinceAsync<MsgiPacket>(sealed_, p => p.Message == Game18NConstString.YouAreRaidLeader,
                 "the leader of the lost team leads a new one");
         }
+
+        [TestMethod]
+        public async Task ARaidThatRunsOutOfTimeSendsEveryoneHomeEmptyHanded()
+        {
+            await using var team = await TeamAtTheGateAsync("Slow", WorldData.RaidTeamMinimum);
+            var marks = await StartAsync(team);
+
+            var late = team.Clients.ToDictionary(c => c, c => c.Mark());
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromMinutes(61));
+            await Task.Delay(1000);
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(121));
+            foreach (var member in team.Clients)
+            {
+                await BackOutsideAsync(member, late[member]);
+                Assert.IsTrue(await NoRewardAsync(member, marks[member]), "a raid out of time gives nothing");
+            }
+        }
+
+        [TestMethod]
+        public async Task AMemberWhoDropsOutAfterTheWinKeepsTheirBox()
+        {
+            var team = await TeamAtTheGateAsync("Winner", WorldData.RaidTeamMinimum);
+            try
+            {
+                var marks = await StartAsync(team);
+                await WinAsync(team.Leader, marks[team.Leader]);
+                var dropper = team.Clients[^1];
+                await RewardAsync(dropper, marks[dropper]);
+                var player = team.Players[^1];
+                await dropper.DisposeAsync();
+                team.Clients.RemoveAt(team.Clients.Count - 1);
+
+                var back = team.Clients.ToDictionary(c => c, c => c.Mark());
+                await Harness.Stack.AdvanceClockAsync(0, SentBack);
+                foreach (var member in team.Clients)
+                {
+                    await BackOutsideAsync(member, back[member]);
+                }
+
+                await using var returned = await Harness.ComeBackAsync(player);
+                await returned.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "back at the raid's entrance");
+                await returned.ExpectSinceAsync<InvPacket>(0, p => p.Type == PocketType.Etc
+                    && p.IvnSubPackets?.Any(s => s.VNum == WorldData.GlacerusReward) == true, "the box still in the bag");
+            }
+            finally
+            {
+                await team.DisposeAsync();
+            }
+        }
+
+        [TestMethod]
+        public async Task ALeaderSentHomeByTheirThirdFallHandsTheRaidOn()
+        {
+            await using var team = await TeamAtTheGateAsync("Clumsy", WorldData.RaidTeamMinimum);
+            var marks = await StartAsync(team);
+            var heir = team.Clients[1];
+            for (var fall = 1; fall <= 2; fall++)
+            {
+                await FallAsync(team.Leader);
+                var revived = team.Leader.Mark();
+                await Harness.Stack.AdvanceClockAsync(0, Revival);
+                await team.Leader.ExpectSinceAsync<RevivePacket>(revived, null, "the leader back on their feet");
+            }
+
+            var handed = heir.Mark();
+            var out_ = team.Leader.Mark();
+            await team.Leader.SendAsync(new KillPacket());
+            await BackOutsideAsync(team.Leader, out_);
+            await heir.ExpectSinceAsync<Msgi2Packet>(handed, p => p.Message == Game18NConstString.PlayerBecameNewRaidLeader, "the new leader named");
+
+            var won = heir.Mark();
+            await WinAsync(heir, marks[heir]);
+            await RewardAsync(heir, won);
+        }
+
+        [TestMethod]
+        public async Task AWholeTeamThatDropsOutComesBackFreeToRaidAgain()
+        {
+            var team = await TeamAtTheGateAsync("Blackout", WorldData.RaidTeamMinimum, seals: 2);
+            try
+            {
+                await StartAsync(team);
+                foreach (var client in team.Clients)
+                {
+                    await client.DisposeAsync();
+                }
+
+                team.Clients.Clear();
+                foreach (var player in team.Players)
+                {
+                    var back = await Harness.ComeBackAsync(player);
+                    team.Clients.Add(back);
+                    await back.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.GlacerusEntrance, "back at the raid's entrance");
+                }
+
+                var sealed_ = team.Leader.Mark();
+                await team.Leader.SendAsync(new UseItemPacket
+                {
+                    VisualType = VisualType.Player, VisualId = team.Leader.CharacterId, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
+                });
+                await team.Leader.ExpectSinceAsync<MsgiPacket>(sealed_, p => p.Message == Game18NConstString.YouAreRaidLeader,
+                    "the leader opens a new team");
+            }
+            finally
+            {
+                await team.DisposeAsync();
+            }
+        }
     }
 }
