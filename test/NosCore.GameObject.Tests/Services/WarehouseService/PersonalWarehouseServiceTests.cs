@@ -169,8 +169,8 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 });
 
             hub.Setup(s => s.StackWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
-                    It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
-                .ReturnsAsync((long _, WarehouseType type, short slot, short vnum, short amount, short max) =>
+                    It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<Guid>()))
+                .ReturnsAsync((long _, WarehouseType type, short slot, short vnum, short amount, short max, Guid _) =>
                 {
                     var stack = At(type, slot);
                     var added = (short)Math.Min(amount, max - stack.Amount);

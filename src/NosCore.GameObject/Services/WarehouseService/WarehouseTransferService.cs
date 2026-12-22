@@ -245,17 +245,17 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return null;
             }
 
+            var operationId = Guid.NewGuid();
             short stacked;
             try
             {
                 stacked = await warehouseHub.StackWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, stack.Slot,
-                    stack.Item.ItemVNum, moved, maxAmount);
+                    stack.Item.ItemVNum, moved, maxAmount, operationId);
             }
             catch (Exception e)
             {
-                // The warehouse may have added to the stack before failing, so only what it reads back decides.
-                var now = await StoredAmountAsync(warehouse, stack.LinkId);
-                if (now == null)
+                var settled = await SettleStackAsync(operationId);
+                if (settled == null)
                 {
                     logger.LogError(e, logLanguage[LogLanguageKey.DEPOSIT_OUTCOME_UNKNOWN], stack.Item.ItemVNum, moved,
                         session.Character.CharacterId, stack.Slot, stack.Item.Id);
@@ -263,7 +263,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                     throw;
                 }
 
-                stacked = (short)Math.Clamp(now.Value - stack.Item.Amount, 0, moved);
+                stacked = settled.Value;
             }
 
             if (stacked < moved)
@@ -326,15 +326,11 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
-        private async Task<short?> StoredAmountAsync(WarehouseSlots warehouse, Guid linkId)
+        private async Task<short?> SettleStackAsync(Guid operationId)
         {
             try
             {
-                var link = (await warehouseHub.GetWarehouseItems(null, warehouse.OwnerId, warehouse.Type, null))
-                    .FirstOrDefault(l => l.WarehouseItemId == linkId);
-                var instance = link?.ItemInstance == null ? null
-                    : await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == link.ItemInstance.Id);
-                return instance?.Amount;
+                return await warehouseHub.SettleWarehouseStackAsync(operationId);
             }
             catch (Exception)
             {

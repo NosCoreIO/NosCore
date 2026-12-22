@@ -6,6 +6,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
+using NodaTime;
 using NosCore.Core.Concurrency;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -25,12 +26,18 @@ namespace NosCore.GameObject.Services.WarehouseService
     public class WarehouseService(
         IDao<WarehouseItemDto, Guid> warehouseItemDao,
         IDao<WarehouseDto, Guid> warehouseDao,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao)
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+        IDao<WarehouseOperationDto, Guid> warehouseOperationDao,
+        IDaoTransactionScope transactionScope,
+        IClock clock)
         : IWarehouseService
     {
         // Channels reach these through WarehouseHub, whose handlers run concurrently, and a family
         // warehouse is shared by members on any channel, so every change runs under one lock.
         private static readonly AsyncLock Mutations = new();
+
+        // Long past any answer a channel could still be waiting for.
+        private static readonly Duration OperationKept = Duration.FromDays(1);
 
         private const int DefaultWarehouseSize = 68;
         private const int DefaultFamilyWarehouseSize = 49;
@@ -362,26 +369,74 @@ namespace NosCore.GameObject.Services.WarehouseService
             return freeSlot.HasValue && await DepositUnlockedAsync(ownerId, warehouseType, itemInstance, freeSlot.Value);
         }
 
-        // Adds to the stack already in the slot, up to the cap; answers how much it took.
+        // Adds to the stack already in the slot, up to the cap; answers how much it took. An operation id
+        // already known answers what it did then, so a late or repeated request never adds twice.
         public async Task<short> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum,
-            short amount, short maxAmount)
+            short amount, short maxAmount, Guid operationId)
         {
             using var held = await Mutations.AcquireAsync();
+            if (await warehouseOperationDao.FirstOrDefaultAsync(o => o.WarehouseOperationId == operationId) is { } done)
+            {
+                return done.Amount;
+            }
+
+            await ForgetOldOperationsAsync();
             var stack = await GetItemBySlotAsync(ownerId, warehouseType, slot);
             var instance = stack == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == stack.ItemInstanceId);
-            if (instance == null || instance.ItemVNum != itemVNum || amount <= 0)
+            var added = instance == null || instance.ItemVNum != itemVNum || amount <= 0
+                ? (short)0
+                : (short)Math.Max(0, Math.Min(amount, maxAmount - instance.Amount));
+
+            await using var transaction = transactionScope.Begin();
+            if (added > 0 && instance != null)
+            {
+                instance.Amount += added;
+                if (await itemInstanceDao.TryInsertOrUpdateAsync(instance) == null)
+                {
+                    return 0;
+                }
+            }
+
+            if (!await RecordOperationAsync(operationId, added))
             {
                 return 0;
             }
 
-            var added = (short)Math.Min(amount, maxAmount - instance.Amount);
-            if (added <= 0)
+            await transaction.CommitAsync();
+            return added;
+        }
+
+        // What a stack operation did; one this warehouse never saw is recorded as having taken nothing, so the
+        // request, should it still arrive, takes nothing either.
+        public async Task<short> SettleStackAsync(Guid operationId)
+        {
+            using var held = await Mutations.AcquireAsync();
+            if (await warehouseOperationDao.FirstOrDefaultAsync(o => o.WarehouseOperationId == operationId) is { } done)
             {
-                return 0;
+                return done.Amount;
             }
 
-            instance.Amount += added;
-            return await itemInstanceDao.TryInsertOrUpdateAsync(instance) == null ? (short)0 : added;
+            await RecordOperationAsync(operationId, 0).OrThrowAsync();
+            return 0;
+        }
+
+        private async Task<bool> RecordOperationAsync(Guid operationId, short amount) =>
+            await warehouseOperationDao.TryInsertOrUpdateAsync(new WarehouseOperationDto
+            {
+                WarehouseOperationId = operationId,
+                Amount = amount,
+                CreatedAt = clock.GetCurrentInstant()
+            }) != null;
+
+        private async Task ForgetOldOperationsAsync()
+        {
+            var before = clock.GetCurrentInstant() - OperationKept;
+            var old = await warehouseOperationDao.Where(o => o.CreatedAt < before).Select(o => o.WarehouseOperationId)
+                .ToListAsync();
+            if (old.Count > 0)
+            {
+                _ = await warehouseOperationDao.TryDeleteAsync(old);
+            }
         }
 
         // Moves part of one stack onto another of the same item, up to the cap; answers how much moved.

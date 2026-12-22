@@ -38,6 +38,8 @@ namespace NosCore.Database
 
         public virtual DbSet<AppliedBazaarOperation>? AppliedBazaarOperation { get; set; }
 
+        public virtual DbSet<WarehouseOperation>? WarehouseOperation { get; set; }
+
         public virtual DbSet<Card>? Card { get; set; }
 
         public virtual DbSet<Miniland>? Miniland { get; set; }
@@ -570,6 +572,9 @@ namespace NosCore.Database
 
             modelBuilder.Entity<BazaarOperation>()
                 .HasIndex(e => new { e.State, e.CreatedAt });
+
+            modelBuilder.Entity<WarehouseOperation>()
+                .HasIndex(e => e.CreatedAt);
 
             modelBuilder.Entity<BazaarItem>()
                 .HasOne(e => e.Seller)
