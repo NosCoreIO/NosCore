@@ -73,6 +73,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASideEffectDueJustBeforeTheCardEndsStillLands()
+        {
+            var character = _session.Character;
+            character.Hp = character.MaxHp;
+            await _buffs.ApplyAsync(character, new CardDto { CardId = 25, Duration = 102, Delay = 100 }, DeadlyPoisonBCards(), null);
+
+            World.Clock.Advance(Duration.FromMilliseconds(9900));
+            await _buffs.TickAsync(character);
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await _buffs.TickAsync(character);
+
+            Assert.AreEqual(character.MaxHp - character.Level * 5, character.Hp);
+            Assert.IsEmpty(_buffs.GetActiveBuffs(character));
+        }
+
+        [TestMethod]
         public async Task SideEffectsOfACardWithoutDelayStartAtOnce()
         {
             await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = 25, Duration = 200 }, DeadlyPoisonBCards(), null);

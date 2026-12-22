@@ -1553,6 +1553,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       about half the time your HP drops once by five times the caster's level; it never takes the last point.
 - [ ] `$Buff 25`: the chat says you are under the effect of Deadly Poison, and 10 seconds later a second
       line in the same colour says its side effects have started.
+- [ ] `$Buff 965` (Fog of Fear, 30 seconds, side effect after 29.9) at full HP: when the icon goes, the HP is down
+      to 1 every time, and the chat says the side effects have started before it says the effect is lost.
 
 ### Debuff resistance
 

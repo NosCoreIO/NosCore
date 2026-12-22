@@ -467,6 +467,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var now = clock.GetCurrentInstant();
+        // What a card still owed when it ran out between two ticks lands before the card goes.
+        foreach (var end in buffs.Values.Where(b => b.ExpiresAt <= now).Select(b => b.ExpiresAt).Distinct().Order().ToList())
+        {
+            await PulseAsync(target, buffs, end - Duration.Epsilon);
+        }
+
         var expired = new List<BuffInstance>();
         foreach (var kvp in buffs)
         {
@@ -491,10 +497,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
         }
 
-        await Pulse.PulseAsync(target, buffs, now);
-        await Pulse.PulseAurasAsync(target, buffs, now);
+        await PulseAsync(target, buffs, now);
 
         return expired;
+    }
+
+    private async Task PulseAsync(IAliveEntity target, ConcurrentDictionary<short, BuffInstance> buffs, Instant now)
+    {
+        await Pulse.PulseAsync(target, buffs, now);
+        await Pulse.PulseAurasAsync(target, buffs, now);
     }
 
     public Task InflictCardsAsync(IAliveEntity target, IAliveEntity? caster,
