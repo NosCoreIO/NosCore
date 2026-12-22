@@ -22,25 +22,17 @@ namespace NosCore.Parser.Tests
     {
         private Mock<ILogger<GenericParser<TestDto>>> _loggerMock;
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
 
         [TestInitialize]
         public void Setup()
         {
             _loggerMock = new Mock<ILogger<GenericParser<TestDto>>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private string CreateTestFile(string fileName, string content)
         {

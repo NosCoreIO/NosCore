@@ -31,7 +31,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<QuestRewardDto, short>> _questRewardDaoMock;
         private Mock<IDao<QuestQuestRewardDto, Guid>> _questQuestRewardDaoMock;
         private Mock<IDao<QuestCardRewardDto, Guid>> _questCardRewardDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<QuestDto> _savedQuests;
         private List<QuestObjectiveDto> _savedObjectives;
         private List<QuestQuestRewardDto> _savedQuestRewards;
@@ -71,19 +71,10 @@ namespace NosCore.Parser.Tests
             _questRewardDaoMock
                 .Setup(x => x.LoadAllAsync())
                 .ReturnsAsync(new List<QuestRewardDto>());
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {

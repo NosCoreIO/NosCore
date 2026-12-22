@@ -28,7 +28,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<ActDto, byte>> _actDaoMock;
         private Mock<IDao<ActPartDto, byte>> _actPartDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<ActDto> _savedActs;
         private List<ActPartDto> _savedActParts;
 
@@ -51,19 +51,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ActPartDto>>()))
                 .Callback<IEnumerable<ActPartDto>>(parts => _savedActParts.AddRange(parts))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {

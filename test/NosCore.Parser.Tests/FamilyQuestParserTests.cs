@@ -25,15 +25,13 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class FamilyQuestParserTests
     {
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private readonly List<FamilyQuestDto> _saved = new();
         private FamilyQuestParser _parser;
 
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             var dao = DaoMock.Create<FamilyQuestDto, short>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<FamilyQuestDto>>()))
                 .Callback<IEnumerable<FamilyQuestDto>>(rows => _saved.AddRange(rows))
@@ -43,7 +41,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private static string Quest(short id, string vnumTail, int level = -1, string data = "-1\t-1",
             string prize = "-1\t-1\t-1\t-1", int link = -1) =>

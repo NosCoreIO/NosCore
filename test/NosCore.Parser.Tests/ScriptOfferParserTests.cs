@@ -24,15 +24,13 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class ScriptOfferParserTests
     {
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private List<ScriptOfferDto> _saved;
         private ScriptOfferParser _parser;
 
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             _saved = new List<ScriptOfferDto>();
             var dao = DaoMock.Create<ScriptOfferDto, byte>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ScriptOfferDto>>()))
@@ -60,7 +58,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         [TestMethod]
         public async Task StoryChaptersAreReadWithTheDialogThatListsThemAndTheNpcsMap()

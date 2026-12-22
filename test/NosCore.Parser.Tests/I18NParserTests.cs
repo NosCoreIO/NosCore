@@ -25,7 +25,7 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class I18NParserTests
     {
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private readonly List<I18NActDescDto> _existing = new();
         private readonly List<I18NActDescDto> _saved = new();
         private I18NParser<I18NActDescDto, int> _parser;
@@ -33,8 +33,6 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             var dao = DaoMock.Create<I18NActDescDto, int>();
             dao.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existing);
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<I18NActDescDto>>()))
@@ -51,7 +49,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private void WriteFile(string regionCode, params string[] lines) =>
             File.WriteAllText(Path.Combine(_folder, $"_code_{regionCode}_act_desc.txt"), string.Join("\r\n", lines));

@@ -28,22 +28,20 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class I18NTextParserTests
     {
-        private string _folder = string.Empty;
+        private readonly TempFolder _folder = new();
         private readonly Dictionary<Type, List<II18NDto>> _saved = new();
         private readonly ContainerBuilder _builder = new();
 
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             _builder.RegisterGeneric(typeof(I18NParser<,>));
             _builder.RegisterGeneric(typeof(NullLogger<>)).As(typeof(ILogger<>));
             _builder.RegisterInstance(TestLocalizers.Log).As<ILogLanguageLocalizer<LogLanguageKey>>();
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private void Table<TDto>(string name) where TDto : II18NDto
         {

@@ -30,25 +30,17 @@ namespace NosCore.Parser.Tests
     {
         private Mock<IDao<MapDto, short>> _daoMock;
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
 
         [TestInitialize]
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
             _daoMock = DaoMock.Create<MapDto, short>();
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void WriteMapIdDat(string content) =>
             File.WriteAllText(Path.Combine(_tempFolder, "MapIDData.dat"), content);

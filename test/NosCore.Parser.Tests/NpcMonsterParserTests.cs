@@ -39,7 +39,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<NpcMonsterSkillDto, long>> _npcMonsterSkillDaoMock;
         private Mock<IDao<NpcMonsterDto, short>> _npcMonsterDaoMock;
         private static readonly MonsterStatService MonsterStats = new(new MateHpService(), new MateMpService());
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<NpcMonsterDto> _savedMonsters;
 
         [TestInitialize]
@@ -63,19 +63,10 @@ namespace NosCore.Parser.Tests
             _bCardDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>())).ReturnsAsync(true);
             _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>())).ReturnsAsync(true);
             _npcMonsterSkillDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcMonsterSkillDto>>())).ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private static string BuildMonster(short vnum, string name, byte level, byte race = 0, byte raceType = 0,
             int hp = 0, int mp = 0, int xp = 0, int jxp = 0, byte armorLvl = 1, byte weaponLvl = 1, byte weaponType = 0,
