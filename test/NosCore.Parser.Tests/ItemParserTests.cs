@@ -1238,5 +1238,71 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(6, restoration.HealsNpcsWithin);
             Assert.AreEqual(0, _savedItems.Single(i => i.VNum == 2126).HealsNpcsWithin);
         }
+
+        [TestMethod]
+        public async Task ItemParser_FamilyManagerExtensionsHaveNoUseEffect()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 9694, indexType: 1, indexSubType: 4, data: "2\t0\t4\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 9695, indexType: 1, indexSubType: 4, data: "7\t9694\t4\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 13517, indexType: 1, indexSubType: 4, data: "20\t9695\t4\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 5999, indexType: 1, indexSubType: 4, data: "20\t0\t4\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            foreach (var vnum in new short[] { 9694, 9695, 13517 })
+            {
+                var extension = _savedItems.Single(i => i.VNum == vnum);
+                Assert.AreEqual((ItemEffectType.NoEffect, 0), (extension.Effect, extension.EffectValue));
+            }
+
+            Assert.AreEqual(ItemEffectType.ApplyCard, _savedItems.Single(i => i.VNum == 5999).Effect);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_ACookedDishRestoresNothingByItself()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 2486, indexType: 2, indexSubType: 1, data: "0\t0\t1\t5\t1\t0\t0\t50\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 2020, indexType: 2, indexSubType: 1, data: "400\t0\t20\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var dish = _savedItems.Single(i => i.VNum == 2486);
+            Assert.AreEqual((ItemType.Food, (short)0, (short)0), (dish.ItemType, dish.Hp, dish.Mp));
+            var pizza = _savedItems.Single(i => i.VNum == 2020);
+            Assert.AreEqual(((short)400, (short)20), (pizza.Hp, pizza.Mp));
+        }
+
+        [TestMethod]
+        public async Task ItemParser_AnEventItemsTargetFlagIsNotItsEffectValue()
+        {
+            CreateTestFile(CreateItemData(vnum: 1125, indexType: 1, indexSubType: 6, data: "0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var bell = _savedItems.Single();
+            Assert.AreEqual((ItemType.Event, 0), (bell.ItemType, bell.EffectValue));
+        }
+
+        [TestMethod]
+        public async Task ItemParser_OnlyANosMateBeadReadsALevelFromItsThirdColumn()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 335, indexType: 0, indexSubType: 5, indexItemType: 1, data: "1\t417\t53\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 4342, indexType: 4, indexSubType: 5, indexItemType: 7, data: "888\t6\t168\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(53, _savedItems.Single(i => i.VNum == 335).LevelMinimum);
+            Assert.AreEqual(0, _savedItems.Single(i => i.VNum == 4342).LevelMinimum);
+        }
     }
 }

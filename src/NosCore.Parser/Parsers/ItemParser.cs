@@ -203,6 +203,13 @@ namespace NosCore.Parser.Parsers
         {
             var parser = BuildParser(folder).Build(loggerFactory, logLanguage);
             var items = (await parser.GetDtosAsync()).GroupBy(p => p.VNum).Select(g => g.First()).ToList();
+            var familyManagerItems = FamilyManagerItems.Read(folder + _itemCardDto);
+            foreach (var item in items.Where(s => familyManagerItems.Contains(s.VNum)))
+            {
+                item.Effect = ItemEffectType.NoEffect;
+                item.EffectValue = 0;
+            }
+
             foreach (var item in items)
             {
                 if (item.ItemType != ItemType.Specialist || item.Element != ElementType.Neutral)
@@ -334,8 +341,15 @@ namespace NosCore.Parser.Parsers
 
         private ItemRow Row(Dictionary<string, string[][]> chunk) => _rows.GetValue(chunk, c => new ItemRow(c));
 
-        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk) =>
-            Convert.ToByte(Row(chunk).Column(l => l.LevelMinimum));
+        // On a box the column is the level of the NosMate a bead releases; other boxes keep something else there
+        // (hours on the Magic Speed Boosters).
+        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk)
+        {
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Box && (BoxItemEffectType)row.Effect != BoxItemEffectType.NosMateBead
+                ? (byte)0
+                : Convert.ToByte(row.Column(l => l.LevelMinimum));
+        }
 
         private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk)
         {
@@ -383,14 +397,17 @@ namespace NosCore.Parser.Parsers
         private short ImportHp(Dictionary<string, string[][]> chunk)
         {
             var row = Row(chunk);
-            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 1) : row.Column(l => l.Hp));
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 1) : IsCookedDish(row) ? "0" : row.Column(l => l.Hp));
         }
 
         private short ImportMp(Dictionary<string, string[][]> chunk)
         {
             var row = Row(chunk);
-            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 2) : row.Column(l => l.Mp));
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 2) : IsCookedDish(row) ? "0" : row.Column(l => l.Mp));
         }
+
+        // A cooked dish names its kind in DATA[10] and keeps recipe values, not HP and MP, in the columns before it.
+        private static bool IsCookedDish(ItemRow row) => row.ItemType == ItemType.Food && row.Data[10] != "0";
 
         // Event foods read 220 then a kind: 1 restores HP, 2 MP, 3 both. Each restores the 1500 its description names.
         private static string EventFoodRestore(ItemRow row, int kind) =>
@@ -612,7 +629,6 @@ namespace NosCore.Parser.Parsers
                 [ItemType.Jewelery] = Jewel,
                 [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, FireResistance = 15, WaterResistance = 16, LightResistance = 17, DarkResistance = 18, LevelJobMinimum = 20, ReputationMinimum = 21 },
                 [ItemType.Box] = new() { LevelMinimum = 4, Effect = 2, EffectValue = 3 },
-                [ItemType.Event] = new() { EffectValue = 7 },
                 [ItemType.Food] = Consumable,
                 [ItemType.Potion] = Consumable,
                 [ItemType.Snack] = Consumable,
