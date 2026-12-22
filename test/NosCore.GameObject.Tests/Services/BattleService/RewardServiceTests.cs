@@ -258,6 +258,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
         }
 
+        [TestMethod]
+        public async Task AMaxedSpecialistCardLeavesItsWearersJobExperienceWhole()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            WearSpecialist(_first, spLevel: 99);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 100, It.IsAny<int>()), Times.Once);
+        }
+
         private void WearSpecialist(ClientSession session, byte spLevel)
         {
             var card = World.InventoryService
