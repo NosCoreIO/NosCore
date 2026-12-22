@@ -92,8 +92,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             var partner = mateService.Adopt(row, monster, player.Mates.Values);
-            partner.Hp = partner.MaxHp;
-            partner.Mp = partner.MaxMp;
             player.Mates[partner.MateTransportId] = partner;
 
             await player.SendPacketAsync(new CtlPacket

@@ -487,6 +487,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual(15, mate.XpLoad, "a level 1 pet needs 15 experience in the recording");
         }
 
+        [TestMethod]
+        public void AnAdoptedMateJoinsWithFullHpAndMpAtItsOwnLevel()
+        {
+            var service = Build(System.Array.Empty<MateDto>());
+
+            var mate = service.Adopt(
+                new MateDto { MateId = 9, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 90, Hp = 156, Mp = 10 },
+                Creature(ChickenVNum, "Chicken", 156, 10), System.Array.Empty<Mate>());
+
+            Assert.IsTrue(mate.MaxHp > 156, "a level 90 mate outgrows its kind's base HP");
+            Assert.AreEqual(mate.MaxHp, mate.Hp);
+            Assert.AreEqual(mate.MaxMp, mate.Mp);
+        }
+
         private static NosCore.GameObject.Services.MateService.IPartnerSkillCatalog CardWithoutSkills()
         {
             var specialists = new Mock<NosCore.GameObject.Services.MateService.IPartnerSkillCatalog>();
