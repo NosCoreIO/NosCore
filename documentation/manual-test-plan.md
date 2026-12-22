@@ -1160,6 +1160,8 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] In a raid, fall (`$Kill`) and close the client before the 20 s revival. Log back in: the
       character stands on the raid gate's map, on its feet, and the team shows one life fewer
 - [ ] Close the client while standing in the raid instead: the character comes back at the same spot
+- [ ] Fall, close the revival notice, press the exit button of the raid team panel and confirm
+      "Stop the raid?": the character is back at the gate at once, without waiting for the revival
 
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
