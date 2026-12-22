@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task ShowAsync(ClientSession session)
         {
             var team = session.Character.Group;
-            var isLeader = team.Raid != null && team.Leader?.VisualId == session.Character.CharacterId;
+            var isLeader = team.Raid != null && team.LeaderId == session.Character.CharacterId;
             var mode = isLeader
                 ? team.Listed ? RlPacketType.WantToRegister : RlPacketType.WantToUnregister
                 : team.Raid != null ? RlPacketType.MemberAndAlreadyInList : RlPacketType.Normal;
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task ListAsync(ClientSession leader)
         {
             var team = leader.Character.Group;
-            if (team.Raid == null || team.RaidRun != null || team.Leader?.VisualId != leader.Character.CharacterId)
+            if (team.Raid == null || team.RaidRun != null || team.LeaderId != leader.Character.CharacterId)
             {
                 return;
             }
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            if (team.Leader?.VisualId != leader.Character.CharacterId)
+            if (team.LeaderId != leader.Character.CharacterId)
             {
                 await MessageAsync(leader, Game18NConstString.OnlyLeaderCanDeleteRaid);
                 return;
@@ -129,8 +129,8 @@ namespace NosCore.GameObject.Services.RaidService
             var teams = new List<ServerRlSubPacket?>();
             foreach (var team in groupIdService.Items.Values.Where(s => s is { Listed: true, Raid: not null, RaidRun: null }))
             {
-                if (team.Leader is not { } head
-                    || sessionRegistry.GetSessionByCharacterId(head.VisualId) is not { HasPlayerEntity: true } leader)
+                if (team.LeaderId is not { } head
+                    || sessionRegistry.GetSessionByCharacterId(head) is not { HasPlayerEntity: true } leader)
                 {
                     continue;
                 }

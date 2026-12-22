@@ -10,6 +10,7 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -99,7 +100,12 @@ namespace NosCore.GameObject.Services.GroupService
 
         public PlayerComponentBundle? Leader => MembersInJoiningOrder.Select(member => (PlayerComponentBundle?)member).FirstOrDefault();
 
-        public bool IsGroupLeader(long visualId) => (Count > 1) && (Leader?.VisualId == visualId);
+        // From the keys, so a member whose entity is already gone still has an id.
+        public IEnumerable<long> MemberIdsInJoiningOrder => this.OrderBy(s => s.Value.Item1).Select(s => s.Key.Item2);
+
+        public long? LeaderId => MemberIdsInJoiningOrder.Select(id => (long?)id).FirstOrDefault();
+
+        public bool IsGroupLeader(long visualId) => (Count > 1) && (LeaderId == visualId);
 
         public bool IsMember(long characterId) => ContainsKey(new Tuple<VisualType, long>(VisualType.Player, characterId));
 
@@ -116,14 +122,17 @@ namespace NosCore.GameObject.Services.GroupService
                 new Tuple<int, PlayerComponentBundle>(Interlocked.Increment(ref _lastId), player));
         }
 
-        public void LeaveGroup(PlayerComponentBundle player)
+        public void LeaveGroup(PlayerComponentBundle player) => Forget(player.VisualId, player.Channel);
+
+        // By id, so it also takes out a member whose entity is already gone. False when they were not in it.
+        public bool Forget(long characterId, IChannel? channel)
         {
-            if (player.Channel != null)
+            if (channel != null)
             {
-                Sessions.Remove(player.Channel);
+                Sessions.Remove(channel);
             }
 
-            TryRemove(new Tuple<VisualType, long>(player.VisualType, player.VisualId), out _);
+            return TryRemove(new Tuple<VisualType, long>(VisualType.Player, characterId), out _);
         }
     }
 }

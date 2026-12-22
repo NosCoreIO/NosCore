@@ -143,7 +143,7 @@ namespace NosCore.GameObject.Services.RaidService
         public Task ReinviteAsync(ClientSession leader)
         {
             var team = leader.Character.Group;
-            return team.Raid == null || team.RaidRun != null || team.Leader?.VisualId != leader.Character.CharacterId
+            return team.Raid == null || team.RaidRun != null || team.LeaderId != leader.Character.CharacterId
                 ? Task.CompletedTask
                 : leader.SendPacketAsync(new ReinvitePacket());
         }
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task InviteAsync(ClientSession leader, long characterId)
         {
             var team = leader.Character.Group;
-            if (team.Raid == null || team.Leader?.VisualId != leader.Character.CharacterId
+            if (team.Raid == null || team.LeaderId != leader.Character.CharacterId
                 || characterId == leader.Character.CharacterId)
             {
                 return;
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Services.RaidService
             using (await Group.MembershipLock.AcquireAsync())
             {
                 team = leader.Character.Group;
-                if (team.Leader?.VisualId != leaderId || !admitted(team))
+                if (team.LeaderId != leaderId || !admitted(team))
                 {
                     return;
                 }
@@ -238,7 +238,7 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             await MessageAsync(joiner, Game18NConstString.JoinedToTeam);
-            await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.Leader?.VisualId ?? leaderId));
+            await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.LeaderId ?? leaderId));
             await teamBroadcast.ChatAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
             await teamBroadcast.RefreshAsync(team);
             if (team.Raid is { } raid)
@@ -278,10 +278,63 @@ namespace NosCore.GameObject.Services.RaidService
 
         public async Task DisconnectAsync(ClientSession member)
         {
+            if (!member.HasPlayerEntity)
+            {
+                await DropGoneAsync(member);
+                return;
+            }
+
             var team = member.Character.Group;
             if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
             {
                 await LeftRunAsync(team, member.Character.CharacterId);
+            }
+        }
+
+        // The last player out of a raid tears its maps down, and with them the entity of a member
+        // still on the way out, so that member can only be found by id.
+        private async Task DropGoneAsync(ClientSession member)
+        {
+            var characterId = member.Player.SelectedCharacterId;
+            foreach (var team in groupIdService.Items.Values.Where(t => t.Raid != null && t.IsMember(characterId)).ToList())
+            {
+                var wasLeader = await OffMapAsync(async () =>
+                {
+                    using (await Group.MembershipLock.AcquireAsync())
+                    {
+                        var leading = team.LeaderId == characterId;
+                        return team.Forget(characterId, member.Channel) ? leading : (bool?)null;
+                    }
+                });
+                if (wasLeader is not { } leading)
+                {
+                    continue;
+                }
+
+                if (team.Count == 0)
+                {
+                    groupIdService.Items.TryRemove(team.GroupId, out _);
+                    continue;
+                }
+
+                if (leading)
+                {
+                    team.Invited.Clear();
+                    await AnnounceNewLeaderAsync(team);
+                }
+
+                await teamBroadcast.RefreshAsync(team);
+                await LeftRunAsync(team, characterId);
+            }
+        }
+
+        private async Task AnnounceNewLeaderAsync(Group team)
+        {
+            if (team.LeaderId is { } newLeaderId
+                && teamBroadcast.Members(team).FirstOrDefault(s => s.Character.CharacterId == newLeaderId) is { } newLeader)
+            {
+                await teamBroadcast.TellAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Character.Name);
+                await teamBroadcast.BroadcastAsync(team, TeamState(team.Raid, Leader, newLeaderId));
             }
         }
 
@@ -293,7 +346,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task KickAsync(ClientSession leader, long characterId)
         {
             var team = leader.Character.Group;
-            if (team.Raid == null || team.RaidRun != null || team.Leader?.VisualId != leader.Character.CharacterId
+            if (team.Raid == null || team.RaidRun != null || team.LeaderId != leader.Character.CharacterId
                 || characterId == leader.Character.CharacterId || !team.IsMember(characterId))
             {
                 return;
@@ -314,7 +367,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task DisbandAsync(ClientSession leader)
         {
             var team = leader.Character.Group;
-            if (team.Raid == null || team.RaidRun != null || team.Leader?.VisualId != leader.Character.CharacterId)
+            if (team.Raid == null || team.RaidRun != null || team.LeaderId != leader.Character.CharacterId)
             {
                 return;
             }
@@ -335,7 +388,7 @@ namespace NosCore.GameObject.Services.RaidService
                         return ((ScriptedInstanceRun? Run, bool WasLeader)?)null;
                     }
 
-                    var wasLeader = team.Leader?.VisualId == character.CharacterId;
+                    var wasLeader = team.LeaderId == character.CharacterId;
                     var run = team.RaidRun;
                     LeaveTeam(team, character);
                     if (wasLeader)
@@ -376,10 +429,9 @@ namespace NosCore.GameObject.Services.RaidService
                 await teamBroadcast.ChatAsync(team, character.CharacterId, told, character.Name);
             }
 
-            if (wasLeader && team.Leader is { } newLeader)
+            if (wasLeader)
             {
-                await teamBroadcast.TellAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Name);
-                await teamBroadcast.BroadcastAsync(team, TeamState(team.Raid, Leader, newLeader.VisualId));
+                await AnnounceNewLeaderAsync(team);
             }
 
             await teamBroadcast.RefreshAsync(team);

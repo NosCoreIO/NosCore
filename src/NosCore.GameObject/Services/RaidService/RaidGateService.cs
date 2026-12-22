@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await MessageAsync(session, Game18NConstString.RaidDoNotMatchSeal);
             }
-            else if (team.Leader?.VisualId != character.CharacterId)
+            else if (team.LeaderId != character.CharacterId)
             {
                 await MessageAsync(session, Game18NConstString.LeaderMustLeadRaid);
             }
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             var team = leader.Character.Group;
             var raid = team.Raid;
-            if (raid?.Definition is not { } definition || team.Leader?.VisualId != leader.Character.CharacterId)
+            if (raid?.Definition is not { } definition || team.LeaderId != leader.Character.CharacterId)
             {
                 return;
             }
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return Game18NConstString.RaidAlreadyStarted;
             }
 
-            if (!ReferenceEquals(leader.Character.Group, team) || team.Leader?.VisualId != leader.Character.CharacterId)
+            if (!ReferenceEquals(leader.Character.Group, team) || team.LeaderId != leader.Character.CharacterId)
             {
                 return Game18NConstString.RaidDoesNotExist;
             }
