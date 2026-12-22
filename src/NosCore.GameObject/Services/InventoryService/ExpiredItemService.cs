@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     await player.MapInstance.SendPacketAsync(player.GenerateMinipet());
                     break;
                 case EquipmentType.Fairy:
-                    await player.MapInstance.SendPacketAsync(player.GeneratePairy(null));
+                    await player.MapInstance.SendPacketAsync(player.GeneratePairy());
                     break;
             }
         }

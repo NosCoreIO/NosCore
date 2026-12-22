@@ -1,5 +1,4 @@
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Attributes;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.Packets.Interfaces;
@@ -157,6 +156,10 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
     public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;
+
+    public PlayerLook Look => new(this);
+
+    public WearableInstance? WornFairy => Worn(EquipmentType.Fairy) as WearableInstance;
 
     public short WingSkinMorph => Worn(EquipmentType.WingSkin)?.Item.Morph ?? 0;
 

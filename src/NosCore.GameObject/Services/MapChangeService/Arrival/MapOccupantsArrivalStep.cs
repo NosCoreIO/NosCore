@@ -7,7 +7,6 @@
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Interfaces;
 using System.Collections.Generic;
@@ -34,21 +33,13 @@ public sealed class MapOccupantsArrivalStep(ISessionRegistry sessionRegistry, IP
 
         IEnumerable<IPacket> DescribeTo(PlayerComponentBundle otherCharacter)
         {
-            yield return otherCharacter.GenerateIn();
-            yield return otherCharacter.GenerateGidx();
+            foreach (var packet in otherCharacter.Look.Introduce(arrival.ArrivedAt))
+            {
+                yield return packet;
+            }
 
             if (!otherCharacter.Invisible)
             {
-                foreach (var effect in otherCharacter.GenerateLastingEffects(arrival.ArrivedAt))
-                {
-                    yield return effect;
-                }
-
-                foreach (var shadow in otherCharacter.GenerateShadows(arrival.ArrivedAt))
-                {
-                    yield return shadow;
-                }
-
                 foreach (var mate in otherCharacter.Mates.Values)
                 {
                     if (mate.Entity is { } entity)

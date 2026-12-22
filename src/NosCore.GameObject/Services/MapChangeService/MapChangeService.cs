@@ -1,6 +1,5 @@
 
 using NosCore.GameObject.Messaging;
-using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
 using NodaTime;
 using NosCore.Core.Observability;
@@ -299,23 +298,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 return;
             }
 
-            // A hidden player still arrives, flagged so the others do not draw them until they are revealed.
-            await newMapInstance.SendPacketAsync(character.GenerateIn(), new EveryoneBut(channelId));
-            if (character.Invisible)
-            {
-                return;
-            }
-
-            await newMapInstance.SendPacketAsync(character.GenerateGidx(), new EveryoneBut(channelId));
-            foreach (var effect in character.GenerateLastingEffects(arrival.ArrivedAt))
-            {
-                await newMapInstance.SendPacketAsync(effect, new EveryoneBut(channelId));
-            }
-
-            foreach (var shadow in character.GenerateShadows(arrival.ArrivedAt))
-            {
-                await newMapInstance.SendPacketAsync(shadow, new EveryoneBut(channelId));
-            }
+            await newMapInstance.SendPacketsAsync(character.Look.Introduce(arrival.ArrivedAt), new EveryoneBut(channelId));
         }
 
         // Moves the player's entity, and those of the mates placed beside them, into the other map's world,

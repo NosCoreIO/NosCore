@@ -1968,6 +1968,18 @@ Use two clients on the same map.
 - [ ] A monster that sees hidden things (BCard 40/52) still notices and attacks a hidden player
 - [ ] Enter a map while hidden: players already there do not see you arrive, and you still see
       yourself see-through
+- [ ] Hide with `$Invisible` with a pet out and a buff that draws an effect on you, have the other
+      client enter the map, then use `$Invisible` again: the other client now sees you, your family
+      badge, the effect and the pet
+
+### A player's look is the same to everyone
+
+Use three clients: A changes, B stands beside A, and C enters the map afterwards.
+
+- [ ] A puts on a specialist card, mounts, gets off, dyes their hair and takes a fairy off, one after the
+      other: B and C see the same A after each step
+- [ ] An account with an authority of 2 or more has the staff name for B and C alike, also at 4, and on
+      its own screen
 
 ### The cell and attack class a hit line names
 

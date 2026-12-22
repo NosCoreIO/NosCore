@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Services.EquipmentService
             if (inv.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {
                 await clientSession.Character.MapInstance.SendPacketAsync(
-                    clientSession.Character.GeneratePairy(null));
+                    clientSession.Character.GeneratePairy());
             }
 
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(clientSession.Character));

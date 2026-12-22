@@ -319,16 +319,17 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static PairyPacket GeneratePairy(this IAliveEntity aliveEntity, WearableInstance? fairy)
+        public static PairyPacket GeneratePairy(this PlayerComponentBundle player)
         {
+            var look = player.Look;
             return new PairyPacket
             {
-                VisualType = aliveEntity.VisualType,
-                VisualId = aliveEntity.VisualId,
-                FairyMoveType = fairy == null ? 0 : 4,
-                Element = fairy?.Item?.Element ?? 0,
-                ElementRate = (fairy?.ElementRate ?? 0) + (fairy?.Item?.ElementRate ?? 0),
-                Morph = aliveEntity.FairyMorph(fairy)
+                VisualType = VisualType.Player,
+                VisualId = player.VisualId,
+                FairyMoveType = look.FairyMoveType,
+                Element = look.FairyElement,
+                ElementRate = look.FairyElementRate,
+                Morph = look.FairyMorph
             };
         }
 
@@ -399,17 +400,17 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         public static CModePacket GenerateCMode(this IAliveEntity aliveEntity)
         {
-            var isPlayer = aliveEntity.VisualType == VisualType.Player;
+            var look = (aliveEntity as PlayerComponentBundle?)?.Look;
             return new CModePacket
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Morph = aliveEntity is PlayerComponentBundle { InMonsterForm: true } player ? player.MonsterMorph : aliveEntity.Morph,
-                MorphUpgrade = aliveEntity.MorphUpgrade,
-                MorphDesign = aliveEntity.MorphDesign,
-                MorphBonus = isPlayer ? aliveEntity.MorphBonus : null,
-                Size = isPlayer ? aliveEntity.Size : null,
-                MorphSkin = (aliveEntity as PlayerComponentBundle?)?.WingSkinMorph
+                Morph = look?.Morph ?? aliveEntity.Morph,
+                MorphUpgrade = look?.MorphUpgrade ?? aliveEntity.MorphUpgrade,
+                MorphDesign = look?.MorphDesign ?? aliveEntity.MorphDesign,
+                MorphBonus = look == null ? null : aliveEntity.MorphBonus,
+                Size = look?.Size,
+                MorphSkin = look?.WingSkinMorph
             };
         }
 

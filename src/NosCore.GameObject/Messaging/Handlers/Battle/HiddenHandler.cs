@@ -6,19 +6,20 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.Networking;
+using NosCore.GameObject.Services.MateService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
     // A hidden player stays on the map but the other clients stop drawing them; their own client draws
     // them see-through.
     [UsedImplicitly]
-    public sealed class HiddenHandler(IBuffService buffService)
+    public sealed class HiddenHandler(IBuffService buffService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog)
     {
         [UsedImplicitly]
         public Task Handle(HiddenChangedEvent evt)
@@ -35,9 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 return Task.CompletedTask;
             }
 
-            player.Camouflage = hidden;
-            player.Invisible = hidden;
-            return player.MapInstance.SendPacketAsync(player.GenerateInvisible());
+            return player.SetHiddenAsync(hidden, clock.GetCurrentInstant(), partnerSkillCatalog);
         }
     }
 }

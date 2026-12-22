@@ -11,11 +11,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.EquipmentService;
 using Microsoft.Extensions.Options;
 using NodaTime;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.SkillPointService;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
@@ -29,7 +24,6 @@ using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -39,7 +33,6 @@ using System;
 using NosCore.Data.Enumerations.Items;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Packets.ServerPackets.Entities;
 
 namespace NosCore.GameObject.Services.TransformationService
 {
@@ -139,9 +132,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 return;
             }
 
-            var inventory = character.Inventory;
-            if (inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance is
-                    WearableInstance fairy
+            if (character.WornFairy is { } fairy
                 && (sp.Item.Element != 0) && (fairy.Item.Element != sp.Item.Element)
                 && (fairy.Item.Element != sp.Item.SecondaryElement))
             {

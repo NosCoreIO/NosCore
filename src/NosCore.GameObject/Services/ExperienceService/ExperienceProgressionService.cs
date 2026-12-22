@@ -12,8 +12,6 @@ using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Algorithm.JobExperienceService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -286,7 +284,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 // Fairy level-up is cosmetic: no stat refresh, level-up or full heal.
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fairyMaxed ? Game18NConstString.ReachedMaxLeve : Game18NConstString.HasLevelledUp,
                     ItemNameArgument, (int)fairy.ItemVNum));
-                await player.SendPacketAsync(player.GeneratePairy(fairy));
+                await player.SendPacketAsync(player.GeneratePairy());
             }
 
             await player.SendPacketAsync(levelService.GenerateLev(player));

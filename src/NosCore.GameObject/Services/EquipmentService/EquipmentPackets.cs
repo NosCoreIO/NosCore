@@ -6,12 +6,10 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.EquipmentService;
 
@@ -39,18 +37,19 @@ public static class EquipmentPackets
 
     public static EqPacket GenerateEq(this PlayerComponentBundle player)
     {
+        var look = player.Look;
         return new EqPacket
         {
             VisualId = player.VisualId,
-            Visibility = (byte)(player.Authority < AuthorityType.GameMaster ? 0 : 2),
-            Gender = player.Gender,
-            HairStyle = player.HairStyle,
-            Haircolor = player.ShownHairColor,
-            ClassType = player.Class,
-            EqSubPacket = player.GetEquipmentSubPacket(),
-            WeaponUpgradeRarePacket = player.GetWeaponUpgradeRareSubPacket(),
-            ArmorUpgradeRarePacket = player.GetArmorUpgradeRareSubPacket(),
-            Size = player.Size
+            Visibility = (byte)look.Authority,
+            Gender = look.Gender,
+            HairStyle = look.HairStyle,
+            Haircolor = look.HairColor,
+            ClassType = look.Class,
+            EqSubPacket = look.Equipment,
+            WeaponUpgradeRarePacket = look.Weapon,
+            ArmorUpgradeRarePacket = look.Armor,
+            Size = look.Size
         };
     }
 

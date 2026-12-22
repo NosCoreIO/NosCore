@@ -120,15 +120,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 .LoadBySlotAndType(packet.Slot, packet.Type.ToNoscorePocketType());
 
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(session.Character));
-            var fairy = session.Character.Inventory
-                .LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
             if (itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {
-                await session.Character.MapInstance.SendPacketAsync(session.Character.GeneratePairy(fairy));
+                await session.Character.MapInstance.SendPacketAsync(session.Character.GeneratePairy());
             }
             else
             {
-                await session.SendPacketAsync(session.Character.GeneratePairy(fairy));
+                await session.SendPacketAsync(session.Character.GeneratePairy());
             }
 
             vitalityService.Refresh(session.Character);
