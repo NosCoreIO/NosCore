@@ -8,6 +8,7 @@ using NosCore.Algorithm.ElementService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using System;
 using System.Collections.Generic;
@@ -61,6 +62,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(SuPacketHitMode.Miss, result.HitMode);
             Assert.AreEqual(0, result.Damage);
+        }
+
+        [TestMethod]
+        [DataRow(false, (byte)50, 0.20, false)]
+        [DataRow(false, (byte)60, 0.20, true)]
+        [DataRow(false, (byte)80, 0.50, true)]
+        [DataRow(true, (byte)80, 0.50, false)]
+        public void OnlyAMonstersMissChanceGrowsWithTheTargetsLevel(bool attackerIsPlayer, byte targetLevel, double roll, bool misses)
+        {
+            var attacker = StatsBuilder.Default() with { IsPlayer = attackerIsPlayer, Level = 50, HitRate = 100, MinHit = 100, MaxHit = 100 };
+            var target = StatsBuilder.Default() with { Level = targetLevel, DefenceDodge = 100 };
+
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { roll, 1.0 }).Object).Calculate(attacker, target, MeleeSkill);
+
+            Assert.AreEqual(misses, result.HitMode == SuPacketHitMode.Miss);
         }
 
         [TestMethod]
@@ -357,7 +373,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static DamageCalculator Calculator(params double[] rolls) =>
-            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new ElementService());
+            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService());
 
         [TestMethod]
         public void ADefendersChanceToTakeLessDamageCutsTheHitWhenItsRollSucceeds()
@@ -540,7 +556,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, SealedVesselDamagePercent = 20 };
             Func<CombatStats, int> hit = defender =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new ElementService())
+                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService())
                     .Calculate(attacker, defender, MeleeSkill).Damage;
 
             var full = hit(StatsBuilder.Default() with { IsMonster = true });

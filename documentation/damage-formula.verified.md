@@ -46,7 +46,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
 | 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 3 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
-| 4 | Dodge | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
+| 4 | MonsterMiss | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
 | 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. | SkillAttack |
 | 6 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
 | 7 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. | Level, Morale, IgnoresEnemyMorale |
@@ -95,8 +95,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | EnemyWaterResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceWaterIncreased, EnemyElementResistanceWaterDecreased |
 | EnemyLightResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceLightIncreased, EnemyElementResistanceLightDecreased |
 | EnemyDarkResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceDarkIncreased, EnemyElementResistanceDarkDecreased |
-| GuaranteedHitChance | PvpShells, Dodge | GuarantedDodgeRangedAttackAttackHitChance, GuarantedDodgeRangedAttackAttackHitChanceNegated |
-| GuaranteedDodgeChance | Dodge | GuarantedDodgeRangedAttackAlwaysDodgePropability, GuarantedDodgeRangedAttackAlwaysDodgePropabilityNegated, IncreaseDodgeByMissingHp, DecreaseDodgeByMissingHp |
+| GuaranteedHitChance | PvpShells, Dodge, MonsterMiss | GuarantedDodgeRangedAttackAttackHitChance, GuarantedDodgeRangedAttackAttackHitChanceNegated |
+| GuaranteedDodgeChance | Dodge, MonsterMiss | GuarantedDodgeRangedAttackAlwaysDodgePropability, GuarantedDodgeRangedAttackAlwaysDodgePropabilityNegated, IncreaseDodgeByMissingHp, DecreaseDodgeByMissingHp |
 | CriticalDamageReceived | CriticalRoll | CriticalDamageFromCriticalIncreased, CriticalDamageFromCriticalDecreased |
 | CriticalReceivedChance | CriticalRoll | CriticalReceivingIncreased, CriticalReceivingDecreased |
 | PvpDodgePercent | PvpShells | PvpDodgeIncreased, PvpDodgeReduced |
@@ -112,7 +112,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | FinalCriticalDamagePercent | FinalCriticalPercent | CountFinalCriticalDamageIncreased, CountCriticalDamageReduced |
 | FinalCriticalDamageTakenPercent | FinalCriticalPercent | CountCriticalDamageTakenIncreased, CountCriticalDamageTakenReduced |
 | IgnoresEnemyMorale | LevelDifference, AttackLevelDifference | MoraleIgnoreEnemyMorale |
-| CannotDodge | Dodge | SpecialDefenceNoDefence |
+| CannotDodge | Dodge, MonsterMiss | SpecialDefenceNoDefence |
 | NoCloseRangePenalty | Distance | GuarantedDodgeRangedAttackNoPenalty |
 | DamagePerCellPercent | Distance | HideBarrelSkillDamageByDistanceIncreased |
 | CriticalChanceOverride | CriticalRoll | SpecialCriticalAlwaysInflict, SpecialCriticalNeverInflict, SpecialCriticalInflictingChancePercent |

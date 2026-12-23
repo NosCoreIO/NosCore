@@ -308,6 +308,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
       the target's defence only cuts the physical share
 - [ ] In heavy armour, let a neutral monster and an elemental monster of the same level, both below
       level 45, hit you: the neutral one does 1 to 5, the elemental one still does visible damage
+- [ ] Let a melee or ranged monster of your level hit you, then one 25 levels under you: both miss at least one
+      time in ten, and the weaker one misses more than half of its swings when your dodge is no lower than
+      its hit rate
 - [ ] In heavy armour with no resistance, let the same elemental monster hit you at its own level and again
       40 levels above it: the elemental damage is lower the second time
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect

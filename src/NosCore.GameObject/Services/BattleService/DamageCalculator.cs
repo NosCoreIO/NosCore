@@ -7,6 +7,7 @@
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.ElementService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.GameObject.Services.BattleService.DamageSteps;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -17,9 +18,10 @@ namespace NosCore.GameObject.Services.BattleService;
 // Runs a hit through the steps of DamageFormula, until one of them makes it miss.
 public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamageService monsterLevelDamageService,
     IUpgradeBonusService upgradeBonus, IDodgeChanceService dodgeChance,
-    IElementService elements) : IDamageCalculator
+    IMonsterMissChanceService monsterMissChance, IElementService elements) : IDamageCalculator
 {
-    private readonly DamageFormula _formula = new(random, monsterLevelDamageService, upgradeBonus, dodgeChance, elements);
+    private readonly DamageFormula _formula = new(random, monsterLevelDamageService, upgradeBonus, dodgeChance, monsterMissChance,
+        elements);
 
     public DamageResult Calculate(CombatStats attacker, CombatStats defender, SkillInfo skill)
     {
