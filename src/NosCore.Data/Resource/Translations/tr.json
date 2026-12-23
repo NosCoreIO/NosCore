@@ -181,5 +181,9 @@
   "TIMESPACE_BACK_HERE_SOON": "Sanırım yakında buraya geri döneceğim.",
   "HELP_COMMAND_HEADER": "-------------Komut yardımı-------------",
   "WARNING_GIVEN": "{0} uyarıldı. Bu hesaptaki uyarılar: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Hesabın moderatörlerden {0} uyarı aldı."
+  "WARNINGS_ON_ACCOUNT": "Hesabın moderatörlerden {0} uyarı aldı.",
+  "TIMESPACE_60_TITLE": "Acıların Labirenti",
+  "TIMESPACE_72_TITLE": "Erikiel'in Birliği",
+  "TIMESPACE_77_TITLE": "Seli Lusha",
+  "TIMESPACE_529_TITLE": "Basilisk'in Uzay Zamanı"
 }

@@ -167,5 +167,8 @@
   "TIMESPACE_BACK_HERE_SOON": "Creo que volveré aquí pronto.",
   "HELP_COMMAND_HEADER": "-------------Ayuda de comandos-------------",
   "WARNING_GIVEN": "{0} ha recibido una advertencia. Advertencias en esta cuenta: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Tu cuenta ha recibido {0} advertencia(s) de los moderadores."
+  "WARNINGS_ON_ACCOUNT": "Tu cuenta ha recibido {0} advertencia(s) de los moderadores.",
+  "TIMESPACE_60_TITLE": "Laberinto del Dolor",
+  "TIMESPACE_72_TITLE": "Tropa de Erikiel",
+  "TIMESPACE_77_TITLE": "Seli Lusha"
 }

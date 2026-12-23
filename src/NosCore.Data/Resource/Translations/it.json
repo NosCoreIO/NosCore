@@ -204,5 +204,8 @@
   "TIMESPACE_BACK_HERE_SOON": "Credo che tornerò presto qui.",
   "HELP_COMMAND_HEADER": "-------------Guida ai comandi-------------",
   "WARNING_GIVEN": "{0} è stato ammonito. Ammonimenti su questo account: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Il tuo account ha ricevuto {0} ammonimento/i dai moderatori."
+  "WARNINGS_ON_ACCOUNT": "Il tuo account ha ricevuto {0} ammonimento/i dai moderatori.",
+  "TIMESPACE_60_TITLE": "Labirinto Penoso",
+  "TIMESPACE_72_TITLE": "Truppa di Erikiel",
+  "TIMESPACE_529_TITLE": "Spazio-tempo del Basilisco"
 }

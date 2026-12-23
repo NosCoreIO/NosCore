@@ -164,5 +164,9 @@
   "TIMESPACE_BACK_HERE_SOON": "Chyba niedługo tu wrócę.",
   "HELP_COMMAND_HEADER": "-------------Pomoc dotycząca komend-------------",
   "WARNING_GIVEN": "{0} otrzymał ostrzeżenie. Ostrzeżenia na tym koncie: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Twoje konto otrzymało {0} ostrzeżenie(-ń) od moderatorów."
+  "WARNINGS_ON_ACCOUNT": "Twoje konto otrzymało {0} ostrzeżenie(-ń) od moderatorów.",
+  "TIMESPACE_60_TITLE": "Labirynt Cierpienia",
+  "TIMESPACE_72_TITLE": "Oddział Erikieli",
+  "TIMESPACE_77_TITLE": "Seli Lusha",
+  "TIMESPACE_529_TITLE": "Czasoprzestrzeń Bazyliszka"
 }

@@ -177,5 +177,8 @@
   "TIMESPACE_BACK_HERE_SOON": "Myslím, že se sem brzy vrátím.",
   "HELP_COMMAND_HEADER": "-------------Nápověda k příkazům-------------",
   "WARNING_GIVEN": "{0} obdržel varování. Varování na tomto účtu: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Tvůj účet obdržel {0} varování od moderátorů."
+  "WARNINGS_ON_ACCOUNT": "Tvůj účet obdržel {0} varování od moderátorů.",
+  "TIMESPACE_60_TITLE": "Labyrint bolesti",
+  "TIMESPACE_72_TITLE": "Oddíl Erikiel",
+  "TIMESPACE_529_TITLE": "Časoprostor baziliška"
 }
