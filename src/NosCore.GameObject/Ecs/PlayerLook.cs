@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
@@ -49,9 +50,10 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     public int Morph => player.ShownMorph;
 
-    public byte MorphUpgrade => player.UseSp ? player.MorphUpgrade : (byte)0;
+    // Packet traces show a leopard without its upgrade, unlike a bear.
+    public byte MorphUpgrade => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphUpgrade : (byte)0;
 
-    public short MorphDesign => player.UseSp ? player.MorphDesign : (short)0;
+    public short MorphDesign => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphDesign : (short)0;
 
     public short WingSkinMorph => player.WingSkinMorph;
 

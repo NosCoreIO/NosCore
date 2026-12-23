@@ -166,7 +166,7 @@ public static class PlayerSheetExtensions
             Icon = look.Icon,
             Compliment = look.Compliment,
             // c_info's morph is a short, too small for a monster look; the c_mode sent after it shows that.
-            Morph = player.InMonsterForm ? (short)0 : (short)look.Morph,
+            Morph = look.Morph > short.MaxValue ? (short)0 : (short)look.Morph,
             Invisible = look.Invisible,
             FamilyLevel = player.Family?.FamilyLevel ?? 0,
             MorphUpgrade = look.MorphUpgrade,

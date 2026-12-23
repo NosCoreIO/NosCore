@@ -105,7 +105,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 60 | 51 | InflictSkillRageBarIncreasedSecond | The Rage bar increases by %s%%. | 1 card |
 | 60 | 52 | InflictSkillRageBarReducedSecond | Reduces the Rage bar by %s%%. | 1 card |
 | 61 | 11 |  |  | 1 skill |
-| 61 | 31 | TransformChance | Provides a %s%% chance to transform into the %s. | 1 card |
 | 62 | 31 | HideBarrelSkillChanceNoDebuffPerStack | Provides a %s%% chance per stack never to receive a debuff up to level %s (max. 30%%). | 1 card |
 | 65 | 31 | FireCannoneerRangeBuffTeleportToFishingSpot | If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location. | 1 card |
 | 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
