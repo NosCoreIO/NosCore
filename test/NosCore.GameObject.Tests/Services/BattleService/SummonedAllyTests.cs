@@ -71,6 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private TestWorld World;
         private ClientSession _session;
+        private ClientSession _opponent;
         private MapInstance _map;
         private Mate _partner;
         private MonsterComponentBundle _enemy;
@@ -365,6 +366,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AMineGoesForAnEnemyPlayer(bool hidden)
+        {
+            await new Spec("On a PvP map a mine strikes the enemy player beside it, not its owner, and leaves a hidden one alone")
+                .GivenAsync(AnEnemyPlayerStandsBesideThePlayer_, hidden)
+                .AndAsync(ThePlayerCastsAMineSkill)
+                .WhenAsync(AMineTakesItsTurn)
+                .Then(TheMineShouldHaveStruckTheEnemyPlayer_, !hidden)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABombCardPlantsNoMine()
         {
             await new Spec("A skill carrying type 48 subtype 1, the bomb, plants no mine")
@@ -419,6 +433,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [
             new BCardDto { Type = BCardType.CardType.SecondSpCard, SubType = 11, FirstData = 3, SecondData = FireMine },
         ]);
+
+        private async Task AnEnemyPlayerStandsBesideThePlayer_(bool hidden)
+        {
+            _enemy.IsAlive = false;
+            _map.IsPvp = true;
+            _opponent = await World.CreateSessionAsync();
+            var opponent = _opponent.Character;
+            opponent.MapInstance = _map;
+            opponent.PositionX = Player.PositionX;
+            opponent.PositionY = Player.PositionY;
+            opponent.Invisible = hidden;
+        }
+
+        private Task AMineTakesItsTurn() => Ai().TickAsync(Mines()[0]);
+
+        private void TheMineShouldHaveStruckTheEnemyPlayer_(bool struck)
+        {
+            var (owner, opponent) = (Player.VisualId, _opponent.Character.VisualId);
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(),
+                It.Is<IAliveEntity>(t => t.VisualType == VisualType.Player && t.VisualId == opponent),
+                It.IsAny<HitArguments>()), struck ? Times.Once : Times.Never);
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.Is<IAliveEntity>(t => t.VisualId == owner),
+                It.IsAny<HitArguments>()), Times.Never);
+        }
 
         private List<MonsterComponentBundle> Mines() =>
             _map.EnumerateMonsters().Where(m => m.VNum == FireMine).ToList();

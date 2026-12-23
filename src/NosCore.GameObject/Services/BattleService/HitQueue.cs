@@ -158,7 +158,7 @@ public sealed class HitQueue(
     private async Task<Blow> RollAsync(HitRequest request)
     {
         var target = request.Target;
-        var isPvp = request.Origin is PlayerComponentBundle && target is PlayerComponentBundle;
+        var isPvp = Hostility.IsPvp(request.Origin, target);
         var attackerStats = statsProvider.GetStats(request.Origin) with
         {
             TargetDistance = Math.Max(Math.Abs(request.Origin.PositionX - target.PositionX), Math.Abs(request.Origin.PositionY - target.PositionY)),

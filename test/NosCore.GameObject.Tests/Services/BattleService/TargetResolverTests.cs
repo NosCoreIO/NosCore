@@ -123,6 +123,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void APlayersSummonStrikesThePlayersItsOwnerFights(bool pvp)
+        {
+            _map.IsPvp = pvp;
+            var summon = SummonedByTheCaster();
+
+            var struck = _resolver.ResolveAround(summon, _map, 10);
+
+            CollectionAssert.AreEqual(pvp ? new[] { _bystander.Character.VisualId } : [],
+                struck.Where(e => e.VisualType == VisualType.Player).Select(e => e.VisualId).ToArray());
+            Assert.IsFalse(Hostility.CanAttack(summon, _caster.Character));
+            Assert.IsTrue(Hostility.IsPvp(summon, _bystander.Character));
+        }
+
+        [TestMethod]
         public async Task APetsAlliesLeaveItsOwnersEnemiesOut()
         {
             _map.IsPvp = true;

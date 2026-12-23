@@ -1490,6 +1490,12 @@ As a Mage wearing 4491, transform, stand a few cells from a group of monsters an
 - [ ] Monsters the clones kill count as yours
 - [ ] Not verifiable yet: why one of the four sometimes stays away; here three or four are equally likely
 
+### Soul Spiders — BCard type 26 subtype 21
+
+As a Voodoo Priest (4583), stand a few cells from a monster, transform and cast Soul Spider (1642) on it.
+
+- [ ] The three spiders run to the monsters near them and explode: each hurts what it reaches and is gone
+
 ### A player's summon in PvP — BCard type 26 subtype 21
 
 In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast
@@ -1497,6 +1503,13 @@ Holy Totem (872).
 
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
+
+In the arena, on an enemy player standing beside you:
+
+- [ ] Bomber (915) cast twice, Fire Mine (920), Meteor Storm (1331), Super Abracadabra (1138) and a trap (1120)
+      the enemy walks into: each hurts the enemy, at half the damage a monster takes, and none hurts you or a
+      party member
+- [ ] The same casts on a map without PvP leave the other player alone
 
 ### A pet's or partner's support skill in PvP
 
