@@ -208,8 +208,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var stats = Attacker with { CriticalChance = 5, SkillBonuses = [new SkillBonus(1236, 45, 20)] };
 
-            var named = BattleStatsProvider.WithSkillBonuses(stats, Skill with { SkillVnum = 1236 });
-            var other = BattleStatsProvider.WithSkillBonuses(stats, Skill);
+            var named = BattleStatsProvider.ForSkill(stats, Skill with { SkillVnum = 1236 });
+            var other = BattleStatsProvider.ForSkill(stats, Skill);
 
             Assert.AreEqual(45, named.DamageDealtPercent);
             Assert.AreEqual(25, named.CriticalChance);
@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = Skill with { BCards = [Card(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, 5)] };
 
-            Assert.AreEqual(5, BattleStatsProvider.WithSkillBonuses(Attacker, skill).DamagePerCellPercent);
+            Assert.AreEqual(5, BattleStatsProvider.ForSkill(Attacker, skill).DamagePerCellPercent);
         }
 
         [TestMethod]

@@ -16,7 +16,7 @@ namespace NosCore.GameObject.BCardEffects.Chance;
 [HandlesBCard(BCardEffect.EagleLoaDamageChance)]
 [HandlesBCard(BCardEffect.SnakeLoaDamageChance)]
 [HandlesBCard(BCardEffect.BearLoaDamageChance)]
-public sealed class DamageChance : IBCardStatEffect
+public sealed class DamageChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) =>
         (context.Totals.ChanceDamage ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second, ChanceDamageScope.AnyHit, 0));

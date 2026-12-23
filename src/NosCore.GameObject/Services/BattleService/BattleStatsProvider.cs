@@ -401,6 +401,7 @@ public sealed class BattleStatsProvider(
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
+            RaceCritical = totals.RaceCritical ?? stats.RaceCritical,
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
@@ -452,20 +453,13 @@ public sealed class BattleStatsProvider(
     private static int MissingHpPercent(IAliveEntity entity) =>
         entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
 
-    // A skill's own critical cards count for its own hit, on top of what its caster carries.
-    public static CombatStats WithSkillBonuses(CombatStats stats, SkillInfo skill)
+    // The attacker's stats for one skill: what the skill carries for its own hit, on top of what its caster holds.
+    public static CombatStats ForSkill(CombatStats stats, SkillInfo skill)
     {
         var totals = new CardStatTotals { CritInflictedOverride = stats.CriticalChanceOverride };
         foreach (var card in skill.BCards.Concat(skill.ChargeBCards ?? []))
         {
-            if (OwnHitEffects.Contains(card.Effect()))
-            {
-                BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, null, stats.Level, stats.Buffs ?? []));
-            }
-            else if (card.Effect() == BCardEffect.HideBarrelSkillDamageByDistanceIncreased)
-            {
-                totals.DamagePerCell += card.FirstData;
-            }
+            BCardEffectDispatch.ApplyOwnHit(new BCardStatContext(totals, card, null, stats.Level, stats.Buffs ?? []));
         }
 
         foreach (var bonus in stats.SkillBonuses ?? [])
@@ -479,50 +473,35 @@ public sealed class BattleStatsProvider(
 
         return stats with
         {
+            SkillAttack = new SkillAttack(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
+                totals.AttackAll + totals.AttackMagical),
+            HitRate = stats.HitRate + totals.HitRate + totals.HitRateMelee,
+            DistanceRate = stats.DistanceRate + totals.HitRate + totals.HitRateRanged,
+            GuaranteedHitChance = stats.GuaranteedHitChance + totals.GuaranteedHit,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
+            PvpAttackPercent = stats.PvpAttackPercent + totals.PvpAttack,
             CriticalChance = stats.CriticalChance + totals.CritInflicting,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
             CriticalChanceOverride = totals.CritInflictedOverride,
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
+            NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
+            EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
+            EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
+            EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
+            EnemyDarkResistance = stats.EnemyDarkResistance + totals.FoeAll + totals.FoeDark,
+            RaceAttack = Both(stats.RaceAttack, totals.RaceAttack),
+            RaceCritical = Both(stats.RaceCritical, totals.RaceCritical),
+            ChanceDamage = Both(stats.ChanceDamage, totals.ChanceDamage),
+            AttackPowerChance = Both(stats.AttackPowerChance, totals.AttackPowerChance),
+            DefenceIgnoredChance = Both(stats.DefenceIgnoredChance, totals.DefenceIgnoredChance),
         };
     }
 
-    // The lines of a skill that only change the hit it deals.
-    private static readonly FrozenSet<BCardEffect> OwnHitEffects = new[]
-    {
-        BCardEffect.CriticalInflictingIncreased,
-        BCardEffect.CriticalInflictingReduced,
-        BCardEffect.CriticalDamageIncreased,
-        BCardEffect.CriticalDamageIncreasedInflictingReduced,
-        BCardEffect.SpecialCriticalAlwaysInflict,
-        BCardEffect.SpecialCriticalNeverInflict,
-        BCardEffect.SpecialCriticalInflictingChancePercent,
-        BCardEffect.ArmourPiercingCriticalDamageWhileActive,
-        BCardEffect.ArmourPiercingCriticalDamageWhileActiveReduced,
-        BCardEffect.ArmourPiercingCriticalChanceWhileActive,
-        BCardEffect.ArmourPiercingCriticalChanceWhileActiveReduced,
-        BCardEffect.ElementFireIncreased,
-        BCardEffect.ElementFireDecreased,
-        BCardEffect.ElementWaterIncreased,
-        BCardEffect.ElementWaterDecreased,
-        BCardEffect.ElementLightIncreased,
-        BCardEffect.ElementLightDecreased,
-        BCardEffect.ElementDarkIncreased,
-        BCardEffect.ElementDarkDecreased,
-        BCardEffect.ElementAllIncreased,
-        BCardEffect.ElementAllDecreased,
-        BCardEffect.IncreaseDamageFireIncreased,
-        BCardEffect.IncreaseDamageFireDecreased,
-        BCardEffect.IncreaseDamageWaterIncreased,
-        BCardEffect.IncreaseDamageWaterDecreased,
-        BCardEffect.IncreaseDamageLightIncreased,
-        BCardEffect.IncreaseDamageLightDecreased,
-        BCardEffect.IncreaseDamageDarkIncreased,
-        BCardEffect.IncreaseDamageDarkDecreased,
-    }.ToFrozenSet();
+    private static IReadOnlyList<T>? Both<T>(IReadOnlyList<T>? held, List<T>? added) =>
+        held == null || added == null ? held ?? added : [.. held, .. added];
 
     public static int ScaleByLevel(BCardDto card, int level)
     {

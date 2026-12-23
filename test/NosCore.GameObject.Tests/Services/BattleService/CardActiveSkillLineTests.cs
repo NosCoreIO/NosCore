@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void TheSkillCritsMoreWhileItsCasterHoldsTheNamedCard()
         {
-            var stats = BattleStatsProvider.WithSkillBonuses(CasterHolding(SharpLance), PiercingDragon);
+            var stats = BattleStatsProvider.ForSkill(CasterHolding(SharpLance), PiercingDragon);
 
             Assert.AreEqual(55, stats.CriticalChance);
             Assert.AreEqual(110, stats.CriticalRate);
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void TheSkillCritsAsUsualWithoutTheNamedCard()
         {
-            var stats = BattleStatsProvider.WithSkillBonuses(CasterHolding(1), PiercingDragon);
+            var stats = BattleStatsProvider.ForSkill(CasterHolding(1), PiercingDragon);
 
             Assert.AreEqual(5, stats.CriticalChance);
             Assert.AreEqual(70, stats.CriticalRate);

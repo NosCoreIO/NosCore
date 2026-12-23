@@ -766,7 +766,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
 
 ### Guaranteed hit and guaranteed dodge — BCard type 16
 
-- [ ] A skill with subtype 11 lands even against a target that normally dodges often
+- [ ] A skill with subtype 11 at 100% lands even against a target that normally dodges often; a monster's
+      skill with it never misses you either, while its basic attack still can
 - [ ] A card granting subtype 21 causes misses against it
 - [ ] With both in play nothing locks up or throws — the attacker's guarantee is resolved
       first by design

@@ -90,55 +90,12 @@ public static class DamageModifiers
         return (int)Math.Clamp((long)damage * (100 + percent) / 100, int.MinValue, int.MaxValue);
     }
 
-    // Gear and buffs reach the stats; a learned upgrade skill's card rides on the skill it upgrades.
-    public static int RaceAttackBonus(CombatStats attacker, CombatStats defender, SkillInfo skill)
-    {
-        if (defender.Race is not { } race)
-        {
-            return 0;
-        }
+    public static int RaceAttackBonus(CombatStats attacker, CombatStats defender) => AgainstRace(attacker.RaceAttack, defender);
 
-        var bonus = 0;
-        foreach (var card in attacker.RaceAttack ?? [])
-        {
-            if (card.Matches(race, defender.RaceType))
-            {
-                bonus += card.Value;
-            }
-        }
+    public static int RaceCriticalBonus(CombatStats attacker, CombatStats defender) => AgainstRace(attacker.RaceCritical, defender);
 
-        foreach (var bCard in skill.BCards.Concat(skill.ChargeBCards ?? []))
-        {
-            if (RaceAttack.FromBCard(bCard) is { } card && card.Matches(race, defender.RaceType))
-            {
-                bonus += card.Value;
-            }
-        }
-
-        return bonus;
-    }
-
-    public static int RaceCriticalBonus(CombatStats defender, SkillInfo skill)
-    {
-        if (defender.Race is not { } race)
-        {
-            return 0;
-        }
-
-        var bonus = 0;
-        foreach (var bCard in skill.BCards.Concat(skill.ChargeBCards ?? []))
-        {
-            if (RaceAttack.CriticalFromBCard(bCard) is { } card && card.Matches(race, defender.RaceType))
-            {
-                bonus += card.Value;
-            }
-        }
-
-        return bonus;
-    }
-
-    public static int SkillAttackBonus(SkillInfo skill, AttackKind kind, int level) =>
-        AttackBonus(skill.BCards, kind, level) + AttackBonus(skill.ChargeBCards ?? [], kind, level);
+    private static int AgainstRace(IReadOnlyList<RaceAttack>? bonuses, CombatStats defender) =>
+        defender.Race is { } race ? (bonuses ?? []).Where(b => b.Matches(race, defender.RaceType)).Sum(b => b.Value) : 0;
 
     // A pinpoint attack hits a target with pierced armour harder.
     public static int PinpointPercent(SkillInfo skill, CombatStats defender) =>
@@ -147,34 +104,10 @@ public static class DamageModifiers
             ? skill.BCards.Where(b => b.Effect() == BCardEffect.ArmourPiercingCountsAsPinpoint).Sum(b => b.FirstData)
             : 0;
 
-    private static int AttackBonus(IReadOnlyList<BCardDto> cards, AttackKind kind, int level)
-    {
-        var bonus = 0;
-        foreach (var card in cards)
-        {
-            var value = BattleStatsProvider.ScaleByLevel(card, level);
-            bonus += (card.Effect(), kind) switch
-            {
-                (BCardEffect.AttackPowerAllAttacksIncreased, _) => value,
-                (BCardEffect.AttackPowerAllAttacksDecreased, _) => -value,
-                (BCardEffect.AttackPowerMeleeAttacksIncreased, AttackKind.Melee) => value,
-                (BCardEffect.AttackPowerMeleeAttacksDecreased, AttackKind.Melee) => -value,
-                (BCardEffect.AttackPowerRangedAttacksIncreased, AttackKind.Ranged) => value,
-                (BCardEffect.AttackPowerRangedAttacksDecreased, AttackKind.Ranged) => -value,
-                (BCardEffect.AttackPowerMagicalAttacksIncreased, AttackKind.Magical) => value,
-                (BCardEffect.AttackPowerMagicalAttacksDecreased, AttackKind.Magical) => -value,
-                _ => 0,
-            };
-        }
-
-        return bonus;
-    }
-
     // A ranged hit on a target in the same or a neighbouring cell keeps 70% of what gets past the
-    // defence, rounded up, unless the skill or the attacker's cards waive it (16/31).
-    public static int CloseRangePenalty(CombatStats attacker, SkillInfo skill, AttackKind kind, int damage) =>
+    // defence, rounded up, unless the attacker's cards or the skill waive it (16/31).
+    public static int CloseRangePenalty(CombatStats attacker, AttackKind kind, int damage) =>
         kind == AttackKind.Ranged && attacker.TargetDistance <= 1 && !attacker.NoCloseRangePenalty
-            && !skill.BCards.Any(b => b.Effect() == BCardEffect.GuarantedDodgeRangedAttackNoPenalty)
             ? (int)Math.Ceiling(damage * 0.7)
             : damage;
 

@@ -196,7 +196,7 @@ public sealed class HitQueue(
 
         if (isPvp && !debuffOnly && request.Skill.FixedDamage == null)
         {
-            damage = damage with { Damage = DamageModifiers.PvpDamage(damage.Damage, attackerStats, defenderStats) };
+            damage = damage with { Damage = DamageModifiers.PvpDamage(damage.Damage, BattleStatsProvider.ForSkill(attackerStats, request.Skill), defenderStats) };
         }
 
         if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.MaxHpPercentPerHit > 0)

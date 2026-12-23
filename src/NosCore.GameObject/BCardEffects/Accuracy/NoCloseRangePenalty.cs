@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Accuracy;
 
 [HandlesBCard(BCardEffect.GuarantedDodgeRangedAttackNoPenalty)]
 [HandlesBCard(BCardEffect.GuarantedDodgeRangedAttackNoPenaltyNegated, Reduces = true)]
-public sealed class NoCloseRangePenalty : IBCardStatEffect
+public sealed class NoCloseRangePenalty : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.NoCloseRangePenalty += context.Signed(1);
 }

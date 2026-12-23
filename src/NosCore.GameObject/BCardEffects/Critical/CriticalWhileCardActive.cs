@@ -15,7 +15,7 @@ namespace NosCore.GameObject.BCardEffects.Critical;
 [HandlesBCard(BCardEffect.ArmourPiercingCriticalDamageWhileActiveReduced, Reduces = true)]
 [HandlesBCard(BCardEffect.ArmourPiercingCriticalChanceWhileActive)]
 [HandlesBCard(BCardEffect.ArmourPiercingCriticalChanceWhileActiveReduced, Reduces = true)]
-public sealed class CriticalWhileCardActive : IBCardStatEffect
+public sealed class CriticalWhileCardActive : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context)
     {

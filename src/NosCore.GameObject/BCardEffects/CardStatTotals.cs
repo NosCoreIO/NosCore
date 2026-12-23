@@ -48,6 +48,7 @@ public sealed class CardStatTotals
     public List<ChanceDamage>? FairyElementChance;
     public List<ChanceDamage>? CriticalDamageReceivedChance;
     public List<RaceAttack>? RaceAttack;
+    public List<RaceAttack>? RaceCritical;
     public List<RaceDamage>? RaceDamage;
     public List<SkillBonus>? SkillBonuses;
     public List<SkillBonus>? CriticalFromSkills;

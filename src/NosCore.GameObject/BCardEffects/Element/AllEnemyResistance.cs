@@ -13,7 +13,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 // same subtraction in the elemental damage step.
 [HandlesBCard(BCardEffect.EnemyElementResistanceAllIncreased)]
 [HandlesBCard(BCardEffect.EnemyElementResistanceAllDecreased, Reduces = true)]
-public sealed class AllEnemyResistance : IBCardStatEffect
+public sealed class AllEnemyResistance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.FoeAll += context.Value;
 }

@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Attack;
 
 [HandlesBCard(BCardEffect.AttackPowerAllAttacksIncreased)]
 [HandlesBCard(BCardEffect.AttackPowerAllAttacksDecreased, Reduces = true)]
-public sealed class AllAttackPower : IBCardStatEffect
+public sealed class AllAttackPower : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.AttackAll += context.Value;
 }
