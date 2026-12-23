@@ -1,0 +1,80 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using NosCore.Algorithm.DodgeChanceService;
+using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.UpgradeBonusService;
+
+namespace NosCore.GameObject.Services.BattleService.DamageSteps;
+
+// The whole formula, in order. A new bonus joins the step it belongs to or gets a step of its own here.
+public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageService monsterLevelDamage,
+    IUpgradeBonusService upgradeBonus, IDodgeChanceService dodgeChance)
+{
+    public IReadOnlyList<IDamageStep> PlayerHit { get; } =
+    [
+        new SkillOwnEffects(),
+        new PvpShells(random),
+        new WeaponAndDefence(),
+        new PvpShellDodge(random),
+        new IgnoredDefence(random),
+        new Dodge(random, dodgeChance),
+        new CriticalRoll(random),
+        new PlayerAttackRoll(random),
+        new WeaponUpgradeLead(upgradeBonus),
+        new AttackBonuses(),
+        new AttackSurge(random),
+        new SkillAttackPercent(),
+        new AttackBecomesDamage(),
+        new DefenceTakenOff(),
+        new Distance(),
+        new FairySurge(random),
+        new ElementShare(),
+        new CriticalBonus(),
+        new LevelDifference(),
+        new ElementAdded(),
+        new DamageDealtPercent(),
+        new DamageDealtChances(random),
+        new DamageTakenPercent(random),
+        new FinalCriticalPercent(),
+        new WeakestBlow(random),
+        new OnyxDragonCall(random),
+        new MonsterLevelProtection(random, monsterLevelDamage),
+        new HiddenAttackerPercent(),
+        new PinpointPercent(),
+        new FlatDamage(),
+    ];
+
+    // Monsters, NPCs and NosMates.
+    public IReadOnlyList<IDamageStep> MonsterHit { get; } =
+    [
+        new SkillOwnEffects(),
+        new WeaponAndDefence(),
+        new IgnoredDefence(random),
+        new Dodge(random, dodgeChance),
+        new MonsterAttackRoll(random),
+        new AttackSurge(random),
+        new AttackBecomesDamage(),
+        new LevelDifference(),
+        new MonsterUpgradeLead(upgradeBonus),
+        new DefenceTakenOff(),
+        new Distance(),
+        new ElementShare(),
+        new CriticalRoll(random),
+        new CriticalBonus(),
+        new ElementAdded(),
+        new DamageDealtPercent(),
+        new DamageDealtChances(random),
+        new DamageTakenPercent(random),
+        new FinalCriticalPercent(),
+        new WeakestBlow(random),
+        new MonsterLevelDamage(monsterLevelDamage),
+        new HiddenAttackerPercent(),
+        new PinpointPercent(),
+        new FlatDamage(),
+    ];
+}

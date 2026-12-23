@@ -30,11 +30,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static readonly SkillInfo MagicSkill = MeleeSkill with { Type = 2 };
 
         private static CombatStats Neutral() => new(
-            Level: 10, HeroLevel: 0, Class: CharacterClassType.Adventurer, Morale: 10,
+            Level: 10, Class: CharacterClassType.Adventurer, Morale: 10,
             MinHit: 10, MaxHit: 10, HitRate: 999, CriticalChance: 0, CriticalRate: 0, MeleeUpgrade: 0,
             MinDistance: 10, MaxDistance: 10, DistanceRate: 999, DistanceCriticalChance: 0, DistanceCriticalRate: 0, RangedUpgrade: 0,
             Element: 0, ElementRate: 0, ElementRateSp: 0,
-            Defence: 0, DefenceRate: 0, DistanceDefence: 0, DistanceDefenceRate: 0, MagicDefence: 0,
+            Defence: 0, DistanceDefence: 0, MagicDefence: 0,
             DefenceDodge: 0, DistanceDefenceDodge: 0, DefenceUpgrade: 0,
             FireResistance: 0, WaterResistance: 0, LightResistance: 0, DarkResistance: 0);
 

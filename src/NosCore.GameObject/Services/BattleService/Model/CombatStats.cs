@@ -20,7 +20,6 @@ namespace NosCore.GameObject.Services.BattleService.Model;
 // directly without introspecting the underlying entity.
 public readonly record struct CombatStats(
     int Level,
-    int HeroLevel,
     CharacterClassType Class,
     int Morale,
     // Melee profile
@@ -43,9 +42,7 @@ public readonly record struct CombatStats(
     int ElementRateSp,
     // Defence
     int Defence,
-    int DefenceRate,
     int DistanceDefence,
-    int DistanceDefenceRate,
     int MagicDefence,
     int DefenceDodge,
     int DistanceDefenceDodge,

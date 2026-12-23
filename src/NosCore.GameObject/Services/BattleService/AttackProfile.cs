@@ -9,7 +9,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-internal struct AttackProfile
+public struct AttackProfile
 {
     public int MainMinDmg;
     public int MainMaxDmg;
