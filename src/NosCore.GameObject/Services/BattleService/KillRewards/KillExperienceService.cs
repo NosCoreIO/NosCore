@@ -42,6 +42,7 @@ public sealed class KillExperienceService(
     ISpExperienceService spExperienceService,
     IPenaltyService penaltyService,
     IItemCatalog itemCatalog,
+    INpcCombatCatalog combatCatalog,
     ISessionRegistry sessionRegistry,
     IGameEventDispatcher gameEvents,
     IScriptedInstanceService scriptedInstances) : IKillExperienceService
@@ -128,7 +129,9 @@ public sealed class KillExperienceService(
         var jobLevelGapPenalty = levelPenaltyService.GetJobExperiencePenalty(player.Level, mob.Level);
         var baseJobXp = mob.JobXp * share * jobLevelGapPenalty * rate;
         var jobXp = bonus.ApplyToJobExperience((long)(baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level)));
-        var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * rate));
+        var heroXp = combatCatalog.GivesChampionExperience(player.MapInstance?.Map.MapId ?? 0)
+            ? bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * rate))
+            : 0;
 
         var spXp = 0L;
         if (player.UseSp)

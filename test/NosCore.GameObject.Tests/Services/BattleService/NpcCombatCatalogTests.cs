@@ -76,6 +76,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void OneTypeOfTheMapIsEnoughToGiveChampionExperience()
+        {
+            var catalog = new NpcCombatCatalog([], [], [],
+                [
+                    new() { MapId = 1, MapTypeId = MapTypeType.Act1 },
+                    new() { MapId = 229, MapTypeId = MapTypeType.Act1 },
+                    new() { MapId = 229, MapTypeId = MapTypeType.Act61 }
+                ],
+                [
+                    new() { MapTypeId = MapTypeType.Act1, MapTypeName = "Act1" },
+                    new() { MapTypeId = MapTypeType.Act61, MapTypeName = "Act6.1", GivesChampionExperience = true }
+                ]);
+
+            Assert.IsFalse(catalog.GivesChampionExperience(1));
+            Assert.IsTrue(catalog.GivesChampionExperience(229));
+            Assert.IsFalse(catalog.GivesChampionExperience(999));
+        }
+
+        [TestMethod]
         public void MapDropsFollowTheMapTypes()
         {
             var catalog = new NpcCombatCatalog(

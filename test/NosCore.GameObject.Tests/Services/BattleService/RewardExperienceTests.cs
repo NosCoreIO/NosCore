@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private readonly Dictionary<long, (long Xp, long JobXp)> _awarded = new();
         private readonly Dictionary<long, long> _heroAwarded = new();
         private readonly Dictionary<long, long> _spAwarded = new();
+        private bool _givesChampionExperience = true;
         private readonly TaskCompletionSource<PartyKillExperienceElsewhereEvent> _handed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         [TestInitialize]
@@ -89,6 +90,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
+            catalog.Setup(c => c.GivesChampionExperience(It.IsAny<short>())).Returns(() => _givesChampionExperience);
             catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _buffs = World.Create<BuffService>();
             World.Inject(catalog.Object);
@@ -201,6 +203,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(230L, _heroAwarded[_session.Character.CharacterId]);
             Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AMapWithoutChampionExperienceGivesOnlyTheOtherKinds()
+        {
+            _givesChampionExperience = false;
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(0L, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AnExperienceBonusMultipliesTheHeroExperienceBonus()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            WearBCards(new BCardDto { Type = BCardType.CardType.Item, SubType = 11, FirstData = 10 },
+                new BCardDto { Type = BCardType.CardType.FameAndHeroXp, SubType = 21, FirstData = 50 });
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(330L, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1100L, 110L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]

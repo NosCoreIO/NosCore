@@ -74,6 +74,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 5,
                     MapTypeName = "Act6.1",
                     PotionDelay = 300,
@@ -83,6 +84,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act62,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 5,
                     MapTypeName = "Act6.2",
                     PotionDelay = 300,
@@ -92,6 +94,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61A,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 5,
                     MapTypeName = "Act6.1a", // angel camp
                     PotionDelay = 300,
@@ -101,6 +104,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61D,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 5,
                     MapTypeName = "Act6.1d", // demon camp
                     PotionDelay = 300,
@@ -214,6 +218,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act7,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 10,
                     MapTypeName = "Act7",
                     PotionDelay = 300
@@ -221,6 +226,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.CelestialSpire,
+                    GivesChampionExperience = true,
                     GoldMultiplier = 10,
                     MapTypeName = "CelestialSpire",
                     PotionDelay = 300
@@ -228,18 +234,21 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act8,
+                    GivesChampionExperience = true,
                     MapTypeName = "Act8",
                     PotionDelay = 300
                 },
                 new()
                 {
                     MapTypeId = MapTypeType.Act9,
+                    GivesChampionExperience = true,
                     MapTypeName = "Act9",
                     PotionDelay = 300
                 },
                 new()
                 {
                     MapTypeId = MapTypeType.Act10,
+                    GivesChampionExperience = true,
                     MapTypeName = "Act10",
                     PotionDelay = 300
                 },

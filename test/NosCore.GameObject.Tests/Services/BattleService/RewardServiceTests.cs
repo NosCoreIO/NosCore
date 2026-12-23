@@ -82,6 +82,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _experience = new Mock<IExperienceProgressionService>();
             _catalog = new Mock<INpcCombatCatalog>();
             _catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
+            _catalog.Setup(c => c.GivesChampionExperience(It.IsAny<short>())).Returns(true);
             _catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             World.Inject(_catalog.Object);
