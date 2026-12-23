@@ -23,6 +23,7 @@ namespace NosCore.Parser.Tests
         private readonly List<MinigameRewardDto> _existingRewards = new();
         private readonly List<MinigameRewardDto> _savedRewards = new();
         private readonly List<MinigameScoreDto> _savedScores = new();
+        private readonly List<MinigameBoxDto> _savedBoxes = new();
         private readonly List<short> _deletedRewards = new();
         private MinigameParser _parser;
 
@@ -41,7 +42,11 @@ namespace NosCore.Parser.Tests
             scores.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MinigameScoreDto>>()))
                 .Callback<IEnumerable<MinigameScoreDto>>(rows => _savedScores.AddRange(rows))
                 .ReturnsAsync(true);
-            _parser = new MinigameParser(rewards.Object, scores.Object);
+            var boxes = DaoMock.Create<MinigameBoxDto, short>();
+            boxes.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MinigameBoxDto>>()))
+                .Callback<IEnumerable<MinigameBoxDto>>(rows => _savedBoxes.AddRange(rows))
+                .ReturnsAsync(true);
+            _parser = new MinigameParser(rewards.Object, scores.Object, boxes.Object);
         }
 
         [TestMethod]
@@ -82,6 +87,17 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEqual(new[] { (2034, 2), (2038, 2), (2042, 2), (2046, 2), (2189, 1) },
                 RewardsOf(3117).Where(r => r.Level == 2).Select(r => (r.Item, r.Amount)).ToList());
+        }
+
+        [TestMethod]
+        public async Task EveryRewardBoxWearsItsMinigameOut()
+        {
+            await _parser.InsertMinigamesAsync();
+
+            CollectionAssert.AreEquivalent(_savedRewards.Select(r => (r.MinigameVNum, r.Level)).Distinct().ToList(),
+                _savedBoxes.Select(b => (b.MinigameVNum, b.Level)).ToList());
+            CollectionAssert.AreEqual(new short[] { 5, 5, 5, 7, 10 },
+                _savedBoxes.Where(b => b.MinigameVNum == 3121).OrderBy(b => b.Level).Select(b => b.DurabilityCost).ToList());
         }
 
         private List<(int Level, int Item, int Amount)> RewardsOf(int minigame) =>

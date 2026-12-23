@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223102811_ServicePricesAndCardFamilies";
+    public override string LastMigrationId => "20261223113227_MinigameBoxes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2467,6 +2467,27 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("VNum");
 
                 b.ToTable("Mate");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.MinigameBox", b =>
+            {
+                b.Property<short>("MinigameBoxId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("DurabilityCost")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Level")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MinigameVNum")
+                    .HasColumnType("smallint");
+
+                b.HasKey("MinigameBoxId");
+
+                b.HasIndex("MinigameVNum");
+
+                b.ToTable("MinigameBox");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.MinigameReward", b =>
@@ -5208,6 +5229,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
 
                 b.Navigation("NpcMonster");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.MinigameBox", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Minigame")
+                    .WithMany()
+                    .HasForeignKey("MinigameVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Minigame");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.MinigameReward", b =>

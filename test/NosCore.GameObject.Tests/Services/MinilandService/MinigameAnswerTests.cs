@@ -83,6 +83,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .Concat(TenKinds.Select((vnum, index) => new MinigameRewardDto
                     { MinigameRewardId = (short)(5 + index), MinigameVNum = 3002, Level = 0, ItemVNum = vnum, Amount = 1 }))
                 .ToList(),
+            [new MinigameBoxDto { MinigameVNum = 3000, Level = 1, DurabilityCost = 15 }],
             new RandomProvider());
 
         [TestInitialize]

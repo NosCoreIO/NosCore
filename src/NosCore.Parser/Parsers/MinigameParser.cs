@@ -14,9 +14,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // Neither the reward boxes nor the score bands of the miniland minigames are in the client data.
+    // Neither the reward boxes, the wear they cause nor the score bands of the miniland minigames are in the client data.
     public class MinigameParser(IDao<MinigameRewardDto, short> minigameRewardDao,
-        IDao<MinigameScoreDto, short> minigameScoreDao) : IImporter
+        IDao<MinigameScoreDto, short> minigameScoreDao, IDao<MinigameBoxDto, short> minigameBoxDao) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertMinigamesAsync();
 
@@ -105,6 +105,14 @@ namespace NosCore.Parser.Parsers
             (MinigameType.MemoryTable, [999, 4999, 7999, 11999, 15999, 1000000]),
         ];
 
+        // The durability each of the five boxes costs the minigame it comes from.
+        private static readonly (short[] MinigameVNums, short[] DurabilityCosts)[] Wear =
+        [
+            ([3117, 3118, 3119, 3120, 3130, 3131], [10, 15, 20, 25, 30]),
+            ([3121, 3122, 3123, 3124], [5, 5, 5, 7, 10]),
+            ([3125, 3126, 3127, 3128], [7, 7, 7, 10, 15]),
+        ];
+
         public async Task InsertMinigamesAsync()
         {
             var rewards = Rewards
@@ -127,10 +135,22 @@ namespace NosCore.Parser.Parsers
                     MaximumScore = max
                 }))
                 .ToList();
+            var boxes = Wear
+                .SelectMany(w => w.MinigameVNums, (w, vnum) => (vnum, w.DurabilityCosts))
+                .SelectMany(w => w.DurabilityCosts.Select((cost, level) => (w.vnum, Level: (byte)level, cost)))
+                .Select((b, index) => new MinigameBoxDto
+                {
+                    MinigameBoxId = (short)index,
+                    MinigameVNum = b.vnum,
+                    Level = b.Level,
+                    DurabilityCost = b.cost
+                })
+                .ToList();
 
             await minigameRewardDao.TryDeleteAsync((await minigameRewardDao.LoadAllAsync()).Select(s => s.MinigameRewardId).ToList()).OrThrowAsync();
             await minigameRewardDao.TryInsertOrUpdateAsync(rewards).OrThrowAsync();
             await minigameScoreDao.TryInsertOrUpdateAsync(scores).OrThrowAsync();
+            await minigameBoxDao.TryInsertOrUpdateAsync(boxes).OrThrowAsync();
         }
     }
 }

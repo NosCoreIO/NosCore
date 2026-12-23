@@ -268,7 +268,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minilandPoints.GetDurabilityCost(tier));
+            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minigameRewards.GetDurabilityCost(table.MinigameVNum, tier));
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });

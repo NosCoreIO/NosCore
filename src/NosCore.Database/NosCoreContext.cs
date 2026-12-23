@@ -90,6 +90,8 @@ namespace NosCore.Database
 
         public virtual DbSet<MinigameReward>? MinigameReward { get; set; }
 
+        public virtual DbSet<MinigameBox>? MinigameBox { get; set; }
+
         public virtual DbSet<MinigameScore>? MinigameScore { get; set; }
 
         public virtual DbSet<MountMapSpeed>? MountMapSpeed { get; set; }
@@ -684,6 +686,12 @@ namespace NosCore.Database
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<MinigameReward>()
+                .HasOne(e => e.Minigame)
+                .WithMany()
+                .HasForeignKey(e => e.MinigameVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MinigameBox>()
                 .HasOne(e => e.Minigame)
                 .WithMany()
                 .HasForeignKey(e => e.MinigameVNum)

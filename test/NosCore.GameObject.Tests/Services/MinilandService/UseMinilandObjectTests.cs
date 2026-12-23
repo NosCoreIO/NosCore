@@ -59,6 +59,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                     { MinigameScoreId = (short)(10 + level), MinigameType = MinigameType.Sawmill, Level = (byte)level, MaximumScore = max })
                 .ToList(),
             [new MinigameRewardDto { MinigameRewardId = 0, MinigameVNum = 3000, Level = 0, ItemVNum = 1269, Amount = 1 }],
+            [],
             new RandomProvider());
 
         [TestInitialize]
