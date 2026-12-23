@@ -9,7 +9,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -22,10 +21,7 @@ using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
-using NosCore.Packets.ClientPackets.Families;
-using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -195,10 +191,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
 
-            return new FamilyWarehouseService(new WarehouseTransferService(World.InventoryService, hub.Object, warehouse.Object,
-                instances.Object, _items, _saves.Object,
-                World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration, World.ActionLog.Object), _log.Object, World.Clock,
+            var bag = new BagTransferService(World.InventoryService, _saves.Object, World.Create<ItemDeliveryService>(), instances.Object,
+                NullLogger<BagTransferService>.Instance, World.LogLanguageLocalizer);
+            return new FamilyWarehouseService(new WarehouseTransferService(bag, hub.Object, warehouse.Object, instances.Object, _items,
+                World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(), World.Clock, World.WorldConfiguration,
+                World.ActionLog.Object), _log.Object, World.Clock,
                 new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
         }
 

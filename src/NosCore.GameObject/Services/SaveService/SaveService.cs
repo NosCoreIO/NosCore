@@ -49,6 +49,13 @@ namespace NosCore.GameObject.Services.SaveService
             var character = session.Character;
             try
             {
+                // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
+                await using var transaction = daoTransactionScope.Begin();
+                if (!await alongside())
+                {
+                    return false;
+                }
+
                 var account = character.Account;
                 account.BankMoney = character.BankGold;
                 // Off a base map the saved position stays the last base-map one, so leaving an
@@ -67,13 +74,6 @@ namespace NosCore.GameObject.Services.SaveService
                 {
                     characterDto.Hp = 1;
                     characterDto.Mp = 1;
-                }
-
-                // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
-                await using var transaction = daoTransactionScope.Begin();
-                if (!await alongside())
-                {
-                    return false;
                 }
 
                 await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");

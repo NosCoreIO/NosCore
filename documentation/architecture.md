@@ -8,7 +8,7 @@ How NosCore is put together, for someone about to change it. Setting it up is in
 
 | Process | Role |
 |---|---|
-| `NosCore.MasterServer` | The one authority for whatever more than one channel can touch: who is connected, the bazaar, warehouses, mail, friends, family rows. |
+| `NosCore.MasterServer` | The one authority for whatever more than one channel can touch: who is connected, friends, family rows, and the bazaar, warehouses and mail as every channel shows them. An item or gold moving between those and a character is written by the channel, in the transaction that saves the character. |
 | `NosCore.LoginServer` | Checks an account and hands the client the list of channels. |
 | `NosCore.WorldServer` | One game channel: maps, monsters, players, combat. Several can run against one master. |
 | `NosCore.WebApi` | Account login for the launcher, and the player action log for game masters. Optional. |

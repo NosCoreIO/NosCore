@@ -4,26 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Database.Mapping;
-using NosCore.Algorithm.BazaarFeeService;
-using Microsoft.Extensions.Logging.Abstractions;
+using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.Algorithm.ShellService;
 using NosCore.Dao;
-using NosCore.Dao.Interfaces;
-using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
@@ -31,9 +23,7 @@ using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -44,10 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private const short ItemVNum = 1012;
 
         private BazaarTestMaster _master;
-        private InterceptingHub _hub;
-        private Mock<ISaveService> _saveService;
-        private IDao<EquipmentOptionDto, Guid> _optionDao;
-        private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
+        private StaleHub _hub;
         private ClientSession _seller;
         private ClientSession _buyer;
         private ClientSession _third;
@@ -66,12 +53,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             }
 
             _master = World.Create<BazaarTestMaster>();
-            _hub = new InterceptingHub(_master.Hub);
-            _saveService = new Mock<ISaveService>();
-            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
-            _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
-            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
+            _hub = new StaleHub(_master.Hub);
+            World.Inject<IBazaarHub>(_hub);
+            World.UseReal<IShellOptionService, NosCore.GameObject.Services.ShellOptionService.ShellOptionService>();
         }
 
         [TestMethod]
@@ -84,7 +68,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .Then(TheBuyerShouldHold_Items, 3)
                 .And(TheBuyerShouldHave_Gold, 850L)
                 .And(TheListingShouldHold_, (short)7)
-                .And(TheBuyerShouldHaveBeenSaved)
                 .ExecuteAsync();
         }
 
@@ -109,20 +92,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .And(TheBuyerHas_Gold, 1000L)
                 .WhenAsync(TheBuyerBuys_, (short)1)
                 .ThenAsync(TheBuyersWeaponShouldHaveAnOptionOfValue_Async, 7)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ABuyWhoseOptionsCannotBeCopiedIsCompensated()
-        {
-            await new Spec("A buy whose options cannot be copied is compensated")
-                .GivenAsync(AWeaponListingWithMaximumDamage_, (short)123)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(OptionsCannotBeCopied)
-                .WhenAsync(TheBuyerBuys_, (short)1)
-                .Then(TheBuyerShouldHave_Gold, 1000L)
-                .And(TheBuyerShouldHoldNoWeapon)
-                .And(TheListingShouldHold_, (short)1)
                 .ExecuteAsync();
         }
 
@@ -176,55 +145,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
-        public async Task ARetriedBuyIsChargedAndDeliveredOnce()
-        {
-            await new Spec("A retried buy is charged and delivered once")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(TheFirstBuyAnswerIsLostAfterTheMasterAppliedIt)
-                .WhenAsync(TheBuyerBuys_, (short)3)
-                .Then(TheBuyerShouldHold_Items, 3)
-                .And(TheBuyerShouldHave_Gold, 850L)
-                .And(TheListingShouldHold_, (short)7)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ABuyTheBuyerCannotReceiveIsCompensated()
-        {
-            await new Spec("A buy the buyer cannot receive is compensated")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(TheBuyersInventoryFillsWhileTheMasterAnswers)
-                .WhenAsync(TheBuyerBuys_, (short)3)
-                .Then(TheBuyerShouldHave_Gold, 1000L)
-                .And(TheListingShouldHold_, (short)10)
-                .AndAsync(TheSellerCollects)
-                .And(TheSellerShouldHave_Gold, 0L)
-                .And(TheSellerShouldHold_Items, 10)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ABuyWhoseAnswerNeverArrivesIsCompensated()
-        {
-            await new Spec("A buy the master applied but whose answer never arrives is compensated")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(TheMastersAnswerToTheBuyIsLost)
-                .WhenAsync(TheBuyerBuys_, (short)3)
-                .Then(TheBuyerShouldHave_Gold, 1000L)
-                .And(TheListingShouldHold_, (short)10)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task CollectingPaysForASaleThatLandsAfterTheListingWasRead()
         {
             await new Spec("Collecting pays for a sale that lands after the listing was read")
                 .GivenAsync(AListingOf_At_, (short)10, 50L)
                 .And(TheBuyerHas_Gold, 1000L)
-                .And(ASaleLandsBeforeTheSellersClaim)
+                .AndAsync(ASaleLandsUnseenByTheSeller)
                 .WhenAsync(TheSellerCollects)
                 .Then(TheSellerShouldHave_Gold, 47L)
                 .And(TheSellerShouldHold_Items, 9)
@@ -283,19 +209,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
-        public async Task ConcurrentBuysAndACollectionPayEachSaleOnce()
-        {
-            await new Spec("Concurrent buys and a collection pay each sale once")
-                .GivenAsync(AListingOf_At_, (short)4, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(TheThirdCharacterHas_Gold, 1000L)
-                .WhenAsync(TwoBuyersAndTheSellerActAtOnce)
-                .AndAsync(TheSellerCollectsWhatIsLeft)
-                .Then(TheGoldAndItemsShouldBalance)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task ListingPartOfAStackListsTheListedAmount()
         {
             await new Spec("Listing part of a stack lists the listed amount")
@@ -309,129 +222,17 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AListingTheSellerCannotPayForIsCompensated()
-        {
-            await new Spec("A listing the seller cannot pay for is compensated")
-                .Given(TheSellerHolds_Items, (short)99)
-                .And(TheSellerHas_Gold, 1000L)
-                .And(TheSellersGoldIsSpentWhileTheMasterAnswers)
-                .WhenAsync(TheSellerLists_, (short)50)
-                .Then(TheSellerShouldHold_Items, 99)
-                .And(BuyersShouldSee_Listings, 0)
-                .And(TheSellerShouldHave_Listings, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AListingWhoseSaveFailsIsCompensated()
-        {
-            await new Spec("A listing the database will not save goes back to the bag and off the bazaar")
-                .Given(TheSellerHolds_Items, (short)99)
-                .And(TheSellerHas_Gold, 1000L)
-                .And(TheDatabaseRefusesEverySave)
-                .WhenAsync(TheSellerLists_, (short)99)
-                .Then(TheSellerShouldHold_Items, 99)
-                .And(TheSellerShouldHave_Gold, 1000L)
-                .And(BuyersShouldSee_Listings, 0)
-                .And(TheSellerShouldHave_Listings, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheSaveThatStoresABuyRecordsItAndLaterSavesDoNot()
-        {
-            await new Spec("The save that stores a buy records it with the buyer, and later saves do not")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(SavesNoteTheBazaarOperationsTheyStore)
-                .WhenAsync(TheBuyerBuys_, (short)3)
-                .Then(TheBuyersSaveShouldHaveRecorded_Operations, 1)
-                .And(TheBuyerShouldHoldNoUnsettledOperation)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ABuyWhoseSaveFailsIsCompensated()
-        {
-            await new Spec("A buy the database will not save is taken back and the listing keeps its stock")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .And(TheDatabaseRefusesEverySave)
-                .WhenAsync(TheBuyerBuys_, (short)3)
-                .Then(TheBuyerShouldHold_Items, 0)
-                .And(TheBuyerShouldHave_Gold, 1000L)
-                .And(TheListingShouldHold_, (short)10)
-                .And(BuyersShouldSee_Listings, 1)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ACollectionWhoseSaveFailsIsCompensated()
-        {
-            await new Spec("A collection the database will not save is taken back and can be collected again")
-                .GivenAsync(AListingOf_At_, (short)10, 50L)
-                .And(TheBuyerHas_Gold, 1000L)
-                .AndAsync(TheBuyerBuys_, (short)4)
-                .And(TheDatabaseRefusesEverySave)
-                .WhenAsync(TheSellerCollects)
-                .Then(TheSellerShouldHave_Gold, 0L)
-                .And(TheSellerShouldHold_Items, 0)
-                .And(TheDatabaseSavesAgain)
-                .AndAsync(TheSellerCollects)
-                .And(TheSellerShouldHave_Gold, 190L)
-                .And(TheSellerShouldHold_Items, 6)
-                .And(TheListingShouldBeGone)
-                .ExecuteAsync();
-        }
-
-        private readonly List<Guid> _recordedOperations = [];
-
-        private void SavesNoteTheBazaarOperationsTheyStore() =>
-            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
-                .Callback<ClientSession>(session => _recordedOperations.AddRange(session.Character.AppliedBazaarOperations ?? []))
-                .ReturnsAsync(true);
-
-        private void TheBuyersSaveShouldHaveRecorded_Operations(int count) =>
-            Assert.AreEqual(count, _recordedOperations.Distinct().Count());
-
-        private void TheBuyerShouldHoldNoUnsettledOperation() =>
-            Assert.AreEqual(0, _buyer.Character.AppliedBazaarOperations?.Count ?? 0);
-
-        private void TheDatabaseRefusesEverySave() =>
-            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(false);
-
-        private void TheDatabaseSavesAgain() =>
-            _saveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
-
-        private IShellOptionService _failingOptions;
-
-        private void OptionsCannotBeCopied()
-        {
-            var failing = new Mock<IShellOptionService>();
-            failing.Setup(s => s.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>())).ReturnsAsync(false);
-            _failingOptions = failing.Object;
-        }
-
-        private void TheBuyerShouldHoldNoWeapon() =>
-            Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == 1));
-
-        private BazaarDesk NewTrade(IShellOptionService options) =>
-            BazaarDesk.Of(World.InventoryService, World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
-                World.LogLanguageLocalizer, options, new BazaarFeeService(),
-                World.GenerateItemProvider(), World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object, World.ActionLog.Object,
-                World.Create<ItemDeliveryService>());
+        private BazaarDesk Desk => World.Create<BazaarDesk>();
 
         private async Task AListingOf_At_(short amount, long price) =>
-            _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,
+            _listingId = await _master.ListAsync(_seller.Character.CharacterId, ItemVNum,
                 amount, price);
 
         private async Task AWeaponListingWithMaximumDamage_(short damage) =>
             _listingId = await _master.ListAsync(new WearableInstanceDto
             {
                 Id = Guid.NewGuid(), ItemVNum = 1, Amount = 1, Upgrade = 5, DamageMaximum = damage
-            }, _seller.Character.CharacterId, _seller.Character.Name, 50);
+            }, _seller.Character.CharacterId, 50);
 
         private void TheListingReachesTheBuyerAsTheBaseItemType()
         {
@@ -452,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private async Task TheListedWeaponHasAnOptionOfValue_(int value)
         {
             var weapon = _master.Registry.GetById(_listingId).NotNull().ItemInstance.Id;
-            await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
+            await World.EquipmentOptionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
             {
                 Id = Guid.NewGuid(), WearableInstanceId = weapon, Level = 1, Type = 1, Value = value
             }).OrThrowAsync();
@@ -465,14 +266,14 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             weapon.Item.IsSoldable = true;
             World.InventoryService.AddItemToPocket(_seller.Character,
                 InventoryItemInstance.Create(weapon, _seller.Character.CharacterId), NoscorePocketType.Equipment, 0);
-            await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
+            await World.EquipmentOptionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
             {
                 Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 1, Value = value
             }).OrThrowAsync();
         }
 
         private Task TheSellerListsTheWeapon() =>
-            NewTrade(_options).ListAsync(_seller, new CRegPacket
+            Desk.ListAsync(_seller, new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Equipment, Slot = 0, Amount = 1, Price = 10,
                     Durability = BazaarListingDuration.OneDay, IsPackage = false, Taxe = 0
@@ -481,7 +282,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private async Task TheListedWeaponShouldHaveAnOptionOfValue_Async(int value)
         {
             var listed = _master.Registry.GetBySellerId(_seller.Character.CharacterId).Single().ItemInstance.Id;
-            Assert.AreEqual(value, (await _options.LoadAsync(listed)).Single().Value);
+            Assert.AreEqual(value, (await World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>().LoadAsync(listed)).Single().Value);
         }
 
         private Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value) => WeaponShouldHaveAnOptionOfValueAsync(_buyer, value);
@@ -491,7 +292,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private async Task WeaponShouldHaveAnOptionOfValueAsync(ClientSession session, int value)
         {
             var weapon = session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstanceId;
-            Assert.AreEqual(value, (await _options.LoadAsync(weapon)).Single().Value);
+            Assert.AreEqual(value, (await World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>().LoadAsync(weapon)).Single().Value);
         }
 
         private void TheBuyersWeaponShouldHaveMaximumDamage_(short damage)
@@ -524,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             BuyAsync(_buyer, amount, _master.Registry.GetById(_listingId).NotNull().BazaarItem.Price);
 
         private Task BuyAsync(ClientSession session, short amount, long price) =>
-            NewTrade(_failingOptions ?? _options).BuyAsync(session, new CBuyPacket
+            Desk.BuyAsync(session, new CBuyPacket
             {
                 BazaarId = _listingId, Amount = amount, Price = price, VNum = ItemVNum
             });
@@ -534,135 +335,42 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private Task TheSellerBuysOwnListing() => BuyAsync(_seller, 1, 50);
 
         private Task TheSellerCollects() =>
-            NewTrade(_options).ClaimAsync(_seller, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
+            Desk.ClaimAsync(_seller, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
 
         private Task TheBuyerCollects() =>
-            NewTrade(_options).ClaimAsync(_buyer, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
+            Desk.ClaimAsync(_buyer, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
 
         private Task TheBuyerChangesThePriceTo_(long price) =>
-            NewTrade(_options).ChangePriceAsync(_buyer, new CModPacket { BazaarId = _listingId, Amount = 10, NewPrice = price, VNum = ItemVNum });
+            Desk.ChangePriceAsync(_buyer, new CModPacket { BazaarId = _listingId, Amount = 10, NewPrice = price, VNum = ItemVNum });
 
         private Task TheSellerLists_(short amount) =>
-            NewTrade(_options).ListAsync(_seller, new CRegPacket
+            Desk.ListAsync(_seller, new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Main, Slot = 0, Amount = amount, Price = 10,
                     Durability = BazaarListingDuration.OneDay, IsPackage = false, Taxe = 0
                 });
 
-        private void TheFirstBuyAnswerIsLostAfterTheMasterAppliedIt()
+        private async Task ASaleLandsUnseenByTheSeller()
         {
-            var lost = false;
-            _hub.Buy = async (operation, id, count, price, buyer) =>
-            {
-                var result = await _master.Hub.BuyBazaarAsync(operation, id, count, price, buyer);
-                if (!lost)
-                {
-                    lost = true;
-                    throw new TimeoutException();
-                }
-
-                return result;
-            };
-        }
-
-        private void TheMastersAnswerToTheBuyIsLost() =>
-            _hub.Buy = async (operation, id, count, price, buyer) =>
-            {
-                await _master.Hub.BuyBazaarAsync(operation, id, count, price, buyer);
-                throw new TimeoutException();
-            };
-
-        private void TheBuyersInventoryFillsWhileTheMasterAnswers()
-        {
-            _hub.Buy = async (operation, id, count, price, buyer) =>
-            {
-                var result = await _master.Hub.BuyBazaarAsync(operation, id, count, price, buyer);
-                var provider = World.GenerateItemProvider();
-                for (short slot = 0; slot < 2; slot++)
-                {
-                    var filler = provider.Create(1013, 1);
-                    filler.Id = Guid.NewGuid();
-                    World.InventoryService.AddItemToPocket(_buyer.Character,
-                        InventoryItemInstance.Create(filler, _buyer.Character.CharacterId), NoscorePocketType.Main, slot);
-                }
-
-                return result;
-            };
-        }
-
-        private void TheSellersGoldIsSpentWhileTheMasterAnswers()
-        {
-            _hub.Add = async request =>
-            {
-                var result = await _master.Hub.AddBazaarAsync(request);
-                _seller.Character.Gold = 0;
-                return result;
-            };
-        }
-
-        private void ASaleLandsBeforeTheSellersClaim()
-        {
-            _hub.Claim = async (operation, id, seller) =>
-            {
-                var buy = Guid.NewGuid();
-                await _master.Hub.BuyBazaarAsync(buy, id, 1, 50, _buyer.Character.CharacterId);
-                await _master.Hub.SettleBazaarAsync(buy);
-                return await _master.Hub.ClaimBazaarAsync(operation, id, seller);
-            };
+            var stale = Copy(_master.Registry.GetById(_listingId).NotNull());
+            await BuyAsync(_buyer, 1, 50);
+            _hub.Get = () => [stale];
         }
 
         private async Task TheBuyerReadsTheListingBeforeThePriceBecomes_(long price)
         {
-            var stale = (await _master.Hub.GetBazaar(_listingId, null, null, null, null, null, null, null, null)).Single();
-            var copy = new BazaarLink
-            {
-                SellerName = stale.SellerName,
-                BazaarItem = new BazaarItemDto
-                {
-                    BazaarItemId = _listingId, Amount = stale.BazaarItem.Amount, Price = stale.BazaarItem.Price,
-                    SellerId = stale.BazaarItem.SellerId
-                },
-                ItemInstance = new ItemInstanceDto
-                {
-                    Id = stale.ItemInstance.Id, ItemVNum = ItemVNum, Amount = stale.ItemInstance.Amount
-                }
-            };
-            await _master.Hub.ModifyBazaarAsync(Guid.NewGuid(), _listingId, _seller.Character.CharacterId, price);
-            _hub.Get = () => new List<BazaarLink> { copy };
+            var stale = Copy(_master.Registry.GetById(_listingId).NotNull());
+            await World.Create<BazaarListingService>().ChangePriceAsync(_listingId, _seller.Character.CharacterId, price);
+            await _master.Hub.RefreshBazaarAsync(_listingId);
+            _hub.Get = () => [stale];
         }
 
-        private async Task TwoBuyersAndTheSellerActAtOnce()
+        private static BazaarLink Copy(BazaarLink link) => new()
         {
-            using var barrier = new Barrier(3);
-            Task Run(Func<Task> action) => Task.Run(async () =>
-            {
-                barrier.SignalAndWait();
-                await action();
-            });
-            await Task.WhenAll(
-                Run(() => BuyAsync(_buyer, 1, 50)),
-                Run(() => BuyAsync(_third, 2, 50)),
-                Run(TheSellerCollects));
-        }
-
-        private async Task TheSellerCollectsWhatIsLeft()
-        {
-            for (var i = 0; (i < 5) && (_master.Registry.GetById(_listingId) != null); i++)
-            {
-                await TheSellerCollects();
-            }
-        }
-
-        private void TheGoldAndItemsShouldBalance()
-        {
-            Assert.IsNull(_master.Registry.GetById(_listingId));
-            var bought = _buyer.Character.Inventory.CountItem(ItemVNum)
-                + _third.Character.Inventory.CountItem(ItemVNum);
-            var spent = 2000 - _buyer.Character.Gold - _third.Character.Gold;
-            Assert.AreEqual(bought * 50L, spent);
-            Assert.AreEqual(bought * 50L - new BazaarFeeService().GetSaleTax(bought * 50L, false), _seller.Character.Gold);
-            Assert.AreEqual(4, bought + _seller.Character.Inventory.CountItem(ItemVNum));
-        }
+            SellerName = link.SellerName,
+            BazaarItem = link.BazaarItem,
+            ItemInstance = new ItemInstanceDto { Id = link.ItemInstance.Id, ItemVNum = link.ItemInstance.ItemVNum, Amount = link.ItemInstance.Amount }
+        };
 
         private void TheBuyerShouldHold_Items(int amount) =>
             Assert.AreEqual(amount, _buyer.Character.Inventory.CountItem(ItemVNum));
@@ -682,9 +390,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void TheListingPriceShouldBe_(long price) =>
             Assert.AreEqual(price, _master.Registry.GetById(_listingId)?.BazaarItem?.Price);
 
-        private void TheBuyerShouldHaveBeenSaved() =>
-            _saveService.Verify(s => s.SaveAsync(_buyer), Times.Once);
-
         private void TheSellersListingShouldHold_(short amount) =>
             Assert.AreEqual(amount, _master.Registry.GetBySellerId(_seller.Character.CharacterId).Single().ItemInstance?.Amount);
 
@@ -698,16 +403,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Assert.AreEqual(count, _master.Query.GetBazaar(-1, null, null, null, null, null, null, null, null).Count);
 
         private void TheSellerShouldHave_Listings(int count) =>
-            Assert.AreEqual(count, _master.Registry.CountBySellerId(_seller.Character.CharacterId));
+            Assert.AreEqual(count, _master.Registry.GetBySellerId(_seller.Character.CharacterId).Count());
 
-        // Forwards to the master, except where a test replaces one call to simulate a lost
-        // answer, a stale read or something changing while the master answers.
-        private sealed class InterceptingHub(IBazaarHub inner) : IBazaarHub
+        // Forwards to the master, except where a test answers with a listing read before it changed.
+        private sealed class StaleHub(IBazaarHub inner) : IBazaarHub
         {
             public Func<List<BazaarLink>>? Get { get; set; }
-            public Func<BazaarRequest, Task<LanguageKey>>? Add { get; set; }
-            public Func<Guid, long, short, long, long, Task<bool>>? Buy { get; set; }
-            public Func<Guid, long, long, Task<BazaarClaim?>>? Claim { get; set; }
 
             public Task<List<BazaarLink>> GetBazaar(long id, byte? index, byte? pageSize, BazaarListType? typeFilter,
                 byte? subTypeFilter, byte? levelFilter, byte? rareFilter, byte? upgradeFilter, long? sellerFilter) =>
@@ -718,22 +419,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
             public Task<List<BazaarLink>> SearchBazaarAsync(BazaarSearch search) => inner.SearchBazaarAsync(search);
 
-            public Task<LanguageKey> AddBazaarAsync(BazaarRequest bazaarRequest) =>
-                Add?.Invoke(bazaarRequest) ?? inner.AddBazaarAsync(bazaarRequest);
-
-            public Task<bool> BuyBazaarAsync(Guid operationId, long id, short count, long price, long buyerId) =>
-                Buy?.Invoke(operationId, id, count, price, buyerId)
-                ?? inner.BuyBazaarAsync(operationId, id, count, price, buyerId);
-
-            public Task<BazaarLink?> ModifyBazaarAsync(Guid operationId, long id, long sellerId, long price) =>
-                inner.ModifyBazaarAsync(operationId, id, sellerId, price);
-
-            public Task<BazaarClaim?> ClaimBazaarAsync(Guid operationId, long id, long sellerId) =>
-                Claim?.Invoke(operationId, id, sellerId) ?? inner.ClaimBazaarAsync(operationId, id, sellerId);
-
-            public Task<bool> SettleBazaarAsync(Guid operationId) => inner.SettleBazaarAsync(operationId);
-
-            public Task<bool> CompensateBazaarAsync(Guid operationId) => inner.CompensateBazaarAsync(operationId);
+            public Task<bool> RefreshBazaarAsync(long id) => inner.RefreshBazaarAsync(id);
         }
     }
 }

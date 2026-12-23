@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     public class BazaarExpiryMonitorTests
     {
         private TestWorld World;
-        private Mock<IBazaarSettlementService> Bazaar;
+        private Mock<IBazaarService> Bazaar;
         private Mock<ILogger<BazaarExpiryMonitor>> Logger;
         private BazaarExpiryMonitor Monitor;
         private int Baseline;
@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            Bazaar = World.Freeze<Mock<IBazaarSettlementService>>();
+            Bazaar = World.Freeze<Mock<IBazaarService>>();
             Logger = World.Freeze<Mock<ILogger<BazaarExpiryMonitor>>>();
             Bazaar.Setup(s => s.DeleteUncollectedAsync()).Returns(() =>
             {

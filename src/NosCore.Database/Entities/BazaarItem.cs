@@ -35,5 +35,8 @@ namespace NosCore.Database.Entities
         public long Price { get; set; }
 
         public long SellerId { get; set; }
+
+        // Raised by every change: an update of a listing changed since it was read is refused.
+        public int Revision { get; set; }
     }
 }

@@ -170,6 +170,7 @@ namespace NosCore.Tests.Shared
             RaidWinDao = Dao<RaidWin, RaidWinDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
             MailDao = Dao<Mail, MailDto, long>();
+            BazaarItemDao = Dao<BazaarItem, BazaarItemDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
             PlayerActionLogDao = Dao<PlayerActionLog, PlayerActionLogDto, long>();
 
@@ -207,6 +208,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.TransferService.ITransferService, GameObject.Services.TransferService.TransferService>();
             Fixture.UseReal<IInventoryService, InventoryService>();
             Fixture.UseReal<IInventoryMoveService, InventoryMoveService>();
+            Fixture.UseReal<IBagTransferService, BagTransferService>();
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
@@ -273,11 +275,12 @@ namespace NosCore.Tests.Shared
                     .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();
-            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListingService, GameObject.Services.BazaarService.BazaarListingService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarRegisterService, GameObject.Services.BazaarService.BazaarRegisterService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarPurchaseService, GameObject.Services.BazaarService.BazaarPurchaseService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarClaimService, GameObject.Services.BazaarService.BazaarClaimService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListingInfoService, GameObject.Services.BazaarService.BazaarListingInfoService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendRequestService, GameObject.Services.FriendService.FriendRequestService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendListService, GameObject.Services.FriendService.FriendListService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendStatusService, GameObject.Services.FriendService.FriendStatusService>();
@@ -482,6 +485,7 @@ namespace NosCore.Tests.Shared
         public IDao<RaidWinDto, Guid> RaidWinDao { get; }
         public IDao<EquipmentOptionDto, Guid> EquipmentOptionDao { get; }
         public IDao<MailDto, long> MailDao { get; }
+        public IDao<BazaarItemDto, long> BazaarItemDao { get; }
 
         public List<ItemDto> ItemList { get; } = new()
         {

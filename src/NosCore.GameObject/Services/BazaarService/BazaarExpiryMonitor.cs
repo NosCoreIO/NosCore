@@ -7,16 +7,14 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.GameObject.InterChannelCommunication;
 using NosCore.Shared.I18N;
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
-    public class BazaarExpiryMonitor(IBazaarSettlementService bazaarSettlement, MasterClientList masterClientList, TimeProvider time,
+    public class BazaarExpiryMonitor(IBazaarService bazaarService, TimeProvider time,
             ILogger<BazaarExpiryMonitor> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : BackgroundService
     {
@@ -29,21 +27,16 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 try
                 {
-                    var online = masterClientList.ConnectedAccounts.Values
-                        .SelectMany(accounts => accounts.Values)
-                        .Select(subscriber => subscriber.ConnectedCharacter?.Id)
-                        .OfType<long>()
-                        .ToHashSet();
-                    await bazaarSettlement.ResolveAbandonedAsync(online);
+                    await bazaarService.RefreshMissedAsync();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogError(ex, logLanguage[LogLanguageKey.BAZAAR_RESOLVE_ERROR]);
+                    logger.LogError(ex, logLanguage[LogLanguageKey.BAZAAR_REFRESH_ERROR]);
                 }
 
                 try
                 {
-                    await bazaarSettlement.DeleteUncollectedAsync();
+                    await bazaarService.DeleteUncollectedAsync();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

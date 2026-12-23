@@ -7,17 +7,14 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
-using NosCore.GameObject.Services.BazaarService;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Tests.Shared;
-using NosCore.Tests.Shared.BDD.Steps;
 using SpecLight;
 using System.Collections.Generic;
 using System.Linq;
@@ -39,7 +36,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            World.UseReal<IBazaarListingInfoService, BazaarListingInfoService>();
             BazaarHub = World.Freeze<Mock<IBazaarHub>>();
             BazaarHub.Setup(b => b.GetBazaar(It.IsAny<long>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
                     It.IsAny<BazaarListType?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(),

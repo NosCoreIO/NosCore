@@ -5,8 +5,6 @@
 //
 
 using Microsoft.Extensions.Logging;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.WebApi;
@@ -16,8 +14,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -25,7 +21,6 @@ using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -39,10 +34,9 @@ namespace NosCore.GameObject.Services.BazaarService
         Task BuyAsync(ClientSession session, CBuyPacket purchase);
     }
 
-    public class BazaarPurchaseService(IBazaarTradeService trade, IInventoryService inventoryService, IBazaarHub bazaarHub,
-            IDao<IItemInstanceDto?, Guid> itemInstanceDao, ILogger<BazaarPurchaseService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IShellOptionService shellOptionService,
-            IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
+    public class BazaarPurchaseService(IBagTransferService bag, IInventoryService inventoryService, IBazaarHub bazaarHub,
+            IBazaarListingService listings, ILogger<BazaarPurchaseService> logger,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPubSubHub pubSubHub, ISerializer packetSerializer,
             IBazaarListService bazaarList, IPlayerActionLogService playerActionLog)
         : IBazaarPurchaseService
     {
@@ -81,53 +75,19 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            // The bought amount is delivered from a copy taken now: once claimed, the listing only
-            // holds what is left, or nothing at all. The copy is read from the database because the
-            // listing crossed the bus as the base item type.
-            var listedId = bz.ItemInstance.Id;
-            var listed = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == listedId);
-            if (listed == null)
+            var characterId = session.Character.CharacterId;
+            var (state, placed) = await bag.PutInAsync(session, async () =>
+                await listings.SellAsync(purchase.BazaarId, characterId, purchase.Amount, purchase.Price) is { } bought
+                    ? new BagArrival(bought, -price)
+                    : null);
+            if (state != BagTransferState.NoRoom)
             {
-                await SendOfferUpdatedAsync(session);
-                return;
+                await bazaarList.RefreshAsync(purchase.BazaarId);
             }
-
-            var item = itemProvider.Convert(listed);
-            item.Id = Guid.NewGuid();
-            item.Amount = purchase.Amount;
-
-            List<PlacedStack>? placed = null;
-            var (state, _) = await trade.TradeAsync(session, LogLanguageKey.BAZAAR_BUY_ERROR,
-                operationId => bazaarHub.BuyBazaarAsync(operationId, purchase.BazaarId, purchase.Amount, purchase.Price,
-                    session.Character.CharacterId),
-                claimed => claimed,
-                async _ =>
-                {
-                    if (!BazaarHubOperations.CanApply(session) || (session.Character.Gold < price)
-                        || !await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
-                    {
-                        return null;
-                    }
-
-                    placed = inventoryService.PlaceItem(session.Character,
-                        InventoryItemInstance.Create(item, session.Character.CharacterId));
-                    if (placed is not { Count: > 0 })
-                    {
-                        await BazaarHubOperations.DropAsync(itemInstanceDao, item);
-                        return null;
-                    }
-
-                    session.Character.Gold -= price;
-                    return async () =>
-                    {
-                        session.Character.Gold += price;
-                        await trade.TakeBackAsync(session, placed, item);
-                    };
-                });
 
             switch (state)
             {
-                case BazaarTradeState.Settled when placed is { Count: > 0 }:
+                case BagTransferState.Stored:
                     foreach (var action in PlayerAction.OfPlaced(PlayerActionType.BazaarBought, placed, bz.BazaarItem.SellerId, price))
                     {
                         playerActionLog.Record(session.Character, action);
@@ -152,12 +112,8 @@ namespace NosCore.GameObject.Services.BazaarService
                     await TellTheSellerAsync(bz, purchase.Amount);
                     return;
 
-                case BazaarTradeState.NotApplied:
-                    if (BazaarHubOperations.CanApply(session))
-                    {
-                        await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
-                    }
-
+                case BagTransferState.NoRoom:
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                     return;
 
                 default:

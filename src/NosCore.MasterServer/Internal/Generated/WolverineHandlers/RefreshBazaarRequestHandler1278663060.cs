@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: ModifyBazaarRequestHandler508393331
+    // START: RefreshBazaarRequestHandler1278663060
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class ModifyBazaarRequestHandler508393331 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class RefreshBazaarRequestHandler1278663060 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
 
-        public ModifyBazaarRequestHandler508393331(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
+        public RefreshBazaarRequestHandler1278663060(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
         {
             _serviceScopeFactory = serviceScopeFactory;
         }
@@ -22,13 +22,13 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var bazaarHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.BazaarHub>(serviceScope.ServiceProvider);
             // The actual message body
-            var modifyBazaarRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.ModifyBazaarRequest)context.Envelope.Message;
+            var refreshBazaarRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.RefreshBazaarRequest)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.BazaarHubReceiver");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.BazaarHubReceiver");
             
             // The actual message execution
-            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.BazaarHubReceiver.Handle(modifyBazaarRequest, bazaarHub).ConfigureAwait(false);
+            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub.BazaarHubReceiver.Handle(refreshBazaarRequest, bazaarHub).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
@@ -36,7 +36,7 @@ namespace Internal.Generated.WolverineHandlers
         }
     }
 
-    // END: ModifyBazaarRequestHandler508393331
+    // END: RefreshBazaarRequestHandler1278663060
     
     
 }

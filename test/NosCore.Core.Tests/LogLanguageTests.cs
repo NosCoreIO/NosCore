@@ -54,7 +54,7 @@ namespace NosCore.Core.Tests
             }
         }
 
-        // Values returned by the friend, blacklist and bazaar services as outcomes and turned into client strings by
+        // Values returned by the friend and blacklist services as outcomes and turned into client strings by
         // their handlers; they are never looked up as text.
         private static readonly HashSet<LanguageKey> ResultCodes =
         [
@@ -62,7 +62,6 @@ namespace NosCore.Core.Tests
             LanguageKey.CANT_BLOCK_FAMILY_MEMBER, LanguageKey.CANT_BLOCK_FRIEND, LanguageKey.FRIENDLIST_FULL,
             LanguageKey.FRIENDLIST_FULL_FOR_TARGET, LanguageKey.FRIEND_ADDED,
             LanguageKey.FRIEND_REJECTED, LanguageKey.FRIEND_REQUEST_BLOCKED, LanguageKey.FRIEND_REQUEST_SENT,
-            LanguageKey.LIMIT_EXCEEDED, LanguageKey.OBJECT_IN_BAZAAR,
         ];
 
         [TestMethod]

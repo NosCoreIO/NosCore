@@ -7,22 +7,15 @@
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Shared.Enumerations;
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Audit;
@@ -36,9 +29,8 @@ namespace NosCore.GameObject.Services.BazaarService
     }
 
     // A seller collecting what a listing earned, and what is left of it once it sold out, expired or is withdrawn.
-    public class BazaarClaimService(IBazaarTradeService trade, IInventoryService inventoryService, IOptions<WorldConfiguration> configuration,
-            IBazaarHub bazaarHub, IDao<IItemInstanceDto?, Guid> itemInstanceDao, IShellOptionService shellOptionService,
-            IBazaarFeeService bazaarFeeService, IItemGenerationService itemProvider, IBazaarListService bazaarList,
+    public class BazaarClaimService(IBagTransferService bag, IInventoryService inventoryService, IOptions<WorldConfiguration> configuration,
+            IBazaarHub bazaarHub, IBazaarListingService listings, IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
             IPlayerActionLogService playerActionLog)
         : IBazaarClaimService
     {
@@ -71,97 +63,56 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            List<PlacedStack>? placed = null;
-            var (state, claim) = await trade.TradeAsync(session, LogLanguageKey.BAZAAR_DELETE_ERROR,
-                operationId => bazaarHub.ClaimBazaarAsync(operationId, claimPacket.BazaarId, session.Character.CharacterId),
-                answer => answer != null,
-                async answer =>
-                {
-                    if (answer is null || !BazaarHubOperations.CanApply(session) || (session.Character.Gold + answer.Gold > maxGold))
-                    {
-                        return null;
-                    }
-
-                    IItemInstance? item = null;
-
-                    if (answer.Item != null)
-                    {
-                        // Read back from the database: the claim crossed the bus as the base item type.
-                        var listedId = answer.Item.Id;
-                        var listed = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == listedId);
-                        item = itemProvider.Convert(listed ?? answer.Item);
-                        item.Id = Guid.NewGuid();
-                        item.Amount = answer.ReturnedAmount;
-                        if (!await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
-                        {
-                            return null;
-                        }
-
-                        placed = inventoryService.PlaceItem(session.Character,
-                            InventoryItemInstance.Create(item, session.Character.CharacterId));
-                        if (placed is not { Count: > 0 })
-                        {
-                            await BazaarHubOperations.DropAsync(itemInstanceDao, item);
-                            return null;
-                        }
-                    }
-
-                    session.Character.Gold += answer.Gold;
-                    return async () =>
-                    {
-                        session.Character.Gold -= answer.Gold;
-                        if (placed != null && item != null)
-                        {
-                            await trade.TakeBackAsync(session, placed, item);
-                        }
-                    };
-                });
-
-            if (state != BazaarTradeState.Settled || claim == null)
+            BazaarCollection? collected = null;
+            var (state, placed) = await bag.PutInAsync(session, async () =>
             {
-                if (state != BazaarTradeState.NotApplied || BazaarHubOperations.CanApply(session))
-                {
-                    await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
-                }
-
+                collected = await listings.CollectAsync(claimPacket.BazaarId, session.Character.CharacterId);
+                return collected != null && session.Character.Gold + collected.Gold <= maxGold
+                    ? new BagArrival(collected.Unsold, collected.Gold)
+                    : null;
+            });
+            await bazaarList.RefreshAsync(claimPacket.BazaarId);
+            if (state != BagTransferState.Stored || collected == null)
+            {
+                await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
                 return;
             }
 
+            var returned = (short)(collected.Listing.Amount - collected.SoldAmount);
             // A sold-out listing hands back gold only; its row keeps the listed instance to tie it to the listing.
-            var claimed = placed is { Count: > 0 }
-                ? PlayerAction.OfPlaced(PlayerActionType.BazaarClaimed, placed, gold: claim.Gold)
+            var claimed = placed.Count > 0
+                ? PlayerAction.OfPlaced(PlayerActionType.BazaarClaimed, placed, gold: collected.Gold)
                 : [new PlayerAction(PlayerActionType.BazaarClaimed)
                 {
                     ItemVNum = bz.ItemInstance.ItemVNum,
                     ItemInstanceId = bz.ItemInstance.Id,
-                    Amount = claim.ReturnedAmount,
-                    Gold = claim.Gold
+                    Amount = returned,
+                    Gold = collected.Gold
                 }];
             foreach (var action in claimed)
             {
                 playerActionLog.Record(session.Character, action);
             }
 
-            var newInv = placed?.Select(p => p.Stack).ToList();
-            var listing = claim.Listing;
+            var listing = collected.Listing;
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
-                2, bz.ItemInstance.ItemVNum.ToString(), claim.ReturnedAmount));
+                2, bz.ItemInstance.ItemVNum.ToString(), returned));
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompletedWithGoldUsed,
-                4, claim.Gold));
+                4, collected.Gold));
             await session.SendPacketAsync(session.Character.GenerateGold());
-            if (newInv != null)
+            if (placed.Count > 0)
             {
-                await session.SendPacketAsync(newInv.GeneratePocketChange());
+                await session.SendPacketAsync(placed.Select(p => p.Stack).ToList().GeneratePocketChange());
             }
 
             await session.SendPacketAsync(new RCScalcPacket
             {
                 Type = VisualType.Player,
                 Price = listing.Price,
-                RemainingAmount = claim.SoldAmount,
+                RemainingAmount = collected.SoldAmount,
                 Amount = listing.Amount,
-                Taxes = (short)claim.Taxes,
-                Total = claim.Gold + claim.Taxes,
+                Taxes = (short)collected.Taxes,
+                Total = collected.Gold + collected.Taxes,
                 ItemVNum = bz.ItemInstance.ItemVNum
             });
             await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
