@@ -23,15 +23,13 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class VitalityService(
     IHpService hpService,
     IMpService mpService,
-    EquipmentService.IEquipmentStatsService equipmentStatsService,
-    IBuffService buffService,
-    SkillService.IPassiveSkillService passiveSkillService) : IVitalityService, ISingletonService
+    ILastingEffectService lastingEffects,
+    IBuffService buffService) : IVitalityService, ISingletonService
 {
     public bool Refresh(PlayerComponentBundle character)
     {
-        var gear = equipmentStatsService.Resolve(character);
-        var cards = gear.BCards.Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards))
-            .Concat(passiveSkillService.GetBCards(character));
+        var (gear, lines) = lastingEffects.Of(character);
+        var cards = lines.Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards));
 
         var baseHp = (int)hpService.GetHp(character.Class, character.Level);
         var baseMp = (int)mpService.GetMp(character.Class, character.Level);

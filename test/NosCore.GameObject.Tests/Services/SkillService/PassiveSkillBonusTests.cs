@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         [TestMethod]
         public void ALifeCourseRaisesTheMaximumHp()
         {
-            var vitality = new VitalityService(new HpService(), new MpService(), _equipment.Object, _buffs.Object, _passives);
+            var vitality = new VitalityService(new HpService(), new MpService(), Effects.Lasting(_equipment.Object, _passives), _buffs.Object);
             vitality.Refresh(_session.Character);
             var before = _session.Character.MaxHp;
 

@@ -8,18 +8,14 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
-using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.SkillService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class DebuffResistanceService(
-    IEquipmentStatsService equipmentStatsService,
-    IPassiveSkillService passiveSkillService,
+    ILastingEffectService lastingEffects,
     ICardCatalog cardCatalog) : IDebuffResistanceService, ISingletonService
 {
     // The data names a buff family and a level but no percentage; the item descriptions only
@@ -54,17 +50,13 @@ public sealed class DebuffResistanceService(
             modifier += Sum(buff.BCards, card);
         }
 
-        if (target is PlayerComponentBundle character)
+        var lasting = lastingEffects.Of(target);
+        modifier += Sum(lasting.Lines, card);
+        foreach (var resistance in lasting.Gear.DebuffFamilyResistances ?? [])
         {
-            var gear = equipmentStatsService.Resolve(character);
-            modifier += Sum(gear.BCards, card);
-            modifier += Sum(passiveSkillService.GetBCards(character), card);
-            foreach (var resistance in gear.DebuffFamilyResistances ?? [])
+            if (resistance.Covers(card))
             {
-                if (resistance.Covers(card))
-                {
-                    modifier -= resistance.Percent;
-                }
+                modifier -= resistance.Percent;
             }
         }
 

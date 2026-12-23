@@ -65,9 +65,7 @@ namespace NosCore.GameObject.Services.MinilandService
     }
 
     public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
-        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IBuffService buffService,
-        IEquipmentStatsService equipmentStatsService, ICardCatalog cardCatalog,
-        IPassiveSkillService passiveSkillService,
+        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IHeldEffectService heldEffects,
         IMinilandService minilandProvider) : IMinigameService
     {
         public Task AnswerAsync(ClientSession session, MinigamePacket packet)
@@ -115,11 +113,7 @@ namespace NosCore.GameObject.Services.MinilandService
         private long RewardCost(PlayerComponentBundle player)
         {
             var reduction = 0;
-            var cards = buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
-                .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
-                .Concat(player.MedalBCards(itemCatalog, cardCatalog))
-                .Concat(passiveSkillService.GetBCards(player));
-            foreach (var bCard in cards)
+            foreach (var bCard in heldEffects.Of(player))
             {
                 switch (bCard.Effect())
                 {

@@ -3,25 +3,17 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
-using System.Collections.Generic;
-using System.Linq;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.GameObject.Services.SkillService;
 
 namespace NosCore.GameObject.Services.BattleService.KillRewards;
 
-public sealed class LootBonusService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    IItemCatalog itemCatalog, ICardCatalog cardCatalog, IPassiveSkillService passiveSkillService) : ILootBonusService
+public sealed class LootBonusService(IHeldEffectService heldEffects) : ILootBonusService
 {
     public (int Double, int None) DropChances(PlayerComponentBundle player)
     {
         int doubleChance = 0, noDropChance = 0;
-        foreach (var bCard in Cards(player))
+        foreach (var bCard in heldEffects.Of(player))
         {
             switch (bCard.Effect())
             {
@@ -43,7 +35,7 @@ public sealed class LootBonusService(IBuffService buffService, IEquipmentStatsSe
     private int GoldBonusPercent(PlayerComponentBundle player)
     {
         var percent = 0;
-        foreach (var bCard in Cards(player))
+        foreach (var bCard in heldEffects.Of(player))
         {
             switch (bCard.Effect())
             {
@@ -58,10 +50,4 @@ public sealed class LootBonusService(IBuffService buffService, IEquipmentStatsSe
 
         return percent;
     }
-
-    private IEnumerable<BCardDto> Cards(PlayerComponentBundle player) =>
-        buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
-            .Concat(player.MedalBCards(itemCatalog, cardCatalog))
-            .Concat(passiveSkillService.GetBCards(player));
 }

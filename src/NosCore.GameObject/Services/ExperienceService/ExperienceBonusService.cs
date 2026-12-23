@@ -14,17 +14,12 @@ using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.ExperienceService
 {
-    public sealed class ExperienceBonusService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-        IItemCatalog itemCatalog, ICardCatalog cardCatalog, SkillService.IPassiveSkillService passiveSkillService) : IExperienceBonusService
+    public sealed class ExperienceBonusService(IHeldEffectService heldEffects) : IExperienceBonusService
     {
         public ExperienceBonus GetBonus(PlayerComponentBundle player)
         {
             var totals = new ExperienceTotals();
-            var cards = buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
-                .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
-                .Concat(player.MedalBCards(itemCatalog, cardCatalog))
-                .Concat(passiveSkillService.GetBCards(player));
-            foreach (var bCard in cards)
+            foreach (var bCard in heldEffects.Of(player))
             {
                 BCardEffectDispatch.ApplyExperience(new BCardLineContext<ExperienceTotals>(totals, bCard, player.Level));
             }
