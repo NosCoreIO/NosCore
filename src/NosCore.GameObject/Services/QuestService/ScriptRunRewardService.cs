@@ -8,6 +8,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.SkillService;
@@ -21,7 +22,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.QuestService
 {
     public class ScriptRunRewardService(IInventoryService inventoryService, List<ScriptRunRewardDto> rewards, ISkillService skillService,
-        IItemGenerationService itemGenerationService) : IScriptRunRewardService
+        IItemGenerationService itemGenerationService, IExperienceProgressionService progression) : IScriptRunRewardService
     {
         private readonly ILookup<System.Guid, ScriptRunRewardDto> _byStep = rewards.ToLookup(r => r.ScriptId);
 
@@ -36,6 +37,16 @@ namespace NosCore.GameObject.Services.QuestService
             var skillLearnt = false;
             foreach (var reward in _byStep[runStep.Id].OrderBy(r => r.Order))
             {
+                if (reward.Level is { } level && character.Level < level)
+                {
+                    await progression.SetLevelAsync(character, level);
+                }
+
+                if (reward.JobLevel is { } jobLevel && character.JobLevel < jobLevel)
+                {
+                    await progression.SetJobLevelAsync(character, jobLevel);
+                }
+
                 if (reward.SkillVNum is { } skill)
                 {
                     skillLearnt |= await skillService.GrantAsync(character, skill);

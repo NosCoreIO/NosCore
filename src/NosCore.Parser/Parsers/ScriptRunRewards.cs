@@ -10,7 +10,7 @@ using System.Collections.Generic;
 namespace NosCore.Parser.Parsers
 {
     public sealed record ScriptRunRewardLine(short? SkillVNum = null, short? ItemVNum = null, short Amount = 1,
-        sbyte Rare = 0, byte Upgrade = 0, Game18NConstString? Line = null, Game18NConstString? Notice = null);
+        sbyte Rare = 0, byte Upgrade = 0, byte? Level = null, byte? JobLevel = null, Game18NConstString? Line = null, Game18NConstString? Notice = null);
 
     // What each tutorial "run" step hands over, in order, as one packet trace per run shows it. The rare and
     // upgrade of each item are those of that single trace.
@@ -48,11 +48,17 @@ namespace NosCore.Parser.Parsers
                     new(SkillVNum: 210),
                     new(SkillVNum: 301),
                 ],
+                [15] = [new(Level: 10)],
+                [19] = [new(Level: 14, JobLevel: 15)],
+                [20] = [new(Level: 15, JobLevel: 16)],
+                [21] = [new(Level: 16, JobLevel: 17)],
+                [22] = [new(Level: 17, JobLevel: 18)],
                 [23] =
                 [
                     new(ItemVNum: 62, Upgrade: 3, Line: Game18NConstString.CombinationThreeAdventuerShoesReceived,
                         Notice: Game18NConstString.CombinationThreeAdventuerShoesReceived),
                 ],
+                [24] = [new(JobLevel: 19)],
                 [28] =
                 [
                     new(ItemVNum: 2018, Line: Game18NConstString.ReceivedDeliciousLunch,

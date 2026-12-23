@@ -102,6 +102,8 @@ namespace NosCore.Parser.Parsers
                     Amount = line.Amount,
                     Rare = line.Rare,
                     Upgrade = line.Upgrade,
+                    Level = line.Level,
+                    JobLevel = line.JobLevel,
                     Line = line.Line,
                     Notice = line.Notice,
                 }));
