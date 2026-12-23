@@ -4,16 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Dao;
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.CellonService;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -40,7 +37,6 @@ namespace NosCore.GameObject.Services.UpgradeService;
 [UsedImplicitly]
 public sealed class CellonOperation(IInventoryService inventoryService,
     IRandomProvider random, IPlayerActionLogService playerActionLog,
-    IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     ICellonService cellonService)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
@@ -94,32 +90,20 @@ public sealed class CellonOperation(IInventoryService inventoryService,
         return data.Taken.Contains((byte)data.Option.Type) ? UpgradeOutcome.Failure : UpgradeOutcome.Success;
     }
 
-    protected override async Task StoreOutcomeAsync(UpgradeContext ctx, UpgradeOutcome outcome)
-    {
-        if (outcome != UpgradeOutcome.Success)
-        {
-            return;
-        }
-
-        var data = ctx.Data<CellonRollData>();
-        var option = data.Option ?? throw new InvalidOperationException("No cellon option was rolled.");
-        data.Added = await equipmentOptionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
-        {
-            Id = Guid.NewGuid(),
-            WearableInstanceId = ctx.Source.ItemInstanceId,
-            Level = data.Level,
-            Type = (byte)option.Type,
-            Value = option.Minimum + Roll(option.Maximum - option.Minimum + 1),
-        }).OrThrowAsync();
-    }
-
     protected override void ApplySuccess(UpgradeContext ctx)
     {
         var jewel = (WearableInstance)ctx.Source.ItemInstance;
         var data = ctx.Data<CellonRollData>();
+        var option = data.Option ?? throw new InvalidOperationException("No cellon option was rolled.");
         jewel.Cellon = (byte)(data.Taken.Count + 1);
-        // Replaced rather than appended to: combat may be reading the current list.
-        jewel.EquipmentOptions = [.. jewel.EquipmentOptions ?? [], data.Added ?? throw new InvalidOperationException("The cellon option was not stored.")];
+        jewel.ChangeOptions([.. jewel.EquipmentOptions ?? [], new EquipmentOptionDto
+        {
+            Id = Guid.NewGuid(),
+            WearableInstanceId = jewel.Id,
+            Level = data.Level,
+            Type = (byte)option.Type,
+            Value = option.Minimum + Roll(option.Maximum - option.Minimum + 1),
+        }]);
     }
 
     // The cellon is destroyed either way, so a failed roll leaves the jewel untouched.
@@ -183,7 +167,5 @@ public sealed class CellonOperation(IInventoryService inventoryService,
         public HashSet<byte> Taken { get; } = taken;
 
         public CellonOption? Option { get; set; }
-
-        public EquipmentOptionDto? Added { get; set; }
     }
 }

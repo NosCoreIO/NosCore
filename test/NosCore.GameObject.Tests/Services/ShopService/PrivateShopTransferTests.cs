@@ -7,6 +7,7 @@
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.DignityService;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -61,7 +62,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private readonly Dictionary<short, Guid> _ownerInstances = new();
         private Exception _buyFailure;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
-        private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
         private Guid _weaponId;
 
         [TestInitialize]
@@ -92,7 +92,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
-            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
 
             _buyer.Character.Gold = 10_000;
             _secondBuyer.Character.Gold = 10_000;
@@ -386,7 +385,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
             Assert.AreNotEqual(_weaponId, weapon.ItemInstanceId);
-            Assert.AreEqual(value, (await _options.LoadAsync(weapon.ItemInstanceId)).Single().Value);
+            Assert.AreEqual(value, (await _optionDao.Where(o => o.WearableInstanceId == weapon.ItemInstanceId).ToListAsync()).Single().Value);
         }
 
         private Task TheOwnerOpensTheShop() =>

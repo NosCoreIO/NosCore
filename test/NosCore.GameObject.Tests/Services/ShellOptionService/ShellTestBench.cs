@@ -26,52 +26,21 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Tests.Services.ShellOptionService
 {
-    // The real shell option service over an in-memory option table, plus helpers to put shells,
+    // The real shell option service, plus helpers to put shells,
     // equipment and consumables in a test character's inventory.
     public sealed class ShellTestBench
     {
         public const short PearlVNum = 1429;
         public const short EraserVNum = 1430;
 
-        public List<EquipmentOptionDto> Options { get; } = new();
-
         public Mock<IRandomProvider> Random { get; } = new();
-
-        // Every option write fails, as when the database is unreachable.
-        public bool WritesFail { get; set; }
 
         public GameObject.Services.ShellOptionService.ShellOptionService Service { get; }
 
         public ShellTestBench()
         {
-            var dao = DaoMock.Create<EquipmentOptionDto, Guid>();
-            dao.Setup(d => d.Where(It.IsAny<Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns((Expression<Func<EquipmentOptionDto, bool>> p) => (Options.Where(p.Compile()).ToList()).AsAsyncQueryable());
-            dao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<EquipmentOptionDto>>()))
-                .Returns((IEnumerable<EquipmentOptionDto> dtos) =>
-                {
-                    if (WritesFail)
-                    {
-                        return Task.FromResult(false);
-                    }
-
-                    Options.AddRange(dtos);
-                    return Task.FromResult(true);
-                });
-            dao.Setup(d => d.TryDeleteAsync(It.IsAny<IEnumerable<Guid>>()))
-                .Returns((IEnumerable<Guid> ids) =>
-                {
-                    if (WritesFail)
-                    {
-                        return Task.FromResult<IEnumerable<EquipmentOptionDto>?>(null);
-                    }
-
-                    var keys = ids.ToHashSet();
-                    var removed = Options.Where(o => keys.Contains(o.Id)).ToList();
-                    Options.RemoveAll(o => keys.Contains(o.Id));
-                    return Task.FromResult<IEnumerable<EquipmentOptionDto>?>(removed);
-                });
-            Service = new GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), Random.Object, dao.Object);
+            Service = new GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), Random.Object,
+                DaoMock.Create<EquipmentOptionDto, Guid>().Object);
         }
 
         public static InventoryItemInstance Shell(ClientSession session, short slot, byte subType, ShellType type, short rare, byte level) =>
@@ -101,18 +70,18 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             return inventoryItem;
         }
 
-        public void GiveOptions(InventoryItemInstance piece, params (byte Level, byte Type, int Value)[] options) =>
-            Options.AddRange(options.Select(o => new EquipmentOptionDto
+        public static void GiveOptions(InventoryItemInstance piece, params (byte Level, byte Type, int Value)[] options) =>
+            ((IItemWithOptions)piece.ItemInstance).EquipmentOptions = options.Select(o => new EquipmentOptionDto
             {
                 Id = Guid.NewGuid(),
                 WearableInstanceId = piece.ItemInstanceId,
                 Level = o.Level,
                 Type = o.Type,
                 Value = o.Value,
-            }));
+            }).ToList();
 
-        public List<EquipmentOptionDto> OptionsOf(InventoryItemInstance piece) =>
-            Options.Where(o => o.WearableInstanceId == piece.ItemInstanceId).ToList();
+        public static List<EquipmentOptionDto> OptionsOf(InventoryItemInstance piece) =>
+            ((IItemWithOptions)piece.ItemInstance).EquipmentOptions ?? [];
 
         private static InventoryItemInstance Wearable(ClientSession session, short slot, Item item, short rare, byte upgrade)
         {

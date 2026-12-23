@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if ((await shellOptionService.LoadAsync(shell.Id)).Count > 0)
+            if (shell.EquipmentOptions is { Count: > 0 })
             {
                 await SendAsync(evt, Game18NConstString.OptionsAlreadyIdentified);
                 return;
@@ -69,8 +69,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            await shellOptionService.SaveAsync(shell.Id, options);
-            await shellOptionService.ReloadAsync(shell);
+            shell.ChangeOptions(options.OrderBy(o => o.Level));
             var packets = new List<IPacket>();
             foreach (var pearl in pearls)
             {

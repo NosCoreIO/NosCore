@@ -14,7 +14,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
@@ -22,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // Dropped on a weapon or armour, removes every shell option from it.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ShellOptionRemoval)]
-    public sealed class MagicEraserHandler(IInventoryService inventoryService, IShellOptionService shellOptionService, IBattleStatsProvider battleStatsProvider)
+    public sealed class MagicEraserHandler(IInventoryService inventoryService, IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -47,14 +46,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if ((await shellOptionService.LoadAsync(equipment.Id)).Count == 0)
+            if (equipment.EquipmentOptions is not { Count: > 0 })
             {
                 await SendAsync(evt, Game18NConstString.NoOptionsOnItem);
                 return;
             }
 
-            await shellOptionService.ClearAsync(equipment.Id);
-            equipment.EquipmentOptions = [];
+            equipment.ChangeOptions([]);
             equipment.ShellRarity = null;
             equipment.ResetShellUpgrades();
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
