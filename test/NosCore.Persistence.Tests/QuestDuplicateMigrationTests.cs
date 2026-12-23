@@ -80,8 +80,7 @@ namespace NosCore.Persistence.Tests
                 INSERT INTO "Map" ("MapId", "Arena", "Data", "Music", "Name", "ShopAllowed", "MapType")
                 VALUES (1, 0, '', 0, 'map', false, 1)
                 """);
-            context.Add(new Account { AccountId = 1, Name = "account", Password = "password" });
-            await context.SaveChangesAsync();
+            await context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
             await context.InsertExistingColumnsAsync(new Character { CharacterId = 1, AccountId = 1, MapId = 1, Name = "character" });
             context.Add(new QuestReward { QuestRewardId = 4 });
             foreach (var id in new[] { SecondCopy, Kept, FirstCopy })

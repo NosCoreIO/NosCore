@@ -254,7 +254,58 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await first.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the session on the first channel is closed");
         }
-    
+
+        [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task ASessionLeftOnAStalledChannelNeverUndoesWhatThePlayerDidSince()
+        {
+            const long earned = 4321;
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice", AuthorityType.GameMaster);
+            bool closed;
+            await using (var left = Client(stack, player))
+            {
+                await left.EnterWorldAsync(player.Slot);
+                await stack.FreezeChannelAsync(0);
+                await stack.KillMasterAsync();
+                await stack.StartMasterAgainAsync();
+                await ListedAsync(database, stack, 1);
+                await using (var since = await ComeBackAsync(stack, player, 0))
+                {
+                    await since.SendAsync(new SetGoldCommandPacket { Gold = earned });
+                    await since.HandledAsync();
+                }
+
+                await GoldIsStoredAsync(database, player, earned);
+                await stack.ThawChannelAsync(0);
+                await ListedAsync(database, stack, 2);
+                closed = await left.ClosedWithinAsync(TimeSpan.FromSeconds(10));
+            }
+
+            await using var back = await ComeBackAsync(stack, player, Second);
+            await GoldIsStoredAsync(database, player, earned);
+            Assert.IsTrue(closed, "the session left behind is closed");
+        }
+
+        private static async Task GoldIsStoredAsync(TestDatabase database, Player player, long expected)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var context = database.CreateContext();
+                var stored = await context.Set<Character>().Where(c => c.CharacterId == player.CharacterId).Select(c => c.Gold).SingleAsync();
+                if (stored == expected)
+                {
+                    return;
+                }
+
+                Assert.IsTrue(waited.Elapsed < TimeSpan.FromSeconds(10), $"{stored} gold is stored instead of {expected}");
+                await Task.Delay(200);
+            }
+        }
+
         [TestMethod]
         public async Task APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain()
         {

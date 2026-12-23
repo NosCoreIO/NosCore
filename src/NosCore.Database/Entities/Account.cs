@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NodaTime;
 using NosCore.Database.Entities.Base;
 using NosCore.Shared.Enumerations;
@@ -59,6 +60,9 @@ namespace NosCore.Database.Entities
         public RegionType Language { get; set; }
 
         public long BankMoney { get; set; }
+
+        // The session that entered a world server last, the only one whose saves are taken.
+        public Guid? PlaySessionId { get; set; }
 
         public long ItemShopMoney { get; set; }
 

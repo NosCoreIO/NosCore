@@ -193,6 +193,63 @@ namespace NosCore.Persistence.Tests
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASessionWhoseAccountWasEnteredElsewhereStoresNothingAndEnds()
+        {
+            await new Spec("A session whose account was entered elsewhere stores nothing and ends")
+                .GivenAsync(TheCharacterIsSaved)
+                .AndAsync(ANewerSessionEntersWithTheAccount)
+                .And(TheOlderSessionHolds_Gold, 77L)
+                .WhenAsync(SavingTheCharacter)
+                .Then(TheSaveFails)
+                .AndAsync(TheStoredGoldIs_, 0L)
+                .And(TheOlderSessionIsHandedOver)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewerSessionThatEntersDuringASaveUndoesThatSave()
+        {
+            await new Spec("A newer session that enters while the older one is being saved undoes that save")
+                .GivenAsync(TheCharacterIsSaved)
+                .And(TheOlderSessionHolds_Gold, 77L)
+                .WhenAsync(SavingWhileANewerSessionEnters)
+                .Then(TheSaveFails)
+                .AndAsync(TheStoredGoldIs_, 0L)
+                .ExecuteAsync();
+        }
+
+        private async Task ANewerSessionEntersWithTheAccount()
+        {
+            await using var context = _database.CreateContext();
+            (await context.Set<Entities.Account>().SingleAsync(a => a.AccountId == Session.Account.AccountId)).PlaySessionId = Guid.NewGuid();
+            await context.SaveChangesAsync();
+        }
+
+        private void TheOlderSessionHolds_Gold(long gold)
+        {
+            Session.Character.Gold = gold;
+            Session.Character.BankGold = gold;
+        }
+
+        // The save reads the account and its owner first, and only writes them once the newer session is in.
+        private async Task SavingWhileANewerSessionEnters() =>
+            _saved = await World.Create<SaveService>().SaveAsync(Session, async () =>
+            {
+                await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId);
+                await Task.Run(ANewerSessionEntersWithTheAccount);
+                return true;
+            });
+
+        private async Task TheStoredGoldIs_(long gold)
+        {
+            await using var context = _database.CreateContext();
+            Assert.AreEqual(gold, (await context.Set<Entities.Character>().SingleAsync(c => c.CharacterId == CharacterId)).Gold);
+            Assert.AreEqual(gold, (await context.Set<Entities.Account>().SingleAsync(a => a.AccountId == Session.Account.AccountId)).BankMoney);
+        }
+
+        private void TheOlderSessionIsHandedOver() => Assert.IsTrue(Session.IsHandedOver);
+
         private readonly TaskCompletionSource _go = new();
         private Task _everySave;
         private int _underWay;

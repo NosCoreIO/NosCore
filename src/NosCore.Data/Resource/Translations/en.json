@@ -285,6 +285,7 @@
   "DISCONNECT_STEP_FAILED": "Disconnect step {Step} failed for session {SessionId}",
   "SESSION_IP_UNREGISTER_FAILED": "Failed to unregister session IP for {Account}",
   "ACCOUNT_CLAIM_RELEASE_FAILED": "Failed to release the account claim of session {SessionId}",
+  "ACCOUNT_TAKEN_OVER": "Account {AccountId} was entered from a newer session; closing the older one without saving it",
   "ACCOUNT_RECLAIM_REFUSED": "The master server gave account {AccountName} to another session while it did not know this server; closing the session here",
   "GAME_OPTION_REJECTED": "The master server rejected the {Option} option of {CharacterId}",
   "FIRST_QUEST_SCRIPT_FAILED": "Starting the first quest script failed for character {CharacterId}",
