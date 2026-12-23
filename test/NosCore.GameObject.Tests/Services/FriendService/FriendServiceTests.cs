@@ -99,6 +99,35 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        [DataRow(FinsPacketType.Accepted)]
+        [DataRow(FinsPacketType.Rejected)]
+        public async Task AnsweringTheSameQuestionTwiceAsksNobody(FinsPacketType answer)
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+            await RejectingFriendRequest();
+
+            AddFriendResult = await Service.AddFriendAsync(CharacterId, TargetCharacterId, answer);
+
+            Assert.AreEqual(LanguageKey.FRIEND_REQUEST_ANSWERED, AddFriendResult);
+            Assert.IsEmpty(FriendRequestHolder.GetRequestsForCharacter(CharacterId));
+            await NoFriendRelationShouldExist();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoRefusesRequestsCanStillDeclineOne()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+            TargetBlocksFriendRequests();
+
+            await RejectingFriendRequest();
+
+            Assert.AreEqual(LanguageKey.FRIEND_REJECTED, AddFriendResult);
+            Assert.IsEmpty(FriendRequestHolder.GetRequestsForCharacter(CharacterId));
+        }
+
+        [TestMethod]
         public async Task AddingFriendWhenAlreadyFriendsShouldReturnAlreadyFriend()
         {
             await new Spec("Adding friend when already friends should return already friend")
@@ -421,7 +450,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
 
         private async Task AddingFriendWithoutExistingRequest()
         {
-            AddFriendResult = await Service.AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Accepted);
+            AddFriendResult = await Service.AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Requested);
         }
 
         private async Task AcceptingFriendRequest()

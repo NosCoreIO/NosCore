@@ -191,6 +191,8 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
+      your pet beside you, before the talk about the Miniland starts
 - [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
       on about five seconds later, not ten, and sitting down or walking to an object answers all along
 - [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
@@ -430,11 +432,20 @@ same damage means only one of the two is being read.
       recorded inside the trunk at (89, 163) starts on the open ground next to it, wanders and
       comes to fight, instead of standing in the trunk for good
 
+### The pace of a monster's blows
+
+- [ ] Stand still beside a Happy Miner (105) and let it hit you: sometimes it strikes again as soon as it can, more
+      often it waits one second longer, now and then two or more
+- [ ] A Flame Butterfly (371) strikes at an even pace, without those waits
+- [ ] Stand right beside a Seedle (31): it only strikes. Step three or four cells away: it uses its long-range skill
+
 ### A hostile monster noticing a player
 
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
       exclamation mark shows over its head, once, and not again while it keeps fighting you
 - [ ] A second client standing nearby that the monster did not notice sees no mark
+- [ ] Walk up to a hostile monster with a pet or partner out, so that the pet comes nearer to it than you: the monster
+      goes for the pet without either of you having hit it, and you see the exclamation mark
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking
       you all along and the mark does not show again
 
@@ -2909,7 +2920,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and log back in: both bars are still full, not short by the bonus
 - [ ] As an Adventurer knowing a few courses, change class (`$ChangeClass 1`): Skill Info >
       Training still lists them and their HP/MP bonus stays, without a relog
-- [ ] The HP and MP recovery courses make the bars refill faster while standing
+- [ ] The HP and MP recovery courses make the bars refill faster while standing, by the same part of their
+      points as of the class rate: a level 8 adventurer with the beginner HP course regains 25 HP every two
+      seconds standing and 50 sitting. The beginner Natural Healing course raises that part by 20 points
 - [ ] With champion level 0, double-click a [Beginner] PvP Damage Boost book: "You cannot
       learn that yet" and the book stays
 - [ ] At champion level 10, double-click it: "You've learned a new skill", the book is used up,
@@ -4314,8 +4327,9 @@ partner out plus one of each at home, one of them above your level.
 - [ ] With a pet in the team, kill a monster that gives experience, then reopen the pet's page
       in the character window: its experience went up. A kill that fills the bar plays the
       level-up effect on the pet, and the page shows the next level with HP and MP refilled
-- [ ] After such a kill a pet's bar went up by a sixteenth of what the monster is worth to you
-      before your own bonuses, and a partner's by three sixteenths
+- [ ] With a living pet in the team a kill is worth a tenth more, with a partner a quarter more; the pet's
+      bar then takes 5% of it and the partner's 15%, before your own bonuses, and the rest is yours. Job
+      experience is the same with or without them. A knocked out mate adds nothing, and its part is lost
 - [ ] Use a pet or partner level-up item: the level goes up by one and the experience bar is empty
 - [ ] A pet one level below you keeps a full bar instead of levelling; a kill that levels you up
       levels the pet on that same kill
@@ -4835,6 +4849,8 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Send a gift: the receiver gets one parcel and the sender finds the gift in the sent box, not
       the receiver
 - [ ] Delete a parcel and a note from the post box: each disappears and stays gone after a relog
+- [ ] Get a note, use the Renaming Card and pick a new name: the note is still in the inbox, and deleting it
+      takes it off the list at once
 - [ ] Restart the master server with parcels waiting, then log in at once: every parcel is listed
 - [ ] With the main inventory full, stop the master server, then win an item that goes straight to the
       bag (an elite monster's loot, for one) and start the master server again: within a minute "A new
@@ -4959,6 +4975,8 @@ IconVNum = slot puts an inventory slot on it.
       sold part, rounded up (none with a medal), and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
 - [ ] After confirming that collection, a "Received" window names the item and shows its unit price,
       sold / listed quantity, sale fee and total
+- [ ] With the gold nearly at its limit, take back a listing nothing was sold from: the item returns; one whose
+      sales no longer fit answers with the maximum-gold line and stays listed
 - [ ] The seller collects a sold-out listing priced above 330 000: the gold received is the price
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
@@ -5864,6 +5882,9 @@ Two characters, A and B, on the same channel, then on different channels.
       away: the whisper arrives. The same for a friend message to a friend who has just logged in
 - [ ] A types `$Adding B` (or the client language's alias): B is asked "Become friends with A?",
       and confirming makes them friends. `$Adding Nobody` answers "Unknown person."
+- [ ] A asks B to be friends twice, more than 5 seconds apart, and B answers No to both questions: A reads
+      the refusal once and is asked nothing
+- [ ] B whispers A from another channel and A types `$bl B`: B is on A's blacklist, and B's next whisper is refused
 - [ ] A has several friends, some online, some not: the friend list shows each with its name
       and the right online state; a friend message to an online friend arrives, to an offline
       friend shows "friend offline"
@@ -6037,6 +6058,8 @@ Same seeded family, with a third character outside it.
 Same seeded family, plus a second account whose character has no family, both on the
 same map.
 
+- [ ] Delete a family member's character: the others' family window counts one member less. Delete the head's:
+      the client says the family head cannot leave, and the character stays
 - [ ] `%Familyinvite <name>` from the head asks the other player whether to join the
       family; Confirm puts `Testers(Member)` under their name on both screens and every
       member reads `<name> has joined your family.`
@@ -8958,14 +8981,29 @@ for example map 134. The war is per channel and starts at 0% on every server sta
       in chat, green for angels and red for demons, and the angel bar of the HUD moves to 1%
 - [ ] The demon loses no dignity for that death; the death dialog's save-point answer sends
       the demon to the demon citadel (map 131); an angel who falls is sent to map 130
-- [ ] Right-click the angel: the info card shows one Act 4 kill and two points; the demon's card
-      shows one death. A victim more than ten levels away gives the killer no points
+- [ ] Right-click the angel: the info card shows one Act 4 kill and 100 contribution points; the demon's
+      card shows one death and one point less. A victim more than ten levels away gives no points
+- [ ] Two champions: a victim of the same champion level or lower gives 100 points, up to 5 levels higher
+      150, up to 10 levels 200, up to 20 levels 250, and more than 20 levels apart nothing. A champion and
+      a character without champion levels give each other nothing
+- [ ] Each monster killed in Bitoren Tundra (map 134) gives 30 contribution points and in the Unknown Land
+      (map 153) 75; monsters of the other Glacernon maps give none
 - [ ] A fall in Glacernon to a monster costs dignity as anywhere else
 - [ ] Entering Glacernon opens the faction HUD at the top of the screen with both bars; it
       stays open while moving between Glacernon maps
 - [ ] Each monster an angel (or the angel's pet) kills on a Glacernon map adds a twentieth of a
       percent to the angel bar, so twenty kills move the HUD to 1%; a neutral character's kills
       move nothing, nor do kills inside a Glacernon raid
+
+### Idle players
+
+An angel on a Glacernon map, with the world clock moved forward (or an hour to spare).
+
+- [ ] After 30, 50, 55 and 59 minutes without earning contribution points: "If you don't earn any contribution
+      points within 30 (10, 5, 1) minutes, you will be kicked out of Glacernon."
+- [ ] After 60 minutes: "You will be kicked out of Glacernon as you have not earned any contribution points for
+      60 minutes.", and five seconds later the angel is in Port Alveus (map 145) on an ordinary channel
+- [ ] Killing a monster in Bitoren Tundra gives a full hour again; so does coming out of a Glacernon raid
 
 ### Glacernon loot
 
@@ -9031,6 +9069,8 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       set; on map 134 an angel sees a raid gate at 139/99, a demon does not
 - [ ] An angel without a family pressing the gate reads "Only players who are members of a
       family can enter the raid dungeon."; one below level 60 is told the entry level
+- [ ] With fewer than 500 contribution points the gate says there are not enough of them. With 500 or more it
+      asks "Requires 500 contribution points. Do you want to enter?"; No changes nothing, Yes takes 500
 - [ ] Entering puts the angel in the raid's first map with `dg <raid> 1 <seconds> 0`; a second
       family member arrives in the same run, a member of another family in a run of their own
 - [ ] Half an hour after Mukraju died, a portal to the boss room opens on the first map; from
@@ -9039,7 +9079,9 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       and pressing up sends the player back to map 134
 - [ ] In Calvina and Berios, the boss room portal lands the player on a different cell from one
       raid to the next, and each wave of guards appears on cells scattered over the room
-- [ ] A player who falls in the raid stands up again where they fell 20 seconds later
+- [ ] A player who falls in the raid is asked whether to revive for 1000 contribution points. Yes takes them and
+      stands the player up on the spot with full HP and MP; Yes without enough points, No, or no answer for
+      30 seconds sends the player back beside the gate
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
       raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100 30 seconds later
@@ -9149,6 +9191,7 @@ get their objective. Two members of the same family, one on each team, take part
 
 ## Group invitations
 
+- [ ] In a party of three, invite a fourth player: the inviter reads "Your party is already full." and the fourth is asked nothing
 - [ ] Invite someone and have them press Yes at once: both are in the party and the joiner reads "Joined a party."
 - [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
       nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line

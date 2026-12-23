@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.LevelPenaltyService;
+using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
@@ -28,6 +29,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
@@ -38,6 +40,7 @@ public sealed class KillExperienceService(
     IExperienceProgressionService experienceProgression,
     IExperienceBonusService experienceBonusService,
     IExperienceShareService experienceShareService,
+    IMateProgressionService mateProgressionService,
     ILevelPenaltyService levelPenaltyService,
     ILowLevelBoostService lowLevelBoostService,
     ISpExperienceService spExperienceService,
@@ -120,13 +123,15 @@ public sealed class KillExperienceService(
             killXp /= experienceShareService.LateBlowDivisor;
         }
 
-        var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
+        var split = mateProgressionService.SplitKillExperience(player, killXp);
+        var levelXp = bonus.ApplyToExperience((long)(split.Owner * lowLevelBoostService.GetExperienceBoost(player.Level)));
         var jobLevelGapPenalty = levelPenaltyService.GetJobExperiencePenalty(player.Level, mob.Level);
         var baseJobXp = mob.JobXp * share * jobLevelGapPenalty * rate;
-        var jobXp = bonus.ApplyToJobExperience((long)(baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level)));
+        var jobXp = bonus.ApplyToJobExperience((long)baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level));
         var heroLevelGapPenalty = levelPenaltyService.GetHeroLevelPenalty(player.HeroLevel, mob.HeroLevel);
         var heroXp = combatCatalog.GivesChampionExperience(player.MapInstance?.Map.MapId ?? 0)
-            ? bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * heroLevelGapPenalty * rate))
+            ? bonus.ApplyToHeroExperience(mateProgressionService.SplitKillExperience(player,
+                mob.HeroXp * share * levelGapPenalty * heroLevelGapPenalty * rate).Owner)
             : 0;
 
         var spXp = 0L;
@@ -148,12 +153,12 @@ public sealed class KillExperienceService(
             fairyXp = bonus.ApplyToFairyExperience(fairyExperienceService.KillExperience);
         }
 
-        var credited = 0L;
+        var credited = default(KillExperienceSplit);
         if (!bonus.NoExperience && !RidesWithoutPartyExperience(player)
             && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
         {
             await experienceProgression.AddExperienceAsync(player, levelXp, jobXp, heroXp, spXp, fairyXp);
-            credited = (long)killXp;
+            credited = split;
         }
 
         await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited, bonus));

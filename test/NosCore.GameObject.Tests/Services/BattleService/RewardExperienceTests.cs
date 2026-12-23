@@ -164,8 +164,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual(2000L, _awarded[_session.Character.CharacterId].Item1);
-            Assert.AreEqual(1000 / 16, pet.Experience);
+            Assert.AreEqual((2090L, 200L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual(55, pet.Experience);
         }
 
         [TestMethod]
@@ -280,7 +280,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var map = _session.Character.MapInstance;
             var creature = new NpcMonsterDto
             {
-                NpcMonsterVNum = 24, Level = 1, MaxHp = 100, Xp = 60, JobXp = 105, Name = new I18NString(),
+                NpcMonsterVNum = 24, Level = 1, MaxHp = 100, Xp = 60, JobXp = 120, Name = new I18NString(),
             };
             _monster = new MonsterComponentBundle(
                 map.EcsWorld.CreateMonster(9002, creature, map, 12, 14, 2, 12, 14, false, true, false), map.EcsWorld);
@@ -289,7 +289,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual((36L, 94L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual((36L, 108L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]

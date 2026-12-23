@@ -27,8 +27,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         // A parcel in its receiver's box, the one that takes a place there; the sender's copy does not.
         public bool IsReceivedParcel => ItemInstance != null && !MailDto.IsSenderCopy;
 
-        public MailBoxType BoxOf(string? characterName) =>
-            !MailDto.IsSenderCopy && ReceiverName == characterName ? MailBoxType.Received : MailBoxType.Sent;
+        // By id: names change, and are only unique per server.
+        public long? OwnerId => MailDto.IsSenderCopy ? MailDto.SenderId : MailDto.ReceiverId;
+
+        public MailBoxType Box => MailDto.IsSenderCopy ? MailBoxType.Sent : MailBoxType.Received;
 
         public PostPacket GeneratePostMessage(MailBoxType box)
         {

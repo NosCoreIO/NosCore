@@ -6,6 +6,8 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
+using NodaTime.Testing;
 using NosCore.Core;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -49,7 +51,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 bus.Setup(b => b.EndpointFor(Messaging.QueueUri(channel))).Returns(endpoint.Object);
             }
 
-            Hub = new PubSubHub(clients, bus.Object, Messaging);
+            Hub = new PubSubHub(clients, bus.Object, Messaging, new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)));
         }
 
         [TestMethod]

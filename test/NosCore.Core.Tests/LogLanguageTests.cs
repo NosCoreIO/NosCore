@@ -61,7 +61,7 @@ namespace NosCore.Core.Tests
             LanguageKey.ALREADY_FRIEND, LanguageKey.BLACKLIST_ADDED, LanguageKey.BLACKLIST_BLOCKED, LanguageKey.BLACKLIST_FULL,
             LanguageKey.CANT_BLOCK_FAMILY_MEMBER, LanguageKey.CANT_BLOCK_FRIEND, LanguageKey.FRIENDLIST_FULL,
             LanguageKey.FRIENDLIST_FULL_FOR_TARGET, LanguageKey.FRIEND_ADDED,
-            LanguageKey.FRIEND_REJECTED, LanguageKey.FRIEND_REQUEST_BLOCKED, LanguageKey.FRIEND_REQUEST_SENT,
+            LanguageKey.FRIEND_REJECTED, LanguageKey.FRIEND_REQUEST_ANSWERED, LanguageKey.FRIEND_REQUEST_BLOCKED, LanguageKey.FRIEND_REQUEST_SENT,
         ];
 
         [TestMethod]

@@ -263,6 +263,7 @@ namespace NosCore.WorldServer
                     services.AddRecurringMessage<RefreshGroupBarsMessage>(TimeSpan.FromSeconds(2));
                     services.AddRecurringMessage<DrainSpecialistPointsMessage>(TimeSpan.FromSeconds(1));
                     services.AddRecurringMessage<TickFactionWarMessage>(TimeSpan.FromSeconds(1));
+                    services.AddRecurringMessage<CheckGlacernonIdleMessage>(TimeSpan.FromSeconds(5));
                     services.AddRecurringMessage<TickMaintenanceMessage>(TimeSpan.FromSeconds(1));
                     services.AddRecurringMessage<RetryHeldParcelsMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<TickTimeSpacesMessage>(TimeSpan.FromSeconds(1));

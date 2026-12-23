@@ -216,6 +216,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ASecondNoToTheSameRequestAsksNobodyBack()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 34);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 34);
+            var request = bob.Mark();
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
+            await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
+            var hers = alice.Mark();
+            await bob.SendAsync(Request(FinsPacketType.Rejected, alice));
+            await alice.ExpectSinceAsync(hers, Told(Game18NConstString.YouAreBlocked), "the notice that he declined");
+
+            await bob.SendAsync(Request(FinsPacketType.Rejected, alice));
+
+            Assert.IsTrue(await alice.NoneSinceAsync(hers, Asked(bob), TimeSpan.FromSeconds(1)), "she is asked nothing");
+        }
+
+        [TestMethod]
         public async Task AFriendIsToldWhenTheOtherLeavesAndComesBack()
         {
             var leaver = await Harness.AddPlayerAsync("Alice", WorldData.Market, 60, 36);

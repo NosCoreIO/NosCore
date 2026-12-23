@@ -382,7 +382,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(4, monster.CriticalChance);
             Assert.AreEqual(120, monster.CriticalRate);
             Assert.AreEqual(2870, monster.Xp);
-            Assert.AreEqual(105, monster.JobXp);
+            Assert.AreEqual(120, monster.JobXp);
         }
 
         [TestMethod]

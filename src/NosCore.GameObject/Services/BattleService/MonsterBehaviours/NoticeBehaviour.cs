@@ -19,8 +19,8 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // A hostile entity without a target takes the closest enemy within its NoticeRange. Two-faction
 // rule: NPCs and players are on one side, monsters on the other. NPCs and the monsters summoned
-// to their side scan the monster pool, and a player's summons its owner's PvP opponents too; monsters scan players, and inside instances NPCs too, and
-// just take the closest, no player preference.
+// to their side scan the monster pool, and a player's summons its owner's PvP opponents too; monsters scan players with
+// their pets and partners, and inside instances NPCs too, and just take the closest, no player preference.
 public sealed class NoticeBehaviour(
     IAggroService aggroService,
     IMonsterTargetResolver targets,
@@ -28,7 +28,7 @@ public sealed class NoticeBehaviour(
     IHeuristic distanceCalculator,
     IBuffService buffService) : IMonsterBehaviour
 {
-    // The exclamation mark the noticed player sees over the monster's head.
+    // The exclamation mark over the monster's head, seen by the player it noticed or whose pet or partner it noticed.
     private const int NoticedEffect = 5000;
 
     public int Order => 400;
@@ -42,9 +42,15 @@ public sealed class NoticeBehaviour(
 
         aggroService.AddThreat(entity, noticed, 1);
         target = targets.CurrentTarget(entity);
-        if (noticed is PlayerComponentBundle player && !entity.NpcMonster.NoAggresiveIcon)
+        var player = noticed switch
         {
-            await player.SendPacketAsync(entity.GenerateEff(NoticedEffect));
+            PlayerComponentBundle seen => seen,
+            MateComponentBundle mate => mate.OwnerOnMap(),
+            _ => (PlayerComponentBundle?)null,
+        };
+        if (player is { } warned && !entity.NpcMonster.NoAggresiveIcon)
+        {
+            await warned.SendPacketAsync(entity.GenerateEff(NoticedEffect));
         }
 
         return BehaviourOutcome.PassOn(target);
@@ -99,10 +105,21 @@ public sealed class NoticeBehaviour(
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (!Closer(player, out var d) || !player.IsAlive || targets.IsHiddenFrom(entity, player)
-                || IgnoredUntilAttacked(map, player, d) || Hostility.AreOnTheSameSide(entity, player)) continue;
-            bestDistance = d;
-            best = player;
+            if (targets.IsHiddenFrom(entity, player) || Hostility.AreOnTheSameSide(entity, player)) continue;
+            if (Closer(player, out var d) && player.IsAlive && !IgnoredUntilAttacked(map, player, d))
+            {
+                bestDistance = d;
+                best = player;
+            }
+
+            foreach (var mate in player.Mates.Values)
+            {
+                if (mate.Entity is { } companion && Closer(companion, out d) && companion.IsAlive && !IgnoredUntilAttacked(map, player, d))
+                {
+                    bestDistance = d;
+                    best = companion;
+                }
+            }
         }
         // On open maps a monster leaves NPCs alone unless they hit it first, which its aggro list covers.
         if (map.Kind.IsOpenWorld)

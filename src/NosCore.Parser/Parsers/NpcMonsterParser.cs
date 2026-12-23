@@ -108,7 +108,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.EffectIdOnDeath, "EFF", 0, 4, "Effect id played on death")
                 .Field(x => x.AttackClass, "ZSKILL", 0, 2, "Attack class (melee/ranged/magic)")
                 .Field(x => x.BasicRange, "ZSKILL", 0, 3, "Basic attack range in cells")
-                .Field(x => x.BasicHitChance, "ZSKILL", 0, 4, "Basic-attack hit chance (each tick rolls hitChance*20%)")
+                .Field(x => x.BasicHitChance, "ZSKILL", 0, 4, "How readily it strikes again: 5 as soon as its cooldown ends, lower values often a second or more later")
                 .Field(x => x.BasicArea, "ZSKILL", 0, 5, "Basic attack area-of-effect radius")
                 .Field(x => x.BasicCooldown, "ZSKILL", 0, 6, "Basic attack cooldown, deciseconds")
                 .Field(x => x.DashSpeed, "ZSKILL", 0, 7, "Dash visual speed")
@@ -248,7 +248,7 @@ namespace NosCore.Parser.Parsers
                 .Doc("HP/MP", 2, "monsterMaxHpBonus", "Additive HP bonus on top of the level-derived baseline.")
                 .Doc("HP/MP", 3, "monsterMaxMpBonus", "Additive MP bonus on top of the level-derived baseline.")
                 .Doc("EXP", 2, "monsterXpBonus", "Signed XP added to the level-based award (level × 60, × 70 from level 19), floored at 0.")
-                .Doc("EXP", 3, "monsterJobXpBonus", "Signed job XP added to the base 105, floored at 0.")
+                .Doc("EXP", 3, "monsterJobXpBonus", "Signed job XP added to the base (120 up to level 60, 105 above), floored at 0.")
                 .Doc("SETTING", 2, "iconID", "Target-info avatar index (NSip).")
                 .Doc("SETTING", 3, "spawnMobOrColor", "When hostility>20000, the vnum of the mob this NPC spawns; otherwise a color.")
                 .Doc("SETTING", 4, "amountOrItem", "Required item vnum (tame/interact) or spawn count.")
@@ -267,7 +267,7 @@ namespace NosCore.Parser.Parsers
                 .Doc("PETINFO", 5, "petInfoVal4")
                 .Doc("EFF", 3, "effIdConstantly", "Constantly-running aura effect id.")
                 .Doc("EFF", 4, "effIdOnDeath", "Effect id played on death.")
-                .Doc("ZSKILL", 4, "hitChance", "Basic-attack hit chance (unused by the parser).")
+                .Doc("ZSKILL", 4, "hitChance", "How readily the monster strikes again once its cooldown has ended, 5 being at once.")
                 .Doc("ZSKILL", 7, "dashSpeed", "Speed used when dashing.")
                 .Doc("ZSKILL", 8, "unknown4", "0 except on 13 bosses (1, 2, 3 or 5); the client never reads it.")
                 .Doc("WINFO", 2, "winfoAttType", "Attack type (0 melee, 1 ranged, 2 magic), the same as ZSKILL[2].")
@@ -332,7 +332,8 @@ namespace NosCore.Parser.Parsers
 
         private int ImportJxp(Dictionary<string, string[][]> chunk)
         {
-            return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + 105);
+            var perKill = Level(chunk) <= 60 ? 120 : 105;
+            return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + perKill);
         }
 
         private int ImportXp(Dictionary<string, string[][]> chunk)

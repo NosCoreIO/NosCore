@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Shared.Enumerations;
 
@@ -72,7 +73,7 @@ public sealed class RewardService(
         }
     }
 
-    // Rewards are given off the map, but only the victim's map may write its hit list.
+    // Only the victim's map may write its hit list, and a fallen player may already have been sent to another map.
     private static async Task ForgetHitsAsync(IAliveEntity victim)
     {
         if (victim.MapInstance is not { } map)
@@ -83,16 +84,18 @@ public sealed class RewardService(
 
         try
         {
-            await map.Executor.RunAsync(() =>
-            {
-                Forget();
-                return Task.CompletedTask;
-            });
+            await (map.Executor.IsCurrent ? ForgetOnMapAsync() : MapExecutor.StepAwayAsync(ForgetOnMapAsync));
         }
         catch (ObjectDisposedException)
         {
             // The map closed, taking its entities with it.
         }
+
+        Task ForgetOnMapAsync() => map.Executor.RunAsync(() =>
+        {
+            Forget();
+            return Task.CompletedTask;
+        });
 
         void Forget()
         {

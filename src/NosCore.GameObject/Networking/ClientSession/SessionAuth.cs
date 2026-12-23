@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                 return true;
             }
 
-            if (!await pubSubHub.SubscribeAsync(subscriber))
+            if (!await pubSubHub.ReclaimAsync(subscriber))
             {
                 return false;
             }

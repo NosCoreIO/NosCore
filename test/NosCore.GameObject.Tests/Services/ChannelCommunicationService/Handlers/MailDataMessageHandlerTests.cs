@@ -142,6 +142,24 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task MailForANamesakeOnAnotherServerIsNotShown()
+        {
+            await new Spec("Two servers can hold a character of the same name, and only the one the mail is for gets it")
+                .Given(CharacterIsRegistered)
+                .WhenAsync(HandlingMailDataForANamesake)
+                .Then(ShouldNotSendAnyPacket)
+                .ExecuteAsync();
+        }
+
+        private Task HandlingMailDataForANamesake() => Handler.Handle(new MailData
+        {
+            ReceiverName = Session.Character.Name,
+            MailId = 1,
+            MailDto = new MailDto { Title = "Test Mail", ReceiverId = Session.Character.CharacterId + 1 },
+            SenderName = "Sender"
+        });
+
         private void TheParcelBoxHolds_ParcelsWithTheNewOne(int parcels)
         {
             Assert.AreEqual(20, World.WorldConfiguration.Value.ParcelBoxSize);
@@ -172,7 +190,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         private void CharacterIsRegistered()
         {
             SessionRegistry.Setup(x => x.GetSession(It.IsAny<System.Func<ClientSession, bool>>()))
-                .Returns(Session);
+                .Returns((System.Func<ClientSession, bool> isWanted) => isWanted(Session) ? Session : null);
             Session.LastPackets.Clear();
         }
 
@@ -189,7 +207,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             {
                 ReceiverName = Session.Character.Name,
                 MailId = 1,
-                MailDto = new MailDto { Title = "Test Mail" },
+                MailDto = new MailDto { Title = "Test Mail", ReceiverId = Session.Character.CharacterId },
                 SenderName = "Sender"
             });
         }
@@ -200,7 +218,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             {
                 ReceiverName = Session.Character.Name,
                 MailId = 1,
-                MailDto = new MailDto { Title = "Test Mail with Item" },
+                MailDto = new MailDto { Title = "Test Mail with Item", ReceiverId = Session.Character.CharacterId },
                 SenderName = "Sender",
                 ItemInstance = new ItemInstanceDto
                 {
@@ -216,7 +234,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             {
                 ReceiverName = Session.Character.Name,
                 MailId = 1,
-                MailDto = new MailDto { Title = "Test Mail with Item", IsSenderCopy = true },
+                MailDto = new MailDto { Title = "Test Mail with Item", IsSenderCopy = true, SenderId = Session.Character.CharacterId },
                 SenderName = "Sender",
                 ItemInstance = new ItemInstanceDto
                 {

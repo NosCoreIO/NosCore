@@ -92,6 +92,28 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ARenamedSellersListingsTakeTheNewName()
+        {
+            await new Spec("The listings of a seller who changed name show the new one")
+                .GivenAsync(AListingOf_, (short)10)
+                .AndAsync(TheSellerIsRenamed_, "Renamed")
+                .WhenAsync(TheMasterLooksForMissedChanges)
+                .Then(TheListingShowsTheSeller_, "Renamed")
+                .ExecuteAsync();
+        }
+
+        private async Task TheSellerIsRenamed_(string name)
+        {
+            var sellerId = Seller.Character.CharacterId;
+            var seller = (await World.CharacterDao.FirstOrDefaultAsync(s => s.CharacterId == sellerId)).NotNull();
+            seller.Name = name;
+            await World.CharacterDao.TryInsertOrUpdateAsync(seller).OrThrowAsync();
+        }
+
+        private void TheListingShowsTheSeller_(string name) =>
+            Assert.AreEqual(name, Master.Registry.GetById(ListingId)?.SellerName);
+
         private async Task AListingOf_(short amount) => ListingId = await Master.ListAsync(Seller.Character.CharacterId, Potion, amount, 50);
 
         private Task AnotherSellerLists() => Master.ListAsync(OtherSeller.Character.CharacterId, Potion, 1, 50);

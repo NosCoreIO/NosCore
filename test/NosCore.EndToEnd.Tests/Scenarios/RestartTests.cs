@@ -244,6 +244,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await AddPlayerAsync(database, "Alice");
             await using var first = Client(stack, player);
             await first.EnterWorldAsync(player.Slot);
+            await first.HandledAsync();
 
             await stack.KillMasterAsync();
             await stack.StartMasterAgainAsync();
@@ -435,6 +436,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.EnterWorldAsync(player.Slot);
             var quests = await alice.ExpectSinceAsync<QstlistPacket>(0, p => p.QuestSubPackets.Count > 0, "the quest in the quest window");
             var quest = quests.QuestSubPackets.Single();
+            // Entering the world ends by asking the master for the unread mail, and fails without it.
+            await alice.HandledAsync();
             await stack.KillMasterAsync();
 
             await Steps.KillAsync(alice, WorldData.Prey);

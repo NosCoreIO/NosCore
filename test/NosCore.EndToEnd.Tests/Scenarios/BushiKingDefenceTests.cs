@@ -28,7 +28,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class BushiKingDefenceTests
     {
-        private const int Channel = 0;
+        private const int Channel = ArenaTests.OwnClock;
         private const short LaneSide = 34;
         private const int Reach = 5;
         private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(29);

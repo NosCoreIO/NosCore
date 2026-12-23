@@ -6,14 +6,16 @@
 
 using System;
 using System.Collections.Generic;
-using NosCore.GameObject.Ecs;
+using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Algorithm.RecoveryRateService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.SkillService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -31,8 +33,11 @@ public sealed class RegenerationService(
     private static readonly Duration MateCombatGrace = Duration.FromSeconds(4);
     private const int MateRestingRecovery = 20;
 
-    // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
-    // armour shells' resting options only while sitting.
+    // The three Natural Healing courses share this cast id.
+    private const short NaturalHealingCastId = 10;
+
+    // Flat points added to the class rate, before standing takes its part of the sum. The armour shells'
+    // resting options count only while sitting.
     private (int Hp, int HpPercent, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
     {
         var lasting = lastingEffects.Of(character);
@@ -100,18 +105,18 @@ public sealed class RegenerationService(
             mpRate = recoveryRates.GetRestingMpRate(character.Class);
         }
 
+        var (hpBonus, hpPercent, mpBonus, mpPercent) = RecoveryBonus(character);
+        hpRate += hpBonus;
+        mpRate += mpRate > 0 ? mpBonus : 0;
         if (!character.IsSitting)
         {
-            hpRate = recoveryRates.GetStandingRate(hpRate, character.Level);
-            mpRate = recoveryRates.GetStandingRate(mpRate, character.Level);
+            var hasNaturalHealing = character.Skills.Values.Any(s => s.Skill is { } skill && skill.IsPassive() && skill.CastId == NaturalHealingCastId);
+            hpRate = recoveryRates.GetStandingRate(hpRate, character.Level, hasNaturalHealing);
+            mpRate = recoveryRates.GetStandingRate(mpRate, character.Level, hasNaturalHealing);
         }
 
-        var (hpBonus, hpPercent, mpBonus, mpPercent) = RecoveryBonus(character);
-        hpRate = (hpRate + hpBonus) * (100 + hpPercent) / 100;
-        if (mpRate > 0)
-        {
-            mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
-        }
+        hpRate = hpRate * (100 + hpPercent) / 100;
+        mpRate = mpRate * (100 + mpPercent) / 100;
 
         if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery) || NoRecovery(character))
         {

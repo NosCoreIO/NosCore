@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Data.Enumerations.Character;
+using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
@@ -134,6 +136,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(handed, Told(Game18NConstString.FamilyHeadChanged), "the head-changed notice");
             await bob.ExpectSinceAsync(received, FamilyInfo(family.Name, member.Name, 2, FamilyAuthority.Head), "the family under Bob, on his channel");
             Assert.AreEqual(StoredAuthority.Head, (await StoredMembershipAsync(member.CharacterId))?.Authority);
+        }
+
+        [TestMethod]
+        public async Task ADeletedCharacterLeavesItsFamily()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var member = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            var family = await Harness.AddFamilyAsync(head, member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = Harness.Client(member);
+            await bob.ConnectAsync();
+            var deleted = alice.Mark();
+
+            await bob.SendAsync(new CharacterDeletePacket { Slot = member.Slot, Password = WorldData.Password });
+
+            await alice.ExpectSinceAsync(deleted, FamilyInfo(family.Name, head.Name, 1, FamilyAuthority.Head), "the family with one member");
+            Assert.IsNull(await StoredMembershipAsync(member.CharacterId));
+            Assert.AreEqual(CharacterState.Inactive, (await Harness.StoredAsync(member.CharacterId)).State);
+        }
+
+        [TestMethod]
+        public async Task AFamilyHeadIsNotDeleted()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var member = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await Harness.AddFamilyAsync(head, member);
+            await using var alice = Harness.Client(head);
+            await alice.ConnectAsync();
+
+            await alice.SendAsync(new CharacterDeletePacket { Slot = head.Slot, Password = WorldData.Password });
+
+            await alice.ExpectAsync(Told(Game18NConstString.FamilyHeadCanNotLeave), "the head-cannot-leave notice");
+            Assert.AreEqual(CharacterState.Active, (await Harness.StoredAsync(head.CharacterId)).State);
+            Assert.AreEqual(StoredAuthority.Head, (await StoredMembershipAsync(head.CharacterId))?.Authority);
         }
     }
 }

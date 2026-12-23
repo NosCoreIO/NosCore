@@ -622,13 +622,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public Task RevivalAnsweredAsync(PlayerComponentBundle player)
+        public Task RevivalAnsweredAsync(PlayerComponentBundle player, RevivalType answer)
         {
             return RunAsync(() =>
             {
                 if (!IsOver && _down.Contains(player.CharacterId))
                 {
-                    _pending.Add(() => _host.RevivalAnsweredAsync(this, player));
+                    _pending.Add(() => _host.RevivalAnsweredAsync(this, player, answer));
                 }
 
                 return Task.CompletedTask;
