@@ -74,20 +74,21 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task AMonsterFarBelowTheOwnerGivesOneAgility()
+        public async Task AMonsterThirtySixLevelsBelowTheOwnerGivesTwoAgility()
         {
             var card = PartnerWearsACard(40);
+            _session.Character.Level = 46;
 
             await _service.AddAgilityAsync(_session.Character, 10);
 
-            Assert.AreEqual(41, card.Agility);
+            Assert.AreEqual(42, card.Agility);
         }
 
         [TestMethod]
-        public async Task AMonsterTooFarBelowTheOwnerGivesNoAgility()
+        public async Task AMonsterThirtySevenLevelsBelowTheOwnerGivesNoAgility()
         {
             var card = PartnerWearsACard(40);
-            _session.Character.Level = 40;
+            _session.Character.Level = 47;
 
             await _service.AddAgilityAsync(_session.Character, 10);
 

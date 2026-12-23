@@ -4341,8 +4341,8 @@ partner at 100% agility (`AGILITY=<n>` to change it). Open the Character window'
 - [ ] Log out and back in: the learned ranks and the agility are kept
 - [ ] With `AGILITY=99`, defeat a monster on Chicken Farm Path while the partner is out: the
       partner tab shows 100% and "Your partner's agility has reached 100%." appears
-- [ ] Defeat a monster at 40%: agility goes to 42% (a monster less than 15 levels below you) or
-      41% (less than 30 levels below); one 30 or more levels below gives nothing
+- [ ] Defeat a monster at 40%: agility goes to 42% if you are at most 36 levels above it; a
+      monster 37 or more levels below you gives nothing
 - [ ] With automatic revival on and Seeds of Power in the bag, let the partner be knocked out, then
       defeat monsters while it lies down: its agility does not move until it is back up
 
