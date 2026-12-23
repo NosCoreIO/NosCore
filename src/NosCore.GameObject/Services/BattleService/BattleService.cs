@@ -53,6 +53,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillComboService skillComboService,
         ISummonService summonService,
         IFollowUpSkillService followUpSkills,
+        IStanceService stances,
         IMeditationService meditation,
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
@@ -73,7 +74,7 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> Hit(IAliveEntity origin, IAliveEntity target, HitArguments arguments)
         {
-            if (await RefusesFollowUpAsync(origin, arguments))
+            if (await RefusesSkillAsync(origin, arguments))
             {
                 return false;
             }
@@ -317,7 +318,7 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> HitArea(IAliveEntity origin, short mapX, short mapY, HitArguments arguments)
         {
-            if (await RefusesFollowUpAsync(origin, arguments))
+            if (await RefusesSkillAsync(origin, arguments))
             {
                 return false;
             }
@@ -1016,10 +1017,10 @@ namespace NosCore.GameObject.Services.BattleService
                 : CancelPacketType.CancelAutoAttack;
 
         // A skill handed in by the server itself (the falcon's strike) is not the player's cast.
-        private async Task<bool> RefusesFollowUpAsync(IAliveEntity origin, HitArguments arguments)
+        private async Task<bool> RefusesSkillAsync(IAliveEntity origin, HitArguments arguments)
         {
             if (origin is not PlayerComponentBundle player || arguments.Skill != null
-                || !await followUpSkills.RefusesAsync(player, arguments.SkillId))
+                || !(stances.Refuses(player, arguments.SkillId) || await followUpSkills.RefusesAsync(player, arguments.SkillId)))
             {
                 return false;
             }

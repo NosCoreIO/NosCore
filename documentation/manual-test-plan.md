@@ -2370,6 +2370,12 @@ As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
 - [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
       go on cooldown with it
 
+As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transformed:
+
+- [ ] Cast Transformation: the character becomes a dragon for everybody on the map, and only the fire skills can be
+      cast. The second Transformation turns it back and the first skills work again
+- [ ] Become a dragon and let its card run out (three minutes): the character turns back by itself
+
 ---
 
 ### Experience from kills

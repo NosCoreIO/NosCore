@@ -38,5 +38,10 @@ public static class BuffChanges
         {
             await gameEvents.RaiseAsync(new HiddenChangedEvent(target));
         }
+
+        if (buff.BCards.Any(b => b.Effect() == BCardEffect.DragonStance))
+        {
+            await gameEvents.RaiseAsync(new StanceChangedEvent(target));
+        }
     }
 }

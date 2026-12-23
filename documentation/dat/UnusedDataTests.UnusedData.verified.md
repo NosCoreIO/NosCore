@@ -133,8 +133,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 87 | 51 | BoneDrakeWithDragonVitality | Uses lich magic to create a Bone Drake and give the caster Dragon Vitality. | 1 card |
 | 87 | 52 | BoneDrakeWithStrongDragonVitality | Uses lich magic to create a Bone Drake and give the caster Strong Dragon Vitality. | 1 card |
 | 88 | 11 | ReturnToMinilandAndHeal | Return to Miniland and regenerate %s%% of your HP. If you have maximum HP, you receive %s%% additional HP. | 1 skill |
-| 89 | 11 | DragonStance | Transform and assume the Dragon Stance with which you can carry out flame attacks. | 1 card |
-| 89 | 12 | HaetaeStance | Transform and assume the Haetae Stance with which you can carry out attacks using the power of the beast. | 1 skill |
 | 89 | 51 | MagicalArrowChance | Provides a %s%% chance of firing a magical arrow when you use magic or ranged attack skills. | 1 card |
 | 89 | 52 | MagicalArrowOnAnyAttackChance | Provides a %s%% chance of firing a magical arrow when you use attack skills. | 1 item |
 | 91 | 31 | AllowFullMoonSkill | Allows you to use Full Moon skills. | 1 card |
