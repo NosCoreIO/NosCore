@@ -249,7 +249,7 @@ public sealed class HitQueue(
         var hpBefore = target.Hp;
         if (blow.Blocked)
         {
-            return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, false);
+            return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, 0, false);
         }
 
         if (!blow.DebuffOnly)
@@ -276,9 +276,11 @@ public sealed class HitQueue(
             newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
         }
         var overkill = 0;
+        var withheld = 0;
         var killed = false;
         if (newHp <= 0 && (blow.Defender.CannotDie || blow.Attacker.CannotKill || request.Skill.SparesTarget))
         {
+            withheld = 1 - newHp;
             newHp = 1;
         }
         else if (newHp <= 0)
@@ -302,7 +304,7 @@ public sealed class HitQueue(
             await buffService.ClearAsync(target);
         }
 
-        return new Landing(damage.Damage, onyxDamage, hpBefore, newHp, overkill, killed);
+        return new Landing(damage.Damage, onyxDamage, hpBefore, newHp, overkill, withheld, killed);
     }
 
     // What follows a blow that landed: movement, credit, reactions and the skill's cards.
@@ -328,9 +330,9 @@ public sealed class HitQueue(
         }
 
         // Track contribution per attacker so reward distribution can weight by
-        // damage dealt. Overkill damage is clipped so late arrivals don't get
+        // damage dealt. Overkill and withheld damage is clipped so late arrivals don't get
         // credit for more than the target actually had.
-        var credited = blow.Blocked ? 0 : landing.Damage + landing.OnyxDamage - landing.Overkill;
+        var credited = blow.Blocked ? 0 : landing.Damage + landing.OnyxDamage - landing.Overkill - landing.Withheld;
         if (credited > 0)
         {
             var creditedHandle = request.Origin.CreditedHandle();
@@ -405,7 +407,7 @@ public sealed class HitQueue(
     private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp, bool Blocked, bool Critical,
         IReadOnlyList<BCardDto> PowerCards);
 
-    private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, bool Killed)
+    private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, int Withheld, bool Killed)
     {
         public int Dealt => Math.Max(0, HpBefore - NewHp);
     }

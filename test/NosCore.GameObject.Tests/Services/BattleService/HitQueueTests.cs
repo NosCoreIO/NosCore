@@ -758,6 +758,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, target.Hp);
             Assert.IsFalse(outcome.Killed);
             Assert.IsTrue(target.IsAlive);
+            Assert.AreEqual(49, target.HitList.Values.Sum());
         }
 
         [TestMethod]

@@ -101,7 +101,8 @@ public sealed class SummonedStrikeService(IBattleStatsProvider statsProvider, IR
                 }
 
                 var effect = hero.NpcMonster.BasicSkill;
-                foreach (var blow in blows.Where(blow => blow.Damage >= 100 && BuffVitals.IsOn(blow.Target, map) && blow.Target.IsAlive))
+                foreach (var blow in blows.Where(blow => blow.Damage >= 100 && BuffVitals.IsOn(blow.Target, map)
+                    && Hostility.CanAttack(attacker, blow.Target)))
                 {
                     await StrikeAsync(attacker, hero, blow.Target, skill, blow.Damage / 100 * percent, HeroAnimation, effect);
                     effect = OtherTargetsEffect;
