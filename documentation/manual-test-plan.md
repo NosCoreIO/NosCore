@@ -308,6 +308,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
       the target's defence only cuts the physical share
 - [ ] In heavy armour, let a neutral monster and an elemental monster of the same level, both below
       level 45, hit you: the neutral one does 1 to 5, the elemental one still does visible damage
+- [ ] In heavy armour with no resistance, let the same elemental monster hit you at its own level and again
+      40 levels above it: the elemental damage is lower the second time
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
       active, wear the Hellhound Necklace (331), "Maximum HP is increased by 100": the maximum
       HP in the character window goes up by exactly 100

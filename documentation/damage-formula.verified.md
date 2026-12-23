@@ -49,9 +49,9 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 4 | Dodge | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
 | 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. | SkillAttack |
 | 6 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
-| 7 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
-| 8 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
-| 9 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack and damage, or the target's defence. | DefenceUpgrade |
+| 7 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. | Level, Morale, IgnoresEnemyMorale |
+| 8 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence. | DefenceUpgrade |
+| 9 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
 | 10 | DefenceTakenOff | Takes the defence off the damage. |  |
 | 11 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
 | 12 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, skill.Element |
@@ -72,7 +72,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 
 | Stat | Steps | Card effects |
 |---|---|---|
-| Morale | LevelDifference | MoraleMoraleIncreased, MoraleMoraleDecreased |
+| Morale | LevelDifference, AttackLevelDifference | MoraleMoraleIncreased, MoraleMoraleDecreased |
 | MinHit, MaxHit | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerMeleeAttacksIncreased, AttackPowerMeleeAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackMeleeAttackIncreased, MultAttackMeleeAttackDecreased, ItemAttackIncreased, TeamArenaBuffLowHpAttackBonus, AttackAndDefencePerDebuff, IncreaseAllAttack, DecreaseAllAttack, IncreaseMeleeAttack, DecreaseMeleeAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints, AttackForSpareBatteryTokens, HeroSummonAndSyncAttackWithDimensionalSynchronisation |
 | HitRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetMeleeHitRateIncreased, TargetMeleeHitRateDecreased, IncreaseHitRate, DecreaseHitRate, IncreaseConcentration, DecreaseConcentration, HitRateIncreasedPercent |
 | CriticalChance, DistanceCriticalChance | WeaponAndDefence | CriticalInflictingIncreased, CriticalInflictingReduced, FrozenDebuffCriticalChanceByHeatPoints, ArmourPiercingCriticalChanceWhileActive, ArmourPiercingCriticalChanceWhileActiveReduced |
@@ -111,7 +111,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | OnyxDragonChance | OnyxDragonCall | StealBuffChanceSummonOnyxDragon |
 | FinalCriticalDamagePercent | FinalCriticalPercent | CountFinalCriticalDamageIncreased, CountCriticalDamageReduced |
 | FinalCriticalDamageTakenPercent | FinalCriticalPercent | CountCriticalDamageTakenIncreased, CountCriticalDamageTakenReduced |
-| IgnoresEnemyMorale | LevelDifference | MoraleIgnoreEnemyMorale |
+| IgnoresEnemyMorale | LevelDifference, AttackLevelDifference | MoraleIgnoreEnemyMorale |
 | CannotDodge | Dodge | SpecialDefenceNoDefence |
 | NoCloseRangePenalty | Distance | GuarantedDodgeRangedAttackNoPenalty |
 | DamagePerCellPercent | Distance | HideBarrelSkillDamageByDistanceIncreased |
