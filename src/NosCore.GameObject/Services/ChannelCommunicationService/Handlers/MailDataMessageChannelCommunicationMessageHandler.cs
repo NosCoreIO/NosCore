@@ -27,8 +27,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 
         public override async Task Handle(MailData data)
         {
-            var owner = data.MailDto.IsSenderCopy ? data.SenderName : data.ReceiverName;
-            var session = sessionRegistry.GetSession(s => s.Character.Name == owner);
+            var session = sessionRegistry.GetSession(s => s.Character.CharacterId == data.OwnerId);
 
             if (session == null)
             {

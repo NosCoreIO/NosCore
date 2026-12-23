@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
     // A seller collecting what a listing earned, and what is left of it once it sold out, expired or is withdrawn.
     public class BazaarClaimService(IBagTransferService bag, IOptions<WorldConfiguration> configuration,
-            IBazaarHub bazaarHub, IBazaarListingService listings, IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
+            IBazaarHub bazaarHub, IBazaarListingService listings, IBazaarListService bazaarList,
             IPlayerActionLogService playerActionLog)
         : IBazaarClaimService
     {
@@ -45,26 +45,23 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            // Sales can still land until the claim, so the check assumes all of it sells.
             var maxGold = configuration.Value.MaxGoldAmount;
-            if (session.Character.Gold + Payout(bz.BazaarItem, bz.BazaarItem.Amount) > maxGold)
-            {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
-                await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
-                return;
-            }
-
             BazaarCollection? collected = null;
+            var tooMuchGold = false;
             var (state, placed) = await bag.PutInAsync(session, async () =>
             {
                 collected = await listings.CollectAsync(claimPacket.BazaarId, session.Character.CharacterId);
-                return collected != null && session.Character.Gold + collected.Gold <= maxGold
-                    ? new BagArrival(collected.Unsold, collected.Gold)
-                    : null;
+                tooMuchGold = collected != null && session.Character.Gold + collected.Gold > maxGold;
+                return collected != null && !tooMuchGold ? new BagArrival(collected.Unsold, collected.Gold) : null;
             });
             await bazaarList.RefreshAsync(claimPacket.BazaarId);
             if (state != BagTransferState.Stored || collected == null)
             {
+                if (tooMuchGold)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
+                }
+
                 if (state == BagTransferState.NoRoom)
                 {
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
@@ -112,12 +109,6 @@ namespace NosCore.GameObject.Services.BazaarService
                 ItemVNum = bz.ItemInstance.ItemVNum
             });
             await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
-        }
-
-        private long Payout(BazaarItemDto listing, short soldAmount)
-        {
-            var gross = listing.Price * soldAmount;
-            return gross - bazaarFeeService.GetSaleTax(gross, listing.MedalUsed);
         }
 
         private static Task SendClaimFailureAsync(ClientSession session, BazaarItemDto listing, short itemVNum) =>

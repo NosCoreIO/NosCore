@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Authentication;
 using System.Threading.Tasks;
@@ -21,7 +22,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.CharacterService
 {
     public class CharacterDeletionService(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
-            IHasher hasher, IOptions<WorldConfiguration> configuration, ICharacterListService characterList)
+            IHasher hasher, IOptions<WorldConfiguration> configuration, ICharacterListService characterList,
+            IFamilyMembershipService familyMembership)
         : ICharacterDeletionService
     {
         public async Task DeleteAsync(ClientSession clientSession, byte slot, string? password)
@@ -49,8 +51,13 @@ namespace NosCore.GameObject.Services.CharacterService
                     return;
                 }
 
+                if (!await familyMembership.LeaveForDeletionAsync(clientSession, character))
+                {
+                    return;
+                }
+
                 character.State = CharacterState.Inactive;
-                character = await characterDao.TryInsertOrUpdateAsync(character);
+                _ = await characterDao.TryInsertOrUpdateAsync(character);
 
                 await characterList.SendAsync(clientSession);
             }
