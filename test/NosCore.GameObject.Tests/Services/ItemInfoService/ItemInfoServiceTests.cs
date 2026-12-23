@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             var pointService = new SpecialistPointService();
             _service = new GameObject.Services.ItemInfoService.ItemInfoService(_skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
-                _holders.Object, _beads.Object, RuneMock.Effects(), _partnerCards.Object, new MateExperienceService(), _clock);
+                _holders.Object, _beads.Object, RuneMock.Effects(), ShellMock.Upgrades(), _partnerCards.Object, new MateExperienceService(), _clock);
         }
 
         private static WearableInstance Wearable(Item item) =>

@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new EquipmentStatsService(new CardCatalog(new List<CardDto>(), hatEffects.ToList(), new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
                         new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
-                    new NosCore.Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects()),
+                    new NosCore.Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades()),
                 buffs.Object, new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [], [])));
         }
 

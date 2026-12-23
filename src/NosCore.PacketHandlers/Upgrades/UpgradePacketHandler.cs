@@ -33,7 +33,8 @@ namespace NosCore.PacketHandlers.Upgrades
     {
         public override async Task ExecuteAsync(UpgradePacket packet, ClientSession session)
         {
-            var operation = operations.Where(o => o.Kind == packet.UpgradeType)
+            var operation = operations.Where(o => o.Kind == packet.UpgradeType
+                    && (o is not IItemOpenedUpgradeOperation scroll || npcDialogService.IsOpenedBy(session.Character, scroll)))
                 .OrderByDescending(o => npcDialogService.IsOpen(session.Character, o.Window))
                 .FirstOrDefault();
             if (operation == null)

@@ -79,6 +79,12 @@ namespace NosCore.Database.Entities
         // Gear whose last carved rune a Rune Solvent lowered since it was last carved.
         public bool IsRuneDissolved { get; set; }
 
+        // The type of the shell option each shell upgrade raised, oldest first: as many as the shell's level.
+        public List<short>? ShellUpgrades { get; set; }
+
+        // Gear whose last shell upgrade a Shell Upgrade Solvent took back since it was last upgraded.
+        public bool IsShellDissolved { get; set; }
+
         public short? Mp { get; set; }
 
         public byte? ShellRarity { get; set; }

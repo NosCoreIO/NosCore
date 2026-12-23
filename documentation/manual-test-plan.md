@@ -3178,6 +3178,24 @@ Ain (map 2700) opens the window through "Use Shop", on the anvil tab. Needed: a 
 - [ ] Do the same with an armour power such as the Power of Healing: it triggers while monsters hit you and
       "You are under the effect of" the power appears
 
+### Shell upgrade
+
+The Shell Master in NosVille (1, 88/67) opens the window through "Use Shop", on the shell upgrade tab. Needed: a champion
+weapon or armour (4447, 8828) with an identified shell on it, the powder and stabiliser the window lists, and gold.
+
+- [ ] Drop the weapon into the window: its options fill the Before list and the costs and three odds show. Gear that is
+      not champion gear is refused
+- [ ] Upgrade and confirm: gold and powder are gone. A success opens a box with the new level and the raised option,
+      and the After list shows it with a +, its gain in brackets, and [ ] around it as the one raised last
+- [ ] A failure keeps the options. From +2 on, a major failure takes the last raise back and lowers the level
+- [ ] Double-click a Shell Upgrade Protection Scroll (13448): the same window opens anywhere, says "Protection scroll
+      active", and a major failure keeps the level. The powerful scroll (13589) also raises the success rate and the
+      divine one (13590) makes it 100%. The scroll is spent, not the gear
+- [ ] Double-click a Shell Upgrade Solvent (13447), then click the weapon: it asks before lowering the option raised
+      last, and does it once until the next successful upgrade
+- [ ] Do the same with a Shell Upgrade Purifier (13449): every raise is gone and the options are as they were
+- [ ] Wear the weapon: a raised option counts for its new value
+
 ### Specialist wings
 
 - [ ] Without transforming, use Angel Wings (`$CreateItem 1685`): "You must first transform

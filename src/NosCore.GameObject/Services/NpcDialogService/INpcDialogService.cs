@@ -4,8 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.UpgradeService;
 
 namespace NosCore.GameObject.Services.NpcDialogService
 {
@@ -14,7 +16,10 @@ namespace NosCore.GameObject.Services.NpcDialogService
         void Open(PlayerComponentBundle player, IAliveEntity owner, NpcDialogWindow window);
 
         // An item's window; shopType names the shoptype.dat list whose services it offers.
-        void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window, byte? shopType = null);
+        void OpenRemotely(PlayerComponentBundle player, NpcDialogWindow window, byte? shopType = null, ItemDto? item = null);
+
+        // Several scrolls can open the same upgrade window; only the one that did picks the upgrade.
+        bool IsOpenedBy(PlayerComponentBundle player, IItemOpenedUpgradeOperation operation);
 
         bool IsWithinReach(PlayerComponentBundle player, IAliveEntity owner);
 

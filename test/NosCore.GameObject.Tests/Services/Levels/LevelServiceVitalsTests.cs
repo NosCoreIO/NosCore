@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.Levels
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             var vitality = new VitalityService(new HpService(), new MpService(),
                 new EquipmentStatsService(new CardCatalog(new List<CardDto>(), new List<BCardDto>(), new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
-                    new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects()),
+                    new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades()),
                 buffs.Object, new PassiveSkillService(new NpcCombatCatalog([], [], [], [], [])));
             vitality.Refresh(_session.Character);
             World.Inject<IVitalityService>(vitality);

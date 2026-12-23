@@ -33,11 +33,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return Task.CompletedTask;
             }
 
-            npcDialogService.OpenRemotely(evt.ClientSession.Character, operation.Window);
+            npcDialogService.OpenRemotely(evt.ClientSession.Character, operation.Window, item: item);
             return evt.ClientSession.SendPacketAsync(new WopenPacket
             {
                 Type = (WindowType)operation.Kind,
                 Argument = operation.WindowArgument ?? 0,
+                Argument2 = operation.SecondWindowArgument,
             });
         }
     }

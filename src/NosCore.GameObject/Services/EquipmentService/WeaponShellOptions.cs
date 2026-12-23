@@ -51,6 +51,8 @@ public static class WeaponShellOptions
         WeaponShellOptionType.IncreasedLightElement => BCardEffect.ElementLightIncreased,
         WeaponShellOptionType.IncreasedShadowElement => BCardEffect.ElementDarkIncreased,
         WeaponShellOptionType.IncreasedAllElements => BCardEffect.ElementAllIncreased,
+        // The option itself has no value; the shell upgrades add this.
+        WeaponShellOptionType.UndisturbedWhenCasting => BCardEffect.MaxHpmpMaximumMpIncreased,
         WeaponShellOptionType.IncreasedGold => BCardEffect.ItemIncreaseEarnedGold,
         WeaponShellOptionType.IncreasedCombatExperience => BCardEffect.ItemExpIncreased,
         WeaponShellOptionType.IncreasedJobExperience => BCardEffect.IncreaseJXpGain,
