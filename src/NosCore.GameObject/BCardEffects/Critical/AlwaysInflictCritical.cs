@@ -9,7 +9,7 @@ using NosCore.Data.Enumerations.Buff;
 namespace NosCore.GameObject.BCardEffects.Critical;
 
 [HandlesBCard(BCardEffect.SpecialCriticalAlwaysInflict)]
-public sealed class AlwaysInflictCritical : IBCardStatEffect
+public sealed class AlwaysInflictCritical : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.CritInflictedOverride = CriticalOverride.Raise(context.Totals.CritInflictedOverride, 100);
 }

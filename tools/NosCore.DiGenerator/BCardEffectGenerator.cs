@@ -24,6 +24,7 @@ public class BCardEffectGenerator : IIncrementalGenerator
     private static readonly Part[] Parts =
     [
         new("NosCore.GameObject.BCardEffects.IBCardStatEffect", PartShape.Apply, "ApplyStat", "BCardStatContext", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardOwnHitEffect", PartShape.Apply, "ApplyOwnHit", "BCardStatContext", "Apply"),
         // Reached through BCardLandedEvent, which HandlesBCard keys, so it needs no switch here.
         new("NosCore.GameObject.BCardEffects.IBCardLandingEffect", PartShape.Event, "", "", ""),
         new("NosCore.GameObject.BCardEffects.IBCardVitalityEffect", PartShape.Apply, "ApplyVitality", "BCardLineContext<VitalityTotals>", "Apply"),

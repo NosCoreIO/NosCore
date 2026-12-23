@@ -10,7 +10,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.BCardEffects.Chance;
 
 [HandlesBCard(BCardEffect.IncreaseDamageIncreasingPropability)]
-public sealed class AttackPowerChance : IBCardStatEffect
+public sealed class AttackPowerChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) =>
         (context.Totals.AttackPowerChance ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Second));

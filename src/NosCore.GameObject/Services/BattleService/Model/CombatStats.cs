@@ -92,6 +92,10 @@ public readonly record struct CombatStats(
     IReadOnlyList<LowLevelDamageTaken>? LowLevelDamageTaken = null,
     // Type 24 subtype 1: attack added to hits on one race.
     IReadOnlyList<RaceAttack>? RaceAttack = null,
+    // Type 24 subtype 2: critical chance added to hits on one race.
+    IReadOnlyList<RaceAttack>? RaceCritical = null,
+    // Attack the skill in use adds to its own hit.
+    SkillAttack SkillAttack = default,
     // Set on monsters only, so that race bonuses never match a player.
     MonsterRace? Race = null,
     byte RaceType = 0,
@@ -194,6 +198,16 @@ public readonly record struct CombatStats(
 // Type 132 subtype 1: Percent added to hits on a target with less than HpPercent of its HP.
 public readonly record struct LowHpTargetDamage(int HpPercent, int Percent);
 
+public readonly record struct SkillAttack(int Melee, int Ranged, int Magical)
+{
+    public int Of(AttackKind kind) => kind switch
+    {
+        AttackKind.Ranged => Ranged,
+        AttackKind.Magical => Magical,
+        _ => Melee,
+    };
+}
+
 public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
 // Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
@@ -224,22 +238,7 @@ public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Va
 {
     public static RaceAttack FromCard(int race, int value) => new((MonsterRace)(race / 10), (byte)(race % 10), value);
 
-    public static RaceAttack? FromBCard(BCardDto card) => card.Effect() switch
-    {
-        BCardEffect.SpecialisationBuffResistanceIncreaseDamageAgainst => FromCard(card.FirstData, card.SecondData),
-        BCardEffect.SpecialisationBuffResistanceReduceDamageAgainst => FromCard(card.FirstData, -card.SecondData),
-        _ => null,
-    };
-
     public bool Matches(MonsterRace race, byte raceType) => Race == race && RaceType == raceType;
-
-    // Type 24 subtype 2: critical chance added to hits on one race, carried by a skill.
-    public static RaceAttack? CriticalFromBCard(BCardDto card) => card.Effect() switch
-    {
-        BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst => FromCard(card.FirstData, card.SecondData),
-        BCardEffect.SpecialisationBuffResistanceReduceCriticalAgainst => FromCard(card.FirstData, -card.SecondData),
-        _ => null,
-    };
 }
 
 // Percent added to hits on monsters of a race, or of one subtype of it when RaceType is set.

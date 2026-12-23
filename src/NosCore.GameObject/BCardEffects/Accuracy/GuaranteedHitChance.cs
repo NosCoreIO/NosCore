@@ -13,7 +13,7 @@ namespace NosCore.GameObject.BCardEffects.Accuracy;
 // declares one with a negative value anyway.
 [HandlesBCard(BCardEffect.GuarantedDodgeRangedAttackAttackHitChance)]
 [HandlesBCard(BCardEffect.GuarantedDodgeRangedAttackAttackHitChanceNegated)]
-public sealed class GuaranteedHitChance : IBCardStatEffect
+public sealed class GuaranteedHitChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.GuaranteedHit += context.Value;
 }

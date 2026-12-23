@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 
 [HandlesBCard(BCardEffect.EnemyElementResistanceFireIncreased)]
 [HandlesBCard(BCardEffect.EnemyElementResistanceFireDecreased, Reduces = true)]
-public sealed class FireEnemyResistance : IBCardStatEffect
+public sealed class FireEnemyResistance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.FoeFire += context.Value;
 }

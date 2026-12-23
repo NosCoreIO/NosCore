@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 
 [HandlesBCard(BCardEffect.EnemyElementResistanceWaterIncreased)]
 [HandlesBCard(BCardEffect.EnemyElementResistanceWaterDecreased, Reduces = true)]
-public sealed class WaterEnemyResistance : IBCardStatEffect
+public sealed class WaterEnemyResistance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.FoeWater += context.Value;
 }

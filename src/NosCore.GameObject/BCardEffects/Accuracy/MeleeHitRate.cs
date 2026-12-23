@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Accuracy;
 
 [HandlesBCard(BCardEffect.TargetMeleeHitRateIncreased)]
 [HandlesBCard(BCardEffect.TargetMeleeHitRateDecreased, Reduces = true)]
-public sealed class MeleeHitRate : IBCardStatEffect
+public sealed class MeleeHitRate : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.HitRateMelee += context.Value;
 }

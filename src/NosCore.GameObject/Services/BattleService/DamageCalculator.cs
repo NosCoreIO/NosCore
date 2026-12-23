@@ -44,7 +44,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
     private DamageResult Roll(CombatStats attacker, CombatStats defender, SkillInfo skill)
     {
-        attacker = BattleStatsProvider.WithSkillBonuses(attacker, skill);
+        attacker = BattleStatsProvider.ForSkill(attacker, skill);
         if (attacker.IsPlayer && defender.IsPlayer)
         {
             (attacker, defender) = PvpShellRolls.Apply(random, attacker, defender);
@@ -107,7 +107,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         // Base damage roll from the selected (main) profile. + morale - defender level
         // gives a positive bias when attacker out-levels and damp when under-levelled.
         var attack = WithAttackSurge(attacker, RollBaseDamage(context.MainMinDmg, context.MainMaxDmg)
-            + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level));
+            + attacker.SkillAttack.Of(context.Kind));
         var baseDamage = attack + morale - defenderMorale;
 
         // Whichever side is ahead on upgrades gets the bonus: the defender's armour or the attacker's damage.
@@ -125,7 +125,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         baseDamage -= monsterDefence;
 
-        baseDamage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, context.Kind, baseDamage));
+        baseDamage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, context.Kind, baseDamage));
 
         var elementalDamage = ElementalDamage.Compute(attacker, defender, skill, attack);
 
@@ -173,11 +173,11 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             weapon += (int)(weapon * upgradeBonus.GetUpgradeBonus(upgrade));
         }
 
-        attack += weapon + PlayerFlatAttack + DamageModifiers.SkillAttackBonus(skill, context.Kind, attacker.Level) + DamageModifiers.RaceAttackBonus(attacker, defender, skill);
+        attack += weapon + PlayerFlatAttack + attacker.SkillAttack.Of(context.Kind) + DamageModifiers.RaceAttackBonus(attacker, defender);
         attack = WithAttackSurge(attacker, attack);
         attack = attack * (100 + skill.AttackPercent) / 100;
 
-        var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, skill, context.Kind, attack - defence));
+        var damage = DamageModifiers.ByDistance(attacker, DamageModifiers.CloseRangePenalty(attacker, context.Kind, attack - defence));
         var elementalDamage = ElementalDamage.Compute(WithFairySurge(attacker), defender, skill, attack);
 
         if (criticalBonus is { } bonus)
@@ -201,7 +201,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     {
         if (context.Kind == AttackKind.Magical || attacker.CriticalChanceOverride == 0 || defender.CriticalReceivedChanceOverride == 0
             || (!CritsAsMarked(defender, skill)
-                && random.NextDouble() * 100 > CriticalChance(context, attacker, defender) + DamageModifiers.RaceCriticalBonus(defender, skill)))
+                && random.NextDouble() * 100 > CriticalChance(context, attacker, defender) + DamageModifiers.RaceCriticalBonus(attacker, defender)))
         {
             return null;
         }
