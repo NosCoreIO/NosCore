@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Tests.Services.Levels
     {
         private TestWorld World;
         private ClientSession _session;
-        private LevelService _levelService;
+        private ExperienceProgressionService _progression;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,13 +51,13 @@ namespace NosCore.GameObject.Tests.Services.Levels
                 buffs.Object);
             vitality.Refresh(_session.Character);
             World.Inject<IVitalityService>(vitality);
-            _levelService = World.Create<LevelService>();
+            _progression = World.Create<ExperienceProgressionService>();
         }
 
         [TestMethod]
         public async Task ASetLevelFillsTheMaximumsOfTheNewLevel()
         {
-            await _levelService.SetLevelAsync(_session.Character, 27);
+            await _progression.SetLevelAsync(_session.Character, 27);
 
             Assert.AreEqual((int)new HpService().GetHp(CharacterClassType.Swordsman, 27), _session.Character.MaxHp);
             Assert.AreEqual((int)new MpService().GetMp(CharacterClassType.Swordsman, 27), _session.Character.MaxMp);

@@ -39,6 +39,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using SpecLight;
 
 namespace NosCore.GameObject.Tests.Ecs
@@ -104,7 +105,8 @@ namespace NosCore.GameObject.Tests.Ecs
             () => _transformation.RemoveMonsterFormAsync(_session));
 
         [TestMethod]
-        public Task AnotherGender() => BothSeeTheSameAfter("changing gender", Nothing, _session.ChangeGenderAsync);
+        public Task AnotherGender() => BothSeeTheSameAfter("changing gender", Nothing,
+            () => Player.ChangeGenderAsync(World.Create<PlayerRefreshService>()));
 
         [TestMethod]
         public Task AHairDye() => BothSeeTheSameAfter("dyeing their hair", Nothing, () =>

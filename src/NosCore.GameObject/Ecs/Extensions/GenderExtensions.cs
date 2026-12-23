@@ -5,25 +5,19 @@
 //
 
 using System.Threading.Tasks;
-using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Player;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class GenderExtensions
 {
-    public static async Task ChangeGenderAsync(this ClientSession session)
+    public static async Task ChangeGenderAsync(this PlayerComponentBundle character, IPlayerRefreshService playerRefresh)
     {
-        var character = session.Character;
         character.Gender = character.Gender == GenderType.Female ? GenderType.Male : GenderType.Female;
 
-        await session.SendPacketAsync(character.GenerateEq());
-        await session.SendPacketAsync(new PSexPacket { Gender = character.Gender });
-        await character.MapInstance.SendPacketAsync(character.GenerateIn(), new EveryoneBut(session.ConnectedChannel.Id));
+        await playerRefresh.ShowAsync(character, PlayerChange.Gender);
         await character.MapInstance.SendPacketAsync(character.GenerateCMode());
         await character.MapInstance.SendPacketAsync(character.GenerateEff(196));
     }

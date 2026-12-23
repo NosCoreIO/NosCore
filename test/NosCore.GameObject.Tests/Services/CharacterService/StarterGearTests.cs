@@ -130,8 +130,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
                 new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
@@ -147,8 +147,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 NoscorePocketType.Equipment).NotNull().First();
             Assert.IsNotNull(World.InventoryMoves.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
                 new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);

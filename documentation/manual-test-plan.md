@@ -103,6 +103,8 @@ compute and will mask a regression.
       base map, log out and back in: every value comes back as it was, HP and MP included
 - [ ] Raise the level with `$SetLevel`, or finish a quest whose reward is a level: the HP and MP
       bars fill to the new level's maximum at once, without a relog
+- [ ] Do it again with Character Info open: attack, defence and hit rate follow at once, and the family window shows
+      the new level. `$SetJobLevel 20` as a Swordsman adds the class skills learned up to that job level
 
 ### Character list
 
