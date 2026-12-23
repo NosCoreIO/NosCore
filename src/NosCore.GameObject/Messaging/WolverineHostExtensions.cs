@@ -55,6 +55,8 @@ namespace NosCore.GameObject.Messaging
             {
                 services.AddSingleton(messaging);
                 services.AddSingleton(node);
+                services.AddSingleton<MasterLink>();
+                services.AddTransient<MasterBus>();
             });
 
             return builder.UseWolverine(opts =>

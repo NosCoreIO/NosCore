@@ -14,6 +14,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 public interface IChannelHub
 {
     [CallerChannel]
+    [Contact]
     Task Bind(Channel data);
 
     [RetrySafe]

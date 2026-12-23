@@ -17,7 +17,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 public static class ChannelHubExtensions
 {
     public static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(1);
-    public static readonly TimeSpan LongestRetryDelay = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan LongestRetryDelay = TimeSpan.FromSeconds(4);
 
     // A channel may start before the master and outlive it. Whenever the master cannot be reached
     // it keeps trying, and whenever the master does not know it, after a restart or a stall, it

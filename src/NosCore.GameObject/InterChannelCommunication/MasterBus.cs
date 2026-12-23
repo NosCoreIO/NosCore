@@ -14,37 +14,54 @@ using Wolverine;
 
 namespace NosCore.GameObject.InterChannelCommunication;
 
-public static class MessageBusExtensions
+public sealed class MasterBus(IMessageBus bus, MasterLink link)
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
-    public static async Task<T> RequestAsync<T>(this IMessageBus bus, IMasterRequest request) =>
-        (await bus.InvokeMasterAsync<Reply<T>>(request)).Value;
+    public async Task<T> RequestAsync<T>(IMasterRequest request) => (await InvokeAsync<Reply<T>>(request)).Value;
 
-    public static Task<TReply> InvokeMasterAsync<TReply>(this IMessageBus bus, IMasterRequest request) =>
-        MeasureAsync(request, () => bus.InvokeAsync<TReply>(request, timeout: Timeout));
+    public Task<TReply> InvokeAsync<TReply>(IMasterRequest request) =>
+        AskAsync(request, () => bus.InvokeAsync<TReply>(request, timeout: Timeout));
 
-    public static Task SendToMasterAsync(this IMessageBus bus, IMasterRequest request) =>
-        MeasureAsync(request, async () =>
+    public Task SendAsync(IMasterRequest request) =>
+        AskAsync(request, async () =>
         {
             await bus.InvokeAsync(request, timeout: Timeout);
             return true;
         });
 
     // A packet handler gives its map back while it waits on the master.
-    private static Task<T> MeasureAsync<T>(IMasterRequest request, Func<Task<T>> invoke) =>
-        MapExecutor.StepAwayAsync(() => MeasuredAsync(request, invoke));
+    private async Task<T> AskAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
+    {
+        if (link.IsLost && request is not IContactRequest)
+        {
+            throw new MasterUnavailableException(request.GetType().Name);
+        }
 
-    private static async Task<T> MeasuredAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
+        return await MapExecutor.StepAwayAsync(() => MeasuredAsync(request, invoke));
+    }
+
+    private async Task<T> MeasuredAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
     {
         var type = new KeyValuePair<string, object?>("message.type", request.GetType().Name);
         var started = Stopwatch.GetTimestamp();
         try
         {
-            return await invoke();
+            var reply = await invoke();
+            if (request is IContactRequest)
+            {
+                link.IsLost = false;
+            }
+
+            return reply;
         }
         catch (TimeoutException ex)
         {
+            if (request is IContactRequest)
+            {
+                link.IsLost = true;
+            }
+
             NosCoreMetrics.MasterRequestTimeouts.Add(1, type);
             throw new MasterUnavailableException(request.GetType().Name, ex);
         }
@@ -53,9 +70,4 @@ public static class MessageBusExtensions
             NosCoreMetrics.MasterRequestDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, type);
         }
     }
-
-    public static Uri QueueUri(this MessagingConfiguration configuration, string queueName) =>
-        configuration.Transport == MessagingTransport.RabbitMq
-            ? new Uri($"rabbitmq://queue/{queueName}")
-            : new Uri($"postgresql://{queueName}");
 }
