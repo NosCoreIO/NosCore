@@ -10,7 +10,8 @@ namespace NosCore.Data.Enumerations.Items
     {
         NoEffect = 0,
         Teleport = 1,
-        // Points its user towards the energy field of the map's hidden time-space.
+        // Points its user towards the energy field of the map's hidden time-space. With an EffectValue of 1 it
+        // also finds the place a go-to quest hides on its map.
         DowsingRod = 4,
         ApplyHairDie = 10,
         // On a Main item: refines a Gillion Stone. EffectValue is the RefinerType.
