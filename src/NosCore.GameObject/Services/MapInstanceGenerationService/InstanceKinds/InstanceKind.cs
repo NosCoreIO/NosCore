@@ -6,6 +6,7 @@
 
 using System.Collections.Frozen;
 using System.Linq;
+using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Packets.Enumerations;
 
@@ -30,6 +31,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // The persistent world: where activities start from, and the only place a player's map and
         // position are remembered for the next login.
         public virtual bool IsOpenWorld => false;
+
+        // How long after a portal the next one stays shut.
+        public virtual Duration PortalWait => Duration.FromSeconds(4);
 
         public virtual bool RespawnsMonsters => true;
 

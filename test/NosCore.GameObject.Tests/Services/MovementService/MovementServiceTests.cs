@@ -568,6 +568,26 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
+        [DataRow(false, 3.3, true)]
+        [DataRow(false, 4.0, false)]
+        [DataRow(true, 2.9, true)]
+        [DataRow(true, 3.0, false)]
+        public async Task TheNextPortalOpensSoonerInATimeSpace(bool timeSpace, double seconds, bool tooSoon)
+        {
+            var spec = new Spec("A time-space door opens three seconds after the last one, any other portal four")
+                .Given(CharacterIsOnBaseMapAtTheEntryPortal)
+                .And(BaseMapHasEntryPortalToMiniland)
+                .And(ThePortalWasUsed_SecondsAgo, seconds);
+            if (timeSpace)
+            {
+                spec = spec.And(TheMapIsATimeSpaceRoom);
+            }
+
+            var used = spec.WhenAsync(UsingPortal);
+            await (tooSoon ? used.Then(ThePortalShouldBeTooSoon) : used.Then(ThePortalShouldBeUsed)).ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task UsingPortalTooQuicklyIsTooSoon()
         {
             await new Spec("Using portal too quickly should show cooldown message")
@@ -622,6 +642,15 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             Session.Character.PositionX = 10;
             Session.Character.PositionY = 10;
         }
+
+        private void ThePortalWasUsed_SecondsAgo(double seconds)
+        {
+            Session.Character.LastPortal = World.Clock.GetCurrentInstant();
+            World.Clock.Advance(NodaTime.Duration.FromSeconds(seconds));
+            Session.Character.LastMove = World.Clock.GetCurrentInstant();
+        }
+
+        private void TheMapIsATimeSpaceRoom() => Session.Character.MapInstance.MapInstanceType = MapInstanceType.TimeSpaceInstance;
 
         private void CharacterRecentlyUsedPortal()
         {
@@ -728,6 +757,8 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         {
             LastPortal = await Service.UsePortalAsync(Session);
         }
+
+        private void ThePortalShouldBeUsed() => Assert.AreEqual(PortalResult.Used, LastPortal);
 
         private void ThePortalShouldBeTooSoon()
         {
