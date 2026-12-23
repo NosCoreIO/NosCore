@@ -19,6 +19,8 @@ namespace NosCore.GameObject.BCardEffects.Gauge;
 [HandlesBCard(BCardEffect.FuelPointsGainHeat)]
 [HandlesBCard(BCardEffect.FuelPointsLoseHeat)]
 [HandlesBCard(BCardEffect.MaxMpSpentForFuelPoints)]
+[HandlesBCard(BCardEffect.SummonAndRecoverHpHolyEnergyFilled)]
+[HandlesBCard(BCardEffect.SummonAndRecoverHpHolyEnergyEmptied)]
 public sealed class GaugeFill : IBCardPulseEffect
 {
     public static void Apply(in BCardPulseContext context)
@@ -31,8 +33,10 @@ public sealed class GaugeFill : IBCardPulseEffect
     // What a line adds to its holder's bar, below zero when it empties it. Only gravity has a second value.
     public static (int Points, int SecondPoints) Points(BCardDto card) => card.Effect() switch
     {
-        BCardEffect.TokenSystemGaugeIncrease or BCardEffect.HeatAndGravityGainSharpness or BCardEffect.FuelPointsGainHeat => (card.FirstData, 0),
-        BCardEffect.HeatAndGravityLoseSharpness or BCardEffect.FuelPointsLoseHeat => (-card.FirstData, 0),
+        BCardEffect.TokenSystemGaugeIncrease or BCardEffect.HeatAndGravityGainSharpness or BCardEffect.FuelPointsGainHeat
+            or BCardEffect.SummonAndRecoverHpHolyEnergyFilled => (card.FirstData, 0),
+        BCardEffect.HeatAndGravityLoseSharpness or BCardEffect.FuelPointsLoseHeat
+            or BCardEffect.SummonAndRecoverHpHolyEnergyEmptied => (-card.FirstData, 0),
         BCardEffect.MaxMpSpentForFuelPoints => (card.SecondData, 0),
         BCardEffect.HeatAndGravityGainGravity => (card.FirstData, -card.SecondData),
         BCardEffect.HeatAndGravityGainAntiGravity => (-card.SecondData, card.FirstData),

@@ -483,7 +483,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             Land(origin, arguments);
-            skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
+            skill = await specialistGauges.PrepareStrikeAsync(origin, skill, recipient);
             await TeleportRandomlyAsync(origin, skill);
 
             var line = HitPresentation.StrikeOn(origin, skill);

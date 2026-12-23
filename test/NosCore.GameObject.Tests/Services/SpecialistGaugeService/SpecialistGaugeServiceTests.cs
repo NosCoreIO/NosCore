@@ -578,6 +578,82 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
             Assert.AreEqual(new SummonedStrike(chance, share), World.Create<BattleStatsProvider>().GetStats(Session.Character).SummonedStrikes?.Single());
         }
 
+        [TestMethod]
+        [DataRow(79, 30)]
+        [DataRow(80, 20)]
+        public async Task HelpingSomeoneLowOnHpFillsTheHolyEnergy(int hpPercent, int energy)
+        {
+            await new Spec("Healing someone who has less than 80% of their HP fills the bar")
+                .Given(TheSpecialistFillsAHolyEnergyBar)
+                .AndAsync(TheBarGains_, 20)
+                .WhenAsync(SomeoneWith_PercentOfTheirHpIsHelpedAsync, hpPercent)
+                .Then(TheBarShouldShow_OutOf_, energy, 101)
+                .And(TheCharacterShouldOnlyHold_, LesserSync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(15, 60, NormalSync)]
+        [DataRow(16, 55, NormalSync)]
+        [DataRow(17, 50, LesserSync)]
+        public async Task HolyEnergyRunsOutWithoutACast(int seconds, int energy, short card)
+        {
+            await new Spec("Holy energy stays for 16 seconds after the last cast, then 5 leave every second")
+                .Given(TheSpecialistFillsAHolyEnergyBar)
+                .AndAsync(TheBarGains_, 60)
+                .WhenAsync(SecondsPassSinceTheLastCastAsync, seconds)
+                .Then(TheCharacterShouldHold_Points, energy)
+                .And(TheCharacterShouldOnlyHold_, card)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFullHolyEnergyBarStaysFull()
+        {
+            await new Spec("A cast on a full holy energy bar leaves it full")
+                .Given(TheSpecialistFillsAHolyEnergyBar)
+                .AndAsync(TheBarGains_, 100)
+                .WhenAsync(TheBarGains_, 5)
+                .Then(TheBarShouldShow_OutOf_, 100, 101)
+                .And(TheCharacterShouldOnlyHold_, HighSync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DyingEmptiesTheHolyEnergy()
+        {
+            await new Spec("A holy energy bar is empty as soon as its holder dies")
+                .Given(TheSpecialistFillsAHolyEnergyBar)
+                .AndAsync(TheBarGains_, 60)
+                .And(TheCharacterDies)
+                .WhenAsync(SecondsPassSinceTheLastCastAsync, 1)
+                .Then(TheBarShouldShow_OutOf_, 0, 101)
+                .ExecuteAsync();
+        }
+
+        private void TheSpecialistFillsAHolyEnergyBar() => UseBar(SpecialistGaugeType.HolyEnergy, 100,
+            (20, LesserSync), (51, NormalSync), (81, HighSync));
+
+        private void TheCharacterDies() => Session.Character.IsAlive = false;
+
+        private async Task SecondsPassSinceTheLastCastAsync(int seconds)
+        {
+            Session.Character.LastSkillUse = World.Clock.GetCurrentInstant();
+            for (var i = 0; i < seconds; i++)
+            {
+                World.Clock.Advance(Duration.FromSeconds(1));
+                await Gauge.DrainAsync(Session.Character, World.Clock.GetCurrentInstant());
+            }
+        }
+
+        private async Task SomeoneWith_PercentOfTheirHpIsHelpedAsync(int percent)
+        {
+            var other = await World.CreateSessionAsync();
+            other.Character.MaxHp = 1000;
+            other.Character.Hp = percent * 10;
+            await Gauge.PrepareStrikeAsync(Session.Character, Strike([Card(BCardEffect.HolyEnergyFromLowHpTarget, 80, 10)]), other.Character);
+        }
+
         private const short SynchronisedCard = 7;
         private const short Blessing = 8;
         private const short HeroBlessing = 9;

@@ -52,7 +52,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 59 | 31 | SummonSkillSummon | Summons 1 %s with a probability of %s%%. | 1 skill, 2 monsters |
 | 63 | 11 | FocusEnemyAttentionSkillFocusEnemyAttention | Attracts nearby enemies' attention to you. | 3 cards |
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
-| 77 | 31 | SummonAndRecoverHpHolyEnergyFilled | The Holy Energy bar is filled by %s%%. | 3 skills |
 | 113 | 11 | SquadAndGravitySquadAttackIncreased | Your squads' attack power is increased (%s + level x %s). | 3 cards |
 | 126 | 32 | ExtraRaidTokenIncludingHardcoreChance | There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens). | 3 items |
 | 18 | 11 | CastingEffectDurationIncreased | Effect duration is increased by %s%%. | 2 cards |
@@ -122,7 +121,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |
 | 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
-| 77 | 32 | SummonAndRecoverHpHolyEnergyEmptied | The Holy Energy bar is emptied by %s%%. | 1 card |
 | 77 | 51 | SummonAndRecoverHpUltimateSkillDamageIncreased | The damage of ultimate skills is increased by %s%%. | 1 card |
 | 79 | 11 | ArenaCameraCallParticipant1 | Call Participant Number 1 | 1 skill |
 | 79 | 21 | ArenaCameraCallParticipant2Negated | Call Participant Number 2 | 1 skill |
@@ -144,7 +142,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 89 | 12 | HaetaeStance | Transform and assume the Haetae Stance with which you can carry out attacks using the power of the beast. | 1 skill |
 | 89 | 51 | MagicalArrowChance | Provides a %s%% chance of firing a magical arrow when you use magic or ranged attack skills. | 1 card |
 | 89 | 52 | MagicalArrowOnAnyAttackChance | Provides a %s%% chance of firing a magical arrow when you use attack skills. | 1 item |
-| 90 | 51 | HolyEnergyFromLowHpTarget | If the target has less than %s%% HP, your Holy Energy bar fills by %s%% (does not apply to NosMates). | 1 skill |
 | 91 | 21 | BuffSkillBooster | Use a buff skill while Enlightenment is active to receive additional effects. | 1 card |
 | 91 | 31 | AllowFullMoonSkill | Allows you to use Full Moon skills. | 1 card |
 | 91 | 41 | AllowLotusPowerSkill | Allows you to use Lotus Flower skills. | 1 card |

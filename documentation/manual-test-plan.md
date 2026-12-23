@@ -1144,6 +1144,16 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Slot 9 with 20 fuel gives Improved Excess Fuel, which burns 4 fuel at a time and turns into Excess Fuel at 0
 - [ ] Slot 4 empties the bar and gives back 2% of the HP for every 10 points
 
+### The Holy Mage's holy energy — BCard types 77/31, 77/32 and 90/51
+
+The client draws no bar for it; the cards tell where it stands.
+
+- [ ] As a Holy Mage (906), hit a monster with skill 866 (1 energy), 868 (5) and cast 873 (10): at 20, 51 and 81 energy
+      you hold card 4022, 4023 and 4024, one at a time
+- [ ] Heal (867) a player with less than 80% of their HP: 10 energy. At 80% or more, or on a NosMate: nothing
+- [ ] Cast nothing for 16 seconds: 5 energy leave every second and the cards step down until none is left
+- [ ] Change map with energy left: it is kept. Die or take the card off: it is gone
+
 ### The Sunchaser's Sun Wolf — BCard types 51/31, 51/41, 52/31-51 and 53/21
 
 - [ ] Transform into the Sunchaser (4582): a Sun Wolf named after you appears beside you at your level. It walks after

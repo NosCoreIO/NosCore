@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
@@ -32,6 +33,10 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
     private const int HiddenGauge = -1;
     private const int HighHeatingSteps = 2;
     private const int BalancedGap = 10;
+    private const int HolyEnergyPerSecond = 5;
+    private const int HolyEnergyField = 101;
+    private static readonly Duration HolyEnergyLasts = Duration.FromSeconds(16);
+    private static readonly Duration DrainInterval = Duration.FromSeconds(1);
 
     private readonly Dictionary<short, SpecialistGaugeDto> _gauges = gauges.ToDictionary(g => g.ItemVNum);
     private readonly ILookup<short, SpecialistGaugeTierDto> _tiers = tiers.OrderBy(t => t.Points).ToLookup(t => t.ItemVNum);
@@ -51,7 +56,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             .Where(b => b.Effect() == BCardEffect.TokenSystemRequiresTokens)
             .All(b => b.FirstData <= character.GaugeTokens);
 
-    public async Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill)
+    public async Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill, IAliveEntity? helped = null)
     {
         skill = await SpendTokensAsync(caster, skill);
         if (caster is not PlayerComponentBundle character || GaugeOf(character) is not { } gauge)
@@ -64,10 +69,35 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             SpecialistGaugeType.Heat => HeatStrike.Prepare(skill, character.GaugePoints, IsHighlyHeated(character)),
             SpecialistGaugeType.Gravity => GravityStrike.Prepare(skill, character.GaugePoints, character.SecondGaugePoints),
             SpecialistGaugeType.Fuel => FuelStrike.Prepare(skill, character.GaugePoints, cardCatalog),
+            SpecialistGaugeType.HolyEnergy => new GaugeStrike(skill, -EnergyFromHelping(skill, helped)),
             _ => SynchronisationStrike.Prepare(skill, SynchronisationLevel.Of(character, buffService.GetActiveBuffs(character))),
         };
         await FillAsync(character, -strike.Cost, -strike.SecondCost);
         return strike.Skill;
+    }
+
+    private static int EnergyFromHelping(SkillInfo skill, IAliveEntity? helped) =>
+        helped is null or MateComponentBundle
+            ? 0
+            : skill.BCards.Where(b => b.Effect() == BCardEffect.HolyEnergyFromLowHpTarget && helped.Hp * 100L < (long)helped.MaxHp * b.FirstData)
+                .Sum(b => b.SecondData);
+
+    public async Task DrainAsync(PlayerComponentBundle character, Instant now)
+    {
+        if (character.GaugePoints == 0 || GaugeOf(character) is not { Type: SpecialistGaugeType.HolyEnergy })
+        {
+            return;
+        }
+
+        if (!character.IsAlive)
+        {
+            await FillAsync(character, -character.GaugePoints);
+        }
+        else if (now - character.LastSkillUse >= HolyEnergyLasts && now - character.LastGaugeDrain >= DrainInterval)
+        {
+            character.LastGaugeDrain = now;
+            await FillAsync(character, -HolyEnergyPerSecond);
+        }
     }
 
     public bool IsHighlyHeated(PlayerComponentBundle character) =>
@@ -152,7 +182,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
 
         var before = character.GaugePoints;
         var gaugeTiers = _tiers[gauge.ItemVNum].ToList();
-        if (gauge.Type != SpecialistGaugeType.Gravity && gaugeTiers.Count > 0 && points > 0 && before >= gauge.Maximum)
+        if (gauge.Type is not (SpecialistGaugeType.Gravity or SpecialistGaugeType.HolyEnergy) && gaugeTiers.Count > 0 && points > 0 && before >= gauge.Maximum)
         {
             if (buffService.HasBuff(character, gaugeTiers[^1].CardId))
             {
@@ -214,7 +244,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
     }
 
     public Task EndTierAsync(PlayerComponentBundle character, short cardId) =>
-        GaugeOf(character) is { Type: not SpecialistGaugeType.Gravity } gauge && character.GaugePoints >= gauge.Maximum && _tiers[gauge.ItemVNum].LastOrDefault()?.CardId == cardId
+        GaugeOf(character) is { Type: not (SpecialistGaugeType.Gravity or SpecialistGaugeType.HolyEnergy) } gauge && character.GaugePoints >= gauge.Maximum && _tiers[gauge.ItemVNum].LastOrDefault()?.CardId == cardId
             ? ResetAsync(character)
             : Task.CompletedTask;
 
@@ -225,6 +255,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
         {
             SpecialistGaugeType.Gravity => (character.GaugePoints, character.SecondGaugePoints),
             SpecialistGaugeType.Heat or SpecialistGaugeType.Fuel or SpecialistGaugeType.Sharpness => (character.GaugePoints, gauge.Maximum),
+            SpecialistGaugeType.HolyEnergy => (character.GaugePoints, HolyEnergyField),
             _ => (character.GaugePoints % SpecialistGaugeComponent.PointsPerToken, character.GaugeTokens),
         };
         return character.SendPacketAsync(new FtptPacket { Type = (int)gauge.Type, Value = value, Unknown = second });
