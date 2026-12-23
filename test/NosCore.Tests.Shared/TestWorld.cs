@@ -178,6 +178,8 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
             Fixture.UseReal<IItemCatalog, ItemCatalog>();
+            Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
+            Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.INpcMonsterCatalog, GameObject.Services.BattleService.NpcMonsterCatalog>();
             Fixture.UseReal<GameObject.Services.QuestService.IQuestCatalog, GameObject.Services.QuestService.QuestCatalog>();
             Fixture.UseReal<GameObject.Services.SkillService.ISkillCatalog, GameObject.Services.SkillService.SkillCatalog>();

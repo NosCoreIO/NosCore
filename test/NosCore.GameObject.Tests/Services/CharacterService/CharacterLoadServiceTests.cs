@@ -270,8 +270,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 new GameObject.Services.SpecialistCardService.SpecialistCardService(
                     new Algorithm.SpecialistPointService.SpecialistPointService()),
                 new Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades());
-            World.Inject<IVitalityService>(new VitalityService(new HpService(), new MpService(), equipment,
-                buffs.Object, new PassiveSkillService(new NpcCombatCatalog([], [], skillBCards.ToList(), [], []))));
+            World.Inject<IVitalityService>(new VitalityService(new HpService(), new MpService(),
+                Effects.Lasting(equipment, new PassiveSkillService(new NpcCombatCatalog([], [], skillBCards.ToList(), [], []))), buffs.Object));
         }
 
         private static readonly Guid KillObjective = Guid.NewGuid();

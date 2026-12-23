@@ -10,12 +10,11 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentStatsService equipmentStatsService)
+public sealed class RecoveryBonusService(IBuffService buffService, ILastingEffectService lastingEffects)
     : IRecoveryBonusService
 {
     public int Boost(IAliveEntity user, int amount, ItemType itemType)
@@ -25,9 +24,9 @@ public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentSta
             return amount;
         }
 
-        var equipment = equipmentStatsService.Resolve(user);
+        var lasting = lastingEffects.Of(user);
         var percent = buffService.GetActiveBuffs(user).SelectMany(b => b.BCards)
-            .Concat(equipment.BCards ?? [])
+            .Concat(lasting.Lines)
             .Sum(c => c.Effect() switch
             {
                 BCardEffect.LeonaPassiveSkillIncreaseRecoveryItems => BattleStatsProvider.ScaleByLevel(c, user.Level),
@@ -35,7 +34,7 @@ public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentSta
                 _ => 0,
             })
             + (user is PlayerComponentBundle player ? player.FamilyRecoveryPercent(itemType) : 0)
-            + (itemType is ItemType.Food or ItemType.Snack ? equipment.FoodRecoveryPercent : 0);
+            + (itemType is ItemType.Food or ItemType.Snack ? lasting.Gear.FoodRecoveryPercent : 0);
         return (int)((long)amount * Math.Max(0, 100 + percent) / 100);
     }
 }

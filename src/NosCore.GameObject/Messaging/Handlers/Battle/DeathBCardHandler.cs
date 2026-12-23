@@ -14,8 +14,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
@@ -24,8 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // immunity (BCard 25/41: Mandra Ear Defenders, Antler Hat, Donkey Hat) is spared. The data
     // gives that immunity no chance, so it always holds.
     [UsedImplicitly]
-    public sealed class DeathBCardHandler(INpcCombatCatalog catalog, IBuffService buffService,
-        IEquipmentStatsService equipmentStatsService, IPassiveSkillService passiveSkillService)
+    public sealed class DeathBCardHandler(INpcCombatCatalog catalog, IHeldEffectService heldEffects)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
@@ -69,9 +66,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         }
 
         private bool IsImmuneToTheCry(PlayerComponentBundle killer) =>
-            buffService.GetActiveBuffs(killer).SelectMany(b => b.BCards)
-                .Concat(equipmentStatsService.Resolve(killer).BCards ?? [])
-                .Concat(passiveSkillService.GetBCards(killer))
-                .Any(c => c.Effect() == BCardEffect.BuffEffectResistance);
+            heldEffects.Of(killer).Any(c => c.Effect() == BCardEffect.BuffEffectResistance);
     }
 }

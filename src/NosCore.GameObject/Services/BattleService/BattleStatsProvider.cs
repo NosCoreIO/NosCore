@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // equipment and fold in every active effect. Monsters read straight from NpcMonsterDto.
 public sealed class BattleStatsProvider(
     IBuffService buffService,
-    EquipmentService.IEquipmentStatsService equipmentStatsService,
+    ILastingEffectService lastingEffects,
     IDamageService damageService,
     ISecondaryDamageService secondaryDamageService,
     IHitRateService hitRateService,
@@ -48,20 +48,11 @@ public sealed class BattleStatsProvider(
     IDistanceDefenceService distanceDefenceService,
     IMagicDefenceService magicDefenceService,
     IHitDodgeService hitDodgeService,
-    IDistanceDodgeService distanceDodgeService,
-    SkillService.IPassiveSkillService passiveSkillService,
-    INpcCombatCatalog npcCombatCatalog,
-    ISessionRegistry sessionRegistry) : IBattleStatsProvider
+    IDistanceDodgeService distanceDodgeService) : IBattleStatsProvider
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
-        var gear = entity switch
-        {
-            PlayerComponentBundle => equipmentStatsService.Resolve(entity),
-            MateComponentBundle { Mate.MateType: MateType.Partner } partner when partner.Owner(sessionRegistry) is { } owner
-                => partner.Mate.GearStats(owner.Inventory),
-            _ => EquipmentService.EquipmentStats.None,
-        };
+        var (gear, lasting) = lastingEffects.Of(entity);
 
         // Flat equipment first: a card that raises attack by a percentage has to see the weapon.
         var withGear = ApplyEquipment(ResolveBaseStats(entity), gear);
@@ -71,31 +62,8 @@ public sealed class BattleStatsProvider(
             withGear = withGear with { Element = (byte)gear.Element };
         }
 
-        var passives = entity switch
-        {
-            PlayerComponentBundle character => passiveSkillService.GetBCards(character),
-            MateComponentBundle mate => [.. mate.FamilyBonusBCards(sessionRegistry), .. OwnerGearBCards(mate)],
-            INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle => MonsterPassives(monster.NpcMonsterVNum),
-            _ => Array.Empty<BCardDto>(),
-        };
-
-        return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, passives, entity);
+        return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, lasting, entity);
     }
-
-    // What the owner wears to strengthen their NosMates' attack.
-    private IEnumerable<BCardDto> OwnerGearBCards(MateComponentBundle mate) =>
-        mate.Owner(sessionRegistry) is not { } owner
-            ? []
-            : (equipmentStatsService.Resolve(owner).BCards ?? [])
-                .Where(c => c.Effect() == BCardEffect.MateAttackIncreased)
-                .Select(c => new BCardDto
-                {
-                    Type = BCardEffect.ItemAttackIncreased.Type(), SubType = BCardEffect.ItemAttackIncreased.SubType(), FirstData = c.FirstData
-                });
-
-    // A monster's BASIC cards are always on; its CARD ones fire on triggers such as its death.
-    private IReadOnlyList<BCardDto> MonsterPassives(short vnum) =>
-        npcCombatCatalog.GetNpcBCards(vnum).Where(card => card.Slot == 0).ToArray();
 
     // Adds what the worn pieces carry.
     //
@@ -289,11 +257,10 @@ public sealed class BattleStatsProvider(
     // are then folded into CombatStats. A line no class claims adds nothing, so content can ship it
     // ahead of server-side handling.
     private static CombatStats ApplyCards(CombatStats stats, IReadOnlyCollection<BuffInstance> buffs,
-        EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> passives, IAliveEntity target)
+        EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> lasting, IAliveEntity target)
     {
-        var equipment = gear.BCards;
         stats = stats with { Buffs = buffs, HpPercent = target.MaxHp <= 0 ? 100 : (int)((long)target.Hp * 100 / target.MaxHp) };
-        if (buffs.Count == 0 && equipment.Count == 0 && passives.Count == 0) return stats;
+        if (buffs.Count == 0 && lasting.Count == 0) return stats;
 
         var totals = new CardStatTotals();
         var level = target.Level;
@@ -308,12 +275,7 @@ public sealed class BattleStatsProvider(
             }
         }
 
-        foreach (var card in equipment)
-        {
-            BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
-        }
-
-        foreach (var card in passives)
+        foreach (var card in lasting)
         {
             BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
         }

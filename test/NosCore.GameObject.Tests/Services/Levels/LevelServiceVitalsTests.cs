@@ -45,9 +45,10 @@ namespace NosCore.GameObject.Tests.Services.Levels
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             var vitality = new VitalityService(new HpService(), new MpService(),
-                new EquipmentStatsService(new CardCatalog(new List<CardDto>(), new List<BCardDto>(), new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
+                Effects.Lasting(new EquipmentStatsService(new CardCatalog(new List<CardDto>(), new List<BCardDto>(), new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
                     new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades()),
-                buffs.Object, new PassiveSkillService(new NpcCombatCatalog([], [], [], [], [])));
+                    new PassiveSkillService(new NpcCombatCatalog([], [], [], [], []))),
+                buffs.Object);
             vitality.Refresh(_session.Character);
             World.Inject<IVitalityService>(vitality);
             _levelService = World.Create<LevelService>();

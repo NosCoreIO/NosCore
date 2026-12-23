@@ -14,13 +14,11 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.RaidService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -31,8 +29,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
     // A winner gets the raid's reputation, then its raid box, and a second box when an extra box chance rolls.
     // A winner above the raid's level range gets neither box.
     [UsedImplicitly]
-    public sealed class RaidWinnerRewardHandler(IPenaltyService penaltyService, IBuffService buffService,
-        IPassiveSkillService passiveSkillService, IEquipmentStatsService equipmentStatsService, IRandomProvider random,
+    public sealed class RaidWinnerRewardHandler(IPenaltyService penaltyService, IHeldEffectService heldEffects,
+        IRandomProvider random,
         IItemDeliveryService itemDelivery, IItemGenerationService itemProvider, ILogger<RaidWinnerRewardHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
@@ -53,9 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
 
             await GiveRaidBoxAsync(character, raid);
 
-            var extraBoxChance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
-                .Concat(passiveSkillService.GetBCards(character))
-                .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
+            var extraBoxChance = heldEffects.Of(character)
                 .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
                 .Sum(b => b.FirstData);
             if (random.RollsPercent(extraBoxChance))

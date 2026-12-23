@@ -837,6 +837,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 
+- [ ] A monster carrying 45/12 (177 or 3461 for example) turns away most bad effects up to its level, at the
+      chance it carries: the effect's icon never appears on it and the fight goes on as before
 - [ ] Under a card with 86/41 (e.g. Magic Eggshell, card 1439) the first debuffs up to its level are
       turned away, as many as its first value; then the card ends and the next debuff lands
 - [ ] Under 89/31 or 82/31 (e.g. Curse of the Bride, card 675) a buff below the card's level does not

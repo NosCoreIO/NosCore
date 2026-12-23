@@ -35,6 +35,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -86,8 +87,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
-                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), World.Create<BuffService>(),
-                _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>(), _minilandProvider);
+                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
+                _minilandProvider);
         }
 
         [TestMethod]

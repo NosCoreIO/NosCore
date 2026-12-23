@@ -19,6 +19,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -128,7 +129,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             });
 
         private Task TheCharacterKillsTheMandra() =>
-            new DeathBCardHandler(_catalog.Object, _buffs.Object, _equipment.Object, _passives.Object)
+            new DeathBCardHandler(_catalog.Object, Effects.Held(_buffs.Object, _equipment.Object, _passives.Object))
                 .Handle(new EntityDiedEvent(_map.EnumerateMonsters().Single(), _session.Character));
 
         private void TheCharacterShouldHave_Hp(int hp) => Assert.AreEqual(hp, _session.Character.Hp);

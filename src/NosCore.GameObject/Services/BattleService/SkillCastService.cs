@@ -14,22 +14,20 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
-using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
-    IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges)
+public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, ILastingEffectService lastingEffects, IHeldEffectService heldEffects,
+    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
@@ -57,9 +55,8 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             return SkillCastRefusal.NotEnoughTokens;
         }
 
-        var equipment = equipmentStatsService.Resolve(character);
-        var decrease = Math.Clamp(equipment.MpConsumptionDecrease, 0, 100);
-        var percent = Percent(character, equipment.BCards, BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
+        var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
+        var percent = Percent(character, heldEffects.Of(character), BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
         mpCost = skill.Skill.MpCost * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
         if (buffService.KeepsMp(character))
         {
@@ -151,11 +148,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 
     public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType)
     {
-        var gear = equipmentStatsService.Resolve(character).BCards;
-        var percent = Percent(character, gear, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
+        var held = heldEffects.Of(character);
+        var percent = Percent(character, held, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
         if (DamageCalculator.KindOf(skillType, character.Class) == AttackKind.Magical)
         {
-            percent += Percent(character, gear, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
+            percent += Percent(character, held, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
                 BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
         }
 
@@ -220,18 +217,14 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 
     private bool RollsCooldownReset(PlayerComponentBundle character)
     {
-        var chance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
+        var chance = heldEffects.Of(character)
             .Where(bCard => bCard.Effect() == BCardEffect.AttackSkillCooldownResetChance)
             .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
         return random.RollsPercent(chance);
     }
 
-    private int Percent(PlayerComponentBundle character, IEnumerable<BCardDto>? gear, BCardEffect increase, BCardEffect decrease) =>
-        buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
-            .Concat(gear ?? [])
-            .Concat(character.FamilyBonusBCards())
-            .Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
+    private static int Percent(PlayerComponentBundle character, IReadOnlyList<BCardDto> held, BCardEffect increase, BCardEffect decrease) =>
+        held.Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : bCard.Effect() == decrease ? -BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : 0);
 }

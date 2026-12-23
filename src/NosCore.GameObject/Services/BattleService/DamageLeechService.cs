@@ -21,7 +21,7 @@ using NosCore.GameObject.Services.EquipmentService;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class DamageLeechService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    INpcCombatCatalog npcCombatCatalog, IRandomProvider random, IGameEventDispatcher gameEvents)
+    ILastingEffectService lastingEffects, IHeldEffectService heldEffects, IRandomProvider random, IGameEventDispatcher gameEvents)
     : IDamageLeechService
 {
     // The card texts cap 20/11 and 20/21 at "10% of the max. HP/MP of the player with the buff per attack",
@@ -37,7 +37,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var totals = new HitRecoveryTotals(attacker, damageDealt);
-        foreach (var card in HeldCards(attacker))
+        foreach (var card in heldEffects.Of(attacker))
         {
             BCardEffectDispatch.ApplyDamageDealt(new BCardLineContext<HitRecoveryTotals>(totals, card, attacker.Level));
         }
@@ -59,7 +59,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var totals = new HitRecoveryTotals(target, damageTaken);
-        foreach (var card in HeldCards(target))
+        foreach (var card in heldEffects.Of(target))
         {
             BCardEffectDispatch.ApplyDamageTaken(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
         }
@@ -131,18 +131,13 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var totals = new HitRecoveryTotals(target, 0);
-        foreach (var card in HeldCards(target))
+        foreach (var card in heldEffects.Of(target))
         {
             BCardEffectDispatch.ApplyDodge(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
         }
 
         await RecoverAsync(target, Math.Clamp(totals.Hp, 0, missing), 0);
     }
-
-    private List<BCardDto> HeldCards(IAliveEntity entity) =>
-        buffService.GetActiveBuffs(entity).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(entity).BCards ?? [])
-            .ToList();
 
     private static async Task RecoverAsync(IAliveEntity entity, long hpChange, long mpChange)
     {
@@ -194,15 +189,8 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
     }
 
-    private IEnumerable<BCardDto> DrainSources(IAliveEntity attacker, IReadOnlyList<BCardDto> skillCards)
-    {
-        var passives = attacker is INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle
-            ? npcCombatCatalog.GetNpcBCards(monster.NpcMonsterVNum).Where(c => c.Slot == 0)
-            : [];
-        // A buff's card with an interval drains on the pulse instead (BuffService).
-        return skillCards
-            .Concat(buffService.GetActiveBuffs(attacker).SelectMany(b => b.BCards).Where(c => c.ThirdData <= 0))
-            .Concat(equipmentStatsService.Resolve(attacker).BCards ?? [])
-            .Concat(passives);
-    }
+    // A buff's card with an interval drains on the pulse instead (BuffService).
+    private IEnumerable<BCardDto> DrainSources(IAliveEntity attacker, IReadOnlyList<BCardDto> skillCards) => skillCards
+        .Concat(buffService.GetActiveBuffs(attacker).SelectMany(b => b.BCards).Where(c => c.ThirdData <= 0))
+        .Concat(lastingEffects.Of(attacker).Lines);
 }

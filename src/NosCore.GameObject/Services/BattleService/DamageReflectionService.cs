@@ -12,12 +12,11 @@ using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SpecialistGaugeService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class DamageReflectionService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
+public sealed class DamageReflectionService(IBuffService buffService, IHeldEffectService heldEffects,
     IRandomProvider random, ISpecialistGaugeService specialistGauges) : IDamageReflectionService
 {
     // The card texts of 104/11 and 20/32 cap them at "50% of the max. HP of the player with the buff".
@@ -30,9 +29,7 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
             return;
         }
 
-        var cards = buffService.GetActiveBuffs(target).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(target).BCards ?? [])
-            .ToList();
+        var cards = heldEffects.Of(target);
         if (cards.Count == 0)
         {
             return;
