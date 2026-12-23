@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
 using NosCore.Packets.ClientPackets.Quest;
@@ -191,7 +192,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     World.Create<DefeatEnemiesQuestHandler>(),
                     World.Create<GoToQuestHandler>(),
                     World.Create<FlowerQuestHandler>(),
-                    new NpcButtonQuestHandler(catalog),
+                    new NpcButtonQuestHandler(new NpcTalkButtonCatalog(
+                    [
+                        new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = 467, Runner = NrunRunnerType.GetXQuestFromDialog2Quest, Argument = 7 },
+                    ])),
                 },
                 GameEvents.Object,
                 RewardService.Object,
@@ -209,31 +213,43 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveThatLinksOnIsDoneWhenTaken()
+        [DataRow((short)6)]
+        [DataRow((short)9)]
+        public async Task AQuestWithNothingToDoIsDoneWhenTaken(short questId)
         {
-            await new Spec("A quest with no objective, paired with the quest it links to, ends when taken so that quest follows")
-                .WhenAsync(TakingQuest_, (short)6)
-                .Then(Quest_ShouldBeDone_, (short)6, true)
-                .And(QuestCompletedShouldBeRaisedFor_, (short)6)
+            await new Spec("A quest with no objective that no dialog button names ends when taken")
+                .WhenAsync(TakingQuest_, questId)
+                .Then(Quest_ShouldBeDone_, questId, true)
+                .And(QuestCompletedShouldBeRaisedFor_, questId)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveThatOnlyLinksForwardWaitsForItsButton()
+        public async Task ARewardedQuestWithNothingToDoWaitsForItsRewardToBeCollected()
         {
-            await new Spec("A quest with no objective whose next quest does not link back stays open")
+            await new Spec("A quest with no objective but a reward counts as finished when taken and stays until the reward is collected")
+                .Given(QuestHasAReward_, (short)9)
                 .WhenAsync(TakingQuest_, (short)9)
-                .Then(Quest_ShouldBeDone_, (short)9, false)
+                .Then(Quest_ShouldWaitForItsReward_, (short)9)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveOrLinkWaitsForItsButton()
+        public async Task AQuestNamedByADialogButtonWaitsForIt()
         {
-            await new Spec("A quest with no objective and no link stays open for the NPC hand-in button")
+            await new Spec("A quest with no objective that a dialog button names stays open for that button")
                 .WhenAsync(TakingQuest_, (short)7)
                 .Then(Quest_ShouldBeDone_, (short)7, false)
                 .ExecuteAsync();
+        }
+
+        private void QuestHasAReward_(short questId) => RewardService.Setup(r => r.HasRewards(questId)).Returns(true);
+
+        private void Quest_ShouldWaitForItsReward_(short questId)
+        {
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == questId);
+            Assert.IsNotNull(quest.ObjectivesCompletedOn);
+            Assert.IsNull(quest.CompletedOn);
         }
 
         private async Task TakingQuest_(short questId) =>

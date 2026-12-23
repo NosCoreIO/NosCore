@@ -7940,6 +7940,16 @@ A level 80 character with quests 5000-5005 done talks to Harbour Guard Tom (NPC 
   window moves straight on to "Conversation with Hamid" (quest 5006), instead of a 0/0 quest that never ends
 - [ ] The button is gone when the dialog is opened again, and talking to Hamid (NPC 1085) hands 5006 in
 
+### Quests with nothing to do
+
+- [ ] A level 90 character with quest 6707 open talks to its NPC (3087): "Quest complete!" shows and the
+  next quest, 6708 (0/0), is ticked in the quest window at once. Its quest button asks "Do you want to
+  collect your reward?" and Confirm pays both prizes
+- [ ] Finishing quest 6333 hands out 6336: 6334 and 6335, which have no goal and no reward, end by
+  themselves on the way
+- [ ] Quest 6166 ("Talk to Ragnar.") ends on talking to NPC 2603
+- [ ] Quest 6866 stays open until the button naming it in its NPC's dialog is pressed
+
 ### Rewards
 
 Put a level 26, job level 16 character with 1 000 gold on Chicken Farm Path with quest 1595 open
