@@ -1,3 +1,4 @@
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Attributes;
 using NosCore.GameObject.Ecs.Components;
@@ -85,6 +86,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 {
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
+    private const short DragonStanceMorph = 30;
 
 
     public LifeState Life => IsAlive ? LifeState.Alive : DownState;
@@ -155,7 +157,15 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public bool InMonsterForm => Form == FormState.Monster;
 
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
-    public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;
+    public int ShownMorph => InMonsterForm ? MonsterMorph
+        : IsVehicled ? Morph
+        : !UseSp ? 0
+        : InDragonStance ? DragonStanceMorph
+        : Morph;
+
+    // Draconic Fist is a dragon for as long as it bears the card of that stance.
+    public bool InDragonStance => this.BuffState()?.Values
+        .Any(buff => buff.BCards.Any(b => b.Effect() == BCardEffect.DragonStance)) == true;
 
     public PlayerLook Look => new(this);
 
