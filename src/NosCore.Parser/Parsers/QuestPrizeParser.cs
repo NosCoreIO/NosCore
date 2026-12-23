@@ -36,6 +36,9 @@ namespace NosCore.Parser.Parsers
         }
 
         private readonly ILogger<QuestPrizeParser> _logger = loggerFactory.CreateLogger<QuestPrizeParser>();
+        // By prize id: the Training Uniform and the Wooden Stick. qstprize.dat has no rarity.
+        private static readonly Dictionary<short, byte> Rarities = new() { [200] = 2, [202] = 2 };
+
         private readonly string _fileQuestPrizeDat = $"{Path.DirectorySeparatorChar}qstprize.dat";
 
         public async Task ImportQuestPrizesAsync(string folder)
@@ -49,6 +52,7 @@ namespace NosCore.Parser.Parsers
                 {nameof(QuestRewardDto.ThirdData), (dto, chunk) => dto.ThirdData = IsItemChoice(RewardType(chunk)) ? Column(chunk, 3) : null},
                 {nameof(QuestRewardDto.FourthData), (dto, chunk) => dto.FourthData = IsItemChoice(RewardType(chunk)) ? Column(chunk, 4) : null},
                 {nameof(QuestRewardDto.Amount), (dto, chunk) => dto.Amount = ImportAmount(chunk)},
+                {nameof(QuestRewardDto.Rarity), (dto, chunk) => dto.Rarity = Rarities.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][1]))},
             };
             var genericParser = new GenericParser<QuestRewardDto>(folder + _fileQuestPrizeDat, "END", 0, actionList,
                 loggerFactory.CreateLogger<GenericParser<QuestRewardDto>>(), logLanguage);
