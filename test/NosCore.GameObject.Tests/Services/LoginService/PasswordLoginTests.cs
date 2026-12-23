@@ -277,6 +277,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(
                 new List<Subscriber>
                     { new() { Name = Session.Account.Name } });
+            PubSubHub.Setup(s => s.DisconnectAccountAsync(Session.Account.Name)).ReturnsAsync(true);
         }
 
         private void AccountIsConnectedUntilItsSessionIsAskedToClose()
@@ -351,17 +352,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             await Login.LoginAsync(Session.Account.Name.ToUpperInvariant(), null, null, Session, Password, false, default);
         }
 
-        private async Task LoggingInWhileTimePassesAsync()
-        {
-            var login = LoggingInCorrectlyAsync();
-            while (!login.IsCompleted)
-            {
-                World.Clock.AdvanceMilliseconds(100);
-                await Task.Delay(1);
-            }
-
-            await login;
-        }
+        private Task LoggingInWhileTimePassesAsync() => World.Clock.PassUntilAsync(LoggingInCorrectlyAsync());
 
         private void TheAccountsSessionShouldBeAskedToClose()
         {

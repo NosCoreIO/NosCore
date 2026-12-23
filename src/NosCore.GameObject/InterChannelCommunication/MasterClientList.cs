@@ -26,6 +26,9 @@ public class MasterClientList
     // One world session per account name, across every channel.
     public readonly ConcurrentDictionary<string, AccountClaim> AccountClaims = new();
 
+    // Channels that outlived the previous master bind again within ChannelHub.ReturnWindow of this.
+    public Instant? StartedAt { get; init; }
+
     public int ConnectionCounter { get; set; }
     public ConcurrentDictionary<string, long> ReadyForAuth { get; } = new();
 

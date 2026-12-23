@@ -76,9 +76,19 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             await new Spec("Connection with already connected account should fail")
                 .Given(AccountIsAlreadyConnected)
-                .WhenAsync(ConnectingWithValidPassword)
+                .WhenAsync(ConnectingWhileTimePassesAsync)
                 .Then(AlreadyConnectedErrorShouldBeLogged)
                 .And(AccountShouldBeNull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASessionWhoseChannelIsStillFindingARestartedMasterIsClosedOnceItIsBack()
+        {
+            await new Spec("A session whose channel is still finding a restarted master is closed once it is back")
+                .Given(AccountIsHeldByASessionTheMasterSeesAfter_Asks, 5)
+                .WhenAsync(ConnectingWhileTimePassesAsync)
+                .Then(AccountShouldBeSet)
                 .ExecuteAsync();
         }
 
@@ -361,6 +371,16 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             PubSubHub.Setup(o => o.SubscribeAsync(It.Is<Subscriber>(x => x.Name == AccountName))).ReturnsAsync(false);
         }
+
+        private void AccountIsHeldByASessionTheMasterSeesAfter_Asks(int asks)
+        {
+            var asked = 0;
+            PubSubHub.Setup(o => o.DisconnectAccountAsync(AccountName)).ReturnsAsync(() => ++asked > asks);
+            PubSubHub.Setup(o => o.SubscribeAsync(It.Is<Subscriber>(x => x.Name == AccountName)))
+                .ReturnsAsync(() => asked > asks);
+        }
+
+        private Task ConnectingWhileTimePassesAsync() => World.Clock.PassUntilAsync(ConnectingWithValidPassword());
 
         private void AccountIsHeldByASessionThatCanBeClosed()
         {

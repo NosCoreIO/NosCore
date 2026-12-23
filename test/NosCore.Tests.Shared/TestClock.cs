@@ -80,6 +80,18 @@ namespace NosCore.Tests.Shared
             return armed.Task.WaitAsync(TimeSpan.FromMinutes(1));
         }
 
+        // Lets time pass until the task is done, for code that waits several times in a row.
+        public async Task PassUntilAsync(Task task)
+        {
+            while (!task.IsCompleted)
+            {
+                AdvanceMilliseconds(100);
+                await Task.Delay(1);
+            }
+
+            await task;
+        }
+
         public void Advance(Duration duration) => Reset(GetCurrentInstant() + duration);
 
         public void AdvanceMilliseconds(long milliseconds) => Advance(Duration.FromMilliseconds(milliseconds));

@@ -23,21 +23,20 @@ public sealed class SessionReclaimService(ISessionRegistry sessionRegistry,
         ILogger<SessionReclaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ISessionReclaimService, ISingletonService
 {
-    public async Task ReclaimAsync()
-    {
-        foreach (var session in sessionRegistry.GetAllSessions().ToList())
-        {
-            if (session.Sender is not ClientSession { HasAccount: true } client)
-            {
-                continue;
-            }
+    // All at once: the master gives a restart only a few seconds before it lets these accounts in elsewhere.
+    public Task ReclaimAsync() =>
+        Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(ReclaimAsync));
 
-            if (!await client.Auth.ReclaimAsync(SubscriberOf(client)))
-            {
-                logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_RECLAIM_REFUSED], client.Account.Name);
-                await session.Disconnect();
-            }
+    private async Task ReclaimAsync(SessionInfo session)
+    {
+        if (session.Sender is not ClientSession { HasAccount: true } client
+            || await client.Auth.ReclaimAsync(SubscriberOf(client)))
+        {
+            return;
         }
+
+        logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_RECLAIM_REFUSED], client.Account.Name);
+        await session.Disconnect();
     }
 
     private static Subscriber SubscriberOf(ClientSession session) => new()

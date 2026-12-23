@@ -73,7 +73,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await new Spec("Connection with already connected account should fail")
                 .Given(AccountIsInWaitingState)
                 .And(AccountIsAlreadyConnected)
-                .WhenAsync(ConnectingWithAccount)
+                .WhenAsync(ConnectingWhileTimePassesAsync)
                 .Then(AlreadyConnectedErrorShouldBeLogged)
                 .And(AccountShouldBeNull)
                 .ExecuteAsync();
@@ -197,6 +197,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                     .RedeemChannelChangeAsync(AccountName, Session.SessionId))
                 .ReturnsAsync(new WorldEntryGrant(true));
         }
+
+        private Task ConnectingWhileTimePassesAsync() => World.Clock.PassUntilAsync(ConnectingWithAccount());
 
         private async Task ConnectingWithAccount()
         {

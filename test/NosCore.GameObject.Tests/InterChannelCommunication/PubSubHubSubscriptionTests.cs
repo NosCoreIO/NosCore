@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private const string Channel1 = "world-1";
         private const string Channel2 = "world-2";
 
+        private readonly FakeClock Clock = new(Instant.FromUtc(2026, 1, 1, 0, 0));
         private MasterClientList Clients;
         private PubSubHub Hub;
         private bool Result;
@@ -43,20 +44,52 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         [TestInitialize]
         public void Setup()
         {
-            Clients = new MasterClientList();
+            Clients = new MasterClientList { StartedAt = Clock.GetCurrentInstant() };
+            Clock.Advance(ChannelHub.ReturnWindow);
             foreach (var (key, id) in new[] { (Channel1, 1), (Channel2, 2) })
             {
                 Clients.Channels[key] = new ChannelInfo { Host = "127.0.0.1", Id = id, Type = ServerType.WorldServer };
                 Clients.ConnectedAccounts[key] = new ConcurrentDictionary<long, Subscriber>();
             }
 
-            Hub = new PubSubHub(Clients, new Mock<IMessageBus>().Object, new MessagingConfiguration());
+            Hub = new PubSubHub(Clients, new Mock<IMessageBus>().Object, new MessagingConfiguration(), Clock);
         }
 
         [TestMethod]
         public async Task FirstSessionOfAnAccountIsAccepted()
         {
             await new Spec("First session of an account is accepted")
+                .When(SubscribingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .Then(TheSubscriptionShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewSessionWaitsWhileTheChannelsFindAMasterThatRestarted()
+        {
+            await new Spec("A new session waits while the channels find a master that restarted")
+                .Given(TheMasterHasJustStarted)
+                .When(SubscribingAccount_WithSession_OnChannel_, "Alice", 4L, Channel2)
+                .Then(TheSubscriptionShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASessionThatOutlivedTheMasterGetsItsAccountBackAtOnce()
+        {
+            await new Spec("A session that outlived the master gets its account back at once")
+                .Given(TheMasterHasJustStarted)
+                .When(ReclaimingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .Then(TheSubscriptionShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASessionThatGotItsAccountBackCanUpdateItsSubscriptionAtOnce()
+        {
+            await new Spec("A session that got its account back can update its subscription at once")
+                .Given(TheMasterHasJustStarted)
+                .And(ReclaimingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
                 .When(SubscribingAccount_WithSession_OnChannel_, "Alice", 2L, Channel1)
                 .Then(TheSubscriptionShouldBeAccepted)
                 .ExecuteAsync();
@@ -224,6 +257,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void SubscribingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name });
+
+        private void TheMasterHasJustStarted() => Clock.Advance(-ChannelHub.ReturnWindow);
+
+        private void ReclaimingAccount_WithSession_OnChannel_(string name, long sessionId, string channel) =>
+            Result = Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name }, isReclaim: true);
 
         private void Session_IsUnsubscribedFromChannel_(long sessionId, string channel) => Hub.Unsubscribe(channel, sessionId);
 
