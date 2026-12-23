@@ -2346,6 +2346,8 @@ with Volcanic Roar on the quicklist:
       itself, and pressing that key casts Volcanic Roar again
 - [ ] Cast Volcanic Roar, then another skill: the icon turns back and Aftershocks is no longer usable
 - [ ] Cast Volcanic Roar, then let the basic attack run: Aftershocks stays usable
+- [ ] As a swordsman with the Waterfall Berserker card (`$CreateItem 4581`), Rampage on the quicklist: each
+      cast on a monster turns the same key into the next skill, Berserker Rampage and then Raging Torrent
 
 ---
 
