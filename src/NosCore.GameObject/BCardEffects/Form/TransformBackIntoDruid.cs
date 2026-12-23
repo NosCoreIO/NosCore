@@ -12,8 +12,6 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.BCardEffects.Form;
 
-// The client draws the brown bear form for as long as a card holding the transform line is on the
-// character, so leaving the form means taking that card off.
 [HandlesBCard(BCardEffect.SummonSkillTransformBackIntoDruid)]
 public sealed class TransformBackIntoDruid(IBuffService buffService, ICardCatalog cardCatalog) : IBCardLandingEffect
 {

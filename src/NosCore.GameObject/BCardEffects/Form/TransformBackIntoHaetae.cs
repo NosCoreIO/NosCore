@@ -10,6 +10,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Networking;
 
 namespace NosCore.GameObject.BCardEffects.Form;
@@ -21,7 +22,7 @@ public sealed class TransformBackIntoHaetae(IBuffService buffService) : IBCardLa
 
     public async Task Handle(BCardLandedEvent evt)
     {
-        if (evt.Target is not PlayerComponentBundle { InDragonStance: true } player)
+        if (evt.Target is not PlayerComponentBundle player || player.Stance != SpecialistStance.Dragon)
         {
             return;
         }
