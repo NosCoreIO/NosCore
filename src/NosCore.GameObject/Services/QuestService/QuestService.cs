@@ -161,11 +161,16 @@ namespace NosCore.GameObject.Services.QuestService
             return true;
         }
 
-        // The client answers for one story quest at a time, and some steps move on without a q_pay for the last one.
-        private async Task PayFinishedStoryQuestsAsync(PlayerComponentBundle character)
+        public Task PayPassedStoryQuestsAsync(PlayerComponentBundle character) =>
+            PayFinishedStoryQuestsAsync(character, except: scripts
+                .Where(s => string.Equals(s.StepType, "quest", System.StringComparison.OrdinalIgnoreCase)
+                    && s.ScriptId == character.Script?.ScriptId && s.ScriptStepId <= character.Script?.ScriptStepId)
+                .MaxBy(s => s.ScriptStepId)?.Argument1);
+
+        private async Task PayFinishedStoryQuestsAsync(PlayerComponentBundle character, short? except)
         {
             foreach (var finished in character.Quests.Values.Where(q => q.CompletedOn == null
-                && q.ObjectivesCompletedOn != null && scripts.HandOut(q.QuestId)).ToList())
+                && q.ObjectivesCompletedOn != null && q.QuestId != except && scripts.HandOut(q.QuestId)).ToList())
             {
                 await PayAsync(character, finished);
             }
@@ -246,7 +251,7 @@ namespace NosCore.GameObject.Services.QuestService
 
             if (scripts.HandOut(questId))
             {
-                await PayFinishedStoryQuestsAsync(character);
+                await PayFinishedStoryQuestsAsync(character, except: null);
             }
 
             var added = new CharacterQuest

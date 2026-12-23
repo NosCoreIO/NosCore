@@ -35,6 +35,10 @@ namespace NosCore.GameObject.Services.QuestService
         // Pays out the held quest once its objectives are met; true when it is already paid.
         Task<bool> PayQuestAsync(PlayerComponentBundle character, short questId);
 
+        // Pays the finished story quests the story already moved on from: the client stops answering the story while
+        // one of them stays in the quest window.
+        Task PayPassedStoryQuestsAsync(PlayerComponentBundle character);
+
         // Whether the held quest's objectives are met.
         Task<bool> ValidateQuestAsync(PlayerComponentBundle character, short questId);
 

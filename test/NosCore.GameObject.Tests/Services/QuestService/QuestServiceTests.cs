@@ -1078,6 +1078,39 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ComingBackPaysOnlyTheStoryQuestsTheStoryMovedOnFrom()
+        {
+            await new Spec("Entering the world pays the finished story quest of an earlier step and leaves the one of the current step to be claimed")
+                .Given(TheStoryHandsOut_, (short)2)
+                .And(TheStoryHandsOut_, (short)5)
+                .And(CharacterHoldsFinishedQuest_, (short)2)
+                .And(CharacterHoldsFinishedQuest_, (short)5)
+                .And(CharacterIsPastTheStepOfQuest_, (short)5)
+                .WhenAsync(PayingThePassedStoryQuests)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .And(Quest_ShouldBeDone_, (short)5, false)
+                .ExecuteAsync();
+        }
+
+        private Task PayingThePassedStoryQuests() => Service.PayPassedStoryQuestsAsync(Session.Character);
+
+        private void CharacterHoldsFinishedQuest_(short questId)
+        {
+            var quest = new CharacterQuest
+            {
+                Id = Guid.NewGuid(),
+                CharacterId = Session.Character.VisualId,
+                QuestId = questId,
+                Quest = new Quest { QuestId = questId, QuestType = QuestType.Hunt, QuestObjectives = [] },
+                ObjectivesCompletedOn = World.Clock.GetCurrentInstant(),
+            };
+            Session.Character.Quests.TryAdd(quest.Id, quest);
+        }
+
+        private void CharacterIsPastTheStepOfQuest_(short questId) =>
+            Session.Character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = (short)(1001 + questId), StepType = "q_complete", Argument1 = questId };
+
         private void TheStoryHandsOut_(short questId) =>
             Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = (short)(1000 + questId), StepType = "quest", Argument1 = questId });
 

@@ -16,7 +16,7 @@ using System;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILogger<QuestScriptStep> logger,
+public sealed class QuestScriptStep(IStoryScriptService storyScriptService, IQuestService questService, ILogger<QuestScriptStep> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IWorldEntryStep
 {
     public int Order => 100;
@@ -38,6 +38,7 @@ public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILog
         }
         else if (character.Script is { } currentStep)
         {
+            await questService.PayPassedStoryQuestsAsync(character);
             await session.SendPacketAsync(new ScriptPacket
             {
                 ScriptId = currentStep.ScriptId,
