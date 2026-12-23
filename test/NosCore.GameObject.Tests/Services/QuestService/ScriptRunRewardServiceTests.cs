@@ -5,9 +5,12 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
@@ -32,6 +35,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private TestWorld World;
         private ClientSession Session;
         private ScriptDto Run;
+        private ScriptDto LevelRun;
+        private Mock<IExperienceProgressionService> Progression;
         private IScriptRunRewardService Service;
 
         [TestInitialize]
@@ -40,6 +45,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Run = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 171, StepType = "run", Argument1 = 5 };
+            LevelRun = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 1145, StepType = "run", Argument1 = 19 };
             World.Inject(new List<SkillDto> { new() { SkillVNum = StrongHit } });
             World.Inject(new List<ScriptRunRewardDto>
             {
@@ -49,8 +55,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     Id = Guid.NewGuid(), ScriptId = Run.Id, Order = 1, ItemVNum = Weapon, Amount = 1, Upgrade = 1,
                     Line = Game18NConstString.ReceivedWoodenSword, Notice = Game18NConstString.ReceivedWoodenSword,
                 },
+                new() { Id = Guid.NewGuid(), ScriptId = LevelRun.Id, Level = 14, JobLevel = 15 },
             });
             World.UseReal<ISkillService, GameObject.Services.SkillService.SkillService>();
+            Progression = World.Freeze<Mock<IExperienceProgressionService>>();
             Service = World.Create<ScriptRunRewardService>();
             Session.LastPackets.Clear();
         }
@@ -85,6 +93,21 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(AnotherRunIsPlayed)
                 .Then(NothingShouldBeSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(13, 14, 1, 1, DisplayName = "Below both levels")]
+        [DataRow(14, 14, 0, 1, DisplayName = "Only the job level is lower")]
+        [DataRow(20, 20, 0, 0, DisplayName = "Past both levels")]
+        public async Task ARunRaisesOnlyTheLevelsThatAreLower(int level, int jobLevel, int levelRaises, int jobRaises)
+        {
+            Session.Character.Level = (byte)level;
+            Session.Character.JobLevel = (byte)jobLevel;
+
+            await Service.GiveAsync(Session.Character, LevelRun);
+
+            Progression.Verify(p => p.SetLevelAsync(It.IsAny<PlayerComponentBundle>(), 14), Times.Exactly(levelRaises));
+            Progression.Verify(p => p.SetJobLevelAsync(It.IsAny<PlayerComponentBundle>(), 15), Times.Exactly(jobRaises));
         }
 
         private Task TheRunIsPlayed() => Service.GiveAsync(Session.Character, Run);

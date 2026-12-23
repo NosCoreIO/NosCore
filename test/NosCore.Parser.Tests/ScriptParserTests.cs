@@ -90,5 +90,20 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(Game18NConstString.LearnedStrongHitSkill, stored[0].Line);
             CollectionAssert.AreEqual(ids, stored.Select(r => r.Id).OrderBy(id => id).ToList());
         }
+
+        [TestMethod]
+        public async Task ARunStepThatRaisesLevelsStoresThem()
+        {
+            var rewards = World.Create<Dao<ScriptRunReward, ScriptRunRewardDto, Guid>>();
+            World.Inject<IDao<ScriptRunRewardDto, Guid>>(rewards);
+
+            await ImportAsync("script 1\r\n703\trun 15\r\n1145\trun 19\r\n1950\trun 24\r\n");
+
+            var steps = _scripts.LoadAll().ToDictionary(s => s.ScriptStepId, s => s.Id);
+            var stored = rewards.LoadAll().ToDictionary(r => r.ScriptId, r => (r.Level, r.JobLevel));
+            Assert.AreEqual(((byte?)10, (byte?)null), stored[steps[703]]);
+            Assert.AreEqual(((byte?)14, (byte?)15), stored[steps[1145]]);
+            Assert.AreEqual(((byte?)null, (byte?)19), stored[steps[1950]]);
+        }
     }
 }

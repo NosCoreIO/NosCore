@@ -12,7 +12,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace NosCore.Database.Entities
 {
-    // A skill or an item a tutorial run step hands over when the client plays it, in Order.
+    // What a tutorial run step hands over when the client plays it, in Order.
     public class ScriptRunReward : IStaticEntity
     {
         [Key]
@@ -40,6 +40,11 @@ namespace NosCore.Database.Entities
         public sbyte Rare { get; set; }
 
         public byte Upgrade { get; set; }
+
+        // The levels the player is raised to; higher ones are kept.
+        public byte? Level { get; set; }
+
+        public byte? JobLevel { get; set; }
 
         // Said to the player as the reward is given.
         public Game18NConstString? Line { get; set; }

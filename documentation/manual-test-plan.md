@@ -193,6 +193,8 @@ several times.
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
 - [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
       your pet beside you, before the talk about the Miniland starts
+- [ ] Play the story past step 703 (run 15) at level 9: you reach level 10 with no experience, full HP and MP and
+      the level-up line. Steps 1145, 1290, 1500 and 1660 raise the level and the job level, step 1950 only the job level
 - [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
       on about five seconds later, not ten, and sitting down or walking to an object answers all along
 - [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
