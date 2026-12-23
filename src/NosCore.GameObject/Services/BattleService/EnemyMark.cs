@@ -29,5 +29,6 @@ public static class EnemyMark
     }
 
     private static bool IsFrom(IAliveEntity attacker, IAliveEntity? caster) =>
-        caster != null && caster.VisualType == attacker.VisualType && caster.VisualId == attacker.VisualId;
+        caster != null && attacker.MapInstance is { } map && BuffVitals.IsOn(caster, map)
+        && caster.VisualType == attacker.VisualType && caster.VisualId == attacker.VisualId;
 }

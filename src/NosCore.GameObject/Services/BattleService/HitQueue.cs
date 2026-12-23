@@ -43,6 +43,7 @@ public sealed class HitQueue(
     IManaShieldService manaShieldService,
     IMagicArmourService magicArmourService,
     IDamageAbsorptionService damageAbsorptionService,
+    IDamageTransferService damageTransferService,
     ILimitedUseChanceService limitedUseChance,
     IAggroService aggroService,
     IRandomProvider random,
@@ -247,6 +248,11 @@ public sealed class HitQueue(
         if (blow.Blocked)
         {
             return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, false);
+        }
+
+        if (!blow.DebuffOnly)
+        {
+            damage = damage with { Damage = damage.Damage - await damageTransferService.TransferAsync(request.Origin, target, damage.Damage) };
         }
 
         var absorbed = blow.DebuffOnly ? null : damageAbsorptionService.Absorb(target, damage.Damage);
