@@ -2824,6 +2824,9 @@ and 686):
 - [ ] With any bad effect on you (`$Buff 7`), use a mount: "You cannot transform because of a bad effect." shows, and no
       bar starts. The same when the effect lands while the bar runs. Once it ends you can mount again, and a mounted
       player who takes a bad effect can still dismount
+- [ ] On maps 205 to 220 without an Ice Flower Oil, Heat of the Burning Sword (339) is a bad effect too and refuses the
+      mount; so do Resurrection Side Effects (44) for their three minutes
+- [ ] Not verifiable yet: that these two refuse a mount on the official server; nothing recorded shows either way
 - [ ] Open a personal shop and use the mount: nothing happens
 - [ ] Die while riding: you fall off the mount, and revive on foot at walking speed
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up

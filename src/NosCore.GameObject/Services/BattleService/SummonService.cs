@@ -97,7 +97,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
             => random.RollsPercent(card.FirstData) ? 1 : 0,
         _ => 0,
-    }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : Spread);
+    }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : source.FightsForPlayers() ? AllySpread : Spread);
 
     public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
         ? Task.CompletedTask
