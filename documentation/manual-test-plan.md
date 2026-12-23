@@ -1758,6 +1758,7 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 - [ ] Under Mana Shield ("heal 25% of inflicted damage by reducing MP"), let a monster hit you:
       a quarter of each blow comes off your MP and only the rest off your HP
 - [ ] With less MP than that quarter, only the MP left is used and the rest of the blow hits HP
+- [ ] Let a Weak Spike Boing (172) hit you: each hit also takes 70 MP, and a Crystal Cave Priest (619) 250
 
 ### Absorbed blows — BCard type 70 subtypes 11/12
 
