@@ -131,6 +131,27 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task NoMapRollsTheSameItemTwice()
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            var twice = _savedDrops.GroupBy(d => (d.VNum, d.MapTypeId)).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+
+            Assert.AreEqual(0, twice.Count, string.Join(", ", twice));
+        }
+
+        [TestMethod]
+        [DataRow(MapTypeType.Act2)]
+        [DataRow(MapTypeType.Oasis)]
+        public async Task RaidSealsDropInActTwoAndTheOasis(MapTypeType mapType)
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            CollectionAssert.AreEquivalent(new[] { 5853, 5854, 5855 },
+                _savedDrops.Where(d => d.MapTypeId == mapType && d.VNum is >= 5853 and <= 5855).Select(d => (int)d.VNum).ToList());
+        }
+
+        [TestMethod]
         public async Task ParsingTwiceKeepsOneCopyOfEachGeneralDropAndTheMonsterDrops()
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;

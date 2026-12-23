@@ -2504,6 +2504,13 @@ whose `GoldKillLoot.ChancePercent` is 100.
 - [ ] Kill the monsters of a time-space: their items fall but never gold, and the reward window at the
       end still pays its gold
 
+### Food, potions and seals from any monster
+
+- [ ] Kill about 40 monsters in the Oasis, on the Act 5.1 field maps or behind the Heaven's or Hell's Gate:
+      about one kill in five leaves a common cooking ingredient (grains, vegetables, meat...), and about one in
+      twenty-five a Large Health or Mana Potion
+- [ ] In the Oasis, about three kills in a hundred leave a Raid Seal of Twisted Yertirand
+
 ### Items left on the ground
 
 - [ ] Drop an item from the bag in NosVille and leave it: it is still there after 2 minutes 50
