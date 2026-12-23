@@ -132,7 +132,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 79 | 21 | ArenaCameraCallParticipant2Negated | Call Participant Number 2 | 1 skill |
 | 79 | 31 | ArenaCameraCallParticipant3 | Call Participant Number 3 | 1 skill |
 | 79 | 41 | ArenaCameraSwitchView | Switch from own view to fighting participant. | 1 skill |
-| 80 | 11 | DarkCloneSummonSummonDarkCloneChance | There is a %s%% chance that up to %s Dark Clones will be summoned. | 1 skill |
 | 81 | 11 | AbsorbedSpiritApplyEffectIfPresent | There is a probability of %s%% that %s will be applied if an absorbed spirit is present. | 1 skill |
 | 81 | 12 | AbsorbedSpiritApplyEffectIfNotPresent | There is a probability of %s%% that %s will be applied if no absorbed spirit is present. | 1 skill |
 | 81 | 41 | AbsorbedSpiritTriggersWhenActive | If %s is already active, %s is triggered. | 1 skill |

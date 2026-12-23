@@ -58,6 +58,9 @@ public interface ISummonService
     // Type 83 subtype 4 on a skill: meteorites land around the cell the skill was aimed at, on the caster's side.
     Task DropMeteoritesAsync(IAliveEntity caster, short skillVNum, IEnumerable<BCardDto> cards, short x, short y);
 
+    // Type 80 subtype 1 on a skill: the caster's dark clones appear around it, each after the skill's target.
+    Task SummonClonesAsync(IAliveEntity caster, IAliveEntity target, short skillVNum, IEnumerable<BCardDto> cards);
+
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
     Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
 
@@ -69,7 +72,7 @@ public sealed record BombBlast(MonsterComponentBundle Bomb, SkillDto Strike);
 
 public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvider random, INpcCombatCatalog combatCatalog,
     IClock clock, IBuffService buffService, IGameEventDispatcher gameEvents, ISessionRegistry sessionRegistry,
-    List<SkillSummonDto> skillSummons, ISkillCatalog skills)
+    List<SkillSummonDto> skillSummons, ISkillCatalog skills, IAggroService aggroService)
     : ISummonService, ISingletonService
 {
     // A packet trace of 56 such attacks shows one, two or three allies about as often each.
@@ -366,6 +369,44 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         });
     }
 
+    // The traces show all of the card's clones or one fewer about as often, never two of the same kind.
+    private const int MissingClones = 1;
+
+    // They stand up to two cells from the caster, never in its row or column.
+    private const int CloneSpread = 2;
+
+    public Task SummonClonesAsync(IAliveEntity caster, IAliveEntity target, short skillVNum, IEnumerable<BCardDto> cards)
+    {
+        var most = cards
+            .Where(card => card.Effect() == BCardEffect.DarkCloneSummonSummonDarkCloneChance && random.RollsPercent(card.FirstData))
+            .Sum(card => card.SecondData);
+        var kinds = skillSummons.Where(s => s.SkillVNum == skillVNum)
+            .Select(s => npcMonsters.GetNpcMonster(s.NpcMonsterVNum))
+            .OfType<NpcMonsterDto>()
+            .ToList();
+        if (most <= 0 || kinds.Count == 0 || caster.MapInstance == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            for (var count = random.Next(most - MissingClones, most + 1); count > 0 && kinds.Count > 0; count--)
+            {
+                var kind = kinds[random.Next(0, kinds.Count)];
+                kinds.Remove(kind);
+                var cell = ((short)(caster.PositionX + Offset(CloneSpread)), (short)(caster.PositionY + Offset(CloneSpread)));
+                var (x, y) = map.Map.IsWalkable(cell.Item1, cell.Item2) ? cell : (caster.PositionX, caster.PositionY);
+                aggroService.AddThreat(await SpawnAllyAsync(map, caster, kind, x, y), target, 1);
+            }
+        });
+    }
+
     private short DrawByWeight(IReadOnlyList<SkillSummonDto> kinds)
     {
         var roll = random.Next(0, kinds.Sum(k => k.Weight));
@@ -385,8 +426,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         for (var attempt = 0; attempt < MeteoriteCellAttempts; attempt++)
         {
-            var cellX = (short)(x + Offset());
-            var cellY = (short)(y + Offset());
+            var cellX = (short)(x + Offset(MeteoriteSpread));
+            var cellY = (short)(y + Offset(MeteoriteSpread));
             if (map.IsWalkable(cellX, cellY))
             {
                 return (cellX, cellY);
@@ -396,7 +437,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         return null;
     }
 
-    private int Offset() => random.Next(1, MeteoriteSpread + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
+    private int Offset(int spread) => random.Next(1, spread + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
 
     private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
     {
