@@ -49,7 +49,6 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             _session = await World.CreateSessionAsync();
             _mail = World.Freeze<Mock<IMailHub>>();
             _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(true);
-            _mail.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             _logger = World.Freeze<Mock<ILogger<ParcelPostService>>>();
             _delivery = Delivery();
         }
@@ -308,7 +307,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task ARewardThatFitsNeitherTheBagNorAFullParcelBoxIsRefused()
         {
             FillMain();
-            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize);
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
             _session.LastPackets.Clear();
 
             var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
@@ -324,7 +323,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task ARewardStillReachesAParcelBoxWithOnePlaceLeft()
         {
             FillMain();
-            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 1);
 
             var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
@@ -333,12 +332,35 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task ARewardReachesTheParcelBoxWhileTheMasterDoesNotAnswer()
+        {
+            _mail.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ThrowsAsync(new TimeoutException());
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ThrowsAsync(new TimeoutException());
+            FillMain();
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
+        }
+
+        [TestMethod]
+        public async Task AHeldParcelTakesAPlaceInTheParcelBox()
+        {
+            var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
+            items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>())).ReturnsAsync((IItemInstanceDto?)null);
+            var delivery = Delivery();
+
+            await delivery.ReturnConsumedAsync(_session.Character, ConsumedFromAFullBag(1012, 1), 1);
+
+            Assert.AreEqual(1, await _post.CountAsync(_session.Character.CharacterId));
+        }
+
+        [TestMethod]
         public async Task NotesDoNotTakeAPlaceInTheParcelBox()
         {
             FillMain();
-            var characterId = _session.Character.CharacterId;
-            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
-                Enumerable.Range(0, World.WorldConfiguration.Value.ParcelBoxSize).Select(_ => new MailData()).ToList());
+            await StoreMailsAsync(World.WorldConfiguration.Value.ParcelBoxSize, withItem: false);
 
             var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
@@ -349,13 +371,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task SentParcelsDoNotTakeAPlaceInTheParcelBox()
         {
             FillMain();
-            var characterId = _session.Character.CharacterId;
-            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
-                Enumerable.Range(0, World.WorldConfiguration.Value.ParcelBoxSize).Select(_ => new MailData
-                {
-                    ItemInstance = new ItemInstanceDto(),
-                    MailDto = new MailDto { IsSenderCopy = true }
-                }).ToList());
+            await StoreMailsAsync(World.WorldConfiguration.Value.ParcelBoxSize, isSenderCopy: true);
 
             var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
 
@@ -366,18 +382,31 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task AReturnedItemIsNeverRefusedByAFullParcelBox()
         {
             var source = ConsumedFromAFullBag(1012, 1);
-            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize);
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
             Assert.AreEqual((short)1012, (await ParcelAsync()).ItemVNum);
         }
 
-        private void ParcelBoxHolds(int parcels)
+        private Task ParcelBoxHoldsAsync(int parcels) => StoreMailsAsync(parcels);
+
+        private async Task StoreMailsAsync(int count, bool withItem = true, bool isSenderCopy = false)
         {
-            var characterId = _session.Character.CharacterId;
-            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
-                Enumerable.Range(0, parcels).Select(_ => new MailData { ItemInstance = new ItemInstanceDto() }).ToList());
+            for (var i = 0; i < count; i++)
+            {
+                var item = World.GenerateItemProvider().Create(1013, 1);
+                if (withItem)
+                {
+                    Assert.IsNotNull(await World.ItemInstanceDao.TryInsertOrUpdateAsync(item));
+                }
+
+                Assert.IsNotNull(await World.MailDao.TryInsertOrUpdateAsync(new MailDto
+                {
+                    ReceiverId = _session.Character.CharacterId, SenderId = _session.Character.CharacterId, IsSenderCopy = isSenderCopy,
+                    ItemInstanceId = withItem ? item.Id : null, Title = "Parcel", Message = string.Empty
+                }));
+            }
         }
 
         private InventoryItemInstance ConsumedFromAFullBag(short vnum, short amount)
@@ -399,7 +428,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private async Task<IItemInstanceDto> ParcelAsync()
         {
-            var id = (await World.MailDao.LoadAllAsync()).Single().ItemInstanceId;
+            var id = (await World.MailDao.LoadAllAsync()).MaxBy(m => m.MailId).NotNull().ItemInstanceId;
             return (await World.ItemInstanceDao.FirstOrDefaultAsync(i => i.Id == id)).NotNull();
         }
 

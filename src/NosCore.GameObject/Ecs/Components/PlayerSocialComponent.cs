@@ -25,6 +25,7 @@ public record struct PlayerSocialComponent(
     Dictionary<(InviteType Type, long TargetId), Instant> LastInvites,
     ConcurrentDictionary<long, long> MarriageProposalCharacterIds,
     ConcurrentDictionary<long, long> ReturnPointShareCharacterIds,
+    ConcurrentDictionary<long, bool> ListedMailIds,
     ExchangeData? Exchange = null,
     IReadOnlyList<CharacterRelationStatus>? Blacklist = null,
     long? SpouseId = null);

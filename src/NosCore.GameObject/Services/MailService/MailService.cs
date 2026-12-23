@@ -62,12 +62,19 @@ namespace NosCore.GameObject.Services.MailService
         public async Task<bool> ShowStoredMailAsync(long storedMailId)
         {
             var mail = await mailDao.FirstOrDefaultAsync(s => s.MailId == storedMailId);
-            if (mail == null || parcelRegistry.GetMails(mail.ReceiverId, false).Values.Any(m => m.MailDto.MailId == storedMailId))
+            if (mail == null)
             {
                 return true;
             }
 
             var receiver = await pubSubHub.GetWorldSubscriberAsync(channelHub, mail.ReceiverId);
+            // A master that started since the mail was stored has read it already, without telling the receiver.
+            if (parcelRegistry.GetMails(mail.ReceiverId, false).Values.FirstOrDefault(m => m.MailDto.MailId == storedMailId) is { } listed)
+            {
+                await NotifyAsync(0, receiver, listed);
+                return true;
+            }
+
             var receiverName = (await characterDto.FirstOrDefaultAsync(s => s.CharacterId == mail.ReceiverId))?.Name ?? string.Empty;
             var item = mail.ItemInstanceId is { } itemId ? await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == itemId) : null;
             var pocket = (item == null ? null : itemCatalog.GetItem(item.ItemVNum))?.Type.ToPocketType() ?? default;

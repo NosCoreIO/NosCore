@@ -11,7 +11,6 @@ using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
@@ -19,7 +18,7 @@ using NosCore.Packets.Interfaces;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ItemDeliveryService(IInventoryService inventoryService, IMailHub mailHub, IParcelPostService parcelPost,
+    public class ItemDeliveryService(IInventoryService inventoryService, IParcelPostService parcelPost,
         IOptions<WorldConfiguration> worldConfiguration)
         : IItemDeliveryService
     {
@@ -45,8 +44,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 return DeliveryResult.Refused;
             }
 
-            var parcels = (await mailHub.GetMails(-1, player.CharacterId, false)).Count(m => m.IsReceivedParcel);
-            if (parcels >= worldConfiguration.Value.ParcelBoxSize)
+            if (await parcelPost.CountAsync(player.CharacterId) >= worldConfiguration.Value.ParcelBoxSize)
             {
                 await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
                 return DeliveryResult.Refused;

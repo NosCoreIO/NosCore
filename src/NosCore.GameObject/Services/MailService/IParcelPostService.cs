@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.MailService
     {
         IReadOnlyCollection<HeldParcel> Held { get; }
 
+        // How many parcels wait for the character, those still held included.
+        Task<int> CountAsync(long characterId);
+
         // Puts a copy of the item in the player's parcel box and saves the player, both in one transaction. What cannot be
         // stored, or shown by the master server, is held for a retry.
         Task SendAsync(PlayerComponentBundle player, IItemInstance item, short amount);
