@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Core.Concurrency;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.ExtraVitalsService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.RuneService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -44,6 +45,7 @@ public sealed class HitQueue(
     IMagicArmourService magicArmourService,
     IDamageAbsorptionService damageAbsorptionService,
     IDamageTransferService damageTransferService,
+    IExtraVitalsService extraVitals,
     ILimitedUseChanceService limitedUseChance,
     IAggroService aggroService,
     IRandomProvider random,
@@ -264,9 +266,11 @@ public sealed class HitQueue(
         var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
         var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target,
             blow.DebuffOnly ? damage.Damage : await magicArmourService.AbsorbAsync(target, damage.Damage));
+        var spared = blow.DebuffOnly ? 0 : await extraVitals.CoverHpAsync(target, Math.Max(0, hpDamage) + onyxDamage);
+
         // Damage proportional to HP rather than to the stats, on top of the blow.
         var hpLoss = blow.Defender.HitsToKill > 0 ? 0 : PercentageHpLoss(request.Origin, target, request.Skill.BCards);
-        var newHp = target.Hp - hpDamage - onyxDamage - hpLoss;
+        var newHp = target.Hp - hpDamage - onyxDamage + spared - hpLoss;
         if (hpDamage < 0)
         {
             newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));

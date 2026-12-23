@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             return new HitQueue(calculator.Object, stats.Object, new Mock<IBuffService>().Object,
                 new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
-                new Mock<IDamageAbsorptionService>().Object, new Mock<IDamageTransferService>().Object,
+                new Mock<IDamageAbsorptionService>().Object, new Mock<IDamageTransferService>().Object, new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object,
                 new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, RuneMock.Powerless(), new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
         }
 

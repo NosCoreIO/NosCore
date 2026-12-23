@@ -17,7 +17,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 72 | 41 | FearSkillMoveAgainstWill | Move in a different direction against the player's will for %s seconds. | 15 cards |
 | 67 | 51 | DamageConvertingSkillReflectMaximumReceivedDamage | Reflects the maximum received damage from %s. | 12 cards |
 | 1 | 51 | SpecialAttackFailIfMiss | The attack fails if you miss the target. (Excluding magic attacks.) | 9 cards |
-| 23 | 51 | HpmpReceiveAdditionalHp | You receive an additional %s HP. (Cannot exceed %s%% of your maximum HP.) | 1 card, 8 items |
 | 38 | 51 | CountSummonsNpcs | Summons %s NPCs (%s) | 9 monsters |
 | 60 | 21 | InflictSkillRageBarIncreased | The Rage bar increases by %s%%. | 9 skills |
 | 84 | 51 | StealBuffTransformationAborted | There's a %s%% chance that the transformation will be aborted. Cannot be attacked for %s sec. if successfully aborted. The target then returns to their previous state. | 8 cards |
@@ -29,7 +28,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 82 | 22 | AngerSkillReduceEnemyHpByDamageChance | HP is reduced by %s%% of the damage inflicted with a probability of %s%%. | 7 cards |
 | 84 | 41 | StealBuffStealGoodEffect | A successful attack can steal good effects below level %s from the target's partner and transfer them to allies within 3 fields. Max. %s effects can be stolen. | 7 cards |
 | 85 | 11 | SwapPlacesWithTarget | Swaps places with the target. Once the effect ends, the character returns to their initial position. | 7 cards |
-| 23 | 52 | HpmpReceiveAdditionalMp | You receive an additional %s MP. (Cannot exceed %s%% of your maximum MP.) | 5 items |
 | 46 | 21 | SpecialBehaviourJumpToEveryObject | Jump onto every object within a distance of %s field(s). | 5 monsters |
 | 75 | 41 | JumpBackPushRangedDurationIncreased | The effect duration for a ranged attack is increased by %s. | 5 cards |
 | 75 | 51 | JumpBackPushMagicalDurationIncreased | The effect duration for a magic attack is increased by %s. | 5 cards |
