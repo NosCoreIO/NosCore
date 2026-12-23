@@ -164,15 +164,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectAsync<WopenPacket>(p => p.Type == WindowType.NosBazaar, "the bazaar window");
 
             await stack.KillMasterAsync();
-            await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
-            await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable,
-                "the refusal", ComingBack);
+            await SearchIsRefusedWithinAsync(alice, ComingBack);
+            await SearchIsRefusedWithinAsync(alice, ComingBack);
+            // The channel has missed a ping by now, so it no longer waits for an answer.
+            await SearchIsRefusedWithinAsync(alice, TimeSpan.FromSeconds(3));
 
             await stack.StartMasterAgainAsync();
             await ListedAsync(database, stack, 2);
             var asked = alice.Mark();
             await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
             await alice.ExpectSinceAsync<RcbListPacket>(asked, null, "the bazaar's list");
+        }
+
+        private static async Task SearchIsRefusedWithinAsync(TestClient client, TimeSpan limit)
+        {
+            var asked = client.Mark();
+            await client.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+            await client.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable,
+                "the refusal", limit);
         }
 
         [TestMethod]

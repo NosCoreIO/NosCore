@@ -8,5 +8,5 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication;
 
-public sealed class MasterUnavailableException(string request, Exception innerException)
-    : TimeoutException($"The master server did not answer {request}.", innerException);
+public sealed class MasterUnavailableException(string request, Exception? innerException = null)
+    : Exception($"The master server did not answer {request}.", innerException);
