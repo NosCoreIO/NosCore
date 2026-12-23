@@ -79,8 +79,13 @@ public sealed class DamageTransferService(IBuffService buffService, IMagicArmour
         if (!buffService.KeepsHp(protector))
         {
             var loss = await manaShieldService.AbsorbAsync(protector, await magicArmourService.AbsorbAsync(protector, share));
-            protector.Hp = Math.Max(1, protector.Hp - loss);
-            await buffService.RemoveEffectAsync(protector, BCardEffect.SeSpecialistEndsOnDamageTaken);
+            var hp = Math.Max(1, protector.Hp - loss);
+            var hurt = hp < protector.Hp;
+            protector.Hp = hp;
+            if (hurt)
+            {
+                await buffService.RemoveEffectAsync(protector, BCardEffect.SeSpecialistEndsOnDamageTaken);
+            }
         }
 
         if (protector is PlayerComponentBundle player)

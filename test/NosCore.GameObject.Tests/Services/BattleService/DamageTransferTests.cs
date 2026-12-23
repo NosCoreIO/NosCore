@@ -123,6 +123,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, 0)]
+        [DataRow(100, 1)]
+        public async Task CardsThatEndOnDamageEndOnlyWhenTheShareTakesHp(int throughTheShield, int ended)
+        {
+            var shield = new Mock<IManaShieldService>();
+            shield.Setup(s => s.AbsorbAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>())).ReturnsAsync(throughTheShield);
+            World.Inject(shield.Object);
+
+            await Blow(1000);
+
+            Assert.AreEqual(2000 - throughTheShield, Protector.Character.Hp);
+            Buffs.Verify(b => b.RemoveEffectAsync(It.IsAny<IAliveEntity>(), BCardEffect.SeSpecialistEndsOnDamageTaken),
+                Times.Exactly(ended));
+        }
+
+        [TestMethod]
         public async Task ACircleTheTargetCastOnItselfTakesNothing()
         {
             CircleFrom(Protected.Character);
