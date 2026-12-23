@@ -8911,6 +8911,16 @@ for example map 134. The war is per channel and starts at 0% on every server sta
       percent to the angel bar, so twenty kills move the HUD to 1%; a neutral character's kills
       move nothing, nor do kills inside a Glacernon raid
 
+### Idle players
+
+An angel on a Glacernon map, with the world clock moved forward (or an hour to spare).
+
+- [ ] After 30, 50, 55 and 59 minutes without earning contribution points: "If you don't earn any contribution
+      points within 30 (10, 5, 1) minutes, you will be kicked out of Glacernon."
+- [ ] After 60 minutes: "You will be kicked out of Glacernon as you have not earned any contribution points for
+      60 minutes.", and five seconds later the angel is in Port Alveus (map 145) on an ordinary channel
+- [ ] Killing a monster in Bitoren Tundra gives a full hour again; so does coming out of a Glacernon raid
+
 ### Glacernon loot
 
 Two characters on a Glacernon hunting map such as 132, both hitting the same monster.

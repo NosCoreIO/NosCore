@@ -139,7 +139,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         killer.Act4Kill++;
         victim.Act4Dead++;
         victim.Act4Points = Math.Max(0, victim.Act4Points - war.PointsLostPerDeath);
-        killer.Act4Points += war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel);
+        killer.EarnContribution(war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel), clock.GetCurrentInstant());
 
         var killerName = killer.Name;
         var victimName = victim.Name;
@@ -170,7 +170,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             return false;
         }
 
-        killer.Act4Points += war.GetMonsterKillPoints(AreaOf(killer.MapInstance.Map.MapId));
+        killer.EarnContribution(war.GetMonsterKillPoints(AreaOf(killer.MapInstance.Map.MapId)), clock.GetCurrentInstant());
         var guardianCalled = AddProgress(killer.Faction, war.MonsterKillProgress, out var percentageChanged);
         if (guardianCalled != null)
         {

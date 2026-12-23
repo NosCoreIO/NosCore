@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.Packets.Enumerations;
@@ -35,6 +36,17 @@ public static class FactionExtensions
         character.Act4Points = 0;
         character.Act4Kill = 0;
         character.Act4Dead = 0;
+    }
+
+    public static void EarnContribution(this PlayerComponentBundle character, int points, Instant now)
+    {
+        if (points <= 0)
+        {
+            return;
+        }
+
+        character.Act4Points += points;
+        character.Update((ref GlacernonStayComponent stay) => stay = new GlacernonStayComponent(now, null));
     }
 
     public static bool TrySpendContribution(this PlayerComponentBundle character, int points)
