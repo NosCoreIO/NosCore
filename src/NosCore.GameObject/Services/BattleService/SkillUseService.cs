@@ -311,9 +311,6 @@ namespace NosCore.GameObject.Services.BattleService
             var character = session.Character;
             switch (refusal)
             {
-                case SkillCastRefusal.OnCooldown:
-                    await OnCooldownAsync(character);
-                    break;
                 case SkillCastRefusal.NotEnoughMp:
                     await NotEnoughMpAsync(character);
                     break;
@@ -339,11 +336,6 @@ namespace NosCore.GameObject.Services.BattleService
         {
             return character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissingItemForSkill,
                 ItemNameArgument, itemVNum.ToString()));
-        }
-
-        private static Task OnCooldownAsync(PlayerComponentBundle character)
-        {
-            return character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
         }
 
         private static Task NoAmmoAsync(PlayerComponentBundle character)

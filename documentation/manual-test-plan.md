@@ -1665,9 +1665,9 @@ an unknown skill, a ground cast) still stop the auto-attack.
       "You cannot use this skill here." in the chat, while an adventurer's punch still lands;
       under Flash Freeze (card 2280, magic attacks not allowed) a mage's attack skills are
       refused the same way
-- [ ] A skill the server still holds on cooldown answers "You cannot use it yet." in the middle
-      of the screen, and a pet's skill pressed again too early says the same line in the chat.
-      The client greys a slot until the server marks it ready, so this only shows on a race
+- [ ] Hold the basic attack of Flame Druid (4580) on a monster: it strikes about once a second and hardly ever
+      skips a blow, and no "You cannot use it yet." shows in the middle of the screen
+- [ ] A pet's skill pressed again too early says "You cannot use it yet." in the chat
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast
