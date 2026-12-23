@@ -381,6 +381,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var marks = await StartAsync(team);
             await fallen.ExpectSinceAsync<RevivePacket>(marks[fallen], p => p.VisualId == fallen.CharacterId, "the fallen member on their feet");
+            await fallen.ExpectSinceAsync<CMapPacket>(marks[fallen], p => p.IsEntering, "the grotto entered");
 
             var inside = fallen.Mark();
             await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(31));
