@@ -1636,6 +1636,62 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheTurnedProtectorsAppearOnceTheirTalkIsClosed()
+        {
+            await LoadAsync("timespace-81");
+            var turned = Room(217, 5, 8);
+
+            _script.OnRoomEntered(_run, turned);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({turned},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, turned, 9486);
+            CollectionAssert.Contains(_run.Calls, $"summon({turned},1045,2010,2010,2010)");
+        }
+
+        [TestMethod]
+        public async Task TheBrokenLeverOpensNothingAndTheTrapLeverRoomOpensTheWayNorth()
+        {
+            await LoadAsync("timespace-81");
+            var brokenLever = Room(218, 5, 6);
+            var trapLever = Room(217, 2, 4);
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, brokenLever, 1);
+            Assert.AreEqual(0, CallsSince(before).Count);
+
+            _script.OnRoomCleared(_run, trapLever);
+            CollectionAssert.Contains(CallsSince(before), $"unlock({brokenLever}->{Room(214, 5, 5)})");
+        }
+
+        [TestMethod]
+        public async Task TheSealRoomOpensOnlyWhenTheLastLeverRoomIsCleared()
+        {
+            await LoadAsync("timespace-81");
+            var eastPath = Room(215, 6, 3);
+            var sealRoom = Room(217, 7, 3);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, eastPath);
+            Assert.AreEqual(0, CallsSince(before).Count);
+
+            _script.OnRoomCleared(_run, Room(217, 5, 1));
+            CollectionAssert.Contains(CallsSince(before), $"unlock({eastPath}->{sealRoom})");
+        }
+
+        [TestMethod]
+        public async Task TheMonstersTheLastLeverBringsCallForHelpWhenOneOfThemFellsSomeone()
+        {
+            await LoadAsync("timespace-81");
+            var lastLever = Room(217, 5, 1);
+            _script.OnButtonUsed(_run, lastLever, 1);
+            var before = _run.Calls.Count;
+
+            _run.Summoned.Single(m => m.OnKill != null && m.At == new Spot(11, 19)).OnKill!(_run);
+
+            CollectionAssert.AreEqual(new[] { $"summon({lastLever},1042,1043)" }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task FernonsSealKeyOpensBothDoorsOfItsRoomAndAddsTwoMinutes()
         {
             await LoadAsync("timespace-39");

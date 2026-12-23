@@ -96,8 +96,7 @@ public class TimeSpace80 : TimeSpaceScript
                     Monster(1205).At(9, 12).OnDeath(r => r.Spawn(
                             Monster(1206).At(15, 22),
                             Monster(1207).At(20, 24))),
-                    Monster(1205).At(20, 6))),
-            Monster(1438).At(16, 24))
+                    Monster(1205).At(20, 6))))
             .Spawn(Npc(2007).At(20, 20), Npc(2007).At(17, 15), Npc(2007).At(12, 17))
             .OnCleared(r => r
             .Unlock(smogRoomToSpiritHall)

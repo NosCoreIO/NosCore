@@ -40,6 +40,8 @@ namespace NosCore.Instances.Abstractions
 
         private Action<RoomEvent>? FirstHit { get; init; }
 
+        private Action<RoomEvent>? FirstKill { get; init; }
+
         private IReadOnlyList<(byte Percent, Action<RoomEvent> Step)> HpSteps { get; init; } = [];
 
         internal static IReadOnlyList<MonsterSpec> All(IMonster[] monsters) => monsters.Select(Of).ToList();
@@ -125,6 +127,8 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster OnFirstHit(Action<RoomEvent> step) => this with { FirstHit = FirstHit + step };
 
+        public IMonster OnFirstKill(Action<RoomEvent> step) => this with { FirstKill = FirstKill + step };
+
         public IMonster OnHpBelow(byte percent, Action<RoomEvent> step)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(percent, (byte)1);
@@ -153,7 +157,7 @@ namespace NosCore.Instances.Abstractions
             for (var copy = 0; copy < copies; copy++)
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: WithFirstHit(hit, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
+                    OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
                     Says: Line);
             }
         }
@@ -170,21 +174,20 @@ namespace NosCore.Instances.Abstractions
             _ => run.RandomCell(room.Key)
         };
 
-        private Action<IInstanceRun>? WithFirstHit(Action<IInstanceRun>? hit, RoomHandle room)
+        private static Action<IInstanceRun>? Once(Action<RoomEvent>? step, RoomHandle room)
         {
-            if (FirstHit is not { } first)
+            if (step == null)
             {
-                return hit;
+                return null;
             }
 
-            var struck = false;
+            var done = false;
             return run =>
             {
-                hit?.Invoke(run);
-                if (!struck)
+                if (!done)
                 {
-                    struck = true;
-                    first(new RoomEvent(run, room));
+                    done = true;
+                    step(new RoomEvent(run, room));
                 }
             };
         }

@@ -458,7 +458,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public Task NpcFellAsync(Guid mapInstanceId, Action<IInstanceRun> deathStep)
+        public Task RunStepAsync(Guid mapInstanceId, Action<IInstanceRun> step)
         {
             return RunAsync(async () =>
             {
@@ -467,7 +467,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     return;
                 }
 
-                await CallScriptAsync(deathStep);
+                await CallScriptAsync(step);
             });
         }
 

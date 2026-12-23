@@ -32,7 +32,7 @@ namespace NosCore.Instances.Abstractions
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
         IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false,
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
-        IReadOnlyDictionary<short, SkillSounds>? Sounds = null);
+        IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null);
 
     // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
     public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);

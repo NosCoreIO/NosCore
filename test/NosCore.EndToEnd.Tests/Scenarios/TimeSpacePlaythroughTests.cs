@@ -53,6 +53,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TimeSpace80CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-80");
 
         [TestMethod]
+        public async Task TimeSpace81CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-81");
+
+        [TestMethod]
         public async Task TimeSpace629CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-629");
 
         [TestMethod]

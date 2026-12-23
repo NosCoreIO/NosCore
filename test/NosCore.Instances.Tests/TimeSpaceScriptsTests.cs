@@ -81,7 +81,7 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(timeSpaceId, script.Definition.Id);
         }
 
-        private static readonly string[] UntimedTimeSpaces = ["timespace-80", "timespace-60"];
+        private static readonly string[] UntimedTimeSpaces = ["timespace-80", "timespace-81", "timespace-60"];
 
         [TestMethod]
         [DynamicData(nameof(TimeSpaces))]
@@ -167,6 +167,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-630")]
         [DataRow("timespace-631")]
         [DataRow("timespace-80")]
+        [DataRow("timespace-81")]
         [DataRow("timespace-68")]
         [DataRow("timespace-48")]
         [DataRow("timespace-43")]

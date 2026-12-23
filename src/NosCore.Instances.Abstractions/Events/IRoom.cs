@@ -169,6 +169,9 @@ namespace NosCore.Instances.Abstractions
         // Once, on the first hit it survives.
         IMonster OnFirstHit(Action<RoomEvent> step);
 
+        // Once, as it first fells a player, one of their mates or an NPC.
+        IMonster OnFirstKill(Action<RoomEvent> step);
+
         // Once, on the hit that takes its HP below that percentage of its maximum.
         IMonster OnHpBelow(byte percent, Action<RoomEvent> step);
     }

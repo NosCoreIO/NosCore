@@ -16,7 +16,8 @@ namespace NosCore.GameObject.Ecs.Components;
 // and the ordered skill is the one the monster casts on its next move.
 public record struct ScriptedMonsterComponent(bool IsBonus, Action<IInstanceRun>? DeathStep, Action<IInstanceRun>? HitStep,
     IReadOnlyList<HpThreshold> HpThresholds, bool IsTarget, IReadOnlyList<short>? HeldSkills = null,
-    IReadOnlyDictionary<short, SkillSounds>? SkillSounds = null, short? OrderedSkill = null, Leap? Leap = null);
+    IReadOnlyDictionary<short, SkillSounds>? SkillSounds = null, short? OrderedSkill = null, Leap? Leap = null,
+    Action<IInstanceRun>? KillStep = null);
 
 // A monster in the air: the skill it is winding up, whom it leapt at and, once it is settled, the cell it comes down on.
 public readonly record struct Leap(short SkillVNum, VisualType TargetVisualType, long TargetVisualId, (short X, short Y)? Landing = null);

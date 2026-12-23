@@ -6322,6 +6322,22 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
 - [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
       5998, so it is not coded), and whether the card transforms in other time-spaces
 
+### Intermediary seal time-space (81)
+
+The stone stands at (113,162) on map 208 (Valakus' Claws). Use a level 81-99 character holding
+20 Seeds of Power. Rooms are named by their place on the minimap grid, the entrance being (5,11).
+
+- [ ] The stone shows "Intermediary seal of the Burning Sword", Lv. 81~99 and 20 seeds; starting
+      it takes the seeds and shows "Escape to Exit" with no clock
+- [ ] (5,8) is empty of enemies until its talk is closed; clearing the room opens the way on
+- [ ] In (5,6) the lever opens nothing; clearing the room opens the west door
+- [ ] In (2,8) enemies keep coming every 30 s; after 200 s they leave and the door opens
+- [ ] The lever in (2,4) brings two enemies; clearing them opens the door north of (5,6)
+- [ ] The lever in (5,1) brings enemies; clearing them says that a door opened somewhere and
+      opens the one from (6,3) to (7,3)
+- [ ] In (8,3) a talk opens and the exit is open; walking onto it shows Mission Clear
+- [ ] In time-space 80, no Smog Cloud waits in the rooms
+
 ### Powerless Dust King time-spaces
 
 `timespace-519`, `-520` and `-521` are the three time-spaces of the level 36 Soulstone quests
