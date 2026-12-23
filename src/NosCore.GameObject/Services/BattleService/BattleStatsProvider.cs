@@ -74,13 +74,24 @@ public sealed class BattleStatsProvider(
         var passives = entity switch
         {
             PlayerComponentBundle character => passiveSkillService.GetBCards(character),
-            MateComponentBundle mate => mate.FamilyBonusBCards(sessionRegistry),
+            MateComponentBundle mate => [.. mate.FamilyBonusBCards(sessionRegistry), .. OwnerGearBCards(mate)],
             INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle => MonsterPassives(monster.NpcMonsterVNum),
             _ => Array.Empty<BCardDto>(),
         };
 
         return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, passives, entity);
     }
+
+    // What the owner wears to strengthen their NosMates' attack.
+    private IEnumerable<BCardDto> OwnerGearBCards(MateComponentBundle mate) =>
+        mate.Owner(sessionRegistry) is not { } owner
+            ? []
+            : (equipmentStatsService.Resolve(owner).BCards ?? [])
+                .Where(c => c.Effect() == BCardEffect.MateAttackIncreased)
+                .Select(c => new BCardDto
+                {
+                    Type = BCardEffect.ItemAttackIncreased.Type(), SubType = BCardEffect.ItemAttackIncreased.SubType(), FirstData = c.FirstData
+                });
 
     // A monster's BASIC cards are always on; its CARD ones fire on triggers such as its death.
     private IReadOnlyList<BCardDto> MonsterPassives(short vnum) =>

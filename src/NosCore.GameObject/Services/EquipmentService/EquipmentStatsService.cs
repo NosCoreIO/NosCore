@@ -19,6 +19,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.RuneService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Shared.Enumerations;
 using NosCore.Algorithm.SpPerfectionService;
@@ -34,7 +35,8 @@ public sealed class EquipmentStatsService(
     BattleService.ICardCatalog cardCatalog,
     IEquipmentSetCatalog equipmentSets,
     SpecialistCardService.ISpecialistCardService specialistCardService,
-    ISpPerfectionService spPerfectionService)
+    ISpPerfectionService spPerfectionService,
+    IRuneEffectService runeEffects)
     : IEquipmentStatsService, ISingletonService
 {
     private static readonly EquipmentType[] Slots = Enum.GetValues<EquipmentType>();
@@ -134,6 +136,7 @@ public sealed class EquipmentStatsService(
             // Effects, HP and MP come off every piece including the weapons and armour handled
             // above; only the flat stats below skip them, having already been counted.
             bcards.AddRange(cardCatalog.GetItemBCards(piece.ItemVNum));
+            bcards.AddRange(runeEffects.GetEffects(piece));
             var options = EquipmentOptions.Of(piece);
             stats = piece.Item.EquipmentSlot switch
             {
@@ -263,6 +266,7 @@ public sealed class EquipmentStatsService(
             .OfType<IItemInstance>()
             .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
             .Concat(titleBCards)
+            .Concat(Slots.Select(slot => Worn(worn, slot)).OfType<WearableInstance>().SelectMany(runeEffects.GetEffects))
             .ToList();
         int Points(BCardEffect increase, BCardEffect decrease) =>
             effects.Where(b => b.Effect() == increase).Sum(b => b.FirstData)

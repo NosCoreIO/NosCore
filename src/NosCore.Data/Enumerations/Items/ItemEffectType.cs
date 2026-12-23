@@ -216,6 +216,12 @@ namespace NosCore.Data.Enumerations.Items
         FairyReset = 1044,
         FairyEffectLock = 1045,
 
+        RuneRepairAnvil = 1046,
+        RuneSolvent = 1047,
+        PremiumFortuneRuneScroll = 1048,
+        FortuneRuneScroll = 1049,
+        PremiumRuneScroll = 1050,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

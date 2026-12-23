@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Tests.Services.BattleService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             var pointService = new SpecialistPointService();
             _service = new GameObject.Services.ItemInfoService.ItemInfoService(_skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
-                _holders.Object, _beads.Object, _partnerCards.Object, new MateExperienceService(), _clock);
+                _holders.Object, _beads.Object, RuneMock.Effects(), _partnerCards.Object, new MateExperienceService(), _clock);
         }
 
         private static WearableInstance Wearable(Item item) =>

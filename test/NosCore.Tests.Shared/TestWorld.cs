@@ -212,6 +212,9 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
+            Fixture.Inject<Algorithm.RuneCarvingService.IRuneCarvingService>(new Algorithm.RuneCarvingService.RuneCarvingService());
+            Fixture.UseReal<GameObject.Services.RuneService.IRuneEffectService, GameObject.Services.RuneService.RuneEffectService>();
+            Fixture.UseReal<GameObject.Services.RuneService.IRunePowerService, GameObject.Services.RuneService.RunePowerService>();
             // One instance, as on a channel, so a penalty given by a command is seen by the next reward.
             Fixture.Inject<GameObject.Services.PenaltyService.IPenaltyService>(Fixture.Create<GameObject.Services.PenaltyService.PenaltyService>());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterLoadService, GameObject.Services.CharacterService.CharacterLoadService>();

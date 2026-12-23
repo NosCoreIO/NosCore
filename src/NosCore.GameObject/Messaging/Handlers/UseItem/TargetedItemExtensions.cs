@@ -17,7 +17,7 @@ using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
-    public static class FairyToolExtensions
+    public static class TargetedItemExtensions
     {
         public static InventoryItemInstance? FindTarget(this ItemUsedEvent evt) =>
             evt.Packet.TargetType is { } type && evt.Packet.TargetSlot is { } slot
@@ -31,12 +31,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public static Task SendMessageAsync(this ItemUsedEvent evt, Game18NConstString message) =>
             evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
 
-        public static async Task RefreshFairyAsync(this ItemUsedEvent evt, InventoryItemInstance fairy, IBattleStatsProvider battleStatsProvider)
+        public static async Task RefreshGearAsync(this ItemUsedEvent evt, InventoryItemInstance gear, IBattleStatsProvider battleStatsProvider)
         {
             var character = evt.ClientSession.Character;
-            if (fairy.Type != NoscorePocketType.Wear)
+            if (gear.Type != NoscorePocketType.Wear)
             {
-                await evt.ClientSession.SendPacketAsync(fairy.GeneratePocketChange(fairy.Type.ToPocketType(), fairy.Slot));
+                await evt.ClientSession.SendPacketAsync(gear.GeneratePocketChange(gear.Type.ToPocketType(), gear.Slot));
                 return;
             }
 

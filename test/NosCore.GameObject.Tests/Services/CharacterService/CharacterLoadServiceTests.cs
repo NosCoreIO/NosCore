@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -267,7 +268,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var equipment = new EquipmentStatsService(new CardCatalog([], [], []), new EquipmentSetCatalog([], [], [], []),
                 new GameObject.Services.SpecialistCardService.SpecialistCardService(
                     new Algorithm.SpecialistPointService.SpecialistPointService()),
-                new Algorithm.SpPerfectionService.SpPerfectionService());
+                new Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects());
             World.Inject<IVitalityService>(new VitalityService(new HpService(), new MpService(), equipment,
                 buffs.Object, new PassiveSkillService(new NpcCombatCatalog([], [], skillBCards.ToList(), [], []))));
         }

@@ -19,6 +19,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.FairyBeadService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.RuneService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.GameObject.Services.SpecialistHolderService;
 using NodaTime;
@@ -37,6 +38,7 @@ public sealed class ItemInfoService(
     ISpecialistCardService specialistCardService,
     ISpecialistHolderService specialistHolderService,
     IFairyBeadService fairyBeadService,
+    IRuneEffectService runeEffects,
     IPartnerSkillCatalog partnerSkillCatalog,
     IMateExperienceService mateExperienceService,
     IClock clock) : IItemInfoService
@@ -98,6 +100,7 @@ public sealed class ItemInfoService(
     {
         var item = weapon.Item;
         var options = LoadShellOptions(weapon);
+        var runes = runeEffects.Describe(weapon);
         return new EInfoWeaponPacket
         {
             Type = (item.EquipmentSlot, item.Class) switch
@@ -125,6 +128,10 @@ public sealed class ItemInfoService(
             BoundCharacterId = weapon.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
+            RuneUpgrade = runes.Count > 0 ? weapon.RuneLevel() : null,
+            IsRuneDamaged = runes.Count > 0 ? weapon.IsRuneDamaged : null,
+            RuneCount = runes.Count > 0 ? (byte)runes.Count : null,
+            Runes = runes.Count > 0 ? runes : null,
             PityGauge = weapon.PityGauge,
         };
     }
@@ -133,6 +140,7 @@ public sealed class ItemInfoService(
     {
         var item = armor.Item;
         var options = LoadShellOptions(armor);
+        var runes = runeEffects.Describe(armor);
         return new EInfoArmorPacket
         {
             ItemVNum = armor.ItemVNum,
@@ -150,6 +158,10 @@ public sealed class ItemInfoService(
             BoundCharacterId = armor.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
+            RuneUpgrade = runes.Count > 0 ? armor.RuneLevel() : null,
+            IsRuneDamaged = runes.Count > 0 ? armor.IsRuneDamaged : null,
+            RuneCount = runes.Count > 0 ? (byte)runes.Count : null,
+            Runes = runes.Count > 0 ? runes : null,
             PityGauge = armor.PityGauge,
         };
     }

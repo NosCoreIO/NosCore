@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -30,6 +31,7 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     private readonly HashSet<short> _wornCards;
     private readonly IReadOnlyDictionary<CardTrigger, CardDto> _triggered;
     private readonly IReadOnlyDictionary<int, short> _wingCardByDesign;
+    private readonly IReadOnlyDictionary<(RuneType Power, byte Level), CardDto> _runePowers;
 
     public CardCatalog(List<CardDto> cards, List<BCardDto> bCards, List<ItemDto> items)
     {
@@ -66,6 +68,11 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
             .GroupBy(c => c.Trigger)
             .ToDictionary(g => g.Key, g => g.First());
 
+        _runePowers = _cards.Values
+            .Where(c => c is { RunePower: not null, RunePowerLevel: not null })
+            .GroupBy(c => (c.RunePower.GetValueOrDefault(), c.RunePowerLevel.GetValueOrDefault()))
+            .ToDictionary(g => g.Key, g => g.First());
+
         _wingCardByDesign = items
             .Where(i => i.Effect == ItemEffectType.ChangeSpecialistWings)
             .Select(i => (Design: i.EffectValue, Card: GrantedCardId(i.VNum)))
@@ -97,6 +104,8 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
         _wingCardByDesign.TryGetValue(design, out var cardId) ? GetCard(cardId) : null;
 
     public CardDto? GetTriggeredCard(CardTrigger trigger) => _triggered.GetValueOrDefault(trigger);
+
+    public CardDto? GetRunePowerCard(RuneType power, byte runeLevel) => _runePowers.GetValueOrDefault((power, runeLevel));
 
     private short? GrantedCardId(short itemVnum) =>
         (short?)GetItemBCards(itemVnum).FirstOrDefault(b => b.Type == BCardType.CardType.Buff)?.SecondData;

@@ -4,6 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
+using NosCore.Data.Dto;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Extensions;
 using NosCore.Data.Enumerations.Character;
@@ -250,6 +254,17 @@ namespace NosCore.Database
 
             // remove automatic pluralization
             modelBuilder.RemovePluralizingTableNameConvention();
+
+            // One column on the item, so the runes follow it through a trade, a parcel or the warehouse.
+            modelBuilder.Entity<WearableInstance>().Property(w => w.Runes)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    runes => JsonSerializer.Serialize(runes, JsonSerializerOptions.Default),
+                    json => JsonSerializer.Deserialize<List<CarvedRune>>(json, JsonSerializerOptions.Default),
+                    new ValueComparer<List<CarvedRune>>(
+                        (left, right) => (left ?? new()).SequenceEqual(right ?? new()),
+                        runes => runes.Aggregate(0, (hash, rune) => HashCode.Combine(hash, rune)),
+                        runes => runes.ToList()));
 
             // build TPH tables for inheritance
             modelBuilder.Entity<ItemInstance>()

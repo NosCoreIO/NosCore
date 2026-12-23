@@ -3,6 +3,8 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.Data.Dto;
+using System.Collections.Generic;
 
 namespace NosCore.Database.Entities
 {
@@ -68,6 +70,14 @@ namespace NosCore.Database.Entities
 
         // A fairy taken back a level since it was last upgraded.
         public bool IsRestored { get; set; }
+
+        public List<CarvedRune>? Runes { get; set; }
+
+        // Gear a failed carving damaged: its runes do nothing until a Repair Rune Anvil mends it.
+        public bool IsRuneDamaged { get; set; }
+
+        // Gear whose last carved rune a Rune Solvent lowered since it was last carved.
+        public bool IsRuneDissolved { get; set; }
 
         public short? Mp { get; set; }
 

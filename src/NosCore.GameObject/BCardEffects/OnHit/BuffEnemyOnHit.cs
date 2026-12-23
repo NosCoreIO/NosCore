@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.Buff;
 namespace NosCore.GameObject.BCardEffects.OnHit;
 
 [HandlesBCard(BCardEffect.ChanceCausingXBuffOnEnemyOnAttack)]
+[HandlesBCard(BCardEffect.CursePowerChance)]
 public sealed class BuffEnemyOnHit : IBCardOnHitEffect
 {
     public static OnHitTrigger Trigger => OnHitTrigger.EnemyWhenHitting;

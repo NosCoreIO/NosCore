@@ -53,7 +53,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                     ? itemInstance.ShownRarity()
                     : itemInstance.Amount,
                 UpgradeDesign = type == PocketType.Costume ? itemInstance.CostumeHours() : itemInstance.ShownUpgrade(),
-                SecondUpgrade = itemInstance.ShownSecondUpgrade(characterId)
+                SecondUpgrade = itemInstance.ShownSecondUpgrade(characterId),
+                RuneLevel = itemInstance.ShownRuneLevel()
             };
         }
 

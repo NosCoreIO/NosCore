@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <PackageReference Include="JetBrains.Annotations" />
+    <PackageReference Include="NosCore.Algorithm" />
     <PackageReference Include="NosCore.Packets" />
     <PackageReference Include="NosCore.Shared" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
