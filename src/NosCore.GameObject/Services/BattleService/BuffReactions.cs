@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Networking;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -27,6 +28,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 {
     private const int AllianceRange = 5;
     private const int NearbyAllyRange = 2;
+    private const int TauntEffect = 4968;
 
     // Lines without an interval act once, when the card lands: the HP and MP changes of types 22, 23
     // and 37, and the 37/51 spread.
@@ -225,6 +227,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                 continue;
             }
 
+            if (caster != null && effect is BCardEffect.TauntSkillTauntWhenKnockdown or BCardEffect.TauntSkillTauntWhenNormal)
+            {
+                await ShowTauntAsync(recipient, caster);
+            }
+
             await ApplyUnlessResistedAsync(recipient, cardId, caster);
         }
 
@@ -233,6 +240,17 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         {
             await buffService.RemoveAsync(target, spirit);
         }
+    }
+
+    private static async Task ShowTauntAsync(IAliveEntity taunted, IAliveEntity caster)
+    {
+        if (taunted.MapInstance is not { } map)
+        {
+            return;
+        }
+
+        await map.SendPacketAsync(taunted.GenerateEff(TauntEffect));
+        await map.SendPacketAsync(caster.GenerateEff(TauntEffect));
     }
 
     // Type 118 subtype 5: whoever the attack hits receives the card in SecondData while its caster holds the card in

@@ -2362,6 +2362,12 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
 - [ ] With several monsters standing together, cast Bash of the Berserker card (910) on one: each shows its own
       damage, and your character strikes once
 
+### Effects on a skill's target
+
+- [ ] Stun a monster (Rage of the Berserker card, 910): stars turn over its head
+- [ ] Cast Cyclone of the Battle Monk card (4497) with monsters around: each is drawn in with a flash on it
+- [ ] Taunt a monster with the Gladiator card (4500): the taunt shows on the monster and on you
+
 ### Follow-up skills
 
 Some skills make another usable for a few seconds (BCard 68/1: Volcanic Roar 1085 leads to

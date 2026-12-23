@@ -6,6 +6,7 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -20,6 +21,8 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -357,7 +360,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_service.HasBuff(_target, StunCardId));
             Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
         }
-    
+
+        [TestMethod]
+        public async Task ATauntShowsItsEffectOnTheFoeThenOnTheCaster()
+        {
+            var world = await TestWorld.CreateAsync();
+            var target = world.SpawnMonster();
+            var caster = world.SpawnMonster();
+            world.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
+
+            await world.Create<BuffService>().InflictCardsAsync(target, caster,
+                [Declares(BCardEffect.TauntSkillTauntWhenNormal, 100, BlessingCardId)]);
+
+            var shown = target.MapInstance.LastPackets.OfType<EffectPacket>().Where(p => p.Id == 4968).Select(p => p.VisualEntityId).ToArray();
+            CollectionAssert.AreEqual(new[] { target.VisualId, caster.VisualId }, shown);
+        }
+
 
         [TestMethod]
         public async Task ASkillForOneAllyLandsItsCardOnThatAlly()
