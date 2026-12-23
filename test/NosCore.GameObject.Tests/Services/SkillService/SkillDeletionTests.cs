@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.DeleteAsync(_session.Character, Combo.SkillVNum);
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(Combo.SkillVNum));
+            await _service.SaveAsync(_session.Character);
             Assert.IsFalse(_dao.Rows.Any(r => r.SkillVNum == Combo.SkillVNum));
             Assert.IsFalse(_session.LastPackets.OfType<SkiPacket>().Single().Skills?.Any(s => s?.SkillVnum == Combo.SkillVNum) == true);
             Assert.AreEqual(1000, _session.Character.Gold);

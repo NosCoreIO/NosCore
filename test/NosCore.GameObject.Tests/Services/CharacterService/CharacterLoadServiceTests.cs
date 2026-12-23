@@ -76,9 +76,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .Returns(new GameObject.Services.MinilandService.Miniland());
             _staticBuffs = World.Freeze<Mock<IStaticBuffService>>();
             _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             var mates = World.Freeze<Mock<IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
-            mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
+            mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
         }
 
         [TestMethod]

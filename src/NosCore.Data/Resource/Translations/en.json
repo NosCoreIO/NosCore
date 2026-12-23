@@ -733,7 +733,6 @@
   "SESSION_TAKEN_OVER": "Account {AccountName} logged in again, so its session {SessionId} is closed",
   "WARNING_GIVEN": "{0} has been warned. Warnings on this account: {1}.",
   "WARNINGS_ON_ACCOUNT": "Your account has received {0} warning(s) from the moderators.",
-  "COMPLETED_TIME_SPACE_NOT_SAVED": "Completion of time-space {TimeSpaceId} by character {CharacterId} could not be saved",
   "RAID_HELP_NOT_SAVED": "Raid help of character {CharacterId} for raid {RaidId} could not be saved",
   "RAID_WIN_NOT_SAVED": "Raid win of character {CharacterId} for raid {RaidId} could not be saved",
   "TIMESPACE_0_TITLE": "Time-Space Tutorial",

@@ -7,7 +7,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs;
@@ -31,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // the player as a partner.
     [UsedImplicitly]
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
-        IDao<MateDto, long> mateDao, IMateService mateService, INpcMonsterCatalog npcMonsters,
+        IMateService mateService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog) : INrunEventHandler
     {
         private const short NewPartnerLoyalty = 3000;
@@ -75,7 +74,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return false;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var partner = mateService.Adopt(new MateDto
             {
                 CharacterId = player.CharacterId,
                 VNum = companion.VNum,
@@ -85,13 +84,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            });
-            if (row == null)
-            {
-                return false;
-            }
-
-            var partner = mateService.Adopt(row, monster, player.Mates.Values);
+            }, monster, player.Mates.Values);
             player.Mates[partner.MateTransportId] = partner;
 
             await player.SendPacketAsync(new CtlPacket

@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Tests.Shared;
 
@@ -40,6 +41,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private Mock<IDao<CharacterQuestObjectiveDto, Guid>> _objectives;
         private Mock<IDao<RespawnDto, long>> _respawns;
         private Mock<IMateService> _mates;
+        private Mock<ISkillService> _skills;
+        private Mock<IDao<CompletedTimeSpaceDto, Guid>> _completedTimeSpaces;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -60,7 +63,11 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             _staticBuffs = World.Freeze<Mock<IStaticBuffService>>();
             _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             _mates = World.Freeze<Mock<IMateService>>();
-            _mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
+            _mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
+            _skills = World.Freeze<Mock<ISkillService>>();
+            _skills.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
+            _completedTimeSpaces = Succeeding<CompletedTimeSpaceDto, Guid>();
+            _session.Character.CompletedTimeSpaces = [6];
             _minilands = World.Freeze<Mock<IMinilandService>>();
             _minilands.Setup(s => s.SaveAsync(It.IsAny<long>())).Returns(Task.CompletedTask);
             _transaction = new Mock<IDaoTransaction>();
@@ -99,6 +106,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         [TestMethod]
         [DataRow("account")]
+        [DataRow("skill")]
+        [DataRow("completed time-space")]
         [DataRow("character")]
         [DataRow("quicklist delete")]
         [DataRow("quicklist")]
@@ -139,7 +148,9 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 case "objective delete": FailsToDelete(_objectives); break;
                 case "objective": FailsToWrite(_objectives); break;
                 case "respawn": FailsToWrite(_respawns); break;
-                case "mate": _mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(false); break;
+                case "skill": _skills.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(false); break;
+                case "completed time-space": FailsToWrite(_completedTimeSpaces); break;
+                case "mate": _mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(false); break;
             }
 
             Assert.IsFalse(await SavingAsync());
@@ -155,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             await SavingAsync();
 
             _quicklist.Verify(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuicklistEntryDto>>()), Times.Never);
-            _mates.Verify(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>()), Times.Never);
+            _mates.Verify(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>()), Times.Never);
         }
     }
 }

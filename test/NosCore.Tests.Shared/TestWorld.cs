@@ -146,6 +146,7 @@ namespace NosCore.Tests.Shared
             saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
             saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
                 .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
+            saves.Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             Fixture.Inject(saves.Object);
 
             AccountDao = Dao<Account, AccountDto, long>();
@@ -205,6 +206,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
             Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
+            Fixture.UseReal<GameObject.Services.ShellOptionService.IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();
             Fixture.UseReal<GameObject.Services.TransferService.ITransferService, GameObject.Services.TransferService.TransferService>();
             Fixture.UseReal<IInventoryService, InventoryService>();
             Fixture.UseReal<IInventoryMoveService, InventoryMoveService>();

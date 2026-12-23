@@ -26,6 +26,18 @@ public class CompletedTimeSpacePart(IDao<CompletedTimeSpaceDto, Guid> completedT
             .Select(s => s.TimeSpaceId).ToImmutableHashSet();
     }
 
-    // Each completion is stored when the time-space is won.
-    public Task SaveAsync(PlayerComponentBundle player) => Task.CompletedTask;
+    public async Task SaveAsync(PlayerComponentBundle player)
+    {
+        var characterId = player.CharacterId;
+        var completed = player.CompletedTimeSpaces ?? [];
+        var stored = (await completedTimeSpaceDao.Where(s => s.CharacterId == characterId).ToListAsync())
+            .Select(s => s.TimeSpaceId);
+        var added = completed.Except(stored)
+            .Select(id => new CompletedTimeSpaceDto { Id = Guid.NewGuid(), CharacterId = characterId, TimeSpaceId = id })
+            .ToList();
+        if (added.Count > 0)
+        {
+            await completedTimeSpaceDao.TryInsertOrUpdateAsync(added).OrFailAsync("CompletedTimeSpace insert");
+        }
+    }
 }

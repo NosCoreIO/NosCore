@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShellOptionService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.SaveService;
@@ -69,9 +70,10 @@ namespace NosCore.Persistence.Tests
                 .Returns(() => new Miniland { MinilandId = minilandId, OwnerId = CharacterId });
             World.Freeze<Mock<IStaticBuffService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>()))
                 .ReturnsAsync(true);
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             var mates = World.Freeze<Mock<IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
-            mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
+            mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
         }
 
         [TestCleanup]

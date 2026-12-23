@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -42,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         [TestMethod]
         public async Task ClearingATimeSpaceIsRecordedForTheCharacter()
         {
-            await new Spec("Clearing a time-space records it for the character, in memory and in the database")
+            await new Spec("Clearing a time-space records it for the character, and its save stores it")
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .Then(TheCharacterShouldHaveCompleted_, new short[] { 6 })
                 .AndAsync(TheDatabaseShouldHold_Async, new short[] { 6 })
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         [TestMethod]
         public async Task ClearingATimeSpaceAgainKeepsOneRecord()
         {
-            await new Spec("A time-space cleared twice is recorded once")
+            await new Spec("A time-space cleared twice is stored once")
                 .GivenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .ThenAsync(TheDatabaseShouldHold_Async, new short[] { 6 })
@@ -197,6 +198,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
 
         private async Task TheDatabaseShouldHold_Async(short[] ids)
         {
+            var part = World.Create<CompletedTimeSpacePart>();
+            await part.SaveAsync(_session.Character);
+            await part.SaveAsync(_session.Character);
             var characterId = _session.Character.CharacterId;
             var stored = (await World.CompletedTimeSpaceDao.Where(s => s.CharacterId == characterId).ToListAsync()).Select(s => s.TimeSpaceId).ToArray();
             CollectionAssert.AreEquivalent(ids, stored);

@@ -30,6 +30,7 @@ using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -43,6 +44,7 @@ namespace NosCore.Persistence.Tests
         private const short CardId = 1;
         private const short QuestId = 1;
         private const short PetVNum = 0;
+        private const short SkillVNum = 20;
         private static readonly Guid ScriptId = Guid.NewGuid();
         private static readonly Guid ObjectiveId = Guid.NewGuid();
 
@@ -50,7 +52,7 @@ namespace NosCore.Persistence.Tests
         private static readonly Type[] StoredAsTheyChange =
         [
             typeof(Entities.BazaarItem), typeof(Entities.CharacterActPart),
-            typeof(Entities.CharacterRelation), typeof(Entities.CharacterSkill), typeof(Entities.CompletedTimeSpace),
+            typeof(Entities.CharacterRelation),
             typeof(Entities.FamilyCharacter), typeof(Entities.Mail), typeof(Entities.MallDelivery), typeof(Entities.RaidHelp),
             typeof(Entities.RaidWin), typeof(Entities.TimeSpaceRecord), typeof(Entities.Warehouse),
         ];
@@ -84,6 +86,11 @@ namespace NosCore.Persistence.Tests
                 [new QuestObjectiveDto { QuestObjectiveId = ObjectiveId, QuestId = QuestId }]));
             World.Inject<IBuffService>(World.Create<BuffService>());
             World.Inject<IStaticBuffService>(World.Create<StaticBuffService>());
+            // A training course, which every class keeps.
+            var skills = new List<SkillDto> { new() { SkillVNum = SkillVNum } };
+            World.Inject(skills);
+            World.Inject<ISkillCatalog>(new SkillCatalog(skills));
+            World.Inject<ISkillService>(World.Create<SkillService>());
             World.UseReal<IMateStatsService, MateStatsService>();
             World.Inject<IMateService>(World.Create<MateService>());
             World.Inject<IMinilandRegistry>(new MinilandRegistry());
@@ -124,7 +131,7 @@ namespace NosCore.Persistence.Tests
             {
                 typeof(Entities.InventoryItemInstance), typeof(Entities.CharacterQuest), typeof(Entities.QuicklistEntry),
                 typeof(Entities.StaticBonus), typeof(Entities.StaticBuff), typeof(Entities.Title), typeof(Entities.Respawn),
-                typeof(Entities.Mate), typeof(Entities.Miniland),
+                typeof(Entities.Mate), typeof(Entities.Miniland), typeof(Entities.CharacterSkill), typeof(Entities.CompletedTimeSpace),
             };
 
             Assert.AreEqual(string.Join(", ", saved.Concat(StoredAsTheyChange).Select(t => t.Name).Order()), string.Join(", ", owned.Select(t => t.Name).Order()),
@@ -135,6 +142,7 @@ namespace NosCore.Persistence.Tests
         {
             await using var context = _database.CreateContext();
             context.Add(new Entities.Card { CardId = CardId, Name = "card" });
+            context.Add(new Entities.Skill { SkillVNum = SkillVNum, Name = "skill" });
             context.Add(new Entities.Quest { QuestId = QuestId, Title = "title", Desc = "desc" });
             context.Add(new Entities.QuestObjective { QuestObjectiveId = ObjectiveId, QuestId = QuestId });
             context.Add(new Entities.Script { Id = ScriptId, StepType = "step" });
@@ -168,6 +176,8 @@ namespace NosCore.Persistence.Tests
             Add(context, new Entities.MinilandObject()).InventoryItemInstanceId = furniture.Id;
             Add(context, new Entities.Miniland());
             Add(context, new Entities.Mate());
+            Add(context, new Entities.CharacterSkill());
+            Add(context, new Entities.CompletedTimeSpace());
             Add(context, new Entities.QuicklistEntry());
             Add(context, new Entities.StaticBonus());
             Add(context, new Entities.StaticBuff());
@@ -212,6 +222,7 @@ namespace NosCore.Persistence.Tests
             nameof(Entities.Quest) => QuestId,
             nameof(Entities.QuestObjective) => ObjectiveId,
             nameof(Entities.NpcMonster) => PetVNum,
+            nameof(Entities.Skill) => SkillVNum,
             nameof(Entities.RespawnMapType) => RespawnType.DefaultAct1,
             _ => current
         };

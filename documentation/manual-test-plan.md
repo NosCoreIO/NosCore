@@ -4389,6 +4389,10 @@ Lose some HP first, otherwise there is nothing to watch.
       and the "partner is out of the bead" message shows
 - [ ] Do the same with the pet bead: the pet comes out, and it is still there after relogging
 - [ ] Answer no to the question: nothing happens and the bead stays
+- [ ] Put a pet in an empty bead (below) and kill the world server before its next save: after signing in again
+      either the pet or the filled bead is there, never both and never neither. The same goes for taking it out
+- [ ] Learn a skill from a teacher and kill the world server before its next save: either both the skill and its
+      price are kept, or neither
 
 `$CreateItem 285` gives an empty Pet Bead and `$CreateItem 286` an empty Partner Bead.
 

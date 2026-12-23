@@ -119,10 +119,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.AreEqual(MateType.Partner, partner.MateType);
             Assert.AreEqual(CompanionLevel, partner.Level);
             Assert.IsFalse(partner.IsTeamMember);
-            var stored = World.MateDao.LoadAll().Single();
-            Assert.AreEqual(_session.Character.CharacterId, stored.CharacterId);
-            Assert.AreEqual(Companion, stored.VNum);
-            Assert.AreEqual(MateType.Partner, stored.MateType);
+            Assert.AreEqual(_session.Character.CharacterId, partner.CharacterId);
 
             PacketAssert.AreEqual(new CtlPacket { Type = VisualType.Npc, PetId = partner.MateTransportId, Action = 3, Unknown = 0 },
                 _session.LastPackets.OfType<CtlPacket>().Single(p => p.PetId == partner.MateTransportId));
@@ -195,7 +192,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 Message = Game18NConstString.AlreadyInYourParty
             }, _session.LastPackets.OfType<SayiPacket>().Single());
             Assert.AreEqual(1, _session.Character.Mates.Count);
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
             Assert.AreEqual(1, _room.EnumerateNpcs().Count());
             Assert.IsFalse(_room.LastPackets.OfType<OutPacket>().Any());
         }
