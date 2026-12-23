@@ -13,6 +13,9 @@ Nothing here needs configuration: every default in `configuration/` points at `l
   To use other values, set `DB_HOST`, `DB_USER` and `DB_PASSWORD` in the environment of every
   process below. A fresh Linux install has no password on that user; give it one with
   `sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'password';"`.
+  Its default of 100 connections is enough to play alone. With a few dozen players over several
+  channels the servers use more, so raise it with
+  `sudo -u postgres psql -c "ALTER SYSTEM SET max_connections = 300;"` and restart PostgreSQL.
 - A NosTale client installed, to play with.
 
 ## 1. Get the game data

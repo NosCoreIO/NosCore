@@ -365,7 +365,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Callback(() => Events.Add("save"))
                 .ReturnsAsync(true);
             DisconnectHandler.Setup(h => h.HandleDisconnectAsync(It.IsAny<ClientSession>()))
-                .Returns((ClientSession session) => new SaveDisconnectHandler(saveService.Object).HandleDisconnectAsync(session));
+                .Returns((ClientSession session) => new SaveDisconnectHandler(saveService.Object, World.Clock).HandleDisconnectAsync(session));
         }
 
         private async Task TheSessionDisconnectsWithinFiveSeconds() =>

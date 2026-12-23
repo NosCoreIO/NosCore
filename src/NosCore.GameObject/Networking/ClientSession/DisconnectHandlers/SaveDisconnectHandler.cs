@@ -5,12 +5,17 @@
 //
 
 using NosCore.GameObject.Services.SaveService;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 
-public class SaveDisconnectHandler(ISaveService saveService) : ISessionDisconnectHandler
+public class SaveDisconnectHandler(ISaveService saveService, TimeProvider time) : ISessionDisconnectHandler
 {
+    // Nothing saves this player again once they have left. The account is only let go of afterwards, so the player
+    // cannot be back before the last attempt.
+    private static readonly TimeSpan[] RetryAfter = [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
+
     public int Order => 0;
 
     public async Task HandleDisconnectAsync(ClientSession session)
@@ -22,7 +27,10 @@ public class SaveDisconnectHandler(ISaveService saveService) : ISessionDisconnec
 
         using (await session.PacketLock.AcquireUnlessHeldAsync())
         {
-            await saveService.SaveAsync(session);
+            for (var attempt = 0; !await saveService.SaveAsync(session) && attempt < RetryAfter.Length; attempt++)
+            {
+                await Task.Delay(RetryAfter[attempt], time);
+            }
         }
     }
 }
