@@ -247,6 +247,9 @@ dotnet test NosCore.sln
   run. It applies pending migrations on startup. It must stay safe to run again on a
   database it already filled: every import updates rows in place rather than adding
   duplicates. The servers never check which parser imported the data.
+- **Quests that cannot be finished**: `NosCore.QuestCheck <connection string> instances <report file>` lists every quest that asks
+  for a monster, person, item, time-space or raid an imported database and the scripts do not have. Run it after changing
+  quest, spawn or drop data; it needs the full game data, so CI cannot. The report stays out of the repository.
 - **`MSB3026` / `MSB3027`** means a running server or an open IDE is holding the DLL. The
   compile almost certainly succeeded — stop the process rather than hunting for a code
   error.
