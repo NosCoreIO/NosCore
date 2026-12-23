@@ -10,6 +10,7 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         Added,
         FamilyFull,
+        StillWaiting,
         NotAdded
     }
 }

@@ -28,4 +28,5 @@ public record struct PlayerSocialComponent(
     ConcurrentDictionary<long, bool> ListedMailIds,
     ExchangeData? Exchange = null,
     IReadOnlyList<CharacterRelationStatus>? Blacklist = null,
-    long? SpouseId = null);
+    long? SpouseId = null,
+    Instant? FamilyLeaveAskedAt = null);

@@ -6099,8 +6099,13 @@ same map.
       from another family is blacklisted as usual
 - [ ] `%Familyinvite <name>` from the head in Glacernon (the angel citadel, map 130) gives "You cannot
       invite new family members while you are in Glacernon." and sends nothing
-- [ ] `%Familyleave` from the member says they left and the tag disappears on both
-      screens; from the head it says the head cannot leave
+- [ ] `%Familyleave` from the member asks "Do you really want to leave your family? (You cannot
+      join a new family for one day.)"; No changes nothing, Yes says they left and the tag
+      disappears on both screens. From the head it says the head cannot leave
+- [ ] `%Familyinvite <name>` to that member within a day gives "Player cannot join a family yet." and
+      sends nothing, also after they log in again. The wait is their row in `FamilyWait`: with
+      `EndsAt` in the past the invite goes through. A dismissal starts no wait
+- [ ] After the head disbands a family, the head and the deputies wait three days and the others one
 - [ ] `%Familydismiss <name>` from the head or an assistant removes a lower rank and
       the tag disappears; nobody can dismiss the head or their own rank
 

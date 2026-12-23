@@ -9,6 +9,7 @@ using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private IDao<FamilyLogDto, long> _familyLogDao;
         private IDao<FamilyQuestProgressDto, long> _familyQuestProgressDao;
         private IDao<FamilyQuestContributionDto, long> _familyQuestContributionDao;
+        private IDao<FamilyWaitDto, long> _familyWaitDao;
         private FamilyRecordService _service;
         private Mock<IWarehouseService> _warehouse;
         private long _familyId;
@@ -78,6 +80,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             World.Inject(_familyLogDao);
             World.Inject(_familyQuestProgressDao);
             World.Inject(_familyQuestContributionDao);
+            _familyWaitDao = new Dao<Database.Entities.FamilyWait, FamilyWaitDto, long>(
+                NullLogger<Dao<Database.Entities.FamilyWait, FamilyWaitDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
+            World.Inject(_familyWaitDao);
             _warehouse = World.Freeze<Mock<IWarehouseService>>();
             _warehouse.Setup(s => s.GetItemsAsync(null, It.IsAny<long?>(), WarehouseType.FamilyWareHouse, null))
                 .ReturnsAsync(new List<WarehouseLink>());
@@ -371,6 +376,64 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
             Assert.IsNull(await MemberAsync(DeputyId));
+        }
+
+        [TestMethod]
+        public async Task ALeaverWaitsADayBeforeJoiningAgain()
+        {
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+
+            World.Clock.AdvanceHours(23);
+            Assert.AreEqual(FamilyMemberAddition.StillWaiting, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+            Assert.IsNull(await MemberAsync(DeputyId));
+
+            World.Clock.AdvanceHours(1);
+            Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+        }
+
+        [TestMethod]
+        public async Task EveryLeaveStartsTheWaitAgain()
+        {
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+            World.Clock.AdvanceHours(24);
+            Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+
+            Assert.AreEqual(FamilyMemberAddition.StillWaiting, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+        }
+
+        [TestMethod]
+        public async Task LeavingDoesNotShortenALongerWait()
+        {
+            var end = World.Clock.GetCurrentInstant() + Duration.FromDays(3);
+            await _familyWaitDao.TryInsertOrUpdateAsync(new FamilyWaitDto { CharacterId = DeputyId, EndsAt = end }).OrThrowAsync();
+
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+
+            Assert.AreEqual(end, (await _familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == DeputyId)).NotNull().EndsAt);
+        }
+
+        [TestMethod]
+        public async Task ADismissedMemberCanJoinAgainAtOnce()
+        {
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, HeadId, DeputyId));
+
+            Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+        }
+
+        [TestMethod]
+        public async Task DisbandingMakesTheLeadersWaitThreeDaysAndTheOthersOne()
+        {
+            Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, OutsiderId));
+            var disbandedAt = World.Clock.GetCurrentInstant();
+
+            Assert.IsTrue(await _service.DisbandAsync(_familyId, HeadId));
+
+            var ends = (await _familyWaitDao.LoadAllAsync()).ToDictionary(s => s.CharacterId, s => s.EndsAt - disbandedAt);
+            Assert.AreEqual(Duration.FromDays(3), ends[HeadId]);
+            Assert.AreEqual(Duration.FromDays(3), ends[DeputyId]);
+            Assert.AreEqual(Duration.FromDays(1), ends[OutsiderId]);
         }
 
         [TestMethod]

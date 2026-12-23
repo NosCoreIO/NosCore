@@ -88,6 +88,8 @@ namespace NosCore.Database
 
         public virtual DbSet<FamilyUpgrade>? FamilyUpgrade { get; set; }
 
+        public virtual DbSet<FamilyWait>? FamilyWait { get; set; }
+
         public virtual DbSet<MinigameReward>? MinigameReward { get; set; }
 
         public virtual DbSet<MinigameBox>? MinigameBox { get; set; }
@@ -815,6 +817,12 @@ namespace NosCore.Database
                 .HasOne(e => e.NpcMonster)
                 .WithMany()
                 .HasForeignKey(e => e.NpcMonsterVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FamilyWait>()
+                .HasOne(e => e.Character)
+                .WithOne()
+                .HasForeignKey<FamilyWait>(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<FamilyUpgrade>()

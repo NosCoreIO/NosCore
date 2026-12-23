@@ -352,10 +352,59 @@ namespace NosCore.PacketHandlers.Tests.Family
             _other.Character.Family = Family((_head.Character.CharacterId, FamilyAuthority.Head), (_other.Character.CharacterId, FamilyAuthority.Member));
 
             await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
+            await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
 
             _familyService.Verify(s => s.RemoveMemberAsync(FamilyId, _otherId, _otherId), Times.Once);
             Assert.AreEqual(Game18NConstString.LeftFamily, LastInfo(_other));
             Assert.AreEqual(FamilyId, ((FamilyChangedData)_published.Single()).FamilyId);
+        }
+
+        [TestMethod]
+        public async Task LeavingIsAskedFirst()
+        {
+            _other.Character.Family = Family((_head.Character.CharacterId, FamilyAuthority.Head), (_other.Character.CharacterId, FamilyAuthority.Member));
+
+            await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
+
+            PacketAssert.AreEqual(new QnaiPacket { YesPacket = new FamilyLeavePacket(), Question = Game18NConstString.LeaveFamilyQuestion },
+                _other.LastPackets.OfType<QnaiPacket>().Single());
+            _familyService.Verify(s => s.RemoveMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AnOldQuestionIsAskedAgain()
+        {
+            _other.Character.Family = Family((_head.Character.CharacterId, FamilyAuthority.Head), (_other.Character.CharacterId, FamilyAuthority.Member));
+
+            await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
+            World.Clock.AdvanceSeconds(31);
+            await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
+
+            _familyService.Verify(s => s.RemoveMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task SomeoneStillWaitingIsNotInvited()
+        {
+            _familyService.Setup(s => s.IsWaitingAsync(_otherId)).ReturnsAsync(true);
+
+            await InviteAsync(_head, _other.Character.Name);
+
+            Assert.AreEqual(Game18NConstString.PlayerCanNotJoinFamilyYet, LastInfo(_head));
+            Assert.IsFalse(_other.LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheInviterIsToldWhenTheMasterStillMakesThePlayerWait()
+        {
+            _familyService.Setup(s => s.AddMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(FamilyMemberAddition.StillWaiting);
+
+            await InviteAsync(_head, _other.Character.Name);
+            await AnswerAsync(FamilyInviteAnswerType.Accept);
+
+            Assert.AreEqual(Game18NConstString.PlayerCanNotJoinFamilyYet, LastInfo(_head));
+            Assert.AreEqual(0, _published.Count);
         }
 
         [TestMethod]
@@ -364,6 +413,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _other.Character.Family = Family((_head.Character.CharacterId, FamilyAuthority.Head), (_other.Character.CharacterId, FamilyAuthority.Member));
             _familyService.Setup(s => s.RemoveMemberAsync(FamilyId, It.IsAny<long>(), _otherId)).ReturnsAsync(false);
 
+            await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
             await World.Create<FamilyLeavePacketHandler>().ExecuteAsync(new FamilyLeavePacket(), _other);
 
             Assert.IsNull(LastInfo(_other));
