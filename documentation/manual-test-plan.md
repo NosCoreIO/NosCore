@@ -1304,6 +1304,13 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] With a second player and their partner beside you, select that partner and cast it again after the
       cooldown: card 3154 lands on their partner
 
+### Partner skill cooldowns
+
+- [ ] Transform a partner, cast one of its skills and wait for the skill's cooldown: its icon lights up
+      again and the skill can be cast a second time
+- [ ] Cast a skill with a cooldown longer than a minute, turn the partner back and transform it again as
+      soon as possible: the icon still shows the rest of the cooldown
+
 ### Partner skill ranks pick the card a skill causes
 
 A partner skill names the F card of a family of seven (F, E, D, C, B, A, S, cards 2000 to 3999), and the
