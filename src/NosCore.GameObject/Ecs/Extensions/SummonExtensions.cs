@@ -73,6 +73,10 @@ public static class SummonExtensions
     public static PlayerComponentBundle? ControllingPlayer(this IAliveEntity? entity, ISessionRegistry sessions) =>
         entity is PlayerComponentBundle player ? player : sessions.Character(entity.ControllingCharacterId());
 
+    // Null once the owner has left the mate's map.
+    public static PlayerComponentBundle? OwnerOnMap(this MateComponentBundle mate) =>
+        mate.World.IsAlive(mate.OwnerHandle) ? new PlayerComponentBundle(mate.OwnerHandle, mate.World) : null;
+
     public static PlayerComponentBundle? Owner(this MateComponentBundle mate, ISessionRegistry sessions) =>
         sessions.Character(mate.OwnerId);
 

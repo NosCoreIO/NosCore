@@ -1,4 +1,5 @@
 
+using Arch.Core;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.GroupService;
 using NodaTime;
@@ -348,7 +349,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 {
                     if (mate.Entity is { } bundle && bundle.World == from.EcsWorld)
                     {
-                        MoveMate(bundle, from, to, x, y);
+                        MoveMate(bundle, playerEntity, from, to, x, y);
                     }
                 }
 
@@ -357,7 +358,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             return moved;
         }
 
-        private static void MoveMate(MateComponentBundle mate, MapInstance from, MapInstance to, short x, short y)
+        private static void MoveMate(MateComponentBundle mate, Entity owner, MapInstance from, MapInstance to, short x, short y)
         {
             var (oldEntity, _) = mate.At;
             if (!from.EcsWorld.IsAlive(oldEntity))
@@ -372,6 +373,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                 position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y, Direction = Facing.South };
                 ref var state = ref world.Get<NpcStateComponent>(mateEntity);
                 state = state with { MapInstance = to };
+                ref var mateState = ref world.Get<MateStateComponent>(mateEntity);
+                mateState = mateState with { OwnerHandle = owner };
                 return world.Get<EntityLocationComponent>(mateEntity).Location;
             });
 

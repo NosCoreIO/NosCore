@@ -150,7 +150,7 @@ public static class MapWorldSpawns
                 new ChasePathComponent(null),
                 new SkillCooldownComponent(mate.SkillsReadyAt, Instant.MinValue),
                 new SkillResetComponent(new Dictionary<long, Instant>()),
-                new MateStateComponent(mate, mate.CharacterId),
+                new MateStateComponent(mate, mate.CharacterId, Entity.Null),
                 new FactionComponent(default),
                 new HitListComponent(new Dictionary<Entity, int>())
             );

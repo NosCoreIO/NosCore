@@ -1295,6 +1295,20 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] With card 1018 (111/51) each kill by the character has that chance to heal the NosMates by
       the second value; with card 1009 (111/31) a kill by the bearer can add card 1035 to it
 
+### Pets and partners against other players
+
+Two players in the arena, each with a pet and a partner out.
+
+- [ ] Select the other player: your pet and partner strike them with you, and the damage shows on both clients
+- [ ] Transform the partner and cast its skills on the other player: they land, and a debuff shows on the other
+      player's buff bar. An area skill also strikes their pet and partner, never your own side
+- [ ] Attack the other player's pet or partner: it loses HP in its owner's team panel, and at 0 HP it goes home with
+      no experience, gold or drop for you
+- [ ] Let your pet or partner land the killing blow: the kill is added to your battle record, not theirs. In Act 4 the
+      reputation and the faction points are yours too
+- [ ] Stand on the merchants' platform, or on a map without PvP: neither side's mates can strike the other
+- [ ] In Act 4, select a player of your own faction: your mates leave them alone
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it

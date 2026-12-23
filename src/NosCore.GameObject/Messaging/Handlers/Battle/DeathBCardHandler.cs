@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         public async Task Handle(EntityDiedEvent evt)
         {
             if (evt.Killer is not PlayerComponentBundle killer) return;
-            if (evt.Victim is not INonPlayableEntity victim || victim.NpcMonster == null) return;
+            if (evt.Victim is not INonPlayableEntity victim || victim is MateComponentBundle || victim.NpcMonster == null) return;
 
             var bcards = catalog.GetDeathBCards(victim.NpcMonster.NpcMonsterVNum);
             if (bcards.Count == 0) return;

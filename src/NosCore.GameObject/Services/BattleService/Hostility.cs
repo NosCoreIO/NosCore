@@ -32,28 +32,35 @@ public static class Hostility
         if (target.NoAttack) return false;
         if (FightingPlayer(origin) is { } attacker && StruckPlayer(target) is { } defender)
         {
-            return AreOpponents(attacker, defender);
+            return AreOpponents(attacker, defender) && Arena.IsOnFightingGround(origin) && Arena.IsOnFightingGround(target);
         }
         return AreEnemies(origin, target);
     }
 
-    // A Sun Wolf and the monsters a player summons fight the players their owner fights.
-    private static PlayerComponentBundle? FightingPlayer(IAliveEntity entity) => entity switch
+    // A pet, a partner, a Sun Wolf and the monsters a player or a NosMate summons fight whoever their owner fights.
+    private static PlayerComponentBundle? FightingPlayer(IAliveEntity? entity) => entity switch
     {
         PlayerComponentBundle player => player,
-        MonsterComponentBundle summon => summon.Summoner() as PlayerComponentBundle?,
-        _ => SunWolfOwner(entity),
+        MateComponentBundle mate => mate.OwnerOnMap(),
+        MonsterComponentBundle summon => FightingPlayer(summon.Summoner()),
+        NpcComponentBundle npc => SunWolfOwner(npc),
+        _ => null,
     };
 
     // A player's summoned monster is not here: nothing yet shows whether the other side can bring it down.
-    private static PlayerComponentBundle? StruckPlayer(IAliveEntity entity) =>
-        entity is PlayerComponentBundle player ? player : SunWolfOwner(entity);
+    private static PlayerComponentBundle? StruckPlayer(IAliveEntity entity) => entity switch
+    {
+        PlayerComponentBundle player => player,
+        MateComponentBundle mate => mate.OwnerOnMap(),
+        NpcComponentBundle npc => SunWolfOwner(npc),
+        _ => null,
+    };
 
-    private static PlayerComponentBundle? SunWolfOwner(IAliveEntity entity) =>
-        entity is NpcComponentBundle npc && npc.IsSunWolf() ? npc.Summoner() as PlayerComponentBundle? : null;
+    private static PlayerComponentBundle? SunWolfOwner(NpcComponentBundle npc) =>
+        npc.IsSunWolf() ? npc.Summoner() as PlayerComponentBundle? : null;
 
     public static bool IsPvp(IAliveEntity origin, IAliveEntity target) =>
-        target is PlayerComponentBundle && FightingPlayer(origin) != null;
+        target is PlayerComponentBundle or MateComponentBundle && FightingPlayer(origin) != null;
 
     // Who may be helped, which is not everyone who may not be struck: a pet, a partner or a summon has its
     // player's opponents, and someone who can't fight right now still has theirs.

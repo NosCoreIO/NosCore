@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             return mate.MapInstance.SendPacketAsync(mate.GenerateRest());
         }
 
-        // A mate's skill goes for a monster, or for a player or a NosMate on the owner's map, the casting mate included.
+        // A mate goes for a monster, or for a player or a NosMate on the owner's map, the casting mate included.
         public static IAliveEntity? SkillTarget(this PlayerComponentBundle owner, ISessionRegistry sessionRegistry,
             VisualType targetType, long targetId)
         {
@@ -338,7 +338,12 @@ namespace NosCore.GameObject.Ecs.Extensions
             short x, short y, IPartnerSkillCatalog partnerSkillCatalog)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
-            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
+            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld)
+            {
+                Morph = mate.Morph,
+                Faction = owner.Faction,
+                OwnerHandle = owner.Entity,
+            };
             await mate.AnnounceAsync(owner, mapInstance, partnerSkillCatalog);
         }
 

@@ -35,8 +35,8 @@ public sealed class RewardService(
     {
         try
         {
-            // A summon fighting beside a player is worth nothing to whoever brings it down.
-            if (victim is not INonPlayableEntity npc || victim.IsSummoned()
+            // A summon fighting beside a player, or a player's NosMate, is worth nothing to whoever brings it down.
+            if (victim is not INonPlayableEntity npc || victim is MateComponentBundle || victim.IsSummoned()
                 || npc.NpcMonster is not { } mob || victim.MapInstance is not { } mapInstance)
             {
                 return;
