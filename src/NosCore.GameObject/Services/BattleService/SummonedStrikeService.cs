@@ -9,6 +9,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using NosCore.Core.Observability;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -22,6 +25,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -38,7 +42,8 @@ public interface ISummonedStrikeService
 }
 
 public sealed class SummonedStrikeService(IBattleStatsProvider statsProvider, IRandomProvider random, ICardCatalog cardCatalog,
-    ISummonService summons, IHitQueue hitQueue, ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents, TimeProvider time)
+    ISummonService summons, IHitQueue hitQueue, ISessionRegistry sessionRegistry, IGameEventDispatcher gameEvents, TimeProvider time,
+    ILogger<SummonedStrikeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ISummonedStrikeService, ISingletonService
 {
     private const short DragonEffect = 7922;
@@ -84,12 +89,13 @@ public sealed class SummonedStrikeService(IBattleStatsProvider statsProvider, IR
     private async Task StrikeLaterAsync(MapInstance map, MonsterComponentBundle hero, IAliveEntity attacker, SkillInfo skill,
         IReadOnlyList<SummonedBlow> blows, int percent)
     {
+        var (attackerId, heroId) = (attacker.VisualId, hero.VisualId);
         await Task.Delay(HeroStrikeDelay, time);
         try
         {
             await map.Executor.RunAsync(async () =>
             {
-                if (!hero.IsAlive || !BuffVitals.IsOn(attacker, map))
+                if (!BuffVitals.IsOn(hero, map) || !hero.IsAlive || !BuffVitals.IsOn(attacker, map))
                 {
                     return;
                 }
@@ -104,6 +110,11 @@ public sealed class SummonedStrikeService(IBattleStatsProvider statsProvider, IR
         }
         catch (ObjectDisposedException) when (map.Executor.IsClosed)
         {
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, logLanguage[LogLanguageKey.HIT_PROCESSING_FAILED], attackerId, heroId);
+            NosCoreMetrics.RecordFailure(FailureBoundary.Hit);
         }
     }
 

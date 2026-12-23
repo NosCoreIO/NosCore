@@ -46,10 +46,10 @@ public interface ISummonService
     // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the given cell that fights on the caster's side.
     Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards, short x, short y);
 
-    // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
     // The hero a synchronisation card calls up beside its bearer: it only strikes when told to, and its HP run out in seconds.
     Task<MonsterComponentBundle?> CallHeroAsync(IAliveEntity caster, short npcMonsterVNum);
 
+    // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
     Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
 
     // Type 48 subtype 1 on a skill: plants a bomb next to the caster, which waits to be set off.
