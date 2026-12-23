@@ -35,8 +35,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 return;
             }
 
-            await session.GenerateMailAsync(new[] { data });
-            if (data.ItemInstance != null && !data.MailDto.IsSenderCopy)
+            if (await session.GenerateMailAsync([data]) && data.ItemInstance != null && !data.MailDto.IsSenderCopy)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewParcelArrived2));
                 var parcels = (await mailHub.GetMails(-1, session.Character.CharacterId, false)).Count(m => m.IsReceivedParcel);

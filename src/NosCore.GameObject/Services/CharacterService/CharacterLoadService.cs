@@ -102,7 +102,8 @@ namespace NosCore.GameObject.Services.CharacterService
                 null,
                 new Dictionary<(InviteType Type, long TargetId), Instant>(),
                 new ConcurrentDictionary<long, long>(),
-                new ConcurrentDictionary<long, long>()));
+                new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, bool>()));
             world.AddComponent(playerEntity, new PlayerMatesComponent(new ConcurrentDictionary<long, Mate>()));
             session.SetPlayerEntity(playerEntity, world);
 

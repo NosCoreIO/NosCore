@@ -10,11 +10,14 @@ using Json.Patch;
 using Json.Pointer;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Services.MailService;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Collections.Concurrent;
@@ -110,6 +113,22 @@ namespace NosCore.GameObject.Tests.Services.MailService
             Assert.AreEqual(mail.MailId, box.Single().Value.MailDto.MailId);
             ParcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
             Assert.AreEqual((short)4, (await World.MailDao.FirstOrDefaultAsync(s => s.MailId == mail.MailId))?.BoxNumber);
+        }
+
+        [TestMethod]
+        public async Task AStoredMailTheMasterAlreadyReadIsStillToldToItsReceiver()
+        {
+            var mail = await StoredMailAsync(isSenderCopy: false);
+            ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(Box(mail, 4));
+            var hub = World.Freeze<Mock<IPubSubHub>>();
+            hub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(
+                [new Subscriber { ChannelId = 1, ConnectedCharacter = new Character { Id = ReceiverId, Name = "Receiver" } }]);
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync([new ChannelInfo { Id = 1, Host = "localhost", Name = "Channel", Type = ServerType.WorldServer }]);
+
+            Assert.IsTrue(await Service.ShowStoredMailAsync(mail.MailId));
+
+            hub.Verify(s => s.SendMessageAsync(It.Is<MailData>(m => m.MailDto.MailId == mail.MailId)), Times.Once);
+            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
         }
 
         [TestMethod]

@@ -83,7 +83,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _session = await World.CreateSessionAsync();
             _minilandProvider = await World.OpenMinilandAsync(_session);
             _itemProvider = World.CreateItemGenerator(MinilandItems);
-            _mailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,

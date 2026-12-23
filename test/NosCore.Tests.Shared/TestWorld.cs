@@ -722,7 +722,8 @@ namespace NosCore.Tests.Shared
                 null,
                 new Dictionary<(InviteType Type, long TargetId), Instant>(),
                 new ConcurrentDictionary<long, long>(),
-                new ConcurrentDictionary<long, long>()));
+                new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, bool>()));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerMatesComponent(
                 new ConcurrentDictionary<long, GameObject.Services.MateService.Mate>()));
             session.Life.TryFire(SessionTrigger.SelectCharacter);

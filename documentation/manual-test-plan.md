@@ -4527,6 +4527,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       the receiver
 - [ ] Delete a parcel and a note from the post box: each disappears and stays gone after a relog
 - [ ] Restart the master server with parcels waiting, then log in at once: every parcel is listed
+- [ ] With the main inventory full, stop the master server, then win an item that goes straight to the
+      bag (an elite monster's loot, for one) and start the master server again: within a minute "A new
+      parcel has arrived." shows and the item is listed once, without a relog
 - [ ] With a packet logger, gift yourself a Seed of Power (1012), a material from the Etc bag and a
       piece of equipment, then open the parcel window: each `parcel 1 …` line ends with the bag the
       item goes to, 1, 2 and 0
