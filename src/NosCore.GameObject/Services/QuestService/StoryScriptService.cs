@@ -178,6 +178,24 @@ namespace NosCore.GameObject.Services.QuestService
             });
         }
 
+        public async Task ResumeAsync(PlayerComponentBundle character)
+        {
+            if (character.Script is not { } step)
+            {
+                return;
+            }
+
+            await questService.PayPassedStoryQuestsAsync(character);
+            var awaited = step.StepType == "q_complete" ? character.Quests.Values.Where(q => q.QuestId == step.Argument1).ToList() : [];
+            if (awaited.Count > 0 && awaited.All(q => q.CompletedOn != null))
+            {
+                await RunCurrentScriptStepAsync(character, QuestActionType.Validate);
+                return;
+            }
+
+            await StartScriptStepAsync(character, step);
+        }
+
         public Task RunCurrentScriptStepAsync(PlayerComponentBundle character, QuestActionType type)
         {
             var script = character.Script;

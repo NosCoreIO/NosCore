@@ -192,6 +192,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             var character = Session.Character;
             character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 10, StepType = "talk" };
+            StoryScriptService.Setup(s => s.ResumeAsync(It.IsAny<PlayerComponentBundle>()))
+                .Returns(() => Session.SendPacketAsync(new ScriptPacket { ScriptId = 1, ScriptStepId = 10 }));
             character.StaticBonusList.Add(new StaticBonusDto
             {
                 CharacterId = character.CharacterId,
@@ -329,6 +331,25 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .Then(GameStartedShouldBeTrue)
                 .And(AnErrorShouldBeLogged)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GameStartShouldCarryOnWhenTheStoryFailsToResume()
+        {
+            await new Spec("Game start should log a story that fails to resume and carry on")
+                .Given(CharacterIsReadyToStart)
+                .And(ResumingTheStoryFails)
+                .WhenAsync(ExecutingGameStart)
+                .Then(GameStartedShouldBeTrue)
+                .And(AnErrorShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        private void ResumingTheStoryFails()
+        {
+            Session.Character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 10, StepType = "talk" };
+            StoryScriptService.Setup(s => s.ResumeAsync(It.IsAny<PlayerComponentBundle>()))
+                .ThrowsAsync(new InvalidOperationException("reward not delivered"));
         }
 
         [TestMethod]

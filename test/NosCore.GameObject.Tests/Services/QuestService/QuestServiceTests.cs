@@ -1048,6 +1048,105 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheNextStoryQuestPaysTheFinishedOneAndTakesItsSlot()
+        {
+            await new Spec("A finished story quest nobody claimed is paid when the story hands out the next one, which stands alone in the story slot")
+                .Given(TheStoryHandsOut_, (short)1)
+                .And(TheStoryHandsOut_, (short)2)
+                .And(Quest_PaysAReward, (short)2)
+                .AndAsync(TakingQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .WhenAsync(TakingQuest_, (short)1)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .And(TheRewardOf_ShouldBeGivenOnce, (short)2)
+                .And(OnlyQuest_ShouldBeInTheStorySlot, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASideQuestLeavesTheFinishedStoryQuestToBeClaimed()
+        {
+            await new Spec("Taking a quest outside the story leaves a finished story quest waiting for its claim")
+                .Given(TheStoryHandsOut_, (short)2)
+                .And(Quest_PaysAReward, (short)2)
+                .AndAsync(TakingQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .WhenAsync(TakingQuest_, (short)1)
+                .Then(Quest_ShouldBeDone_, (short)2, false)
+                .And(OnlyQuest_ShouldBeInTheStorySlot, (short)2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ComingBackAfterTheAwaitedQuestIsDoneMovesTheStoryOn()
+        {
+            await new Spec("Entering the world on the q_complete step of a quest already done sends the next step")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .And(Quest_IsDone, (short)1)
+                .WhenAsync(ResumingTheStory)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)900, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ComingBackBeforeTheAwaitedQuestIsDoneRepeatsTheStep()
+        {
+            await new Spec("Entering the world on the q_complete step of an open quest sends that step again")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .WhenAsync(ResumingTheStory)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)880, (byte)17)
+                .ExecuteAsync();
+        }
+
+        private void Quest_IsDone(short questId)
+        {
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == questId);
+            quest.ObjectivesCompletedOn = quest.CompletedOn = World.Clock.GetCurrentInstant();
+        }
+
+        private Task ResumingTheStory() => Story.ResumeAsync(Session.Character);
+
+        [TestMethod]
+        public async Task ComingBackPaysOnlyTheStoryQuestsTheStoryMovedOnFrom()
+        {
+            await new Spec("Entering the world pays the finished story quest of an earlier step and leaves the one of the current step to be claimed")
+                .Given(TheStoryHandsOut_, (short)2)
+                .And(TheStoryHandsOut_, (short)5)
+                .And(CharacterHoldsFinishedQuest_, (short)2)
+                .And(CharacterHoldsFinishedQuest_, (short)5)
+                .And(CharacterIsPastTheStepOfQuest_, (short)5)
+                .WhenAsync(PayingThePassedStoryQuests)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .And(Quest_ShouldBeDone_, (short)5, false)
+                .ExecuteAsync();
+        }
+
+        private Task PayingThePassedStoryQuests() => Service.PayPassedStoryQuestsAsync(Session.Character);
+
+        private void CharacterHoldsFinishedQuest_(short questId)
+        {
+            var quest = new CharacterQuest
+            {
+                Id = Guid.NewGuid(),
+                CharacterId = Session.Character.VisualId,
+                QuestId = questId,
+                Quest = new Quest { QuestId = questId, QuestType = QuestType.Hunt, QuestObjectives = [] },
+                ObjectivesCompletedOn = World.Clock.GetCurrentInstant(),
+            };
+            Session.Character.Quests.TryAdd(quest.Id, quest);
+        }
+
+        private void CharacterIsPastTheStepOfQuest_(short questId) =>
+            Session.Character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = (short)(1001 + questId), StepType = "q_complete", Argument1 = questId };
+
+        private void TheStoryHandsOut_(short questId) =>
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = (short)(1000 + questId), StepType = "quest", Argument1 = questId });
+
+        private void OnlyQuest_ShouldBeInTheStorySlot(short questId) =>
+            Assert.AreEqual(questId, Session.LastPackets.OfType<QstlistPacket>().Last().QuestSubPackets?.OfType<QuestSubPacket>()
+                .Single(q => q.QuestSlot == CharacterQuest.StorySlot).QuestId);
+
         private async Task CharacterIsOnTheQPayStepOfQuest_(short questId)
         {
             Quest_PaysAReward(questId);

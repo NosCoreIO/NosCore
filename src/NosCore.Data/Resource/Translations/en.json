@@ -289,7 +289,7 @@
   "ACCOUNT_TAKEN_OVER": "Account {AccountId} was entered from a newer session; closing the older one without saving it",
   "ACCOUNT_RECLAIM_REFUSED": "The master server gave account {AccountName} to another session while it did not know this server; closing the session here",
   "GAME_OPTION_REJECTED": "The master server rejected the {Option} option of {CharacterId}",
-  "FIRST_QUEST_SCRIPT_FAILED": "Starting the first quest script failed for character {CharacterId}",
+  "FIRST_QUEST_SCRIPT_FAILED": "Starting or resuming the story failed for character {CharacterId}",
   "REQINFO_UNSUPPORTED_VISUAL_TYPE": "req_info 6 for unsupported visualType={VisualType} visualId={VisualId}",
   "REQINFO_MATE_NOT_WIRED": "req_info 6 <mateTransportId={TransportId}> received but mate subsystem is not wired",
   "WORLD_ENTRY_REFUSED_AUTHORITY": "World entry refused for {AccountName}: authority {Authority}",

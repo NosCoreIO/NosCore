@@ -9,7 +9,6 @@ using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Shared.I18N;
 using System.Threading.Tasks;
 using System;
@@ -24,25 +23,21 @@ public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILog
     public async Task SendAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.CurrentScriptId == null)
+        try
         {
-            try
+            if (character.CurrentScriptId == null)
             {
                 await storyScriptService.RunScriptAsync(character);
             }
-            catch (Exception ex)
+            else
             {
-                logger.LogError(ex, logLanguage[LogLanguageKey.FIRST_QUEST_SCRIPT_FAILED], character.CharacterId);
-                NosCoreMetrics.RecordFailure(FailureBoundary.Script);
+                await storyScriptService.ResumeAsync(character);
             }
         }
-        else if (character.Script is { } currentStep)
+        catch (Exception ex)
         {
-            await session.SendPacketAsync(new ScriptPacket
-            {
-                ScriptId = currentStep.ScriptId,
-                ScriptStepId = currentStep.ScriptStepId,
-            });
+            logger.LogError(ex, logLanguage[LogLanguageKey.FIRST_QUEST_SCRIPT_FAILED], character.CharacterId);
+            NosCoreMetrics.RecordFailure(FailureBoundary.Script);
         }
     }
 }
