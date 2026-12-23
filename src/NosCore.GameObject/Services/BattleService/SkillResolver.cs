@@ -221,7 +221,7 @@ public sealed class SkillResolver : ISkillResolver
         return null;
     }
 
-    private static SkillInfo BuildInfo(SkillDto main, SkillDto? upgrade, long castId, IReadOnlyList<BCardDto> bCards)
+    private SkillInfo BuildInfo(SkillDto main, SkillDto? upgrade, long castId, IReadOnlyList<BCardDto> bCards)
     {
         return new SkillInfo(
             SkillVnum: main.SkillVNum,
@@ -243,6 +243,11 @@ public sealed class SkillResolver : ISkillResolver
             CastAnimation: main.CastAnimation,
             CastTime: main.CastTime,
             UsesSecondaryWeapon: main.UsesSecondaryWeapon,
-            Kind: main.Kind);
+            Kind: main.Kind,
+            ProvokesTargets: bCards.Any(IsProvocation));
     }
+
+    // Type 63 subtype 1 sits on the card the caster gives itself, not on a card of the enemies.
+    private bool IsProvocation(BCardDto bCard) => bCard.AppliesToCaster && bCard.Effect() == BCardEffect.BuffChanceCausing
+        && _cards.GetCardBCards((short)bCard.SecondData).Any(b => b.Effect() == BCardEffect.FocusEnemyAttentionSkillFocusEnemyAttention);
 }

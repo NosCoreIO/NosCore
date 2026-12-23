@@ -48,7 +48,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 27 | 31 | SpecialEffectsGibberish | gibberish is spoken. | 3 cards |
 | 36 | 41 | TimeCircleSkillsCancelAllBuff | Cancels all buffs. | 3 monsters |
 | 59 | 31 | SummonSkillSummon | Summons 1 %s with a probability of %s%%. | 1 skill, 2 monsters |
-| 63 | 11 | FocusEnemyAttentionSkillFocusEnemyAttention | Attracts nearby enemies' attention to you. | 3 cards |
 | 67 | 41 | DamageConvertingSkillAdditionalDamageCombo | Additional damage received by skill combo: %s%% | 3 cards |
 | 113 | 11 | SquadAndGravitySquadAttackIncreased | Your squads' attack power is increased (%s + level x %s). | 3 cards |
 | 126 | 32 | ExtraRaidTokenIncludingHardcoreChance | There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens). | 3 items |

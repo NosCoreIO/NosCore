@@ -928,6 +928,15 @@ a crossbow in the secondary weapon slot). It deals no damage. Use two clients on
 - [ ] Stop attacking and walk away: about 20 seconds later the monster gives up and walks
       home, as after any other fight
 
+### Provocation — card 468, BCard type 63 subtype 11
+
+A melee partner in Amon's specialist card (`$CreateItem 4814`) casts Provocation, its third skill, on
+the enemies within 7 cells.
+
+- [ ] A monster is fighting you and has taken more damage from you than from the partner; the partner
+      casts Provocation: the monster leaves you and attacks the partner
+- [ ] With several monsters around, each one that is struck turns on the partner
+
 ### Run Away — BCard type 40 subtype 41
 
 Buffs carry it, not skills: Puppet Mastery (F) to (S) (cards 2336 to 2342), Run Away! (73 and

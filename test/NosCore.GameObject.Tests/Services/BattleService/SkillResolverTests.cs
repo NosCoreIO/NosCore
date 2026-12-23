@@ -72,6 +72,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual((short?)0, resolver.ResolveBasic(monster.Object)?.SkillVnum);
         }
 
+        [TestMethod]
+        [DataRow(true, true)]
+        [DataRow(false, false)]
+        public void OnlyAProvokingCardOfTheCasterProvokes(bool appliesToCaster, bool expected)
+        {
+            const short provocation = 468;
+            var line = Causes(100, provocation, 100);
+            line.AppliesToCaster = appliesToCaster;
+            _cards.Setup(c => c.GetCardBCards(provocation)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.FocusEnemyAttentionSkillFocusEnemyAttention.Type(),
+                    SubType = BCardEffect.FocusEnemyAttentionSkillFocusEnemyAttention.SubType(),
+                },
+            ]);
+            var catalog = new NpcCombatCatalog(new(), new(), [line], new(), new());
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), catalog, _cards.Object, new PartnerSkillMultiplierService());
+
+            Assert.AreEqual(expected, resolver.Describe(_skills[100], default).ProvokesTargets);
+        }
+
         private const short FireballVnum = 1028;
 
         private SkillResolver ResolverWithAFireballThatParalyses() => new(

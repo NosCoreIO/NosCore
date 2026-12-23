@@ -321,7 +321,7 @@ public sealed class HitQueue(
             await SkillMovement.ApplyAsync(random, runePowers.GetKnockBacks(request.Origin), request.Origin, target,
                 blow.Defender.ForcedMovementResistance, blow.IsPvp, movesCaster: false);
 
-            if (DrawsAttention(request.Skill.BCards))
+            if (request.Skill.ProvokesTargets || DrawsAttention(request.Skill.BCards))
             {
                 aggroService.Taunt(target, request.Origin);
             }
