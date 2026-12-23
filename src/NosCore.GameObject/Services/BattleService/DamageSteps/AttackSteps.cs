@@ -83,13 +83,19 @@ public sealed class SkillAttackPercent : IDamageStep
     public void Apply(DamageRoll roll) => roll.Attack = roll.Attack * (100 + roll.Skill.AttackPercent) / 100;
 }
 
+[Description("Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too.")]
+public sealed class AttackLevelDifference : IDamageStep
+{
+    public void Apply(DamageRoll roll) => roll.Attack += roll.LevelDifference;
+}
+
 [Description("The damage starts as the attack. What changes the attack later on only reaches the elemental share.")]
 public sealed class AttackBecomesDamage : IDamageStep
 {
     public void Apply(DamageRoll roll) => roll.Damage = roll.Attack;
 }
 
-[Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack and damage, or the target's defence.")]
+[Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack or the target's defence.")]
 public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
 {
     public void Apply(DamageRoll roll)
@@ -101,7 +107,6 @@ public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDam
         }
         else if (lead > 0)
         {
-            roll.Damage += (int)(roll.Damage * upgradeBonus.GetUpgradeBonus(lead));
             roll.Attack += (int)(roll.Attack * upgradeBonus.GetUpgradeBonus(lead));
         }
     }
