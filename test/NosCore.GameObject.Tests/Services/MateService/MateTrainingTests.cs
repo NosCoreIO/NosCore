@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task ALuckyHitOnTheTrainerRaisesThePetsAttackLevel()
         {
             var trainer = await ATrainerIsOutAsync();
-            TheRollIs(MateTrainingService.TrainingChance - 1);
+            TheRollIs(new MateStatService().TrainingRate - 1);
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task MostHitsTeachNothing()
         {
             var trainer = await ATrainerIsOutAsync();
-            TheRollIs(MateTrainingService.TrainingChance);
+            TheRollIs(new MateStatService().TrainingRate);
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 

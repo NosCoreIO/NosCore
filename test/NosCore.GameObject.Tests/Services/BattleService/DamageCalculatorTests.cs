@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
@@ -356,7 +357,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static DamageCalculator Calculator(params double[] rolls) =>
-            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new ElementService());
 
         [TestMethod]
         public void ADefendersChanceToTakeLessDamageCutsTheHitWhenItsRollSucceeds()
@@ -539,7 +540,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, SealedVesselDamagePercent = 20 };
             Func<CombatStats, int> hit = defender =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new ElementService())
                     .Calculate(attacker, defender, MeleeSkill).Damage;
 
             var full = hit(StatsBuilder.Default() with { IsMonster = true });

@@ -11,14 +11,13 @@ namespace NosCore.GameObject.Services.TalentArenaService
 {
     public sealed record TalentArenaEntrant(long CharacterId, byte Level);
 
-    // Teams of three whose levels lie within MaxLevelGap of each other, then two teams whose average
+    // Teams of three whose levels lie within a gap of each other, then two teams whose average
     // levels lie within the same gap.
     public static class TalentArenaTeams
     {
         public const int TeamSize = 3;
-        public const int MaxLevelGap = 5;
 
-        public static bool CanTeamUp(IReadOnlyCollection<TalentArenaEntrant> team, IReadOnlyCollection<TalentArenaEntrant> other)
+        public static bool CanTeamUp(IReadOnlyCollection<TalentArenaEntrant> team, IReadOnlyCollection<TalentArenaEntrant> other, int maxLevelGap)
         {
             if (team.Count + other.Count > TeamSize)
             {
@@ -26,11 +25,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
 
             var levels = team.Concat(other).Select(e => (int)e.Level).ToList();
-            return levels.Max() - levels.Min() <= MaxLevelGap;
+            return levels.Max() - levels.Min() <= maxLevelGap;
         }
 
-        public static bool AreRivals(IReadOnlyCollection<TalentArenaEntrant> team, IReadOnlyCollection<TalentArenaEntrant> other) =>
+        public static bool AreRivals(IReadOnlyCollection<TalentArenaEntrant> team, IReadOnlyCollection<TalentArenaEntrant> other, int maxLevelGap) =>
             team.Count == TeamSize && other.Count == TeamSize
-            && System.Math.Abs(team.Average(e => e.Level) - other.Average(e => e.Level)) <= MaxLevelGap;
+            && System.Math.Abs(team.Average(e => e.Level) - other.Average(e => e.Level)) <= maxLevelGap;
     }
 }

@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         {
             World = await TestWorld.CreateAsync();
             SpeedService = World.Freeze<Mock<ISpeedService>>();
+            SpeedService.SetupGet(s => s.MaxSpeedOnFoot).Returns(new SpeedService().MaxSpeedOnFoot);
             Buffs = World.Freeze<Mock<IBuffService>>();
             Buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(Array.Empty<BuffInstance>());
             Catalog = World.Freeze<Mock<ICardCatalog>>();

@@ -26,7 +26,6 @@ namespace NosCore.GameObject.Services.MateService
         IRandomProvider random, IMateStatService mateStatService) : IMateTrainingService, ISingletonService
     {
         // The item descriptions only promise "a certain chance"; this is a guess until the game is measured.
-        public const int TrainingChance = 10;
 
         private const short TrainerDistance = 2;
 
@@ -83,7 +82,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             var mate = pet.Mate;
             if (mate.MateType != MateType.Pet || (attack ? mate.Attack : mate.Defence) >= mateStatService.MaxTrainingLevel
-                || random.Next(0, 100) >= TrainingChance
+                || random.Next(0, 100) >= mateStatService.TrainingRate
                 || pet.Owner(sessionRegistry) is not { } owner)
             {
                 return;

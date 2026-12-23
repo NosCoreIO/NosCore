@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -88,7 +89,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
-                _minilandProvider);
+                _minilandProvider, new MinilandPointService());
         }
 
         [TestMethod]
@@ -694,7 +695,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         private Task OwnerLogsIn() =>
-            new CharacterInitializationService(_minilandProvider, World.MapInstanceGeneratorService, World.Clock)
+            new CharacterInitializationService(_minilandProvider, World.MapInstanceGeneratorService, World.Clock, minilandPoints: new MinilandPointService())
                 .InitializeAsync(_session.Character);
 
         private void MinilandPointsShouldBe_(long points) =>

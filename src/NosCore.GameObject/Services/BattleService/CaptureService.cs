@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,10 +36,10 @@ namespace NosCore.GameObject.Services.BattleService
 {
     public sealed class CaptureService(IMateService mateService,
         IGameEventDispatcher gameEvents, IClock clock, IRandomProvider random, IHeuristic distanceCalculator,
-        IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService) : ICaptureService
+        IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService,
+        ILoyaltyService loyaltyService) : ICaptureService
     {
         private const int CaptureHpThresholdPercent = 50;
-        private const short NewPetLoyalty = 3000;
         private const int CaughtEffect = 197;
         private const short CaughtAnimation = 15;
         private const short EscapedAnimation = 16;
@@ -157,7 +158,7 @@ namespace NosCore.GameObject.Services.BattleService
                 VNum = (short)monster.NpcMonster.NpcMonsterVNum,
                 MateType = MateType.Pet,
                 Level = captureRateService.GetPetLevel(monster.NpcMonster.Level),
-                Loyalty = NewPetLoyalty,
+                Loyalty = loyaltyService.MaxLoyalty,
                 Experience = 0,
                 Hp = monster.NpcMonster.MaxHp,
                 Mp = monster.NpcMonster.MaxMp,

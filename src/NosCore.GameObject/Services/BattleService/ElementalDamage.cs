@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using System;
 using NosCore.GameObject.Services.BattleService.Model;
 
@@ -13,19 +14,8 @@ namespace NosCore.GameObject.Services.BattleService;
 // resistance, scaled by how the two elements match up.
 public static class ElementalDamage
 {
-    // Element matchup boosts: attackerElement x defenderElement → multiplier. 0 means
-    // "no element".
-    private static readonly double[,] ElementalBoost =
-    {
-        //            none  fire water light dark
-        /* none */  { 1.0,  1.0, 1.0, 1.0,  1.0  },
-        /* fire */  { 1.3,  1.0, 2.0, 1.0,  1.5  },
-        /* water */ { 1.3,  2.0, 1.0, 1.5,  1.0  },
-        /* light */ { 1.3,  1.5, 1.0, 1.0,  3.0  },
-        /* dark */  { 1.3,  1.0, 1.5, 3.0,  1.0  },
-    };
-
-    public static int Compute(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack)
+    public static int Compute(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack,
+        IElementService elements)
     {
         var attackElement = HitElement(attacker, skill);
         if (attackElement == 0)
@@ -33,7 +23,7 @@ public static class ElementalDamage
             return 0;
         }
 
-        var elementalBoost = ElementalBoost[Math.Min(attackElement, (byte)4), Math.Min(defender.Element, (byte)4)];
+        var elementalBoost = elements.GetMultiplier(attackElement, defender.Element);
 
         // The defender's own resistance, plus what the attacker does to it (type 14). A
         // "reduces the enemy's fire resistance by 20" arrives as -20, so the two simply add.

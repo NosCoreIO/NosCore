@@ -52,20 +52,6 @@ namespace NosCore.GameObject.Services.CharacterService
 
         private readonly WorldConfiguration _worldConfiguration = worldConfiguration.Value;
 
-        private static byte ResolveCreationLevel(CharacterClassType @class, bool allClassAvailable)
-        {
-            if (allClassAvailable && @class != CharacterClassType.Adventurer)
-            {
-                return 80;
-            }
-            return @class switch
-            {
-                CharacterClassType.Adventurer => 1,
-                CharacterClassType.MartialArtist => 81,
-                _ => 56
-            };
-        }
-
         private static StarterOrigin ResolveStarterOrigin(CharacterClassType @class, bool allClassAvailable)
         {
             if (@class == CharacterClassType.Adventurer)
@@ -196,7 +182,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 if (!await IsNameTakenAsync(characterName))
                 {
                     var @class = packet.Class;
-                    var level = ResolveCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
+                    var level = levelRequirementService.GetCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
                     var start = respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
                     var chara = new CharacterDto

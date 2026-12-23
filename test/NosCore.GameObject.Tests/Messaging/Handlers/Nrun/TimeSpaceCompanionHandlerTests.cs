@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,7 +84,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>()));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService()));
 
             _room = World.CreateTimeSpaceRoom(4004);
             _script = new Script();

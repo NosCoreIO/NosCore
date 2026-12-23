@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Collections.Generic;
 using NosCore.Algorithm.CaptureRateService;
 using NosCore.Data.Enumerations.Map;
@@ -79,11 +80,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _random.Setup(r => r.Next(0, 100)).Returns(0);
             _mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto> { creature }),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
             _service = new CaptureService(_mateService,
                 new Mock<IGameEventDispatcher>().Object, World.Clock, _random.Object,
                 World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             map.LastPackets.Clear();
             _session.LastPackets.Clear();
@@ -188,7 +189,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
             service = new CaptureService(_mateService, events.Object,
                 World.Clock, _random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 
@@ -326,7 +327,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Callback(() => sentWhenRaised = _session.LastPackets.Count)
                 .Returns(Task.CompletedTask);
             var service = new CaptureService(_mateService, events.Object, World.Clock, _random.Object,
-                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
+                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 

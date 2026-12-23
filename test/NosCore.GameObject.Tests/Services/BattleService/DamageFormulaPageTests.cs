@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         private static readonly DamageFormula Formula = new(Mock.Of<IRandomProvider>(), new MonsterLevelDamageService(),
-            new UpgradeBonusService(), new DodgeChanceService());
+            new UpgradeBonusService(), new DodgeChanceService(), new ElementService());
 
         private static readonly PropertyInfo[] Stats = typeof(CombatStats).GetProperties();
 

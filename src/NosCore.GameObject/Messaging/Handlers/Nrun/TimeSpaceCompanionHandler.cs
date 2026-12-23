@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -31,9 +32,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
         IMateService mateService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog) : INrunEventHandler
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService) : INrunEventHandler
     {
-        private const short NewPartnerLoyalty = 3000;
         private const byte JoinedAction = 3;
         private const int JoinedEffect = 198;
         private const byte NpcNameArgument = 8;
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 VNum = companion.VNum,
                 MateType = MateType.Partner,
                 Level = monster.Level,
-                Loyalty = NewPartnerLoyalty,
+                Loyalty = loyaltyService.MaxLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false

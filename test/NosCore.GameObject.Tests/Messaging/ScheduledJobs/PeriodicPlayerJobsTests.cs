@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -45,7 +46,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .Given(TheMinilandHad_VisitsAndWasLastRefreshed_HoursAgo, 7, 25)
                 .WhenAsync(TheMinilandPointsAreRefreshedAsync)
                 .Then(TheReputationShouldBe_, 1014L)
-                .And(TheMinilandShouldHold_Points, MinilandPointExtensions.DailyMinilandPoints)
+                .And(TheMinilandShouldHold_Points, new MinilandPointService().DailyPoints)
                 .ExecuteAsync();
         }
 
@@ -55,7 +56,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             await new Spec("The daily reset shows the owner their refilled points")
                 .Given(TheMinilandHad_VisitsAndWasLastRefreshed_HoursAgo, 0, 25)
                 .WhenAsync(TheMinilandPointsAreRefreshedAsync)
-                .Then(ThePointsShownShouldBe_, MinilandPointExtensions.DailyMinilandPoints)
+                .Then(ThePointsShownShouldBe_, new MinilandPointService().DailyPoints)
                 .ExecuteAsync();
         }
 
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .Given(TheMinilandHad_VisitsAndWasLastRefreshed_HoursAgo, 0, 25)
                 .WhenAsync(TheMinilandPointsAreRefreshedAsync)
                 .Then(TheReputationShouldBe_, 1000L)
-                .And(TheMinilandShouldHold_Points, MinilandPointExtensions.DailyMinilandPoints)
+                .And(TheMinilandShouldHold_Points, new MinilandPointService().DailyPoints)
                 .ExecuteAsync();
         }
 

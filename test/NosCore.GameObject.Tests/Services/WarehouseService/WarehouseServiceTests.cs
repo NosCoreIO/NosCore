@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Database.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 WarehouseDao,
                 ItemInstanceDao,
                 new DaoTransactionScope(ContextBuilder),
-                new ItemCatalog(World.ItemList));
+                new ItemCatalog(World.ItemList), new FamilyUpgradeService());
 
             var session = await World.CreateSessionAsync();
             OwnerId = session.Character.CharacterId;

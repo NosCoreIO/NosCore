@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public int KillPoints(byte monsterLevel, byte killerLevel, int chain) =>
             timeSpaceScoreService.GetKillPoints(monsterLevel, killerLevel, chain);
 
-        public int RoomClearedPoints => 50;
+        public int RoomClearedPoints => timeSpaceScoreService.RoomClearedPoints;
 
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
@@ -135,8 +135,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Game18NConstString.PointsReducedLevelPenalty, 4, penalty));
             }
 
-            var total = TimeSpaceClearPoints.Total(run.ScoreOf(character.CharacterId), Perfect(run), run.PercentOfClockLeft);
-            var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
+            var perfect = Perfect(run);
+            var total = timeSpaceScoreService.GetClearPoints(run.ScoreOf(character.CharacterId), perfect[0], perfect[1], perfect[2],
+                run.PercentOfClockLeft);
+            var points = timeSpacePenaltyService.GetPointsAfterPenalty(total, penalty);
             await character.SendPacketsAsync([
                 Score(run, character, points, experience, jobExperience),
                 actProgressService.GenerateRsfi(Cleared(character)),

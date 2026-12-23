@@ -68,7 +68,6 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
 
-    private const double BlessingAmuletChanceFactor = 1.1;
     private const byte IntegerArgument = 4;
 
     protected abstract bool IsProtected { get; }
@@ -170,7 +169,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         var champion = state.Amulet is { } worn && IsChampionAmulet(worn);
         var chanceFactor = state.Amulet?.ItemInstance.Item.Effect
             is ItemEffectType.RedAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
-            ? BlessingAmuletChanceFactor
+            ? gamble.BlessingAmuletMultiplier
             : 1;
 
         for (var rare = champion ? gamble.MaxRarity : (sbyte)(gamble.MaxRarity - 1); rare >= 1; rare--)

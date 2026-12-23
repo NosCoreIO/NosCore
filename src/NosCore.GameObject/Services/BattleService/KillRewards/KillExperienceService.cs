@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FairyExperienceService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,6 +41,7 @@ public sealed class KillExperienceService(
     ILevelPenaltyService levelPenaltyService,
     ILowLevelBoostService lowLevelBoostService,
     ISpExperienceService spExperienceService,
+    IFairyExperienceService fairyExperienceService,
     IPenaltyService penaltyService,
     IItemCatalog itemCatalog,
     INpcCombatCatalog combatCatalog,
@@ -47,13 +49,6 @@ public sealed class KillExperienceService(
     IGameEventDispatcher gameEvents,
     IScriptedInstanceService scriptedInstances) : IKillExperienceService
 {
-    // Flat fairy XP granted per qualifying kill.
-    private const int FairyXpRate = 1;
-    private const int NotFirstBlowExperienceDivisor = 3;
-    private const int PartyBonusDamagePercent = 11;
-    // By how many members did their part of the damage.
-    private static readonly double[] PartyBonus = [1, 1, 1.5, 2.1];
-
     // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
     // shares it by level with their party. The members of a raid team each earn only their own kills.
     public async Task AwardAsync(MonsterKill kill)
@@ -75,8 +70,8 @@ public sealed class KillExperienceService(
         {
             // Only the members' own blows count, not their pets' or partners'.
             var fighters = present.Count(m => kill.Hits.TryGetValue(m.Entity, out var damage)
-                && damage * 100L >= kill.Victim.MaxHp * (long)PartyBonusDamagePercent);
-            partyBonus = PartyBonus[Math.Min(fighters, PartyBonus.Length - 1)];
+                && experienceShareService.CountsForPartyBonus(damage, kill.Victim.MaxHp));
+            partyBonus = experienceShareService.GetPartyBonus(fighters);
         }
         else if (inParty)
         {
@@ -122,7 +117,7 @@ public sealed class KillExperienceService(
         var killXp = mob.Xp * share * levelGapPenalty * rate;
         if (!landedFirst)
         {
-            killXp /= NotFirstBlowExperienceDivisor;
+            killXp /= experienceShareService.LateBlowDivisor;
         }
 
         var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
@@ -150,7 +145,7 @@ public sealed class KillExperienceService(
         var fairyXp = 0;
         if (levelPenaltyService.GivesFairyExperience(player.Level, mob.Level))
         {
-            fairyXp = bonus.ApplyToFairyExperience(FairyXpRate);
+            fairyXp = bonus.ApplyToFairyExperience(fairyExperienceService.KillExperience);
         }
 
         var credited = 0L;

@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.GameObject.Mapping;
 using System;
 using System.Collections.Generic;
@@ -64,11 +66,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Level = 30;
             var mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto>()),
                 new IdService<Mate>(1), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
             World.Inject<NosCore.GameObject.Services.MateService.IMateStatsService>(World.Create<MateStatsService>());
             _handler = new MateItemHandler(World.InventoryService, mateService, World.Create<MateStatsService>(),
                 World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new LevelRequirementService(), new LoyaltyService());
         }
 
         [TestMethod]
@@ -228,13 +230,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task PetFoodStopsAtFullLoyaltyAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 5));
-            pet.Loyalty = MateItemHandler.MaxLoyalty - 30;
+            pet.Loyalty = (short)(new LoyaltyService().MaxLoyalty - 30);
             Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetFood, value: 50, amount: 2);
 
             await UseOnAsync(pet);
             await UseOnAsync(pet);
 
-            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            Assert.AreEqual(new LoyaltyService().MaxLoyalty, pet.Loyalty);
             Assert.AreEqual(1, Remaining(), "a pet at full loyalty must not eat");
         }
 
@@ -356,7 +358,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetLevelUp, value: 1, amount: 2);
 
             await UseOnAsync(pet);
-            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            Assert.AreEqual(new LoyaltyService().MaxLoyalty, pet.Loyalty);
             Assert.AreEqual(29, pet.Level);
             Assert.AreEqual(1, Remaining());
 
