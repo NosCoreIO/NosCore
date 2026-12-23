@@ -271,7 +271,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var answer = await client.WaitAsync<IPacket>(p => p is CMapPacket { Id: WorldData.ShipDeck }
                 or MsgiPacket { Message: Game18NConstString.ShipHasNotReturnedYet }, TimeSpan.FromSeconds(30));
             Assert.IsNotNull(answer, "the shipmaster neither boards nor turns away the passenger");
-            return answer is CMapPacket;
+            if (answer is not CMapPacket)
+            {
+                return false;
+            }
+
+            // The deck is shown before the passenger counts as aboard, and a clock jump in between closes the empty ship.
+            await client.HandledAsync();
+            return true;
         }
 
         // A schedule still busy with an earlier slot when the clock jumps skips the boarding slot,
