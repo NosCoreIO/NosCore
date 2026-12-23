@@ -18,11 +18,13 @@ using NosCore.Packets.ServerPackets.Warehouse;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
-    // The miniland warehouse and the partner backpack: both belong to the character and differ only in size.
-    public class PersonalWarehouseService(IWarehouseTransferService transfer) : IPersonalWarehouseService
+    // The miniland warehouse, which the account shares, and the character's own partner backpack.
+    public class PersonalWarehouseService(IWarehouseTransferService transfer, IWarehouseService warehouseService,
+        IMinilandService minilandService) : IPersonalWarehouseService
     {
         private const int PartnerBackpackSize = 50;
 
@@ -43,6 +45,11 @@ namespace NosCore.GameObject.Services.WarehouseService
         public async Task OpenAsync(ClientSession session, WarehouseType warehouseType)
         {
             var slots = Slots(session, warehouseType);
+            if (warehouseType == WarehouseType.Warehouse)
+            {
+                _ = await warehouseService.ShareAsync(slots.OwnerId, slots.Size);
+            }
+
             var items = (await transfer.OpenItemsAsync(session, slots.OwnerId, slots.Type))
                 .Select(s => s.Item.GenerateWarehouseSubPacket(s.Slot)).ToList();
             IPacket packet = warehouseType == WarehouseType.PetWarehouse
@@ -87,13 +94,13 @@ namespace NosCore.GameObject.Services.WarehouseService
         private static bool CanUse(ClientSession session, WarehouseType warehouseType) =>
             session.Character.IsWarehouseOpen(warehouseType) && !session.Character.InExchangeOrShop;
 
-        private static WarehouseSlots Slots(ClientSession session, WarehouseType warehouseType)
+        private WarehouseSlots Slots(ClientSession session, WarehouseType warehouseType)
         {
             var character = session.Character;
             var size = warehouseType == WarehouseType.PetWarehouse
                 ? character.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.PetBackPack) ? PartnerBackpackSize : 0
                 : character.Inventory.Values
-                    .Where(s => s.Type == NoscorePocketType.Miniland && s.ItemInstance.Item.IsWarehouse)
+                    .Where(s => s.ItemInstance.Item.IsWarehouse && minilandService.IsInstalled(character.CharacterId, s))
                     .Select(s => (int)s.ItemInstance.Item.MinilandObjectPoint)
                     .DefaultIfEmpty(0)
                     .Max();

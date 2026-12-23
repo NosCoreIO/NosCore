@@ -160,7 +160,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.ReputationMinimum, chunk => ImportReputationMinimum(chunk),
                     source: "DATA[varies]", description: "Minimum reputation tier")
                 .Field(x => x.ItemValidTime, chunk => ImportItemValidTime(chunk),
-                    source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet)", description: "Expiration duration in seconds; DATA[13] is the usage time in hours")
+                    source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet)", description: "Expiration duration in seconds; DATA[13] is the usage time in hours. The 30-day warehouses come from a table")
                 .Field(x => x.Element, chunk => ImportElement(chunk),
                     source: "DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance", description: "Primary elemental alignment")
                 .Field(x => x.MaxCellonLvl, chunk => ImportMaxCellonLvl(chunk),
@@ -473,9 +473,13 @@ namespace NosCore.Parser.Parsers
                 (ItemType.Jewelery, EquipmentType.Amulet) => Convert.ToInt64(row.Data[3]) / 10,
                 (ItemType.Jewelery, EquipmentType.MiniPet) => usageHours * 3600,
                 (ItemType.Fashion, EquipmentType.CostumeHat or EquipmentType.CostumeSuit or EquipmentType.WeaponSkin or EquipmentType.WingSkin) => usageHours * 3600,
+                (ItemType.House, _) when ThirtyDayWarehouses.Contains(Convert.ToInt16(chunk["VNUM"][0][2])) => 30 * 24 * 3600,
                 _ => 0
             };
         }
+
+        // Only their names and descriptions tell them from the lasting ones.
+        private static readonly HashSet<short> ThirtyDayWarehouses = [3112, 3229, 3236, 3240, 3245];
 
         private ShellType? ImportShellType(Dictionary<string, string[][]> chunk)
         {

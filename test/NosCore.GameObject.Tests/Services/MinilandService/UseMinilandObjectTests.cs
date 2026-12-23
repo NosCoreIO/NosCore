@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 new PersonalWarehouseService(new WarehouseTransferService(new Mock<IBagTransferService>().Object, _warehouseHubMock.Object,
                     new Mock<IWarehouseService>().Object, _itemInstanceDaoMock.Object, _itemProvider,
                     World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(), World.Clock, World.WorldConfiguration,
-                    World.ActionLog.Object)),
+                    World.ActionLog.Object), new Mock<IWarehouseService>().Object, _minilandProvider),
                 MinigameRewards);
         }
 

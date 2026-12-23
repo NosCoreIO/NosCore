@@ -850,6 +850,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)3112, 30L * 24 * 3600)]
+        [DataRow((short)3004, 0L)]
+        public async Task ItemParser_AThirtyDayWarehouseRunsOut(short vnum, long seconds)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 3, indexItemType: 0));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(seconds, _savedItems.Single().ItemValidTime);
+        }
+
+        [TestMethod]
         public async Task ItemParser_ParsesBCards()
         {
             var content = CreateItemData(

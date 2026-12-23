@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.Enumerations.Items;
 
 namespace NosCore.GameObject.Services.ItemGenerationService.Item
@@ -29,6 +30,14 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         // A timed item whose usage time has started counting down stays with the one who started it.
         public static bool IsActivated(this IItemInstance item) => item.ItemDeleteTime != null;
+
+        public static void StartUsageTime(this IItemInstance item, Instant now)
+        {
+            if (item.Item.ItemValidTime > 0)
+            {
+                item.ItemDeleteTime ??= now.Plus(Duration.FromSeconds(item.Item.ItemValidTime));
+            }
+        }
 
         public static bool CanChangeHands(this IItemInstance item) =>
             item.Item.IsTradable && !item.IsBound() && !item.IsActivated();

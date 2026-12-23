@@ -79,6 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             if (chest)
             {
                 await Harness.GiveAsync(player, WorldData.Chest, 1, pocket: NoscorePocketType.Miniland);
+                await Harness.InstallAsync(player, WorldData.Chest, 31, 3);
             }
 
             await using (var context = Harness.Database.CreateContext())
@@ -123,7 +124,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var context = Harness.Database.CreateContext();
             var rows = await context.Set<WarehouseItem>().AsNoTracking()
-                .Where(w => w.Warehouse.CharacterId == characterId)
+                .Where(w => context.Set<Character>().Any(c => c.CharacterId == characterId && c.AccountId == w.Warehouse.AccountId))
                 .Select(w => new { w.Slot, w.ItemInstance.Amount, w.ItemInstance.ItemVNum })
                 .ToArrayAsync();
             Assert.IsTrue(rows.All(r => r.ItemVNum == WorldData.Seed));

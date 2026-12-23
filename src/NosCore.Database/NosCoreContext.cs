@@ -1124,6 +1124,12 @@ namespace NosCore.Database
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Account>()
+                .HasMany(e => e.Warehouses)
+                .WithOne(e => e.Account)
+                .HasForeignKey(e => e.AccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<Family>()
                 .HasMany(e => e.Warehouses)
                 .WithOne(e => e.Family)
@@ -1146,6 +1152,10 @@ namespace NosCore.Database
 
             modelBuilder.Entity<Warehouse>()
                 .HasIndex(e => new { e.FamilyId, e.Type })
+                .IsUnique();
+
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(e => new { e.AccountId, e.ServerId, e.Type })
                 .IsUnique();
 
             // PostgreSQL's own row version: an update of a row changed since it was read is refused.
