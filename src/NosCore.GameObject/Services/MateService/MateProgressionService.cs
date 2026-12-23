@@ -47,14 +47,24 @@ namespace NosCore.GameObject.Services.MateService
             }
         }
 
-        public async Task AddKillExperienceAsync(PlayerComponentBundle owner, long killExperience)
+        public KillExperienceSplit SplitKillExperience(PlayerComponentBundle owner, double killExperience) =>
+            mateExperienceService.SplitKillExperience(killExperience, StateOf(owner, MateType.Pet), StateOf(owner, MateType.Partner));
+
+        private static TeamMateState StateOf(PlayerComponentBundle owner, MateType type) =>
+            owner.Mates.Values.FirstOrDefault(s => s.IsTeamMember && s.MateType == type)?.State switch
+            {
+                null => TeamMateState.Absent,
+                MateState.WithOwner => TeamMateState.Alive,
+                _ => TeamMateState.KnockedOut,
+            };
+
+        public async Task AddKillExperienceAsync(PlayerComponentBundle owner, KillExperienceSplit split)
         {
             var bonus = buffService.GetActiveBuffs(owner).Sum(b => cardCatalog.GetCard(b.CardId)?.MateExperienceBonus ?? 0);
             foreach (var mate in owner.Mates.Values.Where(s => s.IsTeamMember))
             {
-                await AddExperienceAsync(owner, mate, mate.MateType == MateType.Pet
-                    ? mateExperienceService.GetPetKillExperience(killExperience, bonus)
-                    : mateExperienceService.GetPartnerKillExperience(killExperience, bonus));
+                var share = mate.MateType == MateType.Pet ? split.Pet : split.Partner;
+                await AddExperienceAsync(owner, mate, share * (100 + bonus) / 100);
             }
         }
 

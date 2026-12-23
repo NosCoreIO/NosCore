@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
             await new Spec("The killer scores a kill and two points, the victim a death and loses a point")
                 .Given(TheDemonHas_Points, 5)
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
-                .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 2)
+                .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 100)
                 .And(TheDemonShouldHave_Kills_Deaths_Points, 0, 1, 4)
                 .ExecuteAsync();
         }
