@@ -253,9 +253,35 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             await messageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
         }
 
+        public async Task PlayerLeftAsync(ScriptedInstanceRun run, long characterId)
+        {
+            foreach (var (team, members) in _members)
+            {
+                if (members.Remove(characterId))
+                {
+                    await SendAsync(team, new FbtMembersPacket { CharacterIds = [.. members] });
+                    await SendAsync(team, MemberList(team));
+                    await SendScoresAsync();
+                }
+            }
+
+            // Whoever is taken elsewhere without being sent back would stay on the team, or frozen.
+            if (sessionRegistry.GetSessionByCharacterId(characterId) is { HasPlayerEntity: true, IsClosing: false } session
+                && session.Character.RainbowBattleTeam != null)
+            {
+                await LeaveTeamAsync(session.Character);
+            }
+        }
+
         public async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
+            await LeaveTeamAsync(player);
+            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+        }
+
+        private static async Task LeaveTeamAsync(PlayerComponentBundle player)
+        {
             await player.OnMapAsync(() =>
             {
                 player.RainbowBattleTeam = null;
@@ -273,7 +299,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             await player.SendPacketAsync(player.GenerateCond());
             await player.SendPacketAsync(new FbtWindowPacket { IsInBattle = false });
             await player.SendPacketAsync(new FbtLeavePacket());
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         private async Task ScoreAsync(ScriptedInstanceRun run)

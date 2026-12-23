@@ -647,6 +647,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             FreeEscortsOf(characterId);
+            if (!IsOver)
+            {
+                _pending.Add(() => _host.PlayerLeftAsync(this, characterId));
+            }
+
             return Task.CompletedTask;
         });
 

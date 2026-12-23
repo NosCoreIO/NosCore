@@ -309,6 +309,42 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ThePlayerWhoLeavesGoesOffTheirTeamsList()
+        {
+            await new Spec("As soon as a player leaves the battle, their team's window no longer lists them")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(_LeavesTheBattleAsync, _blueMate)
+                .Then(_ShouldListOnly_, _blue, _blue)
+                .And(_ShouldSeeATeamOf_, _blue, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFrozenPlayerTakenElsewhereIsFreeAndOffTheTeam()
+        {
+            await new Spec("A frozen player taken out of the battle some other way can move again and has no team")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .WhenAsync(_LeavesTheBattleAsync, _blue)
+                .ThenAsync(_ShouldEventuallyBeFree, _blue)
+                .And(_ShouldHaveNoTeam, _blue)
+                .And(_ShouldSeeTheBattleWindowClose, _blue)
+                .ExecuteAsync();
+        }
+
+        private Task _LeavesTheBattleAsync(ClientSession session) =>
+            _run.NotNull().Host.PlayerLeftAsync(_run.NotNull(), session.Character.CharacterId);
+
+        private void _ShouldListOnly_(ClientSession session, ClientSession member)
+        {
+            CollectionAssert.AreEqual(new[] { member.Character.CharacterId },
+                session.LastPackets.OfType<FblstPacket>().Last().Members.NotNull().Select(m => m.NotNull().CharacterId).ToArray());
+            CollectionAssert.AreEqual(new[] { member.Character.CharacterId },
+                session.LastPackets.OfType<FbtMembersPacket>().Last().CharacterIds.NotNull().Select(id => (long)id).ToArray());
+        }
+
         private async Task<ClientSession> PlayerOfLevelAsync(byte level)
         {
             var session = await World.CreateSessionAsync();
