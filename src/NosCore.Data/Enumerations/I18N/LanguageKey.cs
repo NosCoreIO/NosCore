@@ -319,6 +319,7 @@ namespace NosCore.Data.Enumerations.I18N
         ALREADY_FRIEND,
         FRIEND_REQUEST_BLOCKED,
         FRIEND_REQUEST_SENT,
+        FRIEND_REQUEST_ANSWERED,
         FRIEND_ADDED,
         FRIEND_REJECTED,
         CANT_BLOCK_FRIEND,

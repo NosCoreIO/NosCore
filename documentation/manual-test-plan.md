@@ -5864,6 +5864,9 @@ Two characters, A and B, on the same channel, then on different channels.
       away: the whisper arrives. The same for a friend message to a friend who has just logged in
 - [ ] A types `$Adding B` (or the client language's alias): B is asked "Become friends with A?",
       and confirming makes them friends. `$Adding Nobody` answers "Unknown person."
+- [ ] A asks B to be friends twice, more than 5 seconds apart, and B answers No to both questions: A reads
+      the refusal once and is asked nothing
+- [ ] B whispers A from another channel and A types `$bl B`: B is on A's blacklist, and B's next whisper is refused
 - [ ] A has several friends, some online, some not: the friend list shows each with its name
       and the right online state; a friend message to an online friend arrives, to an offline
       friend shows "friend offline"
@@ -9026,6 +9029,7 @@ get their objective. Two members of the same family, one on each team, take part
 
 ## Group invitations
 
+- [ ] In a party of three, invite a fourth player: the inviter reads "Your party is already full." and the fourth is asked nothing
 - [ ] Invite someone and have them press Yes at once: both are in the party and the joiner reads "Joined a party."
 - [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
       nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line

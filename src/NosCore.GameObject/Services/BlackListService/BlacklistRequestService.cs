@@ -13,7 +13,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.BlackListService
     }
 
     public class BlacklistRequestService(IBlacklistHub blacklistHttpClient, IBlacklistCacheService blacklistCache,
-            ISessionRegistry sessionRegistry, ILogger<BlacklistRequestService> logger,
+            ISubscriberCacheService subscriberCache, ILogger<BlacklistRequestService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguageLocalizer)
         : IBlacklistRequestService
     {
@@ -56,14 +56,17 @@ namespace NosCore.GameObject.Services.BlackListService
             await session.SendPacketAsync(BlacklistPackets.GenerateBlinit(await blacklistCache.RefreshAsync(session.Character)));
         }
 
-        public Task BlacklistAsync(ClientSession session, string characterName)
+        public async Task BlacklistAsync(ClientSession session, string characterName)
         {
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+            // A whisper reaches across channels, so its writer can be blocked from another one.
+            var target = await subscriberCache.FindAsync(s => s.ConnectedCharacter?.Name == characterName);
+            if (target?.ConnectedCharacter is not { } character)
             {
-                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
+                return;
             }
 
-            return BlacklistAsync(session, new BlInsPacket { CharacterId = target.VisualId });
+            await BlacklistAsync(session, new BlInsPacket { CharacterId = character.Id });
         }
 
         public async Task BlacklistAsync(ClientSession session, BlInsPacket request)

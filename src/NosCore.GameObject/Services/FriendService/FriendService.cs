@@ -48,6 +48,18 @@ namespace NosCore.GameObject.Services.FriendService
                     throw new ArgumentException();
                 }
 
+                // Asked twice, a player can still answer the second question after the first.
+                if (friendsPacketType != FinsPacketType.Requested && friendRequest.Count == 0)
+                {
+                    return LanguageKey.FRIEND_REQUEST_ANSWERED;
+                }
+
+                if (friendsPacketType == FinsPacketType.Rejected)
+                {
+                    DropRequestsBetween(characterId, secondCharacterId);
+                    return LanguageKey.FRIEND_REJECTED;
+                }
+
                 var relations = await characterRelationDao.Where(s => s.CharacterId == characterId).ToListAsync();
                 if (relations.Count(s => s.RelationType == CharacterRelationType.Friend) >= MaxFriends)
                 {
@@ -124,9 +136,6 @@ namespace NosCore.GameObject.Services.FriendService
                         await characterRelationDao.TryInsertOrUpdateAsync(data2).OrThrowAsync();
                         DropRequestsBetween(characterId, secondCharacterId);
                         return LanguageKey.FRIEND_ADDED;
-                    case FinsPacketType.Rejected:
-                        friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
-                        return LanguageKey.FRIEND_REJECTED;
                     default:
                         logger.LogError(logLanguage[LogLanguageKey.INVITETYPE_UNKNOWN]);
                         friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);

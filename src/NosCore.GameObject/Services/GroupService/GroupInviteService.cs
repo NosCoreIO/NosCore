@@ -48,6 +48,11 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupInviteRefusal(Game18NConstString.CannotAcceptCharacterWhileShop);
         }
 
+        if (inviter.Group.IsGroupFull)
+        {
+            return new GroupInviteRefusal(Game18NConstString.YourGroupIsFull);
+        }
+
         if (invited.Group.IsGroupFull)
         {
             return new GroupInviteRefusal(Game18NConstString.GroupIsFull);
