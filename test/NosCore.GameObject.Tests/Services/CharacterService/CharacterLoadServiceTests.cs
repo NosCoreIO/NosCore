@@ -16,6 +16,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
 using NosCore.Data.Enumerations.Buff;
@@ -131,6 +132,22 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Assert.AreEqual(3, quest.ObjectiveProgress[KillObjective]);
             Assert.AreEqual(7, quest.RolledAmounts[KillObjective]);
             Assert.AreEqual(1, quest.Quest.QuestObjectives.Count);
+        }
+
+        [TestMethod]
+        public async Task ALoadThatFailsHalfwayLeavesTheStoredCharacterAsItWas()
+        {
+            var questId = Guid.NewGuid();
+            await StoreQuestAsync(questId, 1000, completed: false);
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.LoadSkill(It.IsAny<PlayerComponentBundle>()))
+                .ThrowsAsync(new TimeoutException());
+            World.UseReal<GameObject.Services.SaveService.ISaveService, GameObject.Services.SaveService.SaveService>();
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(LoadAsync);
+            await World.Create<SaveDisconnectHandler>().HandleDisconnectAsync(Session);
+
+            Assert.IsFalse(Session.HasPlayerEntity);
+            Assert.IsNotNull(await _quests.FirstOrDefaultAsync(q => q.Id == questId));
         }
 
         [TestMethod]

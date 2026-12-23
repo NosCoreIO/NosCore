@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         // Leaves the map through its executor, so the map's own work never sees the entity
         // half gone.
-        private async Task ClearPlayerEntityAsync()
+        public async Task ClearPlayerEntityAsync()
         {
             var map = HasPlayerEntity ? Character.MapInstance : null;
             if (map != null)
