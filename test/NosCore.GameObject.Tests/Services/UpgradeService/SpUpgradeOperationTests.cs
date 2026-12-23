@@ -22,6 +22,7 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using NosCore.GameObject.Services.BattleService;
@@ -130,6 +131,25 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual((sbyte)0, _card.Rare);
             Assert.AreEqual(100 - 1, Count(UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll)));
             Assert.AreEqual(Game18NConstString.SpecialistSouldProtected, Msgi().Message);
+        }
+
+        [TestMethod]
+        [DataRow(true, 0.10, 100, true)]
+        [DataRow(false, 0.10, 100, false)]
+        [DataRow(true, 0.99, 100, false)]
+        [DataRow(true, 0.10, 1, false)]
+        public async Task MaxUpgradeGoesOnAfterAFailureThatCanBePaidAgain(bool repeats, double roll, int scrolls, bool goesOn)
+        {
+            PlaceCard(upgrade: 5, spLevel: 50);
+            AddMaterials();
+            _session.Character.Inventory.GetAll().Single(i => i.ItemInstance.ItemVNum == UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll))
+                .ItemInstance.Amount = (short)scrolls;
+            Roll(roll);
+
+            await UpgradeAsync(_protected, repeats);
+
+            Assert.AreEqual(goesOn, _result.OfType<ShopContPacket>().Any(p => p.Type == ShopContType.SpecialistUpgrade));
+            Assert.AreEqual(!goesOn, _result.OfType<ShopEndPacket>().Any());
         }
 
         [TestMethod]
@@ -348,12 +368,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);
 
-        private async Task UpgradeAsync(IUpgradeOperation operation) =>
+        private async Task UpgradeAsync(IUpgradeOperation operation, bool repeats = false) =>
             _result = await operation.ExecuteAsync(_session, new UpgradePacket
             {
                 UpgradeType = operation.Kind,
                 InventoryType = PocketType.Equipment,
                 Slot = 0,
+                RepeatUntilSuccess = repeats,
             });
 
         private int Count(short vnum) => _session.Character.Inventory.CountItem(vnum);

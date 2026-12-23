@@ -362,6 +362,18 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void AFusedCostumeNamesTheOneItLooksLike()
+        {
+            var suit = Wearable(new Item { VNum = 189, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeSuit });
+            var hat = Wearable(new Item { VNum = 972, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeHat });
+            suit.AppearanceVNum = 628;
+            hat.AppearanceVNum = 988;
+
+            Assert.AreEqual((short)628, Info<EInfoCostumePacket>(suit).AppearanceVNum);
+            Assert.AreEqual((short)988, Info<EInfoCostumeHatPacket>(hat).AppearanceVNum);
+        }
+
+        [TestMethod]
         public void APermanentSkinShowsNoRemainingTime()
         {
             var skin = Wearable(new Item { VNum = 4270, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.WeaponSkin });

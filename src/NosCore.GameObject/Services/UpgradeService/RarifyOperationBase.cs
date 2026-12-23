@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ShellUpgradeOptionService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
 using NosCore.Packets;
@@ -23,6 +24,7 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
@@ -61,7 +63,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
 public abstract class RarifyOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
-        IGambleService gamble, IItemCatalog itemCatalog)
+        IGambleService gamble, IItemCatalog itemCatalog, IShellUpgradeOptionService shellOptions)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
@@ -70,6 +72,10 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
     private const byte IntegerArgument = 4;
 
     protected abstract bool IsProtected { get; }
+
+    public override MaterialType? WindowScroll => IsProtected ? MaterialType.EquipmentProtectionScroll : null;
+
+    protected override bool ClosesWindow => false;
 
     // Trace-driven message ids (NosCore.Packets.Game18NConstString):
     //   147 GambleSuccessful               → "Gamble successful! Rarity level: %d"
@@ -95,12 +101,17 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
 
     protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
     {
+        var wearable = LoadSource(session, packet)?.ItemInstance as WearableInstance;
+        if (wearable?.Rare >= gamble.MaxRarity)
+        {
+            return Refuse(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotGambleThat));
+        }
+
         if (WornBettingAmulet(session) is not { } amulet)
         {
             return null;
         }
 
-        var wearable = LoadSource(session, packet)?.ItemInstance as WearableInstance;
         Game18NConstString? refusal = IsProtected
             ? Game18NConstString.UnequipTheAmuletFirstThenYou
             : wearable is null
@@ -111,11 +122,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
                         ? Game18NConstString.CanOnlyBeUsedOnBoundItems
                         : null;
         return refusal is { } message
-            ? new IPacket[]
-            {
-                I18NPackets.Msgi(MessageType.Default, message),
-                new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
-            }
+            ? Refuse(I18NPackets.Msgi(MessageType.Default, message))
             : null;
     }
 
@@ -123,11 +130,6 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
     {
         var source = LoadSource(session, packet);
         if (source?.ItemInstance is not WearableInstance wearable || !IsWeaponOrArmor(wearable))
-        {
-            return null;
-        }
-
-        if (wearable.Rare >= gamble.MaxRarity)
         {
             return null;
         }
@@ -148,6 +150,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
                 CarriedRisingAmulet(session, wearable))
             {
                 Guard = IsProtected || WornBettingAmulet(session) is not null ? null : CarriedBettingGuard(session, wearable),
+                TargetRarity = packet.TargetRarity ?? 0,
             });
     }
 
@@ -217,6 +220,7 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         UpgradeOutcome outcome, List<IPacket> playerPackets)
     {
         await base.EmitOutcomeEffectsAsync(session, ctx, outcome, playerPackets);
+        ctx.Data<RarifyRollState>().CanBetAgain = CanAfford(session, ctx, out _);
         if (ctx.Data<RarifyRollState>().AmuletExpired)
         {
             await AnnounceExpiredAmuletAsync(session, playerPackets);
@@ -282,6 +286,22 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         {
             yield return (state.GuardExpired ? null : guard).GeneratePocketChange(guard.Type.ToPocketType(), guard.Slot);
         }
+
+        // After the item, which the client reads again from the bag.
+        yield return outcome == UpgradeOutcome.Failure
+            ? new ZiSucPacket { State = OptionWindowState.Reset }
+            : shellOptions.GenerateZiSuc((WearableInstance)ctx.Source.ItemInstance, WindowState(ctx.Data<RarifyRollState>(), outcome));
+    }
+
+    private static OptionWindowState WindowState(RarifyRollState state, UpgradeOutcome outcome)
+    {
+        var success = outcome == UpgradeOutcome.Success;
+        if (state.TargetRarity > 0 && (!state.CanBetAgain || (success && state.NewRare >= state.TargetRarity)))
+        {
+            return OptionWindowState.FinalResult;
+        }
+
+        return success ? OptionWindowState.Result : OptionWindowState.Unchanged;
     }
 
     protected override int? OutcomeEffect(UpgradeOutcome outcome) => outcome switch
@@ -362,5 +382,10 @@ public abstract class RarifyOperationBase(IInventoryService inventoryService, IR
         public bool GuardExpired { get; set; }
 
         public sbyte NewRare { get; set; }
+
+        // What automatic bets stop at; 0 for a single bet.
+        public byte TargetRarity { get; init; }
+
+        public bool CanBetAgain { get; set; }
     }
 }

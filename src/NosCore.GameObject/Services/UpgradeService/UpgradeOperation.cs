@@ -60,6 +60,8 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public virtual NpcService? Service => null;
 
+    public virtual MaterialType? WindowScroll => null;
+
     public virtual async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
         var earlyReject = TryReject(session, packet);
@@ -76,7 +78,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         if (!CanAfford(session, ctx, out var rejection))
         {
-            return new IPacket[] { rejection };
+            return [rejection, new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
         }
 
         var packets = new List<IPacket>();
@@ -126,7 +128,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         }
         if (ClosesWindow)
         {
-            packets.Add(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
+            packets.Add(TriesAgain(session, packet, ctx, outcome) && RepeatedAs is { } type
+                ? new ShopContPacket { Type = type }
+                : new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
         }
 
         packets.AddRange(BuildPocketRefresh(ctx, outcome));
@@ -162,6 +166,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     // False for a window that stays open to show the result.
     protected virtual bool ClosesWindow => true;
+
+    // Which window the client repeats the attempt in, for the ones with a "Max. Upgrade" button.
+    protected virtual ShopContType? RepeatedAs => null;
 
     protected abstract Game18NConstString SuccessMessage { get; }
 
@@ -221,9 +228,14 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     };
 
     protected virtual Game18NConstString MsgMessageFor(UpgradeOutcome outcome) =>
-        SayMessageFor(outcome);
+        outcome == UpgradeOutcome.ProtectedSave ? ProtectedSaveMessage : SayMessageFor(outcome);
 
-    private static bool CanAfford(ClientSession session, UpgradeContext ctx, [NotNullWhen(false)] out InfoiPacket? rejection)
+    private static bool TriesAgain(ClientSession session, UpgradePacket packet, UpgradeContext ctx, UpgradeOutcome outcome) =>
+        packet.RepeatUntilSuccess == true && outcome is (UpgradeOutcome.Failure or UpgradeOutcome.ProtectedSave)
+        && LoadSource(session, packet)?.ItemInstanceId == ctx.Source.ItemInstanceId
+        && CanAfford(session, ctx, out _);
+
+    protected static bool CanAfford(ClientSession session, UpgradeContext ctx, [NotNullWhen(false)] out InfoiPacket? rejection)
     {
         rejection = null;
         if (session.Character.Gold < ctx.GoldCost)

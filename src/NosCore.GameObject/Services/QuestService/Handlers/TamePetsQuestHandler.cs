@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 [UsedImplicitly]
 public sealed class TamePetsQuestHandler : IQuestTypeHandler
 {
-    public QuestType QuestType => UnnamedQuestTypes.TamePets;
+    public QuestType QuestType => QuestType.TamePets;
 
     public Task<bool> ValidateAsync(PlayerComponentBundle character, CharacterQuest quest) =>
         Task.FromResult(quest.AreObjectivesComplete());

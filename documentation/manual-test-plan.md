@@ -3017,7 +3017,15 @@ window uses other ones, so the percentages the window shows are the check.
 - [ ] Below +10 the bar never appears
 - [ ] Double-click an Equipment Protection Scroll (1218) away from any NPC: the item upgrade window
       opens with two tabs beside it, the protected upgrade and the protected gamble, and no scroll is
-      used up yet. An upgrade or a gamble there spends one scroll and a failed one keeps the item
+      used up yet. An upgrade or a gamble there spends one scroll and a failed one keeps the item: "The
+      item survived thanks to the protection spell." is on the screen for an upgrade
+- [ ] In the scroll's upgrade window press "Max. Upgrade" and confirm: the attempts follow each other
+      until one succeeds, the level gets fixed, or the scrolls, gold or materials run out. The
+      protected card window (1363, 1364) repeats the same way
+- [ ] In the scroll's Bet window drop a weapon with a shell: 500 gold, 5 Cella Powder and one scroll are
+      listed, and "Before" lists the shell's options. After a bet that changes the rarity, "After" does too
+- [ ] Pick a rarity in the Bet window and press "Auto-Upgrade": it bets until the weapon has that rarity
+      or a higher one, or until something runs out, and the window can be used again afterwards
 - [ ] Double-click a Gold Upgrade Scroll (`$CreateItem 5369`): the gold scroll upgrade window opens.
       Upgrade there: one gold scroll is used, any plain scrolls (1218) stay, and a failed attempt
       keeps the item instead of destroying it
@@ -3332,17 +3340,16 @@ They need a parser run on this build: before it, the skins have no effect value 
 
 ### Costume fusion
 
-Which window slot keeps the effects and which lends the look is taken to be the first and
-the second; a fusion that swaps them means the order is reversed. No message is sent on
-success, on the assumption that the window says "Appearance changed" itself.
+The first window slot keeps its effects and the second lends its look. No message is sent on
+success.
 
 - [ ] `$CreateItem 189` (Smart Men's Suit, permanent) and another permanent suit, wear and
       take off each so both are bound, `$CreateItem 5874` (Costume Fusion) and have a million
       gold. Double-click the Costume Fusion item: the fusion window opens and the item stays
 - [ ] Put the first suit in the effects slot and the second in the design slot and confirm:
       the second suit is gone, the first keeps its own name and effects, one Costume Fusion
-      item and 1,000,000 gold are spent, and the window reports the change. If nothing at all
-      appears, the success message is missing
+      item and 1,000,000 gold are spent. The item window of the fused suit then names the look it
+      took, followed by "Appearance changed"
 - [ ] Wear the fused suit: the character shows the second suit's look, to you and to a second
       player who walks into the map, and still after a relog
 - [ ] Try to fuse the fused suit again: "You cannot use an item whose appearance has been
@@ -3351,9 +3358,8 @@ success, on the assumption that the window says "Appearance changed" itself.
       materials must be bound (not tradeable) to change the appearance."
 - [ ] With less than a million gold, or without the Costume Fusion item, the fusion is refused
       and nothing is spent
-- [ ] A hat and a suit, or a men's and a women's costume, cannot be fused
-- [ ] Not verifiable yet: the item's tooltip showing the look it took; the costume tooltip is not
-      sent by the server at all yet
+- [ ] A hat and a suit, or a men's and a unisex costume, cannot be fused: nothing is spent and the
+      window can be used again straight away
 
 ### Tattoos
 
@@ -5484,7 +5490,7 @@ a Flamberge (`$CreateItem 299 5`), Rainbow Pearls (`$CreateItem 1429 20`) and a 
       either replaces them or breaks the shell ("The shell has been broken.")
 - [ ] Double-click the Magic Eraser, then click the worn weapon: "All the options have been
       removed.", the eraser is used and the weapon's window no longer lists options
-- [ ] The eraser on a weapon without options: "There are no options on this item." and it stays
+- [ ] The eraser on a weapon without options: "This item has no options." and it stays
 - [ ] Note the attack in the Character window, then put a shell with "Enhanced damage" on the worn
       weapon: the window's attack rises by that amount straight away, and falls back after the
       Magic Eraser

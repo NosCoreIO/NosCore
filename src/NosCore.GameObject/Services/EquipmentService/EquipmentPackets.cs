@@ -69,11 +69,12 @@ public static class EquipmentPackets
             return new EquipmentSubPacket
             {
                 EquipmentType = eqType,
-                VNum = eq.ItemInstance.LookVNum(),
+                VNum = eq.ItemInstance.ItemVNum,
                 IsLimited = eq.ItemInstance.IsLimited,
                 Rare = eq.ItemInstance.ShownRarity(),
-                Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance.Design
-                    : eq.ItemInstance.ShownUpgrade()),
+                // The client reads a costume's upgrade as the item it looks like.
+                Upgrade = (eq.ItemInstance as WearableInstance)?.AppearanceVNum
+                    ?? (eq.ItemInstance.Item.IsColored ? eq.ItemInstance.Design : eq.ItemInstance.ShownUpgrade()),
                 SecondUpgrade = eq.ItemInstance.ShownSecondUpgrade(player.CharacterId),
                 RuneLevel = eq.ItemInstance.ShownRuneLevel()
             };
