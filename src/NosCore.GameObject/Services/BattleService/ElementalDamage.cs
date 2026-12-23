@@ -56,7 +56,8 @@ public static class ElementalDamage
     // A skill carries the attacker's element when it has the same one, and so does a neutral skill of a
     // player who is not transformed.
     public static byte HitElement(CombatStats attacker, SkillInfo skill) =>
-        skill.Element == attacker.Element || (skill.Element == 0 && attacker is { IsPlayer: true, IsTransformed: false })
+        !attacker.ElementNullified
+        && (skill.Element == attacker.Element || (skill.Element == 0 && attacker is { IsPlayer: true, IsTransformed: false }))
             ? attacker.Element
             : (byte)0;
 }

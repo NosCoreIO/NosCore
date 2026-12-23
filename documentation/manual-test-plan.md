@@ -873,6 +873,14 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under 110/11 every dodge heals a flat amount; under 110/51 every dodge heals that percent of
       the HP you are missing. At full HP a dodge heals nothing
 
+### Eliminate shadows — card 90, BCard type 42 subtype 51
+
+Holy Hammer (skill 876) and Holy Cross (skill 895) put it on their target with a 70% chance.
+
+- [ ] A monster of the shadow element hits you for less while it bears the card, and for its usual damage once
+      it ends
+- [ ] The card does not change the damage of a monster of another element
+
 ### Damage bonuses by place — BCard type 131 subtype 11, type 90 subtypes 21 and 41
 
 - [ ] A card with 131/11 raises your damage on monsters inside a raid or a family raid by its value,
@@ -8726,7 +8734,7 @@ A character with a few Sealed Vessels (1945) in the Main bag.
       Slade Golem, level 70) on the character's cell, and the stack drops by one
 - [ ] The released monster does not come back once killed
 - [ ] In Glacernon the vessel is refused with "That cannot be used here." and the stack is kept
-- [ ] Wear an item with 90/21 or 90/41 and hit the released monster: the numbers grow by the card's
+- [ ] Wear an item with 90/21 or 90/41, or the title of item 9341 (101/21), and hit the released monster: the numbers grow by the card's
       first value. Hitting an ordinary monster of the same kind (a Pink Jelly) shows the usual numbers
 
 ### Suction Funnel
