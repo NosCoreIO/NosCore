@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 ArgumentType = 2,
                 Game18NArguments = { item.ItemVNum.ToString(), amount }
             };
-            return pubSubHub.SendMessageAsync(new PostedPacket
+            return pubSubHub.AnnounceAsync(new PostedPacket
             {
                 Packet = packetSerializer.Serialize(new[] { line }),
                 ReceiverType = ReceiverType.OnlySomeone,

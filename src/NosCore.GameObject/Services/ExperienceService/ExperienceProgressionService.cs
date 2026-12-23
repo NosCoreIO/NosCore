@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (shownToEveryone && player.Family is { } memberFamily)
                 {
-                    await pubSubHub.SendMessageAsync(new FamilyMemberLevelData
+                    await pubSubHub.AnnounceAsync(new FamilyMemberLevelData
                     {
                         FamilyId = memberFamily.FamilyId,
                         CharacterId = player.CharacterId,

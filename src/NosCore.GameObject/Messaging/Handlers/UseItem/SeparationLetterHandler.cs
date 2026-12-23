@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             else
             {
-                await pubSubHub.SendMessageAsync(new RelationsChangedData { CharacterId = spouseId });
+                await pubSubHub.AnnounceAsync(new RelationsChangedData { CharacterId = spouseId });
             }
         }
     }

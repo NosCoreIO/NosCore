@@ -63,7 +63,7 @@ namespace NosCore.GameObject.Services.FriendService
             }
             else
             {
-                await pubSubHub.SendMessageAsync(new RelationsChangedData { CharacterId = characterId });
+                await pubSubHub.AnnounceAsync(new RelationsChangedData { CharacterId = characterId });
             }
 
             await friendList.RefreshAsync(session.Character);

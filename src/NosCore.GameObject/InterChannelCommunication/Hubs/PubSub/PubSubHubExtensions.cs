@@ -9,6 +9,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -87,5 +88,29 @@ public static class PubSubHubExtensions
             RelationType = rel.RelationType,
             CharacterRelationId = rel.CharacterRelationId
         }).ToList();
+    }
+
+    // For telling others about something already done: a master that does not answer is counted by the
+    // metrics, and does not fail what was done.
+    public static async Task AnnounceAsync(this IPubSubHub pubSubHub, List<IMessage> messages)
+    {
+        try
+        {
+            await pubSubHub.SendMessagesAsync(messages);
+        }
+        catch (MasterUnavailableException)
+        {
+        }
+    }
+
+    public static async Task AnnounceAsync(this IPubSubHub pubSubHub, IMessage message)
+    {
+        try
+        {
+            await pubSubHub.SendMessageAsync(message);
+        }
+        catch (MasterUnavailableException)
+        {
+        }
     }
 }

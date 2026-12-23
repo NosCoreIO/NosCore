@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Attributes;
@@ -295,8 +296,20 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     return false;
                 }
 
-                if (!await ExecuteOnMapAsync(handler, packet, session, attr))
+                var wasInGame = session.Life.State == SessionState.InGame;
+                try
                 {
+                    if (!await ExecuteOnMapAsync(handler, packet, session, attr))
+                    {
+                        return false;
+                    }
+                }
+                // Signing in and entering the world cannot go on without the master, a player already in it can.
+                catch (MasterUnavailableException ex) when (wasInGame && session.Life.State == SessionState.InGame)
+                {
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.PACKET_NEEDS_THE_MASTER], packet.Header);
+                    Refused("master_unavailable");
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
                     return false;
                 }
 

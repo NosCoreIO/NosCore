@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -376,6 +377,22 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .And(TheBuyerHasOnly_Gold, 500L)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APurchaseStandsWhenTheSellerCannotBeTold()
+        {
+            await new Spec("A purchase is answered as usual when the master is gone before the seller is told")
+                .Given(CharacterHasGold_, 500L)
+                .And(TheListingIsStillForSale)
+                .And(TheMasterStopsAnswering)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(TheBuyIsAnsweredInTheGamesOrder)
+                .ExecuteAsync();
+        }
+
+        private void TheMasterStopsAnswering() =>
+            World.PubSubHub.Setup(x => x.SendMessageAsync(It.IsAny<IMessage>()))
+                .ThrowsAsync(new MasterUnavailableException("SendMessage", new TimeoutException()));
 
         private void TheListingIsSoldToSomeoneElse() =>
             Listings.Setup(s => s.SellAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>()))

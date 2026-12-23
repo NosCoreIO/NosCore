@@ -43,10 +43,10 @@ public static class MessageBusExtensions
         {
             return await invoke();
         }
-        catch (TimeoutException)
+        catch (TimeoutException ex)
         {
             NosCoreMetrics.MasterRequestTimeouts.Add(1, type);
-            throw;
+            throw new MasterUnavailableException(request.GetType().Name, ex);
         }
         finally
         {

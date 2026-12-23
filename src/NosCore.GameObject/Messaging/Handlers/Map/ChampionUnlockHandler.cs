@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
 
             if (character.Family is { } family)
             {
-                await pubSubHub.SendMessageAsync(new FamilyMemberLevelData
+                await pubSubHub.AnnounceAsync(new FamilyMemberLevelData
                 {
                     FamilyId = family.FamilyId,
                     CharacterId = character.CharacterId,
