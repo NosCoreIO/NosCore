@@ -6,12 +6,14 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -24,12 +26,9 @@ using NosCore.GameObject.Services.InventoryService;
 namespace NosCore.GameObject.Services.MinilandService;
 
 public class MinilandVisitService(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMinilandService minilandService,
-        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
+        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IMapSpotCatalog mapSpots, IClock clock)
     : IMinilandVisitService
 {
-    private const short ArrivalX = 5;
-    private const short ArrivalY = 8;
-
     public async Task InviteAsync(ClientSession owner, string characterName)
     {
         if (string.IsNullOrWhiteSpace(characterName))
@@ -145,9 +144,9 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
                 return;
             }
 
-            if (invitations.TryRemove(character.CharacterId, out _))
+            if (mapSpots.Find(MapSpotType.MinilandArrival) is { } invitedArrival && invitations.TryRemove(character.CharacterId, out _))
             {
-                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, ArrivalX, ArrivalY);
+                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, invitedArrival.MapX, invitedArrival.MapY);
             }
 
             return;
@@ -180,6 +179,9 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
             return;
         }
 
-        await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, ArrivalX, ArrivalY);
+        if (mapSpots.Find(MapSpotType.MinilandArrival) is { } arrival)
+        {
+            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, arrival.MapX, arrival.MapY);
+        }
     }
 }

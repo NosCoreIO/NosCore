@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
     {
         private TestWorld World;
         private Act4Ship _service;
+        private const long Fare = 50000;
+
         private ClientSession _session;
         private Mock<IScriptedInstanceService> _scriptedInstances;
         private Mock<IMapChangeService> _mapChange;
@@ -55,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(0);
             _session.Character.Faction = FactionType.Angel;
-            _session.Character.Gold = Act4Ship.Fare;
+            _session.Character.Gold = Fare;
         }
 
         [TestMethod]
@@ -224,7 +226,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .And(ThePlayerIsShortOfTheFare)
                 .WhenAsync(TheCrossingEnds_, EndStateType.Success)
                 .Then(TheyShouldBeToldTheyLackGold)
-                .And(TheGoldShouldBe_, Act4Ship.Fare - 1)
+                .And(TheGoldShouldBe_, Fare - 1)
                 .And(ThePlayerShouldBeSentBackAshore)
                 .ExecuteAsync();
         }
@@ -237,7 +239,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .And(TheShipCanSail)
                 .AndAsync(Boarding)
                 .WhenAsync(TheCrossingEnds_, EndStateType.Timeout)
-                .Then(TheGoldShouldBe_, Act4Ship.Fare)
+                .Then(TheGoldShouldBe_, Fare)
                 .And(ThePlayerShouldBeSentBackAshore)
                 .ExecuteAsync();
         }
@@ -263,7 +265,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         private void TheShipCanSail()
         {
             _deck = World.GetBaseMap(TestWorld.ShopMapId);
-            var script = new Mock<IInstanceScript>().Object;
+            var script = Mock.Of<IInstanceScript>(s => s.Definition == new ScriptedInstanceDefinition { Deck = new DeckArea(0, 0, 1, 1) });
             _scriptedInstances.Setup(s => s.LoadScriptAsync(Act4Ship.Script)).ReturnsAsync(script);
             _scriptedInstances.Setup(s => s.InstantiateAsync(script, MapInstanceType.NormalInstance, It.IsAny<IInstanceRunHost>()))
                 .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
@@ -303,7 +305,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
             _otherAngel = await World.CreateSessionAsync();
             _otherAngel.Character.MapInstance = World.GetBaseMap(0);
             _otherAngel.Character.Faction = FactionType.Angel;
-            _otherAngel.Character.Gold = Act4Ship.Fare;
+            _otherAngel.Character.Gold = Fare;
             await _service.BoardAsync(_otherAngel);
         }
 
@@ -348,7 +350,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
 
         private void ThePlayerIsNeutral() => _session.Character.Faction = FactionType.Neutral;
 
-        private void ThePlayerIsShortOfTheFare() => _session.Character.Gold = Act4Ship.Fare - 1;
+        private void ThePlayerIsShortOfTheFare() => _session.Character.Gold = Fare - 1;
 
         private Task Boarding() => _service.BoardAsync(_session);
 

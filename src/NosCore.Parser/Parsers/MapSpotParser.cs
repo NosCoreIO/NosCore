@@ -32,6 +32,7 @@ namespace NosCore.Parser.Parsers
                     MapId = s.Value.MapId,
                     MapX = s.Value.X,
                     MapY = s.Value.Y,
+                    Size = s.Value.Size,
                 })
                 .ToList();
 

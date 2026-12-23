@@ -39,8 +39,6 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         public const string MukrashScript = "moritius-ship-mukrash";
         public const string SaintMariaScript = "moritius-ship-saint-maria";
 
-        private static readonly (short X, short Y, short Width, short Height) DeckArea = (6, 22, 1, 1);
-
         protected override TimeSpan LandingDelay => TimeSpan.Zero;
 
         protected override string ScriptOf((MoritiusShip Ship, long PassengerId) sailing) =>
@@ -64,7 +62,7 @@ namespace NosCore.GameObject.Services.MoritiusShipService
                 Sailings.TryRemove(sailed, out _);
             }
 
-            if (await BoardAsync(session, (ship, character.VisualId), null, DeckArea))
+            if (await BoardAsync(session, (ship, character.VisualId), null))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
                     Game18NConstString.TransportToMoritiusShortly, 4, (long)CrossingTime(ship).TotalSeconds));
@@ -74,9 +72,13 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         protected override Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
-            return end == EndStateType.Success && mapSpots.Find(MapSpotType.MoritiusShipLanding) is { } landing
-                ? MapChange.ChangeMapAsync(session, landing.MapId, landing.MapX, landing.MapY)
-                : MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+            if (end != EndStateType.Success || mapSpots.Find(MapSpotType.MoritiusShipLanding) is not { } landing)
+            {
+                return MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+            }
+
+            var (x, y) = LandingCell(landing);
+            return MapChange.ChangeMapAsync(session, landing.MapId, x, y);
         }
     }
 }

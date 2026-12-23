@@ -290,6 +290,7 @@ from midnight shifted by `Offset`, and announces itself with a countdown first.
 | `Requiring(vnum, n)`, `RequiringCleared(timeSpaceId)` | What entering costs or needs |
 | `RequiringWornAmulet(vnum, refusal)` | An amulet every member must wear to take part, and the line a player without it is shown |
 | `StartingAt(x, y)`, `AlsoStartingAt(x, y)` | Where the players land in the first room; a raid deals its members in joining order between the start cells |
+| `BoardedOn(x, y, width, height)` | The part of a ship's deck its passengers board on |
 | `WithBoss(vnum)` | The monster a raid team's call for members names the raid by |
 | `WithRaidHudValue(value)` | The last number of the raid's `raidbf` and `raidmbf` banners |
 | `InAct6(raidfPackets)` | An Act 6 raid, which closes its members' team window before moving them in |

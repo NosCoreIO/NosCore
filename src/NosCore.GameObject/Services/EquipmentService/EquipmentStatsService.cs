@@ -145,7 +145,7 @@ public sealed class EquipmentStatsService(
                 EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet =>
                     CellonOptions.Add(stats, options, bcards),
                 EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon =>
-                    WeaponShellOptions.Add(stats, options, bcards, raceDamage),
+                    WeaponShellOptions.Add(stats, options, bcards, raceDamage, cardCatalog),
                 EquipmentType.Armor => ArmorShellOptions.Add(stats, options, bcards, debuffResistances),
                 EquipmentType.Fairy when !piece.IsBoundToAnother(character.CharacterId) => FairyOptions.Add(stats, options, bcards),
                 _ => stats,

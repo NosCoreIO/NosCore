@@ -112,6 +112,8 @@ namespace NosCore.Database
         public virtual DbSet<TeamBlessingMember>? TeamBlessingMember { get; set; }
         public virtual DbSet<MapSpot>? MapSpot { get; set; }
 
+        public virtual DbSet<ServicePrice>? ServicePrice { get; set; }
+
         public virtual DbSet<EquipmentSet>? EquipmentSet { get; set; }
 
         public virtual DbSet<EquipmentSetPiece>? EquipmentSetPiece { get; set; }

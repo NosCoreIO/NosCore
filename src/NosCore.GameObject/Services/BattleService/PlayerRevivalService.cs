@@ -27,12 +27,14 @@ using NosCore.Shared.I18N;
 using NodaTime;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -40,12 +42,12 @@ using NosCore.Packets.Interfaces;
 namespace NosCore.GameObject.Services.BattleService;
 
 // Client-driven revive branch after the death dlgi. Three flavours:
-//   Type 0 — "continue here": free at lvl<=20; lvl>20 costs 10x Seed of Power
+//   Type 0 — "continue here": free at low level; then it costs Seeds of Power
 //            and only restores HP/MP to 50%. Not enough seeds =>
 //            fall through to the save-point branch with an info message.
 //   Type 1 — "save point": warp to the respawn stored by IRespawnService,
 //            full HP/MP restore.
-//   Type 2 — "arena" (PVP respawn): −100 gold, full HP/MP, same map, and the arena revival card
+//   Type 2 — "arena" (PVP respawn): costs gold, full HP/MP, same map, and the arena revival card
 //            ("Invincible in PvP"). Only offered inside an arena.
 //
 // In the Land of Death, type 0 spends a Saver for a full revive on the spot and type 1 goes back
@@ -60,6 +62,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     IBuffService buffService,
     ICardCatalog cardCatalog,
     IItemCatalog itemCatalog,
+    IServicePriceCatalog prices,
     ILandOfDeathService landOfDeathService,
     ILevelRequirementService levelRequirementService,
     IScriptedInstanceService scriptedInstanceService,
@@ -71,8 +74,6 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan InstantCombatNoticeDelay = TimeSpan.FromMilliseconds(2300);
     public static readonly TimeSpan InstantCombatReturnDelay = TimeSpan.FromMilliseconds(300);
-    private const short SeedsRequired = 10;
-    private const long ArenaReviveCost = 100;
 
     public async Task AnswerAsync(ClientSession session, RevivalType type)
     {
@@ -131,7 +132,8 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         if (!levelRequirementService.RevivesForFree(character.Level))
         {
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
-            if (character.Inventory.CountItem(seedOfPower) < SeedsRequired)
+            if (prices.Find(ServicePriceType.Revival) is not { } price
+                || character.Inventory.CountItem(seedOfPower) < price.SeedsOfPower)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSeedOfPower));
                 await ReviveAtSavePointAsync(session,
@@ -140,9 +142,9 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
             }
 
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
-                seedOfPower, SeedsRequired));
+                seedOfPower, price.SeedsOfPower));
             await session.SendPacketsAsync(
-                inventoryService.RemoveItemAmountByVNum(character, seedOfPower, SeedsRequired));
+                inventoryService.RemoveItemAmountByVNum(character, seedOfPower, price.SeedsOfPower));
             percent = 50;
         }
 
@@ -166,13 +168,13 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
     private async Task ReviveInArenaAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.Gold < ArenaReviveCost)
+        if (prices.Find(ServicePriceType.ArenaRevival) is not { } price || character.Gold < price.Gold)
         {
             await ReviveAtSavePointAsync(session);
             return;
         }
 
-        await character.SpendGoldAsync(ArenaReviveCost);
+        await character.SpendGoldAsync(price.Gold);
         await ReviveHereAsync(session, 100);
         await ApplyArenaProtectionAsync(character);
     }

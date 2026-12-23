@@ -11,6 +11,7 @@ public class Act5Ship : ShipScript
     {
         Definition = InstanceDefinitionBuilder.Named(0, "act5-ship", "act5-ship")
             .WithMapRoom(148, ShownDeck, out _, Sailor)
+            .BoardedOn(22, 34, 3)
             .Build();
     }
 }

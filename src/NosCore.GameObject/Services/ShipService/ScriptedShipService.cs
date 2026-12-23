@@ -6,6 +6,7 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -17,7 +18,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,10 +35,9 @@ namespace NosCore.GameObject.Services.ShipService
     {
         protected readonly ConcurrentDictionary<TSailing, ScriptedInstanceRun> Sailings = new();
         protected IMapChangeService MapChange => mapChangeService;
-        protected IMapInstanceAccessorService MapInstances => mapInstanceAccessorService;
         protected IClock Clock => clock;
         private readonly SemaphoreSlim _sailingLock = new(1, 1);
-        private readonly Dictionary<string, IInstanceScript> _scripts = [];
+        private readonly ConcurrentDictionary<string, IInstanceScript> _scripts = new();
 
         public Task DisembarkAsync(ClientSession session)
         {
@@ -61,24 +60,29 @@ namespace NosCore.GameObject.Services.ShipService
         // Where the passengers go once the run of their sailing has ended.
         protected abstract Task SailAsync(ClientSession session, EndStateType? end);
 
-        // Puts the passenger on a free cell of the deck area of the sailing's run, starting the run if needed.
+        // Puts the passenger on a free cell of the deck of the sailing's run, starting the run if needed.
         // A run without an opening time starts when its first passenger enters.
-        protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt,
-            (short X, short Y, short Width, short Height) deckArea)
+        protected async Task<bool> BoardAsync(ClientSession session, TSailing sailing, Instant? openedAt)
         {
             if (await GetOrCreateDeckAsync(sailing, openedAt) is not { } deck
-                || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship)
+                || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship
+                || _scripts[ScriptOf(sailing)].Definition.Deck is not { } area)
             {
                 return false;
             }
 
-            var (x, y) = FreeSpot(ship, deckArea);
+            var (x, y) = FreeSpot(ship, area.X, area.Y, area.Width, area.Height);
             await mapChangeService.ChangeMapInstanceAsync(session, deck, x, y);
             return true;
         }
 
-        protected (short X, short Y) FreeSpot(MapInstance map, (short X, short Y, short Width, short Height) area) =>
-            map.Map.RandomWalkableCell(random, area.X, area.Y, area.Width, area.Height) ?? (area.X, area.Y);
+        protected (short X, short Y) LandingCell(MapSpotDto landing) =>
+            mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } map
+                ? FreeSpot(map, landing.MapX, landing.MapY, landing.Size, landing.Size)
+                : (landing.MapX, landing.MapY);
+
+        private (short X, short Y) FreeSpot(MapInstance map, short x, short y, short width, short height) =>
+            map.Map.RandomWalkableCell(random, x, y, width, height) ?? (x, y);
 
         private async Task<Guid?> GetOrCreateDeckAsync(TSailing sailing, Instant? openedAt)
         {

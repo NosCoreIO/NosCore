@@ -216,6 +216,7 @@
   "ITEM_TARGET_MONSTERS_PARSED": "{Rows} target monsters imported for {Items} items",
   "TEAM_BLESSINGS_PARSED": "{Rows} NosMate team blessings imported",
   "MAP_SPOTS_PARSED": "{Spots} event spots imported",
+  "SERVICE_PRICES_PARSED": "{Prices} service prices imported",
   "SHOP_TYPE_SERVICES_PARSED": "{Services} NPC services imported for {ShopTypes} shop types",
   "INSTANT_COMBAT_PARSED": "{Monsters} Instant Combat monster lines, {Drops} prize lines and {Prizes} prize requirements imported",
   "BOX_CONTENTS_PARSED": "{Boxes} boxes and packs get their {Rolls} items",

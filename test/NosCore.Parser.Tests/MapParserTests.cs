@@ -46,7 +46,7 @@ namespace NosCore.Parser.Tests
             File.WriteAllText(Path.Combine(_tempFolder, "MapIDData.dat"), content);
 
         [TestMethod]
-        public async Task MapParser_MarksTheArenas()
+        public async Task MapParser_MarksTheArenasAndWhereSignpostsGo()
         {
             WriteMapIdDat("");
             var maps = Path.Combine(_tempFolder, "map");
@@ -64,6 +64,8 @@ namespace NosCore.Parser.Tests
             await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>());
 
             Assert.AreEqual(ArenaType.None, saved.Single(m => m.MapId == 1).Arena);
+            Assert.IsTrue(saved.Single(m => m.MapId == 1).AllowsSignposts);
+            Assert.IsFalse(saved.Single(m => m.MapId == 2006).AllowsSignposts);
             Assert.AreEqual(ArenaType.Individual, saved.Single(m => m.MapId == 2006).Arena);
             Assert.AreEqual(ArenaType.Family, saved.Single(m => m.MapId == 2106).Arena);
         }

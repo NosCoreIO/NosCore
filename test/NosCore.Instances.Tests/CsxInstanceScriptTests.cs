@@ -591,6 +591,16 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("act4-ship", 28, 22, 7, 13)]
+        [DataRow("act5-ship", 22, 34, 3, 1)]
+        [DataRow("moritius-ship-mukrash", 6, 22, 1, 1)]
+        [DataRow("moritius-ship-saint-maria", 6, 22, 1, 1)]
+        public async Task AShipNamesTheDeckItsPassengersBoardOn(string ship, int x, int y, int width, int height)
+        {
+            Assert.AreEqual(new DeckArea((short)x, (short)y, (short)width, (short)height), (await LoadAsync(ship)).Definition.Deck);
+        }
+
+        [TestMethod]
         public async Task TheShipBringsTheCaptainAboardAndOnlyHim()
         {
             var room = (await LoadAsync("act4-ship")).Definition.Rooms.Single();

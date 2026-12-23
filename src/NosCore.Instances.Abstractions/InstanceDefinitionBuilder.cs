@@ -35,6 +35,7 @@ namespace NosCore.Instances.Abstractions
         private byte _teamSizeMaximum;
         private short _startX;
         private short _startY;
+        private DeckArea? _deck;
         private long _gold;
         private decimal _goldPerKill;
         private long? _recordCost;
@@ -80,6 +81,12 @@ namespace NosCore.Instances.Abstractions
         {
             _startX = x;
             _startY = y;
+            return this;
+        }
+
+        public InstanceDefinitionBuilder BoardedOn(short x, short y, short width = 1, short height = 1)
+        {
+            _deck = new DeckArea(x, y, width, height);
             return this;
         }
 
@@ -288,6 +295,7 @@ namespace NosCore.Instances.Abstractions
                 TeamSizeMaximum = _teamSizeMaximum,
                 StartX = _startX,
                 StartY = _startY,
+                Deck = _deck,
                 MoreStarts = [.. _moreStarts],
                 RequiredItems = [.. _required],
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],

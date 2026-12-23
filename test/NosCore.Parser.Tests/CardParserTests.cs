@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Database;
 using NosCore.Parser.Parsers;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -121,6 +122,23 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(CardTrigger.SpouseInGroup, _savedCards.Single(c => c.CardId == 319).Trigger);
             Assert.AreEqual(CardTrigger.ArenaRevival, _savedCards.Single(c => c.CardId == 169).Trigger);
             Assert.AreEqual(CardTrigger.LowLevelCharacter, _savedCards.Single(c => c.CardId == 684).Trigger);
+        }
+
+        [TestMethod]
+        public async Task CardParser_NamesTheDebuffFamilyAndTheShellOptionOfEachCard()
+        {
+            CreateTestFile(CreateCardData(cardId: 190, group: 122) + "\r\n" + CreateCardData(cardId: 7, group: 4) + "\r\n"
+                + CreateCardData(cardId: 5, group: 9));
+
+            await World.Create<CardParser>().InsertCardsAsync(_tempFolder);
+
+            var bleeding = _savedCards.Single(c => c.CardId == 190);
+            Assert.AreEqual(DebuffFamily.Bleeding, bleeding.DebuffFamily);
+            Assert.AreEqual(WeaponShellOptionType.Bleeding, bleeding.WeaponShellOption);
+            var blackout = _savedCards.Single(c => c.CardId == 7);
+            Assert.AreEqual(DebuffFamily.Blackout, blackout.DebuffFamily);
+            Assert.IsNull(blackout.WeaponShellOption);
+            Assert.AreEqual(DebuffFamily.None, _savedCards.Single(c => c.CardId == 5).DebuffFamily);
         }
 
         [TestMethod]

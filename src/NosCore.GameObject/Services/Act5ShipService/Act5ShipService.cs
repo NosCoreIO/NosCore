@@ -45,10 +45,6 @@ namespace NosCore.GameObject.Services.Act5ShipService
         // Also the length of the act5-ship script.
         public static readonly Duration BoardingOpensFor = Duration.FromMinutes(2);
 
-        private static readonly (short X, short Y, short Width, short Height) DeckArea = (22, 34, 3, 1);
-
-        private const short LandingSize = 3;
-
         protected override string ScriptOf(Instant sailing) => Script;
 
         public async Task BoardAsync(ClientSession session)
@@ -72,7 +68,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
                 Sailings.TryRemove(sailed, out _);
             }
 
-            if (!await BoardAsync(session, departure, departure - BoardingOpensFor, DeckArea))
+            if (!await BoardAsync(session, departure, departure - BoardingOpensFor))
             {
                 return;
             }
@@ -102,9 +98,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
                 return;
             }
 
-            var (x, y) = MapInstances.GetBaseMapById(landing.MapId) is { } harbour
-                ? FreeSpot(harbour, (landing.MapX, landing.MapY, LandingSize, LandingSize))
-                : (landing.MapX, landing.MapY);
+            var (x, y) = LandingCell(landing);
             await MapChange.ChangeMapAsync(session, landing.MapId, x, y);
         }
 
