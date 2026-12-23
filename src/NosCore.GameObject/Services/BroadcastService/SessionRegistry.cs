@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Services.BroadcastService
             return AllSessions
                 .Select(s => s.Sender as ClientSession)
                 .Where(s => s?.HasSelectedCharacter == true)
-                .FirstOrDefault(s => s != null && predicate(s));
+                .FirstOrDefault(s => s != null && Matches(s, s, predicate));
         }
 
         public IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null)
@@ -189,7 +189,20 @@ namespace NosCore.GameObject.Services.BroadcastService
                 .Where(s => s?.HasSelectedCharacter == true)
                 .Cast<ClientSession>();
 
-            return predicate == null ? sessions : sessions.Where(predicate);
+            return predicate == null ? sessions : sessions.Where(s => Matches(s, s, predicate));
+        }
+
+        // A player can leave between being found here and what the caller reads of them; that is no match, not an error.
+        private static bool Matches<T>(ClientSession session, T subject, Func<T, bool> predicate)
+        {
+            try
+            {
+                return predicate(subject);
+            }
+            catch (InvalidOperationException) when (!session.HasPlayerEntity)
+            {
+                return false;
+            }
         }
 
         public IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId)
@@ -226,14 +239,11 @@ namespace NosCore.GameObject.Services.BroadcastService
         {
             foreach (var (_, session) in _sessionsByChannelId)
             {
-                if (session.Sender is ClientSession clientSession && clientSession.HasPlayerEntity)
+                if (session.Sender is ClientSession clientSession && clientSession.TryGetCharacter(out var found)
+                    && Matches(clientSession, found, predicate))
                 {
-                    var c = clientSession.Character;
-                    if (predicate(c))
-                    {
-                        character = c;
-                        return true;
-                    }
+                    character = found;
+                    return true;
                 }
             }
             character = default;
@@ -242,13 +252,14 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<PlayerComponentBundle> GetCharacters(Func<PlayerComponentBundle, bool>? predicate = null)
         {
-            var characters = AllSessions
-                .Select(s => s.Sender)
-                .OfType<ClientSession>()
-                .Where(s => s.HasPlayerEntity)
-                .Select(s => s.Character);
-
-            return predicate == null ? characters : characters.Where(predicate);
+            foreach (var session in AllSessions)
+            {
+                if (session.Sender is ClientSession clientSession && clientSession.TryGetCharacter(out var character)
+                    && (predicate == null || Matches(clientSession, character, predicate)))
+                {
+                    yield return character;
+                }
+            }
         }
 
         public IEnumerable<SessionInfo> GetSessionsByGroup(long groupId)
