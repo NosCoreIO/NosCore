@@ -17,6 +17,8 @@ using NosCore.Algorithm.MonsterLevelDamageService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.DamageSteps;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -49,6 +51,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private static readonly PropertyInfo[] Stats = typeof(CombatStats).GetProperties();
 
+        private static readonly IEnumerable<BCardEffect> StatEffects = typeof(IBCardStatEffect).Assembly.GetTypes()
+            .Where(type => type.IsAssignableTo(typeof(IBCardStatEffect)))
+            .SelectMany(type => type.GetCustomAttributes<HandlesBCardAttribute>()).Select(handles => handles.Effect).Distinct().Order();
+
         [TestMethod]
         public async Task TheDocumentationShowsEveryStep()
         {
@@ -71,6 +77,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             foreach (var row in Rows(stat => !stepsReading.Contains(stat)))
             {
                 page.Append($"\n| {string.Join(", ", row)} | {row.Key.Effects} |");
+            }
+
+            var shown = effects.SelectMany(effect => effect).ToHashSet();
+            page.Append("\n\n## Card effects that need a situation this page does not set up\n\nA raid, PvP, a stack of hits, a summon at one's side or another effect to act on.\n");
+            foreach (var effect in StatEffects.Where(effect => !shown.Contains(effect)))
+            {
+                page.Append($"\n- {effect}");
             }
 
             await Verify(page.Append('\n').ToString(), "md").UseDirectory("../../../../documentation").UseFileName("damage-formula");
@@ -151,12 +164,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var world = await TestWorld.CreateAsync();
             var player = (await world.CreateSessionAsync()).Character;
             player.MaxHp = 1000;
-            player.Hp = 500;
+            // What the effects that only count under a condition ask for: heat points, tokens, and below a synchronisation
+            // card, a debuff and the card a line names.
+            player.GaugePoints = 20 * SpecialistGaugeComponent.PointsPerToken;
 
             var worn = default(LastingEffects);
             var lasting = new Mock<ILastingEffectService>();
             lasting.Setup(s => s.Of(player)).Returns(() => worn);
             world.Inject(lasting.Object);
+            var synchronised = new BCardDto
+            {
+                Type = BCardEffect.HeroSummonAndSyncHeroSummonChanceOnAttackSkill.Type(),
+                SubType = BCardEffect.HeroSummonAndSyncHeroSummonChanceOnAttackSkill.SubType()
+            };
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(s => s.GetActiveBuffs(player)).Returns(new short[] { 20, 30 }
+                .Select(card => new BuffInstance(card, BuffType.Bad, null, default, default, [synchronised])).ToList());
+            world.Inject(buffs.Object);
             var stats = world.Create<BattleStatsProvider>();
 
             var changes = new HashSet<(string Stat, BCardEffect Effect)>();
@@ -164,16 +188,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 var gear = new EquipmentStats { Element = element, FairyWorn = true, HitRate = 100, CloseDefence = 100, DistanceDefence = 100,
                     MagicDefence = 100, DefenceDodge = 100, DistanceDefenceDodge = 100 };
-                // A line no effect claims, so that both sides are folded.
-                var bare = Holding(new BCardDto());
-                foreach (var effect in Enum.GetValues<BCardEffect>().Distinct())
+                foreach (var (hp, act) in new (int, byte)[] { (1000, 8), (500, 9), (100, 10) })
                 {
-                    var held = Holding(new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 20, SecondData = 30 });
-                    changes.UnionWith(Stats.Where(stat => stat.Name != nameof(CombatStats.Buffs) && !Equals(stat.GetValue(bare), stat.GetValue(held)))
-                        .Select(stat => (stat.Name, effect)));
+                    player.Hp = hp;
+                    player.MapInstance.ExpansionAct = act;
+                    // A line no effect claims, so that both sides are folded.
+                    var bare = With(new BCardDto());
+                    foreach (var effect in Enum.GetValues<BCardEffect>().Distinct())
+                    {
+                        var with = With(new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 20, SecondData = 30 });
+                        changes.UnionWith(Stats.Where(stat => stat.Name != nameof(CombatStats.Buffs) && !Equals(stat.GetValue(bare), stat.GetValue(with)))
+                            .Select(stat => (stat.Name, effect)));
+                    }
                 }
 
-                CombatStats Holding(BCardDto line)
+                CombatStats With(BCardDto line)
                 {
                     worn = new LastingEffects(gear, [line]);
                     return stats.GetStats(player);
