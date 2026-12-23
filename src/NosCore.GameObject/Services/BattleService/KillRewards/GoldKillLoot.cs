@@ -39,10 +39,8 @@ public sealed class GoldKillLoot(
     ILogger<GoldKillLoot> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IKillLoot
 {
-    // The traces show gold on 8 of 159 kills of open-map monsters near the player's level. They hold no kill whose
-    // loot every attacker shares, so those still always pay.
-    private const int ChancePercent = 5;
-    private const int SharedChancePercent = 100;
+    // No trace holds a kill whose loot every attacker shares, so those still always pay.
+    private const int SharedChance = 1;
 
     private const int RollScale = 10_000;
 
@@ -58,9 +56,9 @@ public sealed class GoldKillLoot(
 
         var (minGold, maxGold) = monsterGoldService.GetGoldDrop(mob.Level);
         var goldAmount = random.Next(minGold, maxGold + 1) * catalog.GetGoldMultiplier(mapInstance.Map.MapId);
-        var chance = kill.SharesLoot() ? SharedChancePercent : ChancePercent;
+        var chance = kill.SharesLoot() ? SharedChance : monsterGoldService.GetGoldDropChance(mob.Level, mob.IsHostile && mob.CanWalk);
         var share = loot.Owner is { } owner ? levelPenaltyService.GetGoldPenalty(owner.Level, mob.Level) : 1;
-        if (random.Next(0, RollScale) >= chance * share * RollScale / 100)
+        if (random.Next(0, RollScale) >= chance * share * RollScale)
         {
             return;
         }
