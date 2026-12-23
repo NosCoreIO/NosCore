@@ -172,16 +172,14 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return false;
             }
 
-            // Once its slot row is gone, an instance or an empty warehouse left behind is unreachable.
-            _ = await itemInstanceDao.TryDeleteAsync(item.ItemInstanceId);
-
-            var remainingItemsInWarehouse = await warehouseItemDao.Where(wi => wi.WarehouseId == item.WarehouseId).AnyAsync();
-            if (!remainingItemsInWarehouse)
+            // A delete that fails means someone else changed the item or the warehouse meanwhile: nothing is withdrawn then.
+            if (await itemInstanceDao.TryDeleteAsync(item.ItemInstanceId) == null)
             {
-                _ = await warehouseDao.TryDeleteAsync(item.WarehouseId);
+                return false;
             }
 
-            return true;
+            var remainingItemsInWarehouse = await warehouseItemDao.Where(wi => wi.WarehouseId == item.WarehouseId).AnyAsync();
+            return remainingItemsInWarehouse || await warehouseDao.TryDeleteAsync(item.WarehouseId) != null;
         }
 
         public Task<bool> DiscardItemAsync(Guid itemInstanceId) =>
