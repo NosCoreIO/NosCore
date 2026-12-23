@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             CollectionAssert.AreEqual(new[] { (20, false), (10, false) },
                 _bench.Fairy.OptionsNewestFirst().Select(o => (o.Value, o.IsLocked)).ToArray());
             var told = _bench.Session.LastPackets.OfType<PaComplPacket>().Single();
-            Assert.AreEqual((30, 2), (told.OptionValue, told.Level));
+            Assert.AreEqual((30, 2, true), (told.OptionValue, told.Level, told.Unknown));
             Assert.AreEqual(0, _bench.Count(_tool.ItemInstance.ItemVNum));
         }
 
