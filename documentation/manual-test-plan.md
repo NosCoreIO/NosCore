@@ -2347,6 +2347,11 @@ with Volcanic Roar on the quicklist:
 - [ ] Cast Volcanic Roar, then another skill: the icon turns back and Aftershocks is no longer usable
 - [ ] Cast Volcanic Roar, then let the basic attack run: Aftershocks stays usable
 
+As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
+
+- [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
+      go on cooldown with it
+
 ---
 
 ### Experience from kills
