@@ -280,7 +280,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.HitArea(origin, 5, 5, new HitArguments { SkillId = 1 }));
 
-            Assert.AreEqual(SuPacketHitMode.MissAoe, map.LastPackets.OfType<SuPacket>().Single(p => p.TargetId == monster.VisualId).HitMode);
+            Assert.AreEqual(SuPacketHitMode.ReflectionAoeMiss, map.LastPackets.OfType<SuPacket>().Single(p => p.TargetId == monster.VisualId).HitMode);
+        }
+
+        [TestMethod]
+        [DataRow(SuPacketHitMode.SuccessAttack, (byte)0, SuPacketHitMode.SuccessAttack, SuPacketHitMode.AttackedInAoe)]
+        [DataRow(SuPacketHitMode.CriticalAttack, (byte)0, SuPacketHitMode.CriticalAttack, SuPacketHitMode.AttackedInAoeCrit)]
+        [DataRow(SuPacketHitMode.NoDamageSuccess, (byte)0, SuPacketHitMode.NoDamageSuccess, SuPacketHitMode.AttackedInAoe)]
+        [DataRow(SuPacketHitMode.Miss, (byte)0, SuPacketHitMode.Miss, SuPacketHitMode.ReflectionAoeMiss)]
+        [DataRow(SuPacketHitMode.Miss, (byte)1, SuPacketHitMode.MissAoe, SuPacketHitMode.MissAoe)]
+        public async Task OnlyTheMainTargetIsDrawnAsStruck(SuPacketHitMode rolled, byte skillType, SuPacketHitMode main, SuPacketHitMode other)
+        {
+            var origin = await PlayerAsync();
+            IAliveEntity monster = World.SpawnMonster(100);
+            IAliveEntity neighbour = World.SpawnMonster(100);
+            var skill = Skill() with { Type = skillType, HitType = TargetHitType.SingleAoeTargetHit, TargetRange = 2 };
+            Lands(origin, monster, skill, new HitOutcome(rolled == SuPacketHitMode.Miss ? HitStatus.Missed : HitStatus.Landed, 0, rolled, false));
+            _targetResolver.Setup(r => r.Resolve(origin, monster, skill)).Returns(new[] { monster, neighbour });
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            map.LastPackets.Clear();
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+
+            var shown = map.LastPackets.OfType<SuPacket>().ToDictionary(p => p.TargetId, p => p.HitMode);
+            Assert.AreEqual((main, other), (shown[monster.VisualId], shown[neighbour.VisualId]));
         }
     }
 }
