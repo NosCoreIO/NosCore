@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Services.BattleService
             await TeleportRandomlyAsync(origin, skill);
 
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
-            await buffService.RevealAsync(origin);
+            await buffService.RevealAttackerAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
@@ -346,7 +346,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
-            await buffService.RevealAsync(origin);
+            await buffService.RevealAttackerAsync(origin);
             await RevealHiddenAroundAsync(origin, skill);
             skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
@@ -511,7 +511,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (aroundCaster)
             {
-                await buffService.RevealAsync(origin);
+                await buffService.RevealAttackerAsync(origin);
                 await RevealHiddenAroundAsync(origin, skill);
                 await summonService.SummonAlliesAsync(origin);
                 skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));

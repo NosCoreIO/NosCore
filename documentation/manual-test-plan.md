@@ -2152,7 +2152,11 @@ Use two clients on the same map.
       Booster: the other client stops drawing you and your name, and after 5 seconds you
       appear again where you stand
 - [ ] The same booster on the same skis on any other map leaves you in sight
-- [ ] While hidden, attack a monster: the other client sees you again at once
+- [ ] While hidden, attack a monster: the other client sees you again at once, and you read "Hiding will be
+      cancelled after attacking."
+- [ ] Hide with skill 851 (SP card 904) and have a monster or another player strike you: a miss leaves you
+      hidden, a blow that lands ends Hideout and you read "Hiding will be cancelled after being attacked."
+- [ ] Under Gas Cloud (SP card 8713, skill 1854) a blow leaves you hidden
 - [ ] A hostile monster does not notice a hidden player walking past, and one that was
       chasing you gives up when you hide
 - [ ] A monster that sees hidden things (BCard 40/52) still notices and attacks a hidden player
