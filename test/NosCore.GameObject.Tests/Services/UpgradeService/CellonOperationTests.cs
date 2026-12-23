@@ -43,8 +43,6 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
-        private Mock<IDao<EquipmentOptionDto, Guid>> _optionDao;
-        private List<EquipmentOptionDto> _persisted;
         private CellonOperation _operation;
         private InventoryItemInstance _jewel;
         private InventoryItemInstance _cellon;
@@ -56,18 +54,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _persisted = new List<EquipmentOptionDto>();
-
-            _optionDao = DaoMock.Create<EquipmentOptionDto, Guid>();
-            _optionDao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<EquipmentOptionDto>()))
-                .Returns((EquipmentOptionDto dto) =>
-                {
-                    _persisted.Add(dto);
-                    return Task.FromResult<EquipmentOptionDto?>(dto);
-                });
 
             _operation = new CellonOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
-                _optionDao.Object, new CellonService());
+                new CellonService());
         }
 
         [TestMethod]
@@ -79,29 +68,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CharacterHasGold_, 100_000L)
                 .And(NextRollWillBe_, 0.10)
                 .WhenAsync(CellonIsApplied)
-                .Then(PersistedOptionCountShouldBe_, 1)
-                .And(PersistedOptionTypeShouldBe_, CellonType.Hp)
-                .And(PersistedOptionValueShouldBe_, 37)
+                .Then(AddedOptionCountShouldBe_, 1)
+                .And(AddedOptionTypeShouldBe_, CellonType.Hp)
+                .And(AddedOptionValueShouldBe_, 37)
                 .And(JewelCellonCountShouldBe_, (byte)1)
                 .And(GoldShouldBe_, 99_300L)
                 .And(CellonSlotShouldBeEmpty)
                 .And(MessageShouldBe_, Game18NConstString.OptionAdded)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AnOptionThatCannotBeStoredSpendsNothing()
-        {
-            await new Spec("When the rolled option cannot be stored the jewel, the cellon and the gold stay as they were")
-                .Given(JewelWithOptions_, Array.Empty<CellonType>())
-                .And(CellonOfLevel_, 1)
-                .And(CharacterHasGold_, 100_000L)
-                .And(NextRollWillBe_, 0.10)
-                .And(TheOptionCannotBeStored)
-                .WhenAsync(ApplyingTheCellonFailsToStore)
-                .Then(JewelCellonCountShouldBe_, (byte)0)
-                .And(GoldShouldBe_, 100_000L)
-                .And(CellonsLeftShouldBe_, (short)1)
                 .ExecuteAsync();
         }
 
@@ -114,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CharacterHasGold_, 100_000L)
                 .And(NextRollWillBe_, 0.10)
                 .WhenAsync(CellonIsApplied)
-                .Then(PersistedOptionCountShouldBe_, 0)
+                .Then(AddedOptionCountShouldBe_, 0)
                 .And(JewelCellonCountShouldBe_, (byte)1)
                 .And(GoldShouldBe_, 99_300L)
                 .And(CellonSlotShouldBeEmpty)
@@ -147,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Then(MessageShouldBe_, Game18NConstString.CellonLevelHigherThanAccessory)
                 .And(GoldShouldBe_, 100_000L)
                 .And(CellonsLeftShouldBe_, (short)1)
-                .And(PersistedOptionCountShouldBe_, 0)
+                .And(AddedOptionCountShouldBe_, 0)
                 .ExecuteAsync();
         }
 
@@ -177,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .WhenAsync(CellonIsApplied)
                 .Then(NoPacketsShouldBeReturned)
                 .And(GoldShouldBe_, 100_000L)
-                .And(PersistedOptionCountShouldBe_, 0)
+                .And(AddedOptionCountShouldBe_, 0)
                 .ExecuteAsync();
         }
 
@@ -240,25 +213,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         // --- Thens ---
 
-        private void PersistedOptionCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _persisted.Count);
+        private List<EquipmentOptionDto> Added => ((WearableInstance)_jewel.ItemInstance).HasChangedOptions
+            ? ((WearableInstance)_jewel.ItemInstance).EquipmentOptions.NotNull() : [];
 
-        private void PersistedOptionTypeShouldBe_(CellonType expected) =>
-            Assert.AreEqual((byte)expected, _persisted[0].Type);
+        private void AddedOptionCountShouldBe_(int expected) =>
+            Assert.AreEqual(expected, Added.Count);
 
-        private void PersistedOptionValueShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _persisted[0].Value);
+        private void AddedOptionTypeShouldBe_(CellonType expected) =>
+            Assert.AreEqual((byte)expected, Added[0].Type);
 
-        // A failed write answers null although the DAO's signature does not say so.
-        private void TheOptionCannotBeStored()
-        {
-#nullable disable
-            _optionDao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<EquipmentOptionDto>()))
-                .Returns(Task.FromResult<EquipmentOptionDto>(null));
-#nullable restore
-        }
-
-        private Task ApplyingTheCellonFailsToStore() => Assert.ThrowsExactlyAsync<DaoWriteFailedException>(CellonIsApplied);
+        private void AddedOptionValueShouldBe_(int expected) =>
+            Assert.AreEqual(expected, Added[0].Value);
 
         private void JewelCellonCountShouldBe_(byte expected) =>
             Assert.AreEqual(expected, ((WearableInstance)_jewel.ItemInstance).Cellon ?? 0);

@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Services.BazaarService;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -282,7 +283,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private async Task TheListedWeaponShouldHaveAnOptionOfValue_Async(int value)
         {
             var listed = _master.Registry.GetBySellerId(_seller.Character.CharacterId).Single().ItemInstance.Id;
-            Assert.AreEqual(value, (await World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>().LoadAsync(listed)).Single().Value);
+            Assert.AreEqual(value, (await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == listed).ToListAsync()).Single().Value);
         }
 
         private Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value) => WeaponShouldHaveAnOptionOfValueAsync(_buyer, value);
@@ -292,7 +293,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private async Task WeaponShouldHaveAnOptionOfValueAsync(ClientSession session, int value)
         {
             var weapon = session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstanceId;
-            Assert.AreEqual(value, (await World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>().LoadAsync(weapon)).Single().Value);
+            Assert.AreEqual(value, (await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == weapon).ToListAsync()).Single().Value);
         }
 
         private void TheBuyersWeaponShouldHaveMaximumDamage_(short damage)
