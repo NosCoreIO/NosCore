@@ -616,6 +616,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             StoredDamage.Store(origin, skill, outcome.Damage);
+            ForgiveCooldown(origin, target, skill, outcome);
 
             // stat goes to the target before su: the client paints the damage number first and
             // re-reads its cached HP for the bar, so a stat arriving later leaves the bar frozen.
@@ -691,6 +692,20 @@ namespace NosCore.GameObject.Services.BattleService
         {
             await Task.Delay(SummonedStrikeDelay, time);
             await TryProcessHitAsync(origin, target, skill, false, HitPresentation.Area);
+        }
+
+        // Type 60 subtype 3 on the target: a skill that hits it may be ready again at once.
+        private void ForgiveCooldown(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
+        {
+            if (origin is not PlayerComponentBundle caster || skill.CastId == 0 || skill.FixedDamage != null || outcome.Status != HitStatus.Landed
+                || skillCastService.FindLearned(caster, skill.CastId) is not { } learned)
+            {
+                return;
+            }
+
+            var chance = buffService.GetActiveBuffs(target).SelectMany(buff => buff.BCards)
+                .Where(card => card.Effect() == BCardEffect.InflictSkillCooldownResetOnHitChance).Sum(card => card.FirstData);
+            learned.IsCooldownForgiven |= chance > 0 && random.RollsPercent(chance);
         }
 
         // A set's splash: the target gets the set's card, and everyone around it a share of the damage. A blow of

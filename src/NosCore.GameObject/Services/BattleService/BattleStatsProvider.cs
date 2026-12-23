@@ -371,6 +371,7 @@ public sealed class BattleStatsProvider(
             CannotDie = stats.CannotDie || totals.CannotDie,
             KeepsHp = stats.KeepsHp || totals.KeepsHp,
             CannotKill = stats.CannotKill || totals.CannotKill,
+            DamageCap = totals.DamageCap ?? stats.DamageCap,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,
             CriticalReceivedChanceOverride = totals.CritReceivedOverride ?? stats.CriticalReceivedChanceOverride,
             GuaranteedDodgeChance = stats.GuaranteedDodgeChance + totals.GuaranteedDodge

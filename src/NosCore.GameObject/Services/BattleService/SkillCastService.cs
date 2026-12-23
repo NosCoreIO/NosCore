@@ -93,8 +93,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         skill.LastUse = now;
         character.LastSkillUse = now;
         skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
+        var forgiven = skill.IsCooldownForgiven;
+        skill.IsCooldownForgiven = false;
         if (skill.Skill is { } used
-            && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
+            && (forgiven
+                || used.Kind == SkillKind.Attack && RollsCooldownReset(character)
                 || buffService.HasEffect(character, BCardEffect.UsesWithoutCooldown)
                 && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))
                 || await specialistGauges.BuysCooldownResetAsync(character, used)))

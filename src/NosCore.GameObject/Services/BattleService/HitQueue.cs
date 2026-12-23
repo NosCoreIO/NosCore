@@ -187,6 +187,11 @@ public sealed class HitQueue(
             await buffService.CountAttackMadeAsync(request.Origin);
         }
 
+        if (rolled && damage.HitMode != SuPacketHitMode.Miss)
+        {
+            damage = damage with { Damage = await EnemyMark.SpendAsync(buffService, request.Origin, target, damage.Damage) };
+        }
+
         if (isPvp && !debuffOnly && request.Skill.FixedDamage == null)
         {
             damage = damage with { Damage = DamageModifiers.PvpDamage(damage.Damage, attackerStats, defenderStats) };
@@ -206,6 +211,11 @@ public sealed class HitQueue(
             && limitedUseChance.SpendCriticalDamageCap(target, damage.Damage) is { } cap)
         {
             damage = damage with { Damage = cap };
+        }
+
+        if (attackerStats.DamageCap is { } mostDealt && damage.Damage > mostDealt)
+        {
+            damage = damage with { Damage = mostDealt };
         }
 
         var critical = damage.HitMode == SuPacketHitMode.CriticalAttack;

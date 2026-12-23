@@ -152,6 +152,8 @@ public readonly record struct CombatStats(
     // Types 57/41 and 62/11: blows land but take no HP.
     bool KeepsHp = false,
     bool CannotKill = false,
+    // Type 53 subtype 41: the most one of this entity's hits can deal.
+    int? DamageCap = null,
     // Type 6: the critical chance of this entity's hits, and of hits it takes, replaced outright;
     // 0 is "never" and outweighs the other side's override.
     int? CriticalChanceOverride = null,
