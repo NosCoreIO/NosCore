@@ -149,6 +149,7 @@
   "BAZAAR_DELETE_ERROR": "Failed to delete bazaar item.",
   "BAZAAR_REFRESH_ERROR": "Failed to refresh the bazaar listings.",
   "BAZAAR_LISTING_NOT_REFRESHED": "The master server could not be told to refresh bazaar listing {BazaarItemId}; it shows the old one until its next check.",
+  "BAZAAR_SELLER_NOT_TOLD": "The seller of listing {BazaarItemId} was not told about a sale",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",
   "BAZAAR_MOD_ERROR": "Failed to modify bazaar item.",
   "DIRECT_ACCESS_OBJECT_DETECTED": "Direct access object detected: {0} - {1}.",

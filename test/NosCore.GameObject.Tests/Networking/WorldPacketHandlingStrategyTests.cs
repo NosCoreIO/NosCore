@@ -98,6 +98,7 @@ namespace NosCore.GameObject.Tests.Networking
             new RecordingHandler<ClientSayPacket>(Handled),
             new RecordingHandler<PulsePacket>(Handled),
             new HandlerAskingASilentMaster(),
+            new GameStartWithASilentMaster(),
         ];
 
         [TestMethod]
@@ -162,6 +163,15 @@ namespace NosCore.GameObject.Tests.Networking
 
             Assert.IsFalse(Session.IsClosing);
             Assert.AreEqual(Game18NConstString.SorryThisIsCurrentlyUnavailable, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AWorldEntryTheMasterDoesNotAnswerFails()
+        {
+            Assert.AreEqual(SessionState.EnteringGame, Session.Life.State);
+
+            // The connection closes on a failure that gets out of the handler.
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => FromNetwork(new GameStartPacket { Header = "game_start" }));
         }
 
         [TestMethod]
@@ -484,6 +494,15 @@ namespace NosCore.GameObject.Tests.Networking
         {
             public override Task ExecuteAsync(CBuyPacket packet, ClientSession clientSession) =>
                 throw new MasterUnavailableException("GetBazaar", new TimeoutException());
+        }
+
+        private sealed class GameStartWithASilentMaster : PacketHandler<GameStartPacket>, IWorldPacketHandler
+        {
+            public override Task ExecuteAsync(GameStartPacket packet, ClientSession clientSession)
+            {
+                clientSession.Life.TryFire(SessionTrigger.StartGame);
+                throw new MasterUnavailableException("GetHost", new TimeoutException());
+            }
         }
 
         private sealed class RecordingHandler<TPacket>(List<string> handled) : PacketHandler<TPacket>, IWorldPacketHandler

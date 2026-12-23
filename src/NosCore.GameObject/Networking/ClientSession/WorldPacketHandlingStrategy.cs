@@ -296,6 +296,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     return false;
                 }
 
+                var wasInGame = session.Life.State == SessionState.InGame;
                 try
                 {
                     if (!await ExecuteOnMapAsync(handler, packet, session, attr))
@@ -304,7 +305,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     }
                 }
                 // Signing in and entering the world cannot go on without the master, a player already in it can.
-                catch (MasterUnavailableException ex) when (session.Life.State == SessionState.InGame)
+                catch (MasterUnavailableException ex) when (wasInGame && session.Life.State == SessionState.InGame)
                 {
                     logger.LogWarning(ex, logLanguage[LogLanguageKey.PACKET_NEEDS_THE_MASTER], packet.Header);
                     Refused("master_unavailable");

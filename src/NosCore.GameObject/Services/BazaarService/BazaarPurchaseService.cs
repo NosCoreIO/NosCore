@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.InterChannelCommunication;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
@@ -122,11 +123,11 @@ namespace NosCore.GameObject.Services.BazaarService
         private static Task SendOfferUpdatedAsync(ClientSession session) =>
             session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
 
-        private Task TellTheSellerAsync(BazaarLink listing, short amount)
+        private async Task TellTheSellerAsync(BazaarLink listing, short amount)
         {
             if (listing.BazaarItem is not { } sold || listing.ItemInstance is not { } item)
             {
-                return Task.CompletedTask;
+                return;
             }
 
             var line = new SayiPacket
@@ -138,12 +139,19 @@ namespace NosCore.GameObject.Services.BazaarService
                 ArgumentType = 2,
                 Game18NArguments = { item.ItemVNum.ToString(), amount }
             };
-            return pubSubHub.SendMessageAsync(new PostedPacket
+            try
             {
-                Packet = packetSerializer.Serialize(new[] { line }),
-                ReceiverType = ReceiverType.OnlySomeone,
-                ReceiverCharacter = new Character { Id = sold.SellerId, Name = listing.SellerName }
-            });
+                await pubSubHub.SendMessageAsync(new PostedPacket
+                {
+                    Packet = packetSerializer.Serialize(new[] { line }),
+                    ReceiverType = ReceiverType.OnlySomeone,
+                    ReceiverCharacter = new Character { Id = sold.SellerId, Name = listing.SellerName }
+                });
+            }
+            catch (MasterUnavailableException e)
+            {
+                logger.LogWarning(e, logLanguage[LogLanguageKey.BAZAAR_SELLER_NOT_TOLD], sold.BazaarItemId);
+            }
         }
     }
 }
