@@ -61,6 +61,9 @@ public interface ISummonService
     // Type 80 subtype 1 on a skill: the caster's dark clones appear around it, each after the skill's target.
     Task SummonClonesAsync(IAliveEntity caster, IAliveEntity target, short skillVNum, IEnumerable<BCardDto> cards);
 
+    // Type 46 subtype 4 on a skill, "Transforms %s into %s": every monster of the first kind in the skill's reach becomes one of the second.
+    Task TransformMonstersAsync(IAliveEntity caster, SkillInfo skill);
+
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
     Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
 
@@ -320,6 +323,41 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             CastEffect = strike.CastEffect,
             SkillId = strike.SkillVNum,
         });
+
+    public Task TransformMonstersAsync(IAliveEntity caster, SkillInfo skill)
+    {
+        var changes = skill.BCards.Where(card => card.Effect() == BCardEffect.SpecialBehaviourTransformInto).ToList();
+        if (changes.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            foreach (var change in changes)
+            {
+                if (npcMonsters.GetNpcMonster(change.SecondData) is not { } into)
+                {
+                    continue;
+                }
+
+                var changing = map.EnumerateMonsters()
+                    .Where(monster => monster.IsAlive && monster.VNum == change.FirstData
+                        && TargetResolver.WithinRange(caster.PositionX, caster.PositionY, monster.PositionX, monster.PositionY, skill.TargetRange))
+                    .ToList();
+                foreach (var monster in changing)
+                {
+                    aggroService.Clear(monster);
+                    await monster.TransformAsync(map, into);
+                }
+            }
+        });
+    }
 
     // The traces show 25 meteorites at level 76 and 29 at level 95: ten plus the card's level share.
     private const int BaseMeteorites = 10;

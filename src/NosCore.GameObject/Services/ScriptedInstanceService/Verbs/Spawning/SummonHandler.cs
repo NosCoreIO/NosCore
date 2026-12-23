@@ -56,7 +56,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
 
                 if (spawn.Hatches is { } hatching)
                 {
-                    Hatch(run, mapInstance, monster, hatching, spawn.IsHostile);
+                    Hatch(run, mapInstance, monster, hatching);
                 }
 
                 var markAwaited = run.TakeAwaitedMark(verb.Room);
@@ -83,7 +83,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
     }
 
     private static void Hatch(ScriptedInstanceRun run, MapInstance mapInstance, MonsterComponentBundle monster,
-        Hatching hatching, bool isHostile)
+        Hatching hatching)
     {
         if (run.MonsterOrLog(hatching.Into) is not { } into)
         {
@@ -99,15 +99,9 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 return;
             }
 
-            monster.IsAlive = false;
             run.Aggro.Clear(monster);
-            await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
             run.MonstersSummoned++;
-            var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
-            hatched.DeathStep = monster.DeathStep;
-            hatched.IsTarget = monster.IsTarget;
-            hatched.IsObjective = isObjective;
-            await mapInstance.SendPacketAsync(hatched.GenerateIn());
+            await monster.TransformAsync(mapInstance, into, isObjective);
         }));
     }
 }

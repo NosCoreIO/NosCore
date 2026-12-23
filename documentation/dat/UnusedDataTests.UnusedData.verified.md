@@ -59,7 +59,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 39 | 31 | NoDefeatAndNoDamageTransferAttackPower | Enemy's attack power becomes your own. | 2 cards |
 | 44 | 41 | ItemScrollPower | The power of scroll is safe. | 2 items |
 | 46 | 12 | SpecialBehaviourTeleportRandomNegated | Teleport to a random place on the map. | 2 skills |
-| 46 | 41 | SpecialBehaviourTransformInto | Transforms %s into %s. | 2 skills |
 | 47 | 31 | QuestSeeHiddenWithinRange | You can see hidden characters within %s spaces of you. | 2 cards |
 | 49 | 11 | SpCardUpgradeLowerSpScroll | Use Lower SP Protection Scroll. | 2 items |
 | 49 | 21 | SpCardUpgradeHigherSpScroll | Use Higher SP Protection Scroll. | 2 items |
