@@ -2485,15 +2485,18 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 
 ### Gold from kills
 
+Gold falls on about one open-map kill in twenty, so hunt a pack, or set the first two checks up with a local build
+whose `GoldKillLoot.ChancePercent` is 100.
+
 - [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your
-      level drops 4 to 12 gold per monster level on every kill
+      level drops gold about one kill in twenty, 4 to 12 per monster level
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level
 - [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641) and in the Celestial Spire (2644 to 2648) the band
       is ten times that: a level 95 monster drops 3 800 to 11 400 gold
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
-      one kill in twenty
+      one kill in four hundred
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
       level 30 monster in Act 1 still drops at most 359 gold on the ground; picking it up adds
       the bonus and the chat reads "You have received: <dropped> + <bonus> Gold"

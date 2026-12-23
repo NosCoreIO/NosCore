@@ -597,6 +597,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(499, 1)]
+        [DataRow(500, 0)]
+        public async Task OneKillInTwentyDropsGold(int roll, int piles)
+        {
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(roll);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(piles, _map.GetMapItemBundles().Count(i => i.VNum == GoldVNum));
+        }
+
+        [TestMethod]
+        public async Task AMonsterFarBelowTheKillerPaysGoldEvenMoreRarely()
+        {
+            _first.Character.Level = 20;
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(50);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
+        }
+
+        [TestMethod]
         public async Task GoldIsMultipliedOnAMapWhoseTypeSetsAMultiplier()
         {
             _catalog.Setup(c => c.GetGoldMultiplier(_map.Map.MapId)).Returns(5);
