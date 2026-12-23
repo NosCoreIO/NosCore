@@ -49,6 +49,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
         new MonsterLevelProtection(random, monsterLevelDamage),
         new HiddenAttackerPercent(),
         new PinpointPercent(),
+        new ComboPercent(),
         new FlatDamage(),
     ];
 
@@ -78,6 +79,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
         new MonsterLevelDamage(monsterLevelDamage),
         new HiddenAttackerPercent(),
         new PinpointPercent(),
+        new ComboPercent(),
         new FlatDamage(),
     ];
 }

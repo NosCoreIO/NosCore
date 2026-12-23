@@ -806,6 +806,28 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under such a card poison and bleeding take no HP; under 57/41 skills cost no MP either
 - [ ] A shield that reflects (card 1486) still hurts the attacker while it blocks the blow
 
+### Full reflection, bad effects sent back, shorter blackouts — BCard types 62/31, 64/11, 64/51, 67/51 and 131/21
+
+- [ ] As a Martial Artist, cast Iron Skin (skill 1549) or Karate Block (1528) and let a monster hit you: each blow shows
+      "Miss", your HP does not move and the monster loses what it would have dealt, up to 20 times your level
+- [ ] The monster is left with 1 HP at worst, and its blows take HP again once the card runs out
+- [ ] Under Reflect (card 749, given by Wing Counter) about half of the bad effects a foe would put on you land on them
+      instead; a monster that takes no bad effects gets nothing
+- [ ] Under Sea Current (card 4377) a 5-second Blackout lasts 3 seconds and a 2-second one does not land
+- [ ] Under Purifying Flames (card 892) bad effects up to level 3 land less often, 5% for each good effect you hold and
+      30% at most
+
+### Cards that weaken their bearer — BCard types 1/51, 18/11, 31/21, 36/41, 67/41, 75/31-51 and 82/22
+
+- [ ] Under Lethargy (card 1436) every melee and ranged attack you make shows "Miss"; magic still lands
+- [ ] Under Lethal Mandra Poison (card 575) a skill with a cast time takes half a second longer, and under Dismount
+      (card 78) a fifth longer; an instant skill stays instant
+- [ ] Under Weakness (card 229) monsters hit you as if your armour were +0
+- [ ] Let an Anti-Buff Mandra (monster 951) hit you: your good effects end, except blessings that have no timer
+- [ ] On a target with Internal Injury (cards 535 to 537) Dragon Harpoon and Dragon Spear, cast in their combo, do 5, 10
+      or 20% more damage; other skills do the same as before
+- [ ] A target under Colossal Gale (cards 2126 to 2132) sometimes loses 2% of the damage it deals
+
 ### Spreading cards, marks, lasting hiding and speed over time — BCard types 16, 46, 53, 56 and 57
 
 - [ ] As the Fog Hunter, cast Rising Fog until a monster gets Black Fog: every 2 seconds the monsters

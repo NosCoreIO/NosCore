@@ -833,12 +833,13 @@ namespace NosCore.GameObject.Services.BattleService
                 return WindUp.Ready;
             }
 
-            var castTime = CastTimes.Of(origin, skill.CastTime);
             var caster = origin as PlayerComponentBundle?;
+            var kind = DamageCalculator.KindOf(skill, caster?.Class ?? CharacterClassType.Adventurer);
+            var castTime = Duration.FromMilliseconds(CastTimes.Milliseconds(origin, skill.CastTime, kind, buffService));
             if (caster is { } winding)
             {
                 winding.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
-                winding.MagicWindUp = DamageCalculator.KindOf(skill, winding.Class) == AttackKind.Magical;
+                winding.MagicWindUp = kind == AttackKind.Magical;
                 winding.WindUpInterrupted = false;
             }
 

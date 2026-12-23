@@ -53,7 +53,9 @@ public sealed record SkillInfo(
     // Share of the target's defence the caster's fuel lets this attack through.
     int DefenceIgnoredPercent = 0,
     // The caster's own card turns every enemy the skill reaches on it.
-    bool ProvokesTargets = false)
+    bool ProvokesTargets = false,
+    // Another skill opens this one: it is cast in a combo only.
+    bool IsFollowUp = false)
 {
     private const byte ChargeType = 4;
     public const byte DashType = 5;

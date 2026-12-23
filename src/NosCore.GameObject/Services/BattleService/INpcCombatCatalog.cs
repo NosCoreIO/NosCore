@@ -36,4 +36,7 @@ public interface INpcCombatCatalog
     IReadOnlyList<BCardDto> GetModeBCards(short npcMonsterVnum);
 
     IReadOnlyList<BCardDto> GetSkillBCards(short skillVnum);
+
+    // Whether another skill names this one as what it opens (68/11).
+    bool IsFollowUpSkill(short skillVnum);
 }

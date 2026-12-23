@@ -69,6 +69,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(29, 20)]
+        [DataRow(30, 0)]
+        public async Task ColossalGaleSometimesCostsItsBearerAShareOfTheDamageDealt(int roll, int lost)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Roll = roll;
+            Buffs.Add(new BuffInstance(2130, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue,
+                new[] { Card(BCardEffect.AngerSkillReduceEnemyHpByDamageChance, 2, 30) }));
+
+            await HitFor(1000);
+
+            Assert.AreEqual(Attacker.MaxHp - lost, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task EachHitTakenRestoresAShareOfTheMaximumUpToItsCount()
         {
             var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,

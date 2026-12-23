@@ -66,8 +66,9 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
         }
 
         var cards = npcCombatCatalog.GetNpcBCards(monster.NpcMonsterVNum)
-            .Where(c => c.Slot == 0 && c.Recipient == BCardRecipient.Enemy && c.Effect() == BCardEffect.BuffChanceCausing
-                && !skillBCards.Any(s => s.Effect() == BCardEffect.BuffChanceCausing && s.SecondData == c.SecondData))
+            .Where(c => c.Slot == 0 && c.Recipient == BCardRecipient.Enemy
+                && c.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.TimeCircleSkillsCancelAllBuff
+                && !skillBCards.Any(s => s.Effect() == c.Effect() && s.SecondData == c.SecondData))
             .ToList();
         return cards.Count == 0 ? Task.CompletedTask : buffService.InflictCardsAsync(defender, attacker, cards);
     }

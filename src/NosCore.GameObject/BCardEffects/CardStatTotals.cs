@@ -21,13 +21,13 @@ public sealed class CardStatTotals
     public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
     public int AttackLevel, DefenceLevel;
     public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
-    public bool CannotDodge, CannotDie, CannotKill, KeepsHp, Hidden;
+    public bool CannotDodge, PhysicalAttacksMiss, DefenceLevelNullified, CannotDie, CannotKill, KeepsHp, Hidden;
     public int NoCloseRangePenalty;
     public int HiddenTargetDamage, HiddenAttackerDamageTaken;
     public int MoraleLocked, IgnoresEnemyMorale;
     public int? CritInflictedOverride, CritReceivedOverride, DamageCap;
     public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
-    public int DamageDealt, DamageTaken, AttackByMagicDefence;
+    public int DamageDealt, DamageTaken, ComboDamageTaken, AttackByMagicDefence;
     public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
     public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
     public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;

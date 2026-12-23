@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
@@ -80,14 +81,17 @@ public sealed class AttackBehaviour(
             ? Chosen(entity, dto)
             : null;
 
-    private static ChosenSkill Chosen(INonPlayableEntity entity, SkillDto dto) => new(
+    private ChosenSkill Chosen(INonPlayableEntity entity, SkillDto dto) => new(
         SkillVnum: dto.SkillVNum,
         CastId: dto.CastId,
         SkillRange: Reach(dto),
         CooldownMs: Math.Max(BasicCooldownStepMs, dto.Cooldown * BasicCooldownStepMs),
-        CastTimeMs: CastTimes.Milliseconds(entity, dto.CastTime),
+        CastTimeMs: CastTimeMs(entity, dto),
         Skill: dto,
         MpCost: dto.MpCost);
+
+    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => CastTimes.Milliseconds(entity, dto.CastTime,
+        DamageCalculator.KindOf(dto.Type, CharacterClassType.Adventurer, dto.UsesSecondaryWeapon), buffService);
 
     public static Duration BasicCooldown(NpcMonsterDto npcMonster) =>
         Duration.FromMilliseconds(Math.Max(BasicCooldownStepMs, npcMonster.BasicCooldown * BasicCooldownStepMs));
@@ -112,7 +116,7 @@ public sealed class AttackBehaviour(
                 CastId: dto.CastId,
                 SkillRange: Math.Max(1, Math.Max((int)dto.Range, npcMonster.BasicRange)),
                 CooldownMs: cooldownMs,
-                CastTimeMs: CastTimes.Milliseconds(entity, dto.CastTime),
+                CastTimeMs: CastTimeMs(entity, dto),
                 Skill: dto);
         }
 

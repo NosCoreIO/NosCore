@@ -143,6 +143,18 @@ public sealed class PinpointPercent : IDamageStep
     public void Apply(DamageRoll roll) => roll.Damage = roll.Damage * (100 + DamageModifiers.PinpointPercent(roll.Skill, roll.Defender)) / 100;
 }
 
+[Description("Raises a follow-up skill's damage by what the target takes more from combos.")]
+public sealed class ComboPercent : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        if (roll.Skill.IsFollowUp)
+        {
+            roll.Damage = roll.Damage * (100 + roll.Defender.ComboDamageTakenPercent) / 100;
+        }
+    }
+}
+
 [Description("Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears.")]
 public sealed class FlatDamage : IDamageStep
 {

@@ -36,7 +36,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var totals = new HitRecoveryTotals(attacker, damageDealt);
+        var totals = new HitRecoveryTotals(attacker, damageDealt, random);
         foreach (var card in heldEffects.Of(attacker))
         {
             BCardEffectDispatch.ApplyDamageDealt(new BCardLineContext<HitRecoveryTotals>(totals, card, attacker.Level));
@@ -58,7 +58,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var totals = new HitRecoveryTotals(target, damageTaken);
+        var totals = new HitRecoveryTotals(target, damageTaken, random);
         foreach (var card in heldEffects.Of(target))
         {
             BCardEffectDispatch.ApplyDamageTaken(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
@@ -130,7 +130,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var totals = new HitRecoveryTotals(target, 0);
+        var totals = new HitRecoveryTotals(target, 0, random);
         foreach (var card in heldEffects.Of(target))
         {
             BCardEffectDispatch.ApplyDodge(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));

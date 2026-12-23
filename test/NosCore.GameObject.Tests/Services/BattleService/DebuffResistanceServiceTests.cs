@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -71,6 +72,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void WearingShellResistances(params DebuffFamilyResistance[] resistances) =>
             Equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>()))
                 .Returns(EquipmentStats.None with { DebuffFamilyResistances = resistances });
+
+        [TestMethod]
+        [DataRow(1, (byte)3, -5)]
+        [DataRow(4, (byte)3, -20)]
+        [DataRow(9, (byte)3, -30)]
+        [DataRow(4, (byte)4, 0)]
+        public void EachGoodEffectHeldKeepsBadOnesAwayUpToThirtyPercent(int held, byte level, int expected)
+        {
+            var purifying = new BuffInstance(892, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                [Card(BCardEffect.HideBarrelSkillChanceNoDebuffPerStack, 5, 3)]);
+            var others = Enumerable.Range(1, held - 1)
+                .Select(i => new BuffInstance((short)i, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, []));
+            var bad = new BuffInstance(500, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, []);
+
+            Assert.AreEqual(expected, Modifier(Bad(DebuffFamily.None, level), [purifying, bad, .. others]));
+        }
 
         [TestMethod]
         public void AnArmourShellResistanceCoversItsFamilyUpToItsLevel()

@@ -8,6 +8,7 @@ using System;
 using System.ComponentModel;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterMissChanceService;
+using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService.DamageSteps;
 
@@ -52,14 +53,14 @@ public sealed class IgnoredDefence(IRandomProvider random) : IDamageStep
     }
 }
 
-[Description("Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge.")]
+[Description("Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge.")]
 public sealed class Dodge(IRandomProvider random, IDodgeChanceService dodgeChance) : IDamageStep
 {
     public void Apply(DamageRoll roll) =>
         MissRoll.Apply(random, roll, dodgeChance.GetDodgeChance(roll.Profile.MonsterDodge, roll.Profile.MainHitRate));
 }
 
-[Description("Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other.")]
+[Description("Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other.")]
 public sealed class MonsterMiss(IRandomProvider random, IMonsterMissChanceService missChance) : IDamageStep
 {
     public void Apply(DamageRoll roll) => MissRoll.Apply(random, roll,
@@ -70,6 +71,12 @@ internal static class MissRoll
 {
     public static void Apply(IRandomProvider random, DamageRoll roll, double missChance)
     {
+        if (roll.Attacker.PhysicalAttacksMiss && roll.Profile.Kind != AttackKind.Magical)
+        {
+            roll.Missed = true;
+            return;
+        }
+
         if (roll.Skill.Type > 1 || roll.Defender.CannotDodge)
         {
             return;

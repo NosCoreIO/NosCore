@@ -244,7 +244,8 @@ public sealed class SkillResolver : ISkillResolver
             CastTime: main.CastTime,
             UsesSecondaryWeapon: main.UsesSecondaryWeapon,
             Kind: main.Kind,
-            ProvokesTargets: bCards.Any(IsProvocation));
+            ProvokesTargets: bCards.Any(IsProvocation),
+            IsFollowUp: _catalog.IsFollowUpSkill(main.SkillVNum));
     }
 
     // Type 63 subtype 1 sits on the card the caster gives itself, not on a card of the enemies.
