@@ -354,6 +354,11 @@ public sealed class HitQueue(
 
         if (!killed)
         {
+            if (landing.Damage > 0 && !ReferenceEquals(request.Origin, target))
+            {
+                await buffService.RevealStruckAsync(target);
+            }
+
             await buffService.ShakeOffDebuffAsync(target);
             await damageReflectionService.ReflectAsync(target, request.Origin, received, blow.Critical);
         }

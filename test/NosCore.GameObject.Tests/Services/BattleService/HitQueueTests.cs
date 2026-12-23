@@ -353,6 +353,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(SuPacketHitMode.SuccessAttack, true)]
+        [DataRow(SuPacketHitMode.Miss, false)]
+        public async Task OnlyABlowThatLandsEndsTheHidingOfTheStruck(SuPacketHitMode hitMode, bool ends)
+        {
+            var target = Fighter(500, maxHp: 1000);
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.HasEffect(target, BCardEffect.SpecialActionsHide)).Returns(true);
+
+            await QueueDealing(100, buffs: buffs.Object, hitMode: hitMode).EnqueueAsync(Request(Fighter(), target));
+
+            buffs.Verify(b => b.RemoveEffectAsync(target, BCardEffect.SpecialActionsHide), ends ? Times.Once : Times.Never);
+        }
+
+        [TestMethod]
         public async Task AMissIsNotReportedForTheRaidRanking()
         {
             var target = Fighter(500, maxHp: 1000);
