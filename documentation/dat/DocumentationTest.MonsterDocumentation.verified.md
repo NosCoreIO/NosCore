@@ -465,7 +465,7 @@
 | 2 | Parsed | DamageMaximum | Int16 | Max attack damage |
 | 2 | Parsed | DamageMinimum | Int16 | Min attack damage |
 | 3 | Parsed | BasicRange | Byte | Basic attack range in cells |
-| 4 | Parsed | BasicHitChance | Byte | Basic-attack hit chance (each tick rolls hitChance*20%) |
+| 4 | Parsed | BasicHitChance | Byte | How readily it strikes again: 5 as soon as its cooldown ends, lower values often a second or more later |
 | 5 | Parsed | BasicArea | Byte | Basic attack area-of-effect radius |
 | 6 | Parsed | BasicCooldown | Int16 | Basic attack cooldown, deciseconds |
 | 7 | Parsed | DashSpeed | Byte | Dash visual speed |
