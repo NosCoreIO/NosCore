@@ -1167,6 +1167,8 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: a new one is back within a second.
       Without the card it stays away until you cast Nature's Healing or die and revive
 - [ ] Cast Nature's Healing: both of you get the healing card
+- [ ] Let the wolf land the killing blow on an enemy player in the arena or in Act 4: the kill, the reputation and the
+      faction points are yours
 - [ ] Mount: the wolf leaves, and it is back when you dismount. Take the card off: it leaves for good
 
 ### Marks and curses on the target — BCard types 53/41, 58/51, 60/31 and 91/51

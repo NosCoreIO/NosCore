@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return;
             }
 
-            if (killer is PlayerComponentBundle enemy && enemy.CharacterId != player.CharacterId && enemy.RainbowBattleTeam != null)
+            if (killer.ControllingPlayer(sessionRegistry) is { } enemy && enemy.CharacterId != player.CharacterId && enemy.RainbowBattleTeam != null)
             {
                 await battle.Run.RunHostAsync(() => battle.Host.DefeatedAsync(battle.Run, enemy));
             }

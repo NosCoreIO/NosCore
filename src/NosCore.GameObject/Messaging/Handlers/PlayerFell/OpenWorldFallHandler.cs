@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.PenaltyService;
@@ -40,7 +41,8 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
     public sealed class OpenWorldFallHandler(IFactionWarService factionWarService, IQuestService questService,
         IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
         IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
-        IReputationService reputationService, ILevelRequirementService levelRequirementService)
+        IReputationService reputationService, ILevelRequirementService levelRequirementService,
+        ISessionRegistry sessionRegistry)
     {
         private const int DeathEffect = 4269;
 
@@ -48,9 +50,11 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
         public async Task Handle(PlayerFellEvent evt)
         {
             var player = evt.Player;
+            PlayerComponentBundle? killer = evt.Killer.ControllingPlayer(sessionRegistry) is { } other && other.CharacterId != player.CharacterId
+                ? other
+                : null;
             PlayerComponentBundle? factionEnemy = null;
-            if (player.MapInstance is { IsAct4: true } && evt.Killer is PlayerComponentBundle enemy
-                && enemy.CharacterId != player.CharacterId)
+            if (player.MapInstance is { IsAct4: true } && killer is { } enemy)
             {
                 if (await factionWarService.RecordKillAsync(enemy, player))
                 {
@@ -62,16 +66,16 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
                 await player.LoseDignityAsync(dignityService, player.DeathDignityPenalty(dignityService, equipmentStatsService));
             }
 
-            if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
+            if (killer is { } winner)
             {
                 var transfer = player.PvpDeathReputationLoss(reputationService, equipmentStatsService);
                 var shownBefore = player.ShownIcon;
                 player.Reputation -= transfer;
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
                 await player.ShowIconChangeAsync(shownBefore);
-                if (transfer > 0 && await killer.MayGainReputationAsync(penaltyService))
+                if (transfer > 0 && await winner.MayGainReputationAsync(penaltyService))
                 {
-                    await killer.SetReputationAsync(killer.Reputation + transfer);
+                    await winner.SetReputationAsync(winner.Reputation + transfer);
                 }
             }
 

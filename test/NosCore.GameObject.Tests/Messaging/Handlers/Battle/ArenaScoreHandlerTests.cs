@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
@@ -83,6 +84,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             PacketAssert.AreEqual(new AscrPacket { CurrentKill = 1, CurrentTc = 1, ArenaKill = 1, ArenaTc = 1, Type = AscrPacketType.Alone },
                 Board(_alice));
             PacketAssert.AreEqual(new AscrPacket { CurrentDie = 1, ArenaDie = 1, Type = AscrPacketType.Alone }, Board(_bob));
+        }
+
+        [TestMethod]
+        public async Task AKillByAPlayersSummonCountsForThePlayer()
+        {
+            await EntersAsync(_alice);
+            await EntersAsync(_bob);
+            var wolf = World.SpawnNpc(map: _arena);
+            wolf.World.AddComponent(wolf.Entity, new SummonerComponent(_alice.Character.Entity, true, null));
+
+            await _handler.Handle(new EntityDiedEvent(_bob.Character, wolf));
+
+            PacketAssert.AreEqual(new AscrPacket { CurrentKill = 1, CurrentTc = 1, ArenaKill = 1, ArenaTc = 1, Type = AscrPacketType.Alone },
+                Board(_alice));
         }
 
         [TestMethod]
