@@ -22,10 +22,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IOptions<WorldConfiguration> worldConfiguration, IPenaltyService penaltyService)
         : ITimeSpaceClearRewardService
     {
-        public Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
-            definition.Reputation > 0
-                ? character.GainReputationAsync(penaltyService, definition.Reputation)
-                : Task.CompletedTask;
+        private const int RepeatClearReputationPercent = 20;
+
+        public Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, byte levelPenalty)
+        {
+            var amount = ReputationFor(character, definition, levelPenalty);
+            return amount > 0 ? character.GainReputationAsync(penaltyService, amount) : Task.CompletedTask;
+        }
+
+        // A player too high for the time-space earns nothing by clearing it again.
+        private static int ReputationFor(PlayerComponentBundle character, ScriptedInstanceDefinition definition, byte levelPenalty) =>
+            character.CompletedTimeSpaces?.Contains(definition.Id) != true ? definition.Reputation
+            : levelPenalty > 0 ? 0
+            : definition.Reputation * RepeatClearReputationPercent / 100;
 
         public Task PayFamilyExperienceAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
             definition.FamilyExperience > 0 && character.Family is { } family

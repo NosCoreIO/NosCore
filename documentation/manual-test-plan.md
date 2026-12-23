@@ -6710,6 +6710,8 @@ dropping their `MaxHp` makes the run quick.
       green, then "Reward for mission completion [N Gold]" in yellow, then any level-penalty line,
       just before Mission Clear; the gold and reputation are in the Character window before the
       chest is opened, and opening the chest shows only the reward window with its items
+- [ ] At level 5 to 10, clear the Time-Space Stone of level 5: "Reputation increased: +50". Clear it again at
+      level 5: "+10". Clear it again at a level that costs points: no reputation line
 - [ ] At the same moment the banner at the top reads "[1 Level ] Time-Space Stone complete",
       with the stone's minimum level and no raw placeholder
 - [ ] Press Draw Item within two minutes: the items appear in the window and in the bag, and you stay in the room

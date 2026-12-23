@@ -10,6 +10,7 @@ public class TimeSpace48 : TimeSpaceScript
         Special(1011, 99);
         Reward(2003, 4);
         Reward(1087, 1);
+        Reputation(570);
 
         var room1 = Room(4303, 0, 7);
         var room2 = Room(4306, 0, 8);

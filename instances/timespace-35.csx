@@ -13,6 +13,7 @@ public class TimeSpace35 : TimeSpaceScript
         Special(803, 1);
         Reward(2099, 2);
         Reward(1087, 1);
+        Reputation(450);
 
         var entrance = Room(5301, 4, 11);
         var path = Room(5302, 4, 10);
