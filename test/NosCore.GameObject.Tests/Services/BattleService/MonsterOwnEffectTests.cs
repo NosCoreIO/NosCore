@@ -31,9 +31,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Catalog = World.Freeze<Mock<INpcCombatCatalog>>();
         }
 
-        private void Carries(BCardEffect effect, int first, int second, byte slot = 0) =>
+        private void Carries(BCardEffect effect, int first, int second, byte slot = 0,
+            BCardRecipient recipient = BCardRecipient.None) =>
             Catalog.Setup(c => c.GetNpcBCards(Monster.NpcMonster.NpcMonsterVNum)).Returns(
-                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, Slot = slot }]);
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, Slot = slot, Recipient = recipient }]);
 
         [TestMethod]
         [DataRow((byte)4, (byte)0, -90)]
@@ -56,6 +57,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await World.Create<DamageLeechService>().ApplyAsync(Monster, 10);
 
             Assert.IsTrue(Monster.Hp > 1);
+        }
+
+        [TestMethod]
+        [DataRow(BCardRecipient.Enemy, 100, 30)]
+        [DataRow(BCardRecipient.Enemy, 50, 0)]
+        [DataRow(BCardRecipient.None, 100, 100)]
+        public async Task ItsHitTakesMpFromWhoeverItIsAimedAt(BCardRecipient recipient, int mp, int left)
+        {
+            var target = (await World.CreateSessionAsync()).Character;
+            target.Mp = mp;
+            Carries(BCardEffect.HealingBurningAndCastingDecreaseMp, 70, 0, recipient: recipient);
+
+            await World.Create<DamageLeechService>().DrainAsync(Monster, target, []);
+
+            Assert.AreEqual(left, target.Mp);
         }
     }
 }
