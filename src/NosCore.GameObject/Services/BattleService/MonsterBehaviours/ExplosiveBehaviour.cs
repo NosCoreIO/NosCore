@@ -12,22 +12,22 @@ using NosCore.GameObject.Services.SkillService;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
-// A falling meteorite does nothing but strike around itself once it lands.
-public sealed class FallingMeteoriteBehaviour(IClock clock, IBattleService battleService, ISkillCatalog skillCatalog)
+// A falling meteorite or a planted bomb does nothing but strike around itself when its time comes.
+public sealed class ExplosiveBehaviour(IClock clock, IBattleService battleService, ISkillCatalog skillCatalog)
     : IMonsterBehaviour
 {
     public int Order => 200;
 
     public async ValueTask<BehaviourOutcome> RunAsync(INonPlayableEntity entity, IAliveEntity? target)
     {
-        if (entity.MapInstance?.EcsWorld.TryGetComponent<FallingMeteoriteComponent>(entity.Entity) is not { } meteorite)
+        if (entity.MapInstance?.EcsWorld.TryGetComponent<ExplosiveComponent>(entity.Entity) is not { } explosive)
         {
             return BehaviourOutcome.PassOn(target);
         }
 
-        if (meteorite.FallsAt <= clock.GetCurrentInstant())
+        if (explosive.ExplodesAt <= clock.GetCurrentInstant())
         {
-            await battleService.StrikeAroundItselfAsync(entity, new HitArguments { Skill = skillCatalog.GetSkill(meteorite.SkillVNum) });
+            await battleService.StrikeAroundItselfAsync(entity, new HitArguments { Skill = skillCatalog.GetSkill(explosive.SkillVNum) });
         }
 
         return BehaviourOutcome.Driven;

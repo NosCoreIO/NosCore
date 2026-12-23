@@ -278,6 +278,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.AmbushDamage == 320)), Times.Once);
         }
 
+        [TestMethod]
+        public async Task ASkillAimedAtACellSetsItsTrapsThere()
+        {
+            var origin = await PlayerAsync(100);
+            var ground = MakeSkill(TargetHitType.SingleTargetHit, range: 8, targetType: SkillReach.GroundSkill);
+            _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(ground);
+            _targetResolver.Setup(r => r.ResolveArea(origin, It.IsAny<GameObject.Services.MapInstanceGenerationService.MapInstance>(), 5, 6, It.IsAny<SkillInfo>())).Returns([]);
+
+            Assert.IsTrue(await _service.HitArea(origin, 5, 6, new HitArguments { SkillId = 1 }));
+
+            _summons.Verify(s => s.SetTrapsAsync(origin, It.IsAny<IEnumerable<BCardDto>>(), 5, 6), Times.Once);
+            _summons.Verify(s => s.SetTrapsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IEnumerable<BCardDto>>(), It.IsAny<short>(), It.IsAny<short>()), Times.Once);
+        }
+
         private static readonly BCardDto[] AmbushCards =
         {
             new()
@@ -558,6 +572,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+        }
+
+        [TestMethod]
+        public async Task CastingBomberAgainStrikesWithTheStandingBombInsteadOfPlantingAnother()
+        {
+            var origin = await PlayerAsync(100);
+            var bomb = Monster(100);
+            var map = bomb.MapInstance;
+            var bomber = MakeSkill(TargetHitType.SingleTargetHit) with { TargetType = SkillReach.SelfSkill };
+            var blast = MakeSkill(TargetHitType.ZoneHit) with { SkillVnum = 515 };
+            var dto = new SkillDto { SkillVNum = 515 };
+            _skillResolver.Setup(r => r.Resolve(origin, 1)).Returns(bomber);
+            _skillResolver.Setup(r => r.Describe(dto, It.IsAny<SpPartnerRank>())).Returns(blast);
+            _summons.Setup(s => s.LightBombAsync(origin, It.IsAny<SkillInfo>())).ReturnsAsync(new BombBlast((MonsterComponentBundle)bomb, dto));
+            map.LastPackets.Clear();
+
+            Assert.IsTrue(await _service.Hit(origin, origin, new HitArguments { SkillId = 1 }));
+
+            Assert.AreEqual(blast.SkillVnum, map.LastPackets.OfType<SuPacket>().Single().SkillVnum);
+            _summons.Verify(s => s.PlantBombAsync(origin, It.IsAny<IEnumerable<BCardDto>>()), Times.Never);
         }
 
         [TestMethod]

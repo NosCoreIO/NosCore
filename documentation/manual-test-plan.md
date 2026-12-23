@@ -1370,15 +1370,15 @@ monsters with it.
 With a character that has the skill, stand among a few monsters and use Rapid Retreat (1634).
 Repeat with Giant Swirl (1108), Mobile Trap (1116), Fog Arrow (1120) and Gravity Grenade (1738).
 
-- [ ] Each cast drops the skill's monster (Rapid Retreat 2719, Giant Swirl 1439, Mobile Trap 1436,
-      Fog Arrow 1438, Gravity Grenade 1489) on the cell you stood on when the cast ended
+- [ ] Rapid Retreat drops its monster 2719 and Mobile Trap 1436 on the cell you stand on when the cast ends
+- [ ] Giant Swirl drops 1439, Fog Arrow 1438 and Gravity Grenade 1489 on the cell you aimed at, however far
+      from you it is
 - [ ] It never attacks you or another player, and you cannot select-and-attack it
 - [ ] Target it: its window shows your level
 - [ ] It goes away with you when you leave the map
 - [ ] Not verifiable yet: in the packet trace another player's Rapid Retreat trap casts skill 1639
       once on a monster about 1.4 s after it appears and then dies by its own hand. A trace of your
-      own cast is still needed to tell how long a trap waits, what it uses for its stats, and
-      whether the skills aimed at a target drop their trap on the caster or on the target
+      own cast is still needed to tell how long a trap waits and what it uses for its stats
 
 ### Fire mines — BCard type 48 subtype 2
 
@@ -1392,6 +1392,16 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 - [ ] A mine that finds nothing to hit collapses about five seconds after it appeared
 - [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
       mine's own data at your level, as the Mini-Infernos do
+
+### Bomber — BCard type 48 subtype 1
+
+As an Archer wearing Fire Cannoneer (911), stand among a few monsters, transform and cast Bomber (915).
+
+- [ ] A bomb (945) appears on or next to you when the cast ends, and it neither moves nor attacks
+- [ ] Cast Bomber again within five seconds: the fuse plays, the bomb blows up at once, every monster
+      within seven cells takes damage, and the bomb is gone
+- [ ] Cast Bomber a third time: a new bomb is planted
+- [ ] A bomb you leave alone collapses by itself about five seconds after it appeared, hurting nobody
 
 ### A player's summon in PvP — BCard type 26 subtype 21
 

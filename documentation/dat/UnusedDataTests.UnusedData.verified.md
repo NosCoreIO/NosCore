@@ -99,7 +99,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 41 | 51 | ModeOccuringChance | With a probability of %s%% %s occurs. | 1 monster |
 | 42 | 51 | NoCharacteristicValueDarkElementNullified | The shadow element is nullified. | 1 card |
 | 47 | 11 | QuestSummonMonsterBased | Summons monsters based on the rules. | 1 skill |
-| 48 | 11 | SecondSpCardPlantBomb | Plants a bomb. Activate a second time to detonate the bomb. | 1 skill |
 | 50 | 11 | HugeSnowmanSnowStorm | A snowstorm. All standing users suffer damage of up to 99%. | 1 skill |
 | 50 | 21 | HugeSnowmanEarthQuake | An earthquake. All lying players suffer damage of up to 99%. | 1 skill |
 | 50 | 51 | HugeSnowmanHpReducedWithoutDying | Decreases HP without dying. | 1 card |
