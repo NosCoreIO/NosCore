@@ -285,7 +285,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public async Task AnNpcNoTraceShowsStandsWhereItsQuestSendsThePlayer(bool shownByTheTrace)
+        public async Task AnNpcNoTraceShowsStandsOnItsKnownCell(bool shownByTheTrace)
         {
             _npcMonsterDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1435 } });
             _npcTalkDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<NpcTalkDto> { new() { DialogId = 510 } });

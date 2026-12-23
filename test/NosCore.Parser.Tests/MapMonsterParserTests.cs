@@ -176,6 +176,23 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(1, monsters.LoadAll().Count());
         }
 
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AMonsterNoTraceShowsStandsOnItsKnownCells(bool shownByTheTrace)
+        {
+            const short gryphon = 3165;
+            var known = MapSpawns.All.First(spawn => spawn.VNum == gryphon && !spawn.IsNpc);
+            _npcMonsterDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<NpcMonsterDto> { new() { NpcMonsterVNum = gryphon } });
+
+            await new MapMonsterParser(_mapMonsterDaoMock.Object, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object)
+                .InsertMapMonsterAsync(shownByTheTrace ? [Captured.Arrival(known.MapId), Captured.Monster(gryphon, 1001, 1, 1, 2)] : []);
+
+            var cells = _savedMonsters.Where(monster => monster.MapId == known.MapId).Select(monster => (monster.MapX, monster.MapY)).ToList();
+            CollectionAssert.AreEquivalent(shownByTheTrace ? new List<(short, short)> { (1, 1) } : known.Cells.ToList(), cells);
+            Assert.AreEqual(_savedMonsters.Count, _savedMonsters.Select(monster => monster.MapMonsterId).Distinct().Count());
+        }
+
         private static IDao<MapMonsterDto, int> InMemoryMonsters()
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;

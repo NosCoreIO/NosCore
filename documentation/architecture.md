@@ -60,8 +60,8 @@ Deciding where a change goes, in order:
 The game's data lives in the database, filled by `NosCore.Parser`, never in tables the servers
 compile in. Most of it comes from the client's `.dat` and language files, and the positions of
 monsters, NPCs, portals and shops from `packet.txt`. What neither holds, such as what a box
-contains or what a speed booster does on each mount, is a table in `NosCore.Parser/Parsers`
-(`BoxContents`, `MountSpeedBoosts`, `NpcExchanges`, `UpgradeCosts`, `RaidGateScripts`,
+contains, what a speed booster does on each mount or where the newer maps' monsters stand, is a table in `NosCore.Parser/Parsers`
+(`BoxContents`, `MountSpeedBoosts`, `MapSpawns`, `NpcExchanges`, `UpgradeCosts`, `RaidGateScripts`,
 `WeaponAmmunition`, `SkillSummons` and the like) that the parser writes to the database. A value
 read from an item's description goes into such a table; no code reads a description to decide what
 something does.

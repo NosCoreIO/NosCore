@@ -67,9 +67,15 @@ namespace NosCore.Parser.Parsers
                 monsters.Add(monster);
             }
 
-            // The capture is the only source of map monsters, so a stored row it no longer yields is a copy
+            var captured = monsters.Count > 0;
+            var shown = monsters.Select(s => (s.MapId, s.VNum)).ToHashSet();
+            monsters.AddRange(MapSpawns.Missing(npcs: false, shown)
+                .Where(s => npcMonsterdb.ContainsKey(s.VNum))
+                .Select(s => new MapMonsterDto { MapMonsterId = s.Id, MapId = s.MapId, VNum = s.VNum, MapX = s.X, MapY = s.Y }));
+
+            // Map monsters come only from the capture and MapSpawns, so a stored row neither yields is a copy
             // an earlier import made.
-            if (monsters.Count > 0)
+            if (captured)
             {
                 var ids = monsters.Select(s => s.MapMonsterId).ToHashSet();
                 await mapMonsterDao.TryDeleteAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList()).OrThrowAsync();

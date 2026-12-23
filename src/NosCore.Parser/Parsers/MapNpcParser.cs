@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // Map NPCs come from the capture, and from QuestNpcs where it has none, so a stored row neither yields is a copy an
+    // Map NPCs come from the capture, and from MapSpawns where it has none, so a stored row neither yields is a copy an
     // earlier import made and is removed with its shops, teleports and recipes; the NPC's own row is
     // brought in line with the capture.
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
@@ -32,6 +32,9 @@ namespace NosCore.Parser.Parsers
         IDao<TeleporterDto, short> teleporterDao, IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        // Most of the NPCs a trace shows face this way.
+        private const byte FacingTheCamera = 2;
+
         public Task ImportAsync(ImportInput input) => InsertMapNpcsAsync(input.Packets);
 
         // Packet traces number the NPCs standing on a map up to five digits (the soulstones are
@@ -60,7 +63,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                var dialog = npc.Dialog == 0 ? QuestNpcs.MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
+                var dialog = npc.Dialog == 0 ? NpcDialogs.OfTraced(vnum) : npc.Dialog;
                 var npctest = new MapNpcDto
                 {
                     MapX = inPacket.PositionX,
@@ -87,16 +90,17 @@ namespace NosCore.Parser.Parsers
 
             var captured = npcs.Count > 0;
             var shown = npcs.Select(s => (s.MapId, s.VNum)).ToHashSet();
-            npcs.AddRange(QuestNpcs.All
-                .Where(s => !shown.Contains((s.MapId, s.VNum)) && npcmonsterdb.ContainsKey(s.VNum))
+            npcs.AddRange(MapSpawns.Missing(npcs: true, shown)
+                .Where(s => npcmonsterdb.ContainsKey(s.VNum))
                 .Select(s => new MapNpcDto
                 {
-                    MapNpcId = s.MapNpcId,
+                    MapNpcId = s.Id,
                     MapId = s.MapId,
                     VNum = s.VNum,
                     MapX = s.X,
                     MapY = s.Y,
-                    Dialog = npcTalks.ContainsKey(s.Dialog) ? s.Dialog : null,
+                    Direction = FacingTheCamera,
+                    Dialog = npcTalks.ContainsKey(NpcDialogs.Of(s.MapId, s.VNum)) ? NpcDialogs.Of(s.MapId, s.VNum) : null,
                     Effect = npcmonsterdb[s.VNum].EffectIdConstantly,
                     EffectDelay = 4750,
                 }));

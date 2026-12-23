@@ -150,6 +150,12 @@ should give the same NPCs.
       Airship Captain stands on it and you can walk around
 - [ ] In Dragonveil, open Captain Enrico's Rainbow Shop, Ain, the Quartermaster, the Rancher and the
       Transport Supervisor: each sign shows a name, never "NONAME", and the shops that sell list their stock
+- [ ] The Undercity (280) is full of guards and traders, the Joseon Army Camp (294) of Ashigaru and the Eastern
+      Skytrail (2701) of bees, whatever the packet.txt holds; the people face the camera and nobody stands twice
+- [ ] Talk to the Undercity Cook (280), the Goth Elder (261) and the Joseon Dynasty Portal (293): each opens its own
+      dialog, and the Cook also "Use Shop"
+- [ ] On quest 7090 talk to Pet Trainer Lucy and on 6839 to Chef Terry, both in NosVille: the quest completes
+- [ ] On quest 4709 (Hideyoshi's Army) hunt the Ashigaru of the Joseon Army Camp: both counts rise and it completes
 - [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
       Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
       bought, and their crafting tabs list products that can be made
