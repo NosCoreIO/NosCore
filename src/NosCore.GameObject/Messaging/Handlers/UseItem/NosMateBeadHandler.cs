@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
             await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerIsNowInBead : Game18NConstString.PetIsNowInBead);
         }
 

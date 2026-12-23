@@ -138,10 +138,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     return;
             }
 
-            await character.SendPacketAsync(character.GeneratePinit());
-            await character.SendPacketsAsync(character.Mates.Values
-                .Where(s => s.IsTeamMember)
-                .Select(s => s.GeneratePst()));
+            await character.SendPartyPanelAsync();
             await petSkillBarService.RefreshAsync(character);
             await mateBlessingService.BlessAsync(character);
         }

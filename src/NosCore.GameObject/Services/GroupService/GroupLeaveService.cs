@@ -45,7 +45,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
 
         foreach (var member in stillHere)
         {
-            await member.SendPacketAsync(member.GeneratePinit());
+            await member.SendPartyPanelAsync();
             // Only the one left behind is told the party is over; the one leaving is not.
             if (disbanded)
             {
@@ -60,7 +60,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
 
         if (group.Type == GroupType.Group || disbanded)
         {
-            await character.SendPacketAsync(character.GeneratePinit());
+            await character.SendPartyPanelAsync();
             await character.MapInstance.SendPacketAsync(character.Group.GeneratePidx(character));
         }
     }

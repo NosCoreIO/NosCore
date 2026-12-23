@@ -61,8 +61,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
-            await owner.SendPacketsAsync(owner.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
+            await owner.SendPartyPanelAsync();
         }
 
         public async Task<List<Mate>> LoadAsync(long characterId)

@@ -167,8 +167,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
         {
             if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
             {
-                await session.SendPacketAsync(session.GeneratePinit());
-                await session.SendPacketsAsync(group.GeneratePst().Where(p => p.VisualId != session.VisualId));
+                await session.SendPartyPanelAsync();
             }
         }
 

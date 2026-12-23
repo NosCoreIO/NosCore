@@ -256,6 +256,7 @@ confirms it. The server log line `walk dropped` names every refused packet.
 
 ### NosMates changing map with their owner
 
+- [ ] With a pet out, invite a player to your party, then leave it: the pet's bars in the party panel stay full both times
 - [ ] With a hurt pet and partner in the team, walk through a portal: both stand beside you on the
       new map, and their bars in the party panel and above their heads keep the HP they had
 - [ ] Give a pet a buff (a partner skill or a potion card), change map: the buff icon is still on

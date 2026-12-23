@@ -176,7 +176,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (mate.IsTeamMember)
             {
                 await mate.SpawnAsync(owner, monster.MapInstance, monster.PositionX, monster.PositionY, partnerSkillCatalog);
-                await owner.SendPacketAsync(owner.GeneratePinit());
+                await owner.SendPartyPanelAsync();
                 await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             }
 
@@ -184,7 +184,6 @@ namespace NosCore.GameObject.Services.BattleService
             if (mate.IsTeamMember)
             {
                 await owner.SendPacketAsync(mate.GenerateCond());
-                await owner.SendPacketAsync(mate.GeneratePst());
             }
 
             return true;

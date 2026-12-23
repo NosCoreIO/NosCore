@@ -295,14 +295,8 @@ namespace NosCore.GameObject.Services.TransformationService
             }
 
             // Without a fresh party list the client keeps the returned mates marked as away.
-            await session.SendPacketAsync(character.GeneratePinit());
-            if (character.Group is { IsEmpty: false } group)
-            {
-                await session.SendPacketsAsync(group.GeneratePst());
-            }
-
+            await character.SendPartyPanelAsync();
             await session.SendPacketsAsync(team.Select(m => m.GenerateCond()));
-            await session.SendPacketsAsync(team.Select(m => m.GeneratePst()));
         }
     }
 }
