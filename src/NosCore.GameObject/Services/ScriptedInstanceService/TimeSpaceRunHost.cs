@@ -80,7 +80,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var participants = Participants(run);
             if (state != EndStateType.Success)
             {
-                await run.BroadcastAsync(new ScoreFailedPacket { EndState = state });
+                // Sent to each player, not to the rooms: one walking between two rooms is on neither's channel.
+                foreach (var character in participants)
+                {
+                    await character.SendPacketAsync(new ScoreFailedPacket { EndState = state });
+                }
+
                 await RaiseFailedAsync(participants);
                 return;
             }
