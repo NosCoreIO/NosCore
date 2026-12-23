@@ -6,12 +6,14 @@
 
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Core;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ChannelService;
@@ -111,26 +113,59 @@ namespace NosCore.GameObject.Services.Act4ShipService
             await BoardAsync(session, character.Faction, _openedAt);
         }
 
-        // Passengers who can no longer pay, or have lost their side, are put ashore where they boarded.
+        // Passengers who can no longer pay, have lost their side or cannot be taken to Glacernon are put
+        // ashore where they boarded.
         protected override async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
             if (end != EndStateType.Success || Landing(character.Faction) is not { } landing
-                || prices.Find(ServicePriceType.Act4Ship) is not { } fare
-                || !await character.TrySpendGoldAsync(character.FamilyFare(fare.Gold)))
+                || prices.Find(ServicePriceType.Act4Ship) is not { } fare)
             {
                 await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
                 return;
             }
 
-            var (x, y) = LandingCell(landing);
-            if (await channelService.GetChannelHostingAsync(true) is { } act4Channel
-                && await channelService.MoveToMapAsync(session, act4Channel, ItModeType.ShipToAct4, landing.MapId, x, y))
+            var cost = character.FamilyFare(fare.Gold);
+            var paid = false;
+            try
             {
-                return;
+                var act4Channel = await channelService.GetChannelHostingAsync(true);
+                if (!await character.TrySpendGoldAsync(cost))
+                {
+                    await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+                    return;
+                }
+
+                paid = true;
+                if (await LandAsync(session, act4Channel, landing))
+                {
+                    return;
+                }
+            }
+            catch (MasterUnavailableException)
+            {
+            }
+
+            if (paid)
+            {
+                character.Gold += cost;
+                await character.SendGoldAsync();
+            }
+
+            await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY,
+                I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+        }
+
+        private async Task<bool> LandAsync(ClientSession session, ChannelInfo? act4Channel, MapSpotDto landing)
+        {
+            var (x, y) = LandingCell(landing);
+            if (act4Channel != null)
+            {
+                return await channelService.MoveToMapAsync(session, act4Channel, ItModeType.ShipToAct4, landing.MapId, x, y);
             }
 
             await MapChange.ChangeMapAsync(session, landing.MapId, x, y);
+            return true;
         }
 
         private MapSpotDto? Landing(FactionType faction) => faction switch

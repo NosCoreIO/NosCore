@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ChannelService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -258,6 +259,35 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APassengerKeepsTheFareWhenTheMasterDoesNotAnswer()
+        {
+            await new Spec("A passenger is put ashore with their gold when the master server does not answer as the ship sails")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .And(TheMasterDoesNotAnswer)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(TheGoldShouldBe_, Fare)
+                .And(ThePlayerShouldBeToldAshoreThatTheShipCannotSail)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APassengerKeepsTheFareWhenTheActFourChannelCannotTakeThem()
+        {
+            await new Spec("A passenger is put ashore with their gold when the move to the Act 4 channel fails")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .And(TheActFourChannelIsFull)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(TheGoldShouldBe_, Fare)
+                .And(ThePlayerShouldNotLandOnMap_, (short)130)
+                .And(ThePlayerShouldBeToldAshoreThatTheShipCannotSail)
+                .ExecuteAsync();
+        }
+
         private void ThePlayerIsDead() => _session.Character.IsAlive = false;
 
         private void ThePlayerIsADemon() => _session.Character.Faction = FactionType.Demon;
@@ -282,6 +312,19 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
             _channels.Setup(s => s.GetChannelHostingAsync(true)).ReturnsAsync(new ChannelInfo { Host = "act4" });
             _channels.Setup(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), It.IsAny<ItModeType>(),
                 It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>())).ReturnsAsync(true);
+        }
+
+        private void TheActFourChannelIsFull() =>
+            _channels.Setup(s => s.GetChannelHostingAsync(true)).ReturnsAsync(new ChannelInfo { Host = "act4" });
+
+        private void TheMasterDoesNotAnswer() =>
+            _channels.Setup(s => s.GetChannelHostingAsync(true)).ThrowsAsync(new MasterUnavailableException("GetCommunicationChannels"));
+
+        private void ThePlayerShouldBeToldAshoreThatTheShipCannotSail()
+        {
+            var (mapId, x, y) = (_session.Character.MapId, _session.Character.MapX, _session.Character.MapY);
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, x, y,
+                It.Is<MsgiPacket>(p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable)), Times.Once);
         }
 
         private void ThePlayerStandsOnTheDeck() => _session.Character.MapInstance = _deck;
