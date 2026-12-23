@@ -37,8 +37,6 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     private const byte ItemArgument = 2;
-    private const byte MinimumWeaponLevel = 80;
-    private const double SparedMaterialsChance = 0.5;
 
     private static readonly (MaterialType Type, RuneCarvingMaterial Used)[] Materials =
     [
@@ -140,7 +138,7 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
             return percent < success + runeCarvingService.GetDamageRate(level) ? UpgradeOutcome.Fixed : UpgradeOutcome.Failure;
         }
 
-        return Random.NextDouble() < SparedMaterialsChance ? UpgradeOutcome.MaterialsSpared : UpgradeOutcome.ProtectedSave;
+        return Random.NextDouble() < runeCarvingService.SparedMaterialsRate ? UpgradeOutcome.MaterialsSpared : UpgradeOutcome.ProtectedSave;
     }
 
     protected override void ApplySuccess(UpgradeContext ctx)
@@ -258,16 +256,13 @@ public abstract class RuneCarvingOperationBase(IInventoryService inventoryServic
     private static RuneGear KindOf(WearableInstance gear) =>
         gear.Item.EquipmentSlot == EquipmentType.Armor ? RuneGear.Armor : RuneGear.Weapon;
 
-    // Main weapons from level 80 and armours with a champion level.
-    private static InventoryItemInstance? LoadGear(ClientSession session, UpgradePacket packet) =>
+    // High-level main weapons, and main weapons and armours with a champion level.
+    private InventoryItemInstance? LoadGear(ClientSession session, UpgradePacket packet) =>
         packet.InventoryType == PocketType.Equipment && LoadSource(session, packet) is
         {
-            ItemInstance: WearableInstance
-            {
-                Item: { EquipmentSlot: EquipmentType.MainWeapon, LevelMinimum: >= MinimumWeaponLevel }
-                or { EquipmentSlot: EquipmentType.MainWeapon or EquipmentType.Armor, IsHeroic: true }
-            }
+            ItemInstance: WearableInstance { Item: { EquipmentSlot: EquipmentType.MainWeapon or EquipmentType.Armor } item }
         } source
+        && (item.IsHeroic || (item.EquipmentSlot == EquipmentType.MainWeapon && item.LevelMinimum >= runeCarvingService.MinWeaponLevel))
             ? source
             : null;
 

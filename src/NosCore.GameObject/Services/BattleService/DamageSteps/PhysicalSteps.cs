@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using System;
 using System.ComponentModel;
 
@@ -35,12 +36,12 @@ public sealed class FairySurge(IRandomProvider random) : IDamageStep
 }
 
 [Description("Works out the elemental share from the attack, so the target's defence and level never cut it.")]
-public sealed class ElementShare : IDamageStep
+public sealed class ElementShare(IElementService elements) : IDamageStep
 {
     public void Apply(DamageRoll roll)
     {
         roll.Element = ElementalDamage.HitElement(roll.Attacker, roll.Skill);
-        roll.ElementalDamage = ElementalDamage.Compute(roll.Attacker, roll.Defender, roll.Skill, roll.Attack);
+        roll.ElementalDamage = ElementalDamage.Compute(roll.Attacker, roll.Defender, roll.Skill, roll.Attack, elements);
     }
 }
 

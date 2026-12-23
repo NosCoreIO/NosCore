@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
+using NosCore.Algorithm.LevelRequirementService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,14 +30,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemType(ItemType.Teacher)]
     [OnItemEffect(ItemEffectType.ApplySkinPartner)]
     public sealed class MateItemHandler(IInventoryService inventoryService, IMateService mateService, IMateStatsService mateStatsService,
-        IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog)
+        IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog,
+        ILevelRequirementService levelRequirementService, ILoyaltyService loyaltyService)
     {
-        // A fed mate must stay this many levels under its owner.
-        public const int LevelUpGap = 5;
-
-        public const short MaxLoyalty = 3000;
-        public const short FoodLoyalty = 100;
-
         private const int LevelUpEffect = 6;
         private const int LevelUpAura = 198;
         private const int PickUpEffect = 5;
@@ -72,7 +69,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 {
                     TeacherItemEffectType.PetFood when mate.MateType == MateType.Pet => await FeedAsync(owner, mate, item.EffectValue),
                     TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet && item.EffectValue == FullLoyaltyFood => await FillLoyaltyAsync(owner, mate),
-                    TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet => await LevelUpAsync(owner, mate, FoodLoyalty),
+                    TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet => await LevelUpAsync(owner, mate, loyaltyService.FoodGain),
                     TeacherItemEffectType.PartnerLevelUp when mate.MateType == MateType.Partner => await LevelUpAsync(owner, mate, 0),
                     TeacherItemEffectType.PetLevelDown when mate.MateType == MateType.Pet => await LevelDownAsync(owner, mate),
                     TeacherItemEffectType.PartnerLevelDown when mate.MateType == MateType.Partner => await LevelDownAsync(owner, mate),
@@ -95,7 +92,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
         {
             // Food stops five levels under the owner; no refusal for a partner has been seen yet.
-            if (mate.MateType == MateType.Pet ? mate.Level + LevelUpGap >= owner.Level : mate.Level + LevelUpGap > owner.Level)
+            if (!(mate.MateType == MateType.Pet
+                    ? levelRequirementService.CanFeedPet(mate.Level, owner.Level)
+                    : levelRequirementService.CanFeedPartner(mate.Level, owner.Level)))
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
                     ? Game18NConstString.CannotRaiseMoreWithFood
@@ -120,7 +119,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             mate.Level++;
             mate.Experience = ExperienceAfterLevelUpItem;
-            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyalty, MaxLoyalty);
+            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyalty, loyaltyService.MaxLoyalty);
             mateStatsService.ApplyLevel(mate);
             if (mate.RefillAfterLevelUp() is { } entity)
             {
@@ -164,12 +163,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         private async Task<bool> FeedAsync(PlayerComponentBundle owner, MateModel mate, long experience)
         {
-            if (mate.Loyalty >= MaxLoyalty)
+            if (mate.Loyalty >= loyaltyService.MaxLoyalty)
             {
                 return false;
             }
 
-            mate.Loyalty = (short)Math.Min(mate.Loyalty + FoodLoyalty, MaxLoyalty);
+            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyaltyService.FoodGain, loyaltyService.MaxLoyalty);
             // The food's value is taken as the experience it gives; the description only says "to the appropriate level".
             await mateProgressionService.AddExperienceAsync(owner, mate, experience);
             if (mate.Entity is { } entity)
@@ -184,12 +183,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         private async Task<bool> FillLoyaltyAsync(PlayerComponentBundle owner, MateModel mate)
         {
-            if (mate.Loyalty >= MaxLoyalty)
+            if (mate.Loyalty >= loyaltyService.MaxLoyalty)
             {
                 return false;
             }
 
-            mate.Loyalty = MaxLoyalty;
+            mate.Loyalty = loyaltyService.MaxLoyalty;
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpEffect));

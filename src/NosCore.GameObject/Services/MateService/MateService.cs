@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs.Extensions;
@@ -29,9 +30,8 @@ namespace NosCore.GameObject.Services.MateService
     public class MateService(IDao<MateDto, long> mateDao, INpcMonsterCatalog npcMonsters,
         IIdService<Mate> mateIdService, IMateStatsService mateStatsService,
         ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPartnerSkillCatalog partnerSkillCatalog) : IMateService
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService) : IMateService
     {
-        private const short NewMateLoyalty = 1000;
 
         public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
         {
@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Services.MateService
                 VNum = (short)monster.NpcMonsterVNum,
                 MateType = mateType,
                 Level = level,
-                Loyalty = NewMateLoyalty,
+                Loyalty = loyaltyService.NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins

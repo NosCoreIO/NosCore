@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
@@ -20,7 +21,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         IClock clock,
         ISessionRegistry sessionRegistry,
         IMinilandRegistry minilandRegistry,
-        IPenaltyService penaltyService)
+        IPenaltyService penaltyService,
+        IMinilandPointService minilandPoints)
     {
         [UsedImplicitly]
         public Task Handle(RefreshMinilandPointsMessage _)
@@ -29,7 +31,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             return sessionRegistry.ForEachPlayerAsync(async session =>
             {
                 if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is not { } miniland
-                    || miniland.RefreshDailyPoints(now) is not { } earned)
+                    || miniland.RefreshDailyPoints(now, minilandPoints) is not { } earned)
                 {
                     return;
                 }

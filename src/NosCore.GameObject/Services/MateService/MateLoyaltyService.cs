@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,27 +22,22 @@ using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    // No game source gives these figures; they are a best guess until the real game is measured.
     public sealed class MateLoyaltyService(
         ISessionRegistry sessionRegistry,
         IMinilandRegistry minilandRegistry,
         IRandomProvider random,
         IClock clock,
-        IPartnerSkillCatalog partnerSkillCatalog) : IMateLoyaltyService, ISingletonService
+        IPartnerSkillCatalog partnerSkillCatalog,
+        ILoyaltyService loyaltyService) : IMateLoyaltyService, ISingletonService
     {
-        public const int HitLossChance = 2;
-        public const short MinHitLoss = 1;
-        public const short MaxHitLoss = 5;
-        public const short KnockOutLoss = 50;
-        public const short MinilandGain = 100;
         public static readonly Duration MinilandGainInterval = Duration.FromSeconds(5);
 
         public Task HitAsync(PlayerComponentBundle owner, Mate mate) =>
-            random.RollsPercent(HitLossChance)
-                ? LoseAsync(owner, mate, (short)random.Next(MinHitLoss, MaxHitLoss + 1))
+            random.RollsPercent(loyaltyService.HitLossRate)
+                ? LoseAsync(owner, mate, (short)random.Next(loyaltyService.MinHitLoss, loyaltyService.MaxHitLoss + 1))
                 : Task.CompletedTask;
 
-        public Task KnockedOutAsync(PlayerComponentBundle owner, Mate mate) => LoseAsync(owner, mate, KnockOutLoss);
+        public Task KnockedOutAsync(PlayerComponentBundle owner, Mate mate) => LoseAsync(owner, mate, loyaltyService.KnockOutLoss);
 
         // An owner's mates win back loyalty while the owner is in their own Miniland.
         public async Task TickAsync(MapInstance mapInstance)
@@ -54,10 +50,10 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var now = clock.GetCurrentInstant();
-            foreach (var mate in owner.Mates.Values.Where(m => m.Loyalty < MateItemHandler.MaxLoyalty && m.NextLoyaltyGainAt <= now))
+            foreach (var mate in owner.Mates.Values.Where(m => m.Loyalty < loyaltyService.MaxLoyalty && m.NextLoyaltyGainAt <= now))
             {
                 mate.NextLoyaltyGainAt = clock.GetCurrentInstant().Plus(MinilandGainInterval);
-                mate.Loyalty = (short)Math.Min(mate.Loyalty + MinilandGain, MateItemHandler.MaxLoyalty);
+                mate.Loyalty = (short)Math.Min(mate.Loyalty + loyaltyService.MinilandGain, loyaltyService.MaxLoyalty);
                 await RefreshAsync(owner, mate);
             }
         }

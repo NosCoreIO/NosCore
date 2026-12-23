@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
@@ -30,7 +31,8 @@ namespace NosCore.GameObject.Services.WarehouseService
         IDao<WarehouseDto, Guid> warehouseDao,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDaoTransactionScope transactionScope,
-        IItemCatalog itemCatalog)
+        IItemCatalog itemCatalog,
+        IFamilyUpgradeService familyUpgradeService)
         : IWarehouseService
     {
         // The changes that come through WarehouseHub run one at a time. A channel's deposit or withdrawal does
@@ -38,7 +40,6 @@ namespace NosCore.GameObject.Services.WarehouseService
         private static readonly AsyncLock Mutations = new();
 
         private const int DefaultWarehouseSize = 68;
-        private const int DefaultFamilyWarehouseSize = 49;
 
         private async Task<T?> ChangeAsync<T>(Func<Task<T?>> change)
         {
@@ -57,7 +58,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         {
             return warehouseType switch
             {
-                WarehouseType.FamilyWareHouse => DefaultFamilyWarehouseSize,
+                WarehouseType.FamilyWareHouse => familyUpgradeService.GetWarehouseSize(familyUpgradeService.MaxLevel),
                 _ => DefaultWarehouseSize
             };
         }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
@@ -19,7 +20,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ProductionCoupon)]
-    public sealed class ProductionCouponHandler(IInventoryService inventoryService, IMinilandService minilandService)
+    public sealed class ProductionCouponHandler(IInventoryService inventoryService, IMinilandService minilandService,
+        IMinilandPointService minilandPoints)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -28,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = evt.ClientSession.Character;
             var points = coupon.ItemInstance.Item.EffectValue;
             var miniland = minilandService.GetMiniland(character.CharacterId);
-            if (miniland.MinilandPoint + points > MinilandPointExtensions.DailyMinilandPoints)
+            if (miniland.MinilandPoint + points > minilandPoints.DailyPoints)
             {
                 await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ExceedMaxProductionLevel));
                 return;

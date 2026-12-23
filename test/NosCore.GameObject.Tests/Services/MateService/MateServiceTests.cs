@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Ecs.Extensions;
@@ -71,7 +72,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             return new MateServiceImpl(dao.Object, new NpcMonsterCatalog(creatures.ToList()),
                 new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService()), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
         }
 
         // The map packets come from the mate's entity, so the mate has to be out on a map.

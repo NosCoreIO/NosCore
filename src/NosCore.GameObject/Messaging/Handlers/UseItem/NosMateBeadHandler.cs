@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -36,10 +37,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemType(ItemType.Box)]
     public sealed class NosMateBeadHandler(IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random)
+        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
+        ILoyaltyService loyaltyService)
     {
         private const byte PartnerSubType = 1;
-        private const short NewMateLoyalty = 1000;
         private const byte TopStarRating = 6;
 
         [UsedImplicitly]
@@ -175,7 +176,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Attack = attack,
                 Defence = defence,
                 StarRating = starRating,
-                Loyalty = NewMateLoyalty,
+                Loyalty = loyaltyService.NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false

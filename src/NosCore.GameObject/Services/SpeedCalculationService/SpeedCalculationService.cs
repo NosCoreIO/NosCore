@@ -28,7 +28,6 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
         IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog,
         IEquipmentSetCatalog equipmentSets) : ISpeedCalculationService
     {
-        private const int MaxSpeedOnFoot = 59;
 
         private readonly Dictionary<(short Mount, short Map), byte> _mapSpeeds =
             mountMapSpeeds.ToDictionary(s => (s.ItemVNum, s.MapId), s => s.Speed);
@@ -87,7 +86,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var modeCards = nonPlayableEntity is MonsterComponentBundle { Morph: not 0 } monster
                 ? npcCombatCatalog.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)
                 : null;
-            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, MaxSpeedOnFoot, modeCards);
+            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, speedService.MaxSpeedOnFoot, modeCards);
         }
 
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)
@@ -107,7 +106,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var specialistSpeed = characterEntity.UseSp
                 ? characterEntity.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance.Item.Speed ?? 0
                 : 0;
-            return CalculateSpeed(characterEntity, speedService.GetSpeed(characterEntity.Class) + specialistSpeed, MaxSpeedOnFoot);
+            return CalculateSpeed(characterEntity, speedService.GetSpeed(characterEntity.Class) + specialistSpeed, speedService.MaxSpeedOnFoot);
         }
     }
 }

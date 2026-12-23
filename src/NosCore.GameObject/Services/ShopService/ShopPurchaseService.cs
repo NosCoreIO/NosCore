@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.DropRarityService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -36,12 +37,9 @@ namespace NosCore.GameObject.Services.ShopService
     public sealed class ShopPurchaseService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IMinilandService minilandService,
         IRandomProvider random, ITransferService transferService, ISessionRegistry sessionRegistry,
-        IPlayerActionLogService playerActionLog)
+        IPlayerActionLogService playerActionLog, IDropRarityService dropRarityService)
         : IShopPurchaseService
     {
-        // Equipment bought with reputation gets rarity i when a roll of 0-99 is at most the i-th entry.
-        private static readonly int[] ReputationRarityThresholds = [100, 100, 70, 50, 30, 15, 5, 1];
-
         public async Task BuyAsync(PlayerComponentBundle characterEntity, Shop shop, short slot, short amount)
         {
             if (amount <= 0)
@@ -141,11 +139,8 @@ namespace NosCore.GameObject.Services.ShopService
             }
         }
 
-        private sbyte RollReputationRarity()
-        {
-            var roll = random.Next(0, 100);
-            return (sbyte)Array.FindLastIndex(ReputationRarityThresholds, threshold => roll <= threshold);
-        }
+        private sbyte RollReputationRarity() =>
+            dropRarityService.GetReputationShopRarity(random.Next(0, dropRarityService.ReputationShopRollRange));
 
         // The sale is written for both characters at once, so neither can keep both the item and the gold
         // when the other is saved and the channel stops before it is.

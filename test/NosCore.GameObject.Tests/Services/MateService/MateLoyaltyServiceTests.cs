@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -107,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void TheRollsAre_And_(int chance, int amount)
         {
             _random.Setup(r => r.Next(0, 100)).Returns(chance);
-            _random.Setup(r => r.Next(MateLoyaltyService.MinHitLoss, MateLoyaltyService.MaxHitLoss + 1)).Returns(amount);
+            _random.Setup(r => r.Next(new LoyaltyService().MinHitLoss, new LoyaltyService().MaxHitLoss + 1)).Returns(amount);
         }
 
         private void TheOwnerStandsInTheirMiniland()

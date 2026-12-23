@@ -35,7 +35,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         : ITimeSpaceEntryService
     {
         private const int LoserModeClockScale = 2;
-        private const short LoserModeDignityCost = 10;
 
         // What the No of the join question sends back, so the window opens without asking again.
         private const long DeclinedToJoin = 1;
@@ -178,7 +177,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (loserMode)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RewardLimitedObserverMode));
-                await character.LoseDignityAsync(dignityService, LoserModeDignityCost);
+                await character.LoseDignityAsync(dignityService, dignityService.LoserModeCost);
             }
         }
 

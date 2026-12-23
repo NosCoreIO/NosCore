@@ -20,6 +20,8 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var minilandPointService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.Algorithm.MinilandPointService.IMinilandPointService>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var penaltyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.PenaltyService.IPenaltyService>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var minilandRegistry = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.MinilandService.IMinilandRegistry>(serviceScope.ServiceProvider);
@@ -32,7 +34,7 @@ namespace Internal.Generated.WolverineHandlers
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.Messaging.ScheduledJobs.RefreshMinilandPointsHandler");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.Messaging.ScheduledJobs.RefreshMinilandPointsHandler");
-            var refreshMinilandPointsHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RefreshMinilandPointsHandler(clock, sessionRegistry, minilandRegistry, penaltyService);
+            var refreshMinilandPointsHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RefreshMinilandPointsHandler(clock, sessionRegistry, minilandRegistry, penaltyService, minilandPointService);
             
             // The actual message execution
             await refreshMinilandPointsHandler.Handle(refreshMinilandPointsMessage).ConfigureAwait(false);

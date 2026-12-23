@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
     public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
         IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IHeldEffectService heldEffects,
-        IMinilandService minilandProvider) : IMinigameService
+        IMinilandService minilandProvider, IMinilandPointService minilandPoints) : IMinigameService
     {
         public Task AnswerAsync(ClientSession session, MinigamePacket packet)
         {
@@ -126,7 +127,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 }
             }
 
-            return MinilandPointExtensions.MinigameRewardCost(reduction);
+            return minilandPoints.GetRewardCost(reduction);
         }
 
         public async Task UseCouponAsync(MinigameTable table)
@@ -141,7 +142,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             var missing = table.Instance.Item.MinilandObjectPoint - table.Instance.DurabilityPoint;
-            if (missing < MinilandPointExtensions.MinimumCouponRepair)
+            if (missing < minilandPoints.MinCouponRepair)
             {
                 await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotUseCouponNow));
                 return;
@@ -265,7 +266,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - MinilandPointExtensions.MinigameDurabilityCost(tier));
+            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minilandPoints.GetDurabilityCost(tier));
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });

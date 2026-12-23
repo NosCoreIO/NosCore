@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyMemberRank = NosCore.Data.Enumerations.Family.FamilyMemberRank;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
@@ -30,12 +31,12 @@ namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyManagementService(IFamilyService familyService, IPubSubHub pubSubHub,
         IFamilyExperienceService familyExperienceService, ISessionRegistry sessionRegistry,
-        IFamilyLogService familyLogService, IFamilyContributionService familyContributionService) : IFamilyManagementService
+        IFamilyLogService familyLogService, IFamilyContributionService familyContributionService,
+        IFamilyUpgradeService familyUpgradeService) : IFamilyManagementService
     {
         private const int MessageMaxLength = 255;
         private const long CreationPrice = 200000;
         private const int FoundingMembers = 3;
-        private const byte MaxSize = 50;
         private const byte NameMinLength = 3;
         private const byte NameMaxLength = 14;
 
@@ -184,7 +185,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var familyId = await familyService.CreateAsync(name, MaxSize, session.Character.CharacterId,
+            var familyId = await familyService.CreateAsync(name, familyUpgradeService.GetMemberLimit(0), session.Character.CharacterId,
                 founders.Where(s => s.CharacterId != session.Character.CharacterId).Select(s => s.CharacterId));
             if (familyId == null)
             {

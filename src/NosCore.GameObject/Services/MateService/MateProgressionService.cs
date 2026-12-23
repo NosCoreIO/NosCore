@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MateExperienceService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,11 +20,9 @@ namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateProgressionService(IMateStatsService mateStatsService,
         IPartnerSkillCatalog partnerSkillCatalog, IPartnerAgilityService partnerAgilityService,
-        IBuffService buffService, ICardCatalog cardCatalog) : IMateProgressionService
+        IBuffService buffService, ICardCatalog cardCatalog,
+        IMateExperienceService mateExperienceService) : IMateProgressionService
     {
-        private const int KillShareDivisor = 16;
-        private const int PetKillShare = 1;
-        private const int PartnerKillShare = 3;
 
         public async Task AddAgilityAsync(PlayerComponentBundle owner, byte monsterLevel)
         {
@@ -53,8 +52,9 @@ namespace NosCore.GameObject.Services.MateService
             var bonus = buffService.GetActiveBuffs(owner).Sum(b => cardCatalog.GetCard(b.CardId)?.MateExperienceBonus ?? 0);
             foreach (var mate in owner.Mates.Values.Where(s => s.IsTeamMember))
             {
-                var share = mate.MateType == MateType.Pet ? PetKillShare : PartnerKillShare;
-                await AddExperienceAsync(owner, mate, killExperience * share * (100 + bonus) / (100 * KillShareDivisor));
+                await AddExperienceAsync(owner, mate, mate.MateType == MateType.Pet
+                    ? mateExperienceService.GetPetKillExperience(killExperience, bonus)
+                    : mateExperienceService.GetPartnerKillExperience(killExperience, bonus));
             }
         }
 

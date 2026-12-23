@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyExperienceService;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.PenaltyService;
@@ -15,17 +16,8 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyContributionService(IFamilyLogService familyLogService, IFamilyHub familyHub,
-        IPenaltyService penaltyService) : IFamilyContributionService
+        IPenaltyService penaltyService, IFamilyExperienceService familyExperienceService) : IFamilyContributionService
     {
-        // A history trace holds experience lines of 1 000, 5 000, 10 000, 50 000 and 100 000 only, and
-        // none of 600, 800 or 1 200 beside its level 30, 40 and 60 lines, so this amount is suspect.
-        private const int ExperiencePerLevel = 20;
-
-        // "Increases FXP earned by 100%."
-        private const int FamilyExperienceBoost = 2;
-
-        private static bool IsRewardedLevel(int level) => level > 20 && level % 10 == 0;
-
         public async Task CharacterLevelledUpAsync(long familyId, long characterId, string characterName,
             byte previousLevel, byte level, bool boosted)
         {
@@ -33,8 +25,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
             for (var reached = previousLevel + 1; reached <= level; reached++)
             {
-                if (IsRewardedLevel(reached)
-                    && !await ExperienceEarnedAsync(familyId, characterId, characterName, ExperiencePerLevel * reached, boosted))
+                if (familyExperienceService.GetLevelUpExperience((byte)reached) is > 0 and var earned
+                    && !await ExperienceEarnedAsync(familyId, characterId, characterName, earned, boosted))
                 {
                     return;
                 }
@@ -51,7 +43,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (boosted)
             {
-                experience *= FamilyExperienceBoost;
+                experience *= familyExperienceService.BoostMultiplier;
             }
 
             return await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience) != null;

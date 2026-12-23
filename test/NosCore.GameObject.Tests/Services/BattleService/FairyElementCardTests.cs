@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using System;
 using System.Linq;
 using NosCore.Algorithm.DodgeChanceService;
@@ -173,7 +174,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     IsPlayer = true, Element = 1, ElementRate = 30, FairyElementChance = surge,
                 };
                 return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(),
-                    new DodgeChanceService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
+                    new DodgeChanceService(), new ElementService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
             }
 
             Assert.IsTrue(Hit(0.05, [new ChanceDamage(10, 40)]) > Hit(0.05, null));

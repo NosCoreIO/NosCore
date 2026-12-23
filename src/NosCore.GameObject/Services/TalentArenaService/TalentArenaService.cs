@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LevelRequirementService;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
@@ -48,7 +49,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
         ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
-        IOptions<WorldConfiguration> worldConfiguration, ITalentArenaMatchProvider matchProvider, ITalentArenaMatchCatalog matches) : ITalentArenaService, ISingletonService
+        IOptions<WorldConfiguration> worldConfiguration, ITalentArenaMatchProvider matchProvider, ITalentArenaMatchCatalog matches,
+        ILevelRequirementService levelRequirementService) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -452,7 +454,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
 
                 var other = Lobby(ArenaKind.Talents).Entrants.Where(r => r.Team != registrant.Team).Select(TeamOf)
-                    .FirstOrDefault(o => TalentArenaTeams.CanTeamUp(Entrants(team), Entrants(o)));
+                    .FirstOrDefault(o => TalentArenaTeams.CanTeamUp(Entrants(team), Entrants(o), levelRequirementService.TalentArenaLevelGap));
                 if (other == null)
                 {
                     continue;
@@ -481,7 +483,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             while (teams.Count >= 2)
             {
                 var zenas = teams[0];
-                var erenia = teams.Skip(1).FirstOrDefault(t => TalentArenaTeams.AreRivals(Entrants(zenas), Entrants(t)));
+                var erenia = teams.Skip(1).FirstOrDefault(t => TalentArenaTeams.AreRivals(Entrants(zenas), Entrants(t), levelRequirementService.TalentArenaLevelGap));
                 teams.RemoveAt(0);
                 if (erenia == null)
                 {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.GlacernonWarService;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Interaction;
@@ -36,19 +37,13 @@ namespace NosCore.GameObject.Services.FactionWarService;
 // within five minutes opens one of the four Glacernon raids to that side for an hour.
 public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
-    IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots)
+    IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots,
+    IGlacernonWarService war)
     : IFactionWarService, ISingletonService
 {
-    public const int FullProgress = 10000;
     public static readonly Duration GuardianTime = Duration.FromMinutes(5);
     public static readonly Duration RaidTime = Duration.FromHours(1);
 
-    private const int ProgressPerKill = 100;
-    // No packet trace shows the bar moving after a monster kill, so this weight is a guess.
-    private const int ProgressPerMonsterKill = 5;
-    private const int PointsPerKill = 2;
-    private const int PointsLostPerDeath = 1;
-    private const int PointsLevelRange = 10;
 
     private static readonly Act4RaidType[] Raids = Enum.GetValues<Act4RaidType>();
 
@@ -138,14 +133,14 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             return false;
         }
 
-        var guardianCalled = AddProgress(killer.Faction, ProgressPerKill, out _);
+        var guardianCalled = AddProgress(killer.Faction, war.PlayerKillProgress, out _);
 
         killer.Act4Kill++;
         victim.Act4Dead++;
-        victim.Act4Points = Math.Max(0, victim.Act4Points - PointsLostPerDeath);
-        if (Math.Abs(killer.Level - victim.Level) <= PointsLevelRange)
+        victim.Act4Points = Math.Max(0, victim.Act4Points - war.PointsLostPerDeath);
+        if (war.GivesPoints(killer.Level, victim.Level))
         {
-            killer.Act4Points += PointsPerKill;
+            killer.Act4Points += war.PointsPerKill;
         }
 
         var killerName = killer.Name;
@@ -177,7 +172,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             return false;
         }
 
-        var guardianCalled = AddProgress(killer.Faction, ProgressPerMonsterKill, out var percentageChanged);
+        var guardianCalled = AddProgress(killer.Faction, war.MonsterKillProgress, out var percentageChanged);
         if (guardianCalled != null)
         {
             await SummonGuardianAsync(guardianCalled);
@@ -203,9 +198,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             }
 
             var before = side.Progress / 100;
-            side.Progress = Math.Min(FullProgress, side.Progress + amount);
+            side.Progress = Math.Min(war.FullProgress, side.Progress + amount);
             percentageChanged = side.Progress / 100 != before;
-            if (side.Progress != FullProgress)
+            if (side.Progress != war.FullProgress)
             {
                 return null;
             }
