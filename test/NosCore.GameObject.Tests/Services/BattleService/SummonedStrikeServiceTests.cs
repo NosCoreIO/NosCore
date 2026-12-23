@@ -87,6 +87,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AHeroLeavesATargetItsCallerMayNoLongerAttack()
+        {
+            await new Spec("A target that stops being attackable before the hero's blow lands is left alone")
+                .Given(TheHeroComesFor_Percent, 30)
+                .WhenAsync(ASkillDeals_And_Async, 1000, 1000)
+                .And(TheSecondTargetCanNoLongerBeAttacked)
+                .ThenAsync(OnlyTheFirstShouldBeStruckAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(20, (short)1)]
         [DataRow(0, (short)0)]
         public async Task NoHeroComesOnAFailedRollOrABasicAttack(int roll, short castId)
@@ -126,6 +137,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo Skill(short castId) => new(SkillVnum: 1, CastId: castId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0,
             Effect: 0, Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0, Element: 0, MpCost: 0,
             BCards: Array.Empty<BCardDto>());
+
+        private void TheSecondTargetCanNoLongerBeAttacked() => _second.NoAttack = true;
+
+        private async Task OnlyTheFirstShouldBeStruckAsync()
+        {
+            World.Clock.AdvanceSeconds(1);
+            await Eventually.TrueAsync(() => _map.LastPackets.OfType<SuPacket>().Any());
+            await _map.Executor.RunAsync(() => Task.CompletedTask);
+            Assert.AreEqual(_first.VisualId, _map.LastPackets.OfType<SuPacket>().Single().TargetId);
+        }
 
         private MonsterComponentBundle SummonedHero() => _map.EnumerateMonsters().Single(m => m.VNum == Hero);
 

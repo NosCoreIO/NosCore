@@ -58,7 +58,8 @@ public sealed class WearAwayService(IBuffService buffService, IGameEventDispatch
                 continue;
             }
 
-            monster.LastRegen = now;
+            // Stepping by the interval keeps a one second rhythm on a 400 ms map loop.
+            monster.LastRegen = now - monster.LastRegen < Interval * 2 ? monster.LastRegen + Interval : now;
             if (kind.LosesHpOverTime)
             {
                 if (monster.Hp <= HpPerSecond)

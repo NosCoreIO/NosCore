@@ -118,6 +118,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheMapsOwnRhythmDoesNotStretchTheLoss()
+        {
+            await new Spec("On a map that ticks every 400 ms a miniature still loses 5 HP a second")
+                .Given(A_On_, MiniatureVnum, (short)12, (short)14)
+                .WhenAsync(TheMapTicks_Times, 50)
+                .Then(TheMonsterShouldHave_HpAndBeAlive_, 150, true)
+                .ExecuteAsync();
+        }
+
+        private async Task TheMapTicks_Times(int times)
+        {
+            var map = Session.Character.MapInstance;
+            await Service.TickAsync(map, World.Clock.GetCurrentInstant());
+            for (var i = 0; i < times; i++)
+            {
+                World.Clock.Advance(Duration.FromMilliseconds(400));
+                await Service.TickAsync(map, World.Clock.GetCurrentInstant());
+            }
+        }
+
         private void TheMonsterShouldHave_HpAndBeAlive_(int hp, bool alive) => Assert.AreEqual((hp, alive), (Monster.Hp, Monster.IsAlive));
 
         private void A_On_(short vnum, short x, short y)

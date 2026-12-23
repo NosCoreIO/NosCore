@@ -249,7 +249,7 @@ public sealed class HitQueue(
         var hpBefore = target.Hp;
         if (blow.Blocked)
         {
-            return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, false);
+            return new Landing(damage.Damage, 0, hpBefore, hpBefore, 0, false, false);
         }
 
         if (!blow.DebuffOnly)
@@ -276,9 +276,11 @@ public sealed class HitQueue(
             newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
         }
         var overkill = 0;
+        var heldAtOne = false;
         var killed = false;
         if (newHp <= 0 && (blow.Defender.CannotDie || blow.Attacker.CannotKill || request.Skill.SparesTarget))
         {
+            heldAtOne = true;
             newHp = 1;
         }
         else if (newHp <= 0)
@@ -302,7 +304,7 @@ public sealed class HitQueue(
             await buffService.ClearAsync(target);
         }
 
-        return new Landing(damage.Damage, onyxDamage, hpBefore, newHp, overkill, killed);
+        return new Landing(damage.Damage, onyxDamage, hpBefore, newHp, overkill, heldAtOne, killed);
     }
 
     // What follows a blow that landed: movement, credit, reactions and the skill's cards.
@@ -330,11 +332,16 @@ public sealed class HitQueue(
         // Track contribution per attacker so reward distribution can weight by
         // damage dealt. Overkill damage is clipped so late arrivals don't get
         // credit for more than the target actually had.
-        var credited = blow.Blocked ? 0 : landing.Damage + landing.OnyxDamage - landing.Overkill;
-        if (credited > 0)
+        var struck = blow.Blocked ? 0 : landing.Damage + landing.OnyxDamage - landing.Overkill;
+        if (struck > 0)
         {
             var creditedHandle = request.Origin.CreditedHandle();
-            target.HitList[creditedHandle] = target.HitList.GetValueOrDefault(creditedHandle) + credited;
+            var credited = landing.HeldAtOne ? landing.Dealt : struck;
+            if (credited > 0)
+            {
+                target.HitList[creditedHandle] = target.HitList.GetValueOrDefault(creditedHandle) + credited;
+            }
+
             if (target.FirstHitCharacterId == null
                 && target.MapInstance?.EcsWorld.TryGetComponent<PlayerComponent>(creditedHandle) is { } firstHitter)
             {
@@ -405,7 +412,7 @@ public sealed class HitQueue(
     private readonly record struct Blow(DamageResult Damage, CombatStats Attacker, CombatStats Defender, bool DebuffOnly, bool IsPvp, bool Blocked, bool Critical,
         IReadOnlyList<BCardDto> PowerCards);
 
-    private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, bool Killed)
+    private readonly record struct Landing(int Damage, int OnyxDamage, int HpBefore, int NewHp, int Overkill, bool HeldAtOne, bool Killed)
     {
         public int Dealt => Math.Max(0, HpBefore - NewHp);
     }
