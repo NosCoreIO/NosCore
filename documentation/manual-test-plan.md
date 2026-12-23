@@ -2356,6 +2356,8 @@ with Volcanic Roar on the quicklist:
       shows and the champion level is 1. A second trip says nothing, and below level 85 the trip opens
       nothing. Not verifiable yet: no trace shows a first arrival, so the message's place on the screen is a guess
 - [ ] A champion of level 60 to 98 still gains champion experience and levels up; the bar stops at level 99
+- [ ] In a group, let a member gain a champion level: the others see the level-up effect on them, and the
+      number after the plus in the party panel goes up at once
 - [ ] At level 5 and job level 5, kill a Baby Dander (60 XP, 120 job XP): `lev` shows 180
       XP and 360 job XP, three times the monster's values
 - [ ] At level 15 and job level 25, the kill gives twice the experience and twice the job

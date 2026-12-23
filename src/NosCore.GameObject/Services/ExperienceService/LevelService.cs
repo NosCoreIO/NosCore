@@ -90,24 +90,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 await s.SendPacketAsync(eff198);
             }));
 
-            var group = player.Group;
-            if (group != null)
-            {
-                foreach (var member in group.Keys)
-                {
-                    if (member.Item1 != VisualType.Player)
-                    {
-                        continue;
-                    }
-
-                    if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.Item2, out var groupMember))
-                    {
-                        await groupMember.SendPacketAsync(groupMember.GeneratePinit());
-                    }
-                }
-                await player.SendPacketAsync(player.GeneratePinit());
-            }
-
+            await player.RefreshGroupPanelsAsync();
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
         }
 
@@ -127,6 +110,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             await player.SendPacketAsync(player.GenerateStatInfo());
             await player.SendPacketAsync(GenerateLev(player));
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
+            await player.RefreshGroupPanelsAsync();
         }
     }
 }

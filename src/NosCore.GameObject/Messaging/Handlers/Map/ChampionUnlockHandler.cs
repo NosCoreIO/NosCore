@@ -16,6 +16,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 
@@ -45,6 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             await character.SendPacketAsync(character.GenerateStatInfo());
             await character.SendPacketAsync(levelService.GenerateLev(character));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelUnlocked));
+            await character.RefreshGroupPanelsAsync();
 
             if (character.Family is { } family)
             {
