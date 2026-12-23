@@ -597,10 +597,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow(499, 1)]
-        [DataRow(500, 0)]
-        public async Task OneKillInTwentyDropsGold(int roll, int piles)
+        [DataRow(false, true, 4_999, 1)]
+        [DataRow(false, true, 5_000, 0)]
+        [DataRow(true, false, 4_999, 1)]
+        [DataRow(true, true, 299, 1)]
+        [DataRow(true, true, 300, 0)]
+        public async Task ALowLevelMonsterDropsGoldFarMoreOftenWhenItDoesNotChase(bool hostile, bool walks, int roll, int piles)
         {
+            _monster.NpcMonster.IsHostile = hostile;
+            _monster.NpcMonster.CanWalk = walks;
             World.Random.Setup(r => r.Next(0, 10_000)).Returns(roll);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -612,7 +617,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AMonsterFarBelowTheKillerPaysGoldEvenMoreRarely()
         {
             _first.Character.Level = 20;
-            World.Random.Setup(r => r.Next(0, 10_000)).Returns(50);
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(500);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 

@@ -206,6 +206,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)20, 100L)]
+        [DataRow((byte)0, 200L)]
+        public async Task ChampionExperienceShrinksWithTheChampionLevelGap(byte monsterHeroLevel, long expected)
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            _session.Character.HeroLevel = 27;
+            _monster.NpcMonster.HeroLevel = monsterHeroLevel;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(expected, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
         public async Task AMapWithoutChampionExperienceGivesOnlyTheOtherKinds()
         {
             _givesChampionExperience = false;
