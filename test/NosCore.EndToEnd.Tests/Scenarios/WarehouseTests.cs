@@ -13,12 +13,14 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -600,6 +602,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotAuthorized },
                 await bob.ExpectSinceAsync<InfoiPacket>(asked, null, "the refusal"));
             Assert.IsTrue(await bob.NoneSinceAsync<FslogStcPacket>(asked, null, TimeSpan.FromSeconds(1)));
+        }
+
+        [TestMethod]
+        public async Task TheFamilyWarehouseTakesNothingDuringATrade()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenFamilyWarehouseAsync(alice);
+            await alice.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Requested, VisualId = bob.CharacterId });
+            await bob.ExpectAsync<Dlgi2Packet>(description: "the trade request");
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.List, VisualId = alice.CharacterId });
+            await alice.ExpectAsync<ServerExcListPacket>(description: "the trade window");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(FamilyDeposit(0, 5, 0));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesAnythingOfTheFamily, TimeSpan.FromSeconds(1)));
+            Assert.AreEqual(0, (await StoredInFamilyWarehouseAsync(family.FamilyId)).Length);
         }
     }
 }

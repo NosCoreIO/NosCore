@@ -23,8 +23,10 @@ using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -351,6 +353,55 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await ListedAsync(database, stack, 2);
             Assert.AreEqual(2, reply.Channels.Count, reply.ToString());
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown()
+        {
+            const short bagSlots = 48;
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            Player player;
+            await using (var context = database.CreateContext())
+            {
+                player = await WorldData.AddPlayerAsync(context, $"Alice{Interlocked.Increment(ref _players)}", WorldData.Meadow, 30, 71);
+                await WorldData.GiveQuestAsync(context, player.CharacterId, WorldData.PrizeQuest);
+                for (short slot = 0; slot < bagSlots; slot++)
+                {
+                    await WorldData.GiveAsync(context, player.CharacterId, WorldData.Pebble, 1, slot);
+                }
+            }
+
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            var quests = await alice.ExpectSinceAsync<QstlistPacket>(0, p => p.QuestSubPackets.Count > 0, "the quest in the quest window");
+            var quest = quests.QuestSubPackets.Single();
+            await stack.KillMasterAsync();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+            await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.QuestComplete, "the quest done");
+            await alice.SendAsync(new QtPacket { Type = QuestActionType.Validate, Data = quest.QuestSlot });
+
+            Assert.AreEqual(WorldData.PrizeSeeds, await StoredParcelAsync(database, player.CharacterId, WorldData.Seed));
+        }
+
+        private static async Task<short> StoredParcelAsync(TestDatabase database, long receiverId, short vnum)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var context = database.CreateContext();
+                var amounts = await context.Set<Mail>().AsNoTracking()
+                    .Where(m => m.ReceiverId == receiverId && !m.IsSenderCopy && m.ItemInstance != null && m.ItemInstance.ItemVNum == vnum)
+                    .Select(m => m.ItemInstance == null ? (short)0 : m.ItemInstance.Amount).ToListAsync();
+                if (amounts.Count > 0 || waited.Elapsed > ComingBack)
+                {
+                    return amounts.Single();
+                }
+
+                await Task.Delay(250);
+            }
         }
     }
 }

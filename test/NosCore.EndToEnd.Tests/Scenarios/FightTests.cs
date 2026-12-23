@@ -566,5 +566,46 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Task.Delay(TimeSpan.FromMilliseconds(150));
             }
         }
+
+        [TestMethod]
+        public async Task AHealingSkillHealsTheFriendItIsAimedAt()
+        {
+            const int wounded = 100;
+            var healer = await Harness.AddPlayerAsync("Alice");
+            await Harness.TeachAsync(healer, WorldData.HealingSkill);
+            var friend = await Harness.AddPlayerAsync("Bob", x: 82, configure: c => c.Hp = wounded);
+            await Harness.GiveBuffAsync(friend, WorldData.NoRestCard, 600);
+            await using var alice = await Harness.EnterAsync(healer);
+            await using var bob = await Harness.EnterAsync(friend);
+            var healed = bob.Mark();
+
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.HealingSkillCastId, TargetVisualType = VisualType.Player, TargetId = bob.CharacterId
+            });
+
+            Assert.AreEqual(wounded + WorldData.HealingSkillHp,
+                (await bob.ExpectSinceAsync<StatPacket>(healed, p => p.Hp != wounded, "Bob's HP after the healing")).Hp);
+        }
+
+        // The client counts a cooldown from its own press, so the next one reaches the server a little early.
+        [TestMethod]
+        public async Task ASkillPressedJustBeforeItsCooldownEndsIsCast()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 61);
+            await Harness.TeachAsync(player, WorldData.SlowSkill);
+            await using var alice = await Harness.EnterAsync(player, ownClock);
+            var cast = alice.Mark();
+            await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
+            await alice.ExpectSinceAsync(cast, HitBy(alice, WorldData.SturdyMonster), "the first cast");
+            await alice.ExpectSinceAsync<StatPacket>(cast, p => p.Mp < MostMp, "the MP it cost");
+            var early = alice.Mark();
+
+            await Harness.Stack.AdvanceClockAsync(ownClock, WorldData.SlowSkillCooldown - TimeSpan.FromMilliseconds(300));
+            await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
+
+            await alice.ExpectSinceAsync(early, HitBy(alice, WorldData.SturdyMonster), "the second cast");
+        }
     }
 }
