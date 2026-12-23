@@ -762,6 +762,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ABlowOnATargetHeldAtOneHpEarnsNoCreditButStillCountsAsTheFirst()
+        {
+            var player = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(1, player.PositionX, player.PositionY, maxHp: 1000, map: player.MapInstance);
+            target.Hp = 1;
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats { CannotDie = true });
+
+            await QueueDealing(500, statsProvider: stats.Object).EnqueueAsync(Request(player, target));
+
+            Assert.AreEqual((0, player.CharacterId), (target.HitList.Values.Sum(), target.FirstHitCharacterId));
+        }
+
+        [TestMethod]
         public async Task ASkillThatCannotKillLeavesOneHp()
         {
             var target = Fighter(50, maxHp: 1000);
