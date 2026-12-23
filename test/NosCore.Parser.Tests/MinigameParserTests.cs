@@ -66,6 +66,28 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(3130)]
+        [DataRow(3131)]
+        public async Task TheTypewriterAndTheMemoryTableRewardLikeTheBasicQuarry(int minigame)
+        {
+            await _parser.InsertMinigamesAsync();
+
+            CollectionAssert.AreEqual(RewardsOf(3117), RewardsOf(minigame));
+        }
+
+        [TestMethod]
+        public async Task TheBasicQuarrysThirdBoxHoldsOneOfFiveItems()
+        {
+            await _parser.InsertMinigamesAsync();
+
+            CollectionAssert.AreEqual(new[] { (2034, 2), (2038, 2), (2042, 2), (2046, 2), (2189, 1) },
+                RewardsOf(3117).Where(r => r.Level == 2).Select(r => (r.Item, r.Amount)).ToList());
+        }
+
+        private List<(int Level, int Item, int Amount)> RewardsOf(int minigame) =>
+            _savedRewards.Where(r => r.MinigameVNum == minigame).Select(r => ((int)r.Level, (int)r.ItemVNum, (int)r.Amount)).ToList();
+
+        [TestMethod]
         public async Task EachMinigameTypeHasSixRisingScoreBands()
         {
             await _parser.InsertMinigamesAsync();

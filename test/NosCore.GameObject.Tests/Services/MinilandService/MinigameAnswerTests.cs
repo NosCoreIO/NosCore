@@ -58,10 +58,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private readonly Mock<IMailHub> _mailHub = new();
         private readonly Mock<IEquipmentStatsService> _equipment = new();
 
-        private List<ItemDto> MinilandItems => new()
+        private static readonly short[] TenKinds = Enumerable.Range(2101, 10).Select(vnum => (short)vnum).ToArray();
+
+        private List<ItemDto> MinilandItems => new(TenKinds.Select(vnum => new Item { Type = NoscorePocketType.Etc, VNum = vnum }))
         {
             new Item { Type = NoscorePocketType.Miniland, VNum = 3000, ItemType = ItemType.Minigame, MinilandObjectPoint = 2000, IsWarehouse = false, EquipmentSlot = EquipmentType.Amulet, MinigameType = MinigameType.Sawmill },
             new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 100, IsWarehouse = true },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3002, ItemType = ItemType.Minigame, MinilandObjectPoint = 2000, MinigameType = MinigameType.Quarry },
             new Item { Type = NoscorePocketType.Main, VNum = 1269, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 300 },
             new Item { Type = NoscorePocketType.Main, VNum = 1271, Effect = ItemEffectType.ProductionCoupon, EffectValue = 500 },
             new Item { Type = NoscorePocketType.Main, VNum = 1272, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 500 },
@@ -77,6 +80,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Enumerable.Range(0, 5)
                 .Select(level => new MinigameRewardDto
                     { MinigameRewardId = (short)level, MinigameVNum = 3000, Level = (byte)level, ItemVNum = 1269, Amount = 2 })
+                .Concat(TenKinds.Select((vnum, index) => new MinigameRewardDto
+                    { MinigameRewardId = (short)(5 + index), MinigameVNum = 3002, Level = 0, ItemVNum = vnum, Amount = 1 }))
                 .ToList(),
             new RandomProvider());
 
@@ -418,6 +423,19 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
             Level1BoxesShouldBe_(0);
             CharacterShouldHold_Of_(400, 1269);
+        }
+
+        [TestMethod]
+        public async Task AGiftBatchWithMoreKindsThanTheWindowShowsGivesThemAll()
+        {
+            World.WorldConfiguration.Value.BackpackSize = 48;
+            PlaceMinigame(_session.Character.CharacterId, 1000, 3002);
+            ObjectHasLevel1Boxes_(250);
+
+            await OpeningGiftBatch();
+
+            Assert.AreEqual(250, TenKinds.Sum(vnum => _session.Character.Inventory.CountItem(vnum)));
+            Assert.AreEqual(9, _session.LastPackets.OfType<MloPmgPacket>().Single().MloPmgSubPackets?.Count(p => p != null && TenKinds.Contains(p.BoxVNum)));
         }
 
         [TestMethod]
@@ -849,9 +867,9 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void MinigameObjectOfAnotherPlayerExistsAndPlaced() => PlaceMinigame(_session.Character.CharacterId + 1, 1000);
 
-        private void PlaceMinigame(long ownerId, int durability)
+        private void PlaceMinigame(long ownerId, int durability, short vnum = 3000)
         {
-            var item = _itemProvider.Create(3000, 1);
+            var item = _itemProvider.Create(vnum, 1);
             item.DurabilityPoint = durability;
             _minilandObject = InventoryItemInstance.Create(item, ownerId);
             _minilandObject.Type = NoscorePocketType.Miniland;
