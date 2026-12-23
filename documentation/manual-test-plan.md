@@ -2355,6 +2355,11 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
       so the caster shows again at the next buff tick. The traps some skills drop at a cell
       (Mobile Trap, Giant Swirl, Fog Arrow's smog) and the ambush raid do nothing yet
 
+### Hits around a target
+
+- [ ] With several monsters standing together, cast Bash of the Berserker card (910) on one: each shows its own
+      damage, and your character strikes once
+
 ### Follow-up skills
 
 Some skills make another usable for a few seconds (BCard 68/1: Volcanic Roar 1085 leads to

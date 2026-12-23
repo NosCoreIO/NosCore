@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.MovementService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Shared.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
@@ -83,20 +84,31 @@ public static class HitPackets
             TargetIsAlive = target.IsAlive,
             HpPercentage = target.MaxHp > 0 ? (byte)(target.Hp * 100 / target.MaxHp) : (byte)0,
             Damage = (uint)outcome.Damage,
-            HitMode = presentation.InArea ? InArea(outcome.HitMode) : outcome.HitMode,
+            HitMode = Drawn(origin, skill, outcome.HitMode, presentation.InArea),
             TargetCurrentHp = target.Hp,
             TargetMaxHp = target.MaxHp,
         };
         return target.MapInstance.SendPacketAsync(packet);
     }
 
-    // A blow from a ground skill is drawn as caught in the area, so the client plays it at the
-    // cast cell rather than as a strike from the caster.
-    private static SuPacketHitMode InArea(SuPacketHitMode hitMode) => hitMode switch
+    // Everyone but the main target is drawn as caught in the area rather than as struck by the caster.
+    private static SuPacketHitMode Drawn(IAliveEntity origin, SkillInfo skill, SuPacketHitMode hitMode, bool inArea) => hitMode switch
     {
-        SuPacketHitMode.SuccessAttack => SuPacketHitMode.AttackedInAoe,
-        SuPacketHitMode.CriticalAttack => SuPacketHitMode.AttackedInAoeCrit,
-        SuPacketHitMode.Miss => SuPacketHitMode.MissAoe,
+        SuPacketHitMode.Miss => Missed(origin, skill, inArea),
+        SuPacketHitMode.SuccessAttack or SuPacketHitMode.NoDamageSuccess when inArea => SuPacketHitMode.AttackedInAoe,
+        SuPacketHitMode.CriticalAttack when inArea => SuPacketHitMode.AttackedInAoeCrit,
         _ => hitMode,
     };
+
+    // The packet names do not fit here: 4 is a missed shot, in an area or not, and 7 a melee blow that misses in one.
+    private static SuPacketHitMode Missed(IAliveEntity origin, SkillInfo skill, bool inArea)
+    {
+        var attackerClass = origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer;
+        if (DamageCalculator.KindOf(skill, attackerClass) == AttackKind.Ranged)
+        {
+            return SuPacketHitMode.MissAoe;
+        }
+
+        return inArea ? SuPacketHitMode.ReflectionAoeMiss : SuPacketHitMode.Miss;
+    }
 }

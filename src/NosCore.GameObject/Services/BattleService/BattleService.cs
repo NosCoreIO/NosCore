@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Services.BattleService
             // packet layer can treat the main hit specially (big animation, SkillEffect).
             for (var i = 0; i < targets.Count; i++)
             {
-                await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? HitPresentation.StrikeOn(origin, skill) : HitPresentation.Direct);
+                await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? HitPresentation.StrikeOn(origin, skill) : HitPresentation.Area);
             }
 
             if (targets.Count == 1 && !skill.HitsSeveral)
