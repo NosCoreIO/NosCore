@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is not INonPlayableEntity npc || npc.NpcMonster is null || evt.Victim.MapInstance is not { } map)
+            if (evt.Victim is not INonPlayableEntity npc || npc is MateComponentBundle || npc.NpcMonster is null || evt.Victim.MapInstance is not { } map)
             {
                 return;
             }

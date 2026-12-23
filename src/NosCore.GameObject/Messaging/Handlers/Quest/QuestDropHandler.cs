@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -37,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         public async Task Handle(EntityDiedEvent evt)
         {
             var victim = evt.Victim;
-            if (victim is not INonPlayableEntity { NpcMonster: { } mob } || victim.IsSummoned()
+            if (victim is not INonPlayableEntity { NpcMonster: { } mob } || victim is MateComponentBundle || victim.IsSummoned()
                 || victim.MapInstance is not { } mapInstance || evt.HitSnapshot.Values.Sum() <= 0)
             {
                 return;

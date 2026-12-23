@@ -58,6 +58,11 @@ namespace NosCore.GameObject.Services.ArenaService
                 && IsFightingCell(mapInstance.Map, defender.PositionX, defender.PositionY);
         }
 
+        // A NosMate can stand on the platform while its owner is down on the fighting floor.
+        public static bool IsOnFightingGround(IAliveEntity entity) =>
+            entity.MapInstance is not { MapInstanceType: MapInstanceType.ArenaInstance } arena
+            || IsFightingCell(arena.Map, entity.PositionX, entity.PositionY);
+
         // The raised platform where the arena merchants stand is marked in the map grid; nobody can
         // hit or be hit there.
         public static bool IsFightingCell(Map.Map map, short x, short y) =>
