@@ -25,7 +25,7 @@ public sealed class CardStatTotals
     public int NoCloseRangePenalty;
     public int HiddenTargetDamage, HiddenAttackerDamageTaken;
     public int MoraleLocked, IgnoresEnemyMorale;
-    public int? CritInflictedOverride, CritReceivedOverride;
+    public int? CritInflictedOverride, CritReceivedOverride, DamageCap;
     public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
     public int DamageDealt, DamageTaken, AttackByMagicDefence;
     public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;

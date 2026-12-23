@@ -1156,6 +1156,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Cast Nature's Healing: both of you get the healing card
 - [ ] Mount: the wolf leaves, and it is back when you dismount. Take the card off: it leaves for good
 
+### Marks and curses on the target — BCard types 53/41, 58/51, 60/31 and 91/51
+
+- [ ] As a Mystic Arts specialist (4485), cast Lunar Eclipse on a monster: it holds the moon mark. Your next blow does 25% more
+      and takes the mark off; another player's blow is not stronger and leaves the mark
+- [ ] Put Serious Injury (897) on a monster and hit it with skills: about one cast in ten is ready again at once
+- [ ] Put Merling Curse (920) on a monster: it takes 20% more damage. On a player it changes nothing yet
+- [ ] Put Laurena's Mighty Curse (1440) on yourself: no blow of yours does more than 20 000 damage
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

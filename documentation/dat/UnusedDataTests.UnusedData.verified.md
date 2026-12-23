@@ -81,7 +81,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 73 | 31 | SniperAttackProduceChance | There is a %s%% probability of %s being produced after an ambush attack. | 2 cards |
 | 79 | 51 | ArenaCameraSeeHiddenAllies | You can now see hidden characters in your vicinity. | 2 cards |
 | 82 | 11 | AngerSkillAttackInRangeNotLocation | Attacks all enemies in visual range. Except at a certain location. | 2 skills |
-| 91 | 51 | IncreaseDamageToMarkedEnemy | The next damage you inflict on a marked enemy will be increased by %s%% and consume the Mark of the Moon. | 2 cards |
 | 113 | 12 | SquadAndGravitySquadDefenceIncreased | Your squads' defence is increased (%s + level x %s). | 2 cards |
 | 113 | 21 | SquadAndGravityMateBuffChance | Your NosMates have a %s%% chance to receive %s. | 2 cards |
 | 123 | 11 | TameStarPetChance | Tames %s-star pets with a %s%% chance. | 2 skills |
@@ -105,13 +104,10 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 51 | 11 | DrainCastDrain | Cast Drain on the enemy. | 1 card |
 | 52 | 21 | BossMonstersSkillHpFromSunWolf | You gain additional HP equal to %s%% of the Sun Wolf's HP. (Cannot exceed %s%% of your maximum HP.) | 1 card |
 | 53 | 11 | LordHatusInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
-| 53 | 41 | LordHatusDamageCap | You cannot deal more than %s damage to enemies. | 1 card |
 | 54 | 11 | LordCalvinasInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
 | 55 | 41 | SeSpecialistLowerHpStrongerEffect | The lower your HP, the stronger the effect. | 1 skill |
 | 56 | 41 | FourthGlacernonFamilyRaidPvpResistancesIncreased | In PvP all elemental resistances are increased by %s. | 1 monster |
 | 58 | 42 | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
-| 58 | 51 | BearSpiritDamageAgainstMonsters | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | 1 card |
-| 60 | 31 | InflictSkillCooldownResetOnHitChance | When hit by another character's skill, there is a %s%% chance to reset the cooldown of the skill used. | 1 card |
 | 60 | 41 | InflictSkillAttackFromRageBar | Attack power is increased by %s%% of the Rage bar. | 1 card |
 | 60 | 51 | InflictSkillRageBarIncreasedSecond | The Rage bar increases by %s%%. | 1 card |
 | 60 | 52 | InflictSkillRageBarReducedSecond | Reduces the Rage bar by %s%%. | 1 card |
