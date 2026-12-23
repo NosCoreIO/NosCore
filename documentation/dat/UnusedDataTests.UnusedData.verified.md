@@ -138,8 +138,6 @@ Effects handled only by an effect class, and carried where that class is never a
 
 | Type | Subtype | Effect | Client text | Ignored on |
 |---:|---:|---|---|---|
-| 78 | 41 | TeamArenaBuffRestoreHpPercent | Restores %s%% of max. HP (min. %s). | 10 items |
-| 78 | 42 | TeamArenaBuffRestoreMpPercent | Restores %s%% of max. MP (min. %s). | 10 items |
 
 ## Columns
 

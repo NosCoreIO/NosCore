@@ -61,11 +61,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             try
             {
                 full = !state.Food.IsEmpty && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
-                if (state.Food.IsEmpty && state.Snack.IsEmpty)
-                {
-                    state.LastTick = clock.GetCurrentInstant();
-                }
-
                 state.Food.Add(hpPerTick, mpPerTick);
             }
             finally

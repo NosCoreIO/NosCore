@@ -6,7 +6,6 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -23,10 +22,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Snack)]
-    public sealed class SnackHandler(IInventoryService inventoryService, IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
+    public sealed class SnackHandler(IInventoryService inventoryService, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus,
+        IBuffService buffService)
     {
-        // Not a ceiling on a tick: it only turns away another snack while earlier ones still digest.
-        public const int SnackLimit = 300;
+        // Turns away another snack while this much MP is still owed by earlier ones, whatever the new one is worth.
+        public const int SickLimit = 1000;
+        private const int RestoreEffect = 203;
 
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -34,29 +35,23 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if ((item.Hp <= 0 && item.Mp <= 0)
-                || cardCatalog.GetItemBCards(item.VNum).Count > 0)
+            if (item.Hp <= 0 && item.Mp <= 0)
             {
                 return;
             }
 
-            var hpPerTick = recoveryBonus.Boost(character, item.Hp, item.ItemType) / DigestionSchedule.TickCount;
-            var mpPerTick = recoveryBonus.Boost(character, item.Mp, item.ItemType) / DigestionSchedule.TickCount;
+            var hp = recoveryBonus.Boost(character, item.Hp, item.ItemType);
+            var mp = recoveryBonus.Boost(character, item.Mp, item.ItemType);
             var state = character.Digestion;
             bool refused;
 
             await state.Lock.WaitAsync();
             try
             {
-                refused = state.Snack.WouldReach(hpPerTick, mpPerTick, SnackLimit);
+                refused = state.Snack.MpLeft >= SickLimit;
                 if (!refused)
                 {
-                    if (state.Food.IsEmpty && state.Snack.IsEmpty)
-                    {
-                        state.LastTick = clock.GetCurrentInstant();
-                    }
-
-                    state.Snack.Add(hpPerTick, mpPerTick);
+                    state.Snack.Add(hp, mp);
                 }
             }
             finally
@@ -71,7 +66,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
+            var restores = cardCatalog.GetItemBCards(item.VNum);
+            foreach (var _ in restores)
+            {
+                await character.MapInstance.SendPacketAsync(character.GenerateEff(RestoreEffect));
+            }
+
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
+            await buffService.ChangeBarsBySkillAsync(character, character, restores, onCaster: false);
         }
     }
 }

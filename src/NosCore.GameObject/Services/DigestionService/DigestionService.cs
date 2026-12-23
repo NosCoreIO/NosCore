@@ -64,7 +64,6 @@ public sealed class DigestionService(
             if (!player.IsAlive)
             {
                 state.Food.Clear();
-                state.Snack.Clear();
                 return;
             }
 
@@ -74,16 +73,21 @@ public sealed class DigestionService(
             }
 
             var now = clock.GetCurrentInstant();
-            if ((state.Food.IsEmpty && state.Snack.IsEmpty) || now - state.LastTick < TickInterval)
+            if (now - state.LastTick < TickInterval)
+            {
+                return;
+            }
+
+            // Stepping by the interval keeps a two second rhythm on a 400 ms map loop; after a
+            // stall it restarts from now so the missed ticks do not land all at once.
+            state.LastTick = now - state.LastTick < TickInterval * 2 ? state.LastTick + TickInterval : now;
+            if (state.Food.IsEmpty && state.Snack.IsEmpty)
             {
                 return;
             }
 
             food = state.Food.Tick(FoodCap);
             snack = state.Snack.Tick();
-            // Stepping by the interval keeps a two second rhythm on a 400 ms map loop; after a
-            // stall it restarts from now so the missed ticks do not land all at once.
-            state.LastTick = now - state.LastTick < TickInterval * 2 ? state.LastTick + TickInterval : now;
         }
         finally
         {

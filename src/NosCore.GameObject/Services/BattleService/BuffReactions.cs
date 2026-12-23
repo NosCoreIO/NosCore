@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects.Pulse;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -93,6 +94,14 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             else if (HealsByCasterMaxHp(bCard, target, caster))
             {
                 totals.HpGain += (long)caster.MaxHp * bCard.FirstData / 100;
+            }
+            else if (bCard.Effect() == BCardEffect.TeamArenaBuffRestoreHpPercent)
+            {
+                totals.HpGain += TeamArenaHpRestore.Amount(bCard, target);
+            }
+            else if (bCard.Effect() == BCardEffect.TeamArenaBuffRestoreMpPercent)
+            {
+                totals.MpGain += TeamArenaMpRestore.Amount(bCard, target);
             }
         }
 

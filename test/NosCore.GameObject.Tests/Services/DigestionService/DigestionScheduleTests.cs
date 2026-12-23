@@ -81,26 +81,6 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         }
 
         [TestMethod]
-        public void TheSixthFiftyReachesTheSnackLimit()
-        {
-            var schedule = new DigestionSchedule();
-            for (var i = 0; i < 4; i++)
-            {
-                schedule.Add(50, 50);
-            }
-
-            Assert.IsFalse(schedule.WouldReach(50, 50, 300));
-            schedule.Add(50, 50);
-            Assert.IsTrue(schedule.WouldReach(50, 50, 300));
-        }
-
-        [TestMethod]
-        public void AnEmptyScheduleNeverReachesTheLimit()
-        {
-            Assert.IsFalse(new DigestionSchedule().WouldReach(400, 400, 300));
-        }
-
-        [TestMethod]
         public void TheFifthFoodExceedsTheCap()
         {
             var schedule = new DigestionSchedule();
