@@ -4403,15 +4403,16 @@ Lose some HP first, otherwise there is nothing to watch.
 
 Use a character without a shield card, with full HP and MP.
 
-- [ ] Use Mashed Potato (`$CreateItem 2132`): it is used up and the HP bar's text gains `(200)`, or a
-      fifth of the maximum HP if that is less. The HP itself does not change
-- [ ] Keep using them: the number grows up to a fifth of the maximum HP, then the next one does
+- [ ] Use Mashed Potato (`$CreateItem 2132`): it is used up and the HP bar's text gains `(200)`, or 20 for
+      every whole 100 of maximum HP if that is less. The HP itself does not change
+- [ ] Keep using them: the number grows up to 20 for every whole 100 of maximum HP, then the next one does
       nothing and stays in the inventory
 - [ ] Let a monster hit: its damage number is the full one, the HP does not move and the number in
       brackets drops by 120 for a blow of 100
 - [ ] Once the extra HP is used up the brackets disappear and the next blow lowers the HP again
 - [ ] Use a Taco (`$CreateItem 2131`), then cast skills: the MP stays as it was until the extra MP is
       used up, and a monster's blows do not lower the extra MP
+- [ ] With less MP than a skill costs and enough extra MP, the skill can still be cast
 - [ ] With some of either left, change map: the rest of it still pays for blows or skills
 
 ### NosMate beads

@@ -69,7 +69,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             .Sum(b => b.FirstData);
         mpCost = mpCost * Math.Max(0, 100 - freed) / 100;
 
-        if (character.Mp < mpCost)
+        if (character.Mp < mpCost - extraVitals.MpCoverage(character, mpCost))
         {
             return SkillCastRefusal.NotEnoughMp;
         }

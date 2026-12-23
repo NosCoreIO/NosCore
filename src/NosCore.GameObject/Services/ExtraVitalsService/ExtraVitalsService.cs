@@ -49,6 +49,8 @@ public sealed class ExtraVitalsService : IExtraVitalsService
         return covered;
     }
 
+    public int MpCoverage(PlayerComponentBundle player, int cost) => Spend(player.ExtraMp, Math.Max(0, cost)).Covered;
+
     public async Task<int> CoverMpAsync(PlayerComponentBundle player, int cost)
     {
         if (player.ExtraMp <= 0)
@@ -66,7 +68,7 @@ public sealed class ExtraVitalsService : IExtraVitalsService
         bCards.Where(b => b.Effect() == effect)
             .Aggregate(pool, (current, b) => Math.Max(current, Math.Min(current + b.FirstData, limit(b.SecondData))));
 
-    // A pool pays six points for every five it covers.
+    // Per traces a pool pays six points for every five it covers, and one that runs out covers four for every five it had left.
     private static (int Left, int Covered) Spend(int pool, int amount)
     {
         var price = amount * 6L / 5;

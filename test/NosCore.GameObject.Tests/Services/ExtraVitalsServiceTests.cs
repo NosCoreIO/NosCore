@@ -173,13 +173,15 @@ namespace NosCore.GameObject.Tests.Services
         }
 
         [TestMethod]
-        public async Task ABlowOnAPoolShowsItsFullDamageAndLeavesTheHp()
+        [DataRow(false, 70)]
+        [DataRow(true, 45)]
+        public async Task ABlowOnAPoolShowsItsFullDamageAndLeavesTheHp(bool onyxDragon, int left)
         {
             Hold(120, 0);
             World.Freeze<Mock<IBattleStatsProvider>>().Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             World.Freeze<Mock<IDamageCalculator>>()
                 .Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
-                .Returns(new DamageResult(42, SuPacketHitMode.SuccessAttack));
+                .Returns(new DamageResult(42, SuPacketHitMode.SuccessAttack, onyxDragon));
             World.Inject(ManaShieldMock.Shieldless());
             World.Inject(ManaShieldMock.Armourless());
 
@@ -191,7 +193,7 @@ namespace NosCore.GameObject.Tests.Services
 
             Assert.AreEqual(42, outcome.Damage);
             Assert.AreEqual(680, Player.Hp);
-            Assert.AreEqual(70, Player.ExtraHp);
+            Assert.AreEqual(left, Player.ExtraHp);
         }
 
         [TestMethod]
@@ -206,6 +208,25 @@ namespace NosCore.GameObject.Tests.Services
             }, 10);
 
             Assert.AreEqual(625, Player.Mp);
+        }
+
+        [TestMethod]
+        [DataRow(12, SkillCastRefusal.None)]
+        [DataRow(4, SkillCastRefusal.NotEnoughMp)]
+        public void ExtraMpCountsTowardsWhatASkillCosts(int pool, SkillCastRefusal expected)
+        {
+            Hold(0, pool);
+            var player = Player;
+            player.Mp = 0;
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns([]);
+
+            Assert.AreEqual(expected, World.Create<SkillCastService>().Check(player, new CharacterSkill
+            {
+                SkillVNum = 1,
+                Skill = new SkillDto { SkillVNum = 1, CastId = 1, MpCost = 10 },
+            }, out _));
+
+            Assert.AreEqual(pool, Player.ExtraMp);
         }
 
         [TestMethod]

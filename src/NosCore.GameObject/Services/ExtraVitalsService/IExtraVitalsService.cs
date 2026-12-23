@@ -25,6 +25,11 @@ public interface IExtraVitalsService
     Task<int> CoverHpAsync(IAliveEntity target, int damage);
 
     /// <summary>
+    /// How much of a skill's cost the extra MP would cover, without spending it.
+    /// </summary>
+    int MpCoverage(PlayerComponentBundle player, int cost);
+
+    /// <summary>
     /// Pays for a skill out of the extra MP and returns how much of the cost the player's own MP is spared.
     /// </summary>
     Task<int> CoverMpAsync(PlayerComponentBundle player, int cost);

@@ -266,14 +266,11 @@ public sealed class HitQueue(
         var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
         var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target,
             blow.DebuffOnly ? damage.Damage : await magicArmourService.AbsorbAsync(target, damage.Damage));
-        if (!blow.DebuffOnly)
-        {
-            hpDamage -= await extraVitals.CoverHpAsync(target, hpDamage);
-        }
+        var spared = blow.DebuffOnly ? 0 : await extraVitals.CoverHpAsync(target, Math.Max(0, hpDamage) + onyxDamage);
 
         // Damage proportional to HP rather than to the stats, on top of the blow.
         var hpLoss = blow.Defender.HitsToKill > 0 ? 0 : PercentageHpLoss(request.Origin, target, request.Skill.BCards);
-        var newHp = target.Hp - hpDamage - onyxDamage - hpLoss;
+        var newHp = target.Hp - hpDamage - onyxDamage + spared - hpLoss;
         if (hpDamage < 0)
         {
             newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
