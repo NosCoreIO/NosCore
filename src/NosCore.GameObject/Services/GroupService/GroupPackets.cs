@@ -30,6 +30,18 @@ public static class GroupPackets
         return new PinitPacket { GroupSize = entries.Count, PinitSubPackets = entries };
     }
 
+    // The list empties every bar of the panel, so the bars always follow it.
+    public static async Task SendPartyPanelAsync(this PlayerComponentBundle player)
+    {
+        await player.SendPacketAsync(player.GeneratePinit());
+        if (player.Group is { Count: > 1 } group)
+        {
+            await player.SendPacketsAsync(group.GeneratePst().Where(bar => bar.VisualId != player.VisualId));
+        }
+
+        await player.SendPacketsAsync(player.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
+    }
+
     // The group panel lists each member's level and champion level, so every member is sent the panel again.
     public static async Task RefreshGroupPanelsAsync(this PlayerComponentBundle player)
     {
@@ -40,7 +52,7 @@ public static class GroupPackets
 
         foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
         {
-            await member.SendPacketAsync(member.GeneratePinit());
+            await member.SendPartyPanelAsync();
         }
     }
 }

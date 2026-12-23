@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Services.MateService
             mate.Refill();
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
         }
     }
 }

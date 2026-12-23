@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Services.MateService
             partner.SpecialistName = specialist.Item.PartnerSpecialistName;
             entity.Morph = partner.Morph;
             await RefreshAsync(owner, partner, entity);
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
             await SendAsync(owner, entity.GenerateEff(TransformEffect));
             await SendAsync(owner, new GuriPacket
             {
@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Services.MateService
                 await RefreshAsync(owner, partner, entity);
             }
 
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
             await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect,
                 4, CooldownSeconds));
             await owner.SendPacketAsync(new PsdPacket { SpCooldown = CooldownSeconds });

@@ -300,7 +300,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
 
         await mapInstance.SendPacketAsync(character.GenerateRevive());
 
-        await session.SendPacketAsync(character.GeneratePinit());
+        await character.SendPartyPanelAsync();
         await session.SendPacketAsync(character.GenerateStat());
     }
 }
