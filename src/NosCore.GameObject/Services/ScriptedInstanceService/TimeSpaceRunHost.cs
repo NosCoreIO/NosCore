@@ -80,6 +80,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public TimeSpan ReturnDelay => TimeSpan.FromSeconds(120);
 
+        public bool FreezesMonstersAtTheEnd => true;
+
         public int KillPoints(byte monsterLevel, byte killerLevel, int chain) =>
             timeSpaceScoreService.GetKillPoints(monsterLevel, killerLevel, chain);
 

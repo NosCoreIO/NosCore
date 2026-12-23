@@ -19,6 +19,16 @@ public sealed class EntityLifeTick(IMonsterAi monsterAi, IHeuristic distanceCalc
 {
     public async Task TickAsync(MapInstance map, Instant now)
     {
+        if (!map.MonstersStandStill)
+        {
+            await TickMonstersAsync(map);
+        }
+
+        await TickNpcsAsync(map);
+    }
+
+    private async Task TickMonstersAsync(MapInstance map)
+    {
         foreach (var monster in map.EnumerateMonsters())
         {
             try
@@ -30,7 +40,10 @@ public sealed class EntityLifeTick(IMonsterAi monsterAi, IHeuristic distanceCalc
                 map.LogEntityFailure(e, "monster", monster.VisualId);
             }
         }
+    }
 
+    private async Task TickNpcsAsync(MapInstance map)
+    {
         foreach (var npc in map.EnumerateNpcs())
         {
             try

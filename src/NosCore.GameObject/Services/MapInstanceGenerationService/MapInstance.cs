@@ -182,6 +182,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         // Every player on the map may attack any player outside their group.
         public bool IsPvp { get; set; }
 
+        // Monsters neither move nor attack, but can still be hit.
+        public bool MonstersStandStill { get; set; }
+
         // Glacernon: angels and demons fight each other here, and nobody else.
         public bool IsAct4 { get; set; }
 

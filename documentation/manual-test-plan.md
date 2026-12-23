@@ -6713,6 +6713,8 @@ dropping their `MaxHp` makes the run quick.
       again without pressing Draw Item: the reward window shows its items as you are sent back, and they are in the bag
 - [ ] Lose the last life: no question comes, you stand up with 1 HP after 30 seconds, and go back to the stone two
       minutes after the score
+- [ ] Lose with monsters still in the room: they stop moving and attacking at the score, so the player who stands
+      up is left alone, and they can still be killed
 - [ ] Let the clock run out instead: the score says "Failed because time ran out.", the chat
       says "Dignity reduced: -N" where N is your level up to 50, and you stay in the room for two minutes before being sent
       back to the stone

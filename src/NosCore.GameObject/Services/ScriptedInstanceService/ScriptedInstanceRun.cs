@@ -826,6 +826,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             foreach (var room in _rooms.Values)
             {
                 room.IsPvp = false;
+                room.MonstersStandStill = _host.FreezesMonstersAtTheEnd;
             }
 
             _pending.Add(() =>
