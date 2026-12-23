@@ -7415,6 +7415,8 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       seconds, the Chicken King jumps a few cells and lands with a blow around him; four, seven or ten
       Bird's Eggs appear around where he lands, each time on other cells; an egg left alive seven
       seconds hatches into an Eggy, an egg killed in time hatches into nothing
+- [ ] When the Chicken King cries (skill 463), every Bird's Egg still standing within 20 cells of him
+      becomes an Eggy at once, on the cell where it lay
 - [ ] About three seconds after entering, and then every one to fifteen seconds, four chicks (416) drop
       onto or next to a player who is standing, until the Chicken King falls
 - [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack

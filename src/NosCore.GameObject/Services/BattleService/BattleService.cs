@@ -919,6 +919,7 @@ namespace NosCore.GameObject.Services.BattleService
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
             await ShareWithOwnerAsync(origin, skill);
             await summonService.SummonAsync(origin, skill.BCards);
+            await summonService.TransformMonstersAsync(origin, skill);
             await summonService.PlantMinesAsync(origin, skill.BCards);
             await summonService.PlantBombAsync(origin, skill.BCards);
             if (origin is PlayerComponentBundle player)

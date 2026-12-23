@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
@@ -42,6 +43,19 @@ public static class MonsterBundleExtensions
         monster.Morph = SpawnLook(monster.NpcMonster);
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
+    }
+
+    // The monster gives way on its cell to one of another kind, which keeps what the script asked of it.
+    public static async Task TransformAsync(this MonsterComponentBundle monster, MapInstance map,
+        NpcMonsterDto into, bool isObjective = false)
+    {
+        monster.IsAlive = false;
+        await map.SendPacketAsync(monster.GenerateOut());
+        var transformed = map.SummonMonster(into, monster.PositionX, monster.PositionY, monster.IsHostile);
+        transformed.DeathStep = monster.DeathStep;
+        transformed.IsTarget = monster.IsTarget;
+        transformed.IsObjective = isObjective;
+        await map.SendPacketAsync(transformed.GenerateIn());
     }
 
     // The sound a script gave one of the monster's skills, for the start of its cast or for its blow.

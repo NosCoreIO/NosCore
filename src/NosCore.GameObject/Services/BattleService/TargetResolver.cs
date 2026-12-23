@@ -161,7 +161,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         return cells != null ? cells.Contains((x, y)) : WithinRange(cx, cy, x, y, range);
     }
 
-    private static bool WithinRange(short cx, short cy, short x, short y, int range)
+    internal static bool WithinRange(short cx, short cy, short x, short y, int range)
     {
         return Math.Abs(cx - x) <= range && Math.Abs(cy - y) <= range;
     }
