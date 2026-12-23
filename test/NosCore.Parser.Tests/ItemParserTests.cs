@@ -836,6 +836,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow("0\t0\t0\t0\t0\t0\t1\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", true)]
+        [DataRow("0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", false)]
+        public async Task ItemParser_AWarehouseIsAlsoUsable(string flags, bool isWarehouse)
+        {
+            CreateTestFile(CreateItemData(vnum: 1, flags: flags));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(isWarehouse, _savedItems.Single().IsWarehouse);
+        }
+
+        [TestMethod]
         public async Task ItemParser_ParsesBCards()
         {
             var content = CreateItemData(

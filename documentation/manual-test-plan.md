@@ -3785,6 +3785,8 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
       set to private, a B who is not A's friend gets "The Miniland is private."
 - [ ] With ten visitors in A's open Miniland, B clicks the sign: "The Miniland is full and you cannot enter it."
       and B stays in NosVille; once a visitor leaves, B gets in
+- [ ] A installs a Farmhouse (3001) or a Tree House (3239): the Miniland now lets twenty-five visitors in. Removed,
+      it is back to ten. With a Tree House and no warehouse, the pet basket opens a warehouse without slots
 - [ ] B leaves NosVille half an hour after the sign went up and comes back: the sign's bar is about
       half full
 - [ ] An hour after it went up the sign falls and disappears, and A can put up another
