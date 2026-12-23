@@ -153,7 +153,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | AmbushDamage | LightAndShadowAdditionalDamageWhenHidden |
 | MaxHpPercentPerHit | RecoveryAndDamagePercentDecreaseSelfHp |
 | SecondBasicAttackChance, SecondBasicAttackPercent | TeamArenaBuffSecondBasicAttackChance |
-| SummonedStrikes | LordCalvinasSummonDragonChance, LordCalvinasSummonFireDragonChance, LordCalvinasSummonIceDragonChance, LordCalvinasSummonMoonlightDragonChance, SeSpecialistSummonLightDragonChance, HeroSummonAndSyncHeroSummonChanceOnAttackSkill |
+| DragonStrikes | LordCalvinasSummonDragonChance, LordCalvinasSummonFireDragonChance, LordCalvinasSummonIceDragonChance, LordCalvinasSummonMoonlightDragonChance, SeSpecialistSummonLightDragonChance |
+| HeroStrike | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |
 | CannotDie | NoDefeatAndNoDamageDecreaseHpNoDeath |
 | KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption, TauntSkillReflectsMaximumDamageFrom, TauntSkillReflectsMaximumDamageFromNegated, DamageConvertingSkillReflectMaximumReceivedDamage |
 | CannotKill | NoDefeatAndNoDamageDecreaseHpNoKill |

@@ -148,7 +148,8 @@ public readonly record struct CombatStats(
     // blow that second strike deals.
     int SecondBasicAttackChance = 0,
     int SecondBasicAttackPercent = 0,
-    IReadOnlyList<SummonedStrike>? SummonedStrikes = null,
+    IReadOnlyList<DragonStrike>? DragonStrikes = null,
+    HeroStrike? HeroStrike = null,
     // The cards this entity bears, for effects that count them.
     IReadOnlyCollection<BuffInstance>? Buffs = null,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
@@ -215,8 +216,11 @@ public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int
 
 // Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
 // Percent. An ElementalHit scope with Element 0 takes any element.
-// A dragon or a hero that may join an attack and adds a share of the damage it dealt.
-public readonly record struct SummonedStrike(int Chance, int Percent, bool SkillsOnly = false);
+// A dragon that may join each blow and adds a share of the damage it dealt.
+public readonly record struct DragonStrike(int Chance, int Percent);
+
+// The hero the card CardId may call up once per skill, to add a share of the damage the skill dealt.
+public readonly record struct HeroStrike(int Chance, int Percent, short CardId);
 
 public readonly record struct ChanceDamage(int Chance, int Percent,
     ChanceDamageScope Scope = ChanceDamageScope.AnyHit, byte Element = 0);

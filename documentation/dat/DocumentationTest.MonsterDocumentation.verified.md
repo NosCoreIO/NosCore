@@ -1,4 +1,4 @@
-﻿# monster.dat
+# monster.dat
 
 ```text
 	AINFO	{ainfoDefType}	{DefenceUpgrade}
@@ -167,9 +167,9 @@
 | 2 | Parsed | DisappearAfterHitting | Boolean | ETC bit 5 -> despawns after a hit |
 | 2 | Parsed | DisappearAfterSeconds | Boolean | ETC bit 4 -> despawns on a timer |
 | 2 | Parsed | DisappearAfterSecondsMana | Boolean | ETC bit 7 -> despawns when mana empties |
-| 2 | Parsed | DontDrainHpAfterSeconds | Boolean | ETC bit 28 -> skips HP drain over time |
 | 2 | Parsed | HasDash | Boolean | ETC bit 9 -> has a dash skill |
 | 2 | Parsed | HasMode | Boolean | ETC bit 6 -> uses a MODE |
+| 2 | Parsed | LosesHpOverTime | Boolean | ETC bit 28 -> loses HP every second and dies once none is left |
 | 2 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 2 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 2 | Parsed | OnDefenseOnlyOnce | Boolean | ETC bit 8 -> defensive AI fires once |

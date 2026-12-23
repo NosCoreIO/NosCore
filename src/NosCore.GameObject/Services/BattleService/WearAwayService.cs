@@ -16,28 +16,33 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public interface IManaDrainService
+public interface IWearAwayService
 {
-    // Monsters flagged to lose their mana over time (Weak Skulls, eggs, pots) lose some every second;
-    // one that runs dry kills itself and its 38/11 summon takes its place.
+    // Monsters flagged to lose their mana (Weak Skulls, eggs, pots) or their HP (miniatures, summoned heroes) over
+    // time lose some every second; one with none left kills itself, and its 38/11 summon takes its place when it
+    // was the mana that ran out.
     Task TickAsync(MapInstance map, Instant now);
 }
 
-public sealed class ManaDrainService(IBuffService buffService, IGameEventDispatcher gameEvents, ISummonService summons)
-    : IManaDrainService, ISingletonService
+public sealed class WearAwayService(IBuffService buffService, IGameEventDispatcher gameEvents, ISummonService summons)
+    : IWearAwayService, ISingletonService
 {
     // Fitted to the traces: Weak Skulls with 101 and 105 MP die by their own hand 20.5 and 21 s after
     // they appear at the earliest.
     public const int ManaPerSecond = 5;
+
+    // A miniature with 250 HP lasts 50 s and a hero with 10 HP lasts 2 s.
+    public const int HpPerSecond = 5;
 
     private static readonly Duration Interval = Duration.FromSeconds(1);
 
     public async Task TickAsync(MapInstance map, Instant now)
     {
         List<MonsterComponentBundle>? emptied = null;
+        List<MonsterComponentBundle>? wornOut = null;
         foreach (var monster in map.EnumerateMonsters())
         {
-            if (!monster.IsAlive || monster.NpcMonster is not { DisappearAfterSecondsMana: true })
+            if (!monster.IsAlive || monster.NpcMonster is not { } kind || !(kind.DisappearAfterSecondsMana || kind.LosesHpOverTime))
             {
                 continue;
             }
@@ -54,11 +59,30 @@ public sealed class ManaDrainService(IBuffService buffService, IGameEventDispatc
             }
 
             monster.LastRegen = now;
-            monster.Mp = Math.Max(0, monster.Mp - ManaPerSecond);
-            if (monster.Mp == 0)
+            if (kind.LosesHpOverTime)
             {
-                (emptied ??= new()).Add(monster);
+                if (monster.Hp <= HpPerSecond)
+                {
+                    (wornOut ??= new()).Add(monster);
+                    continue;
+                }
+
+                monster.Hp -= HpPerSecond;
             }
+
+            if (kind.DisappearAfterSecondsMana)
+            {
+                monster.Mp = Math.Max(0, monster.Mp - ManaPerSecond);
+                if (monster.Mp == 0)
+                {
+                    (emptied ??= new()).Add(monster);
+                }
+            }
+        }
+
+        foreach (var monster in wornOut ?? [])
+        {
+            await monster.DieByOwnHandAsync(buffService, gameEvents);
         }
 
         foreach (var monster in emptied ?? [])

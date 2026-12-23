@@ -59,6 +59,12 @@ namespace NosCore.Database.Entities
 
         public CardTrigger Trigger { get; set; }
 
+        // The last champion level a card with a champion level trigger is given at.
+        public byte? LastChampionLevel { get; set; }
+
+        // The monster a card that summons a hero calls up.
+        public short? SummonedHeroVNum { get; set; }
+
         // The rune power this card is the effect of, and the level of the rune.
         public RuneType? RunePower { get; set; }
 

@@ -40,6 +40,8 @@ public sealed record SkillInfo(
     IReadOnlyList<BCardDto>? ChargeBCards = null,
     // Damage every blow deals as it is, neither rolled nor reduced.
     int? FixedDamage = null,
+    // A blow that would kill leaves its target at 1 HP.
+    bool SparesTarget = false,
     // Added to every landed blow because the caster struck from hiding.
     int AmbushDamage = 0,
     // Added to every landed blow from what the caster stored with an earlier skill.
@@ -55,7 +57,9 @@ public sealed record SkillInfo(
     // The caster's own card turns every enemy the skill reaches on it.
     bool ProvokesTargets = false,
     // Another skill opens this one: it is cast in a combo only.
-    bool IsFollowUp = false)
+    bool IsFollowUp = false,
+    // The caster stays in the attack animation.
+    bool HoldsPose = false)
 {
     private const byte ChargeType = 4;
     public const byte DashType = 5;

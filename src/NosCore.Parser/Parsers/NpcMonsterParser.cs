@@ -139,7 +139,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.HasDash, "ETC", 0, 2, s => (Convert.ToInt64(s) & 512) != 0, "ETC bit 9 -> has a dash skill")
                 .Field(x => x.RegenerateHpOverTime, "ETC", 0, 2, s => (Convert.ToInt64(s) & 1024) != 0, "ETC bit 10 -> passive HP regen")
                 .Field(x => x.CantBeMoved, "ETC", 0, 2, s => (Convert.ToInt64(s) & 2048) != 0, "ETC bit 11 -> never pushed or pulled")
-                .Field(x => x.DontDrainHpAfterSeconds, "ETC", 0, 2, s => (Convert.ToInt64(s) & 268435456) != 0, "ETC bit 28 -> skips HP drain over time")
+                .Field(x => x.LosesHpOverTime, "ETC", 0, 2, s => (Convert.ToInt64(s) & 268435456) != 0, "ETC bit 28 -> loses HP every second and dies once none is left")
                 .Field(x => x.CantTargetInfo, "ETC", 0, 2, s => (Convert.ToInt64(s) & 2147483648L) != 0, "ETC bit 31 -> hidden from target-info UI")
                 .Field(x => x.ChatterGroup, "ETC", 0, 3, "Monsters sharing a non-zero group shout the same lines")
                 .Field(x => x.IsPercentileDmg, "ETC", 0, 4, s => s != "0", "Every landed hit takes the same share of its max HP; no column says how big a share")
@@ -308,6 +308,7 @@ namespace NosCore.Parser.Parsers
             var monsters = (await parser.GetDtosAsync()).GroupBy(p => p.NpcMonsterVNum).Select(g => g.First()).ToList();
             foreach (var monster in monsters)
             {
+                monster.BasicSkill = HeroBlowEffects.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, monster.BasicSkill);
                 monster.Role = MonsterRoles.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, MonsterRole.None);
                 monster.Faction = MonsterFactions.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, FactionType.Neutral);
             }

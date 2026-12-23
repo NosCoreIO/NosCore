@@ -40,7 +40,8 @@ public sealed class CardStatTotals
     public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
     public int FinalCrit, FinalCritTaken;
     public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, DefenceMagicPercent, MaxHpPercentPerHit;
-    public List<SummonedStrike>? SummonedStrikes;
+    public List<DragonStrike>? DragonStrikes;
+    public short HeroCardId;
     public List<ChanceDamage>? ChanceDamage;
     public List<ChanceDamage>? AttackPowerChance;
     public List<ChanceDamageTaken>? ChanceDamageTaken;

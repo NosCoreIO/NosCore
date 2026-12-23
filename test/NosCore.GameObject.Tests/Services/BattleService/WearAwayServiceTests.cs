@@ -21,22 +21,24 @@ using SpecLight;
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class ManaDrainServiceTests
+    public class WearAwayServiceTests
     {
         private const short SkullVnum = 258;
         private const short FuriousSkullVnum = 255;
         private const short ChickenVnum = 333;
+        private const short MiniatureVnum = 416;
 
         private TestWorld World;
         private ClientSession Session;
         private MonsterComponentBundle Monster;
-        private ManaDrainService Service;
+        private WearAwayService Service;
         private readonly Mock<INpcCombatCatalog> Catalog = new();
         private readonly List<NpcMonsterDto> NpcMonsters = new()
         {
             new NpcMonsterDto { NpcMonsterVNum = SkullVnum, Level = 66, MaxHp = 4194, MaxMp = 105, DisappearAfterSecondsMana = true },
             new NpcMonsterDto { NpcMonsterVNum = FuriousSkullVnum, Level = 70, MaxHp = 5000, IsHostile = true },
             new NpcMonsterDto { NpcMonsterVNum = ChickenVnum, Level = 1, MaxHp = 100, MaxMp = 105 },
+            new NpcMonsterDto { NpcMonsterVNum = MiniatureVnum, Level = 40, MaxHp = 250, MaxMp = 20, LosesHpOverTime = true },
         };
 
         [TestInitialize]
@@ -56,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     FirstData = 1, SecondData = FuriousSkullVnum, NpcMonsterVNum = SkullVnum, Slot = 2,
                 },
             });
-            Service = World.Create<ManaDrainService>();
+            Service = World.Create<WearAwayService>();
         }
 
         [TestMethod]
@@ -65,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("A monster flagged to lose its mana over time loses 5 MP every second")
                 .Given(A_On_, SkullVnum, (short)12, (short)14)
                 .WhenAsync(_SecondsPass, 4)
-                .Then(TheMonsterShouldHave_Mp, 105 - 3 * ManaDrainService.ManaPerSecond)
+                .Then(TheMonsterShouldHave_Mp, 105 - 3 * WearAwayService.ManaPerSecond)
                 .ExecuteAsync();
         }
 
@@ -101,6 +103,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheMonsterShouldBeAlive)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(4, 235, true)]
+        [DataRow(50, 5, true)]
+        [DataRow(51, 0, false)]
+        public async Task AMiniatureLosesFiveHpASecondUntilItDies(int seconds, int hp, bool alive)
+        {
+            await new Spec("A miniature with 250 HP loses 5 every second and dies by its own hand after 50 s")
+                .Given(A_On_, MiniatureVnum, (short)12, (short)14)
+                .WhenAsync(_SecondsPass, seconds)
+                .Then(TheMonsterShouldHave_HpAndBeAlive_, hp, alive)
+                .And(TheMonsterShouldHave_Mp, 20)
+                .ExecuteAsync();
+        }
+
+        private void TheMonsterShouldHave_HpAndBeAlive_(int hp, bool alive) => Assert.AreEqual((hp, alive), (Monster.Hp, Monster.IsAlive));
 
         private void A_On_(short vnum, short x, short y)
         {

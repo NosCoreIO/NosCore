@@ -277,7 +277,7 @@ public sealed class HitQueue(
         }
         var overkill = 0;
         var killed = false;
-        if (newHp <= 0 && (blow.Defender.CannotDie || blow.Attacker.CannotKill))
+        if (newHp <= 0 && (blow.Defender.CannotDie || blow.Attacker.CannotKill || request.Skill.SparesTarget))
         {
             newHp = 1;
         }

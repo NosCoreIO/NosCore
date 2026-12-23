@@ -349,6 +349,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task NpcMonsterParser_GivesASummonedHeroTheEffectOfItsBlow()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(2397, "hero", 1));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(8671, _savedMonsters.Single().BasicSkill);
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_LevelFieldParsedCorrectly()
         {
             File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(10, "leveltest", 42));

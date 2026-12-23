@@ -27,6 +27,7 @@ using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.UI;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -45,7 +46,6 @@ namespace NosCore.GameObject.Services.BattleService
         IGameEventDispatcher gameEvents,
         ISessionRegistry sessionRegistry,
         IClock clock,
-        TimeProvider time,
         ICaptureService captureService,
         ICastDelayService castDelayService,
         IBuffService buffService,
@@ -62,11 +62,11 @@ namespace NosCore.GameObject.Services.BattleService
         IRandomProvider random,
         SpecialistGaugeService.ISpecialistGaugeService specialistGauges,
         ISunWolfService sunWolves,
+        ISummonedStrikeService summonedStrikes,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
         private const int RandomTeleportAttempts = 100;
-        private static readonly TimeSpan SummonedStrikeDelay = TimeSpan.FromMilliseconds(350);
 
         // Measured over the official captures: the share of damaging hits that broke a magic cast.
         // It falls when the caster far outlevels the monster, which this flat rate does not model.
@@ -178,10 +178,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             // Primary target is always first; we pass IsPrimaryTarget so the queue /
             // packet layer can treat the main hit specially (big animation, SkillEffect).
-            for (var i = 0; i < targets.Count; i++)
-            {
-                await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? HitPresentation.StrikeOn(origin, skill) : HitPresentation.Area);
-            }
+            await StrikeAllAsync(origin, targets, skill, HitPresentation.StrikeOn(origin, skill), HitPresentation.Area);
 
             if (targets.Count == 1 && !skill.HitsSeveral)
             {
@@ -372,10 +369,7 @@ namespace NosCore.GameObject.Services.BattleService
             var presentation = new HitPresentation(mapX, mapY, true);
             var targets = targetResolver.ResolveArea(origin, mapInstance, mapX, mapY, skill);
             var explosion = PrepareExplosion(origin, skill);
-            for (var i = 0; i < targets.Count; i++)
-            {
-                await TryProcessHitAsync(origin, targets[i], skill, i == 0, presentation);
-            }
+            await StrikeAllAsync(origin, targets, skill, presentation, presentation);
 
             await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
@@ -508,6 +502,17 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetCurrentHp = recipient.Hp,
                 TargetMaxHp = recipient.MaxHp,
             });
+            if (skill.HoldsPose)
+            {
+                await mapInstance.SendPacketAsync(new GuriPacket
+                {
+                    Type = GuriPacketType.CharacterAnimation,
+                    Argument = (uint)origin.VisualType,
+                    EntityId = origin.VisualId,
+                    Value = (uint)skill.AttackAnimation,
+                    SecondValue = 1,
+                });
+            }
 
             if (aroundCaster)
             {
@@ -516,10 +521,7 @@ namespace NosCore.GameObject.Services.BattleService
                 await summonService.SummonAlliesAsync(origin);
                 skill = await StoredDamage.SpendAsync(buffService, origin, await SkillCharge.SpendAsync(origin, skill));
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
-                for (var i = 0; i < targets.Count; i++)
-                {
-                    await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
-                }
+                await StrikeAllAsync(origin, targets, skill, HitPresentation.Area, HitPresentation.Area);
             }
             else if (skill.IsCharge && origin is PlayerComponentBundle charger)
             {
@@ -590,41 +592,58 @@ namespace NosCore.GameObject.Services.BattleService
             }
         }
 
-        private async Task TryProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
+        private async Task StrikeAllAsync(IAliveEntity origin, IReadOnlyList<IAliveEntity> targets, SkillInfo skill,
+            HitPresentation main, HitPresentation others)
+        {
+            var hits = new List<SummonedBlow>(targets.Count);
+            for (var i = 0; i < targets.Count; i++)
+            {
+                if (await TryProcessHitAsync(origin, targets[i], skill, i == 0, i == 0 ? main : others) is
+                    { Status: HitStatus.Landed, Killed: false } landed)
+                {
+                    hits.Add(new SummonedBlow(targets[i], landed.Damage));
+                }
+            }
+
+            await summonedStrikes.CallHeroAsync(origin, skill, hits);
+        }
+
+        private async Task<HitOutcome?> TryProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
             HitPresentation presentation)
         {
             try
             {
-                await ProcessHitAsync(origin, target, skill, isPrimary, presentation);
+                return await ProcessHitAsync(origin, target, skill, isPrimary, presentation);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, logLanguage[LogLanguageKey.HIT_PROCESSING_FAILED], origin.VisualId, target.VisualId);
                 NosCoreMetrics.RecordFailure(FailureBoundary.Hit);
+                return null;
             }
         }
 
         // A hit from outside any map's work holds the target's map until its event is raised, as one
         // from the map's own work does, so the steps a hit runs follow the order the hits landed in.
-        private async Task ProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
+        private async Task<HitOutcome?> ProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
             HitPresentation presentation)
         {
             if (MapExecutor.IsInsideAny || target.MapInstance is not { } map)
             {
-                await ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation);
-                return;
+                return await ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation);
             }
 
             try
             {
-                await map.Executor.RunAsync(() => ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation));
+                return await map.Executor.RunAsync(() => ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation));
             }
             catch (ObjectDisposedException) when (map.Executor.IsClosed)
             {
+                return null;
             }
         }
 
-        private async Task ProcessHitOnMapAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
+        private async Task<HitOutcome> ProcessHitOnMapAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
             HitPresentation presentation)
         {
             var request = new HitRequest(
@@ -638,7 +657,7 @@ namespace NosCore.GameObject.Services.BattleService
             var outcome = await hitQueue.EnqueueAsync(request);
             if (outcome.Status == HitStatus.Cancelled)
             {
-                return;
+                return outcome;
             }
 
             StoredDamage.Store(origin, skill, outcome.Damage);
@@ -662,10 +681,7 @@ namespace NosCore.GameObject.Services.BattleService
             await HitPackets.BroadcastTargetInfoAsync(target);
             await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft, outcome.HpBefore));
             await SplashFromSetsAsync(origin, target, skill, outcome);
-            if (isPrimary)
-            {
-                StrikeWithSummons(origin, target, skill, outcome);
-            }
+            await summonedStrikes.StrikeWithDragonsAsync(origin, target, skill, outcome);
 
             if (outcome.Killed)
             {
@@ -680,7 +696,7 @@ namespace NosCore.GameObject.Services.BattleService
                     });
                 }
                 await gameEvents.RaiseAsync(new EntityDiedEvent(target, origin));
-                return;
+                return outcome;
             }
 
             if (isPrimary && skill.CastId == 0 && skill.DamagePercent == 100 && outcome.Status == HitStatus.Landed
@@ -689,35 +705,8 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await ProcessHitOnMapAsync(origin, target, skill with { DamagePercent = stats.SecondBasicAttackPercent }, true, presentation);
             }
-        }
 
-        private void StrikeWithSummons(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
-        {
-            if (skill.FixedDamage != null || outcome.Status != HitStatus.Landed || outcome.Killed)
-            {
-                return;
-            }
-
-            foreach (var strike in statsProvider.GetStats(origin).SummonedStrikes ?? [])
-            {
-                var damage = outcome.Damage * strike.Percent / 100;
-                if ((strike.SkillsOnly && skill.CastId == 0) || damage <= 0 || random.Next(0, 100) >= strike.Chance)
-                {
-                    continue;
-                }
-
-                // The blow lands on its own later, so it must not pass for a part of the work this map is doing now.
-                using (ExecutionContext.SuppressFlow())
-                {
-                    _ = StrikeLaterAsync(origin, target, skill with { FixedDamage = damage, BCards = [], ChargeBCards = null });
-                }
-            }
-        }
-
-        private async Task StrikeLaterAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
-        {
-            await Task.Delay(SummonedStrikeDelay, time);
-            await TryProcessHitAsync(origin, target, skill, false, HitPresentation.Area);
+            return outcome;
         }
 
         // Type 60 subtype 3 on the target: a skill that hits it may be ready again at once.

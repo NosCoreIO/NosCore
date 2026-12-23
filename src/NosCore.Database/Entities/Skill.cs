@@ -76,6 +76,9 @@ namespace NosCore.Database.Entities
 
         public SkillTrigger Trigger { get; set; }
 
+        // The caster stays in the skill's attack animation instead of going back to standing.
+        public bool HoldsPose { get; set; }
+
         // Skill.dat files the Adventurer's skills under class 0 together with emotes, courses and passives.
         public bool IsAdventurerSkill { get; set; }
 

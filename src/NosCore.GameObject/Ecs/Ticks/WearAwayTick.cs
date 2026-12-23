@@ -12,7 +12,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 namespace NosCore.GameObject.Ecs.Ticks;
 
 [MapTick(112)]
-public sealed class ManaDrainTick(IManaDrainService drain) : IMapTick
+public sealed class WearAwayTick(IWearAwayService wearAway) : IMapTick
 {
-    public Task TickAsync(MapInstance map, Instant now) => drain.TickAsync(map, now);
+    public Task TickAsync(MapInstance map, Instant now) => wearAway.TickAsync(map, now);
 }

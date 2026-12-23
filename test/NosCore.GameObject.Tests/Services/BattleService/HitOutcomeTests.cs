@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -32,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IGameEventDispatcher> _gameEvents;
         private Mock<IBattleStatsProvider> _stats;
         private Mock<IOnyxDragonService> _onyx;
+        private Mock<ISummonedStrikeService> _summonedStrikes;
         private GameObject.Services.BattleService.BattleService _service;
         private TestWorld World;
 
@@ -46,6 +48,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Freeze<Mock<ICastDelayService>>().Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>())).Returns(Task.CompletedTask);
             _stats = World.Freeze<Mock<IBattleStatsProvider>>();
             _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            _summonedStrikes = World.Freeze<Mock<ISummonedStrikeService>>();
             _onyx = World.Freeze<Mock<IOnyxDragonService>>();
             _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
@@ -216,53 +219,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
         }
 
-        private async Task<(IAliveEntity Origin, IAliveEntity Monster)> HeroSceneAsync(int roll, short castId = 1, bool killed = false, bool skillsOnly = true)
+        [TestMethod]
+        public async Task AHeroIsOfferedEveryoneTheSkillLeftStandingAndADragonEachBlow()
         {
             var origin = await PlayerAsync();
-            IAliveEntity monster = World.SpawnMonster(10_000);
-            Lands(origin, monster, Skill(castId), new HitOutcome(HitStatus.Landed, 200, SuPacketHitMode.SuccessAttack, killed));
-            _stats.Setup(s => s.GetStats(origin)).Returns(new CombatStats { SummonedStrikes = [new SummonedStrike(10, 20, skillsOnly)] });
-            World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
-            return (origin, monster);
-        }
+            IAliveEntity struck = World.SpawnMonster(10_000);
+            IAliveEntity killed = World.SpawnMonster(100);
+            IAliveEntity neighbour = World.SpawnMonster(10_000);
+            var skill = Skill() with { HitType = TargetHitType.SingleAoeTargetHit, TargetRange = 2 };
+            Lands(origin, struck, skill, new HitOutcome(HitStatus.Landed, 200, SuPacketHitMode.SuccessAttack, false));
+            _hitQueue.Setup(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == killed)))
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 100, SuPacketHitMode.SuccessAttack, true));
+            _targetResolver.Setup(r => r.Resolve(origin, struck, It.IsAny<SkillInfo>())).Returns(new[] { struck, killed, neighbour });
 
-        [TestMethod]
-        public async Task ASummonedHeroAddsItsShareOfTheDamageOnce()
-        {
-            var (origin, monster) = await HeroSceneAsync(roll: 9);
+            await _service.Hit(origin, struck, new HitArguments { SkillId = 1 });
 
-            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
-            World.Clock.AdvanceSeconds(1);
-            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
-
-            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40 && !h.IsPrimaryTarget && h.Target == monster)), Times.Once);
-            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
-        }
-
-        [TestMethod]
-        public async Task ASummonedDragonAlsoJoinsABasicAttack()
-        {
-            var (origin, monster) = await HeroSceneAsync(roll: 9, castId: 0, skillsOnly: false);
-
-            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
-            World.Clock.AdvanceSeconds(1);
-            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
-
-            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40)), Times.Once);
-        }
-
-        [TestMethod]
-        [DataRow(10, 1, false)]
-        [DataRow(0, 0, false)]
-        [DataRow(0, 1, true)]
-        public async Task NoHeroComesOnAFailedRollABasicAttackOrAKill(int roll, int castId, bool killed)
-        {
-            var (origin, monster) = await HeroSceneAsync(roll, (short)castId, killed);
-
-            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
-            World.Clock.AdvanceSeconds(1);
-
-            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
+            _summonedStrikes.Verify(s => s.CallHeroAsync(origin, It.IsAny<SkillInfo>(), It.Is<IReadOnlyList<SummonedBlow>>(blows =>
+                blows.SequenceEqual(new[] { new SummonedBlow(struck, 200), new SummonedBlow(neighbour, 200) }))), Times.Once);
+            _summonedStrikes.Verify(s => s.StrikeWithDragonsAsync(origin, It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>(), It.IsAny<HitOutcome>()), Times.Exactly(3));
         }
 
         [TestMethod]

@@ -24,6 +24,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -86,6 +87,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheCastShouldBeAccepted_, true)
                 .And(TheCardsShouldReach_, new[] { "caster" })
                 .And(NothingShouldBeHit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ASkillThatHoldsItsPoseShowsItToTheMap(bool holdsPose)
+        {
+            await new Spec("The map is told to keep the caster in the skill's attack animation, for a skill that holds it only")
+                .Given(ASelfSkillWithAnimation_ThatHoldsItsPose_, (short)30, holdsPose)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheMapShouldBeToldToHoldAnimation_, holdsPose ? 30u : (uint?)null)
                 .ExecuteAsync();
         }
 
@@ -856,6 +869,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 0, TargetRange: 4, TargetType: targetType,
                 Element: 0, MpCost: 0, BCards: Cards));
+        }
+
+        private void ASelfSkillWithAnimation_ThatHoldsItsPose_(short animation, bool holdsPose)
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 896, CastId: 1, Cooldown: 0, AttackAnimation: animation, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: Cards, Kind: SkillKind.Support, HoldsPose: holdsPose));
+        }
+
+        private void TheMapShouldBeToldToHoldAnimation_(uint? animation)
+        {
+            var pose = _map.LastPackets.OfType<GuriPacket>().SingleOrDefault(p => p.Type == GuriPacketType.CharacterAnimation);
+            if (animation == null)
+            {
+                Assert.IsNull(pose);
+                return;
+            }
+
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.CharacterAnimation, Argument = (uint)VisualType.Player, EntityId = _caster.Character.VisualId,
+                Value = animation, SecondValue = 1,
+            }, pose);
         }
 
         private void TheTargetedSupportSkill()

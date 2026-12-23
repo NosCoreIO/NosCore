@@ -18,6 +18,13 @@ namespace NosCore.Parser.Parsers
             [169] = CardTrigger.ArenaRevival,
             [319] = CardTrigger.SpouseInGroup,
             [684] = CardTrigger.LowLevelCharacter,
+            [1424] = CardTrigger.LowChampionLevelCharacter,
+        };
+
+        // The last champion level that still gets a card given for being low.
+        public static readonly IReadOnlyDictionary<short, byte> LastChampionLevel = new Dictionary<short, byte>
+        {
+            [1424] = 79,
         };
     }
 }

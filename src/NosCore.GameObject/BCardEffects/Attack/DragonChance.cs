@@ -17,5 +17,5 @@ namespace NosCore.GameObject.BCardEffects.Attack;
 public sealed class DragonChance : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) =>
-        (context.Totals.SummonedStrikes ??= []).Add(new SummonedStrike(context.First, context.Second));
+        (context.Totals.DragonStrikes ??= []).Add(new DragonStrike(context.First, context.Second));
 }

@@ -1193,10 +1193,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold Rotational Defence (slot 9, 4147) and get hit three times: the first two hits add 30 points each
 - [ ] Transform into Achilles (8889; also 8890 to 8892): at 100, 200 and 300 points Lesser, Normal and High
       Dimensional Synchronisation land. While High lasts the bar gains nothing, and when it ends the bar is empty again
-- [ ] Under High Dimensional Synchronisation about one attack skill in five shows a second damage number of 30% of the
-      first. A basic attack never does
-- [ ] Hold a dragon's blessing (cards 942 to 946): about one attack in twenty, basic attacks included, shows a second
-      damage number of 70% of the first
+- [ ] Under High Dimensional Synchronisation about one attack skill in five calls up the specialist's hero (Achilles,
+      Admiral Yi, Merlin or Thor) a few cells away: half a second later it strikes everyone the skill hit for 30% of the
+      damage, never kills, and dies by itself after two seconds. A basic attack never calls one. Re-run the parser first
+- [ ] Hold a dragon's blessing (cards 942 to 946): about one blow in twenty, basic attacks included, is followed at once
+      by a second one of 70% of its damage with its own effect, and that one never kills either
+- [ ] Not verifiable yet: whether each dragon's blessing has an effect of its own; all of them draw the same one
 - [ ] The last skill of the bar (slot 10) hits 10% harder for each level of the synchronisation card (5% for Admiral Yi)
 - [ ] With Merlin or Thor under High Dimensional Synchronisation, basic attacks grow by 2% each, up to 10%
 
@@ -3584,6 +3586,25 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] Level from 85 to 86: the icon goes away and does not come back on the next login
 - [ ] A character at level 86 or above, or with a heroic level, never gets it; a level 85
       character with heroic level 1 does not get it either
+
+### Heroic martial arts
+
+Re-run the parser first: it marks card 1424 and the last champion level that still gets it.
+
+- [ ] Enter the world with a champion level between 1 and 79: card 1424 appears top left instead of
+      Tart Hapendam's Martial Arts, and champion experience per kill grows by 75%
+- [ ] Reach champion level 80: the icon goes away and does not come back on the next login
+
+### Growth Shield
+
+- [ ] Cast Growth Shield (skill 896, re-run the parser first): the character keeps the shield raised until it walks,
+      for everybody on the map
+
+### Miniatures
+
+- [ ] Cast Creation (skill 887): four miniatures appear around the caster, look for enemies by
+      themselves, walk up to them and strike them
+- [ ] Leave them alone: each loses 5 HP a second and falls 50 seconds after it appeared
 
 ### Buff potions
 

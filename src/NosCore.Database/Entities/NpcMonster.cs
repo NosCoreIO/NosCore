@@ -58,7 +58,7 @@ namespace NosCore.Database.Entities
 
         public bool CantBeMoved { get; set; }
 
-        public bool DontDrainHpAfterSeconds { get; set; }
+        public bool LosesHpOverTime { get; set; }
 
         public bool CantTargetInfo { get; set; }
 
