@@ -34,8 +34,10 @@ public sealed class DamageTransferService(IBuffService buffService, IMagicArmour
         }
 
         var (protector, percent) = buffService.GetActiveBuffs(target)
-            .Where(buff => buff.Caster is { IsAlive: true } caster
-                && (caster.VisualType, caster.VisualId) != (target.VisualType, target.VisualId) && BuffVitals.IsOn(caster, map))
+            // A caster that has left the map has no state left to read, so its presence is checked first.
+            .Where(buff => buff.Caster is { } caster && BuffVitals.IsOn(caster, map) && caster.IsAlive
+                && (caster.VisualType, caster.VisualId) != (target.VisualType, target.VisualId)
+                && !buffService.HasEffect(caster, BCardEffect.NoDefeatAndNoDamageNeverReceiveDamage))
             .Select(buff => (buff.Caster, Percent: buff.BCards
                 .Where(c => c.Effect() == BCardEffect.DamageConvertingSkillTransferInflictedDamage)
                 .Sum(c => c.FirstData)))

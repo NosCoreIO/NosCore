@@ -157,6 +157,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACardWhoseCasterIsGoneLeavesTheWholeBlowToTheTarget()
+        {
+            var gone = World.SpawnMonster(1001);
+            CircleFrom(gone);
+            Protected.Character.MapInstance.EcsWorld.DestroyEntity(gone.Entity);
+
+            Assert.AreEqual(0, await Blow(1000));
+        }
+
+        [TestMethod]
+        public async Task AProtectorThatCannotBeHurtTakesNothing()
+        {
+            Buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), BCardEffect.NoDefeatAndNoDamageNeverReceiveDamage)).Returns(true);
+
+            Assert.AreEqual(0, await Blow(1000));
+
+            Assert.AreEqual(2000, Protector.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task AProtectorOnAnotherMapTakesNothing()
         {
             CircleFrom((await (await TestWorld.CreateAsync()).CreateSessionAsync()).Character);

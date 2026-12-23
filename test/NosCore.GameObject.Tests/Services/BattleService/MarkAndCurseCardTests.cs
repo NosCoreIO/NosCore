@@ -129,6 +129,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_skill.IsCooldownForgiven);
         }
 
+        [TestMethod]
+        public async Task AMarkWhoseCasterIsGoneChangesNothing()
+        {
+            EveryBlowRolls_(100);
+            var gone = World.SpawnMonster(1099);
+            await HoldAsync(_monster, gone, BCardEffect.IncreaseDamageToMarkedEnemy, 25);
+            _monster.MapInstance.EcsWorld.DestroyEntity(gone.Entity);
+
+            await _StrikesTheMonster(Caster);
+
+            TheBlowShouldDeal_(100);
+        }
+
         private void EveryBlowRolls_(int damage) => World.Freeze<Mock<IDamageCalculator>>()
             .Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
             .Returns(new DamageResult(damage, SuPacketHitMode.SuccessAttack));
