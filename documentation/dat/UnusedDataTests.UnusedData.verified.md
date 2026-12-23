@@ -164,7 +164,7 @@ Columns of the imported tables no server code reads, other than to copy the row.
 | Table | Columns |
 |---|---|
 | Act | Scene, Title |
-| Card | EffectId, Name |
+| Card | Name |
 | Item | CellonLvl, Concentrate, DarkElement, FireElement, Flag1, Flag2, Flag3, Flag4, Flag6, Flag7, Flag8, HpRegeneration, IsConsumable, IsMinilandActionable, LightElement, MoreHp, MoreMp, MpRegeneration, PvpDefence, PvpStrength, ReduceOposantResistance, WaitDelay, WaterElement |
 | Map | Name |
 | MapType | MapTypeName |
