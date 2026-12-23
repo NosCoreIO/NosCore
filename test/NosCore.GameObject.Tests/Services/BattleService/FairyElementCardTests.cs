@@ -9,6 +9,7 @@ using System;
 using System.Linq;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.GameObject.Ecs;
@@ -174,7 +175,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     IsPlayer = true, Element = 1, ElementRate = 30, FairyElementChance = surge,
                 };
                 return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(),
-                    new DodgeChanceService(), new ElementService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
+                    new DodgeChanceService(), new MonsterMissChanceService(), new ElementService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
             }
 
             Assert.IsTrue(Hit(0.05, [new ChanceDamage(10, 40)]) > Hit(0.05, null));

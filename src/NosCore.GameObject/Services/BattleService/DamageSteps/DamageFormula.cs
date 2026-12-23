@@ -8,13 +8,15 @@ using NosCore.Algorithm.ElementService;
 using System.Collections.Generic;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 
 namespace NosCore.GameObject.Services.BattleService.DamageSteps;
 
 // The whole formula, in order. A new bonus joins the step it belongs to or gets a step of its own here.
 public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageService monsterLevelDamage,
-    IUpgradeBonusService upgradeBonus, IDodgeChanceService dodgeChance, IElementService elements)
+    IUpgradeBonusService upgradeBonus, IDodgeChanceService dodgeChance,
+    IMonsterMissChanceService monsterMissChance, IElementService elements)
 {
     public IReadOnlyList<IDamageStep> PlayerHit { get; } =
     [
@@ -56,7 +58,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
         new SkillOwnEffects(),
         new WeaponAndDefence(),
         new IgnoredDefence(random),
-        new Dodge(random, dodgeChance),
+        new MonsterMiss(random, monsterMissChance),
         new MonsterAttackRoll(random),
         new AttackSurge(random),
         new AttackLevelDifference(),

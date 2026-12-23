@@ -7,6 +7,7 @@
 using NosCore.Algorithm.ElementService;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.GameObject.Services.BattleService;
 
@@ -16,6 +17,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     internal static class TestDamageCalculator
     {
         public static DamageCalculator With(IRandomProvider random) =>
-            new(random, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new ElementService());
+            new(random, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService());
     }
 }

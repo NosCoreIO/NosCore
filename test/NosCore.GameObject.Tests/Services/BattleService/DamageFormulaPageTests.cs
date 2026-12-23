@@ -15,6 +15,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -48,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
         private static readonly DamageFormula Formula = new(Mock.Of<IRandomProvider>(), new MonsterLevelDamageService(),
-            new UpgradeBonusService(), new DodgeChanceService(), new ElementService());
+            new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService());
 
         private static readonly PropertyInfo[] Stats = typeof(CombatStats).GetProperties();
 
