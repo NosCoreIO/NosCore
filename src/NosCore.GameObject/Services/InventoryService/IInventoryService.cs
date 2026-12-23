@@ -25,7 +25,6 @@ namespace NosCore.GameObject.Services.InventoryService
         // Places every item or none of them: null when they do not all fit.
         List<InventoryItemInstance>? AddItemsToPocket(InventoryHolder holder, IReadOnlyCollection<InventoryItemInstance> newItems);
 
-        bool CanAddItem(InventoryHolder holder, short itemVnum);
         bool HasRoomFor(InventoryHolder holder, IItemInstance itemInstance);
         bool HasRoomFor(InventoryHolder holder, IReadOnlyCollection<IItemInstance> itemInstances);
         InventoryItemInstance? DeleteFromTypeAndSlot(InventoryHolder holder, NoscorePocketType type, short slot);

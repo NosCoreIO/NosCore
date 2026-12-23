@@ -21,7 +21,7 @@ using System.Linq;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class InventoryService(IItemCatalog itemCatalog, IOptions<WorldConfiguration> configuration, ILogger<InventoryService> logger,
+    public class InventoryService(IOptions<WorldConfiguration> configuration, ILogger<InventoryService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IInventoryService
     {
         public const int WornSlots = (int)EquipmentType.MiniPet + 1;
@@ -44,12 +44,6 @@ namespace NosCore.GameObject.Services.InventoryService
             StaticBonusType.AdventurersMedal => 4,
             _ => 0,
         });
-
-        public bool CanAddItem(InventoryHolder holder, short itemVnum)
-        {
-            var type = itemCatalog.GetItem(itemVnum)?.Type;
-            return type != null && GetFreeSlot(holder, type.Value).HasValue;
-        }
 
         public List<InventoryItemInstance>? AddItemToPocket(InventoryHolder holder, InventoryItemInstance newItem)
         {

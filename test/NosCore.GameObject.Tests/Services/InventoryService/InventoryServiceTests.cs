@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             };
             ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, TestLocalizers.Log, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             var configuration = Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 });
-            Service = new GameObject.Services.InventoryService.InventoryService(new ItemCatalog(items), configuration,
+            Service = new GameObject.Services.InventoryService.InventoryService(configuration,
                 NullLogger<NosCore.GameObject.Services.InventoryService.InventoryService>.Instance, TestLocalizers.Log);
             Moves = new InventoryMoveService(Service, configuration, NullLogger<InventoryMoveService>.Instance, TestLocalizers.Log);
         }

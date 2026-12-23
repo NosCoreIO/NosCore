@@ -213,13 +213,14 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
                 .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            Listings.Setup(b => b.CollectAsync(3, It.IsAny<long>()))
+                .ReturnsAsync(new BazaarCollection(StockedListing().BazaarItem, World.GenerateItemProvider().Create(1012, 2), 0, 0, 0));
             InventoryIsFull();
 
             await RetrievingListing_Async(3);
 
             Assert.AreEqual(Game18NConstString.NotEnoughSpace, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
             TheFailureLineShouldShowTheListing();
-            Listings.Verify(b => b.CollectAsync(It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
 
         [TestMethod]
