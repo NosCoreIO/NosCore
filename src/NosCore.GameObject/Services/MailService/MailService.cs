@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Mapping;
 using Json.Patch;
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
 using NosCore.Dao.Interfaces;
@@ -32,9 +33,12 @@ namespace NosCore.GameObject.Services.MailService
             IPubSubHub pubSubHub, IChannelHub channelHub,
             IItemCatalog itemCatalog, IItemGenerationService itemProvider,
             IParcelRegistry parcelRegistry,
-            IDao<CharacterDto, long> characterDto)
+            IDao<CharacterDto, long> characterDto, IClock clock)
         : IMailService
     {
+        // Longer than a mail being sent right now takes to get its number.
+        private static readonly Duration MissedAfter = Duration.FromMinutes(1);
+
         private static readonly JsonSerializerOptions MailJson =
             new JsonSerializerOptions().ConfigureForNodaTime(DateTimeZoneProviders.Tzdb);
 
@@ -87,6 +91,17 @@ namespace NosCore.GameObject.Services.MailService
             _ = await mailDao.TryInsertOrUpdateAsync(mailData.MailDto);
             await PublishAsync(mailData, receiver);
             return true;
+        }
+
+        public async Task ShowMissedAsync()
+        {
+            var due = clock.GetCurrentInstant() - MissedAfter;
+            var missed = await mailDao.Where(m => m.BoxNumber == null && !m.IsSenderCopy && m.Date <= due)
+                .Select(m => m.MailId).ToListAsync();
+            foreach (var mailId in missed)
+            {
+                await ShowStoredMailAsync(mailId);
+            }
         }
 
         public bool StopShowingMail(long id, long characterId, long storedMailId) =>

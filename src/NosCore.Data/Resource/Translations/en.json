@@ -148,6 +148,7 @@
   "AUTH_API_SUCCESS": "Authentication API succeeded for {Identity}, game account {PlatformGameAccountId}, locale {Locale}.",
   "BAZAAR_DELETE_ERROR": "Failed to delete bazaar item.",
   "BAZAAR_REFRESH_ERROR": "Failed to refresh the bazaar listings.",
+  "MISSED_MAIL_ERROR": "Failed to show the mails a channel stored before it went down.",
   "BAZAAR_LISTING_NOT_REFRESHED": "The master server could not be told to refresh bazaar listing {BazaarItemId}; it shows the old one until its next check.",
   "BAZAAR_BUY_ERROR": "Failed to buy bazaar item.",
   "BAZAAR_MOD_ERROR": "Failed to modify bazaar item.",

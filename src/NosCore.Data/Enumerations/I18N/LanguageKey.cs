@@ -135,6 +135,7 @@ namespace NosCore.Data.Enumerations.I18N
         USER_IS_NOT_A_FRIEND,
         BAZAAR_DELETE_ERROR,
         BAZAAR_REFRESH_ERROR,
+        MISSED_MAIL_ERROR,
         BAZAAR_LISTING_NOT_REFRESHED,
         BAZAAR_BUY_ERROR,
         BAZAAR_MOD_ERROR,

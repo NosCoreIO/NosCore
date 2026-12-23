@@ -21,6 +21,9 @@ namespace NosCore.GameObject.Services.MailService
         // Shows a mail that a channel stored by itself. False when the receiver's box can hold no more.
         Task<bool> ShowStoredMailAsync(long storedMailId);
 
+        // Shows the mails whose channel went down before it could ask for them to be shown.
+        Task ShowMissedAsync();
+
         // Takes a mail that a channel removed from the database out of the box, unless its number went to another mail since.
         bool StopShowingMail(long id, long characterId, long storedMailId);
 
