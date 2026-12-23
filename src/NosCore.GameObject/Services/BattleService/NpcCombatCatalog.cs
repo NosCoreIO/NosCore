@@ -30,6 +30,7 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _modeBCardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsBySkill;
     private readonly IReadOnlyDictionary<short, byte> _goldMultiplierByMap;
+    private readonly IReadOnlySet<short> _championExperienceMaps;
 
     public NpcCombatCatalog(
         List<NpcMonsterSkillDto> npcMonsterSkills,
@@ -77,6 +78,9 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
         _goldMultiplierByMap = mapTypeMaps
             .GroupBy(m => m.MapId)
             .ToDictionary(g => g.Key, g => g.Select(m => goldMultipliers.GetValueOrDefault(m.MapTypeId)).Max());
+
+        var championTypes = mapTypes.Where(t => t.GivesChampionExperience).Select(t => t.MapTypeId).ToHashSet();
+        _championExperienceMaps = mapTypeMaps.Where(m => championTypes.Contains(m.MapTypeId)).Select(m => m.MapId).ToHashSet();
     }
 
     public IReadOnlyList<NpcMonsterSkillDto> GetSkills(short npcMonsterVnum)
@@ -90,6 +94,8 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public int GetGoldMultiplier(short mapId)
         => _goldMultiplierByMap.TryGetValue(mapId, out var multiplier) ? Math.Max((byte)1, multiplier) : 1;
+
+    public bool GivesChampionExperience(short mapId) => _championExperienceMaps.Contains(mapId);
 
     public IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum)
         => _bcardsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyBCards;

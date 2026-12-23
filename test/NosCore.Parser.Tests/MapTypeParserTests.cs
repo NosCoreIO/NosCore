@@ -57,6 +57,16 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(10, (int)_saved.Single(m => m.MapTypeId == type).GoldMultiplier);
 
         [TestMethod]
+        [DataRow(MapTypeType.Act52, false)]
+        [DataRow(MapTypeType.Oasis, false)]
+        [DataRow(MapTypeType.Act61, true)]
+        [DataRow(MapTypeType.Act62, true)]
+        [DataRow(MapTypeType.Act7, true)]
+        [DataRow(MapTypeType.Act10, true)]
+        public void ChampionExperienceStartsInAct6(MapTypeType type, bool given) =>
+            Assert.AreEqual(given, _saved.Single(m => m.MapTypeId == type).GivesChampionExperience);
+
+        [TestMethod]
         public void EveryRespawnAMapTypePointsToIsStored()
         {
             var stored = _savedRespawns.Select(r => r.RespawnMapTypeId).ToHashSet();

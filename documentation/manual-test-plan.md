@@ -2358,6 +2358,8 @@ with Volcanic Roar on the quicklist:
 - [ ] A champion of level 60 to 98 still gains champion experience and levels up; the bar stops at level 99
 - [ ] In a group, let a member gain a champion level: the others see the level-up effect on them, and the
       number after the plus in the party panel goes up at once
+- [ ] As a champion, kill a monster outside Acts 6 to 10: the champion bar does not move. On Heaven's Gate 1
+      it does, and a costume with an experience bonus raises it as much as the level experience
 - [ ] At level 5 and job level 5, kill a Baby Dander (60 XP, 120 job XP): `lev` shows 180
       XP and 360 job XP, three times the monster's values
 - [ ] At level 15 and job level 25, the kill gives twice the experience and twice the job
