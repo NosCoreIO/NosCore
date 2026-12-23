@@ -96,7 +96,8 @@ namespace NosCore.GameObject.Services.MateService
                 return Game18NConstString.PartnerCanNotUseThatEquipment;
             }
 
-            if (item.LevelMinimum > mate.Level)
+            // A partner has no champion level of its own, so champion gear goes by its owner's.
+            if (item.LevelMinimum > (item.IsHeroic ? character.HeroLevel : mate.Level))
             {
                 return Game18NConstString.PartnerLevelInsufficient;
             }

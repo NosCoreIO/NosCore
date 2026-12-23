@@ -4062,6 +4062,8 @@ gloves and boots fit.
 - [ ] Drag a second partner armour onto the same partner: the first one comes back to the bag
 - [ ] Drag your own weapon, or gear above the partner's level, onto the partner: "The partner
       cannot use this equipment." and nothing moves
+- [ ] Champion gloves or boots go by your champion level, not the partner's level: champion +25 gloves
+      fit a level 30 partner of a champion +25 character, and no partner of a champion +24 one
 - [ ] Take a piece off the partner: it is back in the Equipment bag; with a full bag it stays on
       and the bag-full message shows
 - [ ] Log out and back in: the partner still wears its gear
