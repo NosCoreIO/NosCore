@@ -1079,6 +1079,35 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ComingBackAfterTheAwaitedQuestIsDoneMovesTheStoryOn()
+        {
+            await new Spec("Entering the world on the q_complete step of a quest already done sends the next step")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .And(Quest_IsDone, (short)1)
+                .WhenAsync(ResumingTheStory)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)900, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ComingBackBeforeTheAwaitedQuestIsDoneRepeatsTheStep()
+        {
+            await new Spec("Entering the world on the q_complete step of an open quest sends that step again")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .WhenAsync(ResumingTheStory)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)880, (byte)17)
+                .ExecuteAsync();
+        }
+
+        private void Quest_IsDone(short questId)
+        {
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == questId);
+            quest.ObjectivesCompletedOn = quest.CompletedOn = World.Clock.GetCurrentInstant();
+        }
+
+        private Task ResumingTheStory() => Story.ResumeAsync(Session.Character);
+
+        [TestMethod]
         public async Task ComingBackPaysOnlyTheStoryQuestsTheStoryMovedOnFrom()
         {
             await new Spec("Entering the world pays the finished story quest of an earlier step and leaves the one of the current step to be claimed")

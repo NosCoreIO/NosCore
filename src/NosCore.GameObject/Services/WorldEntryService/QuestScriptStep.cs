@@ -9,14 +9,13 @@ using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Shared.I18N;
 using System.Threading.Tasks;
 using System;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class QuestScriptStep(IStoryScriptService storyScriptService, IQuestService questService, ILogger<QuestScriptStep> logger,
+public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILogger<QuestScriptStep> logger,
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IWorldEntryStep
 {
     public int Order => 100;
@@ -36,14 +35,9 @@ public sealed class QuestScriptStep(IStoryScriptService storyScriptService, IQue
                 NosCoreMetrics.RecordFailure(FailureBoundary.Script);
             }
         }
-        else if (character.Script is { } currentStep)
+        else
         {
-            await questService.PayPassedStoryQuestsAsync(character);
-            await session.SendPacketAsync(new ScriptPacket
-            {
-                ScriptId = currentStep.ScriptId,
-                ScriptStepId = currentStep.ScriptStepId,
-            });
+            await storyScriptService.ResumeAsync(character);
         }
     }
 }

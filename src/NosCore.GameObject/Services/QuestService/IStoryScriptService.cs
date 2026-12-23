@@ -17,6 +17,10 @@ namespace NosCore.GameObject.Services.QuestService
 
         Task RunScriptAsync(PlayerComponentBundle character, ScriptClientPacket? packet);
 
+        // Picks the story up where the character left it. The client only answers a q_complete step as the quest
+        // completes, so one whose quest is already done moves on by itself.
+        Task ResumeAsync(PlayerComponentBundle character);
+
         // Validates or achieves the script step the character is currently on.
         Task RunCurrentScriptStepAsync(PlayerComponentBundle character, QuestActionType type);
 
