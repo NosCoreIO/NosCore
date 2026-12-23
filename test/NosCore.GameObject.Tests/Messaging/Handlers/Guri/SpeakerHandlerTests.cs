@@ -117,6 +117,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task PercentSignsInALinkedMessageAreNotReadAsFormatting()
+        {
+            await new Spec("Percent signs typed around a linked item reach the listener as text")
+                .Given(ListenerAllowsHeroChat)
+                .And(TheSpeakerHasAnItemToLink)
+                .WhenAsync(SpeakerIsUsedWithPercentSignsAroundTheLinkedItem)
+                .Then(OnlyTheItemsPlaceIsFormatted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALinkedMessageWithoutTheItemsNameKeepsItsText()
+        {
+            await new Spec("A linked message whose text lost the item's name is still sent as plain text")
+                .Given(ListenerAllowsHeroChat)
+                .And(TheSpeakerHasAnItemToLink)
+                .WhenAsync(SpeakerIsUsedWithoutTheItemsNameInTheText)
+                .Then(NothingIsFormatted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMutedPlayersSpeakerIsKeptAndNobodyHearsIt()
         {
             await new Spec("A muted player's speaker is kept and nobody hears it")
@@ -219,7 +241,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _speaker.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
         }
 
-        private Task SpeakerIsUsedWithTheLinkedItem()
+        private Task SpeakerIsUsedWithTheLinkedItem() => SpeakerLinksTheItemWith("WTS {Linked Sword} cheap");
+
+        private Task SpeakerIsUsedWithPercentSignsAroundTheLinkedItem() =>
+            SpeakerLinksTheItemWith("50% off {Linked Sword} %s %d");
+
+        private Task SpeakerIsUsedWithoutTheItemsNameInTheText() => SpeakerLinksTheItemWith("100% cheap");
+
+        private Task SpeakerLinksTheItemWith(string text)
         {
             _speaker.Character.OpenSpeakerSlot = SpeakerSlot;
             return _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
@@ -228,10 +257,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Argument = 3,
                 VisualId = 0,
                 Data = 999,
-                // The speaker line has no typed shape yet (NosCoreIO/NosCore.Packets#704).
-#pragma warning disable NosCorePacketWireFormat
-                Value = $"{(byte)NoscorePocketType.Etc} {LinkedSlot} WTS {{%s}} cheap",
-#pragma warning restore NosCorePacketWireFormat
+                LinkedItemPocket = PocketType.Etc,
+                LinkedItemSlot = LinkedSlot,
+                Value = text,
             }));
         }
 
@@ -243,6 +271,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             Assert.AreEqual("WTS {%s} cheap", said.Message);
             Assert.AreEqual(LinkedVNum, (said.ItemInfo as IconInfoPacket)?.IconId);
         }
+
+        private void OnlyTheItemsPlaceIsFormatted() =>
+            Assert.AreEqual("50%% off {%s} %%s %%d", _listener.LastPackets.OfType<SayItemtPacket>().Single().Message);
+
+        private void NothingIsFormatted() =>
+            Assert.AreEqual("100%% cheap", _listener.LastPackets.OfType<SayItemtPacket>().Single().Message);
 
         private void ListenerShouldNotHearIt() =>
             Assert.IsFalse(_listener.LastPackets.OfType<SaytPacket>().Any());

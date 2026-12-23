@@ -5754,6 +5754,8 @@ in the Equipment pocket.
 - [ ] B clicks the linked weapon in the chat line: its info window opens with A's upgrade and rarity
 - [ ] A links a specialist card, then an ordinary item such as a potion: the card opens its own
       info window, and the potion shows its name
+- [ ] A links the weapon in a message holding `50% off` and `%s`: B reads both as typed, with the
+      weapon's name where A put it, and B's client stays open
 
 ### Dye Bomb
 
