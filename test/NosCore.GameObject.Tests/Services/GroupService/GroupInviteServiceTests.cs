@@ -157,6 +157,17 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task AMemberOfAFullPartyIsToldSoInsteadOfInviting()
+        {
+            await GroupIsFullAsync();
+
+            await Invites.InviteAsync(Sessions[1].Character, Sessions[3].Character);
+
+            Assert.AreEqual(Game18NConstString.YourGroupIsFull, Sessions[1].LastPackets.OfType<InfoiPacket>().Last().Message);
+            Assert.IsFalse(Sessions[3].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
         public async Task JoinFullGroupShouldFail()
         {
             await new Spec("Join full group should fail")

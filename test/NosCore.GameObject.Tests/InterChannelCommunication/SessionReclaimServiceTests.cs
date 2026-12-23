@@ -35,6 +35,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
                 .Callback<Subscriber>(Published.Add)
                 .ReturnsAsync(() => Granted);
+            World.PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
+                .Callback<Subscriber>(Published.Add)
+                .ReturnsAsync(() => Granted);
             Session = await World.CreateSessionAsync();
             World.SessionRegistry.Register(new SessionInfo
             {

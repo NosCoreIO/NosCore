@@ -22,6 +22,9 @@ public interface IPubSubHub
 
     Task<bool> SubscribeAsync(Subscriber subscriber);
 
+    // Claims again the account of a session that a master lost sight of still holds.
+    Task<bool> ReclaimAsync(Subscriber subscriber);
+
     Task<bool> UnsubscribeAsync(long id);
 
     // Asks the channel holding the account to close that session; false when nothing holds it.

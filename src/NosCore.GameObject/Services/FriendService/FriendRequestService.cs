@@ -148,6 +148,7 @@ namespace NosCore.GameObject.Services.FriendService
 
                 // The other character left the world before the answer reached the friend service.
                 case LanguageKey.USER_NOT_CONNECTED:
+                case LanguageKey.FRIEND_REQUEST_ANSWERED:
                     break;
 
                 default:

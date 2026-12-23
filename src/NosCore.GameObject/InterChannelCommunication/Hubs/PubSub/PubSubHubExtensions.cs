@@ -20,22 +20,21 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 
 public static class PubSubHubExtensions
 {
-    private static readonly TimeSpan TakeOverTimeout = TimeSpan.FromSeconds(5);
+    // Outlasts the time a master that restarted gives its channels to come back.
+    private static readonly TimeSpan TakeOverTimeout = ChannelHub.ChannelHub.ReturnWindow.ToTimeSpan() + TimeSpan.FromSeconds(2);
     private static readonly TimeSpan TakeOverPoll = TimeSpan.FromMilliseconds(200);
 
     // Closes the account's other session and waits until it has let go, saved character and all, or
-    // until the wait runs out. Whether it has let go is the caller's to say.
+    // until the wait runs out. Whether it has let go is the caller's to say. The session may turn up only
+    // during the wait, when its channel finds a master that restarted.
     public static async Task<bool> TakeOverAccountAsync(this IPubSubHub pubSubHub, string accountName,
         Func<Task<bool>> released, TimeProvider time)
     {
-        if (!await pubSubHub.DisconnectAccountAsync(accountName))
-        {
-            return await released();
-        }
-
+        var asked = false;
         var started = time.GetTimestamp();
         do
         {
+            asked = asked || await pubSubHub.DisconnectAccountAsync(accountName);
             await Task.Delay(TakeOverPoll, time);
             if (await released())
             {

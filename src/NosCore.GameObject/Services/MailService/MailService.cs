@@ -325,7 +325,7 @@ namespace NosCore.GameObject.Services.MailService
                     {
                         CharacterId = connected.Id,
                         MailId = (short)mailData.MailId,
-                        Box = mailData.BoxOf(connected.Name)
+                        Box = mailData.Box
                     });
                     break;
             }

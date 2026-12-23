@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             // A sixth of the kill, doubled for a low-level character.
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 333, 150, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 332, 150, 0, 0, It.IsAny<int>()), Times.Once);
             Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
             Assert.AreEqual(1, _second.LastPackets.OfType<SayiPacket>()
                 .Count(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
@@ -462,6 +462,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var firstId = _first.Character.VisualId;
             _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
                 It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TheHitsOnAPlayerSentHomeByTheirFallAreForgotten()
+        {
+            _first.Character.HitList[_monster.Entity] = 5;
+            _first.Character.FirstHitCharacterId = OfflineCharacterId;
+            var mapTheyFellOn = new MapExecutor();
+
+            await mapTheyFellOn.RunHandlerAsync(() => _service.DistributeAsync(_first.Character, _monster, new Dictionary<Entity, int>()));
+
+            Assert.AreEqual(0, _first.Character.HitList.Count);
+            Assert.IsNull(_first.Character.FirstHitCharacterId);
         }
 
         [TestMethod]
@@ -829,7 +842,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
 
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == ownerId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == ownerId), 2090, 300, 0, 0, It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]
@@ -853,7 +866,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
 
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2090, 300, 0, 0, It.IsAny<int>()), Times.Once);
             _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
                 It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
         }

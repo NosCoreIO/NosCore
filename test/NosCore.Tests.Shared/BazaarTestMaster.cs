@@ -28,7 +28,7 @@ namespace NosCore.Tests.Shared
             BazaarItemDao = bazaarItemDao;
             Registry = new BazaarRegistry(bazaarItemDao, itemInstanceDao, characterDao);
             Query = new BazaarQueryService(Registry, clock, new ItemCatalog(new List<ItemDto>()));
-            Service = new BazaarService(Registry, bazaarItemDao, itemInstanceDao, transactionScope, clock);
+            Service = new BazaarService(Registry, bazaarItemDao, itemInstanceDao, characterDao, transactionScope, clock);
             Hub = new BazaarHub(Query, Service);
             _clock = clock;
         }

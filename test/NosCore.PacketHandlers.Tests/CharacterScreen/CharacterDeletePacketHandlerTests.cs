@@ -10,6 +10,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Shared.Authentication;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
@@ -33,6 +34,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World = await TestWorld.CreateAsync();
             World.Inject<IHasher>(new Sha512Hasher());
             World.UseReal<ICharacterDeletionService, CharacterDeletionService>();
+            World.UseReal<IFamilyMembershipService, FamilyMembershipService>();
             CharacterDeletePacketHandler = World.Create<CharacterDeletePacketHandler>();
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {

@@ -86,7 +86,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
         if (character.MapInstance is { } map && map.MapInstanceType != MapInstanceType.LodInstance
             && scriptedInstanceService.GetRun(map.MapInstanceId) is { } run)
         {
-            await run.RevivalAnsweredAsync(character);
+            await run.RevivalAnsweredAsync(character, type);
             return;
         }
 

@@ -11,14 +11,18 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -200,6 +204,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Message == Game18NConstString.NotEnoughGoldForReward, "the refusal");
             Assert.IsTrue(await carol.NoneSinceAsync<CMapPacket>(answered, null, TimeSpan.FromSeconds(1)), "the character left town");
             Assert.IsTrue(await carol.NoneSinceAsync<GoldPacket>(answered, null, TimeSpan.Zero), "gold was taken");
+        }
+
+        [TestMethod]
+        public async Task APetSentAtAnotherPlayerInTheArenaStrikesThem()
+        {
+            await using var erin = await InTheArenaAsync("Erin", prepare: p => Harness.GivePetAsync(p));
+            await using var frank = await InTheArenaAsync("Frank");
+            var pet = (await erin.ExpectSinceAsync<ScpPacket>(0, p => p.PetId == 0 && p.NpcMonsterVNum == WorldData.PetVNum, "her pet in the pet list"))
+                .TransportId;
+            var seen = await frank.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Npc && p.VisualId == pet, "the pet beside Erin");
+            var at = await frank.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.IndividualArena, "the cell the arena put Frank on");
+            await WalkPetAsync(erin, pet, (seen.PositionX, seen.PositionY), (at.PositionX, at.PositionY));
+            var sent = frank.Mark();
+
+            await erin.SendAsync(new SuCtlPacket
+            {
+                MapId = WorldData.IndividualArena, Amount = 1,
+                Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Player, TargetId = frank.CharacterId }]
+            });
+
+            await frank.ExpectSinceAsync<SuPacket>(sent, p => p.VisualType == VisualType.Npc && p.VisualId == pet
+                && p.TargetVisualType == VisualType.Player && p.TargetId == frank.CharacterId, "the pet's blow");
+        }
+
+        // The arena puts everyone on a random cell, and a pet only strikes who is next to it.
+        private static async Task WalkPetAsync(TestClient owner, long pet, (short X, short Y) from, (short X, short Y) to)
+        {
+            while (from != to)
+            {
+                from = ((short)(from.X + Math.Sign(to.X - from.X)), (short)(from.Y + Math.Sign(to.Y - from.Y)));
+                await owner.SendAsync(new PtctlPacket
+                {
+                    MapType = 1, Amount = 1, VisualId = pet, Speed = 0,
+                    Mates = [new PtctlSubPacket { VisualId = pet, PositionX = from.X, PositionY = from.Y }]
+                });
+            }
         }
     }
 }

@@ -212,7 +212,7 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
-            if (KeptForTargetsOutOfBlowReach(entity, dto, basic, distance))
+            if (KeptForTargetsOutOfBlowReach(sk, dto, basic, distance))
             {
                 continue;
             }
@@ -225,13 +225,39 @@ public sealed class AttackBehaviour(
         return null;
     }
 
-    // A monster that strikes from afar keeps a skill reaching beyond its plain blow for a target the
-    // blow cannot reach.
-    private static bool KeptForTargetsOutOfBlowReach(INonPlayableEntity entity, SkillDto skill, ChosenSkill basic, int distance) =>
-        (AttackType)entity.NpcMonster.AttackClass != AttackType.Melee
+    // A single-target skill that is usually cast and outreaches the plain blow waits for a target the blow
+    // cannot reach. Area skills, rare ones and those without a cooldown are cast at any distance.
+    private static bool KeptForTargetsOutOfBlowReach(NpcMonsterSkillDto known, SkillDto skill, ChosenSkill basic, int distance) =>
+        known.Rate >= UsualCastChance
+        && skill.Cooldown > 0
         && skill.TargetType != SkillReach.SelfSkill
+        && (TargetHitType)skill.HitType == TargetHitType.SingleTargetHit
         && Reach(skill) > basic.SkillRange
         && distance <= basic.SkillRange;
+
+    // In the traces skills cast 70% of the time or more are kept and those cast 25% or less are not.
+    private const short UsualCastChance = 50;
+
+    // A monster of the highest readiness strikes the moment its cooldown ends. The others often stand
+    // still for a second or more first. No trace shows one of readiness 0, so those do not wait.
+    private Duration PauseBeforeNextBlow(INonPlayableEntity entity)
+    {
+        var readiness = entity.NpcMonster.BasicHitChance;
+        if (readiness is 0 or >= AlwaysReady || entity.IsSunWolf() || random.Next(0, AlwaysReady) < readiness - 1)
+        {
+            return Duration.Zero;
+        }
+
+        var seconds = 1;
+        while (random.Next(0, 10) >= readiness + 4)
+        {
+            seconds++;
+        }
+
+        return Duration.FromSeconds(seconds);
+    }
+
+    private const byte AlwaysReady = 5;
 
     private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, ChosenSkill basic,
         bool ordered = false)
@@ -254,7 +280,7 @@ public sealed class AttackBehaviour(
             // has resolved on its own. Its cooldowns run from the blow, not from the start of the cast.
             if (cooldowns != null)
             {
-                Stamp(cooldowns.Value, skill, basic, now.Plus(Duration.FromMilliseconds(skill.CastTimeMs)));
+                Stamp(entity, cooldowns.Value, skill, basic, now.Plus(Duration.FromMilliseconds(skill.CastTimeMs)));
             }
 
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
@@ -283,15 +309,15 @@ public sealed class AttackBehaviour(
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
         {
-            Stamp(cooldowns.Value, skill, basic, now);
+            Stamp(entity, cooldowns.Value, skill, basic, now);
         }
     }
 
     // A skill takes the place of a basic attack, so the next one waits out the basic cooldown too.
-    private static void Stamp(SkillCooldownComponent cooldowns, ChosenSkill skill, ChosenSkill basic, Instant now)
+    private void Stamp(INonPlayableEntity entity, SkillCooldownComponent cooldowns, ChosenSkill skill, ChosenSkill basic, Instant now)
     {
         cooldowns.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
-        cooldowns.NextUsableAt[basic.SkillVnum] = now.Plus(Duration.FromMilliseconds(basic.CooldownMs));
+        cooldowns.NextUsableAt[basic.SkillVnum] = now.Plus(Duration.FromMilliseconds(basic.CooldownMs)).Plus(PauseBeforeNextBlow(entity));
     }
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Core.I18N;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
@@ -141,7 +142,7 @@ namespace NosCore.MasterServer
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
-            containerBuilder.RegisterType<MasterClientList>().SingleInstance();
+            containerBuilder.Register(c => new MasterClientList { StartedAt = c.Resolve<IClock>().GetCurrentInstant() }).SingleInstance();
             containerBuilder.RegisterHasher();
             containerBuilder.Register(c =>
             {

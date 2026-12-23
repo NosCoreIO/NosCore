@@ -11,6 +11,7 @@ namespace NosCore.GameObject.Services.MovementService
 {
     public interface IPortalRequestService
     {
-        Task UseAsync(ClientSession session);
+        // Confirmed once the player has agreed to what the way through costs.
+        Task UseAsync(ClientSession session, bool confirmed = false);
     }
 }

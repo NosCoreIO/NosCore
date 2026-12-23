@@ -12,6 +12,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
     public interface IAct4RaidService
     {
         // False when the player is not standing at their side's open raid gate.
-        Task<bool> UseGateAsync(ClientSession session);
+        // The entry costs contribution points, so an unconfirmed request only asks.
+        Task<bool> UseGateAsync(ClientSession session, bool confirmed);
     }
 }

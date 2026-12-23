@@ -84,7 +84,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         // How long after a master starts a channel that outlived it can take to bind again: its longest
         // wait between tries, and a ping either side.
-        private static readonly Duration ReturnWindow =
+        public static readonly Duration ReturnWindow =
             Duration.FromTimeSpan(ChannelHubExtensions.LongestRetryDelay + 2 * ChannelHubExtensions.PingInterval);
 
         // The channel list numbers worlds in id order, so a channel keeps the id it had: the one

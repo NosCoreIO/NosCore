@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Services.MovementService
     public class PortalRequestService(IMovementService movementService, IRaidGateService raidGate,
         IAct4RaidService act4RaidService, IScriptedInstanceService scriptedInstanceService) : IPortalRequestService
     {
-        public async Task UseAsync(ClientSession session)
+        public async Task UseAsync(ClientSession session, bool confirmed = false)
         {
             if (movementService.FindPortal(session) is (PortalResult.Ready, { } wayOut)
                 && await scriptedInstanceService.AskToStartAsync(session, wayOut))
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.MovementService
                     return;
                 }
 
-                if (!await act4RaidService.UseGateAsync(session))
+                if (!await act4RaidService.UseGateAsync(session, confirmed))
                 {
                     await raidGate.UseGateAsync(session);
                 }

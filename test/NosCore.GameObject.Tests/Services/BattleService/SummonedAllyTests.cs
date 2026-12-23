@@ -171,9 +171,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterDoesNotGoForAnAlly()
         {
-            await new Spec("A hostile monster with no player in reach leaves an ally next to it alone")
+            await new Spec("A hostile monster with no player or partner in reach leaves an ally next to it alone")
                 .GivenAsync(AnAllyWasCalled)
                 .And(ThePlayerStandsAt_, (short)30, (short)30)
+                .And(ThePartnerStandsAt_, (short)30, (short)31)
                 .WhenAsync(TheMonsterTakesItsTurn)
                 .Then(NobodyShouldHaveBeenSwungAt)
                 .ExecuteAsync();
@@ -494,6 +495,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _random.Setup(r => r.Next(-1, 2)).Returns(0);
             await ThePartnerAttacks();
             _ally = Allies().Single();
+        }
+
+        private void ThePartnerStandsAt_(short x, short y)
+        {
+            var partner = Partner;
+            partner.PositionX = x;
+            partner.PositionY = y;
         }
 
         private void ThePlayerStandsAt_(short x, short y)

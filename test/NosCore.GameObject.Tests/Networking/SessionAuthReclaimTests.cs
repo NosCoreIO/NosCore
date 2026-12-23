@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.Networking
         public void Setup()
         {
             PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             Auth = new SessionAuth(PubSubHub.Object, AuthHub.Object, NullLogger.Instance,
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object)
             {
@@ -101,7 +102,7 @@ namespace NosCore.GameObject.Tests.Networking
         {
             MasterHoldsTheAccount = true;
             MasterHoldsTheAddress = true;
-            PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>()))
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>()))
                 .Returns(() => MasterAnswer.Task.ContinueWith(answer => MasterHoldsTheAccount = answer.Result));
             PubSubHub.Setup(h => h.UnsubscribeAsync(It.IsAny<long>()))
                 .Callback(() => MasterHoldsTheAccount = false).ReturnsAsync(true);
@@ -129,7 +130,7 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         private void TheMasterGaveTheAccountToAnotherSession() =>
-            PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
+            PubSubHub.Setup(h => h.ReclaimAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
 
         private async Task TheSessionReclaimsItsAccount() =>
             Answer = await Auth.ReclaimAsync(new Subscriber { Id = 1, Name = Auth.Account.Name });
@@ -140,6 +141,6 @@ namespace NosCore.GameObject.Tests.Networking
             AuthHub.Verify(h => h.RegisterSessionIpAsync("alpha", It.IsAny<Guid>(), address), Times.Exactly(times));
 
         private void NothingShouldBeSubscribed() =>
-            PubSubHub.Verify(h => h.SubscribeAsync(It.IsAny<Subscriber>()), Times.Never);
+            PubSubHub.Verify(h => h.ReclaimAsync(It.IsAny<Subscriber>()), Times.Never);
     }
 }

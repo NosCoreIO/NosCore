@@ -374,16 +374,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
             await using var dave = await Harness.EnterAsync("Dave", x: 83, y: 116);
             await InviteAsync(alice, bob, 2);
-            await InviteAsync(bob, carol, 3);
-            await carol.SendAsync(Join(GroupRequestType.Invited, dave));
-            await dave.ExpectAsync(InvitedBy(carol), "the group invitation");
-            var refused = carol.Mark();
+            await bob.SendAsync(Join(GroupRequestType.Invited, dave));
+            await dave.ExpectAsync(InvitedBy(bob), "the group invitation");
+            await InviteAsync(carol, bob, 3);
+            var refused = bob.Mark();
             var turnedAway = dave.Mark();
 
-            await dave.SendAsync(Join(GroupRequestType.Accepted, carol));
+            await dave.SendAsync(Join(GroupRequestType.Accepted, bob));
 
             await dave.ExpectSinceAsync(turnedAway, Told(Game18NConstString.GroupIsFull), "the fourth turned away");
-            await carol.ExpectSinceAsync(refused, Told(Game18NConstString.GroupIsFull), "the one who invited told why");
+            await bob.ExpectSinceAsync(refused, Told(Game18NConstString.GroupIsFull), "the one who invited told why");
             Assert.IsFalse(dave.Since<PinitPacket>(turnedAway).Any(p => Members(p).Length > 0),
                 "the fourth is in no group");
 
@@ -394,6 +394,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new GroupTalkPacket { Message = "three is enough" });
             StringAssert.EndsWith(await HeardAsync(carol), "three is enough");
             Assert.IsFalse(dave.Since<SpeakPacket>(said).Any(), "the fourth does not hear the group");
+        }
+
+        [TestMethod]
+        public async Task AFullGroupInvitesNobody()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
+            await using var dave = await Harness.EnterAsync("Dave", x: 83, y: 116);
+            await InviteAsync(alice, bob, 2);
+            await InviteAsync(bob, carol, 3);
+            var asking = carol.Mark();
+            var left = dave.Mark();
+
+            await carol.SendAsync(Join(GroupRequestType.Invited, dave));
+
+            await carol.ExpectSinceAsync(asking, Told(Game18NConstString.YourGroupIsFull), "the notice that her party is full");
+            Assert.IsTrue(await dave.NoneSinceAsync(left, InvitedBy(carol), TimeSpan.FromSeconds(1)), "Dave is asked nothing");
         }
 
         [TestMethod]
