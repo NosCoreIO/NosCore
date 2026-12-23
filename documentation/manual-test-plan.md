@@ -3180,7 +3180,7 @@ takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707
 - [ ] Double-click a Fairy Effect Selection Scroll (13253): the enchantment window opens with a tick on each effect
       that will change; untick one and enchant: that one stays as it was
 - [ ] A Fairy Restoration Set (9994) shows the newest effect and takes it away with one level, once until the
-      next successful upgrade; a Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
+      next successful upgrade; the result box names that effect as removed, never as added; a Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
 - [ ] Wear the fairy: an HP effect raises the maximum HP by its value, and taking the fairy off takes it back
 - [ ] Store the upgraded fairy in a Fairy Bead: the bead's info lists the level and the effects, and taking it
       out gives them back. The fairy itself cannot be traded, the bead can
@@ -5345,10 +5345,12 @@ Open the inventory and right-click a piece of equipment.
 Talk to an NPC whose shop menu offers the accessory shop and "add option" (the Fashion Boutique,
 dialog 10), open the shop and switch to the second tab. Drag a necklace, ring or bracelet into
 Accessory and a Cellon (`$CreateItem 1017 20` gives twenty level 1 cellons) into Cellon, then Add Option and Confirm.
+Use an accessory that is not in the first inventory slot, and keep another one in that first slot.
 
 - [ ] The window shows the price for the cellon's level (700 gold at level 1) and the option list
 - [ ] Confirm: "You have successfully added an option.", the gold drops by the price and one
       cellon leaves the stack
+- [ ] The option is on the accessory you chose, and the one in the first slot has not changed
 - [ ] Keep adding level 1 cellons to the same accessory: once a roll lands on a type it already
       has, "The Cellon has disappeared because you failed to add options." appears, the gold still
       drops by the price and one cellon still leaves the stack

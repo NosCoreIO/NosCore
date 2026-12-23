@@ -77,7 +77,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             fairy.IsRestored = true;
             await session.Character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await evt.RefreshGearAsync(target, battleStatsProvider);
-            await session.SendPacketAsync(fairy.GeneratePaCompl(newest, Game18NConstString.FairyLevelReducedAndEffectRemovedSpecific));
+            var removed = fairy.GeneratePaCompl(newest, Game18NConstString.FairyLevelReducedAndEffectRemovedSpecific);
+            // Without it the box says the option has been added.
+            removed.Unknown = true;
+            await session.SendPacketAsync(removed);
         }
     }
 }
