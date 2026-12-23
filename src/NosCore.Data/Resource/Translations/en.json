@@ -895,10 +895,7 @@
     "text": "Cachot de Shanera : 3e volet",
     "note": "French title from a trace; the English server's title is not known yet."
   },
-  "TIMESPACE_60_TITLE": {
-    "text": "Dédale de douleur",
-    "note": "French title from a trace; the English server's title is not known yet."
-  },
+  "TIMESPACE_60_TITLE": "Labyrinth of Pain",
   "TIMESPACE_61_TITLE": {
     "text": "Chasse aux monstres : 4e volet",
     "note": "French title from a trace; the English server's title is not known yet."
@@ -927,14 +924,8 @@
     "text": "Le chien noir",
     "note": "French title from a trace; the English server's title is not known yet."
   },
-  "TIMESPACE_72_TITLE": {
-    "text": "Troupe d'Érikiel",
-    "note": "French title from a trace; the English server's title is not known yet."
-  },
-  "TIMESPACE_73_TITLE": {
-    "text": "Recturus Poudrozieux",
-    "note": "French title from a trace; the English server's title is not known yet."
-  },
+  "TIMESPACE_72_TITLE": "Erikiel's Squad",
+  "TIMESPACE_73_TITLE": "Recturus Lightelusion",
   "TIMESPACE_74_TITLE": {
     "text": "Qui est l'ennemi ?",
     "note": "French title from a trace; the English server's title is not known yet."
@@ -947,10 +938,7 @@
     "text": "La destruction de Chrysos",
     "note": "French title from a trace; the English server's title is not known yet."
   },
-  "TIMESPACE_77_TITLE": {
-    "text": "Seli-Lusha",
-    "note": "French title from a trace; the English server's title is not known yet."
-  },
+  "TIMESPACE_77_TITLE": "Seli-Lusha",
   "TIMESPACE_78_TITLE": {
     "text": "La résurrection du roi",
     "note": "French title from a trace; the English server's title is not known yet."
@@ -968,10 +956,7 @@
   "TIMESPACE_519_TITLE": "Dust King's Heart",
   "TIMESPACE_520_TITLE": "Dust King's Bone",
   "TIMESPACE_521_TITLE": "Powerless Dust King",
-  "TIMESPACE_529_TITLE": {
-    "text": "Espace-temps du basilic",
-    "note": "French title from a trace; the English server's title is not known yet."
-  },
+  "TIMESPACE_529_TITLE": "Basilisk Time-Space",
   "TIMESPACE_624_TITLE": "Gate 1",
   "TIMESPACE_625_TITLE": "Gate 2",
   "TIMESPACE_626_TITLE": "Gate 3",
