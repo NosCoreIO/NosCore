@@ -208,8 +208,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 NullLogger<StoryScriptService>.Instance,
                 World.LogLanguageLocalizer,
                 Service,
-                RunRewardService.Object,
-                World.Clock);
+                RunRewardService.Object);
         }
 
         [TestMethod]
@@ -393,29 +392,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [DataRow("opendual")]
         [DataRow("web")]
         [DataRow("run")]
-        public async Task AWindowOrRunStepMovesTheStoryOn(string stepType)
+        [DataRow("time")]
+        public async Task AnAnsweredStepMovesTheStoryOnAtOnce(string stepType)
         {
             CharacterIsOnA_Step(stepType);
 
             await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-
-            TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
-        }
-
-        [TestMethod]
-        public async Task ATimeStepMovesTheStoryOnOnlyOnceItsSecondsHavePassed()
-        {
-            CharacterIsOnA_Step("time");
-            var armed = World.Clock.ArmedTimers;
-
-            var acknowledged = TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-            await World.Clock.WhenArmedAsync(armed);
-
-            Assert.IsFalse(acknowledged.IsCompleted, "the story waits for the step's second");
-            NoScriptPacketShouldBeSent();
-
-            World.Clock.AdvanceSeconds(1);
-            await acknowledged;
 
             TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
         }
