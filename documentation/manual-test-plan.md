@@ -430,6 +430,13 @@ same damage means only one of the two is being read.
       recorded inside the trunk at (89, 163) starts on the open ground next to it, wanders and
       comes to fight, instead of standing in the trunk for good
 
+### The pace of a monster's blows
+
+- [ ] Stand still beside a Happy Miner (105) and let it hit you: sometimes it strikes again as soon as it can, more
+      often it waits one second longer, now and then two or more
+- [ ] A Flame Butterfly (371) strikes at an even pace, without those waits
+- [ ] Stand right beside a Seedle (31): it only strikes. Step three or four cells away: it uses its long-range skill
+
 ### A hostile monster noticing a player
 
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an

@@ -900,17 +900,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow((byte)1, (short)3, 0)]
-        [DataRow((byte)1, (short)7, 1)]
-        [DataRow((byte)2, (short)3, 0)]
-        [DataRow((byte)0, (short)3, 1)]
-        public async Task AMonsterStrikingFromAfarKeepsItsLongerSkillForATargetBeyondItsBlow(byte attackClass, short playerY, int casts)
+        [DataRow((short)100, (byte)0, 30, (short)3, 0, DisplayName = "In reach of the blow")]
+        [DataRow((short)100, (byte)0, 30, (short)7, 1, DisplayName = "Out of reach of the blow")]
+        [DataRow((short)70, (byte)0, 30, (short)3, 0, DisplayName = "In reach, usually cast")]
+        [DataRow((short)25, (byte)0, 30, (short)3, 1, DisplayName = "In reach, seldom cast")]
+        [DataRow((short)100, (byte)1, 30, (short)3, 1, DisplayName = "In reach, area skill")]
+        [DataRow((short)100, (byte)0, 0, (short)3, 1, DisplayName = "In reach, no cooldown")]
+        public async Task AMonsterKeepsItsUsualLongRangeSkillForATargetBeyondItsBlow(short rate, byte hitType, int cooldown, short playerY, int casts)
         {
-            var ai = AiWithSkill(new SkillDto { SkillVNum = 607, CastId = 2, Range = 6, Cooldown = 15 });
+            var skill = new SkillDto { SkillVNum = 607, CastId = 2, Range = 6, HitType = hitType, Cooldown = (short)cooldown };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 607, Rate = rate }]);
             var monster = SpawnMonster(4, 1, m =>
             {
                 m.CanWalk = false;
-                m.AttackClass = attackClass;
                 m.BasicRange = 3;
             });
             PlacePlayer(4, playerY);
@@ -922,10 +924,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)5, 4, new int[0], 2000)]
+        [DataRow((byte)0, 4, new int[0], 2000)]
+        [DataRow((byte)4, 2, new int[0], 2000)]
+        [DataRow((byte)4, 3, new[] { 7 }, 3000)]
+        [DataRow((byte)2, 1, new[] { 5 }, 3000)]
+        [DataRow((byte)2, 1, new[] { 6, 9, 0 }, 5000)]
+        public async Task AMonsterOfLowerReadinessPausesBeforeItsNextBlow(byte readiness, int firstRoll, int[] laterRolls, int milliseconds)
+        {
+            _random.Setup(r => r.Next(0, 5)).Returns(firstRoll);
+            var later = new Queue<int>(laterRolls);
+            _random.Setup(r => r.Next(0, 10)).Returns(() => later.TryDequeue(out var roll) ? roll : 0);
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.BasicCooldown = 10;
+                m.BasicHitChance = readiness;
+            });
+            PlacePlayer(4, 2);
+
+            await _ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(milliseconds - 100));
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Once());
+
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task AMonsterCastingASkillSpendsItsMana()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
-            var monster = SpawnMonster(4, 1);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 5);
             PlacePlayer(4, 2);
 
             await ai.TickAsync(monster);
@@ -971,7 +1002,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 };
             var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = rate }], roll);
-            var monster = SpawnMonster(4, 1);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 5);
             PlacePlayer(4, 2);
 
             await ai.TickAsync(monster);
@@ -1003,7 +1034,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 };
             var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 }]);
-            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            var monster = SpawnMonster(4, 1, m => { m.BasicCooldown = 10; m.BasicRange = 5; });
             PlacePlayer(4, 2);
 
             await ai.TickAsync(monster);
@@ -1019,7 +1050,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 10 };
             var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 }]);
-            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 1);
+            var monster = SpawnMonster(4, 1, m => { m.BasicCooldown = 1; m.BasicRange = 5; });
             PlacePlayer(4, 2);
 
             await ai.TickAsync(monster);
