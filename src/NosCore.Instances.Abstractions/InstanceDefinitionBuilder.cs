@@ -50,6 +50,7 @@ namespace NosCore.Instances.Abstractions
         private bool _usesRaidfPackets;
         private WornRequirement? _requiredWorn;
         private byte _winsPerDay;
+        private Game18NConstString? _raidName;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -179,9 +180,10 @@ namespace NosCore.Instances.Abstractions
         }
 
         // Each character may win the raid this many times a day; a lost or abandoned run uses none.
-        public InstanceDefinitionBuilder LimitedToWinsPerDay(byte wins)
+        public InstanceDefinitionBuilder LimitedToWinsPerDay(byte wins, Game18NConstString? named = null)
         {
             _winsPerDay = wins;
+            _raidName = named;
             return this;
         }
 
@@ -291,6 +293,7 @@ namespace NosCore.Instances.Abstractions
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
                 RequiredWorn = _requiredWorn,
                 WinsPerDay = _winsPerDay,
+                RaidName = _raidName,
                 GiftItems = [.. _gifts],
                 ConsolationItems = [.. _consolations],
                 HelperItems = [.. _helperGifts],

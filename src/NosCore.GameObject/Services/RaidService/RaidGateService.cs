@@ -157,7 +157,7 @@ namespace NosCore.GameObject.Services.RaidService
 
                 var start = definition.StartOf(i);
                 await mapChangeService.ChangeMapInstanceAsync(members[i], firstRoom, start.X, start.Y);
-                await raidWins.TellWinsLeftAsync(members[i], definition);
+                await raidWins.TellWinsLeftAsync(members[i].Character, definition);
             }
 
             await run.StartAsync();

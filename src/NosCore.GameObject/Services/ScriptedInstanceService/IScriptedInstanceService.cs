@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum);
 
+        Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum);
+
         Task<ScriptedInstanceRun?> InstantiateAsync(ScriptedInstance entrance);
 
         Task<IInstanceScript?> LoadScriptAsync(string script);

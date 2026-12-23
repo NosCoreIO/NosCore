@@ -10,6 +10,7 @@ public class GlacerusRaid : BossRaidScript
     {
         Levels(80, 99);
         Teams(5, 15);
+        WinsPerDay(5, Game18NConstString.GlacerusIceCold);
         Requires(5512, 1);
         RequiresWornAmulet(MysticalGlacierStone, Game18NConstString.GlacerusAmuletNeeded);
         Clock(TimeSpan.FromHours(1));

@@ -26,8 +26,8 @@ namespace NosCore.Instances.Abstractions
         // Every member must wear the amulet; one who does not is turned away with the line.
         protected void RequiresWornAmulet(short vNum, Game18NConstString refusal) => Builder.RequiringWornAmulet(vNum, refusal);
 
-        // Each character may win it this many times a day.
-        protected void WinsPerDay(byte wins) => Builder.LimitedToWinsPerDay(wins);
+        // Each character may win it this many times a day; the lines about it name the raid by the text, or by its boss without one.
+        protected void WinsPerDay(byte wins, Game18NConstString? named = null) => Builder.LimitedToWinsPerDay(wins, named);
 
         // The last number of the raid's raidbf and raidmbf.
         protected void HudValue(byte value) => Builder.WithRaidHudValue(value);
