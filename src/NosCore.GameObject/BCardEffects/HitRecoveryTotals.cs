@@ -7,15 +7,18 @@
 using System;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.BCardEffects;
 
 // Hp and Mp are flat amounts; the percentages are shares of the damage, capped by the caller.
-public sealed class HitRecoveryTotals(IAliveEntity holder, int damage)
+public sealed class HitRecoveryTotals(IAliveEntity holder, int damage, IRandomProvider random)
 {
     public IAliveEntity Holder { get; } = holder;
 
     public int Damage { get; } = damage;
+
+    public IRandomProvider Random { get; } = random;
 
     public long Hp, Mp;
 

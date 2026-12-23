@@ -134,6 +134,10 @@ public readonly record struct CombatStats(
     bool IgnoresEnemyMorale = false,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
+    // Type 1 subtype 5: this entity's melee and ranged attacks never land; magic is untouched.
+    bool PhysicalAttacksMiss = false,
+    // Type 67 subtype 4: percent added to the damage this entity takes from follow-up skills.
+    int ComboDamageTakenPercent = 0,
     // Type 16 subtype 31: this entity's ranged hits keep their full damage at close range.
     bool NoCloseRangePenalty = false,
     // Cells between this entity and the target of the hit being rolled; far unless the caller knows.

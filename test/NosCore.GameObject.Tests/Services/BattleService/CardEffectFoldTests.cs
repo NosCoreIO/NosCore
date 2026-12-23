@@ -187,6 +187,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.CountFinalCriticalDamageIncreased, nameof(CombatStats.FinalCriticalDamagePercent), 10)]
         [DataRow(BCardEffect.CountCriticalDamageReduced, nameof(CombatStats.FinalCriticalDamagePercent), -10)]
         [DataRow(BCardEffect.CountCriticalDamageTakenIncreased, nameof(CombatStats.FinalCriticalDamageTakenPercent), 10)]
+        [DataRow(BCardEffect.DamageConvertingSkillAdditionalDamageCombo, nameof(CombatStats.ComboDamageTakenPercent), 10)]
         [DataRow(BCardEffect.CountCriticalDamageTakenReduced, nameof(CombatStats.FinalCriticalDamageTakenPercent), -10)]
         public void CriticalCards(BCardEffect effect, string property, int expected)
         {
@@ -396,12 +397,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AWeakenedArmourCountsAsNotUpgradedWhateverRaisesIt()
+        {
+            var stats = StatsWith(Card(BCardEffect.CalculatingLevelCalculatedDefenceLevel), Card(BCardEffect.DefenceDefenceLevelIncreased));
+
+            Assert.AreEqual(0, stats.DefenceUpgrade);
+        }
+
+        [TestMethod]
         [DataRow(BCardEffect.SpecialActionsHide, nameof(CombatStats.IsHidden))]
         [DataRow(BCardEffect.FalconSkillHide, nameof(CombatStats.IsHidden))]
         [DataRow(BCardEffect.SpecialDefenceNoDefence, nameof(CombatStats.CannotDodge))]
+        [DataRow(BCardEffect.SpecialAttackFailIfMiss, nameof(CombatStats.PhysicalAttacksMiss))]
         [DataRow(BCardEffect.GuarantedDodgeRangedAttackNoPenalty, nameof(CombatStats.NoCloseRangePenalty))]
         [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoDeath, nameof(CombatStats.CannotDie))]
         [DataRow(BCardEffect.HideBarrelSkillNoHpConsumption, nameof(CombatStats.KeepsHp))]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, nameof(CombatStats.KeepsHp))]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFromNegated, nameof(CombatStats.KeepsHp))]
+        [DataRow(BCardEffect.DamageConvertingSkillReflectMaximumReceivedDamage, nameof(CombatStats.KeepsHp))]
         [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption, nameof(CombatStats.KeepsHp))]
         [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, nameof(CombatStats.CannotKill))]
         [DataRow(BCardEffect.MoraleIgnoreEnemyMorale, nameof(CombatStats.IgnoresEnemyMorale))]

@@ -31,6 +31,7 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsBySkill;
     private readonly IReadOnlyDictionary<short, byte> _goldMultiplierByMap;
     private readonly IReadOnlySet<short> _championExperienceMaps;
+    private readonly IReadOnlySet<short> _followUpSkills;
 
     public NpcCombatCatalog(
         List<NpcMonsterSkillDto> npcMonsterSkills,
@@ -74,6 +75,11 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
             .GroupBy(b => b.SkillVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
 
+        _followUpSkills = bCards
+            .Where(b => b.SkillVNum.HasValue && b.Effect() == BCardEffect.MeditationSkillCausingChance)
+            .Select(b => (short)b.SecondData)
+            .ToHashSet();
+
         var goldMultipliers = mapTypes.ToDictionary(t => t.MapTypeId, t => t.GoldMultiplier);
         _goldMultiplierByMap = mapTypeMaps
             .GroupBy(m => m.MapId)
@@ -108,4 +114,6 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public IReadOnlyList<BCardDto> GetSkillBCards(short skillVnum)
         => _bcardsBySkill.TryGetValue(skillVnum, out var list) ? list : EmptyBCards;
+
+    public bool IsFollowUpSkill(short skillVnum) => _followUpSkills.Contains(skillVnum);
 }

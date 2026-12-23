@@ -62,6 +62,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         [TestMethod]
+        [DataRow((byte)0, true)]
+        [DataRow((byte)1, true)]
+        [DataRow((byte)3, true)]
+        [DataRow((byte)2, false)]
+        public void AnAttackerWhoCannotHitMissesWithAllButMagic(byte skillType, bool misses)
+        {
+            var blinded = Player(CharacterClassType.Swordsman) with { PhysicalAttacksMiss = true, GuaranteedHitChance = 100 };
+
+            Assert.AreEqual(misses, Hit(blinded, Target(), MeleeSkill with { Type = skillType }) == 0);
+        }
+
+        [TestMethod]
+        public void InternalInjuryRaisesFollowUpSkillsOnly()
+        {
+            var injured = Target() with { ComboDamageTakenPercent = 20 };
+            var player = Player(CharacterClassType.Swordsman);
+            var followUp = MeleeSkill with { IsFollowUp = true };
+
+            Assert.AreEqual(Hit(player, Target(), followUp) * 120 / 100, Hit(player, injured, followUp));
+            Assert.AreEqual(Hit(player, Target(), MeleeSkill), Hit(player, injured, MeleeSkill));
+        }
+
+        [TestMethod]
         public void AMonsterAheadOnUpgradesHitsHarderByTheUpgradeBonus()
         {
             var monster = Neutral() with { MinHit = 100, MaxHit = 100, MeleeUpgrade = 3 };

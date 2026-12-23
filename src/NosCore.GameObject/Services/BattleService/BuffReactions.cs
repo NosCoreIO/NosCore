@@ -29,6 +29,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
     private const int AllianceRange = 5;
     private const int NearbyAllyRange = 2;
     private const int TauntEffect = 4968;
+    private const int SendBackChance = 50;
 
     // Lines without an interval act once, when the card lands: the HP and MP changes of types 22, 23
     // and 37, and the 37/51 spread.
@@ -282,7 +283,45 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             return;
         }
 
-        await buffService.ApplyAsync(recipient, card, cardCatalog.GetCardBCards(cardId), caster);
+        if (caster != null && SendsBack(recipient, card, caster))
+        {
+            // It lands whatever its caster resists, except on a monster that takes no bad effect at all.
+            if (!TakesNoBadEffect(caster))
+            {
+                await GiveAsync(caster, card, recipient);
+            }
+
+            return;
+        }
+
+        await GiveAsync(recipient, card, caster);
+    }
+
+    // Type 64 subtype 5: a bad effect goes back to whoever caused it. The texts give no percentage.
+    private bool SendsBack(IAliveEntity recipient, CardDto card, IAliveEntity caster) =>
+        card.BuffType == BuffType.Bad
+        && buffService.HasEffect(recipient, BCardEffect.TauntSkillReflectBadEffect)
+        && recipient.MapInstance is { } map && BuffVitals.IsOn(caster, map) && caster.IsAlive
+        && (caster.VisualType, caster.VisualId) != (recipient.VisualType, recipient.VisualId)
+        && randomProvider.RollsPercent(SendBackChance);
+
+    private static bool TakesNoBadEffect(IAliveEntity entity) => entity is INonPlayableEntity { NpcMonster.CantDebuff: true };
+
+    // Type 131 subtype 2: a blackout lasts FirstData seconds less, and one that has nothing left does not land.
+    private Task GiveAsync(IAliveEntity recipient, CardDto card, IAliveEntity? caster)
+    {
+        var bCards = cardCatalog.GetCardBCards(card.CardId);
+        var secondsLess = card.DebuffFamily == DebuffFamily.Blackout && card.Duration > 0
+            ? buffService.GetActiveBuffs(recipient).SelectMany(buff => buff.BCards)
+                .Where(bCard => bCard.Effect() == BCardEffect.DurationReducedOnBlackout).Sum(bCard => bCard.FirstData)
+            : 0;
+        if (secondsLess <= 0)
+        {
+            return buffService.ApplyAsync(recipient, card, bCards, caster);
+        }
+
+        var left = card.Duration * 100 - secondsLess * 1000;
+        return left > 0 ? buffService.ApplyAsync(recipient, card, bCards, caster, left) : Task.CompletedTask;
     }
 
     public static bool IsSpread(BCardEffect effect) => effect is BCardEffect.ApplyToAllianceChance
@@ -324,7 +363,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
                     // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
                     if (buffService.GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))
                     {
-                        await buffService.ApplyAsync(ally, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                        await GiveAsync(ally, card, bearer);
                     }
                 }
                 else
@@ -361,7 +400,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 
             if (cardCatalog.GetCard(cardId) is { } card && !await ResistsAsync(bearer, card))
             {
-                await buffService.ApplyAsync(bearer, card, cardCatalog.GetCardBCards(cardId), source.Caster);
+                await GiveAsync(bearer, card, source.Caster);
             }
         }
     }
@@ -380,7 +419,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             return false;
         }
 
-        if (target is INonPlayableEntity { NpcMonster.CantDebuff: true })
+        if (TakesNoBadEffect(target))
         {
             return true;
         }

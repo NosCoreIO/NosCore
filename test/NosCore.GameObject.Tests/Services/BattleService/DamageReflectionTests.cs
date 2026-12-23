@@ -171,6 +171,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 100, 100)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFromNegated, 100, 100)]
+        [DataRow(BCardEffect.DamageConvertingSkillReflectMaximumReceivedDamage, 100, 100)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 30, 30)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 5000, 100)]
+        public async Task AFullReflectionSendsTheBlowBackUpToItsValue(BCardEffect effect, int value, int reflected)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Holding(effect, value);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp - reflected, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task WithoutTheseCardsNothingChanges()
         {
             Attacker.Hp = Attacker.MaxHp;

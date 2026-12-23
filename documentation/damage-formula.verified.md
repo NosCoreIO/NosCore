@@ -13,7 +13,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 3 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 4 | PvpShellDodge | Between players, the armour shell's chance to dodge. It works on magic too. | IsPlayer, PvpShell |
 | 5 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
-| 6 | Dodge | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
+| 6 | Dodge | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |
 | 7 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
 | 8 | PlayerAttackRoll | Rolls the weapon and the rest of the attack apart. A critical hit rolls the upper half of the weapon's range. |  |
 | 9 | WeaponUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the attacker's weapon or the target's armour. | DefenceUpgrade |
@@ -37,7 +37,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 27 | MonsterLevelProtection | A monster takes off the flat amount its level gives, and the blow still does 1 to 5 at least. | Level, IsMonster |
 | 28 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
 | 29 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
-| 30 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+| 30 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
+| 31 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
 
 ## A monster's, NPC's or NosMate's hit
 
@@ -46,7 +47,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
 | 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
 | 3 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
-| 4 | MonsterMiss | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
+| 4 | MonsterMiss | Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other. | Level, GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, PhysicalAttacksMiss, skill.Type |
 | 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. | SkillAttack |
 | 6 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
 | 7 | AttackLevelDifference | Adds the attacker's level and morale to its attack and takes off the target's, so the elemental share follows them too. | Level, Morale, IgnoresEnemyMorale |
@@ -66,7 +67,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 21 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
 | 22 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
 | 23 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
-| 24 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+| 24 | ComboPercent | Raises a follow-up skill's damage by what the target takes more from combos. | ComboDamageTakenPercent, skill.IsFollowUp |
+| 25 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
 
 ## Which step a card effect joins
 
@@ -113,6 +115,8 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | FinalCriticalDamageTakenPercent | FinalCriticalPercent | CountCriticalDamageTakenIncreased, CountCriticalDamageTakenReduced |
 | IgnoresEnemyMorale | LevelDifference, AttackLevelDifference | MoraleIgnoreEnemyMorale |
 | CannotDodge | Dodge, MonsterMiss | SpecialDefenceNoDefence |
+| PhysicalAttacksMiss | Dodge, MonsterMiss | SpecialAttackFailIfMiss |
+| ComboDamageTakenPercent | ComboPercent | DamageConvertingSkillAdditionalDamageCombo |
 | NoCloseRangePenalty | Distance | GuarantedDodgeRangedAttackNoPenalty |
 | DamagePerCellPercent | Distance | HideBarrelSkillDamageByDistanceIncreased |
 | CriticalChanceOverride | CriticalRoll | SpecialCriticalAlwaysInflict, SpecialCriticalNeverInflict, SpecialCriticalInflictingChancePercent |
@@ -151,7 +155,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | SecondBasicAttackChance, SecondBasicAttackPercent | TeamArenaBuffSecondBasicAttackChance |
 | SummonedStrikes | LordCalvinasSummonDragonChance, LordCalvinasSummonFireDragonChance, LordCalvinasSummonIceDragonChance, LordCalvinasSummonMoonlightDragonChance, SeSpecialistSummonLightDragonChance, HeroSummonAndSyncHeroSummonChanceOnAttackSkill |
 | CannotDie | NoDefeatAndNoDamageDecreaseHpNoDeath |
-| KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption |
+| KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption, TauntSkillReflectsMaximumDamageFrom, TauntSkillReflectsMaximumDamageFromNegated, DamageConvertingSkillReflectMaximumReceivedDamage |
 | CannotKill | NoDefeatAndNoDamageDecreaseHpNoKill |
 | DamageCap | LordHatusDamageCap |
 
@@ -164,6 +168,7 @@ A raid, PvP, a stack of hits, a summon at one's side or another effect to act on
 - MoraleLockMorale
 - MoraleLockMoraleNegated
 - MoraleIgnoreEnemyMoraleNegated
+- CalculatingLevelCalculatedDefenceLevel
 - BossMonstersSkillSunchaserAttackWhenSunWolfHealthy
 - BearSpiritDamageAgainstMonsters
 - RainbowBattleDamageAndSpeedBoost
