@@ -16,6 +16,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ServerPackets.Auction;
+using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -138,6 +144,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var reply = await ListedAsync(database, stack, 2);
             CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
             Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.Broker });
+            await alice.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Broker, "the broker's dialog");
+            await alice.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.OpenNosBazaar, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.Broker
+            });
+            await alice.ExpectAsync<WopenPacket>(p => p.Type == WindowType.NosBazaar, "the bazaar window");
+
+            await stack.KillMasterAsync();
+            await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+            await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable,
+                "the refusal", ComingBack);
+
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            var asked = alice.Mark();
+            await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+            await alice.ExpectSinceAsync<RcbListPacket>(asked, null, "the bazaar's list");
         }
 
         [TestMethod]

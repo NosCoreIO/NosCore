@@ -4579,6 +4579,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Sit down and open the NosBazaar with a medal: the character stands up
 - [ ] Fill the Main tab, with one stack that is not full, and list part of that stack: withdrawing it,
       or buying the same item from another player, fills the stack without an empty slot
+- [ ] Open the NosBazaar, stop the master server and search: after about ten seconds "Sorry, this is
+      currently unavailable." shows and the character stays online; start the master again and search:
+      the listings show
 - [ ] Open an upgrade window (equipment upgrade, specialist upgrade, cellon) at its NPC and upgrade:
       it works; walk away first: nothing is consumed
 - [ ] Open a private shop on one character, stand next to it with another and buy: it works

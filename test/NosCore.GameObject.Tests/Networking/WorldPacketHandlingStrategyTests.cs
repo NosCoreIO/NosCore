@@ -27,6 +27,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.Packets.ClientPackets.Bazaar;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -95,6 +97,7 @@ namespace NosCore.GameObject.Tests.Networking
             new RecordingHandler<RevivalPacket>(Handled),
             new RecordingHandler<ClientSayPacket>(Handled),
             new RecordingHandler<PulsePacket>(Handled),
+            new HandlerAskingASilentMaster(),
         ];
 
         [TestMethod]
@@ -148,6 +151,17 @@ namespace NosCore.GameObject.Tests.Networking
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(_ShouldHaveBeenRecordedWith_, "noscore.packets.refused", ("reason", (object)"authority"))
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerInTheWorldStaysThereWhenTheMasterDoesNotAnswer()
+        {
+            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.StartGame) || Session.Life.State == SessionState.InGame);
+
+            await FromNetwork(new CBuyPacket { Header = "c_buy", BazaarId = 1, VNum = 1012, Amount = 1, Price = 50 });
+
+            Assert.IsFalse(Session.IsClosing);
+            Assert.AreEqual(Game18NConstString.SorryThisIsCurrentlyUnavailable, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]
@@ -465,6 +479,12 @@ namespace NosCore.GameObject.Tests.Networking
         private void Packet_ShouldHaveRun(string name) => CollectionAssert.Contains(Handled, name);
 
         private void Packet_ShouldNotHaveRun(string name) => CollectionAssert.DoesNotContain(Handled, name);
+
+        private sealed class HandlerAskingASilentMaster : PacketHandler<CBuyPacket>, IWorldPacketHandler
+        {
+            public override Task ExecuteAsync(CBuyPacket packet, ClientSession clientSession) =>
+                throw new MasterUnavailableException("GetBazaar", new TimeoutException());
+        }
 
         private sealed class RecordingHandler<TPacket>(List<string> handled) : PacketHandler<TPacket>, IWorldPacketHandler
             where TPacket : IPacket
