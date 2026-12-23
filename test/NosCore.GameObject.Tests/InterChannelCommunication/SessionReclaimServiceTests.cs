@@ -11,10 +11,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Tests.Shared;
 using SpecLight;
+using Wolverine;
 
 namespace NosCore.GameObject.Tests.InterChannelCommunication
 {
@@ -27,6 +29,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private readonly List<Subscriber> Published = new();
         private bool Granted = true;
         private bool Closed;
+        private Mock<IMessageBus> Bus;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,6 +54,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                     return Task.CompletedTask;
                 },
             });
+            Bus = World.Freeze<Mock<IMessageBus>>();
             Service = World.Create<SessionReclaimService>();
         }
 
@@ -62,6 +66,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .WhenAsync(TheSessionsAreReclaimed)
                 .Then(TheClaimShouldNameTheSessionAndItsCharacter)
                 .And(TheSessionShouldStayConnected)
+                .And(EverySessionShouldBeSavedToFindOutWhoPlayedElsewhere)
                 .ExecuteAsync();
         }
 
@@ -107,6 +112,9 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private void NothingShouldBeClaimed() => Assert.AreEqual(0, Published.Count);
 
         private void TheSessionShouldStayConnected() => Assert.IsFalse(Closed);
+
+        private void EverySessionShouldBeSavedToFindOutWhoPlayedElsewhere() =>
+            Bus.Verify(b => b.PublishAsync(It.IsAny<SaveAllSessionsMessage>(), It.IsAny<DeliveryOptions>()), Times.Once);
 
         private void TheSessionShouldBeClosed() => Assert.IsTrue(Closed);
     }

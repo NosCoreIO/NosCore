@@ -89,6 +89,12 @@ namespace NosCore.GameObject.Services.SaveService
                 await transaction.CommitAsync();
                 return true;
             }
+            catch (AccountTakenOverException e)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.ACCOUNT_TAKEN_OVER], e.AccountId);
+                await LetGoAsync(e.CharacterId, characters);
+                return false;
+            }
             catch (CharacterSaveException e)
             {
                 logger.LogError(e, logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], saving);
@@ -101,9 +107,26 @@ namespace NosCore.GameObject.Services.SaveService
             }
         }
 
+        // The player plays on in the newer session, so this one ends without saving, as after a hand-over.
+        private static async Task LetGoAsync(long characterId, PlayerComponentBundle[] characters)
+        {
+            if (characters.First(c => c.CharacterId == characterId).Sender is ClientSession session)
+            {
+                await session.HandOverAsync();
+                await session.DisconnectAsync();
+            }
+        }
+
         private async Task StoreAsync(PlayerComponentBundle character)
         {
+            // Read inside the transaction, so the upsert below is refused if another session takes over in between.
             var account = character.Account;
+            var stored = await accountDao.FirstOrDefaultAsync(a => a.AccountId == account.AccountId);
+            if (stored != null && stored.PlaySessionId != account.PlaySessionId)
+            {
+                throw new AccountTakenOverException(account.AccountId, character.CharacterId);
+            }
+
             account.BankMoney = character.BankGold;
             // Off a base map the saved position stays the last base-map one, so leaving an
             // instance or a miniland after a relog still lands there. A player sent to another

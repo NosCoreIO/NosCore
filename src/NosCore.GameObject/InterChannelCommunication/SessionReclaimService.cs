@@ -8,24 +8,36 @@ using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Shared.I18N;
 using System.Linq;
 using System.Threading.Tasks;
+using Wolverine;
 
 namespace NosCore.GameObject.InterChannelCommunication;
 
 // A master that restarted, or that lost sight of this channel, holds none of its accounts. Each
 // session still holding one claims it again, so a second login is still refused and friends,
 // whispers and the mall still find it. A session whose account was taken elsewhere meanwhile is closed.
-public sealed class SessionReclaimService(ISessionRegistry sessionRegistry,
+public sealed class SessionReclaimService(ISessionRegistry sessionRegistry, IMessageBus bus,
         ILogger<SessionReclaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ISessionReclaimService, ISingletonService
 {
     // All at once: the master gives a restart only a few seconds before it lets these accounts in elsewhere.
-    public Task ReclaimAsync() =>
-        Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(ReclaimAsync));
+    public async Task ReclaimAsync()
+    {
+        try
+        {
+            await Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(ReclaimAsync));
+        }
+        finally
+        {
+            // A player may have come and gone on another channel meanwhile; saving finds and closes the session left here.
+            await bus.PublishAsync(new SaveAllSessionsMessage());
+        }
+    }
 
     private async Task ReclaimAsync(SessionInfo session)
     {

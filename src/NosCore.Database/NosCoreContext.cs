@@ -590,6 +590,10 @@ namespace NosCore.Database
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Account>()
+                .Property(e => e.PlaySessionId)
+                .IsConcurrencyToken();
+
             modelBuilder.Entity<BazaarItem>()
                 .Property(e => e.Revision)
                 .IsConcurrencyToken();

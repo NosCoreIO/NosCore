@@ -100,6 +100,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .WhenAsync(ConnectingWhileTheOldSessionClosesAsync)
                 .Then(TheOldSessionShouldHaveBeenClosed)
                 .And(AccountShouldBeSet)
+                .AndAsync(OnlyTheNewSessionsSavesAreTaken)
                 .ExecuteAsync();
         }
 
@@ -381,6 +382,13 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         private Task ConnectingWhileTimePassesAsync() => World.Clock.PassUntilAsync(ConnectingWithValidPassword());
+
+        private async Task OnlyTheNewSessionsSavesAreTaken()
+        {
+            var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.Name == AccountName)).NotNull();
+            Assert.IsNotNull(stored.PlaySessionId);
+            Assert.AreEqual(stored.PlaySessionId, Session.Account.PlaySessionId);
+        }
 
         private void AccountIsHeldByASessionThatCanBeClosed()
         {

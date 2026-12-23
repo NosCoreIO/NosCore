@@ -205,6 +205,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public Task ShutDownChannelAsync(int channel, TimeSpan within) => _channels[channel].ShutDownAsync(within);
 
+        // Holds a channel still, as a stalled machine or a cut network would, with its players on it.
+        public Task FreezeChannelAsync(int channel) => _channels[channel].SignalAsync("STOP");
+
+        public Task ThawChannelAsync(int channel) => _channels[channel].SignalAsync("CONT");
+
         // Starts a killed server again on the same ports, configuration and database.
         public async Task StartMasterAgainAsync() => _master = await StartAgainAsync(Running(_master));
 
@@ -524,12 +529,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             // Asks the server to stop the way an operator does, and waits for it to have done so.
             public async Task ShutDownAsync(TimeSpan within)
             {
-                using (var kill = Process.Start("kill", ["-TERM", _process.Id.ToString()]))
-                {
-                    await kill.WaitForExitAsync();
-                }
-
+                await SignalAsync("TERM");
                 await WaitForExitAsync(within);
+            }
+
+            public async Task SignalAsync(string signal)
+            {
+                using var kill = Process.Start("kill", [$"-{signal}", _process.Id.ToString()]);
+                await kill.WaitForExitAsync();
             }
 
             // The exit is only seen once the output is closed too, which a child process of the server can hold open.

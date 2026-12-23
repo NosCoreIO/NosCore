@@ -24,6 +24,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.PenaltyService;
 using System;
 using System.Collections.Generic;
@@ -32,7 +33,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.AuthService
 {
-    public class WorldEntryService(IDao<AccountDto, long> accountDao, ILogger<WorldEntryService> logger, IAuthHub authHub,
+    public class WorldEntryService(IDao<AccountDto, long> accountDao, IDaoTransactionScope daoTransactionScope, ILogger<WorldEntryService> logger, IAuthHub authHub,
             IChannelHub channelHub, IPenaltyService penaltyService, ISessionRefHolder sessionRefHolder,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher, ICharacterListService characterList,
             ICharacterSelectionService characterSelection, ISessionRegistry sessionRegistry,
@@ -183,8 +184,30 @@ namespace NosCore.GameObject.Services.AuthService
             {
                 sessionMapping.Value.RegionType = account.Language;
             }
-            clientSession.InitializeAccount(account);
+            clientSession.InitializeAccount(await TakeOverAsync(account.AccountId));
         }
+
+        // From here on a session left behind on another channel can no longer save, so what is read afterwards,
+        // the bank and the characters, stays true.
+        private async Task<AccountDto> TakeOverAsync(long accountId)
+        {
+            var playSessionId = Guid.NewGuid();
+            await using (var transaction = daoTransactionScope.Begin())
+            {
+                var stored = await ReadAsync(accountId);
+                stored.PlaySessionId = playSessionId;
+                await accountDao.TryInsertOrUpdateAsync(stored).OrFailAsync("Account take-over");
+                await transaction.CommitAsync();
+            }
+
+            var account = await ReadAsync(accountId);
+            account.PlaySessionId = playSessionId;
+            return account;
+        }
+
+        private async Task<AccountDto> ReadAsync(long accountId) =>
+            await accountDao.FirstOrDefaultAsync(a => a.AccountId == accountId)
+            ?? throw new InvalidOperationException($"Account {accountId} is gone.");
 
         // The login server closes the account's other session before it lets the player through, but a
         // channel that outlived a master restart can claim that session again just after the check. The
