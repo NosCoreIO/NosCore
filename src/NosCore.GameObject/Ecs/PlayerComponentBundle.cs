@@ -161,9 +161,11 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public int ShownMorph => InMonsterForm ? MonsterMorph
         : IsVehicled ? Morph
         : !UseSp ? 0
-        : Stance?.Morph ?? Morph;
+        : SpecialistStance.LookOf(BorneLines) ?? Morph;
 
-    public SpecialistStance? Stance => SpecialistStance.HeldBy(this.BuffState()?.Values.SelectMany(buff => buff.BCards) ?? []);
+    public SpecialistStance? Stance => SpecialistStance.HeldBy(BorneLines);
+
+    private List<BCardDto> BorneLines => this.BuffState()?.Values.SelectMany(buff => buff.BCards).ToList() ?? [];
 
     public PlayerLook Look => new(this);
 

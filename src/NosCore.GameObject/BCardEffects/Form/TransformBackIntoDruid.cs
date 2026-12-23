@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Messaging.Events;
@@ -13,9 +12,11 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.BCardEffects.Form;
 
 [HandlesBCard(BCardEffect.SummonSkillTransformBackIntoDruid)]
-public sealed class TransformBackIntoDruid(IBuffService buffService, ICardCatalog cardCatalog) : IBCardLandingEffect
+public sealed class TransformBackIntoDruid(IBuffService buffService) : IBCardLandingEffect
 {
-    public Task Handle(BCardLandedEvent evt) =>
-        buffService.RemoveWhereAsync(evt.Target, (_, card) =>
-            cardCatalog.GetCardBCards(card.CardId).Any(b => b.Effect() == BCardEffect.SummonSkillTransformIntoBrownBear));
+    public async Task Handle(BCardLandedEvent evt)
+    {
+        await buffService.RemoveEffectAsync(evt.Target, BCardEffect.TransformChance);
+        await buffService.RemoveEffectAsync(evt.Target, BCardEffect.SummonSkillTransformIntoBrownBear);
+    }
 }

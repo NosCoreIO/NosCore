@@ -716,7 +716,7 @@ quick bar.
 - [ ] The chain advances through its steps instead of replaying the first
 - [ ] The animation and effect change between steps
 
-### Flame Druid forms — BCard type 59 subtypes 41 and 42
+### Flame Druid forms — BCard type 59 subtypes 41 and 42, type 61 subtype 31
 
 - [ ] As a Martial Artist wearing Flame Druid (4580), transform and cast Flame Bear (1025): the
       character turns into a bear and Brown Bear Energy shows on the buff bar
@@ -724,6 +724,11 @@ quick bar.
       and Brown Bear Skin (1350) or any other skill of the druid is refused
 - [ ] Cast Druid (1349): the character looks like a druid again, Brown Bear Energy leaves the buff bar and the
       chat says the effect was lost
+- [ ] Cast Flame Leopard (1026): the character turns into a red leopard with flames at its feet. From the bear,
+      Brown Bear Energy stays on the buff bar beside Red Leopard Energy
+- [ ] As the leopard, cast Flame Bear: the bear is back and Red Leopard Energy is gone. Cast Druid from either
+      form: both cards are gone
+- [ ] Not verified against the live servers: which skills a leopard may cast, and whether anything else ends it
 
 ### Skills that move somebody — BCard type 40
 

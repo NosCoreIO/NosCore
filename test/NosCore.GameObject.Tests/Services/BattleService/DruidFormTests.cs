@@ -34,9 +34,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const byte BearClass = 71;
         private const short BasicAttack = 0;
         private const short FlameBear = 4;
+        private const short FlameLeopard = 5;
         private const short BrownBearSkin = 6;
         private const short ClawSwipe = 8;
         private const short Druid = 21;
+        private const int LeopardLook = 1002720;
+        private static readonly short[] AllSkills = [BasicAttack, FlameBear, FlameLeopard, BrownBearSkin, ClawSwipe, Druid];
 
         private TestWorld World;
         private ClientSession _session;
@@ -53,10 +56,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             catalog.Setup(c => c.GetCard(It.IsAny<short>())).Returns((short id) => _cards.GetValueOrDefault(id));
             catalog.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns((short id) => _lines.GetValueOrDefault(id) ?? []);
             World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(It.IsAny<short>()))
-                .Returns<short>(vnum => vnum == FlameBear ? [Effect(BCardEffect.BuffChanceCausing, 100, BrownBearEnergy)] : []);
+                .Returns<short>(vnum => vnum switch
+                {
+                    FlameBear => [Effect(BCardEffect.BuffChanceCausing, 100, BrownBearEnergy)],
+                    FlameLeopard => [Effect(BCardEffect.BuffChanceCausing, 100, RedLeopardEnergy)],
+                    Druid => [Effect(BCardEffect.SummonSkillTransformBackIntoDruid, 1)],
+                    _ => [],
+                });
             _session.Character.Transform();
             _session.Character.Morph = DruidMorph;
-            foreach (var castId in new[] { BasicAttack, FlameBear, BrownBearSkin, ClawSwipe, Druid })
+            foreach (var castId in AllSkills)
             {
                 _session.Character.Skills[castId] = new CharacterSkill
                 {
@@ -69,9 +78,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.UseRealHandlersOf<StanceChangedEvent>();
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            await ApplyAsync(BrownBearEnergy, Effect(BCardEffect.SummonSkillTransformIntoBrownBear));
-            await ApplyAsync(RedLeopardEnergy);
+            _lines[RedLeopardEnergy] = [Effect(BCardEffect.TransformChance, 100, 2720)];
             await ApplyAsync(OtherBuff);
+            await TurnIntoABearAsync();
         }
 
         private Task ApplyAsync(short id, params BCardDto[] lines)
@@ -92,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await TurnBackIntoADruidAsync();
 
-            CollectionAssert.AreEqual(new[] { RedLeopardEnergy, OtherBuff }, Active());
+            CollectionAssert.AreEqual(new[] { OtherBuff }, Active());
         }
 
         [TestMethod]
@@ -115,6 +124,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEqual(new[] { ClawSwipe, Druid }, Refused());
         }
 
+        [TestMethod]
+        public async Task ABearThatTurnsIntoALeopardKeepsTheBearsCard()
+        {
+            await TurnIntoALeopardAsync();
+
+            Assert.AreEqual(LeopardLook, LastLook());
+            CollectionAssert.AreEqual(new[] { BrownBearEnergy, RedLeopardEnergy, OtherBuff }, Active());
+        }
+
+        [TestMethod]
+        public async Task ALeopardThatTurnsIntoABearLosesTheLeopardsCard()
+        {
+            await TurnIntoALeopardAsync();
+
+            await TurnIntoABearAsync();
+
+            Assert.AreEqual(BearMorph, LastLook());
+            CollectionAssert.AreEqual(new[] { BrownBearEnergy, OtherBuff }, Active());
+        }
+
+        [TestMethod]
+        public async Task ALeopardTurnsBackIntoADruid()
+        {
+            await TurnIntoALeopardAsync();
+            CollectionAssert.AreEqual(new[] { ClawSwipe }, Refused());
+
+            await TurnBackIntoADruidAsync();
+
+            Assert.AreEqual(DruidMorph, LastLook());
+            CollectionAssert.AreEqual(new[] { OtherBuff }, Active());
+        }
+
+        private async Task TurnIntoABearAsync()
+        {
+            await _buffs.InflictCardsAsync(_session.Character, null, [Effect(BCardEffect.SummonSkillTransformIntoBrownBear)]);
+            await ApplyAsync(BrownBearEnergy, Effect(BCardEffect.SummonSkillTransformIntoBrownBear));
+        }
+
+        private Task TurnIntoALeopardAsync() => ApplyAsync(RedLeopardEnergy, [.. _lines[RedLeopardEnergy]]);
+
         private Task TurnBackIntoADruidAsync() =>
             _buffs.InflictCardsAsync(_session.Character, null, [Effect(BCardEffect.SummonSkillTransformBackIntoDruid, 1)]);
 
@@ -123,8 +172,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private short[] Refused()
         {
             var service = World.Create<StanceService>();
-            return new[] { BasicAttack, FlameBear, BrownBearSkin, ClawSwipe, Druid }
-                .Where(castId => service.Refuses(_session.Character, castId)).ToArray();
+            return AllSkills.Where(castId => service.Refuses(_session.Character, castId)).ToArray();
         }
     }
 }

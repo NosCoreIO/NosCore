@@ -21,7 +21,8 @@ public interface IStanceService
     bool Refuses(PlayerComponentBundle player, long castId);
 }
 
-// Draconic Fist and Flame Druid hold the skills of two forms, and cast only those of the one they are in.
+// Draconic Fist and Flame Druid hold the skills of two forms, and cast only those of the one they are in. The
+// skills that lead to another form are cast in any.
 public sealed class StanceService(INpcCombatCatalog catalog, ICardCatalog cardCatalog) : IStanceService, ISingletonService
 {
     private const short BasicAttackCastId = 0;
@@ -33,11 +34,20 @@ public sealed class StanceService(INpcCombatCatalog catalog, ICardCatalog cardCa
             return false;
         }
 
+        var held = player.Stance;
         var skills = player.Skills.Values.Select(s => s.Skill).OfType<SkillDto>().Where(s => s.IsSpecialist()).ToList();
         var pressed = skills.FirstOrDefault(s => s.CastId == castId);
-        var (opening, stance) = skills.Select(s => (Skill: s, Stance: OpenedBy(s))).FirstOrDefault(s => s.Stance != null);
-        return pressed != null && stance != null && stance.Owns(opening, pressed) != (player.Stance == stance);
+        if (pressed == null || held != null && LeavesFor(pressed, held))
+        {
+            return false;
+        }
+
+        return skills.Any(opening => OpenedBy(opening) is { Owns: { } owns } stance && owns(opening, pressed) != (held == stance));
     }
+
+    private bool LeavesFor(SkillDto pressed, SpecialistStance held) =>
+        OpenedBy(pressed) is { } opened && opened != held
+        || catalog.GetSkillBCards(pressed.SkillVNum).Any(b => b.Effect() == BCardEffect.SummonSkillTransformBackIntoDruid);
 
     private SpecialistStance? OpenedBy(SkillDto skill) =>
         SpecialistStance.HeldBy(catalog.GetSkillBCards(skill.SkillVNum)
