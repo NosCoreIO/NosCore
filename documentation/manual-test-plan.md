@@ -717,7 +717,9 @@ quick bar.
 
 - [ ] As a Martial Artist wearing Flame Druid (4580), transform and cast Flame Bear (1025): the
       character turns into a bear and Brown Bear Energy shows on the buff bar
-- [ ] Cast Druid (1349): the character is a druid again, Brown Bear Energy leaves the buff bar and the
+- [ ] As the bear, attack a monster: the client strikes with Claw Swipe (1027), the bear's own basic attack,
+      and Brown Bear Skin (1350) or any other skill of the druid is refused
+- [ ] Cast Druid (1349): the character looks like a druid again, Brown Bear Energy leaves the buff bar and the
       chat says the effect was lost
 
 ### Skills that move somebody — BCard type 40

@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
@@ -87,7 +88,6 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 {
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
-    private const short DragonStanceMorph = 30;
 
 
     public LifeState Life => IsAlive ? LifeState.Alive : DownState;
@@ -161,12 +161,9 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public int ShownMorph => InMonsterForm ? MonsterMorph
         : IsVehicled ? Morph
         : !UseSp ? 0
-        : InDragonStance ? DragonStanceMorph
-        : Morph;
+        : Stance?.Morph ?? Morph;
 
-    // Draconic Fist is a dragon for as long as it bears the card of that stance.
-    public bool InDragonStance => this.BuffState()?.Values
-        .Any(buff => buff.BCards.Any(b => b.Effect() == BCardEffect.DragonStance)) == true;
+    public SpecialistStance? Stance => SpecialistStance.HeldBy(this.BuffState()?.Values.SelectMany(buff => buff.BCards) ?? []);
 
     public PlayerLook Look => new(this);
 

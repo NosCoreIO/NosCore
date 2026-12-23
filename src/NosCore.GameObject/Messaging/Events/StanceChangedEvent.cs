@@ -9,7 +9,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Messaging.Events
 {
-    // The dragon stance began or ended.
+    // The second form of a specialist began or ended.
     public sealed record StanceChangedEvent(IAliveEntity Target) : IGameEvent
     {
         public IAliveEntity? Subject => Target;
