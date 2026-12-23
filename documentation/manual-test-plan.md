@@ -2779,6 +2779,9 @@ and 686):
 - [ ] With a pet and a partner out, mount: both leave the map. Change map while riding: they stay
       away. Dismount: they come back next to you
 - [ ] Sit down (`x`) and mount: you stand up first, then the bar runs
+- [ ] With any bad effect on you (`$Buff 7`), use a mount: "You cannot transform because of a bad effect." shows, and no
+      bar starts. The same when the effect lands while the bar runs. Once it ends you can mount again, and a mounted
+      player who takes a bad effect can still dismount
 - [ ] Open a personal shop and use the mount: nothing happens
 - [ ] Die while riding: you fall off the mount, and revive on foot at walking speed
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up
