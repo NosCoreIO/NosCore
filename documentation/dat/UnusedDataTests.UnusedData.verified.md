@@ -157,6 +157,15 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 131 | 41 | WieldShadowSword | You wield the sinister shadow sword which channels the shadow element. | 1 card |
 | 131 | 42 | WieldHolySword | You wield the holy sword which channels the light element. | 1 skill |
 
+## Ignored on some carriers
+
+Effects handled only by an effect class, and carried where that class is never asked.
+
+| Type | Subtype | Effect | Client text | Ignored on |
+|---:|---:|---|---|---|
+| 78 | 41 | TeamArenaBuffRestoreHpPercent | Restores %s%% of max. HP (min. %s). | 10 items |
+| 78 | 42 | TeamArenaBuffRestoreMpPercent | Restores %s%% of max. MP (min. %s). | 10 items |
+
 ## Columns
 
 Columns of the imported tables no server code reads, other than to copy the row.
