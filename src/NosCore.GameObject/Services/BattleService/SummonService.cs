@@ -481,6 +481,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
+        // Some of those that explode on an enemy are peaceful in their own data, and would never look for one.
+        monster.IsHostile |= npcMonster.DisappearAfterHitting;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
             npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
         await map.SendPacketAsync(monster.GenerateIn());

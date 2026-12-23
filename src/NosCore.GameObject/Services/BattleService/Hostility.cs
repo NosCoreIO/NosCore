@@ -30,22 +30,30 @@ public static class Hostility
     {
         if (!CanCast(origin) || !target.IsAlive) return false;
         if (target.NoAttack) return false;
-        if (origin is PlayerComponentBundle attacker && target is PlayerComponentBundle defender)
+        if (FightingPlayer(origin) is { } attacker && StruckPlayer(target) is { } defender)
         {
             return AreOpponents(attacker, defender);
-        }
-        if (origin is NpcComponentBundle || target is NpcComponentBundle)
-        {
-            return Fighter(origin) is PlayerComponentBundle owner && Fighter(target) is PlayerComponentBundle opponent
-                ? AreOpponents(owner, opponent)
-                : AreEnemies(origin, target);
         }
         return AreEnemies(origin, target);
     }
 
-    // A Sun Wolf fights the players its owner fights.
-    private static IAliveEntity Fighter(IAliveEntity entity) =>
-        entity is NpcComponentBundle npc && npc.IsSunWolf() ? npc.Summoner() ?? entity : entity;
+    // A Sun Wolf and the monsters a player summons fight the players their owner fights.
+    private static PlayerComponentBundle? FightingPlayer(IAliveEntity entity) => entity switch
+    {
+        PlayerComponentBundle player => player,
+        MonsterComponentBundle summon => summon.Summoner() as PlayerComponentBundle?,
+        _ => SunWolfOwner(entity),
+    };
+
+    // A player's summoned monster is not here: nothing yet shows whether the other side can bring it down.
+    private static PlayerComponentBundle? StruckPlayer(IAliveEntity entity) =>
+        entity is PlayerComponentBundle player ? player : SunWolfOwner(entity);
+
+    private static PlayerComponentBundle? SunWolfOwner(IAliveEntity entity) =>
+        entity is NpcComponentBundle npc && npc.IsSunWolf() ? npc.Summoner() as PlayerComponentBundle? : null;
+
+    public static bool IsPvp(IAliveEntity origin, IAliveEntity target) =>
+        target is PlayerComponentBundle && FightingPlayer(origin) != null;
 
     // Who may be helped, which is not everyone who may not be struck: a pet, a partner or a summon has its
     // player's opponents, and someone who can't fight right now still has theirs.
