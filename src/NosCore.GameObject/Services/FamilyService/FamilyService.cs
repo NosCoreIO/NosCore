@@ -24,6 +24,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao,
         IDao<CharacterDto, long> characterDao, IDao<FamilyQuestProgressDto, long> familyQuestProgressDao,
+        IDao<FamilyWaitDto, long> familyWaitDao,
         List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog,
         List<FamilyUpgradeDto> familyUpgrades) : IFamilyService
     {
@@ -74,6 +75,12 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public Task<FamilyMemberAddition> AddMemberAsync(long familyId, long inviterId, long characterId) =>
             familyHub.AddMemberAsync(familyId, inviterId, characterId);
+
+        public async Task<bool> IsWaitingAsync(long characterId)
+        {
+            var now = clock.GetCurrentInstant();
+            return await familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.EndsAt > now) != null;
+        }
 
         public Task<bool> RemoveMemberAsync(long familyId, long actorId, long characterId) =>
             familyHub.RemoveMemberAsync(familyId, actorId, characterId);

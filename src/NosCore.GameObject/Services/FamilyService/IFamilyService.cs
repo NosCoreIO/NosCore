@@ -23,6 +23,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
         Task<FamilyMemberAddition> AddMemberAsync(long familyId, long inviterId, long characterId);
 
+        Task<bool> IsWaitingAsync(long characterId);
+
         Task<bool> RemoveMemberAsync(long familyId, long actorId, long characterId);
 
         Task<CharacterDto?> FindMemberAsync(Family family, string name);

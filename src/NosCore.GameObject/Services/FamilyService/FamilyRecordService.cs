@@ -11,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.GameObject.Services.WarehouseService;
+using NodaTime;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,8 +23,12 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyRecordService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao, IDao<FamilyLogDto, long> familyLogDao,
         IDao<FamilyQuestProgressDto, long> familyQuestProgressDao, IDao<FamilyQuestContributionDto, long> familyQuestContributionDao,
-        IDaoTransactionScope daoTransactionScope, IWarehouseService warehouseService) : IFamilyRecordService
+        IDao<FamilyWaitDto, long> familyWaitDao, IDaoTransactionScope daoTransactionScope, IWarehouseService warehouseService,
+        IClock clock) : IFamilyRecordService
     {
+        private static readonly Duration WaitAfterLeaving = Duration.FromDays(1);
+        private static readonly Duration LeadersWaitAfterDisbanding = Duration.FromDays(3);
+
         public async Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds)
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
@@ -73,7 +78,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var logs = await familyLogDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyLogId).ToListAsync();
-            var members = await familyCharacterDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyCharacterId).ToListAsync();
+            var members = await familyCharacterDao.Where(s => s.FamilyId == familyId).ToListAsync();
             var progresses = await familyQuestProgressDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyQuestProgressId).ToListAsync();
             var contributions = await familyQuestContributionDao.Where(s => s.FamilyId == familyId)
                 .Select(s => s.FamilyQuestContributionId).ToListAsync();
@@ -90,8 +95,10 @@ namespace NosCore.GameObject.Services.FamilyService
             if ((logs.Count != 0 && await familyLogDao.TryDeleteAsync(logs) == null)
                 || (progresses.Count != 0 && await familyQuestProgressDao.TryDeleteAsync(progresses) == null)
                 || (contributions.Count != 0 && await familyQuestContributionDao.TryDeleteAsync(contributions) == null)
-                || (members.Count != 0 && await familyCharacterDao.TryDeleteAsync(members) == null)
-                || await familyDao.TryDeleteAsync(familyId) == null)
+                || (members.Count != 0 && await familyCharacterDao.TryDeleteAsync(members.Select(s => s.FamilyCharacterId)) == null)
+                || await familyDao.TryDeleteAsync(familyId) == null
+                || !await familyWaitDao.TryInsertOrUpdateAsync(members.Select(s => WaitOf(s.CharacterId,
+                    s.Authority is FamilyAuthority.Head or FamilyAuthority.Assistant ? LeadersWaitAfterDisbanding : WaitAfterLeaving))))
             {
                 return false;
             }
@@ -113,6 +120,12 @@ namespace NosCore.GameObject.Services.FamilyService
             if (family.Members.Count >= family.MaxSize)
             {
                 return FamilyMemberAddition.FamilyFull;
+            }
+
+            var now = clock.GetCurrentInstant();
+            if (await familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.EndsAt > now) != null)
+            {
+                return FamilyMemberAddition.StillWaiting;
             }
 
             return await familyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
@@ -137,11 +150,28 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             // Leaving is open to everyone but the head; dismissing follows the ranks.
-            var allowed = actorId == characterId
+            var leaves = actorId == characterId;
+            var allowed = leaves
                 ? membership.Authority != FamilyAuthority.Head
                 : family.CanDismiss(actorId, characterId);
-            return allowed && await familyCharacterDao.TryDeleteAsync(membership.FamilyCharacterId) != null;
+            if (!allowed)
+            {
+                return false;
+            }
+
+            await using var transaction = daoTransactionScope.Begin();
+            if (await familyCharacterDao.TryDeleteAsync(membership.FamilyCharacterId) == null
+                || (leaves && await familyWaitDao.TryInsertOrUpdateAsync(WaitOf(characterId, WaitAfterLeaving)) == null))
+            {
+                return false;
+            }
+
+            await transaction.CommitAsync();
+            return true;
         }
+
+        private FamilyWaitDto WaitOf(long characterId, Duration wait) =>
+            new() { CharacterId = characterId, EndsAt = clock.GetCurrentInstant() + wait };
 
         // A channel checks rights against the copy of the family its session holds, which can be behind. The
         // rank and permissions stored here decide.

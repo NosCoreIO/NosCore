@@ -196,9 +196,12 @@ namespace NosCore.PacketHandlers.Tests.Family
             World.Create<JoinFamilyPacketHandler>()
                 .ExecuteAsync(new JoinFamilyPacket { Type = type, CharacterId = _head.Character.CharacterId }, _other);
 
-        private Task TheOtherPlayerLeaves() =>
-            World.Create<FamilyLeavePacketHandler>()
-                .ExecuteAsync(new FamilyLeavePacket(), _other);
+        private async Task TheOtherPlayerLeaves()
+        {
+            var handler = World.Create<FamilyLeavePacketHandler>();
+            await handler.ExecuteAsync(new FamilyLeavePacket(), _other);
+            await handler.ExecuteAsync(new FamilyLeavePacket(), _other);
+        }
 
         private Task TheHeadTriesToLeave() =>
             World.Create<FamilyLeavePacketHandler>()

@@ -16,6 +16,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -28,6 +29,9 @@ namespace NosCore.GameObject.Services.FamilyService
             IFamilyService familyService, IPubSubHub pubSubHub, IFamilyLogService familyLogService, IPenaltyService penaltyService)
         : IFamilyMembershipService
     {
+        // The yes answer is the command itself, so it only counts while the question can still be open.
+        private static readonly Duration LeaveAnswerTime = Duration.FromSeconds(30);
+
         public async Task InviteAsync(ClientSession session, string? characterName)
         {
             var family = session.Character.Family;
@@ -81,6 +85,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            if (await familyService.IsWaitingAsync(target.CharacterId))
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotJoinFamilyYet));
+                return;
+            }
+
             if (!await session.Character.TryStartInviteAsync(InviteType.Family, target.CharacterId, clock))
             {
                 return;
@@ -129,6 +139,11 @@ namespace NosCore.GameObject.Services.FamilyService
             if (addition == FamilyMemberAddition.FamilyFull)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyReachedMaxCapacity));
+            }
+
+            if (addition == FamilyMemberAddition.StillWaiting)
+            {
+                await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotJoinFamilyYet));
             }
 
             if (addition == FamilyMemberAddition.NotAdded)
@@ -205,6 +220,20 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            var askedAt = session.Character.FamilyLeaveAskedAt;
+            var now = clock.GetCurrentInstant();
+            if (askedAt == null || now - askedAt > LeaveAnswerTime)
+            {
+                session.Character.FamilyLeaveAskedAt = now;
+                await session.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new FamilyLeavePacket(),
+                    Question = Game18NConstString.LeaveFamilyQuestion
+                });
+                return;
+            }
+
+            session.Character.FamilyLeaveAskedAt = null;
             if (await RemoveOneselfAsync(family, session.Character.CharacterId, session.Character.Name))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.LeftFamily));

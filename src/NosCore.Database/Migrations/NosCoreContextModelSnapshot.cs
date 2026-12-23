@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223123246_HeroesMiniaturesAndPoses";
+    public override string LastMigrationId => "20261223135444_FamilyWait";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1234,6 +1234,19 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasKey("ItemVNum");
 
                 b.ToTable("FamilyUpgrade");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FamilyWait", b =>
+            {
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<Instant>("EndsAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("CharacterId");
+
+                b.ToTable("FamilyWait");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.HairStyleDye", b =>
@@ -5006,6 +5019,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Item");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FamilyWait", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Character", "Character")
+                    .WithOne()
+                    .HasForeignKey("NosCore.Database.Entities.FamilyWait", "CharacterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Character");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.HairStyleDye", b =>

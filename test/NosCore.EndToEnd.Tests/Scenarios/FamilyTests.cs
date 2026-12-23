@@ -462,6 +462,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var left = alice.Mark();
 
             await bob.SendAsync(new FamilyLeavePacket());
+            var question = await bob.ExpectAsync<QnaiPacket>();
+            Assert.AreEqual(Game18NConstString.LeaveFamilyQuestion, question.Question);
+            await bob.SendAsync(question.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
             await bob.ExpectAsync(Told(Game18NConstString.LeftFamily), "the left-the-family notice");
             await alice.ExpectSinceAsync(left, FamilyInfo(family.Name, 1, FamilyAuthority.Head), "the family with one member, for its head");
             await alice.ExpectSinceAsync(left, WithoutAFamily(bob), "Bob without a family");
@@ -472,6 +475,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectAsync<SpeakPacket>();
             Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(said, Heard, TimeSpan.FromSeconds(1)),
                 "the family's words no longer reach him");
+
+            await alice.SendAsync(new FamilyInvitePacket { CharacterName = member.Name });
+            await alice.ExpectAsync(Told(Game18NConstString.PlayerCanNotJoinFamilyYet), "the refusal while he waits");
         }
 
         [TestMethod]
