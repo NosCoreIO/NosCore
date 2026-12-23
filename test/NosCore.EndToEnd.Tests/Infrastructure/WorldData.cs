@@ -1251,7 +1251,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = BiterVNum, Name = "biter", Level = 1, MaxHp = 100000, DamageMinimum = 150, DamageMaximum = 150,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Biter, BiterVNum));
@@ -1259,20 +1259,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = BruteVNum, Name = "brute", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Brute, BruteVNum));
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = PesterVNum, Name = "pester", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, BasicHitChance = 5, IsHostile = true, NoticeRange = 3
             });
             context.Add(new NpcMonster { NpcMonsterVNum = ElderVNum, Name = "elder", Level = 99, MaxHp = 1, NoticeRange = 0 });
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = CasterVNum, Name = "caster", Level = 1, MaxHp = 1, RespawnTime = 6000, DamageMinimum = 1, DamageMaximum = 1,
-                Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+                Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, BasicHitChance = 5, IsHostile = true, NoticeRange = 3
             });
             // Magical, so its blow never misses.
             context.Add(new Skill
@@ -1298,7 +1298,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = MaulerVNum, Name = "mauler", Level = 1, MaxHp = 100000, DamageMinimum = 5000, DamageMaximum = 5000,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Mauler, MaulerVNum));
@@ -1306,7 +1306,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = WigglerVNum, Name = "wiggler", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, DisappearAfterHitting = true
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5, DisappearAfterHitting = true
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Wiggler, WigglerVNum));
@@ -1319,7 +1319,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = PetVNum, Name = "pet", Level = 1, MaxHp = 100, MaxMp = 100, HpBonus = 100, MpBonus = 100,
-                BasicRange = 1, BasicCooldown = PetBasicCooldown, ConcentrateBonus = 2000
+                BasicRange = 1, BasicCooldown = PetBasicCooldown, BasicHitChance = 5, ConcentrateBonus = 2000
             });
             await context.SaveChangesAsync();
             context.Add(new NpcMonsterSkill { NpcMonsterVNum = PetVNum, SkillVNum = PetSkill });
@@ -1327,7 +1327,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = PartnerVNum, Name = "partner", Level = 1, MaxHp = 100, MaxMp = 100, HpBonus = 100, MpBonus = 100,
-                BasicRange = 1, BasicCooldown = 20
+                BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5
             });
             context.Add(new Item
             {
@@ -1656,7 +1656,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 context.Add(new NpcMonster
                 {
                     NpcMonsterVNum = vnum, Name = "guardian" + vnum, Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
-                    Concentrate = 2000, BasicRange = 12, BasicCooldown = 5, IsHostile = true, NoticeRange = 3, Faction = side
+                    Concentrate = 2000, BasicRange = 12, BasicCooldown = 5, BasicHitChance = 5, IsHostile = true, NoticeRange = 3, Faction = side
                 });
             }
 

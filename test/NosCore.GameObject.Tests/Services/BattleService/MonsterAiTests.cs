@@ -983,6 +983,65 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)0, false, MonsterRaceType.Plant, 0)]
+        [DataRow((byte)0, false, MonsterRaceType.Monster, 1)]
+        [DataRow((byte)0, true, MonsterRaceType.Plant, 1)]
+        [DataRow((byte)3, false, MonsterRaceType.Plant, 1)]
+        public async Task ARootedPlantOfNoReadinessNeverStrikesBack(byte readiness, bool canWalk, MonsterRaceType kind, int swings)
+        {
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.BasicHitChance = readiness;
+                m.CanWalk = canWalk;
+                m.RaceType = (byte)kind;
+            });
+            PlacePlayer(4, 2);
+            _aggro.AddThreat(monster, _session.Character, 10);
+
+            await _ai.TickAsync(monster);
+
+            SwingsAtThePlayer(Times.Exactly(swings));
+        }
+
+        [TestMethod]
+        public async Task ARootedPlantOfNoReadinessStillCastsItsSkills()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 });
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.BasicHitChance = 0;
+                m.CanWalk = false;
+            });
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+        }
+
+        [TestMethod]
+        public async Task ARootedPlantOfNoReadinessRollsItsSkillsOncePerTurn()
+        {
+            var random = new Mock<IRandomProvider>();
+            var ai = AiWithSkills([new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 }],
+                [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 20 }], chanceRoll: 99, random: random);
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.BasicHitChance = 0;
+                m.CanWalk = false;
+            });
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            await ai.TickAsync(monster);
+            random.Verify(r => r.Next(0, 100), Times.Once());
+
+            World.Clock.Advance(Duration.FromMilliseconds(2000));
+            await ai.TickAsync(monster);
+            random.Verify(r => r.Next(0, 100), Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task AMonsterCastingASkillSpendsItsMana()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
@@ -1181,13 +1240,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private MonsterAi AiWithSkill(SkillDto skill) =>
             AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
 
-        private MonsterAi AiWithSkills(List<SkillDto> skills, List<NpcMonsterSkillDto> monsterSkills, int chanceRoll = 0)
+        private MonsterAi AiWithSkills(List<SkillDto> skills, List<NpcMonsterSkillDto> monsterSkills, int chanceRoll = 0,
+            Mock<IRandomProvider>? random = null)
         {
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetSkills(1)).Returns(monsterSkills);
             catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
-            var random = new Mock<IRandomProvider>();
+            random ??= new Mock<IRandomProvider>();
             random.Setup(r => r.Next(0, 100)).Returns(chanceRoll);
             return Ai(catalog: catalog.Object, random: random.Object, skills: new SkillCatalog(skills));
         }
@@ -1415,6 +1475,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 NoticeRange = 5,
                 BasicRange = 1,
                 BasicCooldown = 10,
+                BasicHitChance = 5,
                 CanWalk = true,
                 Speed = 6,
             };
