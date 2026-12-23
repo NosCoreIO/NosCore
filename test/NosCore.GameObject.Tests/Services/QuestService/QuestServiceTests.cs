@@ -6,11 +6,15 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapSpotService;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
@@ -42,6 +46,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private List<QuestDto> Quests;
         private List<QuestObjectiveDto> QuestObjectives;
         private readonly Mock<IGameEventDispatcher> GameEvents = new();
+        private readonly Mock<IMinilandRegistry> Minilands = new();
+        private readonly Mock<IMapChangeService> MapChange = new();
+        private static readonly Guid MinilandInstanceId = Guid.NewGuid();
         private const short FlowerQuestId = 5981;
         private readonly Mock<IQuestRewardService> RewardService = new();
         private readonly Mock<NosCore.GameObject.Services.BattleService.IRandomProvider> Random = new();
@@ -208,7 +215,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 NullLogger<StoryScriptService>.Instance,
                 World.LogLanguageLocalizer,
                 Service,
-                RunRewardService.Object);
+                RunRewardService.Object,
+                new MapSpotCatalog([new MapSpotDto { MapSpotType = MapSpotType.MinilandArrival, MapId = 20001, MapX = 5, MapY = 8 }]),
+                Minilands.Object,
+                World.SessionRegistry,
+                MapChange.Object);
         }
 
         [TestMethod]
@@ -1759,6 +1770,19 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task ARunStepLeadingToTheMinilandTakesThePlayerToTheirOwnWithoutAsking()
+        {
+            await new Spec("The run that shows the Miniland takes the player straight to their own")
+                .Given(ThePlayerHasAMiniland)
+                .And(CharacterIsOnRun_LeadingTo___, (short)12, (short)20001, (short)5, (short)8)
+                .WhenAsync(TheClientReportsRun_, (short)12)
+                .Then(ThePlayerShouldBeTakenToTheirMinilandAt__, 5, 8)
+                .And(NoTeleportShouldBeOffered)
+                .And(NoPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReportOfAnotherRunAsksNothing()
         {
             await new Spec("A run report that is not the current step's run opens no question")
@@ -1900,6 +1924,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 },
                 Question = Game18NConstString.TeleportNow
             }, Session.LastPackets.OfType<DlgiPacket>().Single());
+
+        private void ThePlayerHasAMiniland()
+        {
+            var characterId = Session.Character.CharacterId;
+            Minilands.Setup(m => m.GetByCharacterId(characterId))
+                .Returns(new Miniland { MapInstanceId = MinilandInstanceId, MinilandMessage = "Welcome" });
+        }
+
+        private void ThePlayerShouldBeTakenToTheirMinilandAt__(int x, int y) =>
+            MapChange.Verify(m => m.ChangeMapInstanceAsync(Session, MinilandInstanceId, x, y), Times.Once);
 
         private void TheRunStepShouldBeTheOfferedTeleport() =>
             Assert.AreSame(Session.Character.Script, Session.Character.OfferedScriptTeleport);
