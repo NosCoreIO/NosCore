@@ -505,6 +505,8 @@ same damage means only one of the two is being read.
       attacks are Hell Knight's Basic Attack (490), spaced by its basic cooldown, and Stun Shield
       (493, 60% chance) takes the place of one of them whenever it is off cooldown
       (`/mnt/project-files/pr-shots/monster-skills/scene.sh`)
+- [ ] A monster's skill that raises its attack power hits harder than its plain attack: at level 90,
+      skill 1277 of monster 2300 (attack +16 a level) does about 1 400 more than its basic attack
 - [ ] A monster whose monster data gives a skill no cast chance never casts it
 - [ ] A monster never casts the same skill again sooner than twice the skill's Skill.dat
       cooldown: next to a Hell Knight (442), Stun Shield (493, 5 s) comes back no sooner than 10 s
