@@ -48,8 +48,9 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
-            if (item == null)
+            if (item == null || amount > item.Amount)
             {
+                await TellStockChangedAsync(characterEntity, shop, item);
                 return;
             }
 
@@ -69,11 +70,6 @@ namespace NosCore.GameObject.Services.ShopService
 
             var percent = shop.OwnerCharacter == null ? dignityService.GetShopPriceMultiplier(characterEntity.DignityIcon,
                 characterEntity.MapInstance.IsAct4) : 1;
-            if (amount > item.Amount)
-            {
-                return;
-            }
-
             if ((reputprice == 0) && !await characterEntity.CanPayAsync((long)(price * percent),
                     new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 }))
             {
@@ -139,6 +135,22 @@ namespace NosCore.GameObject.Services.ShopService
             }
         }
 
+        // The list a buyer looks at is the one sent when they opened it, and others buy from the same shop meanwhile.
+        private static async Task TellStockChangedAsync(PlayerComponentBundle buyer, Shop shop, ShopItem? item)
+        {
+            if (shop.IsClosed || shop.OwnerCharacter is not { } owner)
+            {
+                return;
+            }
+
+            await buyer.SendPacketAsync(new SMemoiPacket
+            {
+                Type = SMemoType.FailPlayer,
+                Message = item == null ? Game18NConstString.ItemAlreadySold : Game18NConstString.RemainingItemInsuficiant
+            });
+            await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
+        }
+
         private sbyte RollReputationRarity() =>
             dropRarityService.GetReputationShopRarity(random.Next(0, dropRarityService.ReputationShopRollRange));
 
@@ -162,17 +174,23 @@ namespace NosCore.GameObject.Services.ShopService
         {
             IPacket? failure = null;
             var closed = false;
+            var stockChanged = false;
+            ShopItem? item;
             SellListSubPacket? soldLine = null;
             List<KeyValuePair<long, IvnPacket>>? changes = null;
             using (await shop.Lock.AcquireAsync())
             {
-                var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
-                if (shop.IsClosed || item?.ItemInstance == null || amount > item.Amount)
+                item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
+                if (shop.IsClosed)
                 {
                     return;
                 }
 
-                if (price > buyer.Gold)
+                if (item?.ItemInstance == null || amount > item.Amount)
+                {
+                    stockChanged = true;
+                }
+                else if (price > buyer.Gold)
                 {
                     failure = new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 };
                 }
@@ -218,6 +236,12 @@ namespace NosCore.GameObject.Services.ShopService
                         }
                     }
                 }
+            }
+
+            if (stockChanged)
+            {
+                await TellStockChangedAsync(buyer, shop, item);
+                return;
             }
 
             if (failure != null)

@@ -299,6 +299,33 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         [TestMethod]
+        public async Task AskingForMoreThanIsLeftShowsWhatIsLeft()
+        {
+            await new Spec("A buyer whose list is older than the last sale is told, and shown what is left")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .AndAsync(AnotherBuyerBuys_FromShopSlot_, (short)2, (short)1)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldBeTold_, Game18NConstString.RemainingItemInsuficiant)
+                .And(TheBuyerShouldSee_LeftOnSlot_, (short)1, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AskingForWhatIsSoldOutShowsWhatIsLeft()
+        {
+            await new Spec("A buyer asking for something sold meanwhile is told so, and shown what is left")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .AndAsync(AnotherBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldBeTold_, Game18NConstString.ItemAlreadySold)
+                .And(TheBuyerShouldSee_LeftOnSlot_, (short)1, (short)0)
+                .And(TheBuyerShouldNoLongerSeeSlot_, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TwoBuyersRacingForTheSameStackOnlyOneGetsIt()
         {
             await new Spec("Two buyers racing for the same stack only one gets it")
@@ -407,6 +434,22 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 _buyFailure = e;
             }
         }
+
+        private Task AnotherBuyerBuys_FromShopSlot_(short amount, short slot) =>
+            Purchases().BuyAsync(_secondBuyer.Character, _owner.Character.Shop.NotNull(), slot, amount);
+
+        private void TheBuyerShouldBeTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(new SMemoiPacket { Type = SMemoType.FailPlayer, Message = message },
+                _buyer.LastPackets.OfType<SMemoiPacket>().Single());
+
+        private void TheBuyerShouldSee_LeftOnSlot_(short amount, short slot)
+        {
+            var shown = _buyer.LastPackets.OfType<NInvPacket>().Single().Items.NotNull();
+            Assert.AreEqual(amount, shown.Single(i => i?.Slot == slot).NotNull().RareAmount);
+        }
+
+        private void TheBuyerShouldNoLongerSeeSlot_(short slot) =>
+            Assert.IsFalse(_buyer.LastPackets.OfType<NInvPacket>().Single().Items.NotNull().Any(i => i?.Slot == slot));
 
         private void TheBuyerHas_Gold(long gold) => _buyer.Character.Gold = gold;
 

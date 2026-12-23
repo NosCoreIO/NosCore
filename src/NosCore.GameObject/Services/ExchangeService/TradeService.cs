@@ -139,6 +139,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (!TryFindTarget(clientSession, requesterId, out var target, out var hasTarget))
             {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeShopOwners));
                 return;
             }
 
@@ -158,6 +159,9 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!exchangeService.OpenExchange(clientSession.Character, target))
             {
+                await clientSession.SendPacketAsync(clientSession.Character.InExchange
+                    ? I18NPackets.Infoi(Game18NConstString.AlreadyTrading)
+                    : I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, target.Name));
                 return;
             }
 

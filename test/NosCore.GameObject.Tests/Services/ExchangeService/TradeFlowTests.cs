@@ -26,6 +26,8 @@ using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.ExchangeService;
@@ -217,6 +219,46 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .WhenAsync(TargetAccepts)
                 .Then(NoExchangeIsOpen)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingSomeoneWhoStartedAnotherTradeSaysSo()
+        {
+            await RequesterAsksForATrade();
+            var other = await World.CreateSessionAsync();
+            Assert.IsTrue(Exchange.OpenExchange(Requester.Character, other.Character));
+
+            await TargetAccepts();
+
+            var told = Target.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.TradingWithSomeoneElse, told.Message);
+            CollectionAssert.AreEqual(new object[] { Requester.Character.Name }, told.Game18NArguments.ToArray());
+            Assert.IsFalse(Target.Character.InExchange);
+        }
+
+        [TestMethod]
+        public async Task AcceptingWhileAlreadyTradingSaysSo()
+        {
+            await RequesterAsksForATrade();
+            var other = await World.CreateSessionAsync();
+            Assert.IsTrue(Exchange.OpenExchange(Target.Character, other.Character));
+
+            await TargetAccepts();
+
+            Assert.AreEqual(Game18NConstString.AlreadyTrading, Target.LastPackets.OfType<InfoiPacket>().Single().Message);
+            Assert.IsFalse(Requester.Character.InExchange);
+        }
+
+        [TestMethod]
+        public async Task AcceptingSomeoneWhoOpenedAShopSaysSo()
+        {
+            await RequesterAsksForATrade();
+            Assert.IsTrue(Requester.Character.TryOpenShop(new Shop()));
+
+            await TargetAccepts();
+
+            Assert.AreEqual(Game18NConstString.CanNotTradeShopOwners, Target.LastPackets.OfType<InfoiPacket>().Single().Message);
+            Assert.IsFalse(Target.Character.InExchange);
         }
 
         [TestMethod]

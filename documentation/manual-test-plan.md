@@ -4804,6 +4804,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 
 ### Parcels and private shops
 
+- [ ] Two players open the same private shop; the first buys a whole stack, then the second buys it from
+      their open window: "That item has already been sold." shows and the stack leaves their window. When some
+      are left but fewer than asked: "The remaining items are insufficient." and the window shows the new amount
 - [ ] Get three notes, delete the first, restart the master server while staying in the world: the
       other two still open under their own title, and deleting one removes that one
 - [ ] `$Gift 1012 5 0 0 <your name>`: chat shows "Gift has been delivered." and, once, "A new
@@ -5428,6 +5431,10 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
       has both or neither copy
 - [ ] With a trade window open between A and B, A requests a trade with a third character C: A
       sees "You are already trading." and C gets no dialog
+- [ ] A requests a trade with B, then trades with C or opens a private shop; B then accepts A's request:
+      B reads that A is trading with someone else, or that shop owners cannot be traded with
+- [ ] B's bag is full but holds a potion stack with room: A offers 10 of the same potion and the trade completes.
+      Offered something B has no room for in any one pocket, both read that there is not enough space
 - [ ] A, in a raid team, requests a trade with B: A sees "Raid members cannot trade." and B gets
       no dialog
 - [ ] A, outside any raid, requests a trade with B while B is in a raid team: A sees "You cannot
