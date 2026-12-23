@@ -152,6 +152,7 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
         bool onCaster)
     {
         await RaiseLandedAsync(target, skillBCards, onCaster);
+        short? spentCard = null;
         for (var i = 0; i < skillBCards.Count; i++)
         {
             var bCard = skillBCards[i];
@@ -159,6 +160,39 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             if (effect == BCardEffect.ArmourPiercingOnAttackWhileActive)
             {
                 await InflictWhileCasterHoldsAsync(target, caster, bCard, onCaster);
+                continue;
+            }
+
+            if (NeedsHeldCard(effect))
+            {
+                if (bCard.AppliesToCaster == onCaster && buffService.HasBuff(target, (short)bCard.FirstData))
+                {
+                    await ApplyUnlessResistedAsync(target, (short)bCard.SecondData, caster);
+                }
+
+                continue;
+            }
+
+            if (effect == BCardEffect.FearSkillTimesUsed)
+            {
+                if (bCard.AppliesToCaster == onCaster)
+                {
+                    await ApplyUnlessResistedAsync(target, NextStep(target, (short)bCard.SecondData), caster);
+                }
+
+                continue;
+            }
+
+            if (effect is BCardEffect.AbsorbedSpiritApplyEffectIfPresent or BCardEffect.AbsorbedSpiritApplyEffectIfNotPresent)
+            {
+                var needsSpirit = effect == BCardEffect.AbsorbedSpiritApplyEffectIfPresent;
+                if (bCard.AppliesToCaster == onCaster && buffService.HasBuff(target, (short)bCard.ThirdData) == needsSpirit
+                    && randomProvider.RollsPercent(bCard.FirstData))
+                {
+                    await ApplyUnlessResistedAsync(target, (short)bCard.SecondData, caster);
+                    spentCard = needsSpirit ? (short)bCard.ThirdData : spentCard;
+                }
+
                 continue;
             }
 
@@ -193,6 +227,12 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 
             await ApplyUnlessResistedAsync(recipient, cardId, caster);
         }
+
+        // The absorbed spirit goes last, or the line for a caster without one would act as well.
+        if (spentCard is { } spirit)
+        {
+            await buffService.RemoveAsync(target, spirit);
+        }
     }
 
     // Type 118 subtype 5: whoever the attack hits receives the card in SecondData while its caster holds the card in
@@ -206,6 +246,15 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
 
         await ApplyUnlessResistedAsync(target, (short)bCard.SecondData, caster);
     }
+
+    // Whoever the line is for receives the card in SecondData when they already hold the one in FirstData.
+    private static bool NeedsHeldCard(BCardEffect effect) => effect is BCardEffect.AbsorbedSpiritTriggersWhenActive
+        or BCardEffect.AbsorbedSpiritTriggersWhenActiveNegated or BCardEffect.BuffSkillBooster
+        or BCardEffect.TriggerBoundByFullMoonLight;
+
+    // Type 72 subtype 21 names the last card of its group: the first use brings the one below it, the next use the named one.
+    private short NextStep(IAliveEntity bearer, short lastCardId) =>
+        cardCatalog.GetWeakerCard(lastCardId) is { } first && !buffService.HoldsCardAtLeast(bearer, first.CardId) ? first.CardId : lastCardId;
 
     private async Task ApplyUnlessResistedAsync(IAliveEntity recipient, short cardId, IAliveEntity? caster)
     {

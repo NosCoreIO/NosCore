@@ -447,6 +447,98 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_service.HasBuff(_caster, StunCardId));
         }
 
+        [TestMethod]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActive)]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActiveNegated)]
+        [DataRow(BCardEffect.BuffSkillBooster)]
+        [DataRow(BCardEffect.TriggerBoundByFullMoonLight)]
+        public async Task ACardFollowsTheOneItsBearerAlreadyHolds(BCardEffect effect)
+        {
+            await _service.ApplyAsync(_target, BlessingCard, new List<BCardDto>(), _caster);
+
+            await Inflict(Declares(effect, BlessingCardId, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActive)]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActiveNegated)]
+        [DataRow(BCardEffect.BuffSkillBooster)]
+        [DataRow(BCardEffect.TriggerBoundByFullMoonLight)]
+        public async Task NoCardFollowsWithoutTheOneItNeeds(BCardEffect effect)
+        {
+            await Inflict(Declares(effect, BlessingCardId, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task AnAbsorbedSpiritIsSpentOnTheStrongerCard()
+        {
+            await _service.ApplyAsync(_caster, new CardDto { CardId = Spirit, Duration = 30, BuffType = BuffType.Good },
+                new List<BCardDto>(), _caster);
+
+            await ReleaseSpiritAsync();
+
+            Assert.IsTrue(_service.HasBuff(_caster, BlessingCardId));
+            Assert.IsFalse(_service.HasBuff(_caster, StunCardId));
+            Assert.IsFalse(_service.HasBuff(_caster, Spirit));
+        }
+
+        [TestMethod]
+        public async Task WithoutAnAbsorbedSpiritTheWeakerCardComes()
+        {
+            await ReleaseSpiritAsync();
+
+            Assert.IsFalse(_service.HasBuff(_caster, BlessingCardId));
+            Assert.IsTrue(_service.HasBuff(_caster, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task ASkillUsedAgainMovesItsCasterOnToTheNamedCard()
+        {
+            const short first = 567, second = 568;
+            foreach (var card in new[] { new CardDto { CardId = first, GroupId = 647, Level = 1, Duration = 400 }, new CardDto { CardId = second, GroupId = 647, Level = 2, Duration = 400 } })
+            {
+                _catalog.Setup(c => c.GetCard(card.CardId)).Returns(card);
+                _catalog.Setup(c => c.GetCardBCards(card.CardId)).Returns(new List<BCardDto>());
+            }
+
+            _catalog.Setup(c => c.GetWeakerCard(second)).Returns(_catalog.Object.GetCard(first));
+            var line = Declares(BCardEffect.FearSkillTimesUsed, 1, second);
+            line.AppliesToCaster = true;
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((true, false), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((false, true), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((false, true), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+        }
+
+        private const short Spirit = 10;
+
+        private Task ReleaseSpiritAsync()
+        {
+            RollGives(99);
+            return _service.InflictCasterCardsAsync(_caster,
+            [
+                BySpirit(BCardEffect.AbsorbedSpiritApplyEffectIfPresent, BlessingCardId),
+                BySpirit(BCardEffect.AbsorbedSpiritApplyEffectIfNotPresent, StunCardId),
+            ]);
+        }
+
+        private static BCardDto BySpirit(BCardEffect effect, short cardId)
+        {
+            var line = Declares(effect, 100, cardId);
+            line.ThirdData = Spirit;
+            line.AppliesToCaster = true;
+            return line;
+        }
+
         private static BCardDto WhileCasterHolds(short held, short inflicted) => new()
         {
             Type = BCardEffect.ArmourPiercingOnAttackWhileActive.Type(),
