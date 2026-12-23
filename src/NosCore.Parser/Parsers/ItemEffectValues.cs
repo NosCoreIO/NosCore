@@ -145,6 +145,7 @@ namespace NosCore.Parser.Parsers
                 [10050] = 50,
                 [2664] = 100,
                 [2665] = 100,
+                [2457] = 1,
             }
             // Minigame chests hold their tier.
             .WithRange(392, 396, vnum => vnum - 392)

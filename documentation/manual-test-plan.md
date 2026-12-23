@@ -6175,6 +6175,18 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
 
+### Quests that hide the place to explore
+
+Quests 6100 to 6102 (map 242) and 6119 to 6121 (map 244), "Ancelloan the Creator and Fernon the
+Destroyer", name a map but no spot on it. Only the Shining Dowsing Rod (2457, sold by the Priest of
+Supply on map 243) finds the spot.
+
+- [ ] An ordinary Dowsing Rod (2155) does nothing there; the Shining one draws the 2 s bar
+- [ ] It points the way like the ordinary one does for a hidden time-space, one rod per search
+- [ ] Finding the spot completes the quest, and the next quest hides its spot somewhere else
+- [ ] Walking around the map without the rod never completes the quest
+- [ ] Not verifiable yet: whether the official server names the find an energy field here too
+
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
 The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out

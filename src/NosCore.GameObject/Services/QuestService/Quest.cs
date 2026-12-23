@@ -178,6 +178,9 @@ namespace NosCore.GameObject.Services.QuestService
 
         public required List<QuestObjectiveDto> QuestObjectives { get; set; }
 
+        // A go-to quest that names a map but no cell on it: a dowsing rod has to find the place.
+        public bool HidesItsPlace => QuestType == Packets.Enumerations.QuestType.GoTo && TargetMap != null && TargetX < 0;
+
         // Every Sound Flower hands out a flower quest, so finishing one does not close it for good.
         public bool IsRepeatable => IsDaily || QuestType == Packets.Enumerations.QuestType.FlowerQuest;
     }

@@ -19,6 +19,11 @@ public sealed class GoToQuestHandler : IQuestTypeHandler
 
     public Task<bool> ValidateAsync(PlayerComponentBundle character, CharacterQuest quest)
     {
+        if (quest.Quest.HidesItsPlace)
+        {
+            return Task.FromResult(false);
+        }
+
         var targetX = quest.Quest.TargetX ?? 0;
         var targetY = quest.Quest.TargetY ?? 0;
         var targetMap = quest.Quest.TargetMap ?? 0;
