@@ -437,6 +437,8 @@ same damage means only one of the two is being read.
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
       exclamation mark shows over its head, once, and not again while it keeps fighting you
 - [ ] A second client standing nearby that the monster did not notice sees no mark
+- [ ] Walk up to a hostile monster with a pet or partner out, so that the pet comes nearer to it than you: the monster
+      goes for the pet without either of you having hit it, and you see the exclamation mark
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking
       you all along and the mark does not show again
 

@@ -21,6 +21,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PathfindingService;
@@ -193,6 +194,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Monster, VisualEntityId = monster.VisualId, Id = 5000 },
                 _session.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        [DataRow((short)2, (short)5, true)]
+        [DataRow((short)5, (short)2, false)]
+        public async Task AHostileMonsterTurnsOnWhicheverOfAPlayerAndTheirPetIsCloser(short petY, short playerY, bool onThePet)
+        {
+            var petId = await PlacePetAsync(4, petY);
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, playerY);
+
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual(onThePet ? petId : _session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Monster, VisualEntityId = monster.VisualId, Id = 5000 },
+                _session.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AHostileMonsterDoesNotNoticeThePetOfAHiddenPlayer()
+        {
+            await PlacePetAsync(4, 2);
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 5);
+            _session.Character.Invisible = true;
+
+            await _ai.TickAsync(monster);
+
+            Assert.IsFalse(_aggro.Current(monster).HasTarget);
         }
 
         [TestMethod]
@@ -1408,6 +1438,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monsterId = monster.VisualId;
             _chatter.Verify(c => c.ShoutAsync(It.Is<INonPlayableEntity>(e => e.VisualId == monsterId)), times);
+        }
+
+        private async Task<long> PlacePetAsync(short x, short y)
+        {
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_session.Character, _map, x, y, World.Create<PartnerSkillCatalog>());
+            return pet.MateTransportId;
         }
 
         private void PlacePlayer(short x, short y)
