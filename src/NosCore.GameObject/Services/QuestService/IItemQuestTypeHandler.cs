@@ -18,7 +18,6 @@ public interface IItemQuestTypeHandler : IQuestTypeHandler
 
     Task<ItemQuestProgress> OnItemUsedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum, short? targetVNum);
 
-    Task<ItemQuestProgress> OnItemWornAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum);
 
     Task<ItemQuestProgress> OnNpcDialogRequestedAsync(PlayerComponentBundle character, CharacterQuest quest, short npcVNum);
 
