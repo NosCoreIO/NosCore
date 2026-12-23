@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         private static InventoryItemInstance MinilandItem(long characterId, ItemType type = ItemType.Garden, byte subType = 0,
-            short effectValue = 0, bool warehouse = false)
+            short effectValue = 0, bool warehouse = false, int points = 0)
         {
             var item = InventoryItemInstance.Create(new ItemInstance(new Item
             {
@@ -55,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Width = 2,
                 Height = 3,
                 IsWarehouse = warehouse,
+                MinilandObjectPoint = points,
             }), characterId);
             item.Slot = 4;
             item.Type = NoscorePocketType.Miniland;
@@ -134,6 +135,32 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var placed = TheMiniland(miniland).MapDesignObjects[house.Id];
             Assert.AreEqual(x, placed.MapX);
             Assert.AreEqual(y, placed.MapY);
+        }
+
+        [TestMethod]
+        public async Task AHouseLetsMoreVisitorsInWhileItStands()
+        {
+            var miniland = await OpenedAsync();
+            var house = MinilandItem(_session.Character.CharacterId, ItemType.House, points: 25);
+
+            _service.AddMinilandObject(new MapDesignObject(), _session.Character.CharacterId, house);
+            Assert.AreEqual((byte)25, miniland.MaxVisitors);
+
+            await _service.RemoveMinilandObjectAsync(_session.Character.CharacterId, house);
+            Assert.AreEqual(Miniland.DefaultMaxVisitors, miniland.MaxVisitors);
+        }
+
+        [TestMethod]
+        [DataRow(ItemType.House, true)]
+        [DataRow(ItemType.Garden, false)]
+        public async Task OnlyAHouseLetsMoreVisitorsIn(ItemType type, bool warehouse)
+        {
+            var miniland = await OpenedAsync();
+            var item = MinilandItem(_session.Character.CharacterId, type, warehouse: warehouse, points: 50);
+
+            _service.AddMinilandObject(new MapDesignObject(), _session.Character.CharacterId, item);
+
+            Assert.AreEqual(Miniland.DefaultMaxVisitors, miniland.MaxVisitors);
         }
 
         [TestMethod]

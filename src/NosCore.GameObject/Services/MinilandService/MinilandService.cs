@@ -281,7 +281,17 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             miniland.MapDesignObjects.TryAdd(minilandobject.Id, mapObject);
+            minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
         }
+
+        // A house that lets more people in than an empty miniland says how many where a warehouse says its slots.
+        private static byte VisitorsAllowed(MapInstance miniland) =>
+            (byte)miniland.MapDesignObjects.Values
+                .Select(s => s.InventoryItemInstance?.ItemInstance.Item)
+                .Where(s => s is { ItemType: ItemType.House, IsWarehouse: false })
+                .Select(s => s?.MinilandObjectPoint ?? 0)
+                .Append(Miniland.DefaultMaxVisitors)
+                .Max();
 
         public bool IsInstalled(long characterId, InventoryItemInstance item) =>
             item.Type == NoscorePocketType.Miniland
@@ -299,6 +309,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             // An object placed since the last save has no row yet, which the DAO reports like a failure.
             _ = await minilandObjectsDao.TryDeleteAsync(mapObject.MinilandObjectId);
+            minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
             return mapObject;
         }
     }

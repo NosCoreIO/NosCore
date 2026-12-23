@@ -77,7 +77,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         private static Game18NConstString? LastInfo(ClientSession session) =>
             session.LastPackets.OfType<InfoiPacket>().LastOrDefault()?.Message;
 
-        private async Task FillAsync(int visitors = GameObject.Services.MinilandService.Miniland.MaxVisitors)
+        private async Task FillAsync(int visitors = GameObject.Services.MinilandService.Miniland.DefaultMaxVisitors)
         {
             World.SessionRegistry.UpdateCharacter(_guest.Channel?.Id ?? string.Empty, _guestId, World.GetBaseMap(1).MapInstanceId);
             for (var i = 0; i < visitors; i++)
@@ -102,7 +102,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         [TestMethod]
         public async Task AGuestIsInvitedWhileOnePlaceIsLeft()
         {
-            await FillAsync(GameObject.Services.MinilandService.Miniland.MaxVisitors - 1);
+            await FillAsync(GameObject.Services.MinilandService.Miniland.DefaultMaxVisitors - 1);
 
             await InviteAsync(_guest.Character.Name);
 

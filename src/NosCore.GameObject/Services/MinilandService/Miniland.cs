@@ -17,8 +17,10 @@ namespace NosCore.GameObject.Services.MinilandService
 {
     public class Miniland : MinilandDto
     {
+        public const byte DefaultMaxVisitors = 10;
+
         // The owner is not counted: the client only says how many people are allowed in.
-        public const byte MaxVisitors = 10;
+        public byte MaxVisitors { get; set; } = DefaultMaxVisitors;
 
         public Guid MapInstanceId { get; set; }
 

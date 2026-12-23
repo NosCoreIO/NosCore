@@ -84,7 +84,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Flag2, "FLAG", 0, 12, "FLAG bit 11 (set on mounts + raid items + partner equipment)")
                 .Field(x => x.Flag1, "FLAG", 0, 11, "Set on Mysterious Box (1098) only")
                 .Field(x => x.Flag9, "FLAG", 0, 10, "FLAG bit 9 (appears on beads, medals, raid seals)")
-                .Field(x => x.IsWarehouse, "FLAG", 0, 9, "Miniland object that works as a warehouse")
+                .Field(x => x.IsWarehouse, chunk => chunk["FLAG"][0][8] == "1" && chunk["FLAG"][0][9] == "1",
+                    source: "FLAG[6] + FLAG[7]", description: "Miniland object that opens a warehouse; the Tree House sets FLAG[7] alone")
                 .Field(x => x.IsMinilandActionable, "FLAG", 0, 8, "Miniland-actionable object")
                 .Field(x => x.IsTradable, "FLAG", 0, 7, s => s == "0", "Inverted: 1 = no trading. Gates the trade window, private shops and the family warehouse; the client itself refuses such an item in the trade and private shop windows")
                 .Field(x => x.IsDroppable, "FLAG", 0, 6, s => s == "0", "Inverted: 1 = cannot be put down on the ground")

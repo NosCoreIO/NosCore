@@ -1,7 +1,7 @@
-# Item.dat
+﻿# Item.dat
 
 ```text
-	FLAG	{Unused}	{Unused}	{NotAvailable}	{IsSoldable}	{IsDroppable}	{IsTradable}	{IsMinilandActionable}	{IsWarehouse}	{Flag9}	{Flag1}	{Flag2}	{Flag3}	{Flag4}	{RequireBinding}	{IsColored}	{FemaleOnly}	{MaleOnly}	{Unused}	{Flag6}	{ReputationPrice}	{IsHeroic}	{Flag7}	{Flag8}	{Unused}	{RaidItem}
+	FLAG	{Unused}	{Unused}	{NotAvailable}	{IsSoldable}	{IsDroppable}	{IsTradable}	{IsMinilandActionable}	0	{Flag9}	{Flag1}	{Flag2}	{Flag3}	{Flag4}	{RequireBinding}	{IsColored}	{FemaleOnly}	{MaleOnly}	{Unused}	{Flag6}	{ReputationPrice}	{IsHeroic}	{Flag7}	{Flag8}	{Unused}	{RaidItem}
 	INDEX	{Pocket}	{Category}	{ItemSubType}
 	NAME	{NameI18NKey}
 	TYPE	{AttackType}	{Class}
@@ -21,7 +21,7 @@
 | 6 | Parsed | IsDroppable | Boolean | Inverted: 1 = cannot be put down on the ground |
 | 7 | Parsed | IsTradable | Boolean | Inverted: 1 = no trading. Gates the trade window, private shops and the family warehouse; the client itself refuses such an item in the trade and private shop windows |
 | 8 | Parsed | IsMinilandActionable | Boolean | Miniland-actionable object |
-| 9 | Parsed | IsWarehouse | Boolean | Miniland object that works as a warehouse |
+| 9 | Unknown |  |  |  |
 | 10 | Parsed | Flag9 | Boolean | FLAG bit 9 (appears on beads, medals, raid seals) |
 | 11 | Parsed | Flag1 | Boolean | Set on Mysterious Box (1098) only |
 | 12 | Parsed | Flag2 | Boolean | FLAG bit 11 (set on mounts + raid items + partner equipment) |
@@ -97,6 +97,7 @@
 | HitRate | Int16 | DATA[varies] | Hit rate |
 | Hp | Int16 | DATA[varies] | Hp bonus on equip |
 | IsHardcoreRaidSeal | Boolean | DATA[5] on raid seals | 1 on the seals that open a raid's hardcore version |
+| IsWarehouse | Boolean | FLAG[6] + FLAG[7] | Miniland object that opens a warehouse; the Tree House sets FLAG[7] alone |
 | ItemType | ItemType | INDEX[0,1] | ItemType composite enum, built from the INDEX pocket even for Raid and Mount items |
 | ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet) | Expiration duration in seconds; DATA[13] is the usage time in hours |
 | LevelJobMinimum | Byte | DATA[varies] | Minimum job level to use/equip |
