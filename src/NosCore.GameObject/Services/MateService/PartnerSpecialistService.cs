@@ -29,6 +29,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
@@ -43,6 +44,7 @@ namespace NosCore.GameObject.Services.MateService
         : IPartnerSpecialistService, ISingletonService
     {
         private const short CooldownSeconds = 30;
+        private const short CoolingDown = -10;
         private const short TransformDelayMilliseconds = 5000;
         private const int TransformEffect = 196;
         private const uint TransformAnimation = 10;
@@ -50,20 +52,51 @@ namespace NosCore.GameObject.Services.MateService
         public IReadOnlyList<SkillDto?> Skills(PlayerComponentBundle owner, Mate partner) =>
             partner.SpecialistSkills(owner.Inventory, partnerSkillCatalog);
 
-        public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target)
+        public async Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target)
         {
             if (!owner.Mates.TryGetValue(mateTransportId, out var partner)
                 || partner.Specialist(owner.Inventory) is not { } card)
             {
-                return Task.FromResult(false);
+                return false;
             }
 
             var skills = Skills(owner, partner);
             var index = skills.ToList().FindIndex(s => s?.CastId == slot);
-            return index < 0 || skills[index] is not { } skill
-                ? Task.FromResult(false)
-                : MateSkillCast.CastAsync(owner, partner, skill, target, battleService, distanceCalculator,
-                    clock.GetCurrentInstant(), card.PartnerSkillRank(index));
+            if (index < 0 || skills[index] is not { } skill
+                || !await MateSkillCast.CastAsync(owner, partner, skill, target, battleService, distanceCalculator,
+                    clock.GetCurrentInstant(), card.PartnerSkillRank(index)))
+            {
+                return false;
+            }
+
+            if (partner.Entity is { } entity && entity.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt))
+            {
+                entity.PendingResets[index] = readyAt;
+            }
+
+            return true;
+        }
+
+        // The client takes every skill of a new list as ready, so the ones still cooling down follow it.
+        private async Task ShowCooldownsAsync(PlayerComponentBundle owner, MateComponentBundle partner, IReadOnlyList<SkillDto?> skills)
+        {
+            var now = clock.GetCurrentInstant();
+            for (var slot = 0; slot < skills.Count; slot++)
+            {
+                if (skills[slot] is not { } skill || !partner.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) || readyAt <= now)
+                {
+                    continue;
+                }
+
+                partner.PendingResets[slot] = readyAt;
+                await owner.SendPacketAsync(new PsrPacket
+                {
+                    Type = CoolingDown,
+                    SkillSlot = (byte)slot,
+                    Maximum = skill.Cooldown,
+                    Value = (short)Math.Max(0, skill.Cooldown - (int)((readyAt - now).TotalMilliseconds / 100)),
+                });
+            }
         }
 
         public async Task ToggleAsync(PlayerComponentBundle owner)
@@ -174,6 +207,7 @@ namespace NosCore.GameObject.Services.MateService
             if (partner.SpecialistMorph != null)
             {
                 await owner.SendPacketAsync(partnerSkills.GeneratePski());
+                await ShowCooldownsAsync(owner, entity, partnerSkills);
             }
 
             await SendAsync(owner, entity.GenerateOut());
