@@ -21,10 +21,11 @@ public static class DamageModifiers
     // Damage received in PvP is reduced by at most 75%.
     private const int MaxPvpDefencePercent = 75;
 
-    public static int PvpDamage(int damage, CombatStats attacker, CombatStats defender) =>
+    // Halving never turns a blow that lands into one that does nothing.
+    public static int PvpDamage(int damage, CombatStats attacker, CombatStats defender) => damage <= 0 ? damage : Math.Max(1,
         (int)((long)damage / 2
             * Math.Max(0, 100 + attacker.PvpAttackPercent + FactionDamagePercent(attacker, defender)) / 100
-            * (100 - Math.Min(MaxPvpDefencePercent, defender.PvpDefencePercent)) / 100);
+            * (100 - Math.Min(MaxPvpDefencePercent, defender.PvpDefencePercent)) / 100));
 
     private static int FactionDamagePercent(CombatStats attacker, CombatStats defender) => defender.Faction switch
     {
