@@ -669,6 +669,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(true, 0, 260)]
+        [DataRow(false, 0, 0)]
+        [DataRow(true, 2, 0)]
+        public void AMonstersNeutralSkillCarriesItsElementAndRate(bool isMonster, int skillElement, int expected)
+        {
+            var attacker = StatsBuilder.Default() with { IsMonster = isMonster, HitRate = 1000, MinHit = 100, MaxHit = 100, Element = 1, ElementRate = 100 };
+            int Hit(CombatStats with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
+                    .Calculate(with, StatsBuilder.Default(), MeleeSkill with { Element = (byte)skillElement }).Damage;
+
+            // (100 + 100) x 100% x 1.3 against a neutral target.
+            Assert.AreEqual(expected, Hit(attacker) - Hit(attacker with { Element = 0 }));
+        }
+
+        [TestMethod]
         public void AnArmouredPlayerStillTakesAMonstersElementalShare()
         {
             var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };

@@ -24,7 +24,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 14 | DefenceTakenOff | Takes the defence off the damage. |  |
 | 15 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
 | 16 | FairySurge | Adds the points whose chance rolls to the worn fairy's element, for this hit. | ElementRate, FairyElementChance |
-| 17 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, skill.Element |
+| 17 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
 | 18 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
 | 19 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
 | 20 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
@@ -54,7 +54,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | 9 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
 | 10 | DefenceTakenOff | Takes the defence off the damage. |  |
 | 11 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
-| 12 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, skill.Element |
+| 12 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, IsMonster, skill.Element |
 | 13 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
 | 14 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
 | 15 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |

@@ -36,18 +36,18 @@ public static class ElementalDamage
             _ => 0,
         };
 
-        // A neutral skill borrows the fairy's element without its rate, so only flat points count.
-        var rate = skill.Element == 0 ? 0 : attacker.ElementRate + attacker.ElementRateSp;
+        // A player's neutral skill borrows the fairy's element without its rate, so only flat points count.
+        var rate = skill.Element == 0 && !attacker.IsMonster ? 0 : attacker.ElementRate + attacker.ElementRateSp;
         var elementalDamage = (attack + 100) * (rate / 100.0) + attacker.ElementalAttack;
         elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }
 
     // A skill carries the attacker's element when it has the same one, and so does a neutral skill of a
-    // player who is not transformed.
+    // monster or of a player who is not transformed.
     public static byte HitElement(CombatStats attacker, SkillInfo skill) =>
         !attacker.ElementNullified
-        && (skill.Element == attacker.Element || (skill.Element == 0 && attacker is { IsPlayer: true, IsTransformed: false }))
+        && (skill.Element == attacker.Element || (skill.Element == 0 && attacker is { IsMonster: true } or { IsPlayer: true, IsTransformed: false }))
             ? attacker.Element
             : (byte)0;
 }
