@@ -12,3 +12,5 @@ what changed, and the service sends every packet of that row, to the people each
 | SpecialistLevel | stat, st, sc, lev |  |  |  |  |
 | Class | stat, sc, lev | eq | in |  |  |
 | Gender | eq, p_sex |  | in |  |  |
+| Hair | eq |  | in |  |  |
+| WornGear | equip, sc | eq |  |  |  |

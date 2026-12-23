@@ -45,7 +45,8 @@ namespace NosCore.GameObject.Tests.Services.PlayerRefreshService
         private static readonly string[] Shown =
         [
             nameof(PlayerComponentBundle.Level), nameof(PlayerComponentBundle.JobLevel), nameof(PlayerComponentBundle.HeroLevel),
-            nameof(PlayerComponentBundle.Class), nameof(PlayerComponentBundle.Gender),
+            nameof(PlayerComponentBundle.Class), nameof(PlayerComponentBundle.Gender), nameof(PlayerComponentBundle.HairStyle),
+            nameof(PlayerComponentBundle.HairColor),
         ];
 
         [TestMethod]
