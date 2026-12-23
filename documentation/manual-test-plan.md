@@ -8615,7 +8615,8 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] A visitor can play and earn rewards but cannot open the management or gifts window of the
       owner's object
 - [ ] Choosing a reward takes durability from the object: 10, 15, 20, 25 or 30 for reward
-      levels 1 to 5 (check the Durability window before and after). A reward refused for lack of
+      levels 1 to 5 of a Basic object, the Typewriter and the Memory Table, 5, 5, 5, 7 or 10 for a Good
+      object and 7, 7, 7, 10 or 15 for a Great one (check the Durability window before and after). A reward refused for lack of
       production points takes none. At 0 durability, Start Game says the object needs repairing
 - [ ] A chosen reward appears in its inventory slot at once, with the "received" chat line, without
       relogging. With that pocket full, the reward arrives in the parcel box instead. Items from

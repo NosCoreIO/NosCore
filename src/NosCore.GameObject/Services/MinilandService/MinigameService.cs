@@ -198,14 +198,14 @@ namespace NosCore.GameObject.Services.MinilandService
 
             table.Object.SetBoxAmount(tier, 0);
 
-            var opened = new List<MloPmgSubPacket>();
-            foreach (var (vnum, total) in gifts.Take(GiftSlots))
+            foreach (var (vnum, total) in gifts)
             {
                 await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total));
-                opened.Add(new MloPmgSubPacket { BoxVNum = vnum, BoxAmount = total });
             }
 
-            await SendGiftsAsync(table, opened);
+            // A box can hold more kinds of item than the window has places for.
+            await SendGiftsAsync(table, gifts.Take(GiftSlots)
+                .Select(gift => new MloPmgSubPacket { BoxVNum = gift.Key, BoxAmount = gift.Value }).ToList());
         }
 
         public Task ShowGiftsAsync(MinigameTable table) => SendGiftsAsync(table, []);
@@ -268,7 +268,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minilandPoints.GetDurabilityCost(tier));
+            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minigameRewards.GetDurabilityCost(table.MinigameVNum, tier));
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
