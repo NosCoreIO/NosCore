@@ -7,6 +7,7 @@
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NodaTime;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BlackListService;
@@ -204,15 +205,45 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            if (!await familyService.RemoveMemberAsync(family.FamilyId, session.Character.CharacterId, session.Character.CharacterId))
+            if (await RemoveOneselfAsync(family, session.Character.CharacterId, session.Character.Name))
             {
-                await ReloadAsync(family, session.Character.CharacterId);
-                return;
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.LeftFamily));
             }
 
-            await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, session.Character.Name);
-            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.LeftFamily));
             await ReloadAsync(family, session.Character.CharacterId);
+        }
+
+        public async Task<bool> LeaveForDeletionAsync(ClientSession session, CharacterDto character)
+        {
+            if (await familyService.GetFamilyAsync(character.CharacterId) is not { } family)
+            {
+                return true;
+            }
+
+            if (family.AuthorityOf(character.CharacterId) == FamilyAuthority.Head)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyHeadCanNotLeave));
+                return false;
+            }
+
+            if (!await RemoveOneselfAsync(family, character.CharacterId, character.Name))
+            {
+                return false;
+            }
+
+            await ReloadAsync(family, character.CharacterId);
+            return true;
+        }
+
+        private async Task<bool> RemoveOneselfAsync(Family family, long characterId, string name)
+        {
+            if (!await familyService.RemoveMemberAsync(family.FamilyId, characterId, characterId))
+            {
+                return false;
+            }
+
+            await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, name);
+            return true;
         }
 
         public async Task ChangeRightAsync(ClientSession session, Packets.Enumerations.FamilyAuthority memberType, byte authorityId, byte value)

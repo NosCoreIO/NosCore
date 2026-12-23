@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Dto;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
@@ -20,6 +21,9 @@ namespace NosCore.GameObject.Services.FamilyService
         Task DismissAsync(ClientSession session, string? characterName);
 
         Task LeaveAsync(ClientSession session);
+
+        // False when the character has to stay: a head hands the family over or disbands it first.
+        Task<bool> LeaveForDeletionAsync(ClientSession session, CharacterDto character);
 
         Task ChangeRightAsync(ClientSession session, FamilyAuthority memberType, byte authorityId, byte value);
 

@@ -40,6 +40,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // Without a medal a listing worth up to 100 000 gold costs this much to put up.
         private const long ListingTax = 500;
 
+        private const long MaxGold = 1_000_000_000;
+
         private static readonly RequestNpcPacket TalkToTheBroker = new() { Type = VisualType.Npc, TargetId = WorldData.Broker };
 
         private static readonly NrunPacket OpenTheBazaar = new()
@@ -633,6 +635,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync(bought, Gold(800), "Bob's gold after buying two");
             Assert.AreEqual(6, await StoredSeedsAsync(buyer.CharacterId));
             Assert.AreEqual(3, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount, "three are still for sale");
+        }
+
+        [TestMethod]
+        public async Task AnUnsoldListingIsTakenBackWithTheGoldNearlyFull()
+        {
+            var seller = await SellerAsync(MaxGold, 5);
+            await using var alice = await Harness.EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 1000);
+            var id = await FindAsync(alice, seller.CharacterId);
+            var collected = alice.Mark();
+
+            await alice.SendAsync(Collect(id, 0, 5, 1000));
+
+            await alice.ExpectSinceAsync(collected, Bag(0, 5), "all five back in the bag");
+            Assert.AreEqual(MaxGold - ListingTax, (await Harness.StoredAsync(seller.CharacterId)).Gold);
+            Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length, "the listing is gone");
         }
     }
 }

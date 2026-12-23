@@ -13,6 +13,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
+using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -595,6 +597,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await bob.NoneSinceAsync<ParcelPacket>(again, null, TimeSpan.FromSeconds(1)));
             Assert.IsTrue(await bob.NoneSinceAsync<IvnPacket>(again, null, TimeSpan.Zero), "nothing goes to the bag");
+        }
+
+        [TestMethod]
+        public async Task ARenamedCharacterStillFindsAndDeletesItsNotesInTheReceivedBox()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116, configure: c => c.ShouldRename = true);
+            await using var alice = await Harness.EnterAsync(sender);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
+            await using var bob = Harness.Client(receiver);
+            await bob.ConnectAsync();
+            await bob.SendAsync(new CharRenamePacket { Slot = receiver.Slot, Name = "Re" + receiver.Name });
+            await bob.ExpectAsync<SuccessPacket>(null, "the rename accepted");
+
+            await bob.EnterWorldAsync(receiver.Slot);
+
+            var note = await bob.ExpectSinceAsync<PostPacket>(0, p => p.Type == PostPacketType.Listed, "the note");
+            Assert.AreEqual((MailBoxType.Received, sender.Name), (note.PostType, note.SenderName));
+            await bob.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = note.Id });
+            var deleted = await bob.ExpectAsync<PostPacket>(p => p.Type == PostPacketType.Deleted, "the note leaving the box");
+            Assert.AreEqual((MailBoxType.Received, note.Id), (deleted.PostType, deleted.Id));
         }
     }
 }
