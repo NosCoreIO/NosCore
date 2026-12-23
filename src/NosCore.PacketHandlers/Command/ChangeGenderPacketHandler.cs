@@ -10,16 +10,17 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class ChangeGenderPacketHandler : PacketHandler<ChangeGenderPacket>, IWorldPacketHandler
+    public class ChangeGenderPacketHandler(IPlayerRefreshService playerRefresh) : PacketHandler<ChangeGenderPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(ChangeGenderPacket _, ClientSession session)
         {
-            await session.ChangeGenderAsync();
+            await session.Character.ChangeGenderAsync(playerRefresh);
         }
     }
 }

@@ -206,6 +206,7 @@ namespace NosCore.Tests.Shared
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
+            Fixture.UseReal<GameObject.Services.PlayerRefreshService.IPlayerRefreshService, GameObject.Services.PlayerRefreshService.PlayerRefreshService>();
             Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
             Fixture.UseReal<GameObject.Services.ShellOptionService.IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();

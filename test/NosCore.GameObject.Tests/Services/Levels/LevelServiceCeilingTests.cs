@@ -21,20 +21,20 @@ namespace NosCore.GameObject.Tests.Services.Levels
     {
         private TestWorld World;
         private ClientSession _session;
-        private LevelService _levelService;
+        private ExperienceProgressionService _progression;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _levelService = World.Create<LevelService>();
+            _progression = World.Create<ExperienceProgressionService>();
         }
 
         [TestMethod]
         public async Task ALevelPastTheTableStopsAtTheMaximumLevel()
         {
-            await _levelService.SetLevelAsync(_session.Character, byte.MaxValue);
+            await _progression.SetLevelAsync(_session.Character, byte.MaxValue);
 
             Assert.AreEqual(new Experience().MaxLevel, _session.Character.Level);
         }
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.Levels
         {
             _session.Character.Class = characterClass;
 
-            await _levelService.SetJobLevelAsync(_session.Character, byte.MaxValue);
+            await _progression.SetJobLevelAsync(_session.Character, byte.MaxValue);
 
             Assert.AreEqual(new JobExperience().GetMaxLevel(characterClass), _session.Character.JobLevel);
         }
@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.Levels
         [TestMethod]
         public async Task AHeroLevelPastTheTableStopsAtTheMaximumHeroLevel()
         {
-            await _levelService.SetHeroLevelAsync(_session.Character, byte.MaxValue);
+            await _progression.SetHeroLevelAsync(_session.Character, byte.MaxValue);
 
             Assert.AreEqual(new HeroExperience().MaxLevel, _session.Character.HeroLevel);
         }

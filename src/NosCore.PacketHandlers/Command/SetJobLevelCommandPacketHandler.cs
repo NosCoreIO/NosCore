@@ -12,12 +12,12 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetJobLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService, ILevelService levelService)
+    public class SetJobLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IExperienceProgressionService progression)
         : SelfOrRemoteStatHandler<SetJobLevelCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateJobLevel)
     {
         protected override long Value(SetJobLevelCommandPacket packet) => packet.Level;
 
         protected override Task ApplyToSelfAsync(SetJobLevelCommandPacket packet, ClientSession session) =>
-            levelService.SetJobLevelAsync(session.Character, packet.Level);
+            progression.SetJobLevelAsync(session.Character, packet.Level);
     }
 }

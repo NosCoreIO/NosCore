@@ -11,12 +11,9 @@ using JetBrains.Annotations;
 using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.ExperienceService;
-using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 
@@ -24,8 +21,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
 {
     // The level-up only allows champion levels; arriving in the Forgotten Archipelago opens them.
     [UsedImplicitly]
-    public sealed class ChampionUnlockHandler(IHeroExperienceService heroExperienceService, ILevelService levelService,
-        IVitalityService vitalityService, IPubSubHub pubSubHub, List<TeleporterDto> teleporters)
+    public sealed class ChampionUnlockHandler(IHeroExperienceService heroExperienceService, IPlayerRefreshService playerRefresh,
+        IVitalityService vitalityService, List<TeleporterDto> teleporters)
     {
         [UsedImplicitly]
         public async Task HandleAsync(MapInstanceEnteredEvent evt)
@@ -42,22 +39,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             character.HeroLevelXp = 0;
             vitalityService.Refresh(character);
 
-            await character.SendPacketAsync(character.GenerateStat());
-            await character.SendPacketAsync(character.GenerateStatInfo());
-            await character.SendPacketAsync(levelService.GenerateLev(character));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelUnlocked));
-            await character.RefreshGroupPanelsAsync();
-
-            if (character.Family is { } family)
-            {
-                await pubSubHub.AnnounceAsync(new FamilyMemberLevelData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterId = character.CharacterId,
-                    Level = character.Level,
-                    HeroLevel = character.HeroLevel
-                });
-            }
+            await playerRefresh.ShowAsync(character, PlayerChange.ChampionLevel);
         }
     }
 }

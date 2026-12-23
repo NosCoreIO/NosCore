@@ -255,6 +255,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task ALevelRewardRaisesALowerLevel()
         {
+            World.Inject<IExperienceProgressionService>(World.Create<ExperienceProgressionService>());
             Character.Level = 10;
             Prize(new QuestRewardDto { RewardType = QuestRewardType.LevelAndJobLevel, Data = 20, SecondData = 5 });
 
