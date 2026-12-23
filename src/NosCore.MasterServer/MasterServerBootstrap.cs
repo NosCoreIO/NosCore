@@ -138,6 +138,7 @@ namespace NosCore.MasterServer
             services.AddHostedService<MasterServer>();
             services.AddHostedService<ChannelPresenceMonitor>();
             services.AddHostedService<BazaarExpiryMonitor>();
+            services.AddHostedService<MissedMailMonitor>();
         }
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)

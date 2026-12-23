@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             _service = new GameObject.Services.MailService.MailService(mails.Object, itemInstances.Object, _pubSubHub.Object,
                 channels.Object, new ItemCatalog(_items), World.CreateItemGenerator(_items),
-                _parcelRegistry.Object, characters.Object);
+                _parcelRegistry.Object, characters.Object, World.Clock);
         }
 
         private static MailDto Gift(long? senderId = SenderId, long receiverId = ReceiverId) =>

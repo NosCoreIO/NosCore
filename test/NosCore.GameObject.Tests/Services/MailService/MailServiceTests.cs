@@ -132,6 +132,40 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
+        public async Task AMailStoredByAChannelThatWentDownIsShownAfterAMinute()
+        {
+            var mail = await StoredMailAsync(isSenderCopy: false);
+            ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(new ConcurrentDictionary<long, MailData>());
+            ParcelRegistry.Setup(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()))
+                .Returns((long _, bool _, MailData shown) =>
+                {
+                    shown.MailDto.BoxNumber = 4;
+                    return true;
+                });
+            World.Freeze<Mock<IPubSubHub>>().Setup(s => s.GetSubscribersAsync()).ReturnsAsync([]);
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync([]);
+
+            await Service.ShowMissedAsync();
+            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
+            World.Clock.AdvanceMinutes(1);
+            await Service.ShowMissedAsync();
+            await Service.ShowMissedAsync();
+
+            ParcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.Is<MailData>(m => m.MailDto.MailId == mail.MailId)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TheSendersCopyOfAMailIsNotShownToItsReceiver()
+        {
+            await StoredMailAsync(isSenderCopy: true, senderId: CharacterId);
+            World.Clock.AdvanceMinutes(1);
+
+            await Service.ShowMissedAsync();
+
+            ParcelRegistry.Verify(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task OpeningAnUnknownMailChangesNothing()
         {
             Assert.IsNull(await Service.EditMailAsync(99, Opened()));
@@ -193,6 +227,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 IsSenderCopy = isSenderCopy,
                 Title = "title",
                 Message = "message",
+                Date = World.Clock.GetCurrentInstant(),
             })).NotNull();
 
         private static ConcurrentDictionary<long, MailData> Box(MailDto mail, long slot)

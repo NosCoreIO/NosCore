@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             var service = new GameObject.Services.MailService.MailService(_mails.Object, _itemInstances.Object,
                 pubSubHub.Object, channels.Object, new ItemCatalog(_items),
                 World.CreateItemGenerator(_items),
-                _registry, _characters.Object);
+                _registry, _characters.Object, World.Clock);
 
             var results = await Task.WhenAll(Enumerable.Range(0, MailCount).Select(_ => Task.Run(() =>
                 service.SendMailAsync(new MailDto { SenderId = SenderId, ReceiverId = ReceiverId, Title = "gift" },
