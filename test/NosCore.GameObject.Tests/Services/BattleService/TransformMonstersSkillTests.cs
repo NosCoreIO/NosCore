@@ -75,15 +75,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public Task TheMonstersInReachBecomeTheOtherKindOnTheirCell() =>
-            new Spec("The cry turns the eggs in its reach, and nothing else")
+        public Task TheMonstersBecomeTheOtherKindOnTheirCell() =>
+            new Spec("The cry turns every egg, however far, and nothing else")
                 .Given(A_StandsAt_, Egg, (short)32, (short)31)
-                .And(A_StandsAt_, Egg, (short)10, (short)30)
-                .And(A_StandsAt_, Egg, (short)9, (short)30)
+                .And(A_StandsAt_, Egg, (short)6, (short)30)
                 .And(A_StandsAt_, Bystander, (short)31, (short)30)
                 .WhenAsync(TheKingCriesAsync)
-                .Then(TheStanding_ShouldBeAt_, Eggy, new[] { (10, 30), (32, 31) })
-                .And(TheStanding_ShouldBeAt_, Egg, new[] { (9, 30) })
+                .Then(TheStanding_ShouldBeAt_, Eggy, new[] { (6, 30), (32, 31) })
+                .And(TheStanding_ShouldBeAt_, Egg, System.Array.Empty<(int, int)>())
                 .And(TheStanding_ShouldBeAt_, Bystander, new[] { (31, 30) })
                 .ExecuteAsync();
 

@@ -61,7 +61,7 @@ public interface ISummonService
     // Type 80 subtype 1 on a skill: the caster's dark clones appear around it, each after the skill's target.
     Task SummonClonesAsync(IAliveEntity caster, IAliveEntity target, short skillVNum, IEnumerable<BCardDto> cards);
 
-    // Type 46 subtype 4 on a skill, "Transforms %s into %s": every monster of the first kind in the skill's reach becomes one of the second.
+    // Type 46 subtype 4 on a skill, "Transforms %s into %s": every monster of the first kind on the map becomes one of the second.
     Task TransformMonstersAsync(IAliveEntity caster, SkillInfo skill);
 
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
@@ -94,7 +94,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
             => random.RollsPercent(card.FirstData) ? 1 : 0,
         _ => 0,
-    });
+    }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : Spread);
 
     public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
         ? Task.CompletedTask
@@ -346,9 +346,9 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
                     continue;
                 }
 
+                // Traces show some changing beyond the skill's range, and none left behind.
                 var changing = map.EnumerateMonsters()
-                    .Where(monster => monster.IsAlive && monster.VNum == change.FirstData
-                        && TargetResolver.WithinRange(caster.PositionX, caster.PositionY, monster.PositionX, monster.PositionY, skill.TargetRange))
+                    .Where(monster => monster.IsAlive && monster.VNum == change.FirstData)
                     .ToList();
                 foreach (var monster in changing)
                 {
@@ -549,9 +549,20 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
     private const int AllySpread = 1;
 
+    // Next to a wall most draws miss; without a few more the summons would pile up on their caster's cell.
+    private const int CellAttempts = 5;
+
     private (short X, short Y) CellNear(Map.Map map, short x, short y, int spread)
     {
-        var cell = ((short)(x + random.Next(-spread, spread + 1)), (short)(y + random.Next(-spread, spread + 1)));
-        return map.IsWalkable(cell.Item1, cell.Item2) ? cell : (x, y);
+        for (var attempt = 0; attempt < CellAttempts; attempt++)
+        {
+            var cell = ((short)(x + random.Next(-spread, spread + 1)), (short)(y + random.Next(-spread, spread + 1)));
+            if (map.IsWalkable(cell.Item1, cell.Item2))
+            {
+                return cell;
+            }
+        }
+
+        return (x, y);
     }
 }

@@ -530,59 +530,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AMonsterLeftAliveHatchesIntoAnotherAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
-            });
-            await run.StartAsync();
-
-            World.Clock.AdvanceSeconds(6);
-            await run.TickAsync();
-            CollectionAssert.AreEqual(new[] { Grunt }, AliveIn(_first));
-
-            World.Clock.AdvanceSeconds(1);
-            await run.TickAsync();
-            CollectionAssert.AreEqual(new[] { Villager }, AliveIn(_first));
-            Assert.AreEqual((short)1, _first.EnumerateMonsters().Single(s => s.IsAlive).PositionX);
-        }
-
-        [TestMethod]
-        public async Task AMonsterKilledInTimeDoesNotHatchAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
-            });
-            await run.StartAsync();
-            _first.EnumerateMonsters().Single().IsAlive = false;
-
-            World.Clock.AdvanceSeconds(7);
-            await run.TickAsync();
-
-            Assert.AreEqual(0, AliveIn(_first).Length);
-        }
-
-        [TestMethod]
-        public async Task AHatchedTargetIsStillATargetAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager), IsTarget: true))
-            });
-            await run.StartAsync();
-
-            World.Clock.AdvanceSeconds(7);
-            await run.TickAsync();
-
-            Assert.IsTrue(_first.EnumerateMonsters().Single(s => s.IsAlive).IsTarget);
-        }
-
-        private static short[] AliveIn(MapInstance room) =>
-            room.EnumerateMonsters().Where(s => s.IsAlive).Select(s => s.VNum).ToArray();
-
-        [TestMethod]
         public async Task EachRoomCountsItsOwnKillsBeforeTheScriptHearsOfThemAsync()
         {
             var counted = new List<int>();

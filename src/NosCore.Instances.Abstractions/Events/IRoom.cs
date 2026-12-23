@@ -143,11 +143,11 @@ namespace NosCore.Instances.Abstractions
         // One of those a target locker counts, marked as such for the players.
         IMonster Target();
 
-        // Replaced on its cell by the into monster if still alive that long after it came.
-        IMonster Hatches(TimeSpan after, short into);
-
         // Shows its HP bar to the players in its room.
         IMonster Boss();
+
+        // How far from itself the monsters its own skills bring in may appear.
+        IMonster SummonsWithin(short radius);
 
         // Skills it never casts of its own accord, only when a step casts them or leaps with them.
         IMonster Holds(params short[] skills);

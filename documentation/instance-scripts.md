@@ -129,7 +129,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Count(n)` | That many copies, each placed on its own, so two may share a cell |
 | `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
 | `Target()` | One of those a `ClearedAfterTargets` locker counts |
-| `Hatches(after, vnum)` | Replaced on its cell by that monster if still alive that long after it came |
+| `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
 | `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
@@ -333,7 +333,7 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 |---|---|
 | `IsBoss` | Shows its HP bar to the team |
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
-| `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
+| `SummonSpread` | How far from itself the monsters its own skills bring in may appear |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
 | `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
 | `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |

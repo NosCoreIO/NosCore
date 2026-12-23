@@ -135,6 +135,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
+        public async Task AScriptSetsHowFarAMonstersSummonsMayAppear()
+        {
+            var caster = Pod();
+            caster.SummonSpread = 1;
+            _random.SetupSequence(r => r.Next(-1, 2)).Returns(1).Returns(-1);
+
+            await Summons().SummonAsync(caster,
+                new[] { new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = PiiVnum } });
+
+            var summoned = _map.EnumerateMonsters().Single(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum);
+            Assert.AreEqual(((short)5, (short)1), (summoned.PositionX, summoned.PositionY));
+        }
+
+        [TestMethod]
         public async Task OtherDeathCardsSummonNothing()
         {
             DeathCards(new BCardDto { Type = BCardType.CardType.SpecialEffects, SubType = 11, FirstData = 10 });
