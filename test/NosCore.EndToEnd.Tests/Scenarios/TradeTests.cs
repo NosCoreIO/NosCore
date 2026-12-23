@@ -388,10 +388,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<CtPacket>(approached, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
                 && p.TargetId == alice.CharacterId, "the caster winding up its skill");
             await OpenTradeAsync(alice, bob);
-            await alice.SendAsync(new ExcListPacket { Gold = 400, BankGold = 0 });
-            await bob.ExpectAsync<ServerExcListPacket>(Offer(alice, 400), "Alice's offer");
             var offered = alice.Mark();
             var bobOffered = bob.Mark();
+            await alice.SendAsync(new ExcListPacket { Gold = 400, BankGold = 0 });
+            await bob.ExpectAsync<ServerExcListPacket>(Offer(alice, 400), "Alice's offer");
 
             await alice.ExpectSinceAsync<SuPacket>(offered, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
                 && p.TargetId == alice.CharacterId && p.Damage > 0, "the blow");

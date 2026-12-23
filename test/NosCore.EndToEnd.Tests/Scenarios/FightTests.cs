@@ -592,20 +592,38 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ASkillPressedJustBeforeItsCooldownEndsIsCast()
         {
+            const int attempts = 5;
+            for (var attempt = 0; attempt < attempts; attempt++)
+            {
+                if (await CastsBeforeTheCooldownEndsAsync())
+                {
+                    return;
+                }
+            }
+
+            Assert.Fail("No second cast could be shown to start before the cooldown ended.");
+        }
+
+        // The channel's clock keeps running, so on a slow machine the second press can come after the cooldown: false then.
+        private static async Task<bool> CastsBeforeTheCooldownEndsAsync()
+        {
             const int ownClock = 1;
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 61);
             await Harness.TeachAsync(player, WorldData.SlowSkill);
             await using var alice = await Harness.EnterAsync(player, ownClock);
             var cast = alice.Mark();
+            var sincePress = Stopwatch.StartNew();
             await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
             await alice.ExpectSinceAsync(cast, HitBy(alice, WorldData.SturdyMonster), "the first cast");
             await alice.ExpectSinceAsync<StatPacket>(cast, p => p.Mp < MostMp, "the MP it cost");
             var early = alice.Mark();
 
-            await Harness.Stack.AdvanceClockAsync(ownClock, WorldData.SlowSkillCooldown - TimeSpan.FromMilliseconds(300));
+            var jump = WorldData.SlowSkillCooldown - TimeSpan.FromMilliseconds(300);
+            await Harness.Stack.AdvanceClockAsync(ownClock, jump);
             await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
+            await alice.ExpectSinceAsync<CtPacket>(early, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId, "the second cast");
 
-            await alice.ExpectSinceAsync(early, HitBy(alice, WorldData.SturdyMonster), "the second cast");
+            return sincePress.Elapsed + jump < WorldData.SlowSkillCastTime + WorldData.SlowSkillCooldown;
         }
     }
 }

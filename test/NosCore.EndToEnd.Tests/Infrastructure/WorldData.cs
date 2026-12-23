@@ -176,6 +176,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SlowSkillCastId = 2;
         public const short SlowSkillMp = 20;
         public static readonly TimeSpan SlowSkillCooldown = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan SlowSkillCastTime = TimeSpan.FromMilliseconds(200);
 
         // A swordsman skill that uses up a bandage every time it is cast.
         public const short BandageSkill = 211;
@@ -1125,7 +1126,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { SkillVNum = WeakeningUpgrade, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = WeakeningCard });
             context.Add(new Skill
             {
-                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = 2,
+                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = (short)(SlowSkillCastTime.TotalMilliseconds / 100),
                 Cooldown = (short)(SlowSkillCooldown.TotalMilliseconds / 100), MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
 
