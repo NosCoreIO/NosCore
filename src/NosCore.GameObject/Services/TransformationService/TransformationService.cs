@@ -46,7 +46,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
-            SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService, TimeProvider time)
+            SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
+            BattleService.ISunWolfService sunWolves, TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -93,6 +94,7 @@ namespace NosCore.GameObject.Services.TransformationService
             });
             await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
             await skillService.UnloadSpecialistSkillsAsync(character);
+            await sunWolves.DismissAsync(character);
             await specialistGaugeService.ResetAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
@@ -164,6 +166,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
             await mapInstance.SendPacketAsync(character.GenerateEq());
+            await sunWolves.CallAsync(character);
             await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));
             await mapInstance.SendPacketAsync(new GuriPacket

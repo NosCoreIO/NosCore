@@ -66,6 +66,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(StoredDamageComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
+    typeof(SunWolfOwnerComponent),
+    typeof(SunWolfComponent),
     typeof(SpecialistGaugeComponent),
     typeof(TeleportMarkComponent),
     typeof(EnergyFieldSearchComponent),

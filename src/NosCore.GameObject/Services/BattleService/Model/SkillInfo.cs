@@ -54,7 +54,7 @@ public sealed record SkillInfo(
     int DefenceIgnoredPercent = 0)
 {
     private const byte ChargeType = 4;
-    private const byte DashType = 5;
+    public const byte DashType = 5;
 
     // A charge's cards make the caster's next attack stronger instead of landing when cast.
     public bool IsCharge => Type == ChargeType;

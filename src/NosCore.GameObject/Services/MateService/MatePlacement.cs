@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.MateService
         }
 
         // A mate coming out on its own keeps clear of the squares its teammates already stand on.
-        public static (short X, short Y) Beside(PlayerComponentBundle owner, Map.Map map, Mate mate)
+        public static (short X, short Y) Beside(PlayerComponentBundle owner, Map.Map map, Mate? mate = null)
         {
             var taken = new HashSet<(short, short)>();
             foreach (var other in owner.Mates.Values)

@@ -34,8 +34,18 @@ public static class Hostility
         {
             return AreOpponents(attacker, defender);
         }
+        if (origin is NpcComponentBundle || target is NpcComponentBundle)
+        {
+            return Fighter(origin) is PlayerComponentBundle owner && Fighter(target) is PlayerComponentBundle opponent
+                ? AreOpponents(owner, opponent)
+                : AreEnemies(origin, target);
+        }
         return AreEnemies(origin, target);
     }
+
+    // A Sun Wolf fights the players its owner fights.
+    private static IAliveEntity Fighter(IAliveEntity entity) =>
+        entity is NpcComponentBundle npc && npc.IsSunWolf() ? npc.Summoner() ?? entity : entity;
 
     // Who may be helped, which is not everyone who may not be struck: a pet, a partner or a summon has its
     // player's opponents, and someone who can't fight right now still has theirs.

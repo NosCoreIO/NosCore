@@ -93,7 +93,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 cards.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), World.Clock);
+                World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
+                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock);
         }
 
         [TestMethod]

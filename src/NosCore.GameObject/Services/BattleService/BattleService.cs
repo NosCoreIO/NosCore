@@ -58,6 +58,7 @@ namespace NosCore.GameObject.Services.BattleService
         EquipmentService.IEquipmentStatsService equipmentStats,
         IRandomProvider random,
         SpecialistGaugeService.ISpecialistGaugeService specialistGauges,
+        ISunWolfService sunWolves,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
@@ -192,7 +193,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await PullTogetherAsync(origin, target, skill);
             await ExplodeAsync(origin, explosion);
-            await FinishCastAsync(origin, skill);
+            await FinishCastAsync(origin, skill, target);
             return true;
         }
 
@@ -837,7 +838,7 @@ namespace NosCore.GameObject.Services.BattleService
             return shared.Count == 0 ? Task.CompletedTask : buffService.InflictCasterCardsAsync(owner, shared);
         }
 
-        private async Task FinishCastAsync(IAliveEntity origin, SkillInfo skill)
+        private async Task FinishCastAsync(IAliveEntity origin, SkillInfo skill, IAliveEntity? target = null)
         {
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
             await ShareWithOwnerAsync(origin, skill);
@@ -847,6 +848,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (origin is PlayerComponentBundle player)
             {
                 await followUpSkills.OfferAsync(player, skill);
+                await sunWolves.FollowCastAsync(player, skill, target);
             }
 
             ScheduleCooldownReset(origin, skill);
