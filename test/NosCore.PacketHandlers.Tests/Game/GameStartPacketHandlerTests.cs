@@ -213,8 +213,8 @@ namespace NosCore.PacketHandlers.Tests.Game
             Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
                 .ReturnsAsync(new List<MailData>
                 {
-                    new() { MailId = 1, MailDto = new MailDto { ReceiverId = character.CharacterId, ItemInstanceId = Guid.NewGuid() } },
-                    new() { MailId = 2, MailDto = new MailDto { ReceiverId = character.CharacterId } },
+                    new() { MailId = 1, MailDto = new MailDto { MailId = 1, ReceiverId = character.CharacterId, ItemInstanceId = Guid.NewGuid() } },
+                    new() { MailId = 2, MailDto = new MailDto { MailId = 2, ReceiverId = character.CharacterId } },
                 });
         }
 
