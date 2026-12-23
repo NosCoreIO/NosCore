@@ -404,6 +404,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task LeavingDoesNotShortenALongerWait()
+        {
+            var end = World.Clock.GetCurrentInstant() + Duration.FromDays(3);
+            await _familyWaitDao.TryInsertOrUpdateAsync(new FamilyWaitDto { CharacterId = DeputyId, EndsAt = end }).OrThrowAsync();
+
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+
+            Assert.AreEqual(end, (await _familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == DeputyId)).NotNull().EndsAt);
+        }
+
+        [TestMethod]
         public async Task ADismissedMemberCanJoinAgainAtOnce()
         {
             Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, HeadId, DeputyId));

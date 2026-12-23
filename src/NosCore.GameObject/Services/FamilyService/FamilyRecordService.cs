@@ -161,13 +161,21 @@ namespace NosCore.GameObject.Services.FamilyService
 
             await using var transaction = daoTransactionScope.Begin();
             if (await familyCharacterDao.TryDeleteAsync(membership.FamilyCharacterId) == null
-                || (leaves && await familyWaitDao.TryInsertOrUpdateAsync(WaitOf(characterId, WaitAfterLeaving)) == null))
+                || (leaves && !await StartWaitAsync(characterId, WaitAfterLeaving)))
             {
                 return false;
             }
 
             await transaction.CommitAsync();
             return true;
+        }
+
+        // A founder can leave while still waiting from an earlier disband, and keeps the later end.
+        private async Task<bool> StartWaitAsync(long characterId, Duration length)
+        {
+            var wait = WaitOf(characterId, length);
+            return await familyWaitDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.EndsAt >= wait.EndsAt) != null
+                || await familyWaitDao.TryInsertOrUpdateAsync(wait) != null;
         }
 
         private FamilyWaitDto WaitOf(long characterId, Duration wait) =>
