@@ -16,10 +16,12 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -100,6 +102,23 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 .Then(TheItemShouldBeGone)
                 .And(TheMapShouldBeToldTheMiniPetLeft)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnExpiredWarehouseIsTakenOffTheMiniland()
+        {
+            var service = await World.OpenMinilandAsync(Session);
+            ABagItemExpiringIn_Minutes(0);
+            Item.Type = NoscorePocketType.Miniland;
+            service.AddMinilandObject(new MapDesignObject { MapX = 5, MapY = 5 }, Session.Character.CharacterId, Item);
+            var miniland = World.MapInstanceAccessorService
+                .GetMapInstance(service.GetMiniland(Session.Character.CharacterId).MapInstanceId).NotNull();
+
+            await ExpiredItemsAreRemoved();
+
+            TheItemShouldBeGone();
+            Assert.AreEqual(0, miniland.MapDesignObjects.Count);
+            Assert.IsFalse(miniland.LastPackets.OfType<MlobjPacket>().Single().InUse);
         }
 
         private void AWorn_ExpiringIn_Minutes(EquipmentType slot, int minutes)

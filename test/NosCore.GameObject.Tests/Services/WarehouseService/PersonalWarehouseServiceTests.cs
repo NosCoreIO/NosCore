@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             World.Inject(_items);
             World.Inject(_saves.Object);
             World.Inject(_log.Object);
-            return new PersonalWarehouseService(World.Create<WarehouseTransferService>());
+            return new PersonalWarehouseService(World.Create<WarehouseTransferService>(), warehouse.Object);
         }
 
         private void OwnsAMinilandWarehouse()

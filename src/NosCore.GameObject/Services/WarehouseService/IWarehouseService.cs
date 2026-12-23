@@ -18,6 +18,10 @@ namespace NosCore.GameObject.Services.WarehouseService
     {
         int GetMaxSlots(WarehouseType warehouseType);
 
+        // Brings what an account's characters still store in miniland warehouses of their own into the shared one.
+        // What finds no free slot below size stays where it is until there is room.
+        Task<bool> ShareAsync(long characterId, int size);
+
         Task<List<WarehouseLink>> GetItemsAsync(Guid? id, long? ownerId, WarehouseType warehouseType, byte? slot);
 
         Task<List<WarehouseItem>> GetWarehouseItemsAsync(long ownerId, WarehouseType warehouseType);

@@ -18,6 +18,7 @@ namespace NosCore.Database.Entities
         {
             Character = new HashSet<Character>();
             PenaltyLog = new HashSet<PenaltyLog>();
+            Warehouses = new HashSet<Warehouse>();
         }
 
         [Key]
@@ -46,6 +47,8 @@ namespace NosCore.Database.Entities
         public string? NewAuthSalt { get; set; }
 
         public virtual ICollection<PenaltyLog> PenaltyLog { get; set; }
+
+        public virtual ICollection<Warehouse> Warehouses { get; set; }
 
         [MaxLength(45)]
         public string? RegistrationIp { get; set; }

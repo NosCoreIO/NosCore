@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Database;
 using NosCore.GameObject.Services.WarehouseService;
@@ -33,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private IDao<WarehouseItemDto, Guid> WarehouseItemDao;
         private IDao<WarehouseDto, Guid> WarehouseDao;
         private IDao<IItemInstanceDto?, Guid> ItemInstanceDao;
+        private IDao<CharacterDto, long> CharacterDao;
         private long OwnerId;
 
         [TestInitialize]
@@ -48,15 +50,19 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             WarehouseDao = new Dao<Database.Entities.Warehouse, WarehouseDto, Guid>(NullLogger<Dao<Database.Entities.Warehouse, WarehouseDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
             ItemInstanceDao = new Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
 
+            CharacterDao = new Dao<Database.Entities.Character, CharacterDto, long>(NullLogger<Dao<Database.Entities.Character, CharacterDto, long>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
+
             Service = new GameObject.Services.WarehouseService.WarehouseService(
                 WarehouseItemDao,
                 WarehouseDao,
                 ItemInstanceDao,
+                CharacterDao,
                 new DaoTransactionScope(ContextBuilder),
                 new ItemCatalog(World.ItemList), new FamilyUpgradeService());
 
             var session = await World.CreateSessionAsync();
             OwnerId = session.Character.CharacterId;
+            await CharacterAsync(OwnerId, session.Account.AccountId);
         }
 
         [TestMethod]
@@ -147,6 +153,84 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(saved.Id, link.ItemInstance.Id);
             Assert.AreEqual((await Service.GetWarehouseItemsAsync(1, WarehouseType.FamilyWareHouse)).Single().Id,
                 link.WarehouseItemId);
+        }
+
+        [TestMethod]
+        public async Task TheMinilandWarehouseIsSharedByAnAccountsCharactersOnOneServer()
+        {
+            await CharacterAsync(101, account: 7);
+            await CharacterAsync(102, account: 7);
+            await CharacterAsync(103, account: 8);
+            await CharacterAsync(104, account: 7, server: 1);
+
+            Assert.IsTrue(await Service.DepositItemAsync(101, WarehouseType.Warehouse, Stack(5), 3));
+
+            Assert.AreEqual("3x5", await StoredAsync(102));
+            Assert.AreEqual("", await StoredAsync(103));
+            Assert.AreEqual("", await StoredAsync(104));
+            Assert.IsFalse(await Service.DepositItemAsync(102, WarehouseType.Warehouse, Stack(1), 3));
+        }
+
+        [TestMethod]
+        public async Task ThePartnerBackpackStaysTheCharactersOwn()
+        {
+            await CharacterAsync(101, account: 7);
+            await CharacterAsync(102, account: 7);
+
+            Assert.IsTrue(await Service.DepositItemAsync(101, WarehouseType.PetWarehouse, Stack(5), 3));
+
+            Assert.AreEqual(0, (await Service.GetItemsAsync(null, 102, WarehouseType.PetWarehouse, null)).Count);
+        }
+
+        [TestMethod]
+        public async Task WhatEachCharacterStoredForItselfMovesToTheSharedWarehouse()
+        {
+            await CharacterAsync(101, account: 7);
+            await CharacterAsync(102, account: 7);
+            await OwnWarehouseAsync(101, (0, 5));
+            await OwnWarehouseAsync(102, (0, 6), (4, 7));
+
+            Assert.IsTrue(await Service.ShareAsync(101, 14));
+            Assert.IsFalse(await Service.ShareAsync(102, 14));
+
+            Assert.AreEqual("0x5 1x6 2x7", await StoredAsync(101));
+            Assert.AreEqual(1, (await WarehouseDao.LoadAllAsync()).Count());
+        }
+
+        [TestMethod]
+        public async Task WhatFindsNoRoomInTheSharedWarehouseWaitsForIt()
+        {
+            await CharacterAsync(101, account: 7);
+            await CharacterAsync(102, account: 7);
+            await OwnWarehouseAsync(101, (0, 5));
+            await OwnWarehouseAsync(102, (0, 6), (4, 7));
+
+            await Service.ShareAsync(101, 2);
+            Assert.AreEqual("0x5 1x6", await StoredAsync(101));
+
+            await Service.ShareAsync(102, 14);
+            Assert.AreEqual("0x5 1x6 2x7", await StoredAsync(101));
+        }
+
+        private static ItemInstanceDto Stack(short amount) => new() { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
+
+        private Task CharacterAsync(long id, long account, byte server = 0) =>
+            CharacterDao.TryInsertOrUpdateAsync(new CharacterDto { CharacterId = id, AccountId = account, ServerId = server, Name = $"C{id}", State = CharacterState.Active }).OrThrowAsync();
+
+        private async Task<string> StoredAsync(long characterId) =>
+            string.Join(' ', (await Service.GetItemsAsync(null, characterId, WarehouseType.Warehouse, null))
+                .OrderBy(s => s.Slot).Select(s => $"{s.Slot}x{s.ItemInstance.Amount}"));
+
+        private async Task OwnWarehouseAsync(long characterId, params (short Slot, short Amount)[] items)
+        {
+            var warehouse = new WarehouseDto { Id = Guid.NewGuid(), Type = WarehouseType.Warehouse, CharacterId = characterId };
+            await WarehouseDao.TryInsertOrUpdateAsync(warehouse).OrThrowAsync();
+            foreach (var (slot, amount) in items)
+            {
+                var item = (await ItemInstanceDao.TryInsertOrUpdateAsync(Stack(amount))).NotNull();
+                await WarehouseItemDao.TryInsertOrUpdateAsync(new WarehouseItemDto
+                    { Id = Guid.NewGuid(), WarehouseId = warehouse.Id, ItemInstanceId = item.Id, Slot = slot }).OrThrowAsync();
+            }
         }
 
         [TestMethod]

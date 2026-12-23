@@ -43,7 +43,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private List<ItemDto> MinilandItems => new()
         {
-            new Item { Type = NoscorePocketType.Miniland, VNum = 3000, ItemType = ItemType.Minigame, MinilandObjectPoint = 100 }
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3000, ItemType = ItemType.Minigame, MinilandObjectPoint = 100 },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3112, ItemType = ItemType.House, IsWarehouse = true, ItemValidTime = 3600 }
         };
 
         [TestInitialize]
@@ -103,6 +104,23 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task ATimedWarehousesTimeStartsWhenItIsFirstBuilt()
+        {
+            MinilandObjectExists_(3112);
+            MinilandIsLocked();
+            Assert.IsNull(_minilandObject.ItemInstance.ItemDeleteTime);
+            var end = World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromHours(1));
+
+            await AddingMinilandObject();
+            Assert.AreEqual(end, _minilandObject.ItemInstance.ItemDeleteTime);
+
+            World.Clock.AdvanceMinutes(10);
+            await _minilandObjects.RemoveAsync(_session, 0);
+            await AddingMinilandObject();
+            Assert.AreEqual(end, _minilandObject.ItemInstance.ItemDeleteTime);
+        }
+
+        [TestMethod]
         public async Task AddDuplicateObjectShouldFail()
         {
             await new Spec("Add duplicate object should fail")
@@ -126,9 +144,11 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             miniland.State = MinilandState.Open;
         }
 
-        private void MinilandObjectExists()
+        private void MinilandObjectExists() => MinilandObjectExists_(3000);
+
+        private void MinilandObjectExists_(short vnum)
         {
-            var item = _itemProvider.Create(3000, 1);
+            var item = _itemProvider.Create(vnum, 1);
             _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
             _minilandObject.Type = NoscorePocketType.Miniland;
             _minilandObject.Slot = 0;

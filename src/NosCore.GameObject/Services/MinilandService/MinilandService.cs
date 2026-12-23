@@ -5,7 +5,9 @@
 //
 
 using NosCore.GameObject.Infrastructure;
+using NodaTime;
 using Microsoft.EntityFrameworkCore;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -36,7 +38,7 @@ namespace NosCore.GameObject.Services.MinilandService
     public class MinilandService(IMapInstanceAccessorService mapInstanceAccessorService,
             IFriendHub friendHttpClient, List<MapDto> maps,
             IDao<MinilandDto, Guid> minilandDao, IDao<MinilandObjectDto, Guid> minilandObjectsDao,
-            IDao<PortalDto, int> portalDao, IMinilandRegistry minilandRegistry)
+            IDao<PortalDto, int> portalDao, IMinilandRegistry minilandRegistry, IClock clock)
         : IMinilandService
     {
         public async Task EditAsync(ClientSession session, MLEditPacket packet)
@@ -280,6 +282,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 }
             }
 
+            minilandobject.ItemInstance?.StartUsageTime(clock.GetCurrentInstant());
             miniland.MapDesignObjects.TryAdd(minilandobject.Id, mapObject);
             minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
         }

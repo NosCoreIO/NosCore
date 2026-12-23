@@ -21,8 +21,8 @@ using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
-    // The miniland warehouse and the partner backpack: both belong to the character and differ only in size.
-    public class PersonalWarehouseService(IWarehouseTransferService transfer) : IPersonalWarehouseService
+    // The miniland warehouse, which the account shares, and the character's own partner backpack.
+    public class PersonalWarehouseService(IWarehouseTransferService transfer, IWarehouseService warehouseService) : IPersonalWarehouseService
     {
         private const int PartnerBackpackSize = 50;
 
@@ -43,6 +43,11 @@ namespace NosCore.GameObject.Services.WarehouseService
         public async Task OpenAsync(ClientSession session, WarehouseType warehouseType)
         {
             var slots = Slots(session, warehouseType);
+            if (warehouseType == WarehouseType.Warehouse)
+            {
+                _ = await warehouseService.ShareAsync(slots.OwnerId, slots.Size);
+            }
+
             var items = (await transfer.OpenItemsAsync(session, slots.OwnerId, slots.Type))
                 .Select(s => s.Item.GenerateWarehouseSubPacket(s.Slot)).ToList();
             IPacket packet = warehouseType == WarehouseType.PetWarehouse
