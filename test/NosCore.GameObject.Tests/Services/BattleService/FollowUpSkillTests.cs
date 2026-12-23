@@ -41,6 +41,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short AftershocksCastId = 12;
         private const short MagmaFistCastId = 10;
         private const short BasicAttackCastId = 0;
+        private const short LastTremor = 1933;
+        private const short LastTremorCastId = 13;
 
         private TestWorld World;
         private ClientSession _session;
@@ -73,6 +75,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(AftershocksShouldBeOffered)
                 .And(TheFollowUpShouldBeAnnounced)
                 .And(TheQuicklistIconAt__ShouldShowCastId_, (short)1, (short)1, AftershocksCastId)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFollowUpOffersTheNextOneOnTheKeyOfTheFirst()
+        {
+            await new Spec("A chain of follow-ups stays on the quicklist key of the skill that opened it, even when two follow-ups name each other")
+                .Given(VolcanicRoarIsOnTheQuicklistAt_, (short)1, (short)1)
+                .And(AftershocksAnd_NameEachOther, LastTremor)
+                .WhenAsync(AftershocksHasBeenCast)
+                .Then(TheQuicklistIconAt__ShouldShowCastId_, (short)1, (short)1, LastTremorCastId)
                 .ExecuteAsync();
         }
 
@@ -221,6 +234,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task VolcanicRoarHasBeenCast() =>
             Service.OfferAsync(Player, Skill(VolcanicRoar, VolcanicRoarCastId, new[] { FollowUpCard(_chance, Aftershocks) }));
+
+        private void AftershocksAnd_NameEachOther(short vnum)
+        {
+            Learn(vnum, LastTremorCastId);
+            var catalog = World.Freeze<Mock<INpcCombatCatalog>>();
+            catalog.Setup(c => c.GetSkillBCards(Aftershocks)).Returns(new[] { FollowUpCard(100, vnum) });
+            catalog.Setup(c => c.GetSkillBCards(vnum)).Returns(new[] { FollowUpCard(100, Aftershocks) });
+        }
+
+        private Task AftershocksHasBeenCast() =>
+            Service.OfferAsync(Player, Skill(Aftershocks, AftershocksCastId, new[] { FollowUpCard(100, LastTremor) }));
 
         private async Task ThePlayerCasts_(short castId)
         {
