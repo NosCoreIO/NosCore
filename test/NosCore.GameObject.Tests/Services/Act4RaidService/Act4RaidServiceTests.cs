@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
@@ -65,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _session.Character.PositionY = Gate.MapY;
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Level = 70;
+            _session.Character.Act4Points = 500;
             _session.Character.Family = new Family { FamilyId = 3 };
 
             _factionWar = World.Freeze<Mock<IFactionWarService>>();
@@ -91,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         [TestMethod]
         public async Task AFamilyMemberAtTheOpenGateEntersTheRaid()
         {
-            Assert.IsTrue(await _service.UseGateAsync(_session));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
 
             var room = _runs.Single().Rooms.Values.Single();
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, room, StartX, StartY), Times.Once);
@@ -100,12 +102,52 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task TheGateAsksBeforeTakingThePoints()
+        {
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: false));
+
+            PacketAssert.AreEqual(new QnaiPacket
+            {
+                YesPacket = new PreqPacket { Parameter = 1 },
+                Question = Game18NConstString.ReputationPointsRequiredToEnter,
+                ArgumentType = 4,
+                Game18NArguments = { 500 },
+            }, _session.LastPackets.OfType<QnaiPacket>().Single());
+            Assert.AreEqual(500, _session.Character.Act4Points);
+            NoOneEntered();
+        }
+
+        [TestMethod]
+        public async Task EnteringCostsContributionPoints()
+        {
+            _session.Character.Act4Points = 620;
+
+            await _service.UseGateAsync(_session, confirmed: true);
+
+            Assert.AreEqual(120, _session.Character.Act4Points);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task APlayerShortOfPointsIsTurnedAway(bool confirmed)
+        {
+            _session.Character.Act4Points = 499;
+
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed));
+
+            Assert.AreEqual(Game18NConstString.NotEnoughContributionToEnterRaid, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(499, _session.Character.Act4Points);
+            NoOneEntered();
+        }
+
+        [TestMethod]
         public async Task TheLastHalfHourIsUrgent()
         {
             _factionWar.Setup(s => s.RaidClosesAt(FactionType.Angel))
                 .Returns(World.Clock.GetCurrentInstant() + Duration.FromMinutes(20));
 
-            await _service.UseGateAsync(_session);
+            await _service.UseGateAsync(_session, confirmed: true);
 
             PacketAssert.AreEqual(new DgPacket { RaidType = Act4RaidType.Morcos, Urgency = 2, Seconds = 1200 },
                 _session.LastPackets.OfType<DgPacket>().Single());
@@ -120,10 +162,11 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             other.Character.PositionY = Gate.MapY;
             other.Character.Faction = FactionType.Angel;
             other.Character.Level = 70;
+            other.Character.Act4Points = 500;
             other.Character.Family = new Family { FamilyId = 3 };
 
-            await _service.UseGateAsync(_session);
-            await _service.UseGateAsync(other);
+            await _service.UseGateAsync(_session, confirmed: true);
+            await _service.UseGateAsync(other, confirmed: true);
 
             var room = _runs.Single().Rooms.Values.Single();
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(other, room, StartX, StartY), Times.Once);
@@ -138,10 +181,11 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             other.Character.PositionY = Gate.MapY;
             other.Character.Faction = FactionType.Angel;
             other.Character.Level = 70;
+            other.Character.Act4Points = 500;
             other.Character.Family = new Family { FamilyId = 4 };
 
-            await _service.UseGateAsync(_session);
-            await _service.UseGateAsync(other);
+            await _service.UseGateAsync(_session, confirmed: true);
+            await _service.UseGateAsync(other, confirmed: true);
 
             Assert.AreEqual(2, _runs.Count);
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(other, _runs[1].Rooms.Values.Single(), StartX, StartY), Times.Once);
@@ -152,7 +196,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _session.Character.Family = null;
 
-            Assert.IsTrue(await _service.UseGateAsync(_session));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
 
             Assert.AreEqual(Game18NConstString.FamilyMemberOnlyEnterDungeon, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
             NoOneEntered();
@@ -163,7 +207,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _session.Character.Level = 49;
 
-            Assert.IsTrue(await _service.UseGateAsync(_session));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
 
             PacketAssert.AreEqual(new MsgiPacket
             {
@@ -180,7 +224,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _instances.Setup(s => s.LoadScriptAsync(It.IsAny<string>())).ReturnsAsync((IInstanceScript?)null);
 
-            Assert.IsTrue(await _service.UseGateAsync(_session));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
 
             NoOneEntered();
         }
@@ -191,8 +235,9 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _instances.Setup(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), It.IsAny<MapInstanceType>(), It.IsAny<IInstanceRunHost>()))
                 .ReturnsAsync((ScriptedInstanceRun?)null);
 
-            Assert.IsTrue(await _service.UseGateAsync(_session));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
 
+            Assert.AreEqual(500, _session.Character.Act4Points);
             Assert.AreEqual(Game18NConstString.PortalHasClosed, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
             NoOneEntered();
         }
@@ -202,7 +247,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _factionWar.Setup(s => s.OpenRaid(FactionType.Angel)).Returns((Act4RaidType?)null);
 
-            Assert.IsFalse(await _service.UseGateAsync(_session));
+            Assert.IsFalse(await _service.UseGateAsync(_session, confirmed: true));
 
             NoOneEntered();
         }
@@ -212,7 +257,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _session.Character.PositionX = (short)(Gate.MapX + 3);
 
-            Assert.IsFalse(await _service.UseGateAsync(_session));
+            Assert.IsFalse(await _service.UseGateAsync(_session, confirmed: true));
 
             NoOneEntered();
         }
@@ -222,7 +267,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             _session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
 
-            Assert.IsFalse(await _service.UseGateAsync(_session));
+            Assert.IsFalse(await _service.UseGateAsync(_session, confirmed: true));
 
             NoOneEntered();
         }

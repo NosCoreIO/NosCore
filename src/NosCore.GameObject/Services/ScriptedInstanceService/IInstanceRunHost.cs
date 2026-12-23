@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) => Task.CompletedTask;
 
         // The player answered the revival dialog the host asked when they fell.
-        Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player) => Task.CompletedTask;
+        Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer) => Task.CompletedTask;
 
         Task TickAsync(ScriptedInstanceRun run) => Task.CompletedTask;
 

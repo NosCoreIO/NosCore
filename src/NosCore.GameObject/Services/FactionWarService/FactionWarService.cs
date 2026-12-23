@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.FactionWarService;
 public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
     IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots,
-    IGlacernonWarService war)
+    IGlacernonWarService war, List<MapTypeMapDto> mapTypeMaps)
     : IFactionWarService, ISingletonService
 {
     public static readonly Duration GuardianTime = Duration.FromMinutes(5);
@@ -49,6 +49,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
     private readonly Lock _lock = new();
     private readonly MapSpotDto? _gate = mapSpots.Find(MapSpotType.Act4RaidGate);
+    private readonly HashSet<short> _unknownLand = mapTypeMaps.Where(m => m.MapTypeId == MapTypeType.Act42).Select(m => m.MapId).ToHashSet();
     private readonly Side _angel = new(FactionType.Angel, mapSpots.Find(MapSpotType.Act4GuardianAngel), Game18NConstString.LordMukrajuHasAppearedInThe, PortalType.BlueRaid);
     private readonly Side _demon = new(FactionType.Demon, mapSpots.Find(MapSpotType.Act4GuardianDemon), Game18NConstString.LordMukrajuHasAppearedInThe2, PortalType.DarkRaid);
 
@@ -169,6 +170,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             return false;
         }
 
+        killer.Act4Points += war.GetMonsterKillPoints(AreaOf(killer.MapInstance.Map.MapId));
         var guardianCalled = AddProgress(killer.Faction, war.MonsterKillProgress, out var percentageChanged);
         if (guardianCalled != null)
         {
@@ -328,6 +330,12 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
     private Task RefreshAsync() => Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(GenerateFc(p))));
 
     private IEnumerable<PlayerComponentBundle> Act4Players() => sessionRegistry.GetCharacters(p => p.MapInstance is { IsAct4: true });
+
+    // The raid gate stands in Bitoren Tundra.
+    private GlacernonArea AreaOf(short mapId) =>
+        _unknownLand.Contains(mapId) ? GlacernonArea.UnknownLand
+        : mapId == _gate?.MapId ? GlacernonArea.BitorenTundra
+        : GlacernonArea.Other;
 
     private Side? SideOf(FactionType faction) => faction switch
     {

@@ -584,7 +584,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task ThePlayerAnswersTheRevival()
         {
             _session.LastPackets.Clear();
-            return _run.RevivalAnsweredAsync(_session.Character);
+            return _run.RevivalAnsweredAsync(_session.Character, RevivalType.InPlace);
         }
 
         private void ThePlayerShouldBeAskedToContinueWith_(Game18NConstString question)

@@ -14,6 +14,7 @@ namespace NosCore.PacketHandlers.Movement
 {
     public class PreqPacketHandler(IPortalRequestService portalRequest) : PacketHandler<PreqPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(PreqPacket _, ClientSession session) => portalRequest.UseAsync(session);
+        public override Task ExecuteAsync(PreqPacket packet, ClientSession session) =>
+            portalRequest.UseAsync(session, confirmed: packet.Parameter == 1);
     }
 }

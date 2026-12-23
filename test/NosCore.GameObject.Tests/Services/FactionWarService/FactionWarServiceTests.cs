@@ -66,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 new() { NpcMonsterVNum = 556, Role = MonsterRole.FactionGuardian, MaxHp = 1000, Level = 70 },
             });
             World.MapSpots.Single(s => s.MapSpotType == MapSpotType.Act4RaidGate).MapId = TestWorld.TestMapId;
+            World.Inject(new List<MapTypeMapDto> { new() { MapId = TestWorld.ShopMapId, MapTypeId = MapTypeType.Act42 } });
             _familyContributions = World.Freeze<Mock<IFamilyContributionService>>();
             _service = World.Create<GameObject.Services.FactionWarService.FactionWarService>();
         }
@@ -212,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         [TestMethod]
         public async Task AKillIsCountedForBothPlayers()
         {
-            await new Spec("The killer scores a kill and two points, the victim a death and loses a point")
+            await new Spec("The killer scores a kill and a hundred points, the victim a death and loses a point")
                 .Given(TheDemonHas_Points, 5)
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
                 .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 100)
@@ -227,6 +228,45 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
                 .Given(TheDemonIsLevel_, (byte)30)
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
                 .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AStrongerChampionGivesMorePoints()
+        {
+            await new Spec("A champion who defeats a stronger champion earns more points")
+                .Given(TheirChampionLevelsAre_And_, (byte)10, (byte)20)
+                .WhenAsync(TheAngelKillsTheDemon_Times, 1)
+                .Then(TheAngelShouldHave_Kills_Deaths_Points, 1, 0, 200)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterInBitorenTundraGivesPoints()
+        {
+            await new Spec("Each monster killed in Bitoren Tundra earns thirty points")
+                .WhenAsync(TheAngelKills_Monsters, 2)
+                .Then(TheAngelShouldHave_Kills_Deaths_Points, 0, 0, 60)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterInTheUnknownLandGivesMorePoints()
+        {
+            await new Spec("Each monster killed in the Unknown Land earns seventy-five points")
+                .Given(TheAngelIsOnMap_, TestWorld.ShopMapId)
+                .WhenAsync(TheAngelKills_Monsters, 2)
+                .Then(TheAngelShouldHave_Kills_Deaths_Points, 0, 0, 150)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterElsewhereGivesNoPoints()
+        {
+            await new Spec("A monster killed on any other map of Glacernon earns no points")
+                .Given(TheRaidGateIsOnAnotherMap)
+                .WhenAsync(TheAngelKills_Monsters, 2)
+                .Then(TheAngelShouldHave_Kills_Deaths_Points, 0, 0, 0)
                 .ExecuteAsync();
         }
 
@@ -386,6 +426,20 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private void TheDemonHas_Points(int points) => _demon.Character.Act4Points = points;
 
         private void TheDemonIsLevel_(byte level) => _demon.Character.Level = level;
+
+        private void TheirChampionLevelsAre_And_(byte angel, byte demon)
+        {
+            _angel.Character.HeroLevel = angel;
+            _demon.Character.HeroLevel = demon;
+        }
+
+        private void TheAngelIsOnMap_(short mapId) => _angel.Character.MapInstance = World.GetBaseMap(mapId);
+
+        private void TheRaidGateIsOnAnotherMap()
+        {
+            World.MapSpots.Single(s => s.MapSpotType == MapSpotType.Act4RaidGate).MapId = 134;
+            _service = World.Create<GameObject.Services.FactionWarService.FactionWarService>();
+        }
 
         private void TheDemonIsAnAngel() => _demon.Character.Faction = FactionType.Angel;
 

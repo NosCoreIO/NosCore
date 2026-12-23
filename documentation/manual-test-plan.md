@@ -8843,8 +8843,13 @@ for example map 134. The war is per channel and starts at 0% on every server sta
       in chat, green for angels and red for demons, and the angel bar of the HUD moves to 1%
 - [ ] The demon loses no dignity for that death; the death dialog's save-point answer sends
       the demon to the demon citadel (map 131); an angel who falls is sent to map 130
-- [ ] Right-click the angel: the info card shows one Act 4 kill and two points; the demon's card
-      shows one death. A victim more than ten levels away gives the killer no points
+- [ ] Right-click the angel: the info card shows one Act 4 kill and 100 contribution points; the demon's
+      card shows one death and one point less. A victim more than ten levels away gives no points
+- [ ] Two champions: a victim of the same champion level or lower gives 100 points, up to 5 levels higher
+      150, up to 10 levels 200, up to 20 levels 250, and more than 20 levels apart nothing. A champion and
+      a character without champion levels give each other nothing
+- [ ] Each monster killed in Bitoren Tundra (map 134) gives 30 contribution points and in the Unknown Land
+      (map 153) 75; monsters of the other Glacernon maps give none
 - [ ] A fall in Glacernon to a monster costs dignity as anywhere else
 - [ ] Entering Glacernon opens the faction HUD at the top of the screen with both bars; it
       stays open while moving between Glacernon maps
@@ -8916,6 +8921,8 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       set; on map 134 an angel sees a raid gate at 139/99, a demon does not
 - [ ] An angel without a family pressing the gate reads "Only players who are members of a
       family can enter the raid dungeon."; one below level 60 is told the entry level
+- [ ] With fewer than 500 contribution points the gate says there are not enough of them. With 500 or more it
+      asks "Requires 500 contribution points. Do you want to enter?"; No changes nothing, Yes takes 500
 - [ ] Entering puts the angel in the raid's first map with `dg <raid> 1 <seconds> 0`; a second
       family member arrives in the same run, a member of another family in a run of their own
 - [ ] Half an hour after Mukraju died, a portal to the boss room opens on the first map; from
@@ -8924,7 +8931,9 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       and pressing up sends the player back to map 134
 - [ ] In Calvina and Berios, the boss room portal lands the player on a different cell from one
       raid to the next, and each wave of guards appears on cells scattered over the room
-- [ ] A player who falls in the raid stands up again where they fell 20 seconds later
+- [ ] A player who falls in the raid is asked whether to revive for 1000 contribution points. Yes takes them and
+      stands the player up on the spot with full HP and MP; Yes without enough points, No, or no answer for
+      30 seconds sends the player back beside the gate
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
       raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100 30 seconds later
