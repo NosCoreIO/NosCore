@@ -10,6 +10,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.Shared.I18N;
@@ -18,6 +19,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.SaveService
@@ -25,8 +27,14 @@ namespace NosCore.GameObject.Services.SaveService
     public class SaveService(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
             IEnumerable<ICharacterPart> parts, IDaoTransactionScope daoTransactionScope,
             ILogger<SaveService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
-        : ISaveService
+        : ISaveService, ISingletonService
     {
+        // Every save holds a database connection of its own. The periodic save and a shutdown store everyone online
+        // at once, which would otherwise take every connection the database allows.
+        private const int SavesAtOnce = 16;
+
+        private readonly SemaphoreSlim _slots = new(SavesAtOnce);
+
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
         public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
@@ -40,7 +48,17 @@ namespace NosCore.GameObject.Services.SaveService
         private async Task<bool> SaveAsync(Func<Task<bool>> alongside, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
-            var saved = await TrySaveAsync(characters, alongside);
+            bool saved;
+            await _slots.WaitAsync();
+            try
+            {
+                saved = await TrySaveAsync(characters, alongside);
+            }
+            finally
+            {
+                _slots.Release();
+            }
+
             NosCoreMetrics.SaveDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             if (!saved)
             {

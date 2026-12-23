@@ -8,6 +8,7 @@ using NosCore.Database.Mapping;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -152,6 +153,18 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        [Timeout(60_000, CooperativeCancellation = true)]
+        public async Task EveryoneSavedAtOnceLeavesConnectionsForTheRest()
+        {
+            await new Spec("A server saving everyone online at once only opens a few connections at a time")
+                .WhenAsync(FiftySavesStartingTogether)
+                .ThenAsync(OnlySixteenHoldAConnection)
+                .When(TheyCarryOn)
+                .ThenAsync(EveryOneOfThemRuns)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ChangedOptionsReplaceTheStoredOnesWithTheirItem()
         {
             await new Spec("The new options of an item are stored in place of the old ones, together with its level")
@@ -178,6 +191,39 @@ namespace NosCore.Persistence.Tests
                 .Then(TheSaveFails)
                 .AndAsync(TheStoredSwordIs_WithOnlyAnOptionOf_, FirstLevel, FirstValue)
                 .ExecuteAsync();
+        }
+
+        private readonly TaskCompletionSource _go = new();
+        private Task _everySave;
+        private int _underWay;
+
+        private async Task FiftySavesStartingTogether()
+        {
+            var saveService = World.Create<SaveService>();
+            _everySave = Task.WhenAll(Enumerable.Range(0, 50).Select(_ => Task.Run(() => saveService.SaveAsync(Session, async () =>
+            {
+                Interlocked.Increment(ref _underWay);
+                await _go.Task;
+                return false;
+            }))));
+            while (Volatile.Read(ref _underWay) < 16)
+            {
+                await Task.Delay(10);
+            }
+        }
+
+        private async Task OnlySixteenHoldAConnection()
+        {
+            await Task.Delay(200);
+            Assert.AreEqual(16, Volatile.Read(ref _underWay));
+        }
+
+        private void TheyCarryOn() => _go.SetResult();
+
+        private async Task EveryOneOfThemRuns()
+        {
+            await _everySave.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.AreEqual(50, _underWay);
         }
 
         private void TheSwordReaches_WithAnOptionOf_(byte level, int value)
