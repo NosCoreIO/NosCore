@@ -197,6 +197,8 @@ several times.
       the level-up line. Steps 1145, 1290, 1500 and 1660 raise the level and the job level, step 1950 only the job level
 - [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
       on about five seconds later, not ten, and sitting down or walking to an object answers all along
+- [ ] Win time-space 4 for quest 1526 and play on without pressing its Rewards button: taking quest 1527 pays the
+      1,000 gold by itself, the quest window shows 1527 alone, and the story goes on past quest 1535
 - [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
       (quest 1998, script 1 step 192) appears in the quest window, and each later talk with Mimi Mentor
       (quest 1999) is handed out again too

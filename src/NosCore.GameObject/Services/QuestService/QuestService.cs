@@ -161,6 +161,16 @@ namespace NosCore.GameObject.Services.QuestService
             return true;
         }
 
+        // The client answers for one story quest at a time, and some steps move on without a q_pay for the last one.
+        private async Task PayFinishedStoryQuestsAsync(PlayerComponentBundle character)
+        {
+            foreach (var finished in character.Quests.Values.Where(q => q.CompletedOn == null
+                && q.ObjectivesCompletedOn != null && scripts.HandOut(q.QuestId)).ToList())
+            {
+                await PayAsync(character, finished);
+            }
+        }
+
         private bool HasQPayStep(short questId) => scripts.Any(s =>
             string.Equals(s.StepType, "q_pay", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
 
@@ -232,6 +242,11 @@ namespace NosCore.GameObject.Services.QuestService
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DailyQuestOncePerDay));
                 return false;
+            }
+
+            if (scripts.HandOut(questId))
+            {
+                await PayFinishedStoryQuestsAsync(character);
             }
 
             var added = new CharacterQuest
