@@ -22,7 +22,7 @@ public interface IAggroService
     void Taunt(IAliveEntity mob, IAliveEntity taunter);
 
     // A blow the mob lands on its own target keeps the fight going as much as one it takes.
-    void KeepFighting(IAliveEntity mob, IAliveEntity target);
+    void KeepFighting(IAliveEntity mob, VisualType targetType, long targetId);
 
     void Clear(IAliveEntity mob);
 }

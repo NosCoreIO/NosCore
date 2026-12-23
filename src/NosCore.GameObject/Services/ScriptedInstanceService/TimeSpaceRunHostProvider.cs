@@ -6,6 +6,7 @@
 
 using System;
 using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.TimeSpaceExperienceService;
 using NosCore.Algorithm.TimeSpacePenaltyService;
@@ -28,7 +29,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
     public sealed class TimeSpaceRunHostProvider(IInventoryService inventoryService, Lazy<IMapChangeService> mapChangeService, IGameEventDispatcher gameEvents,
         ITimeSpacePenaltyService timeSpacePenaltyService, ITimeSpaceExperienceService timeSpaceExperienceService,
-        ITimeSpaceScoreService timeSpaceScoreService, ILowLevelBoostService lowLevelBoostService,
+        ITimeSpaceScoreService timeSpaceScoreService, ILowLevelBoostService lowLevelBoostService, ILevelRequirementService levelRequirementService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
         ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
         IActProgressService actProgressService, ILogger<TimeSpaceRunHost> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
@@ -36,7 +37,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         public TimeSpaceRunHost For(ScriptedInstance entrance) =>
             new(inventoryService, entrance, mapChangeService, gameEvents, timeSpacePenaltyService, timeSpaceExperienceService, timeSpaceScoreService,
-                lowLevelBoostService, experienceBonusService, experienceProgression, timeSpaceRecordService, clearRewardService,
+                lowLevelBoostService, levelRequirementService, experienceBonusService, experienceProgression, timeSpaceRecordService, clearRewardService,
                 actProgressService, logger, logLanguage);
     }
 }

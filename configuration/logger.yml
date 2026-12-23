@@ -3,6 +3,9 @@
     Default: Debug
     Override:
       Microsoft: Warning
+      Wolverine: Warning
+      JasperFx: Warning
+      Weasel: Warning
   WriteTo:
   - Name: Console
     Args:

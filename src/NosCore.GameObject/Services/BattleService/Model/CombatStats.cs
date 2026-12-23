@@ -20,7 +20,6 @@ namespace NosCore.GameObject.Services.BattleService.Model;
 // directly without introspecting the underlying entity.
 public readonly record struct CombatStats(
     int Level,
-    int HeroLevel,
     CharacterClassType Class,
     int Morale,
     // Melee profile
@@ -43,9 +42,7 @@ public readonly record struct CombatStats(
     int ElementRateSp,
     // Defence
     int Defence,
-    int DefenceRate,
     int DistanceDefence,
-    int DistanceDefenceRate,
     int MagicDefence,
     int DefenceDodge,
     int DistanceDefenceDodge,
@@ -85,11 +82,17 @@ public readonly record struct CombatStats(
     int WeaponMinDistance = 0,
     int WeaponMaxDistance = 0,
     bool IsPlayer = false,
+    // Set on players only: wearing the specialist, whose skills carry its own element.
+    bool IsTransformed = false,
     IReadOnlyList<ChanceDamage>? ChanceDamage = null,
     IReadOnlyList<ChanceDamageTaken>? ChanceDamageTaken = null,
     IReadOnlyList<LowLevelDamageTaken>? LowLevelDamageTaken = null,
     // Type 24 subtype 1: attack added to hits on one race.
     IReadOnlyList<RaceAttack>? RaceAttack = null,
+    // Type 24 subtype 2: critical chance added to hits on one race.
+    IReadOnlyList<RaceAttack>? RaceCritical = null,
+    // Attack the skill in use adds to its own hit.
+    SkillAttack SkillAttack = default,
     // Set on monsters only, so that race bonuses never match a player.
     MonsterRace? Race = null,
     byte RaceType = 0,
@@ -125,10 +128,16 @@ public readonly record struct CombatStats(
     // Type 37 subtype 32: every hit that lands takes this percentage of the entity's maximum HP,
     // whatever its damage.
     int MaxHpPercentPerHit = 0,
+    // Landed hits that kill this entity, each taking the same share of its maximum HP; 0 when it takes the damage dealt.
+    int HitsToKill = 0,
     // Type 17 subtype 51: this entity's hits weigh the target's level only, not its morale bonuses.
     bool IgnoresEnemyMorale = false,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
+    // Type 1 subtype 5: this entity's melee and ranged attacks never land; magic is untouched.
+    bool PhysicalAttacksMiss = false,
+    // Type 67 subtype 4: percent added to the damage this entity takes from follow-up skills.
+    int ComboDamageTakenPercent = 0,
     // Type 16 subtype 31: this entity's ranged hits keep their full damage at close range.
     bool NoCloseRangePenalty = false,
     // Cells between this entity and the target of the hit being rolled; far unless the caller knows.
@@ -139,18 +148,27 @@ public readonly record struct CombatStats(
     // blow that second strike deals.
     int SecondBasicAttackChance = 0,
     int SecondBasicAttackPercent = 0,
+    IReadOnlyList<SummonedStrike>? SummonedStrikes = null,
     // The cards this entity bears, for effects that count them.
     IReadOnlyCollection<BuffInstance>? Buffs = null,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
     // hits leave the target at 1 HP at least.
     bool CannotDie = false,
+    // Types 57/41 and 62/11: blows land but take no HP.
+    bool KeepsHp = false,
     bool CannotKill = false,
+    // Type 53 subtype 41: the most one of this entity's hits can deal.
+    int? DamageCap = null,
     // Type 6: the critical chance of this entity's hits, and of hits it takes, replaced outright;
     // 0 is "never" and outweighs the other side's override.
     int? CriticalChanceOverride = null,
     int? CriticalReceivedChanceOverride = null,
     // Type 93: percent added to the elemental damage of this entity's own element.
     int ElementPercent = 0,
+    // Types 7 and 8: points added to the elemental share of a hit, of this entity's own element.
+    int ElementalAttack = 0,
+    // Type 42: this entity's hits carry no element.
+    bool ElementNullified = false,
     // Set on monsters only: unlike Race, a NosMate does not carry it.
     bool IsMonster = false,
     // Type 4 subtype 51 and type 96 subtype 3: percent added to hits on monsters.
@@ -171,8 +189,11 @@ public readonly record struct CombatStats(
     int HiddenAttackerDamageTakenPercent = 0,
     // Type 70 subtypes 4 and 5: damage and critical chance added to one skill of this entity.
     IReadOnlyList<SkillBonus>? SkillBonuses = null,
+    IReadOnlyList<SkillBonus>? CriticalFromSkills = null,
     // Type 96 subtype 2: each roll that lands adds Percent points to the worn fairy's element for that hit.
     IReadOnlyList<ChanceDamage>? FairyElementChance = null,
+    // Type 8 subtype 1: each roll that lands raises the attack of that hit, before the target's defence, by Percent.
+    IReadOnlyList<ChanceDamage>? AttackPowerChance = null,
     // Share of its maximum HP this entity has left, read by type 132 subtype 1 on the attacker.
     int HpPercent = 100,
     IReadOnlyList<LowHpTargetDamage>? LowHpTargetDamage = null);
@@ -180,10 +201,23 @@ public readonly record struct CombatStats(
 // Type 132 subtype 1: Percent added to hits on a target with less than HpPercent of its HP.
 public readonly record struct LowHpTargetDamage(int HpPercent, int Percent);
 
+public readonly record struct SkillAttack(int Melee, int Ranged, int Magical)
+{
+    public int Of(AttackKind kind) => kind switch
+    {
+        AttackKind.Ranged => Ranged,
+        AttackKind.Magical => Magical,
+        _ => Melee,
+    };
+}
+
 public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
 // Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
 // Percent. An ElementalHit scope with Element 0 takes any element.
+// A dragon or a hero that may join an attack and adds a share of the damage it dealt.
+public readonly record struct SummonedStrike(int Chance, int Percent, bool SkillsOnly = false);
+
 public readonly record struct ChanceDamage(int Chance, int Percent,
     ChanceDamageScope Scope = ChanceDamageScope.AnyHit, byte Element = 0);
 
@@ -207,22 +241,7 @@ public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Va
 {
     public static RaceAttack FromCard(int race, int value) => new((MonsterRace)(race / 10), (byte)(race % 10), value);
 
-    public static RaceAttack? FromBCard(BCardDto card) => card.Effect() switch
-    {
-        BCardEffect.SpecialisationBuffResistanceIncreaseDamageAgainst => FromCard(card.FirstData, card.SecondData),
-        BCardEffect.SpecialisationBuffResistanceReduceDamageAgainst => FromCard(card.FirstData, -card.SecondData),
-        _ => null,
-    };
-
     public bool Matches(MonsterRace race, byte raceType) => Race == race && RaceType == raceType;
-
-    // Type 24 subtype 2: critical chance added to hits on one race, carried by a skill.
-    public static RaceAttack? CriticalFromBCard(BCardDto card) => card.Effect() switch
-    {
-        BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst => FromCard(card.FirstData, card.SecondData),
-        BCardEffect.SpecialisationBuffResistanceReduceCriticalAgainst => FromCard(card.FirstData, -card.SecondData),
-        _ => null,
-    };
 }
 
 // Percent added to hits on monsters of a race, or of one subtype of it when RaceType is set.

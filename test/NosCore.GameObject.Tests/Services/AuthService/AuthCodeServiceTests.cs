@@ -25,6 +25,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         private IAuthCodeService Service;
         private string? ConsumedAccountName;
         private WorldEntryGrant? Grant;
+        private bool Redeemed;
 
         [TestInitialize]
         public void Setup()
@@ -34,6 +35,98 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             ConsumedAccountName = null;
             Grant = null;
         }
+
+        [TestMethod]
+        public async Task TheRightPasswordIsRefusedOnceAnAddressSpentItsGuesses()
+        {
+            await new Spec("The right password is refused once an address spent its guesses")
+                .Given(WrongPasswordsAreTriedFrom_, "10.0.0.1")
+                .When(TheRightPasswordIsTriedFrom_, "10.0.0.1")
+                .Then(ItShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GuessesFromOneAddressDoNotLockAnother()
+        {
+            await new Spec("Guesses from one address do not lock another")
+                .Given(WrongPasswordsAreTriedFrom_, "10.0.0.1")
+                .When(TheRightPasswordIsTriedFrom_, "10.0.0.2")
+                .Then(ItShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PasswordGuessesComeBackAfterTheWindow()
+        {
+            await new Spec("Password guesses come back after the window")
+                .Given(WrongPasswordsAreTriedFrom_, "10.0.0.1")
+                .And(TheGuessWindowPasses)
+                .When(TheRightPasswordIsTriedFrom_, "10.0.0.1")
+                .Then(ItShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRightPasswordClearsTheWrongOnes()
+        {
+            await new Spec("The right password clears the wrong ones")
+                .Given(AllButOneWrongPasswordAreTriedFrom_, "10.0.0.1")
+                .And(TheRightPasswordIsTriedFrom_, "10.0.0.1")
+                .And(AllButOneWrongPasswordAreTriedFrom_, "10.0.0.1")
+                .When(TheRightPasswordIsTriedFrom_, "10.0.0.1")
+                .Then(ItShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnMfaCodeOfAnEarlierSliceIsRefused()
+        {
+            await new Spec("An MFA code of an earlier slice is refused")
+                .Given(TheMfaCodeOfSlice_IsUsed, 100L)
+                .When(TheMfaCodeOfSlice_IsTried, 99L)
+                .Then(ItShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnMfaCodeOfALaterSliceIsAccepted()
+        {
+            await new Spec("An MFA code of a later slice is accepted")
+                .Given(TheMfaCodeOfSlice_IsUsed, 100L)
+                .When(TheMfaCodeOfSlice_IsTried, 101L)
+                .Then(ItShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        private void WrongPasswordsAreTriedFrom_(string address)
+        {
+            for (var i = 0; i < GuessLimit.WrongAnswersPerWindow; i++)
+            {
+                Service.RedeemPassword(TestAccountName, address, false);
+            }
+        }
+
+        private void AllButOneWrongPasswordAreTriedFrom_(string address)
+        {
+            for (var i = 1; i < GuessLimit.WrongAnswersPerWindow; i++)
+            {
+                Service.RedeemPassword(TestAccountName, address, false);
+            }
+        }
+
+        private void TheRightPasswordIsTriedFrom_(string address) =>
+            Redeemed = Service.RedeemPassword(TestAccountName, address, true);
+
+        private void TheGuessWindowPasses() => Clock.Advance(GuessLimit.Window);
+
+        private void TheMfaCodeOfSlice_IsUsed(long slice) => Service.RedeemMfaCode(TestAccountName, slice);
+
+        private void TheMfaCodeOfSlice_IsTried(long slice) => Redeemed = Service.RedeemMfaCode(TestAccountName, slice);
+
+        private void ItShouldBeRefused() => Assert.IsFalse(Redeemed);
+
+        private void ItShouldBeAccepted() => Assert.IsTrue(Redeemed);
 
         [TestMethod]
         public async Task StoredAuthCodeCanBeConsumed()
@@ -151,6 +244,16 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         }
 
         [TestMethod]
+        public async Task ChannelChangeIsRefusedFromAnotherSession()
+        {
+            await new Spec("Channel change is refused from another session")
+                .Given(AccountIsChangingChannelWithoutMfa)
+                .When(ConsumingChannelChangeFromAnotherSession)
+                .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ChannelChangeIsRefusedOnAnotherChannel()
         {
             await new Spec("Channel change is refused on another channel")
@@ -200,7 +303,7 @@ namespace NosCore.GameObject.Tests.Services.AuthService
 
         private void ConsumingAuthCode() => ConsumedAccountName = Service.ConsumeAuthCode(TestAuthCode);
 
-        private void AccountIsMarkedReady() => Service.MarkReadyForAuth(TestAccountName, TestSessionId);
+        private void AccountIsMarkedReady() => Service.MarkReadyForAuth(TestAccountName, TestSessionId, true);
 
         private void ReadyForAuthWasConsumed() => Service.ConsumeReadyForAuth(TestAccountName, TestSessionId);
 
@@ -219,16 +322,19 @@ namespace NosCore.GameObject.Tests.Services.AuthService
             Grant = Service.ConsumeReadyForAuth(TestAccountName, TestChannelId);
 
         private void AccountIsChangingChannelWithoutMfa() =>
-            Service.MarkReadyForChannelChange(TestAccountName, TestChannelId, false);
+            Service.TryReserveChannelChange(TestAccountName, TestChannelId, (int)TestSessionId, false, [], 1);
 
-        private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId);
+        private void ChannelChangeWasConsumed() => Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
 
         private void ChannelChangeLifetimeElapses() => Clock.Advance(AuthCodeService.ChannelChangeLifetime);
 
-        private void ConsumingChannelChangeOnTarget() => Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId);
+        private void ConsumingChannelChangeOnTarget() => Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId);
+
+        private void ConsumingChannelChangeFromAnotherSession() =>
+            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId, (int)TestSessionId + 2);
 
         private void ConsumingChannelChangeOnAnotherChannel() =>
-            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId + 1);
+            Grant = Service.ConsumeChannelChange(TestAccountName, TestChannelId + 1, (int)TestSessionId);
 
         private void ConsumedAccountShouldBeTheStoredOne() => Assert.AreEqual(TestAccountName, ConsumedAccountName);
 

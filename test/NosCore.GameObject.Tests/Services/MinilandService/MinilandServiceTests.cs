@@ -5,14 +5,10 @@
 //
 
 using Microsoft.EntityFrameworkCore;
-using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -27,8 +23,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MinilandService
 {
@@ -37,7 +31,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
     {
         private TestWorld World;
         private IMinilandService Service;
-        private Mock<IFriendHub> FriendHttpClient;
         private ClientSession Session;
 
         [TestInitialize]
@@ -45,33 +38,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            FriendHttpClient = new Mock<IFriendHub>();
-            FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
-                .ReturnsAsync(new List<CharacterRelationStatus>());
-
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto
-            {
-                OwnerId = Session.Character.CharacterId
-            }).OrThrowAsync();
-
-            await World.SeedMinilandEntrancesAsync();
-
-            Service = new GameObject.Services.MinilandService.MinilandService(
-                World.MapInstanceAccessorService,
-                FriendHttpClient.Object,
-                new List<MapDto>
-                {
-                    new NosCore.GameObject.Map.Map
-                    {
-                        MapId = 20001,
-                        NameI18NKey = "miniland",
-                        Data = new byte[] { }
-                    }
-                },
-                World.MinilandDao,
-                World.MinilandObjectDao,
-                World.PortalDao,
-                World.Create<MinilandRegistry>());
+            await World.SeedMinilandAsync(Session);
+            Service = World.CreateMinilandService();
         }
 
         [TestMethod]
@@ -107,6 +75,26 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 InventoryItemInstance.Create(items.Create(3125, 1), Session.Character.CharacterId), NoscorePocketType.Miniland)?.Single();
             Service.AddMinilandObject(new MapDesignObject { MinilandObjectId = Guid.NewGuid(), MapX = 5, MapY = 5 },
                 Session.Character.CharacterId, MinilandObject.NotNull());
+        }
+
+        [TestMethod]
+        public async Task SavingWritesThePlacedObjects()
+        {
+            await new Spec("Saving writes the objects placed since the miniland opened")
+                .GivenAsync(MinilandIsInitialized)
+                .And(AnObjectIsInstalled)
+                .WhenAsync(SavingTheMiniland)
+                .ThenAsync(TheObjectIsStoredAt_, (short)5, (short)5)
+                .ExecuteAsync();
+        }
+
+        private Task SavingTheMiniland() => Service.SaveAsync(Session.Character.CharacterId);
+
+        private async Task TheObjectIsStoredAt_(short x, short y)
+        {
+            var id = MinilandObject.NotNull().Id;
+            var stored = (await World.MinilandObjectDao.FirstOrDefaultAsync(o => o.InventoryItemInstanceId == id)).NotNull();
+            Assert.AreEqual((x, y), (stored.MapX, stored.MapY));
         }
 
         private async Task TakingTheObjectDown() =>
@@ -215,17 +203,14 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var mapChangeService = new Mock<GameObject.Services.MapChangeService.IMapChangeService>().Object;
 
             _nosvilleInstance = new MapInstance(mapNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.BaseMapInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
             _oldNosvilleInstance = new MapInstance(mapOldNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.BaseMapInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
             _minilandInstance = new MapInstance(mapMiniland, Guid.NewGuid(), false,
-                MapInstanceType.NormalInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
-                mapChangeService, sessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                MapInstanceType.NormalInstance, logger, TestLocalizers.Log, clock,
+                mapChangeService, sessionGroupFactory, World.SessionRegistry);
 
             _isolatedAccessor = new Mock<IMapInstanceAccessorService>();
             _isolatedAccessor.Setup(a => a.GetBaseMapById(1)).Returns(_nosvilleInstance);
@@ -245,7 +230,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
             _isolatedService = new GameObject.Services.MinilandService.MinilandService(
                 _isolatedAccessor.Object,
-                FriendHttpClient.Object,
+                World.FriendHub.Object,
                 new List<MapDto> { mapMiniland },
                 World.MinilandDao,
                 World.MinilandObjectDao,

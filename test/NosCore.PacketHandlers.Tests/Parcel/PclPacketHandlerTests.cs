@@ -42,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             Session = await World.CreateSessionAsync();
             CharacterId = Session.Character.VisualId;
             Claims = World.Freeze<Mock<IParcelClaimService>>();
-            Claims.Setup(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).ReturnsAsync(ParcelClaim.Nothing);
+            Claims.Setup(s => s.ClaimAsync(It.IsAny<ClientSession>(), It.IsAny<long>())).ReturnsAsync(ParcelClaim.Nothing);
             Handler = World.Create<PclPacketHandler>();
         }
 
@@ -116,13 +116,13 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             var stack = InventoryItemInstance.Create(item, CharacterId);
             World.InventoryService.AddItemToPocket(Session.Character, stack);
             var characterId = CharacterId;
-            Claims.Setup(s => s.ClaimAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == characterId), 1))
+            Claims.Setup(s => s.ClaimAsync(Session, 1))
                 .ReturnsAsync(new ParcelClaim(ParcelClaimOutcome.Claimed, [new PlacedStack(stack, 1, 1)], 1, 1));
         }
 
         private void TheBagIsFull()
         {
-            Claims.Setup(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), 1)).ReturnsAsync(ParcelClaim.NotEnoughSpace);
+            Claims.Setup(s => s.ClaimAsync(It.IsAny<ClientSession>(), 1)).ReturnsAsync(ParcelClaim.NotEnoughSpace);
         }
 
         private Task DeletingGift() => Handler.ExecuteAsync(new PclPacket { Type = 5, GiftId = 1 }, Session);
@@ -174,7 +174,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
 
         private void NothingShouldBeAskedOfTheParcelBox()
         {
-            Claims.Verify(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
+            Claims.Verify(s => s.ClaimAsync(It.IsAny<ClientSession>(), It.IsAny<long>()), Times.Never);
             Claims.Verify(s => s.DeleteAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
         }
     }

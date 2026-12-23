@@ -4,23 +4,21 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.FairyExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Algorithm.JobExperienceService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
-using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -31,29 +29,23 @@ namespace NosCore.GameObject.Services.ExperienceService
 {
     // Cascades level / job / hero / SP / fairy XP when a player gains experience, emits the
     // level-up packet sequence:
-    //   levelup <cid> / stat / msgi 510 / eff 6 / eff 198 / (msgi 514 / eff 8) / lev
+    //   levelup <cid> / msgi 510 / eff 6 / eff 198 / (msgi 514 / eff 8) / what PlayerRefreshService shows
     // msgi is the i18n variant the current client expects; `msg` predates the i18n redesign.
     // Overflow XP carries across level boundaries so big grants (quest rewards, GM edicts)
     // telescope cleanly through multiple levels in one call.
     public sealed class ExperienceProgressionService(
         IExperienceService experienceService,
         IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ILevelService levelService,
+        IHeroExperienceService heroExperienceService,
+        ILevelRequirementService levelRequirementService,
         ISpExperienceService spExperienceService,
         IFairyExperienceService fairyExperienceService,
         ISkillService skillService,
         BattleService.IVitalityService vitalityService,
-        BattleService.IBattleStatsProvider battleStatsProvider,
         FamilyService.IFamilyContributionService familyContributionService,
-        BattleService.ILowLevelBuffService lowLevelBuffService,
-        IPubSubHub pubSubHub) : IExperienceProgressionService
+        IPlayerRefreshService playerRefresh) : IExperienceProgressionService
     {
-        private const byte MaxLevel = 99;
-        private const byte MaxJobLevel = 80;
-        private const byte MaxHeroLevel = 60;
-        private const byte MaxSpLevel = 99;
         private const byte ItemNameArgument = 2;
-        private const byte HeroicStartLevel = 88;
 
         public async Task AddExperienceAsync(PlayerComponentBundle player,
             long levelXpDelta, long jobXpDelta, long heroXpDelta,
@@ -68,7 +60,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (levelXpDelta > 0)
             {
                 player.LevelXp += levelXpDelta;
-                while (player.Level < MaxLevel)
+                while (player.Level < experienceService.MaxLevel)
                 {
                     var threshold = experienceService.GetExperience(player.Level);
                     if (threshold <= 0 || player.LevelXp < threshold)
@@ -78,14 +70,8 @@ namespace NosCore.GameObject.Services.ExperienceService
                     player.LevelXp -= threshold;
                     player.Level = (byte)(player.Level + 1);
                     leveledUp = true;
-                    // Crossing level 88 unlocks hero XP.
-                    if (player.Level == HeroicStartLevel && player.HeroLevel == 0)
-                    {
-                        player.HeroLevel = 1;
-                        player.HeroLevelXp = 0;
-                    }
                 }
-                if (player.Level >= MaxLevel)
+                if (player.Level >= experienceService.MaxLevel)
                 {
                     player.LevelXp = 0;
                 }
@@ -93,8 +79,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
             if (jobXpDelta > 0)
             {
-                // Adventurer caps at job level 20 until class-change.
-                var jobCap = player.Class == CharacterClassType.Adventurer ? PlayerComponentBundle.AdventurerMaxJobLevel : MaxJobLevel;
+                var jobCap = jobExperienceService.GetMaxLevel(player.Class);
                 player.JobLevelXp += jobXpDelta;
                 while (player.JobLevel < jobCap)
                 {
@@ -116,7 +101,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (heroXpDelta > 0 && player.HeroLevel > 0)
             {
                 player.HeroLevelXp += heroXpDelta;
-                while (player.HeroLevel < MaxHeroLevel)
+                while (player.HeroLevel < heroExperienceService.MaxLevel)
                 {
                     var threshold = heroExperienceService.GetHeroExperience(player.HeroLevel);
                     if (threshold <= 0 || player.HeroLevelXp < threshold)
@@ -127,7 +112,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                     player.HeroLevel = (byte)(player.HeroLevel + 1);
                     heroLeveledUp = true;
                 }
-                if (player.HeroLevel >= MaxHeroLevel)
+                if (player.HeroLevel >= heroExperienceService.MaxLevel)
                 {
                     player.HeroLevelXp = 0;
                 }
@@ -139,10 +124,10 @@ namespace NosCore.GameObject.Services.ExperienceService
                 spInstance = player.Inventory
                     .LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)
                     ?.ItemInstance as SpecialistInstance;
-                if (spInstance != null && spInstance.SpLevel < MaxSpLevel)
+                if (spInstance != null && spInstance.SpLevel < spExperienceService.MaxLevel)
                 {
                     spInstance.Xp = (spInstance.Xp ?? 0) + spXpDelta;
-                    while (spInstance.SpLevel < MaxSpLevel)
+                    while (spInstance.SpLevel < spExperienceService.MaxLevel)
                     {
                         var threshold = spExperienceService.GetSpExperience(spInstance.SpLevel, isSecondarySp: false);
                         if (threshold <= 0 || (spInstance.Xp ?? 0) < threshold)
@@ -153,7 +138,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                         spInstance.SpLevel = (byte)(spInstance.SpLevel + 1);
                         spLeveledUp = true;
                     }
-                    if (spInstance.SpLevel >= MaxSpLevel)
+                    if (spInstance.SpLevel >= spExperienceService.MaxLevel)
                     {
                         spInstance.Xp = 0;
                     }
@@ -193,11 +178,12 @@ namespace NosCore.GameObject.Services.ExperienceService
                 }
             }
 
-            var characterLeveledUp = leveledUp || jobLeveledUp || heroLeveledUp || spLeveledUp;
+            var shownToEveryone = leveledUp || heroLeveledUp;
+            var characterLeveledUp = shownToEveryone || jobLeveledUp || spLeveledUp;
 
             if (!characterLeveledUp && !fairyLeveledUp)
             {
-                await player.SendPacketAsync(levelService.GenerateLev(player));
+                await playerRefresh.ShowAsync(player, PlayerChange.Experience);
                 return;
             }
 
@@ -211,9 +197,9 @@ namespace NosCore.GameObject.Services.ExperienceService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
 
-                // Everyone on the map sees a character level up; the other level kinds are not known to be shown.
+                // The job and specialist kinds are not known to be shown to others.
                 var levelUp = new LevelUpPacket { CharacterId = player.CharacterId };
-                if (leveledUp)
+                if (shownToEveryone)
                 {
                     await mapInstance.SendPacketAsync(levelUp);
                 }
@@ -222,26 +208,31 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await player.SendPacketAsync(levelUp);
                 }
 
-                await player.SendPacketAsync(player.GenerateStat());
-                await player.SendPacketAsync(player.GenerateStatInfo());
-                await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
-
                 if (leveledUp)
                 {
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
+                }
+
+                if (heroLeveledUp)
+                {
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
+                }
+
+                if (shownToEveryone)
+                {
                     await mapInstance.SendPacketAsync(player.GenerateEff(6));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
-                    await lowLevelBuffService.RefreshAsync(player);
-                    if (player.Family is { } family)
-                    {
-                        await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
-                            player.HasFamilyExperienceBooster);
-                    }
+                }
+
+                if (leveledUp && player.Family is { } family)
+                {
+                    await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
+                        player.HasFamilyExperienceBooster);
                 }
 
                 if (jobLeveledUp)
                 {
-                    if (player.Class == CharacterClassType.Adventurer && player.HasClassChangeLevels)
+                    if (player.Class == CharacterClassType.Adventurer && levelRequirementService.CanChangeClass(player.Level, player.JobLevel))
                     {
                         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelForClassChangeReached));
                         await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelForClassChangeReached));
@@ -253,22 +244,6 @@ namespace NosCore.GameObject.Services.ExperienceService
                     }
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await skillService.LearnClassSkillsAsync(player, announce: true);
-                }
-
-                if (heroLeveledUp)
-                {
-                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
-                }
-
-                if ((leveledUp || heroLeveledUp) && player.Family is { } memberFamily)
-                {
-                    await pubSubHub.SendMessageAsync(new FamilyMemberLevelData
-                    {
-                        FamilyId = memberFamily.FamilyId,
-                        CharacterId = player.CharacterId,
-                        Level = player.Level,
-                        HeroLevel = player.HeroLevel
-                    });
                 }
 
                 if (spLeveledUp)
@@ -288,30 +263,46 @@ namespace NosCore.GameObject.Services.ExperienceService
                 // Fairy level-up is cosmetic: no stat refresh, level-up or full heal.
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fairyMaxed ? Game18NConstString.ReachedMaxLeve : Game18NConstString.HasLevelledUp,
                     ItemNameArgument, (int)fairy.ItemVNum));
-                await player.SendPacketAsync(player.GeneratePairy(fairy));
+                await player.SendPacketAsync(player.GeneratePairy());
             }
 
-            await player.SendPacketAsync(levelService.GenerateLev(player));
-
-            // Last, so that nothing the panel does can keep the level-up's own steps from running.
-            if (leveledUp)
-            {
-                await RefreshGroupPanelsAsync(player);
-            }
+            // Last, so that nothing the party or the family does can keep the level-up's own steps from running.
+            await playerRefresh.ShowAsync(player, PlayerChange.Experience
+                | (leveledUp ? PlayerChange.Level : PlayerChange.None)
+                | (jobLeveledUp ? PlayerChange.JobLevel : PlayerChange.None)
+                | (heroLeveledUp ? PlayerChange.ChampionLevel : PlayerChange.None)
+                | (spLeveledUp ? PlayerChange.SpecialistLevel : PlayerChange.None));
         }
 
-        // The group panel lists each member's level, so every member is sent the panel again.
-        private async Task RefreshGroupPanelsAsync(PlayerComponentBundle player)
+        public async Task SetLevelAsync(PlayerComponentBundle player, byte level)
         {
-            if (player.Group is not { Count: > 1 } group)
-            {
-                return;
-            }
+            player.Level = Math.Min(level, experienceService.MaxLevel);
+            player.LevelXp = 0;
+            vitalityService.Refresh(player);
+            player.Hp = player.MaxHp;
+            player.Mp = player.MaxMp;
 
-            foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
-            {
-                await member.SendPacketAsync(member.GeneratePinit());
-            }
+            await player.MapInstance.SendPacketAsync(player.GenerateEff(6));
+            await player.MapInstance.SendPacketAsync(player.GenerateEff(198));
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
+            await playerRefresh.ShowAsync(player, PlayerChange.Level);
+        }
+
+        public async Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel)
+        {
+            player.JobLevel = Math.Min(jobLevel, jobExperienceService.GetMaxLevel(player.Class));
+            player.JobLevelXp = 0;
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
+            await skillService.LearnClassSkillsAsync(player, announce: true);
+            await playerRefresh.ShowAsync(player, PlayerChange.JobLevel);
+        }
+
+        public async Task SetHeroLevelAsync(PlayerComponentBundle player, byte level)
+        {
+            player.HeroLevel = Math.Min(level, heroExperienceService.MaxLevel);
+            player.HeroLevelXp = 0;
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
+            await playerRefresh.ShowAsync(player, PlayerChange.ChampionLevel);
         }
     }
 }

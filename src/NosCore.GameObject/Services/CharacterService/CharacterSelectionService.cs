@@ -44,6 +44,11 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
+            if (!session.Life.TryFire(SessionTrigger.SelectCharacter))
+            {
+                return;
+            }
+
             await pubSubHub.SubscribeAsync(new Subscriber
             {
                 Id = session.SessionId,

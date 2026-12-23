@@ -37,11 +37,6 @@ namespace NosCore.GameObject.Services.LoginService
             IPenaltyService penaltyService, TimeProvider time)
         : ILoginService
     {
-        // The session left behind by a client that was just closed is often still open; this
-        // login takes the account over from it, saved character and all, before answering.
-        private static readonly TimeSpan TakeOverTimeout = TimeSpan.FromSeconds(5);
-        private static readonly TimeSpan TakeOverPoll = TimeSpan.FromMilliseconds(200);
-
         public async Task LoginAsync(string? username, string? md5String, ClientVersionSubPacket? clientVersion,
             Networking.ClientSession.ClientSession clientSession, string passwordToken, bool useApiAuth, RegionType language)
         {
@@ -71,7 +66,8 @@ namespace NosCore.GameObject.Services.LoginService
                 var acc = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
 
                 if ((acc == null)
-                    || (!useApiAuth && !acc.MatchesPasswordHash(passwordToken)))
+                    || (!useApiAuth && !await authHttpClient.RedeemPasswordAsync(acc.Name,
+                        clientSession.Channel?.RemoteAddress ?? string.Empty, acc.MatchesPasswordHash(passwordToken))))
                 {
                     await clientSession.SendPacketAsync(new FailcPacket
                     {
@@ -182,6 +178,11 @@ namespace NosCore.GameObject.Services.LoginService
                             nstest.ServerCharacters[index].CharacterCount = (byte)characterCounts[serverId];
                         }
 
+                        if (!useApiAuth)
+                        {
+                            await authHttpClient.SetAwaitingWorldEntryAsync(acc.Name, clientSession.SessionId);
+                        }
+
                         await clientSession.SendPacketAsync(nstest);
                         return;
                 }
@@ -198,21 +199,17 @@ namespace NosCore.GameObject.Services.LoginService
             }
         }
 
-        // The accounts connected once the account's session is gone, or as they stand when it
-        // outlasts the wait.
+        // The session left behind by a client that was just closed is often still open; this login takes
+        // the account over from it before answering.
         private async Task<List<Subscriber>> TakeOverAsync(string accountName)
         {
-            await pubSubHub.DisconnectAccountAsync(accountName);
-            var started = time.GetTimestamp();
-            while (true)
+            var connected = new List<Subscriber>();
+            await pubSubHub.TakeOverAccountAsync(accountName, async () =>
             {
-                await Task.Delay(TakeOverPoll, time);
-                var connected = await pubSubHub.GetSubscribersAsync();
-                if (connected.All(x => x.Name != accountName) || time.GetElapsedTime(started) >= TakeOverTimeout)
-                {
-                    return connected;
-                }
-            }
+                connected = await pubSubHub.GetSubscribersAsync();
+                return connected.All(x => x.Name != accountName);
+            }, time);
+            return connected;
         }
     }
 }

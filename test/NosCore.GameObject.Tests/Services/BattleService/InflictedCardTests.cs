@@ -6,6 +6,7 @@
 
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -20,6 +21,8 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -357,5 +360,210 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_service.HasBuff(_target, StunCardId));
             Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
         }
+
+        [TestMethod]
+        public async Task ATauntShowsItsEffectOnTheFoeThenOnTheCaster()
+        {
+            var world = await TestWorld.CreateAsync();
+            var target = world.SpawnMonster();
+            var caster = world.SpawnMonster();
+            world.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
+
+            await world.Create<BuffService>().InflictCardsAsync(target, caster,
+                [Declares(BCardEffect.TauntSkillTauntWhenNormal, 100, BlessingCardId)]);
+
+            var shown = target.MapInstance.LastPackets.OfType<EffectPacket>().Where(p => p.Id == 4968).Select(p => p.VisualEntityId).ToArray();
+            CollectionAssert.AreEqual(new[] { target.VisualId, caster.VisualId }, shown);
+        }
+
+
+        [TestMethod]
+        public async Task ASkillForOneAllyLandsItsCardOnThatAlly()
+        {
+            RollGives(0);
+
+            await Inflict(Declares(BCardEffect.TriggerOnAllyChance, 100, BlessingCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        [TestMethod]
+        public async Task APartnerCardSkillLandsTheCardItCauses()
+        {
+            RollGives(69);
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearCausing, 70, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task APartnerCardSkillMissesWhenTheRollIsAtItsChance()
+        {
+            RollGives(70);
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearCausing, 70, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task APartnerCardSkillRemovesTheCardItNames()
+        {
+            RollGives(0);
+            await Inflict(Declares(BCardEffect.BuffChanceCausing, 100, BlessingCardId));
+
+            await Inflict(Declares(BCardEffect.LeonaPassiveSkillOnSpWearRemoving, 100, BlessingCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        [TestMethod]
+        public async Task ASpecialistSkillGivesAMonsterItsMonsterCard()
+        {
+            RollGives(99);
+
+            await Inflict(MonsterAndPlayerCards(StunCardId, BlessingCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+            Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        private static BCardDto MonsterAndPlayerCards(short monsterCard, short playerCard) => new()
+        {
+            Type = BCardEffect.SpCardUpgradeMonsterAndPlayerEffect.Type(),
+            SubType = BCardEffect.SpCardUpgradeMonsterAndPlayerEffect.SubType(),
+            FirstData = monsterCard,
+            SecondData = playerCard,
+        };
+
+        [TestMethod]
+        public async Task TheTargetGetsTheCardWhileTheCasterHoldsTheNamedOne()
+        {
+            await _service.ApplyAsync(_caster, BlessingCard, new List<BCardDto>(), _caster);
+
+            await Inflict(WhileCasterHolds(BlessingCardId, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task TheTargetGetsNothingWhenTheCasterLacksTheNamedCard()
+        {
+            await Inflict(WhileCasterHolds(BlessingCardId, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task TheCasterNeverGetsTheCardMeantForItsTarget()
+        {
+            await _service.ApplyAsync(_caster, BlessingCard, new List<BCardDto>(), _caster);
+
+            await _service.InflictCasterCardsAsync(_caster, [WhileCasterHolds(BlessingCardId, StunCardId)]);
+
+            Assert.IsFalse(_service.HasBuff(_caster, StunCardId));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActive)]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActiveNegated)]
+        [DataRow(BCardEffect.BuffSkillBooster)]
+        [DataRow(BCardEffect.TriggerBoundByFullMoonLight)]
+        public async Task ACardFollowsTheOneItsBearerAlreadyHolds(BCardEffect effect)
+        {
+            await _service.ApplyAsync(_target, BlessingCard, new List<BCardDto>(), _caster);
+
+            await Inflict(Declares(effect, BlessingCardId, StunCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActive)]
+        [DataRow(BCardEffect.AbsorbedSpiritTriggersWhenActiveNegated)]
+        [DataRow(BCardEffect.BuffSkillBooster)]
+        [DataRow(BCardEffect.TriggerBoundByFullMoonLight)]
+        public async Task NoCardFollowsWithoutTheOneItNeeds(BCardEffect effect)
+        {
+            await Inflict(Declares(effect, BlessingCardId, StunCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task AnAbsorbedSpiritIsSpentOnTheStrongerCard()
+        {
+            await _service.ApplyAsync(_caster, new CardDto { CardId = Spirit, Duration = 30, BuffType = BuffType.Good },
+                new List<BCardDto>(), _caster);
+
+            await ReleaseSpiritAsync();
+
+            Assert.IsTrue(_service.HasBuff(_caster, BlessingCardId));
+            Assert.IsFalse(_service.HasBuff(_caster, StunCardId));
+            Assert.IsFalse(_service.HasBuff(_caster, Spirit));
+        }
+
+        [TestMethod]
+        public async Task WithoutAnAbsorbedSpiritTheWeakerCardComes()
+        {
+            await ReleaseSpiritAsync();
+
+            Assert.IsFalse(_service.HasBuff(_caster, BlessingCardId));
+            Assert.IsTrue(_service.HasBuff(_caster, StunCardId));
+        }
+
+        [TestMethod]
+        public async Task ASkillUsedAgainMovesItsCasterOnToTheNamedCard()
+        {
+            const short first = 567, second = 568;
+            foreach (var card in new[] { new CardDto { CardId = first, GroupId = 647, Level = 1, Duration = 400 }, new CardDto { CardId = second, GroupId = 647, Level = 2, Duration = 400 } })
+            {
+                _catalog.Setup(c => c.GetCard(card.CardId)).Returns(card);
+                _catalog.Setup(c => c.GetCardBCards(card.CardId)).Returns(new List<BCardDto>());
+            }
+
+            _catalog.Setup(c => c.GetWeakerCard(second)).Returns(_catalog.Object.GetCard(first));
+            var line = Declares(BCardEffect.FearSkillTimesUsed, 1, second);
+            line.AppliesToCaster = true;
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((true, false), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((false, true), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+
+            await _service.InflictCasterCardsAsync(_caster, [line]);
+            Assert.AreEqual((false, true), (_service.HasBuff(_caster, first), _service.HasBuff(_caster, second)));
+        }
+
+        private const short Spirit = 10;
+
+        private Task ReleaseSpiritAsync()
+        {
+            RollGives(99);
+            return _service.InflictCasterCardsAsync(_caster,
+            [
+                BySpirit(BCardEffect.AbsorbedSpiritApplyEffectIfPresent, BlessingCardId),
+                BySpirit(BCardEffect.AbsorbedSpiritApplyEffectIfNotPresent, StunCardId),
+            ]);
+        }
+
+        private static BCardDto BySpirit(BCardEffect effect, short cardId)
+        {
+            var line = Declares(effect, 100, cardId);
+            line.ThirdData = Spirit;
+            line.AppliesToCaster = true;
+            return line;
+        }
+
+        private static BCardDto WhileCasterHolds(short held, short inflicted) => new()
+        {
+            Type = BCardEffect.ArmourPiercingOnAttackWhileActive.Type(),
+            SubType = BCardEffect.ArmourPiercingOnAttackWhileActive.SubType(),
+            FirstData = held,
+            SecondData = inflicted,
+            AppliesToCaster = true,
+        };
     }
 }

@@ -6,7 +6,10 @@
 
 using System;
 using System.Linq;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.BCardEffects.Gauge;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -49,14 +52,22 @@ public static class SkillReach
         return distanceFromTarget <= targetRange + LatencyCells + targetArea;
     }
 
-    // Type 72 subtype 3: cells the bearer's cards add to or take from the range of its attacks.
+    // Type 72 subtype 3 and type 119 subtype 2: cells the bearer's cards add to or take from the range of its attacks.
     public static int RangeBonus(IBuffService buffs, IAliveEntity entity) =>
         buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
         {
             BCardEffect.FearSkillAttackRangedIncreased => b.FirstData,
             BCardEffect.FearSkillAttackRangedDecreased => -b.FirstData,
+            BCardEffect.HeatPointsAttackRangeByHeatPoints when entity is PlayerComponentBundle heated => HeatScale.Of(b, heated.GaugePoints),
             _ => 0,
         });
+
+    // Type 65 subtype 1: an attack that strikes an area strikes a wider one.
+    public static short AreaOf(IBuffService buffs, IAliveEntity entity, SkillKind kind, short targetRange) =>
+        kind == SkillKind.Attack && targetRange > 0
+            ? (short)(targetRange + buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards)
+                .Where(b => b.Effect() == BCardEffect.FireCannoneerRangeBuffAoeIncreased).Sum(b => b.FirstData))
+            : targetRange;
 
     // A shortened range still reaches the cell next to the caster.
     private static int Reach(byte range, int rangeBonus) => Math.Max(Math.Max((int)range, MeleeRange) + rangeBonus, MeleeRange);

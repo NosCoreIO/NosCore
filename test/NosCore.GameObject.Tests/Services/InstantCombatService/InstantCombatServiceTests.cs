@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using Moq;
 using NosCore.Data.Enumerations.Map;
@@ -362,6 +363,61 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 .And(TheWinnerShouldBeToldOf_Gold_FameAnd_SpPoints, 90000L, 4500L, 9000L)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ARewardIsKeptWhenTheWinnerSpendsAtTheSameMoment()
+        {
+            await new Spec("A winner in the middle of spending gold, reputation and SP points keeps the whole reward")
+                .GivenAsync(AWinnerOfLevel_, (byte)90)
+                .WhenAsync(TheWinnerIsRewardedWhileSpending_, 100)
+                .Then(TheWinnerShouldHaveGained_GoldAnd_Reputation, 90000L - 100, 4500L - 100)
+                .And(TheWinnerShouldHaveGained_SpPoints, 9000 - 100)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARewardIsStillPaidWhenTheMapCloses()
+        {
+            await new Spec("A winner whose map closes before the reward comes still gets it")
+                .GivenAsync(AWinnerOfLevel_, (byte)90)
+                .AndAsync(TheWinnersMapHasClosed)
+                .WhenAsync(TheWinnerIsRewarded)
+                .Then(TheWinnerShouldHaveGained_GoldAnd_Reputation, 90000L, 4500L)
+                .ExecuteAsync();
+        }
+
+        private Task TheWinnersMapHasClosed() => _winner.Character.MapInstance.Executor.CloseAsync();
+
+        // The purchase holds the winner's map, as a packet does, and has read what they own before the reward comes.
+        private async Task TheWinnerIsRewardedWhileSpending_(int amount)
+        {
+            var winner = _winner.Character;
+            winner.Gold += amount;
+            winner.Reputation += amount;
+            winner.SpAdditionPoint = amount;
+            _goldBefore = winner.Gold;
+            _reputationBefore = winner.Reputation;
+            _spPointsBefore = winner.SpAdditionPoint;
+            var owned = new TaskCompletionSource();
+            var rewardAsked = new TaskCompletionSource();
+            var spending = winner.OnMapAsync(async () =>
+            {
+                var (gold, reputation, spPoints) = (winner.Gold, winner.Reputation, winner.SpAdditionPoint);
+                owned.SetResult();
+                await rewardAsked.Task;
+                (winner.Gold, winner.Reputation, winner.SpAdditionPoint) = (gold - amount, reputation - amount, spPoints - amount);
+            });
+            await owned.Task;
+            var reward = TheWinnerIsRewarded();
+            await Task.WhenAny(reward, Task.Delay(200));
+            rewardAsked.SetResult();
+            await Task.WhenAll(spending, reward);
+        }
+
+        private int _spPointsBefore;
+
+        private void TheWinnerShouldHaveGained_SpPoints(int points) =>
+            Assert.AreEqual(_spPointsBefore + points, _winner.Character.SpAdditionPoint);
 
         private async Task AWinnerOfLevel_(byte level)
         {

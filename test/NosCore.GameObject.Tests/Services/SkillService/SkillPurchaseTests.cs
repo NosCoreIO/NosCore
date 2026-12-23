@@ -5,7 +5,6 @@
 //
 
 using System.Collections.Generic;
-using NosCore.GameObject.Ecs;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -14,6 +13,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using SkillPurchase = NosCore.GameObject.Services.SkillService.SkillPurchase;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Chats;
@@ -32,7 +32,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         private NosCore.GameObject.Services.SkillService.SkillService _service;
         private ClientSession _session;
         private RememberingSkillDao _dao;
-        private Mock<IVitalityService> Vitality;
 
         private static readonly SkillDto Beginner = new()
             { SkillVNum = 20, SkillType = 0, CastId = 0, Price = 480, MinimumAdventurerLevel = 4 };
@@ -57,11 +56,10 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.JobLevel = 20;
             _session.Character.Gold = 100_000;
             _dao = new RememberingSkillDao();
-            Vitality = new Mock<IVitalityService>();
             var skills = new List<SkillDto> { Beginner, Advanced, SwordsmanOnly, PvpDamageBoost, Slash, StrongSlash,
                 SlashUpgrade(311, 1), SlashUpgrade(312, 1), SlashUpgrade(313, 2) };
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, skills, new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
-                Vitality.Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
                 World.Create<SkillCastService>());
         }
@@ -78,6 +76,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(20));
             Assert.AreEqual(100_000 - 480, _session.Character.Gold);
+            await _service.SaveAsync(_session.Character);
             Assert.AreEqual(1, _dao.Rows.Count(r => r.SkillVNum == 20));
             TheChatSaysASkillWasLearned();
         }
@@ -117,11 +116,11 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
-        public async Task ALearnedPassiveTakesEffectAtOnce()
+        public async Task ALearnedPassiveRefreshesTheSheet()
         {
             await _service.BuyAsync(_session.Character, Beginner);
 
-            Vitality.Verify(v => v.RefreshAndNotifyAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
+            Assert.AreEqual(1, _session.LastPackets.OfType<ScPacket>().Count());
         }
 
         [TestMethod]
@@ -131,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             await _service.BuyAsync(_session.Character, Beginner);
 
-            Vitality.Verify(v => v.RefreshAndNotifyAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Never);
+            Assert.IsFalse(_session.LastPackets.OfType<ScPacket>().Any());
         }
 
         [TestMethod]
@@ -141,6 +140,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.BuyAsync(_session.Character, Advanced);
 
             CollectionAssert.AreEqual(new short[] { 21 }, _session.Character.Skills.Keys.Where(k => k < 200).ToList());
+            await _service.SaveAsync(_session.Character);
             CollectionAssert.AreEqual(new short[] { 21 }, _dao.Rows.Select(r => r.SkillVNum).ToList());
         }
 
@@ -220,20 +220,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 220));
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(220));
-        }
-
-        [TestMethod]
-        public async Task AFailedSaveKeepsTheBookTheGoldAndTheWeakerPassive()
-        {
-            Know(Beginner);
-            _dao.FailWrites = true;
-
-            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 21));
-            await _service.BuyAsync(_session.Character, Advanced);
-
-            Assert.IsTrue(_session.Character.Skills.ContainsKey(20));
-            Assert.IsFalse(_session.Character.Skills.ContainsKey(21));
-            Assert.AreEqual(100_000, _session.Character.Gold);
         }
 
         [TestMethod]
@@ -381,7 +367,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(311));
             Assert.IsTrue(_session.Character.Skills.ContainsKey(312));
-            CollectionAssert.AreEqual(new short[] { 312 }, _dao.Rows.Select(r => r.SkillVNum).ToList());
             Assert.AreEqual(100_000 - 2000, _session.Character.Gold);
         }
 

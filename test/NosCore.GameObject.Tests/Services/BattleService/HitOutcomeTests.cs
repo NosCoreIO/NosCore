@@ -216,6 +216,55 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
         }
 
+        private async Task<(IAliveEntity Origin, IAliveEntity Monster)> HeroSceneAsync(int roll, short castId = 1, bool killed = false, bool skillsOnly = true)
+        {
+            var origin = await PlayerAsync();
+            IAliveEntity monster = World.SpawnMonster(10_000);
+            Lands(origin, monster, Skill(castId), new HitOutcome(HitStatus.Landed, 200, SuPacketHitMode.SuccessAttack, killed));
+            _stats.Setup(s => s.GetStats(origin)).Returns(new CombatStats { SummonedStrikes = [new SummonedStrike(10, 20, skillsOnly)] });
+            World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
+            return (origin, monster);
+        }
+
+        [TestMethod]
+        public async Task ASummonedHeroAddsItsShareOfTheDamageOnce()
+        {
+            var (origin, monster) = await HeroSceneAsync(roll: 9);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40 && !h.IsPrimaryTarget && h.Target == monster)), Times.Once);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task ASummonedDragonAlsoJoinsABasicAttack()
+        {
+            var (origin, monster) = await HeroSceneAsync(roll: 9, castId: 0, skillsOnly: false);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+            await Eventually.TrueAsync(() => _hitQueue.Invocations.Count == 2);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Skill.FixedDamage == 40)), Times.Once);
+        }
+
+        [TestMethod]
+        [DataRow(10, 1, false)]
+        [DataRow(0, 0, false)]
+        [DataRow(0, 1, true)]
+        public async Task NoHeroComesOnAFailedRollABasicAttackOrAKill(int roll, int castId, bool killed)
+        {
+            var (origin, monster) = await HeroSceneAsync(roll, (short)castId, killed);
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+            World.Clock.AdvanceSeconds(1);
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
+        }
+
         [TestMethod]
         public async Task AMissOnTheGroundIsDrawnAsAMissInTheArea()
         {
@@ -231,7 +280,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _service.HitArea(origin, 5, 5, new HitArguments { SkillId = 1 }));
 
-            Assert.AreEqual(SuPacketHitMode.MissAoe, map.LastPackets.OfType<SuPacket>().Single(p => p.TargetId == monster.VisualId).HitMode);
+            Assert.AreEqual(SuPacketHitMode.MeleeMissAoe, map.LastPackets.OfType<SuPacket>().Single(p => p.TargetId == monster.VisualId).HitMode);
+        }
+
+        [TestMethod]
+        [DataRow(SuPacketHitMode.SuccessAttack, (byte)0, SuPacketHitMode.SuccessAttack, SuPacketHitMode.AttackedInAoe)]
+        [DataRow(SuPacketHitMode.CriticalAttack, (byte)0, SuPacketHitMode.CriticalAttack, SuPacketHitMode.AttackedInAoeCrit)]
+        [DataRow(SuPacketHitMode.NoDamageSuccess, (byte)0, SuPacketHitMode.NoDamageSuccess, SuPacketHitMode.AttackedInAoe)]
+        [DataRow(SuPacketHitMode.Miss, (byte)0, SuPacketHitMode.Miss, SuPacketHitMode.MeleeMissAoe)]
+        [DataRow(SuPacketHitMode.Miss, (byte)1, SuPacketHitMode.RangedMiss, SuPacketHitMode.RangedMiss)]
+        public async Task OnlyTheMainTargetIsDrawnAsStruck(SuPacketHitMode rolled, byte skillType, SuPacketHitMode main, SuPacketHitMode other)
+        {
+            var origin = await PlayerAsync();
+            IAliveEntity monster = World.SpawnMonster(100);
+            IAliveEntity neighbour = World.SpawnMonster(100);
+            var skill = Skill() with { Type = skillType, HitType = TargetHitType.SingleAoeTargetHit, TargetRange = 2 };
+            Lands(origin, monster, skill, new HitOutcome(rolled == SuPacketHitMode.Miss ? HitStatus.Missed : HitStatus.Landed, 0, rolled, false));
+            _targetResolver.Setup(r => r.Resolve(origin, monster, skill)).Returns(new[] { monster, neighbour });
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            map.LastPackets.Clear();
+
+            await _service.Hit(origin, monster, new HitArguments { SkillId = 1 });
+
+            var shown = map.LastPackets.OfType<SuPacket>().ToDictionary(p => p.TargetId, p => p.HitMode);
+            Assert.AreEqual((main, other), (shown[monster.VisualId], shown[neighbour.VisualId]));
         }
     }
 }

@@ -43,6 +43,7 @@ namespace NosCore.Parser.Parsers
         private static readonly HashSet<short> AdventurerSkills = [200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210];
 
         private const short HuntingFalconAttack = 1249;
+        private const short Meditation = 1096;
 
         // After CELL's thirty triples: 1 centres the cells on the target instead of the caster.
         private const int CellAnchorField = 94;
@@ -222,8 +223,14 @@ namespace NosCore.Parser.Parsers
 
             foreach (var skill in skills)
             {
+                skill.ItemVNum = SkillReagents.BySkillVNum.GetValueOrDefault(skill.SkillVNum, skill.ItemVNum);
                 skill.IsAdventurerSkill = AdventurerSkills.Contains(skill.SkillVNum);
-                skill.Trigger = skill.SkillVNum == HuntingFalconAttack ? SkillTrigger.HuntingFalconAttack : SkillTrigger.None;
+                skill.Trigger = skill.SkillVNum switch
+                {
+                    HuntingFalconAttack => SkillTrigger.HuntingFalconAttack,
+                    Meditation => SkillTrigger.Meditation,
+                    _ => SkillTrigger.None,
+                };
             }
 
             await skillDao.TryInsertOrUpdateAsync(skills).OrThrowAsync();
@@ -256,6 +263,7 @@ namespace NosCore.Parser.Parsers
                     SubType = (byte)((int.Parse(chunks["BASIC"][j][4]) + 1) * 10 + 1 + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(chunks["BASIC"][j][6])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunks["BASIC"][j][6]) / 4),
                     ThirdData = (short)(int.Parse(chunks["BASIC"][j][7]) / 4),
@@ -263,6 +271,8 @@ namespace NosCore.Parser.Parsers
                 };
                 list.Add(comb);
             }
+
+            AddFollowUps(Convert.ToInt16(chunks["VNUM"][0][2]), list);
 
             if (list.Count == 0 && chunks["TYPE"][0][2] == "0"
                 && CourseEffects.TryGetValue(Convert.ToInt16(chunks["TYPE"][0][3]), out var courseCards))
@@ -278,6 +288,29 @@ namespace NosCore.Parser.Parsers
             }
 
             return list;
+        }
+
+        private static void AddFollowUps(short skillVNum, List<BCardDto> list)
+        {
+            foreach (var followUp in SkillFollowUps.BySkillVNum.GetValueOrDefault(skillVNum, []))
+            {
+                var line = list.Find(b => b.Effect() == followUp.Effect);
+                if (line == null)
+                {
+                    line = new BCardDto
+                    {
+                        SkillVNum = skillVNum,
+                        Type = followUp.Effect.Type(),
+                        SubType = followUp.Effect.SubType(),
+                        AppliesToCaster = true,
+                    };
+                    list.Add(line);
+                }
+
+                line.FirstData = followUp.FirstData;
+                line.SecondData = followUp.SecondData;
+                line.ThirdData = followUp.ThirdData;
+            }
         }
 
         // CELL holds thirty cells at most; a longer pattern continues in the unused tail of

@@ -20,14 +20,16 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
-using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
     public sealed class GoldDropHandler(IOptions<WorldConfiguration> worldConfiguration, IItemCatalog itemCatalog,
-        IRewardService rewardService)
+        ILootBonusService lootBonus, IPlayerActionLogService playerActionLog)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -49,7 +51,8 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 return;
             }
 
-            var bonus = rewardService.GoldBonus(character, amount);
+            var bonus = lootBonus.GoldBonus(character, amount);
+            var goldBefore = character.Gold;
             if (character.Gold + amount + bonus <= maxGold)
             {
                 if (evt.Packet.PickerType == VisualType.Npc)
@@ -73,13 +76,9 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             }
 
             character = session.Character;
+            playerActionLog.Record(character, new PlayerAction(PlayerActionType.GoldPickedUp) { Gold = character.Gold - goldBefore });
             await session.SendPacketAsync(character.GenerateGold());
             await mapInstance.SendPacketAsync(evt.GenerateGet());
-            await session.SendPacketAsync(new CancelPacket
-            {
-                Type = CancelPacketType.CancelPicking,
-                TargetId = visualId
-            });
         }
     }
 }

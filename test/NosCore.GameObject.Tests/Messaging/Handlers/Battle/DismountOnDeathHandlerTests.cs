@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -35,7 +36,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task ARiderWhoDiesIsTakenOffTheMount()
         {
-            _session.Character.IsVehicled = true;
+            _session.Character.Mount();
 
             await _handler.Handle(new EntityDiedEvent(_session.Character, null));
 

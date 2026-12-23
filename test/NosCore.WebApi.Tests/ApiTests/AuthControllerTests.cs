@@ -8,7 +8,6 @@ using NosCore.Dao;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Encryption;
@@ -16,9 +15,9 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.AuthService;
-using NosCore.Shared.Configuration;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.WebApi.Authentication;
 using NosCore.WebApi.Controllers;
 using SpecLight;
 using System;
@@ -27,7 +26,6 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TwoFactorAuthNet;
 
 namespace NosCore.WebApi.Tests.ApiTests
 {
@@ -48,11 +46,8 @@ namespace NosCore.WebApi.Tests.ApiTests
             AuthCodeService = new AuthCodeService(World.Clock);
             Session = await World.CreateSessionAsync();
             Logger = new Mock<ILogger<AuthController>>();
-            Controller = new AuthController(Options.Create(new WebApiConfiguration()
-            {
-                Password = "123"
-            }), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer,
-               new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()));
+            Controller = new AuthController(new JwtSigning(), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer,
+               new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()), World.Clock);
         }
 
         [TestMethod]
@@ -148,12 +143,59 @@ namespace NosCore.WebApi.Tests.ApiTests
                 .ExecuteAsync();
         }
 
-        private TwoFactorAuth Tfa;
+        [TestMethod]
+        public async Task AValidMfaCodeIsRefusedOnceTheAccountsTriesAreSpent()
+        {
+            await new Spec("A valid MFA code is refused once the account's tries are spent")
+                .GivenAsync(UserHasMfaEnabled)
+                .AndAsync(UserGuessesWrongMfaCodesUntilTheTriesAreSpent)
+                .WhenAsync(UserConnectsWithValidMfaCode)
+                .Then(ShouldReturnMfaIncorrectError)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnMfaCodeIsAcceptedOnlyOnce()
+        {
+            await new Spec("An MFA code is accepted only once")
+                .GivenAsync(UserHasMfaEnabled)
+                .AndAsync(UserConnectsWithValidMfaCode)
+                .And(ShouldReturnAToken)
+                .WhenAsync(UserConnectsWithValidMfaCode)
+                .Then(ShouldReturnMfaIncorrectError)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRightPasswordIsRefusedOnceTheGuessesAreSpent()
+        {
+            await new Spec("The right password is refused once the guesses are spent")
+                .GivenAsync(UserGuessesWrongPasswordsUntilTheGuessesAreSpent)
+                .WhenAsync(UserConnectsWithoutMfa)
+                .Then(ShouldReturnAuthIncorrectError)
+                .ExecuteAsync();
+        }
+
+        private async Task UserGuessesWrongPasswordsUntilTheGuessesAreSpent()
+        {
+            for (var i = 0; i < GuessLimit.WrongAnswersPerWindow; i++)
+            {
+                await UserConnectsWithInvalidPassword();
+            }
+        }
+
+        private async Task UserGuessesWrongMfaCodesUntilTheTriesAreSpent()
+        {
+            for (var i = 0; i < GuessLimit.WrongAnswersPerWindow; i++)
+            {
+                await UserConnectsWithInvalidMfaCode();
+            }
+        }
+
 
         private async Task UserHasMfaEnabled()
         {
-            Tfa = new TwoFactorAuth();
-            Session.Account.MfaSecret = Tfa.CreateSecret();
+            Session.Account.MfaSecret = TestMfa.CreateSecret();
             await World.AccountDao.TryInsertOrUpdateAsync(Session.Account).OrThrowAsync();
         }
 
@@ -165,7 +207,7 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test",
-                Mfa = Tfa.GetCode(string.Concat(Session.Account.MfaSecret.NotNull().Reverse())),
+                Mfa = TestMfa.CodeAt(string.Concat(Session.Account.MfaSecret.NotNull().Reverse()), World.Clock.GetCurrentInstant()),
             });
         }
 
@@ -192,7 +234,7 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test2",
-                Mfa = Tfa.GetCode(string.Concat(Session.Account.MfaSecret.NotNull().Reverse())),
+                Mfa = TestMfa.CodeAt(string.Concat(Session.Account.MfaSecret.NotNull().Reverse()), World.Clock.GetCurrentInstant()),
             });
         }
 
@@ -239,9 +281,13 @@ namespace NosCore.WebApi.Tests.ApiTests
                 GfLang = "EN",
                 Locale = "en-GB",
                 Password = "test",
-                Mfa = Tfa.GetCode(Session.Account.MfaSecret),
+                Mfa = CurrentCode,
             });
         }
+
+        // Taken once, so a test that offers it twice offers the same code even across a time slice.
+        private string CurrentCode => _currentCode ??= TestMfa.CodeAt(Session.Account.MfaSecret.NotNull(), World.Clock.GetCurrentInstant());
+        private string? _currentCode;
 
         [TestMethod]
         public async Task GetAuthCodeShouldGenerateCodeWhenValidIdentity()

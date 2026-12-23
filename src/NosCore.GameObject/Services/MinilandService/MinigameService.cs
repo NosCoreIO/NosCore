@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using NodaTime;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
@@ -65,10 +67,9 @@ namespace NosCore.GameObject.Services.MinilandService
     }
 
     public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
-        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IBuffService buffService,
-        IEquipmentStatsService equipmentStatsService, ICardCatalog cardCatalog,
-        IPassiveSkillService passiveSkillService,
-        IMinilandService minilandProvider) : IMinigameService
+        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IHeldEffectService heldEffects,
+        IMinilandService minilandProvider, IMinilandPointService minilandPoints,
+        IReputationService reputationService) : IMinigameService
     {
         public Task AnswerAsync(ClientSession session, MinigamePacket packet)
         {
@@ -115,11 +116,7 @@ namespace NosCore.GameObject.Services.MinilandService
         private long RewardCost(PlayerComponentBundle player)
         {
             var reduction = 0;
-            var cards = buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
-                .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
-                .Concat(player.MedalBCards(itemCatalog, cardCatalog))
-                .Concat(passiveSkillService.GetBCards(player));
-            foreach (var bCard in cards)
+            foreach (var bCard in heldEffects.Of(player))
             {
                 switch (bCard.Effect())
                 {
@@ -132,7 +129,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 }
             }
 
-            return MinilandPointExtensions.MinigameRewardCost(reduction);
+            return minilandPoints.GetRewardCost(reduction);
         }
 
         public async Task UseCouponAsync(MinigameTable table)
@@ -147,7 +144,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             var missing = table.Instance.Item.MinilandObjectPoint - table.Instance.DurabilityPoint;
-            if (missing < MinilandPointExtensions.MinimumCouponRepair)
+            if (missing < minilandPoints.MinCouponRepair)
             {
                 await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotUseCouponNow));
                 return;
@@ -201,14 +198,14 @@ namespace NosCore.GameObject.Services.MinilandService
 
             table.Object.SetBoxAmount(tier, 0);
 
-            var opened = new List<MloPmgSubPacket>();
-            foreach (var (vnum, total) in gifts.Take(GiftSlots))
+            foreach (var (vnum, total) in gifts)
             {
                 await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total));
-                opened.Add(new MloPmgSubPacket { BoxVNum = vnum, BoxAmount = total });
             }
 
-            await SendGiftsAsync(table, opened);
+            // A box can hold more kinds of item than the window has places for.
+            await SendGiftsAsync(table, gifts.Take(GiftSlots)
+                .Select(gift => new MloPmgSubPacket { BoxVNum = gift.Key, BoxAmount = gift.Value }).ToList());
         }
 
         public Task ShowGiftsAsync(MinigameTable table) => SendGiftsAsync(table, []);
@@ -271,7 +268,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - MinilandPointExtensions.MinigameDurabilityCost(tier));
+            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - minigameRewards.GetDurabilityCost(table.MinigameVNum, tier));
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
             table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
@@ -316,8 +313,32 @@ namespace NosCore.GameObject.Services.MinilandService
             });
         }
 
+        private SayiPacket? Refusal(MinigameTable table)
+        {
+            var player = table.Session.Character;
+            var item = table.Instance.Item;
+            if (player.Level < item.LevelMinimum)
+            {
+                return player.GenerateSayi(SayColorType.Red, Game18NConstString.LevelTooLowForMinigame, 4, item.LevelMinimum);
+            }
+
+            if (player.ReputIconValue < item.ReputationMinimum)
+            {
+                var (minimum, _) = reputationService.GetReputation((ReputationType)item.ReputationMinimum);
+                return player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationTooLowForMinigame, 4, (int)minimum);
+            }
+
+            return null;
+        }
+
         public async Task PlayAsync(MinigameTable table)
         {
+            if (Refusal(table) is { } refusal)
+            {
+                await table.Session.SendPacketAsync(refusal);
+                return;
+            }
+
             if (table.Instance.DurabilityPoint <= 0)
             {
                 await table.Session.SendPacketAsync(table.Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.NeedToRestoreDurability));

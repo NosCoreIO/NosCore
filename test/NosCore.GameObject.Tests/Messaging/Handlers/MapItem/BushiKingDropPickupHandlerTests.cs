@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _sessions = _session.Character.MapInstance.Sessions;
             var item = World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(LyingItem, 1), _session.Character.CharacterId)).NotNull().First().ItemInstance;
-            _drop = _session.Character.MapInstance.PutItem(1, item, _session).NotNull();
+            _drop = World.Create<ItemDropService>().PutItem(_session, item, 1).NotNull();
             _dropId = _drop.VisualId;
             _session.Character.MapInstance.Sessions = _room.Object;
         }

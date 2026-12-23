@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs.Extensions;
@@ -42,6 +44,31 @@ namespace NosCore.GameObject.Tests.Networking
 
             Assert.IsTrue(map.LastPackets.OfType<OutPacket>()
                 .Any(s => s.VisualType == VisualType.Npc && s.VisualId == pet.MateTransportId));
+            Assert.IsNull(pet.Entity);
+        }
+
+        [TestMethod]
+        public async Task ThePetStaysUntilTheMapHasFinishedWhatItIsDoing()
+        {
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            var map = _session.Character.MapInstance;
+            await pet.SpawnAsync(_session.Character, map, 4, 4, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var leaving = Task.CompletedTask;
+
+            await map.Executor.RunAsync(() =>
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    leaving = Task.Run(() => World.Create<MapDisconnectHandler>().HandleDisconnectAsync(_session));
+                }
+
+                Assert.IsFalse(leaving.Wait(TimeSpan.FromMilliseconds(200)));
+                Assert.IsNotNull(pet.Entity);
+                return Task.CompletedTask;
+            });
+
+            await leaving.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.IsNull(pet.Entity);
         }
 

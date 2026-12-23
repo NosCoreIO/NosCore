@@ -28,6 +28,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -45,7 +47,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Concurrency: per-session packet handling is already serialized in WorldPacketHandlingStrategy
 // (see AcquirePacketLockAsync), so two upgrade packets from the same client cannot run in
 // parallel. No additional locking is needed at this layer.
-public abstract class UpgradeOperation(IInventoryService inventoryService, IRandomProvider random)
+public abstract class UpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog)
     : IUpgradeOperation
 {
     protected IRandomProvider Random => random;
@@ -58,13 +60,10 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     public virtual NpcService? Service => null;
 
-    public async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
-    {
-        if (session.Character.InExchangeOrShop)
-        {
-            return Array.Empty<IPacket>();
-        }
+    public virtual MaterialType? WindowScroll => null;
 
+    public virtual async Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
+    {
         var earlyReject = TryReject(session, packet);
         if (earlyReject is not null)
         {
@@ -79,13 +78,12 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         if (!CanAfford(session, ctx, out var rejection))
         {
-            return new IPacket[] { rejection };
+            return [rejection, new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
         }
 
         var packets = new List<IPacket>();
         var roll = random.NextDouble();
         var outcome = DetermineOutcome(roll, ctx);
-        await StoreOutcomeAsync(ctx, outcome);
 
         switch (outcome)
         {
@@ -109,6 +107,13 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
         ConsumeMaterials(session, ctx, outcome, packets);
         ConsumeFixedSlots(session, ctx);
         await session.Character.SpendGoldAsync(ctx.GoldCost);
+        playerActionLog.Record(session.Character, new PlayerAction(LoggedAs(outcome))
+        {
+            ItemVNum = ctx.Source.ItemInstance.ItemVNum,
+            ItemInstanceId = ctx.Source.ItemInstance.Id,
+            Gold = ctx.GoldCost,
+            UpgradeKind = Kind
+        });
 
         await EmitOutcomeEffectsAsync(session, ctx, outcome, packets);
 
@@ -121,7 +126,13 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
             packets.Add(BuildMsgi(ctx, outcome, MsgMessageFor(outcome)));
         }
-        packets.Add(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
+        if (ClosesWindow)
+        {
+            packets.Add(TriesAgain(session, packet, ctx, outcome) && RepeatedAs is { } type
+                ? new ShopContPacket { Type = type }
+                : new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
+        }
+
         packets.AddRange(BuildPocketRefresh(ctx, outcome));
 
         return packets;
@@ -135,10 +146,6 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     protected virtual IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet) => null;
 
     protected abstract UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet);
-
-    // Writes the part of the outcome that is stored outside the inventory. It runs before anything
-    // is spent, so a write that throws leaves the materials and the gold where they were.
-    protected virtual Task StoreOutcomeAsync(UpgradeContext ctx, UpgradeOutcome outcome) => Task.CompletedTask;
 
     protected abstract void ApplySuccess(UpgradeContext ctx);
 
@@ -156,6 +163,12 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     // False for a window that words the result itself.
     protected virtual bool AnnouncesResult => true;
+
+    // False for a window that stays open to show the result.
+    protected virtual bool ClosesWindow => true;
+
+    // Which window the client repeats the attempt in, for the ones with a "Max. Upgrade" button.
+    protected virtual ShopContType? RepeatedAs => null;
 
     protected abstract Game18NConstString SuccessMessage { get; }
 
@@ -195,6 +208,15 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     // -- Helpers ----------------------------------------------------------------
 
+    private static PlayerActionType LoggedAs(UpgradeOutcome outcome) => outcome switch
+    {
+        UpgradeOutcome.Success => PlayerActionType.UpgradeSucceeded,
+        UpgradeOutcome.Fixed => PlayerActionType.UpgradeFixed,
+        UpgradeOutcome.ProtectedSave => PlayerActionType.UpgradeSaved,
+        UpgradeOutcome.Destroyed => PlayerActionType.UpgradeDestroyed,
+        _ => PlayerActionType.UpgradeFailed,
+    };
+
     // The ProtectedSave case sends a different say and msg ("scroll used" and "item saved").
     // The hooks below are split so subclasses can diverge.
     protected virtual Game18NConstString SayMessageFor(UpgradeOutcome outcome) => outcome switch
@@ -206,9 +228,14 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     };
 
     protected virtual Game18NConstString MsgMessageFor(UpgradeOutcome outcome) =>
-        SayMessageFor(outcome);
+        outcome == UpgradeOutcome.ProtectedSave ? ProtectedSaveMessage : SayMessageFor(outcome);
 
-    private static bool CanAfford(ClientSession session, UpgradeContext ctx, [NotNullWhen(false)] out InfoiPacket? rejection)
+    private static bool TriesAgain(ClientSession session, UpgradePacket packet, UpgradeContext ctx, UpgradeOutcome outcome) =>
+        packet.RepeatUntilSuccess == true && outcome is (UpgradeOutcome.Failure or UpgradeOutcome.ProtectedSave)
+        && LoadSource(session, packet)?.ItemInstanceId == ctx.Source.ItemInstanceId
+        && CanAfford(session, ctx, out _);
+
+    protected static bool CanAfford(ClientSession session, UpgradeContext ctx, [NotNullWhen(false)] out InfoiPacket? rejection)
     {
         rejection = null;
         if (session.Character.Gold < ctx.GoldCost)
@@ -219,7 +246,7 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
         foreach (var cost in ctx.MaterialCosts)
         {
-            if (session.Character.Inventory.CountItem(cost.VNum) < cost.Amount)
+            if (session.Character.Inventory.CountItem(cost.IsMetBy) < cost.Amount)
             {
                 rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
@@ -232,9 +259,10 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     private void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
         List<IPacket> outPackets)
     {
-        foreach (var cost in ctx.MaterialCosts.Where(c => !c.OnSuccessOnly || outcome == UpgradeOutcome.Success))
+        foreach (var cost in ctx.MaterialCosts.Where(c => (!c.OnSuccessOnly || outcome == UpgradeOutcome.Success)
+                     && (c.IsScroll || outcome != UpgradeOutcome.MaterialsSpared)))
         {
-            outPackets.AddRange(InventoryService.RemoveItemAmountByVNum(session.Character, cost.VNum, cost.Amount));
+            outPackets.AddRange(InventoryService.RemoveItemAmount(session.Character, cost.IsMetBy, cost.Amount));
         }
     }
 
@@ -247,6 +275,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     protected static IPacket RefreshSource(UpgradeContext ctx, bool destroyed = false) =>
         (destroyed ? null : ctx.Source).GeneratePocketChange(ctx.Source.Type.ToPocketType(), ctx.Source.Slot);
+
+    protected static IReadOnlyList<IPacket> Refuse(MsgiPacket reason) =>
+        [reason, new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
 
     protected static InventoryItemInstance? WornAmulet(ClientSession session, params ItemEffectType[] effects) =>
         session.Character.Inventory.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear) is { } amulet

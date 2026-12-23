@@ -2,6 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.24-amd64 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props NuGet.config ./
 COPY tools/ tools/
+COPY instances/ instances/
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.nuget/packages \
     dotnet publish src/NosCore.MasterServer -c Release -o /out/master \

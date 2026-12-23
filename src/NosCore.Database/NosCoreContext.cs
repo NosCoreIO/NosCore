@@ -4,8 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
+using NosCore.Data.Dto;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Extensions;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Database.Entities;
 using Npgsql;
 using System;
@@ -21,7 +26,7 @@ namespace NosCore.Database
 
         public virtual DbSet<Account>? Account { get; set; }
 
-        public virtual DbSet<AuditLog>? AuditLog { get; set; }
+        public virtual DbSet<PlayerActionLog>? PlayerActionLog { get; set; }
 
         public virtual DbSet<Script>? Script { get; set; }
 
@@ -32,8 +37,6 @@ namespace NosCore.Database
         public virtual DbSet<ChatterLine>? ChatterLine { get; set; }
 
         public virtual DbSet<BazaarItem>? BazaarItem { get; set; }
-
-        public virtual DbSet<BazaarOperation>? BazaarOperation { get; set; }
 
         public virtual DbSet<Card>? Card { get; set; }
 
@@ -57,6 +60,8 @@ namespace NosCore.Database
         public virtual DbSet<TimeSpaceRecord>? TimeSpaceRecord { get; set; }
 
         public virtual DbSet<RaidHelp>? RaidHelp { get; set; }
+
+        public virtual DbSet<RaidWin>? RaidWin { get; set; }
 
 
         public virtual DbSet<CharacterSkill>? CharacterSkill { get; set; }
@@ -85,6 +90,8 @@ namespace NosCore.Database
 
         public virtual DbSet<MinigameReward>? MinigameReward { get; set; }
 
+        public virtual DbSet<MinigameBox>? MinigameBox { get; set; }
+
         public virtual DbSet<MinigameScore>? MinigameScore { get; set; }
 
         public virtual DbSet<MountMapSpeed>? MountMapSpeed { get; set; }
@@ -95,6 +102,10 @@ namespace NosCore.Database
 
         public virtual DbSet<SkillSummon>? SkillSummon { get; set; }
 
+        public virtual DbSet<SpecialistGauge>? SpecialistGauge { get; set; }
+
+        public virtual DbSet<SpecialistGaugeTier>? SpecialistGaugeTier { get; set; }
+
         public virtual DbSet<CostumeMorph>? CostumeMorph { get; set; }
         public virtual DbSet<ItemTargetMonster>? ItemTargetMonster { get; set; }
 
@@ -102,6 +113,12 @@ namespace NosCore.Database
 
         public virtual DbSet<TeamBlessingMember>? TeamBlessingMember { get; set; }
         public virtual DbSet<MapSpot>? MapSpot { get; set; }
+
+        public virtual DbSet<ServicePrice>? ServicePrice { get; set; }
+
+        public virtual DbSet<EquipmentSet>? EquipmentSet { get; set; }
+
+        public virtual DbSet<EquipmentSetPiece>? EquipmentSetPiece { get; set; }
 
         public virtual DbSet<ShopTypeService>? ShopTypeService { get; set; }
 
@@ -242,6 +259,17 @@ namespace NosCore.Database
             // remove automatic pluralization
             modelBuilder.RemovePluralizingTableNameConvention();
 
+            // One column on the item, so the runes follow it through a trade, a parcel or the warehouse.
+            modelBuilder.Entity<WearableInstance>().Property(w => w.Runes)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    runes => JsonSerializer.Serialize(runes, JsonSerializerOptions.Default),
+                    json => JsonSerializer.Deserialize<List<CarvedRune>>(json, JsonSerializerOptions.Default),
+                    new ValueComparer<List<CarvedRune>>(
+                        (left, right) => (left ?? new()).SequenceEqual(right ?? new()),
+                        runes => runes.Aggregate(0, (hash, rune) => HashCode.Combine(hash, rune)),
+                        runes => runes.ToList()));
+
             // build TPH tables for inheritance
             modelBuilder.Entity<ItemInstance>()
                 .HasDiscriminator<string>("Discriminator")
@@ -261,6 +289,15 @@ namespace NosCore.Database
             modelBuilder.Entity<Account>()
                 .HasIndex(e => new { e.Name })
                 .IsUnique();
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => new { e.CharacterId, e.Time });
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => e.ItemInstanceId);
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => e.OtherCharacterId);
 
             modelBuilder.Entity<Script>()
                 .HasIndex(e => new { e.ScriptId, e.ScriptStepId })
@@ -335,6 +372,10 @@ namespace NosCore.Database
                 .HasIndex(e => new { e.CharacterId, e.RaidId })
                 .IsUnique();
 
+            modelBuilder.Entity<RaidWin>()
+                .HasIndex(e => new { e.CharacterId, e.RaidId })
+                .IsUnique();
+
             modelBuilder.Entity<Map>()
                 .HasMany(e => e.MapTypeMap)
                 .WithOne(e => e.Map)
@@ -363,6 +404,18 @@ namespace NosCore.Database
             modelBuilder.Entity<Character>()
                 .Property(e => e.Name)
                 .IsUnicode(false);
+
+            // Deleted characters keep their name and slot, so only the active ones must be unique.
+            var activeCharacter = $"\"{nameof(Entities.Character.State)}\" = {(byte)CharacterState.Active}";
+            modelBuilder.Entity<Character>()
+                .HasIndex(e => new { e.ServerId, e.Name })
+                .IsUnique()
+                .HasFilter(activeCharacter);
+
+            modelBuilder.Entity<Character>()
+                .HasIndex(e => new { e.AccountId, e.ServerId, e.Slot })
+                .IsUnique()
+                .HasFilter(activeCharacter);
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.Inventory)
@@ -415,6 +468,12 @@ namespace NosCore.Database
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.RaidHelp)
+                .WithOne(e => e.Character)
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Character>()
+                .HasMany(e => e.RaidWin)
                 .WithOne(e => e.Character)
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
@@ -529,8 +588,9 @@ namespace NosCore.Database
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<BazaarOperation>()
-                .HasIndex(e => new { e.BazaarItemId, e.State });
+            modelBuilder.Entity<BazaarItem>()
+                .Property(e => e.Revision)
+                .IsConcurrencyToken();
 
             modelBuilder.Entity<BazaarItem>()
                 .HasOne(e => e.Seller)
@@ -631,7 +691,31 @@ namespace NosCore.Database
                 .HasForeignKey(e => e.MinigameVNum)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<MinigameBox>()
+                .HasOne(e => e.Minigame)
+                .WithMany()
+                .HasForeignKey(e => e.MinigameVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<MinigameReward>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<BCard>()
+                .HasOne(e => e.EquipmentSet)
+                .WithMany(e => e.BCards)
+                .HasForeignKey(e => e.EquipmentSetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<EquipmentSetPiece>()
+                .HasOne(e => e.EquipmentSet)
+                .WithMany(e => e.Pieces)
+                .HasForeignKey(e => e.EquipmentSetId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<EquipmentSetPiece>()
                 .HasOne(e => e.Item)
                 .WithMany()
                 .HasForeignKey(e => e.ItemVNum)
@@ -671,6 +755,24 @@ namespace NosCore.Database
                 .HasOne(e => e.NpcMonster)
                 .WithMany()
                 .HasForeignKey(e => e.NpcMonsterVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGauge>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGaugeTier>()
+                .HasOne(e => e.SpecialistGauge)
+                .WithMany(e => e.Tiers)
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SpecialistGaugeTier>()
+                .HasOne(e => e.Card)
+                .WithMany()
+                .HasForeignKey(e => e.CardId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<CostumeMorph>()
@@ -1025,6 +1127,23 @@ namespace NosCore.Database
                 .WithMany(e => e.WarehouseItems)
                 .HasForeignKey(e => e.WarehouseId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<WarehouseItem>()
+                .HasIndex(e => new { e.WarehouseId, e.Slot })
+                .IsUnique();
+
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(e => new { e.CharacterId, e.Type })
+                .IsUnique();
+
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(e => new { e.FamilyId, e.Type })
+                .IsUnique();
+
+            // PostgreSQL's own row version: an update of a row changed since it was read is refused.
+            modelBuilder.Entity<ItemInstance>()
+                .Property<uint>("xmin")
+                .IsRowVersion();
 
             modelBuilder.Entity<ActPart>()
                 .HasOne(e => e.Act)

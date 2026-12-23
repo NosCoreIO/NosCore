@@ -223,6 +223,20 @@ dotnet test NosCore.sln
   `instances/`, described in `documentation/instance-scripts.md`. A raid gate's script is named in
   `RaidGateScripts`; an event's times are in `configuration/world.yml`. A missing script means the
   content does not run, with no error.
+- **Wolverine handlers** are generated ahead of time into each server's `Internal/Generated`. After
+  adding or changing a message handler, run the server once with `codegen` from `build/net11.0`
+  (`dotnet NosCore.WorldServer.dll codegen`, with the database up) and commit what it writes. A server
+  whose generated handlers are missing refuses to start; `GeneratedHandlersTests` rewrites them and fails.
+- **Generated documentation** (`documentation/dat/*.verified.md`) is a Verify snapshot, as in the
+  sibling packages. When a parser change alters it, the test fails and writes a `.received.md` beside
+  it; review the diff and rename it over the `.verified.md`. `UnusedDataTests.UnusedData.verified.md` lists
+  the client data no server code reads, so wiring an effect or a column takes its line out.
+  `documentation/state-machines.verified.md` works the same way and draws every state machine; a new one
+  needs an entry in `StateMachineChartsTests`. `documentation/damage-formula.verified.md` lists the damage steps in
+  order and the card effects each one takes; a new bonus joins a step in `DamageSteps/` or gets one in `DamageFormula`.
+- **Changing what a player's clients show** (a level, the class, the gender) goes through
+  `IPlayerRefreshService.ShowAsync(player, change)`, never a hand-picked list of packets. Its table is drawn in
+  `documentation/player-refresh.verified.md`; a new kind of change is a `PlayerChange` and its windows.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that
@@ -233,6 +247,9 @@ dotnet test NosCore.sln
   run. It applies pending migrations on startup. It must stay safe to run again on a
   database it already filled: every import updates rows in place rather than adding
   duplicates. The servers never check which parser imported the data.
+- **Quests that cannot be finished**: `NosCore.QuestCheck <connection string> instances <report file>` lists every quest that asks
+  for a monster, person, item, time-space or raid an imported database and the scripts do not have. Run it after changing
+  quest, spawn or drop data; it needs the full game data, so CI cannot. The report stays out of the repository.
 - **`MSB3026` / `MSB3027`** means a running server or an open IDE is holding the DLL. The
   compile almost certainly succeeded — stop the process rather than hunting for a code
   error.

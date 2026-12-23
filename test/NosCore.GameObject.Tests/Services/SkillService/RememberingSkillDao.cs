@@ -20,15 +20,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
     {
         public List<CharacterSkillDto> Rows { get; } = new();
 
-        public bool FailWrites { get; set; }
-
         public Task<CharacterSkillDto?> TryInsertOrUpdateAsync(CharacterSkillDto dto)
         {
-            if (FailWrites)
-            {
-                return Task.FromResult<CharacterSkillDto?>(null);
-            }
-
             Rows.RemoveAll(r => r.Id == dto.Id);
             Rows.Add(dto);
             return Task.FromResult<CharacterSkillDto?>(dto);

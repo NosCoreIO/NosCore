@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,9 +16,12 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ArenaService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Tests.Services.ArenaService;
+using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -31,6 +35,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
     [TestClass]
     public class GoToArenaHandlerTests
     {
+        private const short ArenaDialog = 11;
+        private const short MarketDialog = 9;
+
         private TestWorld World;
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
@@ -43,15 +50,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(1);
+            _session.Character.MapInstanceId = _session.Character.MapInstance.MapInstanceId;
             _arena = World.GetBaseMap(0);
             _arena.Map = ArenaTestMap.Create();
             _arena.MapInstanceType = MapInstanceType.ArenaInstance;
             _mapChangeService = World.Freeze<Mock<IMapChangeService>>();
+            World.Inject(new List<NpcTalkButtonDto>
+            {
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaDialog, Runner = NrunRunnerType.GoToArena, Argument = 0 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaDialog, Runner = NrunRunnerType.GoToArena, Argument = 1 },
+            });
+            World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
+            World.UseReal<IArenaEntryService, ArenaEntryService>();
             _handler = World.Create<GoToArenaHandler>();
+            var mapId = _session.Character.MapInstance.Map.MapId;
             _session.Character.MapInstance.LoadNpcs(
-                new List<MapNpcDto> { new() { MapNpcId = 100, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1 } },
+                new List<MapNpcDto>
+                {
+                    new() { MapNpcId = 100, MapId = mapId, VNum = 1, Dialog = ArenaDialog },
+                    new() { MapNpcId = 101, MapId = mapId, VNum = 1, Dialog = MarketDialog },
+                },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
             _session.Character.LastPortal = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromSeconds(10);
+            var arenaMaster = _session.Character.MapInstance.GetNpcById(100).NotNull();
+            _session.Character.PositionX = arenaMaster.PositionX;
+            _session.Character.PositionY = arenaMaster.PositionY;
         }
 
         [TestMethod]
@@ -144,6 +167,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnNpcWithoutTheArenaLineSendsNobody()
+        {
+            await new Spec("An NPC whose dialog has no arena line neither asks for the fee nor sends the player")
+                .Given(CharacterGoldIs_, 10_000L)
+                .WhenAsync(ThePlayerConfirmsArenaTypeWithTheMarketNpc_, (short)0)
+                .Then(CharacterGoldShouldBe_, 10_000L)
+                .And(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAnswerWithoutTheQuestionSendsNobody()
+        {
+            await new Spec("An arena answer that no NPC asked for neither charges nor sends the player")
+                .Given(CharacterGoldIs_, 10_000L)
+                .WhenAsync(AnswerWithoutBeingAsked)
+                .Then(CharacterGoldShouldBe_, 10_000L)
+                .And(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
         private void RunnerShouldBeGoToArena() => Assert.IsTrue(_handler.Handles(NrunRunnerType.GoToArena));
 
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
@@ -157,19 +202,30 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private Task TheNpcIsAskedForArenaType_(short type) =>
             _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(100), Packet(type));
 
-        private Task ThePlayerConfirmsArenaType_(short type)
+        private async Task ThePlayerConfirmsArenaType_(short type)
+        {
+            await TheNpcIsAskedForArenaType_(type);
+            await Answer(type);
+        }
+
+        private async Task ThePlayerConfirmsArenaTypeWithTheMarketNpc_(short type)
         {
             var packet = Packet(type);
-            packet.Unknown4 = 1;
-            return _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(100), packet);
+            packet.VisualId = 101;
+            await _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(101), packet);
+            await Answer(type);
         }
+
+        private Task AnswerWithoutBeingAsked() => Answer(0);
+
+        private Task Answer(short type) => World.Create<ArenaEntryService>().EnterAsync(_session, type);
 
         private void TheyShouldBeAskedToPay_(long fee)
         {
             var question = _session.LastPackets.OfType<QnaiPacket>().Single();
             Assert.AreEqual(Game18NConstString.GoldRequiredToEnterQuestion, question.Question);
             Assert.AreEqual<object>(fee, question.Game18NArguments.Single());
-            Assert.AreEqual((short?)1, (question.YesPacket as NrunPacket)?.Unknown4);
+            PacketAssert.AreEqual(new ArenaPacket { Type = 0, Confirmed = true }, question.YesPacket);
         }
 
         private Task ArenaTypeZeroIsAskedOfANonNpc() =>

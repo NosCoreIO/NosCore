@@ -32,6 +32,9 @@ namespace NosCore.Database.Entities
 
         public int? FourthData { get; set; }
 
+        // The row's place among the quest's DATA rows; the client matches progress to objectives by it.
+        public byte Position { get; set; }
+
         public short QuestId { get; set; }
 
         public virtual Quest Quest { get; set; }

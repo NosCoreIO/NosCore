@@ -186,13 +186,55 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             await _run.Host.PlayerDownAsync(_run, _session.Character);
 
             World.Clock.AdvanceSeconds(19);
-            await _run.Host.TickAsync(_run);
+            await _run.Host.HudTickAsync(_run);
             Assert.IsFalse(_session.Character.IsAlive);
 
             World.Clock.AdvanceSeconds(1);
-            await _run.Host.TickAsync(_run);
+            await _run.Host.HudTickAsync(_run);
             Assert.IsTrue(_session.Character.IsAlive);
             Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task WinnersHaveThirtySecondsToPickUpTheLoot()
+        {
+            _session.Character.MapInstance = _room;
+            _run.Succeed();
+            await _run.TickAsync();
+
+            World.Clock.AdvanceSeconds(29);
+            await _run.TickAsync();
+            VerifySentBack(Times.Never());
+
+            World.Clock.AdvanceSeconds(1);
+            await _run.TickAsync();
+            VerifySentBack(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task APlayerDownWhenTheBossFallsStandsUpBeforeTheReturn()
+        {
+            _session.Character.Hp = 0;
+            _session.Character.IsAlive = false;
+            await _run.Host.PlayerDownAsync(_run, _session.Character);
+            _run.Succeed();
+
+            World.Clock.AdvanceSeconds(20);
+            await _run.Host.HudTickAsync(_run);
+
+            Assert.IsTrue(_session.Character.IsAlive);
+        }
+
+        [TestMethod]
+        public async Task APlayerAlreadyBackOnTheirFeetIsNotHealedWhenTheirRevivalComesDue()
+        {
+            await _run.Host.PlayerDownAsync(_run, _session.Character);
+            _session.Character.Hp = 1;
+
+            World.Clock.AdvanceSeconds(20);
+            await _run.Host.HudTickAsync(_run);
+
+            Assert.AreEqual(1, _session.Character.Hp);
         }
 
         [TestMethod]
@@ -204,8 +246,13 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             await _run.Host.ReturnAsync(_session);
 
             Assert.IsTrue(_session.Character.IsAlive);
+            VerifySentBack(Times.Once());
+        }
+
+        private void VerifySentBack(Times times)
+        {
             var back = World.Spot(MapSpotType.Act4RaidReturn);
-            _mapChange.Verify(s => s.ChangeMapAsync(_session, back.MapId, back.MapX, back.MapY), Times.Once);
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, back.MapId, back.MapX, back.MapY), times);
         }
     }
 }

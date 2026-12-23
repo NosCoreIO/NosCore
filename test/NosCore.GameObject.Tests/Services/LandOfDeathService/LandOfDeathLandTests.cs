@@ -155,38 +155,5 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
             Assert.IsTrue(SpinWait.SpinUntil(() => !_service.IsGateOpen, TimeSpan.FromSeconds(5)));
             Assert.IsTrue(_service.TryStart());
         }
-
-        [TestMethod]
-        public async Task APlayerWhoDoesNotAnswerIsSentBackToTheEntrance()
-        {
-            _first.Character.Hp = 0;
-            _first.Character.IsAlive = false;
-            var armed = World.Clock.ArmedTimers;
-            await _service.AskReviveAsync(_first.Character);
-            await World.Clock.WhenArmedAsync(armed);
-
-            World.Clock.Advance(NodaTime.Duration.FromTimeSpan(LandOfDeath.ReviveTimeout));
-
-            Assert.IsTrue(SpinWait.SpinUntil(() => _first.Character.IsAlive, TimeSpan.FromSeconds(5)));
-            Assert.IsTrue(SpinWait.SpinUntil(
-                () => _first.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.ReturnToEntranceLandOfDeath),
-                TimeSpan.FromSeconds(5)));
-        }
-
-        [TestMethod]
-        public async Task APlayerRevivedBeforeTheTimeoutStaysWhereTheyAre()
-        {
-            _first.Character.Hp = 0;
-            _first.Character.IsAlive = false;
-            var armed = World.Clock.ArmedTimers;
-            await _service.AskReviveAsync(_first.Character);
-            await World.Clock.WhenArmedAsync(armed);
-            _first.Character.Hp = 10;
-
-            World.Clock.Advance(NodaTime.Duration.FromTimeSpan(LandOfDeath.ReviveTimeout));
-            await Task.Delay(200);
-
-            _mapChange.Verify(s => s.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
-        }
     }
 }

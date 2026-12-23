@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using NosCore.Algorithm.ShellService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.BattleService;
@@ -26,12 +27,12 @@ public sealed class ShellOptionService(
 {
     private const byte WeaponShell = 0;
 
-    public async Task<IReadOnlyList<EquipmentOptionDto>> LoadAsync(Guid wearableInstanceId) =>
+    private async Task<IReadOnlyList<EquipmentOptionDto>> LoadAsync(Guid wearableInstanceId) =>
         await equipmentOptionDao.Where(o => o.WearableInstanceId == wearableInstanceId).OrderBy(o => o.Level).ToListAsync();
 
     public async Task AttachAsync(IEnumerable<IItemInstance?> items)
     {
-        var wearables = items.OfType<WearableInstance>().Where(w => w.EquipmentOptions == null).ToList();
+        var wearables = items.OfType<IItemWithOptions>().Where(w => w.EquipmentOptions == null).ToList();
         if (wearables.Count == 0)
         {
             return;
@@ -46,9 +47,23 @@ public sealed class ShellOptionService(
         }
     }
 
-    public async Task ReloadAsync(WearableInstance wearable)
+    public async Task StoreChangedAsync(IEnumerable<IItemInstance> items)
     {
-        wearable.EquipmentOptions = (await LoadAsync(wearable.Id)).ToList();
+        foreach (var piece in items.OfType<IItemWithOptions>().Where(p => p.HasChangedOptions))
+        {
+            var options = piece.EquipmentOptions ?? [];
+            var kept = options.Select(o => o.Id).ToHashSet();
+            var dropped = (await LoadAsync(piece.Id)).Select(o => o.Id).Where(id => !kept.Contains(id)).ToList();
+            if (dropped.Count > 0)
+            {
+                await equipmentOptionDao.TryDeleteAsync(dropped).OrFailAsync("EquipmentOption delete");
+            }
+
+            if (options.Count > 0)
+            {
+                await equipmentOptionDao.TryInsertOrUpdateAsync(options).OrFailAsync("EquipmentOption upsert");
+            }
+        }
     }
 
     public IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell)
@@ -88,39 +103,18 @@ public sealed class ShellOptionService(
         return rolled;
     }
 
-    public async Task SaveAsync(Guid wearableInstanceId, IEnumerable<EquipmentOptionDto> options)
+    public async Task<bool> CopyAsync(Guid fromWearableInstanceId, IItemWithOptions copy)
     {
-        await equipmentOptionDao.TryInsertOrUpdateAsync(options.Select(o => o.CopyFor(wearableInstanceId)).ToList()).OrThrowAsync();
-    }
-
-    public async Task<bool> CopyAsync(Guid fromWearableInstanceId, Guid toWearableInstanceId)
-    {
-        var options = await LoadAsync(fromWearableInstanceId);
-        return options.Count == 0
-            || await equipmentOptionDao.TryInsertOrUpdateAsync(options.Select(o => o.CopyFor(toWearableInstanceId)).ToList());
-    }
-
-    public async Task ClearAsync(Guid wearableInstanceId)
-    {
-        var ids = (await LoadAsync(wearableInstanceId)).Select(o => o.Id).ToList();
-        if (ids.Count > 0)
+        var from = copy.HasChangedOptions ? copy.EquipmentOptions ?? [] : await LoadAsync(fromWearableInstanceId);
+        var options = from.Select(o => o.CopyFor(copy.Id)).ToList();
+        if (options.Count > 0 && !await equipmentOptionDao.TryInsertOrUpdateAsync(options))
         {
-            await equipmentOptionDao.TryDeleteAsync(ids).OrThrowAsync();
+            return false;
         }
-    }
 
-    public async Task MoveAsync(Guid shellInstanceId, Guid wearableInstanceId)
-    {
-        var moved = await LoadAsync(shellInstanceId);
-        var copies = moved.Select(o => o.CopyFor(wearableInstanceId)).ToList();
-        var replaced = (await LoadAsync(wearableInstanceId)).Concat(moved).Select(o => o.Id).ToList();
-        await equipmentOptionDao.TryInsertOrUpdateAsync(copies).OrThrowAsync();
-        if (await equipmentOptionDao.TryDeleteAsync(replaced) == null)
-        {
-            // Best effort: the write that would undo the copies is the kind that just failed.
-            _ = await equipmentOptionDao.TryDeleteAsync(copies.Select(o => o.Id).ToList());
-            throw new DaoWriteFailedException();
-        }
+        copy.EquipmentOptions = options;
+        copy.HasChangedOptions = false;
+        return true;
     }
 
     private IEnumerable<(byte Type, int Minimum, int Maximum)> Pool(bool weapon, byte level) => weapon

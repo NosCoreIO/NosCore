@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Dto;
@@ -51,6 +53,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private TestWorld World;
         private const short ChickenVNum = 333;
         private const short DanderVNum = 24;
+        private const short MothVNum = 398;
 
         private static readonly SkillInfo CaptureSkill = new(209, 16, 150, 15, -1, 0, 0, default, 1, 0, 0, 0, 0,
             new List<BCardDto>
@@ -58,14 +61,20 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new() { Type = BCardEffect.CaptureCaptureAnimal.Type(), SubType = BCardEffect.CaptureCaptureAnimal.SubType() }
             });
 
+        private static SkillInfo TamingSkill(int starRating) => CaptureSkill with
+        {
+            BCards = [new BCardDto { Type = BCardEffect.TameStarPetChance.Type(), SubType = BCardEffect.TameStarPetChance.SubType(), FirstData = starRating, SecondData = 100 }]
+        };
+
         private ClientSession Session;
         private CaptureService Captures;
         private InlineGameEvents<EntityCapturedEvent> GameEvents;
         private CharacterQuest TrackedQuest;
         private readonly Dictionary<short, NpcMonsterDto> Creatures = new()
         {
-            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Chicken"), CanCatch = true },
+            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Chicken"), CanCatch = true, BaseStarRating = 1 },
             [DanderVNum] = new NpcMonsterDto { NpcMonsterVNum = DanderVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Baby Dander"), CanCatch = true },
+            [MothVNum] = new NpcMonsterDto { NpcMonsterVNum = MothVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Moth"), BaseStarRating = 2 },
         };
         private int _nextMonsterId = 9001;
 
@@ -79,16 +88,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             var questService = new GameObject.Services.QuestService.QuestService(
                 new List<ScriptDto>(),
-                new List<ScriptOfferDto>(),
-                World.WorldConfiguration,
                 new GameObject.Services.QuestService.QuestCatalog(new List<QuestDto>(), new List<QuestObjectiveDto>()),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance,
                 World.Clock,
                 World.LogLanguageLocalizer,
-                new IQuestTypeHandler[] { World.Create<CaptureQuestHandler>(), World.Create<CaptureWithoutGettingTheMonsterQuestHandler>() },
+                new IQuestTypeHandler[] { World.Create<CaptureQuestHandler>(), World.Create<CaptureWithoutGettingTheMonsterQuestHandler>(), World.Create<TamePetsQuestHandler>() },
                 new Mock<IGameEventDispatcher>().Object,
-                new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object,
-                World.Clock,
+                new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             var capturedHandler = new OnEntityCapturedHandler(questService);
             GameEvents = new InlineGameEvents<EntityCapturedEvent>(capturedHandler.Handle);
@@ -97,10 +103,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             random.Setup(r => r.Next(0, 100)).Returns(0);
             var mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(Creatures.Values.ToList()),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
-            Captures = new CaptureService(World.MateDao, mateService, GameEvents.Object,
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
+            Captures = new CaptureService(mateService, GameEvents.Object,
                 World.Clock, random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
         }
 
         [TestMethod]
@@ -245,6 +251,76 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TamingAPetOfTheStarRatingCountsForATamingQuest()
+        {
+            await new Spec("Taming a pet of the star rating a taming quest asks for counts and keeps the pet")
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
+                .WhenAsync(Taming_With_, ChickenVNum, 1)
+                .Then(ObjectiveShouldBeAt_, 1)
+                .And(QuestShouldBeOpen)
+                .And(TheQuestWindowShouldCount_Of_, 1, 2)
+                .And(CharacterShouldHave_PetsOf_, 1, ChickenVNum)
+                .And(TheCaptureShouldBeAnnouncedAs_, Game18NConstString.TamingSuccessful)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TamingTheLastPetCompletesATamingQuest()
+        {
+            await new Spec("Taming the last pet completes a taming quest")
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 1, TwoStars)
+                .WhenAsync(Taming_With_, MothVNum, 2)
+                .Then(QuestShouldBeComplete)
+                .And(CharacterShouldHave_PetsOf_, 1, MothVNum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATamingQuestIgnoresAnotherStarRating()
+        {
+            await new Spec("A taming quest ignores a pet of another star rating")
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
+                .WhenAsync(Taming_With_, MothVNum, 2)
+                .Then(ObjectiveShouldBeAt_, 0)
+                .And(CharacterShouldHave_PetsOf_, 1, MothVNum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOrdinaryCaptureDoesNotCountForATamingQuest()
+        {
+            await new Spec("Only a Pet Trainer's taming counts for a taming quest, not the capture skill")
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
+                .WhenAsync(Capturing_, ChickenVNum)
+                .Then(ObjectiveShouldBeAt_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(MothVNum, 1)]
+        [DataRow(ChickenVNum, 2)]
+        [DataRow(DanderVNum, 1)]
+        public async Task ATamingSkillOnlyTamesItsOwnStarRating(short monsterVNum, int skillStars)
+        {
+            await new Spec("A taming skill refuses a monster of another star rating")
+                .WhenAsync(Taming_With_, monsterVNum, skillStars)
+                .Then(CharacterShouldHave_PetsOf_, 0, monsterVNum)
+                .And(TheCaptureShouldBeAnnouncedAs_, Game18NConstString.MonstersCannotBeTamed)
+                .ExecuteAsync();
+        }
+
+        private const short OneStar = 1;
+        private const short TwoStars = 2;
+
+        private Task Taming_With_(short monsterVNum, int skillStars) => CatchingWith(TamingSkill(skillStars), monsterVNum);
+
+        private void TheQuestWindowShouldCount_Of_(int current, int required)
+        {
+            var shown = Session.LastPackets.OfType<QstiPacket>().Last().QuestSubPacket.NotNull();
+            Assert.AreEqual((current, required), (shown.Objective1Current, shown.Objective1Required));
+        }
+
         private static I18NString Named(string name)
         {
             var text = new I18NString();
@@ -272,7 +348,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Session.Character.Quests.TryAdd(TrackedQuest.Id, TrackedQuest);
         }
 
-        private async Task Capturing_(short monsterVNum)
+        private Task Capturing_(short monsterVNum) => CatchingWith(CaptureSkill, monsterVNum);
+
+        private async Task CatchingWith(SkillInfo skill, short monsterVNum)
         {
             var map = Session.Character.MapInstance;
             var monster = new MonsterComponentBundle(
@@ -283,7 +361,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Session.LastPackets.Clear();
             map.LastPackets.Clear();
 
-            await Captures.TryCaptureAsync(Session.Character, monster, CaptureSkill);
+            await Captures.TryCaptureAsync(Session.Character, monster, skill);
         }
 
         private void ObjectiveShouldBeAt_(int expected)

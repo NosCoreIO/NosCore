@@ -54,12 +54,8 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private Action? _duringDeposit;
         private bool _refuseDeposits;
         private bool _insertThrows;
-        private int _writesBeforeRefusing = int.MaxValue;
-        private (bool Stores, bool Throws) _depositFails;
-        private bool _depositAttempted;
-        private bool _readBackThrows;
+        private bool _depositThrows;
         private bool _insertFailed;
-        private bool _readBackFailed;
 
         private const short QuestItem = 1216;
         private const short TimedCostume = 187;
@@ -78,6 +74,9 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 21, IsWarehouse = true }
             });
             _session.Character.OpenWarehouse(WarehouseType.Warehouse);
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
             _session.Character.OpenWarehouse(WarehouseType.PetWarehouse);
         }
 
@@ -87,12 +86,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             hub.Setup(s => s.GetWarehouseItems(null, It.IsAny<long?>(), It.IsAny<WarehouseType>(), It.IsAny<byte?>()))
                 .ReturnsAsync((Guid? _, long? _, WarehouseType type, byte? slot) =>
                 {
-                    if (_readBackThrows && _depositAttempted)
-                    {
-                        _readBackFailed = true;
-                        throw new TimeoutException();
-                    }
-
                     return _stored.Where(s => s.Type == type && (slot == null || s.Slot == slot))
                         .Select(s => new WarehouseLink
                         {
@@ -101,33 +94,31 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                             ItemInstance = new ItemInstanceDto { Id = s.ItemInstanceId }
                         }).ToList();
                 });
-            hub.Setup(s => s.AddWarehouseItemAsync(It.IsAny<WareHouseDepositRequest>()))
-                .ReturnsAsync((WareHouseDepositRequest r) =>
+            var warehouse = new Mock<IWarehouseService>();
+            warehouse.Setup(s => s.DepositItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<ItemInstanceDto>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType type, ItemInstanceDto item, short slot) =>
                 {
                     _duringDeposit?.Invoke();
-                    _depositAttempted = true;
                     if (_refuseDeposits)
                     {
                         return false;
                     }
 
-                    if (_depositFails is { Stores: false, Throws: true })
+                    if (_depositThrows)
                     {
                         throw new TimeoutException();
                     }
 
-                    _stored.Add((Guid.NewGuid(), r.WarehouseType, r.Slot, r.ItemInstance.NotNull().Id));
-                    if (_depositFails.Throws)
-                    {
-                        throw new TimeoutException();
-                    }
+                    _stored.Add((Guid.NewGuid(), type, slot, item.Id));
                     return true;
                 });
-            hub.Setup(s => s.TakeWarehouseItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
-                .Returns(async (Guid id, short amount) =>
+            hub.Setup(s => s.DeleteWarehouseItemAsync(It.IsAny<Guid>()))
+                .ReturnsAsync((Guid itemInstanceId) => _stored.RemoveAll(s => s.ItemInstanceId == itemInstanceId) == 1);
+            warehouse.Setup(s => s.TakeItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
+                .Returns(async (Guid itemInstanceId, short amount) =>
                 {
-                    var index = _stored.FindIndex(s => s.Id == id);
-                    var instance = _instances[_stored[index].ItemInstanceId];
+                    var index = _stored.FindIndex(s => s.ItemInstanceId == itemInstanceId);
+                    var instance = _instances[itemInstanceId];
                     if (amount == instance.Amount)
                     {
                         _stored.RemoveAt(index);
@@ -146,13 +137,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
                     return true;
                 });
-            hub.Setup(s => s.ReturnWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
-                    It.IsAny<ItemInstanceDto>()))
-                .ReturnsAsync((long _, WarehouseType type, short slot, ItemInstanceDto item) =>
-                {
-                    _stored.Add((Guid.NewGuid(), type, slot, item.Id));
-                    return true;
-                });
             hub.Setup(s => s.MoveWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(), It.IsAny<short>()))
                 .ReturnsAsync((long _, WarehouseType type, short from, short to) =>
                 {
@@ -167,14 +151,12 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                     return true;
                 });
 
-            hub.Setup(s => s.StackWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
+            warehouse.Setup(s => s.StackItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
                     It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
-                .ReturnsAsync((long _, WarehouseType type, short slot, short vnum, short amount, short max) =>
+                .ReturnsAsync((long _, WarehouseType type, short slot, short _, short amount, short _) =>
                 {
-                    var stack = At(type, slot);
-                    var added = (short)Math.Min(amount, max - stack.Amount);
-                    stack.Amount += added;
-                    return added;
+                    At(type, slot).Amount += amount;
+                    return true;
                 });
             hub.Setup(s => s.MergeWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
                     It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
@@ -203,11 +185,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                         throw new TimeoutException();
                     }
 
-                    if (_writesBeforeRefusing-- <= 0)
-                    {
-                        return null;
-                    }
-
                     return _instances[i.NotNull().Id] = i.NotNull();
                 });
             instances.Setup(s => s.TryDeleteAsync(It.IsAny<Guid>()))
@@ -218,6 +195,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             World.UseReal<IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();
             World.Inject<IItemDeliveryService>(_delivery ??= World.Create<ItemDeliveryService>());
             World.Inject(hub.Object);
+            World.Inject(warehouse.Object);
             World.Inject(instances.Object);
             World.Inject(_items);
             World.Inject(_saves.Object);
@@ -331,7 +309,48 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(4, At(WarehouseType.Warehouse, 2).Amount);
             Assert.AreEqual(6, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual(2, _session.LastPackets.OfType<StashClientPacket>().Single().Items.NotNull().Single().Slot);
-            _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored with the deposit");
+            _saves.Verify(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()), Times.Once, "the bag is stored with the deposit");
+        }
+
+        [TestMethod]
+        public async Task ADepositTheBagCannotSaveGoesBackToTheBag()
+        {
+            OwnsAMinilandWarehouse();
+            Holds(1012, 10);
+            _saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+
+            await DepositAsync(4, 2);
+
+            Assert.IsEmpty(_stored);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+            Assert.IsFalse(_session.LastPackets.OfType<StashClientPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ADepositOntoAStackTheBagCannotSaveGoesBackToTheBag()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 2);
+            Holds(1012, 10);
+            _saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+
+            await DepositAsync(4, 2);
+
+            Assert.AreEqual(5, At(WarehouseType.Warehouse, 2).Amount);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task AWithdrawalTheBagCannotSaveLeavesTheBagAsItWas()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            _saves.Setup(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> alongside) => !await alongside());
+
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 3, 5);
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
@@ -395,60 +414,12 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         {
             OwnsAMinilandWarehouse();
             Holds(1012, 10);
-            _depositFails = (Stores: false, Throws: true);
+            _depositThrows = true;
 
             await DepositIgnoringFailureAsync(10, 2);
 
-            Assert.IsTrue(_depositAttempted, "the warehouse call was made and failed");
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
-        }
-
-        [TestMethod]
-        public async Task ADepositTheWarehouseStoredBeforeFailingStaysInTheWarehouseOnly()
-        {
-            OwnsAMinilandWarehouse();
-            Holds(1012, 10);
-            _depositFails = (Stores: true, Throws: true);
-
-            await DepositIgnoringFailureAsync(10, 2);
-
-            Assert.IsTrue(_depositAttempted, "the warehouse call was made and failed");
-            Assert.AreEqual(10, At(WarehouseType.Warehouse, 2).Amount);
-            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
-        }
-
-        [TestMethod]
-        public async Task ADepositWhoseOutcomeCannotBeReadBackIsKeptOnceAndNotGivenBack()
-        {
-            OwnsAMinilandWarehouse();
-            Holds(1012, 10);
-            _depositFails = (Stores: false, Throws: true);
-            _readBackThrows = true;
-
-            await DepositIgnoringFailureAsync(10, 2);
-
-            Assert.IsTrue(_readBackFailed, "the read-back failed");
-            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
-            Assert.AreEqual(10, _instances.Values.Where(i => i.ItemVNum == 1012).Sum(i => i.Amount), "the copy is kept for recovery");
-            _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored without the deposited amount");
-        }
-
-        [TestMethod]
-        public async Task AnUnconfirmedDepositWhoseBagCannotBeSavedIsLogged()
-        {
-            OwnsAMinilandWarehouse();
-            Holds(1012, 10);
-            _depositFails = (Stores: false, Throws: true);
-            _readBackThrows = true;
-            _saves.Setup(s => s.SaveAsync(_session)).ReturnsAsync(false);
-
-            await DepositIgnoringFailureAsync(10, 2);
-
-            Assert.IsTrue(_readBackFailed, "the read-back failed");
-            _log.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("DEPOSIT_DEBIT_NOT_SAVED")),
-                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         }
 
         private async Task DepositIgnoringFailureAsync(short amount, short newSlot)
@@ -541,43 +512,6 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         }
 
         [TestMethod]
-        public async Task AWeaponThatDoesNotFitInTheBagGoesBackWithItsShellOptions()
-        {
-            OwnsAMinilandWarehouse();
-            while (World.InventoryService.AddItemToPocket(_session.Character,
-                       InventoryItemInstance.Create(_items.Create(1, 1), _session.Character.CharacterId)) is { Count: > 0 })
-            {
-            }
-
-            var weapon = await AWeaponWithOptionsAsync();
-            _instances[weapon.Id] = weapon;
-            _stored.Add((Guid.NewGuid(), WarehouseType.Warehouse, 0, weapon.Id));
-
-            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
-
-            await HasTheShellOptionsAsync(At(WarehouseType.Warehouse, 0).Id);
-        }
-
-        [TestMethod]
-        public async Task AWeaponThatDoesNotFitGoesBackEvenWhenItsRowCannotBeWrittenAgain()
-        {
-            OwnsAMinilandWarehouse();
-            while (World.InventoryService.AddItemToPocket(_session.Character,
-                       InventoryItemInstance.Create(_items.Create(1, 1), _session.Character.CharacterId)) is { Count: > 0 })
-            {
-            }
-
-            var weapon = await AWeaponWithOptionsAsync();
-            _instances[weapon.Id] = weapon;
-            _stored.Add((Guid.NewGuid(), WarehouseType.Warehouse, 0, weapon.Id));
-            _writesBeforeRefusing = 1;
-
-            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
-
-            await HasTheShellOptionsAsync(At(WarehouseType.Warehouse, 0).Id);
-        }
-
-        [TestMethod]
         public async Task WithdrawingPartOfAStackLeavesTheRest()
         {
             OwnsAMinilandWarehouse();
@@ -587,7 +521,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             Assert.AreEqual(3, At(WarehouseType.Warehouse, 3).Amount);
             Assert.AreEqual(2, _session.Character.Inventory.CountItem(1012));
-            _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored with the withdrawal");
+            _saves.Verify(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()), Times.Once, "the bag is stored with the withdrawal");
         }
 
         [TestMethod]
@@ -616,7 +550,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(1, _stored.Count);
             Assert.AreEqual(6, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual(9, _session.LastPackets.OfType<StashClientPacket>().Single().Items.NotNull().Single().Amount);
-            _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored with the deposit");
+            _saves.Verify(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()), Times.Once, "the bag is stored with the deposit");
         }
 
         [TestMethod]

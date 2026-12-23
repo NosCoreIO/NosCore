@@ -1,0 +1,376 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NodaTime;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Event;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using static NosCore.GameObject.Services.RaidService.RaidPackets;
+
+namespace NosCore.GameObject.Services.RaidService
+{
+    // One raid under way: the team's lives, each member's falls and revival, the HUD, and what the win gives.
+    public sealed class RaidRunHost(Group team, ScriptedInstance raid, ISessionRegistry sessionRegistry,
+        IRaidTeamService raidTeams, IRaidTeamBroadcastService teamBroadcast, IMapChangeService mapChangeService,
+        IRaidHelpService raidHelpService, IItemDeliveryService itemDelivery, IItemGenerationService itemProvider,
+        IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, IRaidWinService raidWins) : IInstanceRunHost
+    {
+        private static readonly Duration BossRush = Duration.FromMinutes(5);
+        // Raid helpers are only paid when this many winners were of the recommended level.
+        private const int RecommendedWinnersForHelpers = 3;
+        private const int RevivesPerRun = 2;
+        private const int RankedPlayers = 3;
+        private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
+
+        private readonly HashSet<long> _arrived = [];
+        private readonly Dictionary<long, int> _falls = [];
+        // Members above the level range at the start, who bring the team no life and cost it none.
+        private readonly HashSet<long> _helpers = [];
+        private readonly Dictionary<long, Instant> _revivesAt = [];
+        private short _lives;
+        private int _departures;
+
+        public IReadOnlyDictionary<long, int> Falls => _falls;
+
+        // The lives are the team's size when the raid started, less one for each fall and each member gone since.
+        private int LivesLeft => _lives - _falls.Where(f => !_helpers.Contains(f.Key)).Sum(f => f.Value) - _departures;
+
+        public string Name => $"raid {raid.ScriptedInstanceId}";
+
+        public RoomMarker RoomMarker => RoomMarker.Room;
+
+        public bool RanksDamage => true;
+
+        public bool StartsOnFirstEntry => false;
+
+        public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
+        public bool AnnouncesLeverPulls => false;
+
+        public void Begin(IReadOnlyCollection<ClientSession> members)
+        {
+            _helpers.UnionWith(members.Where(s => RaidRules.IsAboveLevel(s.Character, raid)).Select(s => s.Character.CharacterId));
+            _lives = (short)(members.Count - _helpers.Count);
+        }
+
+        // A member who leaves a raid under way takes one of the team's lives with them, as a fall does: in
+        // Erenia's trace the lives went from 10 to 9 when a member who had never fallen left.
+        public async Task DepartedAsync(ScriptedInstanceRun run, long characterId)
+        {
+            if (_helpers.Contains(characterId))
+            {
+                return;
+            }
+
+            _departures++;
+            await ShowCountersAsync(run, _ => true);
+        }
+
+        public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
+        {
+            if (state != EndStateType.Success)
+            {
+                return;
+            }
+
+            var winners = run.Players().Where(s => s.HasPlayerEntity).ToList();
+            var banner = new RaidbfPacket { Type = RaidBannerType.BossDefeated, Unknown = HudValue(raid) };
+            foreach (var winner in winners)
+            {
+                await winner.SendPacketAsync(banner);
+            }
+
+            if (team.IsHardcore && run.BossVNum is { } boss && team.LeaderId is { } leaderId
+                && sessionRegistry.GetSessionByCharacterId(leaderId) is { HasPlayerEntity: true } leader)
+            {
+                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.STeamHasCompletedTheHardcore,
+                    14, leader.Character.Name, boss));
+            }
+
+            var helped = await PayHelpersAsync(winners);
+            var familyWinners = winners
+                .Select(s => s.Character.Family is { } family
+                    ? new RaidWinner(family.FamilyId, s.Character.CharacterId, helped.Contains(s.Character.CharacterId))
+                    : null)
+                .OfType<RaidWinner>()
+                .ToList();
+            foreach (var member in winners)
+            {
+                if (raid.Definition is { } limited)
+                {
+                    await raidWins.CountWinAsync(member, limited);
+                }
+
+                member.Character.HasWonRaid = true;
+                await gameEvents.RaiseAsync(new RaidMemberWonEvent(member.Character, raid));
+                if (raid.Definition is { } definition)
+                {
+                    await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(member.Character, raid.Type, definition.Id));
+                }
+            }
+
+            if (Ranking(run, winners) is { } ranking)
+            {
+                foreach (var member in winners)
+                {
+                    await member.SendPacketAsync(ranking);
+                }
+            }
+
+            if (raid.Definition is { } won)
+            {
+                await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
+                    _falls.Count == 0,
+                    run.BossFacedAt is { } facedAt && clock.GetCurrentInstant() - facedAt <= BossRush));
+            }
+        }
+
+        // Once the raid is over, each member leaves the team as they are sent back, and their HUD is cleared then.
+        public async Task ReturnAsync(ClientSession session)
+        {
+            if (team.RaidRun is not { EndState: not null } run || !await raidTeams.ReleaseAsync(session, team))
+            {
+                await SendHomeAsync(session);
+                return;
+            }
+
+            await session.SendPacketsAsync(
+            [
+                TeamState(raid, Leader, NoLeader),
+                new EventPacket { Type = EventPacketType.ClearTimeSpaceUI }
+            ]);
+            await SendHomeAsync(session);
+            if (team.Count > 0 && !run.Players().Any(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)))
+            {
+                await raidTeams.DissolveAsync(team, null);
+            }
+        }
+
+        private async Task SendHomeAsync(ClientSession session)
+        {
+            var player = session.Character;
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
+        }
+
+        // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the
+        // team has no life left for loses the raid.
+        public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
+        {
+            var falls = _falls.GetValueOrDefault(player.CharacterId) + 1;
+            _falls[player.CharacterId] = falls;
+            await teamBroadcast.TellAsync(team, null, Game18NConstString.TeammateDied, player.Name);
+            await teamBroadcast.RefreshAsync(team);
+            await ShowCountersAsync(run, _ => true);
+
+            if (LivesLeft < 0)
+            {
+                run.RunOutOfLives();
+                return;
+            }
+
+            if (falls <= RevivesPerRun)
+            {
+                _revivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
+                await player.SendPacketAsync(I18NPackets.Infoi(LivesLeft == 0 && !_helpers.Contains(player.CharacterId)
+                    ? Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid
+                    : falls < RevivesPerRun
+                        ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable
+                        : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable));
+                return;
+            }
+
+            if (sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { HasPlayerEntity: true } session)
+            {
+                return;
+            }
+
+            run.StoodUp(player.CharacterId);
+            await MessageAsync(session, Game18NConstString.FinishedLives);
+            await raidTeams.RemoveAsync(session, team, Game18NConstString.PlayerHasLeftTeam, true);
+        }
+
+        private async Task ReviveDueAsync(ScriptedInstanceRun run)
+        {
+            var now = clock.GetCurrentInstant();
+            foreach (var (characterId, _) in _revivesAt.Where(s => s.Value <= now).ToList())
+            {
+                _revivesAt.Remove(characterId);
+                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                {
+                    run.StoodUp(characterId);
+                    await session.Character.ReviveAsync(fully: true);
+                }
+            }
+        }
+
+        // Every member's HP and MP, to the members inside, about once a second until they are sent back. A member
+        // down when the boss falls still stands up in time for the loot.
+        public async Task HudTickAsync(ScriptedInstanceRun run)
+        {
+            if (run.EndState is null or EndStateType.Success)
+            {
+                await ReviveDueAsync(run);
+            }
+
+            var inside = run.Players().Where(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)).ToList();
+            if (inside.Count == 0)
+            {
+                return;
+            }
+
+            var stats = teamBroadcast.MemberStats(team).ToList();
+            foreach (var session in inside)
+            {
+                await session.SendPacketsAsync(stats);
+            }
+        }
+
+        // The start banner and the team's HUD reach each member once, on their first room; the counters on every room.
+        public async Task ArrivedAsync(ScriptedInstanceRun run, ClientSession session, int room)
+        {
+            var first = _arrived.Add(session.Character.CharacterId);
+            if (first)
+            {
+                await session.SendPacketAsync(new RaidbfPacket { Type = RaidBannerType.Started, Unknown = HudValue(raid) });
+            }
+
+            await session.SendPacketAsync(Counters(run, room));
+            if (!first)
+            {
+                return;
+            }
+
+            var packets = new List<IPacket>();
+            if (raid.Definition?.IsAct6 != true)
+            {
+                packets.Add(TeamState(raid, InTeam, 0));
+            }
+
+            packets.Add(TeamWindow(raid, teamBroadcast.Members(team).Select(s => s.Character), _falls));
+            packets.Add(TeamState(raid, Inside, 0));
+            packets.Add(HudShownState(raid));
+            packets.AddRange(teamBroadcast.MemberStats(team));
+            await session.SendPacketsAsync(packets);
+        }
+
+        public Task LockerChangedAsync(ScriptedInstanceRun run, int room) => ShowCountersAsync(run, r => r == room);
+
+        public async Task GoalCountedAsync(ScriptedInstanceRun run, int room)
+        {
+            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
+            {
+                await MessageAsync(session, Game18NConstString.NewGoal);
+            }
+        }
+
+        private async Task ShowCountersAsync(ScriptedInstanceRun run, Func<int, bool> inRoom)
+        {
+            foreach (var session in run.Players().Where(s => s.HasPlayerEntity))
+            {
+                if (RoomOf(run, session) is { } room && inRoom(room))
+                {
+                    await session.SendPacketAsync(Counters(run, room));
+                }
+            }
+        }
+
+        private RaidmbfPacket Counters(ScriptedInstanceRun run, int room)
+        {
+            var (goal, left) = run.LockerOf(room);
+            var (levers, leversLeft) = run.LeversOf(room);
+            return new RaidmbfPacket
+            {
+                MonsterGoal = goal,
+                MonstersLeft = left,
+                SecondGoal = levers,
+                SecondGoalLeft = leversLeft,
+                LivesLeft = (short)Math.Max(0, LivesLeft),
+                Lives = _lives,
+                Unknown = HudValue(raid)
+            };
+        }
+
+        private static int? RoomOf(ScriptedInstanceRun run, ClientSession session) =>
+            run.Rooms.Where(r => r.Value == session.Character.MapInstance.MapInstanceId)
+                .Select(r => (int?)r.Key)
+                .FirstOrDefault();
+
+        // The winners above the recommended level who helped in this raid for the first time today.
+        private async Task<HashSet<long>> PayHelpersAsync(IReadOnlyCollection<ClientSession> winners)
+        {
+            var helped = new HashSet<long>();
+            if (raid.Definition is not { } definition)
+            {
+                return helped;
+            }
+
+            var recommended = winners.Count(s => s.Character.Level >= raid.EffectiveLevelMinimum
+                && s.Character.Level <= raid.EffectiveLevelMaximum);
+            foreach (var helper in winners.Where(s => RaidRules.IsAboveLevel(s.Character, raid)))
+            {
+                if (!await raidHelpService.TryRecordAsync(helper.Character.CharacterId, definition.Id))
+                {
+                    continue;
+                }
+
+                helped.Add(helper.Character.CharacterId);
+                if (recommended < RecommendedWinnersForHelpers)
+                {
+                    continue;
+                }
+
+                foreach (var gift in definition.HelperItems)
+                {
+                    await itemDelivery.DeliverAsync(helper.Character, itemProvider.Create(gift.VNum, gift.Amount));
+                }
+            }
+
+            return helped;
+        }
+
+        // The players who did the most damage to the boss whose death won the raid, highest first. Only players
+        // still in the raid are shown; null when none of them hit the boss.
+        private static HcscorePacket? Ranking(ScriptedInstanceRun run, IReadOnlyCollection<ClientSession> winners)
+        {
+            if (run.WinningKillDamage is not { } damage)
+            {
+                return null;
+            }
+
+            var ranked = damage.Ranking()
+                .Select(hits => winners.FirstOrDefault(s => s.Character.CharacterId == hits.CharacterId) is { } session
+                    ? new HcscoreSubPacket
+                    {
+                        Morph = Morph(session.Character),
+                        Class = session.Character.Class,
+                        Name = session.Character.Name,
+                        Gender = session.Character.Gender,
+                        Score = (int)Math.Min(int.MaxValue, hits.Score),
+                        DamagePercent = damage.PercentOf(hits)
+                    }
+                    : null)
+                .OfType<HcscoreSubPacket>()
+                .Take(RankedPlayers)
+                .ToList<HcscoreSubPacket?>();
+            return ranked.Count == 0 ? null : new HcscorePacket { Ranking = ranked };
+        }
+    }
+}

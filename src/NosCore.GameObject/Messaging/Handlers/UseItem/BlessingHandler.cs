@@ -30,9 +30,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (cardCatalog.GetItemCard(item.VNum) is not { } card
-                || buffService.HasBuff(character, card.CardId))
+            if (cardCatalog.GetItemCard(item.VNum) is not { } card)
             {
+                return;
+            }
+
+            if (buffService.HasBuff(character, card.CardId))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseTwice));
                 return;
             }
 

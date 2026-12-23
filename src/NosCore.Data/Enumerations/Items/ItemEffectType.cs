@@ -10,7 +10,8 @@ namespace NosCore.Data.Enumerations.Items
     {
         NoEffect = 0,
         Teleport = 1,
-        // Points its user towards the energy field of the map's hidden time-space.
+        // Points its user towards the energy field of the map's hidden time-space. With an EffectValue of 1 it
+        // also finds the place a go-to quest hides on its map.
         DowsingRod = 4,
         ApplyHairDie = 10,
         // On a Main item: refines a Gillion Stone. EffectValue is the RefinerType.
@@ -207,6 +208,25 @@ namespace NosCore.Data.Enumerations.Items
         // share of its HP it returns with.
         PetGuardianAngel = 1037,
         PartnerGuardianAngel = 1038,
+
+        FairyProtectionScroll = 1039,
+        FairyConverter = 1040,
+        FairyEffectSelectionScroll = 1041,
+        FairyOverchargeRemoval = 1042,
+        FairyRestoration = 1043,
+        FairyReset = 1044,
+        FairyEffectLock = 1045,
+
+        RuneRepairAnvil = 1046,
+        RuneSolvent = 1047,
+        PremiumFortuneRuneScroll = 1048,
+        FortuneRuneScroll = 1049,
+        PremiumRuneScroll = 1050,
+        ShellSolvent = 1051,
+        ShellPurifier = 1052,
+        ShellProtectionScroll = 1053,
+        PowerfulShellProtectionScroll = 1054,
+        DivineShellUpgradeScroll = 1055,
 
         BuffPotions = 6600,
         MarriageSeparation = 6969

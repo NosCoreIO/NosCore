@@ -78,7 +78,11 @@ namespace NosCore.GameObject.Tests.Services.MailService
             mails.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<MailDto>()))
                 .Returns<MailDto>(mail =>
                 {
-                    _savedMails.Add(mail);
+                    if (!_savedMails.Contains(mail))
+                    {
+                        _savedMails.Add(mail);
+                    }
+
                     return Task.FromResult<MailDto?>(mail);
                 });
 

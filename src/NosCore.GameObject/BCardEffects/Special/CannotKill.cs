@@ -9,7 +9,7 @@ using NosCore.Data.Enumerations.Buff;
 namespace NosCore.GameObject.BCardEffects.Special;
 
 [HandlesBCard(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill)]
-public sealed class CannotKill : IBCardStatEffect
+public sealed class CannotKill : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.CannotKill = true;
 }

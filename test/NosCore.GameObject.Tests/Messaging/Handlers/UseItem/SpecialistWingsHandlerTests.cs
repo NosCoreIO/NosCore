@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -119,7 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _sp = _session.Character.Hold(spInstance, NoscorePocketType.Wear, (byte)EquipmentType.Sp);
         }
 
-        private void CharacterIsTransformed() => _session.Character.UseSp = true;
+        private void CharacterIsTransformed() => _session.Character.Transform();
 
         private async Task UsingTheWingsWithMode_(byte mode)
         {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.GameObject.Ecs.Components;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,6 +44,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
             _attacker = await World.CreateSessionAsync();
             _defender = await World.CreateSessionAsync();
@@ -303,12 +306,12 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void TheyShouldBeOpponents_(bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(_attacker.Character, _defender.Character));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(_attacker.Character, _defender.Character));
 
         private static void Zenas_RecordAfter_Is_(ArenaResultType result, string record)
         {
             var dto = new ArenaRecordComponent();
-            TalentArena.Record(ref dto, ArenaTeamType.Zenas, result);
+            TalentArenaRules.Record(ref dto, ArenaTeamType.Zenas, result);
             Assert.AreEqual(record, $"{dto.TalentWin}/{dto.TalentLose}");
         }
 
@@ -321,7 +324,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void TheCharacterWinsAMastersMatchAt(Instant now) =>
-            TalentArena.RecordMasters(ref _masters, ArenaTeamType.Zenas, ArenaResultType.ZenasWon, now);
+            TalentArenaRules.RecordMasters(ref _masters, ArenaTeamType.Zenas, ArenaResultType.ZenasWon, now);
 
         private void TheResetRunsAt(Instant now) => MasterArenaSeason.ResetMasterArenaIfDue(ref _masters, now);
 
@@ -331,7 +334,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             var now = Instant.FromUtc(2026, 11, 15, 18, 0);
             var dto = new ArenaRecordComponent { MasterPoints = 5, MasterArenaResetAt = now };
-            Assert.AreEqual(points, TalentArena.RecordMasters(ref dto, ArenaTeamType.Zenas, result, now));
+            Assert.AreEqual(points, TalentArenaRules.RecordMasters(ref dto, ArenaTeamType.Zenas, result, now));
             Assert.AreEqual(5 + points, dto.MasterPoints);
         }
 
@@ -342,7 +345,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .SelectMany(team => Enumerable.Range(1, 3).Select(i => (Team: team, Name: $"{team.ToString()[0]}{i}")))
                 .Select(f => (f.Team, down.Contains(f.Name)))
                 .ToList();
-            Assert.AreEqual(expected, TalentArena.Result(fighters));
+            Assert.AreEqual(expected, TalentArenaRules.Result(fighters));
         }
 
         private void _HasFallen(string name) => _fallen.Add(name);
@@ -356,10 +359,28 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             var names = new[] { ArenaTeamType.Zenas, ArenaTeamType.Erenia }
                 .SelectMany(team => Enumerable.Range(1, 3).Select(i => (Team: team, Order: (byte)(i - 1), Name: $"{team.ToString()[0]}{i}")))
                 .ToList();
-            var fighters = names.Select((f, id) => new TalentArenaFighter(id, f.Team, f.Order, f.Order == 0,
-                _fallen.Contains(f.Name), _called.Contains(f.Name))).ToList();
+            var fighters = names.Select((f, id) =>
+            {
+                var fighter = new TalentArenaFighter(new TalentArenaSeat(id, Guid.Empty, 0, 0), f.Team, f.Order);
+                if (_called.Contains(f.Name))
+                {
+                    fighter.TryCall(TimeSpan.Zero);
+                }
+
+                if (f.Order == 0 || _fallen.Contains(f.Name))
+                {
+                    fighter.TryFire(FighterTrigger.Fight);
+                }
+
+                if (_fallen.Contains(f.Name))
+                {
+                    fighter.TryFire(FighterTrigger.Fall);
+                }
+
+                return fighter;
+            }).ToList();
             long? expectedId = expected == null ? null : names.FindIndex(f => f.Name == expected);
-            Assert.AreEqual(expectedId, TalentArena.CallTarget(fighters, names.FindIndex(f => f.Name == caller), button, _callsUsed));
+            Assert.AreEqual(expectedId, TalentArenaRules.CallTarget(fighters, names.FindIndex(f => f.Name == caller), button, _callsUsed));
         }
 
         private Task TheAttackerCallsATeammateAsync() => _service.CallAsync(_attacker, 0);
@@ -390,6 +411,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 new() { Id = 2, Host = here.Host, Port = here.Port, Type = ServerType.WorldServer },
             });
             World.Inject(here);
+            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
         }
 

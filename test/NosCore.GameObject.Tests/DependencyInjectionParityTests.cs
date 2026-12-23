@@ -4,17 +4,21 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BattleService.MonsterBehaviours;
+using NosCore.GameObject.Services.BattleService.StandingCards;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.ExperienceService;
+using NosCore.Core.Concurrency;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Generated;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Services.EventService;
+using NosCore.GameObject.Services.MapChangeService.Arrival;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
 using NosCore.GameObject.Services.QuestService.Rewards;
@@ -23,6 +27,8 @@ using NosCore.GameObject.Services.WorldEntryService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Threading;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests
@@ -78,9 +84,12 @@ namespace NosCore.GameObject.Tests
             var expected = new[]
             {
                 "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler",
+                "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot",
                 "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour",
+                "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule",
                 "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.EventService.IScheduledEvent",
+                "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep",
                 "NosCore.GameObject.Services.QuestService.IQuestTypeHandler",
                 "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler",
                 "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward",
@@ -98,6 +107,27 @@ namespace NosCore.GameObject.Tests
 
             CollectionAssert.AreEqual(expected.OrderBy(s => s, StringComparer.Ordinal).ToList(), actual,
                 $"fan-in contracts changed:{Environment.NewLine}{string.Join(Environment.NewLine, actual)}");
+        }
+
+        // A lock on a transient service guards nothing: each caller resolves its own copy of it.
+        [TestMethod]
+        public void NoTransientServiceHoldsALock()
+        {
+            Type[] lockTypes = [typeof(object), typeof(Lock), typeof(SemaphoreSlim), typeof(AsyncLock)];
+            var assembly = typeof(MapWorld).Assembly;
+
+            var offenders = GeneratedServiceRegistrations.Descriptors
+                .Where(d => d.Lifetime == ServiceLifetime.Transient)
+                .Select(d => d.ImplementationType)
+                .Distinct()
+                .Select(name => assembly.GetType(name))
+                .OfType<Type>()
+                .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                    .Any(f => lockTypes.Contains(f.FieldType)))
+                .Select(type => type.FullName)
+                .ToList();
+
+            Assert.IsEmpty(offenders, string.Join(Environment.NewLine, offenders));
         }
 
         private static IEnumerable<Descriptor> LegacyScan()
@@ -155,6 +185,13 @@ namespace NosCore.GameObject.Tests
 
             foreach (var impl in gameObjectAssembly.GetTypes()
                 .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IMapArrivalStep).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IMapArrivalStep)), Name(impl), ServiceLifetime.Transient));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
                 .Where(t => typeof(IScriptVerbHandler).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IScriptVerbHandler)), Name(impl), ServiceLifetime.Singleton));
@@ -165,6 +202,20 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(IMonsterBehaviour).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IMonsterBehaviour)), Name(impl), ServiceLifetime.Singleton));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IStandingCardRule).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IStandingCardRule)), Name(impl), ServiceLifetime.Singleton));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(IKillLoot).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IKillLoot)), Name(impl), ServiceLifetime.Singleton));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()

@@ -79,7 +79,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _familyService.Setup(s => s.AddMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(FamilyMemberAddition.Added);
             _familyService.Setup(s => s.RemoveMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(true);
             var otherName = _other.Character.Name;
-            _familyService.Setup(s => s.FindCharacterAsync(otherName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), otherName))
                 .ReturnsAsync(new CharacterDto { CharacterId = _other.Character.CharacterId, Name = _other.Character.Name });
             _familyService.Setup(s => s.GetMemberCharactersAsync(It.IsAny<GameObject.Services.FamilyService.Family>()))
                 .ReturnsAsync(new List<CharacterDto> { new() { CharacterId = _other.Character.CharacterId, Name = _other.Character.Name } });

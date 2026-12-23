@@ -29,7 +29,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<SkillDto, short>> _skillDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
         private Mock<IDao<ComboDto, int>> _comboDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<SkillDto> _savedSkills;
         private List<BCardDto> _savedBCards;
         private List<ComboDto> _savedCombos;
@@ -59,19 +59,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ComboDto>>()))
                 .Callback<IEnumerable<ComboDto>>(combos => _savedCombos.AddRange(combos))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {
@@ -178,6 +169,44 @@ namespace NosCore.Parser.Tests
             return _savedSkills;
         }
 
+        // Lunar Eclipse's own line says which effect follows but leaves both cards out.
+        [TestMethod]
+        public async Task ALineThatNamesNoCardGetsItsCards()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1614, skillType: 1, firstBasic: "0\t92\t3\t0\t0\t4"));
+
+            var line = _savedBCards.Single(b => b.Effect() == BCardEffect.TriggerBoundByFullMoonLight);
+            Assert.AreEqual((699, 700, false), (line.FirstData, line.SecondData, line.AppliesToCaster));
+        }
+
+        [TestMethod]
+        public async Task ThePetTrainersWhipCannotKill()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1786, skillType: 1));
+
+            Assert.AreEqual(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, _savedBCards.Single().Effect());
+        }
+
+        [TestMethod]
+        [DataRow((short)1791, (short)2672, DisplayName = "Advanced Tame")]
+        [DataRow((short)1787, (short)0, DisplayName = "Tame")]
+        public async Task OnlyAdvancedTameSpendsALure(short skillVNum, short expected)
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: skillVNum, skillType: 1));
+
+            Assert.AreEqual(expected, skill.ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task ABuffSkillGetsTheCardThatFollowsEnlightenment()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1609, skillType: 1));
+
+            var line = _savedBCards.Single();
+            Assert.AreEqual(BCardEffect.BuffSkillBooster, line.Effect());
+            Assert.AreEqual((689, 704, true), (line.FirstData, line.SecondData, line.AppliesToCaster));
+        }
+
         // Every specialist skill line reads LEVEL 0. Locking them all behind an unreachable level
         // left a transformed character with no skill at all, not even its basic attack.
         [TestMethod]
@@ -200,6 +229,18 @@ namespace NosCore.Parser.Tests
 
             var card = _savedBCards.Single();
             Assert.AreEqual(60, card.FirstData);
+            Assert.IsFalse(card.IsLevelScaled);
+        }
+
+        [TestMethod]
+        public async Task ALeechMarkedPerLevelKeepsItsMark()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 724, firstBasic: "0\t21\t2\t-200\t21\t0"));
+
+            var card = _savedBCards.Single();
+            Assert.AreEqual(50, card.FirstData);
+            Assert.AreEqual(5, card.SecondData);
+            Assert.IsTrue(card.IsSecondLevelScaled);
             Assert.IsFalse(card.IsLevelScaled);
         }
 

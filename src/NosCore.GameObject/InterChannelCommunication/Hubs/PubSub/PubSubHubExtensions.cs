@@ -9,7 +9,9 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Shared.Enumerations;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,6 +20,32 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 
 public static class PubSubHubExtensions
 {
+    private static readonly TimeSpan TakeOverTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TakeOverPoll = TimeSpan.FromMilliseconds(200);
+
+    // Closes the account's other session and waits until it has let go, saved character and all, or
+    // until the wait runs out. Whether it has let go is the caller's to say.
+    public static async Task<bool> TakeOverAccountAsync(this IPubSubHub pubSubHub, string accountName,
+        Func<Task<bool>> released, TimeProvider time)
+    {
+        if (!await pubSubHub.DisconnectAccountAsync(accountName))
+        {
+            return await released();
+        }
+
+        var started = time.GetTimestamp();
+        do
+        {
+            await Task.Delay(TakeOverPoll, time);
+            if (await released())
+            {
+                return true;
+            }
+        } while (time.GetElapsedTime(started) < TakeOverTimeout);
+
+        return false;
+    }
+
     // Subscribers playing on a world server; the login and master channels subscribe too.
     public static async Task<List<Subscriber>> GetWorldSubscribersAsync(this IPubSubHub pubSubHub,
         IChannelHub channelHub)
@@ -60,5 +88,29 @@ public static class PubSubHubExtensions
             RelationType = rel.RelationType,
             CharacterRelationId = rel.CharacterRelationId
         }).ToList();
+    }
+
+    // For telling others about something already done: a master that does not answer is counted by the
+    // metrics, and does not fail what was done.
+    public static async Task AnnounceAsync(this IPubSubHub pubSubHub, List<IMessage> messages)
+    {
+        try
+        {
+            await pubSubHub.SendMessagesAsync(messages);
+        }
+        catch (MasterUnavailableException)
+        {
+        }
+    }
+
+    public static async Task AnnounceAsync(this IPubSubHub pubSubHub, IMessage message)
+    {
+        try
+        {
+            await pubSubHub.SendMessageAsync(message);
+        }
+        catch (MasterUnavailableException)
+        {
+        }
     }
 }

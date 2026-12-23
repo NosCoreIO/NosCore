@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using NosCore.GameObject.Ecs;
 using System.Collections.Concurrent;
@@ -69,6 +70,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual((short?)300, resolver.Resolve(monster.Object, 0)?.SkillVnum);
             Assert.AreEqual((short?)0, resolver.ResolveBasic(monster.Object)?.SkillVnum);
+        }
+
+        [TestMethod]
+        [DataRow(true, true)]
+        [DataRow(false, false)]
+        public void OnlyAProvokingCardOfTheCasterProvokes(bool appliesToCaster, bool expected)
+        {
+            const short provocation = 468;
+            var line = Causes(100, provocation, 100);
+            line.AppliesToCaster = appliesToCaster;
+            _cards.Setup(c => c.GetCardBCards(provocation)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.FocusEnemyAttentionSkillFocusEnemyAttention.Type(),
+                    SubType = BCardEffect.FocusEnemyAttentionSkillFocusEnemyAttention.SubType(),
+                },
+            ]);
+            var catalog = new NpcCombatCatalog(new(), new(), [line], new(), new());
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), catalog, _cards.Object, new PartnerSkillMultiplierService());
+
+            Assert.AreEqual(expected, resolver.Describe(_skills[100], default).ProvokesTargets);
         }
 
         private const short FireballVnum = 1028;
@@ -186,6 +209,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(skill.BCards[2].IsLevelScaled);
         }
 
+        [TestMethod]
+        public void APartnerSkillsLevelScaledSecondValueScalesWithItsRank()
+        {
+            const short immortality = 1239;
+            var leech = new BCardDto
+            {
+                SkillVNum = immortality, Type = BCardType.CardType.DrainAndSteal, SubType = 32,
+                FirstData = 80, SecondData = 1500, IsSecondLevelScaled = true,
+            };
+            var resolver = new SkillResolver(
+                new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = immortality, SkillType = 5 }]),
+                new NpcCombatCatalog(new(), new(), [leech], [], []), _cards.Object, new PartnerSkillMultiplierService());
+
+            var scaled = resolver.Describe(new SkillDto { SkillVNum = immortality, SkillType = 5 }, SpPartnerRank.S).BCards.Single();
+
+            Assert.AreEqual(80, scaled.FirstData);
+            Assert.AreEqual(3750, scaled.SecondData);
+            Assert.IsFalse(scaled.IsSecondLevelScaled);
+        }
+
         private static BCardDto LevelScaled(BCardDto bCard)
         {
             bCard.IsLevelScaled = true;
@@ -262,7 +305,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.Clear();
             skills.TryAdd(263, new CharacterSkill { SkillVNum = 263, Skill = IceBolt });
             skills.TryAdd(1081, new CharacterSkill { SkillVNum = 1081, Skill = MagmaPlating });
-            character.UseSp = transformed;
+            if (transformed)
+            {
+                character.Transform();
+            }
             return character;
         }
 

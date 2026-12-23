@@ -8,6 +8,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging;
@@ -15,7 +17,10 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -75,6 +80,35 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(ChangingClassTo_, CharacterClassType.Swordsman)
                 .Then(TheCharacterShouldKnow_, new short[] { 21, 1600 })
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThePetsStayInTheMateList()
+        {
+            await new Spec("A class change clears the client's mate list and sends the pets back into it")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .AndAsync(TheCharacterOwnsAPet_, (short)9)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Mage)
+                .Then(TheMateListShouldBeSentAfterItIsCleared_, (short)9)
+                .ExecuteAsync();
+        }
+
+        private async Task TheCharacterOwnsAPet_(short vNum)
+        {
+            var owned = await World.MateDao.TryInsertOrUpdateAsync(new MateDto
+            {
+                CharacterId = _session.Character.CharacterId, VNum = vNum, MateType = MateType.Pet, Level = 15
+            }) ?? throw new AssertFailedException("The pet was not stored.");
+            var mate = World.Create<GameObject.Services.MateService.MateService>().Adopt(owned, new NpcMonsterDto { NpcMonsterVNum = vNum }, []);
+            _session.Character.Mates[mate.MateTransportId] = mate;
+        }
+
+        private void TheMateListShouldBeSentAfterItIsCleared_(short vNum)
+        {
+            var packets = _session.LastPackets.ToList();
+            var cleared = packets.FindLastIndex(p => p is PclearPacket);
+            Assert.IsTrue(cleared >= 0, "The mate list was never cleared.");
+            Assert.AreEqual((long)vNum, packets.Skip(cleared).OfType<ScpPacket>().Single().NpcMonsterVNum);
         }
 
         private void TheCharacterKnowsAnAdventurerSkill_ATrainingCourse_AndATattoo_(short skill, short course, short tattoo)

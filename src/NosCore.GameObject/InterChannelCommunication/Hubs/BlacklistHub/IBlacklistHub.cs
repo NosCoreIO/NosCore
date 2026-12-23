@@ -17,6 +17,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 public interface IBlacklistHub
 {
     Task<LanguageKey> AddBlacklistAsync(BlacklistRequest blacklistRequest);
+    [RetrySafe]
     Task<List<CharacterRelationStatus>> GetBlacklistedAsync(long id);
     Task<bool> DeleteAsync(Guid id);
 }

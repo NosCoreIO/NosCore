@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.FairyOptionService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +19,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.FairyBeadService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.RuneService;
+using NosCore.GameObject.Services.ShellUpgradeOptionService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.GameObject.Services.SpecialistHolderService;
 using NodaTime;
@@ -36,6 +39,8 @@ public sealed class ItemInfoService(
     ISpecialistCardService specialistCardService,
     ISpecialistHolderService specialistHolderService,
     IFairyBeadService fairyBeadService,
+    IRuneEffectService runeEffects,
+    IShellUpgradeOptionService shellUpgradeOptions,
     IPartnerSkillCatalog partnerSkillCatalog,
     IMateExperienceService mateExperienceService,
     IClock clock) : IItemInfoService
@@ -86,13 +91,7 @@ public sealed class ItemInfoService(
                     Price = wearable.Item.Price,
                 },
                 EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => GenerateJewelryInfo(wearable),
-                EquipmentType.Fairy => new EInfoFairyPacket
-                {
-                    ItemVNum = wearable.ItemVNum,
-                    IsLimited = wearable.IsLimited,
-                    Element = wearable.Item.Element,
-                    ElementRate = (short)(wearable.Item.ElementRate + (wearable.ElementRate ?? 0)),
-                },
+                EquipmentType.Fairy => GenerateFairyInfo(wearable),
                 _ => null
             },
             _ => null
@@ -102,7 +101,8 @@ public sealed class ItemInfoService(
     private EInfoWeaponPacket GenerateWeaponInfo(WearableInstance weapon)
     {
         var item = weapon.Item;
-        var options = LoadShellOptions(weapon);
+        var options = shellUpgradeOptions.Describe(weapon);
+        var runes = runeEffects.Describe(weapon);
         return new EInfoWeaponPacket
         {
             Type = (item.EquipmentSlot, item.Class) switch
@@ -127,9 +127,14 @@ public sealed class ItemInfoService(
             MaximumAmmo = item.MaximumAmmo,
             Price = item.Price,
             ShellRarity = weapon.ShellRarity ?? 0,
+            ShellLevel = shellUpgradeOptions.GetShownLevel(weapon),
             BoundCharacterId = weapon.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
+            RuneUpgrade = runes.Count > 0 ? weapon.RuneLevel() : null,
+            IsRuneDamaged = runes.Count > 0 ? weapon.IsRuneDamaged : null,
+            RuneCount = runes.Count > 0 ? (byte)runes.Count : null,
+            Runes = runes.Count > 0 ? runes : null,
             PityGauge = weapon.PityGauge,
         };
     }
@@ -137,7 +142,8 @@ public sealed class ItemInfoService(
     private EInfoArmorPacket GenerateArmorInfo(WearableInstance armor)
     {
         var item = armor.Item;
-        var options = LoadShellOptions(armor);
+        var options = shellUpgradeOptions.Describe(armor);
+        var runes = runeEffects.Describe(armor);
         return new EInfoArmorPacket
         {
             ItemVNum = armor.ItemVNum,
@@ -152,9 +158,14 @@ public sealed class ItemInfoService(
             DefenceDodge = (short)(item.DefenceDodge + (armor.DefenceDodge ?? 0)),
             Price = item.Price,
             ShellRarity = armor.ShellRarity ?? 0,
+            ShellLevel = shellUpgradeOptions.GetShownLevel(armor),
             BoundCharacterId = armor.BoundCharacterId ?? 0,
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
+            RuneUpgrade = runes.Count > 0 ? armor.RuneLevel() : null,
+            IsRuneDamaged = runes.Count > 0 ? armor.IsRuneDamaged : null,
+            RuneCount = runes.Count > 0 ? (byte)runes.Count : null,
+            Runes = runes.Count > 0 ? runes : null,
             PityGauge = armor.PityGauge,
         };
     }
@@ -198,6 +209,7 @@ public sealed class ItemInfoService(
             Price = item.Price,
             TradeRestriction = TradeRestriction(costume),
             RemainingHours = RemainingHours(costume),
+            AppearanceVNum = costume.AppearanceVNum ?? 0,
         };
     }
 
@@ -220,6 +232,7 @@ public sealed class ItemInfoService(
             Price = item.Price,
             TradeRestriction = TradeRestriction(costume),
             RemainingHours = RemainingHours(costume),
+            AppearanceVNum = costume.AppearanceVNum ?? 0,
         };
     }
 
@@ -308,6 +321,23 @@ public sealed class ItemInfoService(
         };
     }
 
+    private static EInfoFairyPacket GenerateFairyInfo(WearableInstance fairy)
+    {
+        var options = fairy.GenerateFairyOptions();
+        return new EInfoFairyPacket
+        {
+            ItemVNum = fairy.ItemVNum,
+            IsLimited = fairy.IsLimited,
+            Element = fairy.Item.Element,
+            ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+            BoundCharacterId = fairy.BoundCharacterId ?? 0,
+            IsRestored = fairy.IsRestored,
+            IsOvercharged = fairy.IsOvercharged,
+            OptionCount = options.Count > 0 ? (byte)options.Count : null,
+            Options = options.Count > 0 ? options : null,
+        };
+    }
+
     private EInfoFairyBeadPacket GenerateFairyBeadInfo(BoxInstance bead)
     {
         if ((bead.HoldingVNum ?? 0) == 0)
@@ -316,6 +346,7 @@ public sealed class ItemInfoService(
         }
 
         var fairy = fairyBeadService.TakeOut(bead);
+        var options = fairy.GenerateFairyOptions();
         return new EInfoFairyBeadPacket
         {
             ItemVNum = bead.ItemVNum,
@@ -323,6 +354,10 @@ public sealed class ItemInfoService(
             IsFull = true,
             HoldingVNum = fairy.ItemVNum,
             ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+            IsRestored = fairy.IsRestored,
+            IsOvercharged = fairy.IsOvercharged,
+            OptionCount = (byte)options.Count,
+            Options = options,
         };
     }
 
@@ -382,7 +417,7 @@ public sealed class ItemInfoService(
 
     private EInfoShellPacket GenerateShellInfo(WearableInstance shell)
     {
-        var options = LoadShellOptions(shell);
+        var options = shellUpgradeOptions.Describe(shell);
         return new EInfoShellPacket
         {
             ItemVNum = shell.ItemVNum,
@@ -393,15 +428,6 @@ public sealed class ItemInfoService(
             ShellOptionCount = (byte)options.Count,
             ShellOptions = options,
         };
-    }
-
-    private List<EInfoShellOptionSubPacket> LoadShellOptions(WearableInstance piece)
-    {
-        var isArmor = piece.Item.EquipmentSlot == EquipmentType.Armor;
-        return (piece.EquipmentOptions ?? [])
-            .OrderBy(o => o.Level)
-            .Select(o => new EInfoShellOptionSubPacket { Level = o.Level, Type = o.Type, Value = o.Value, IsArmor = isArmor })
-            .ToList();
     }
 
     private EInfoJewelryPacket GenerateJewelryInfo(WearableInstance jewel)

@@ -154,7 +154,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 var registered = fighters.Select(f => f.Mark()).ToArray();
                 foreach (var fighter in fighters)
                 {
+                    var registering = fighter.Mark();
                     await ArenaTests.RegisterAsync(fighter, NrunRunnerType.ArenaRegisterTalent);
+                    await fighter.ExpectSinceAsync<BSInfoPacket>(registering, p => p.Mode == BsInfoMode.Open, "the search window");
                 }
 
                 var caller = fighters[0];
@@ -170,6 +172,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
                 }
 
+                // Nothing is sent when the bout opens, and the clock moves before the match next looks at it.
+                // The first bars may come from a look begun before the clock moved; the ones after cannot.
+                var countedDown = caller.Mark();
+                await caller.ExpectSinceAsync<TaPsPacket>(countedDown, null, "the bars of a look at the match");
+                await caller.ExpectSinceAsync<TaPsPacket>(caller.Mark(), null, "the bars of a look once the countdown is over");
                 return fighters;
             }
             catch

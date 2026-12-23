@@ -75,18 +75,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
             }
 
-            var client = Harness.Client(player, channel: channel);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player, channel);
         }
 
         private static SpecialistInstance Chef(byte spLevel = 1) =>

@@ -23,6 +23,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.RainbowBattleService;
 using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
 
 namespace NosCore.GameObject.Tests.Services.RainbowBattleService
@@ -41,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IRainbowBattleRunHostProvider, RainbowBattleRunHostProvider>();
             _service = World.Create<RainbowBattle>();
             _red = await World.CreateSessionAsync();
             _blue = await World.CreateSessionAsync();
@@ -174,7 +176,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         private List<RainbowBattleFinisher> _finishers = [];
 
         private void TheBattleEndsWithTheWinner_(RainbowBattleTeamType? winner) =>
-            _finishers = RainbowBattle.Finishers(
+            _finishers = RainbowBattleRules.Finishers(
             [
                 (100, 1, RainbowBattleTeamType.Red),
                 (100, 2, RainbowBattleTeamType.Blue),
@@ -197,7 +199,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             _blue.Character.RainbowBattleThawsAt = World.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(20));
 
         private void TheyShouldBeOpponents_(bool expected) =>
-            Assert.AreEqual(expected, GameObject.Services.BattleService.BattleService.CanAttack(_red.Character, _blue.Character));
+            Assert.AreEqual(expected, GameObject.Services.BattleService.Hostility.CanAttack(_red.Character, _blue.Character));
 
         private void Splitting_Players(int count) =>
             _battles = RainbowBattle.Split(
@@ -224,12 +226,12 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private void CrystalsShouldScore()
         {
-            Assert.AreEqual(RainbowCrystalSize.Large, RainbowBattle.SizeOf(MonsterRole.LargeRainbowCrystal));
-            Assert.AreEqual(3, RainbowBattle.PointsOf(RainbowCrystalSize.Large));
-            Assert.AreEqual(RainbowCrystalSize.Medium, RainbowBattle.SizeOf(MonsterRole.MediumRainbowCrystal));
-            Assert.AreEqual(2, RainbowBattle.PointsOf(RainbowCrystalSize.Medium));
-            Assert.AreEqual(RainbowCrystalSize.Small, RainbowBattle.SizeOf(MonsterRole.SmallRainbowCrystal));
-            Assert.AreEqual(1, RainbowBattle.PointsOf(RainbowCrystalSize.Small));
+            Assert.AreEqual(RainbowCrystalSize.Large, RainbowBattleRules.SizeOf(MonsterRole.LargeRainbowCrystal));
+            Assert.AreEqual(3, RainbowBattleRules.PointsOf(RainbowCrystalSize.Large));
+            Assert.AreEqual(RainbowCrystalSize.Medium, RainbowBattleRules.SizeOf(MonsterRole.MediumRainbowCrystal));
+            Assert.AreEqual(2, RainbowBattleRules.PointsOf(RainbowCrystalSize.Medium));
+            Assert.AreEqual(RainbowCrystalSize.Small, RainbowBattleRules.SizeOf(MonsterRole.SmallRainbowCrystal));
+            Assert.AreEqual(1, RainbowBattleRules.PointsOf(RainbowCrystalSize.Small));
         }
 
         private void TheEventScriptIsStillLoading()

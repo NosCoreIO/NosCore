@@ -7,6 +7,7 @@
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.Parser.Parsers
 {
@@ -16,6 +17,14 @@ namespace NosCore.Parser.Parsers
     // chicken place (at 2104, c_map 2110). What the capture sees there belongs to the shown map.
     public static class ShownMaps
     {
+        // Shown maps that exist even when the packet trace never enters them, with the grid each is drawn on
+        // and its music: Dragon Cavern Path, where Lord Draco's raid gate stands.
+        public static readonly IReadOnlyDictionary<short, (short GridMapId, int Music)> Known =
+            new Dictionary<short, (short GridMapId, int Music)>
+            {
+                [2567] = (2553, 66),
+            };
+
         // Moves map along the capture; true when the packet was an arrival.
         public static bool Follow(IPacket packet, ref short map)
         {
@@ -32,10 +41,12 @@ namespace NosCore.Parser.Parsers
             }
         }
 
-        // Every map shown under an id other than its grid's, with the at packet that loaded its grid.
+        // Every map the capture only ever shows under another map's grid, with the at packet that loaded
+        // that grid. A map also entered on its own grid keeps it.
         public static Dictionary<short, AtPacket> Grids(IEnumerable<IPacket> packets)
         {
             var grids = new Dictionary<short, AtPacket>();
+            var ownGrid = new HashSet<short>();
             AtPacket? arrival = null;
             foreach (var packet in packets)
             {
@@ -49,12 +60,17 @@ namespace NosCore.Parser.Parsers
                         {
                             grids.TryAdd(shown.Id, loaded);
                         }
+                        else
+                        {
+                            ownGrid.Add(shown.Id);
+                        }
 
                         arrival = null;
                         break;
                 }
             }
 
+            grids.Keys.Where(ownGrid.Contains).ToList().ForEach(map => grids.Remove(map));
             return grids;
         }
     }

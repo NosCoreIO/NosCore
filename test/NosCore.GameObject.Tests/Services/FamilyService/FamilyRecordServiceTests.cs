@@ -41,6 +41,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private IDao<FamilyDto, long> _familyDao;
         private IDao<FamilyCharacterDto, long> _familyCharacterDao;
         private IDao<FamilyLogDto, long> _familyLogDao;
+        private IDao<FamilyQuestProgressDto, long> _familyQuestProgressDao;
+        private IDao<FamilyQuestContributionDto, long> _familyQuestContributionDao;
         private FamilyRecordService _service;
         private Mock<IWarehouseService> _warehouse;
         private long _familyId;
@@ -55,6 +57,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyLogDao = new Dao<Database.Entities.FamilyLog, FamilyLogDto, long>(
                 NullLogger<Dao<Database.Entities.FamilyLog, FamilyLogDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
+            _familyQuestProgressDao = new Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>(
+                NullLogger<Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
+            _familyQuestContributionDao = new Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>(
+                NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
             {
                 Name = "Testers", FamilyLevel = 1, MaxSize = 3, FamilyMessage = string.Empty
@@ -70,6 +76,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             World.Inject(_familyDao);
             World.Inject(_familyCharacterDao);
             World.Inject(_familyLogDao);
+            World.Inject(_familyQuestProgressDao);
+            World.Inject(_familyQuestContributionDao);
             _warehouse = World.Freeze<Mock<IWarehouseService>>();
             _warehouse.Setup(s => s.GetItemsAsync(null, It.IsAny<long?>(), WarehouseType.FamilyWareHouse, null))
                 .ReturnsAsync(new List<WarehouseLink>());
@@ -395,9 +403,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task DisbandingDeletesTheHistoryTheMembersTheWarehouseAndTheFamily()
+        public async Task DisbandingDeletesTheHistoryTheMissionsTheMembersTheWarehouseAndTheFamily()
         {
             await _familyLogDao.TryInsertOrUpdateAsync(new FamilyLogDto { FamilyId = _familyId, FamilyLogType = FamilyLogType.DailyMessage }).OrThrowAsync();
+            await _familyQuestProgressDao.TryInsertOrUpdateAsync(new FamilyQuestProgressDto { FamilyId = _familyId, QuestId = 1 }).OrThrowAsync();
+            await _familyQuestContributionDao.TryInsertOrUpdateAsync(
+                new FamilyQuestContributionDto { FamilyId = _familyId, QuestId = 1, CharacterId = DeputyId }).OrThrowAsync();
             var storedItem = Guid.NewGuid();
             _warehouse.Setup(s => s.GetItemsAsync(null, _familyId, WarehouseType.FamilyWareHouse, null))
                 .ReturnsAsync([new WarehouseLink { WarehouseItemId = storedItem, ItemInstance = new ItemInstanceDto() }]);
@@ -409,6 +420,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.IsNull(await MemberAsync(HeadId));
             Assert.IsNull(await MemberAsync(DeputyId));
             Assert.IsNull(await _familyLogDao.FirstOrDefaultAsync(s => s.FamilyId == _familyId));
+            Assert.IsNull(await _familyQuestProgressDao.FirstOrDefaultAsync(s => s.FamilyId == _familyId));
+            Assert.IsNull(await _familyQuestContributionDao.FirstOrDefaultAsync(s => s.FamilyId == _familyId));
             _warehouse.Verify(s => s.WithdrawItemAsync(storedItem), Times.Once);
         }
 

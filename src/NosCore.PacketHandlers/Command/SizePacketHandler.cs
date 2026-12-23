@@ -36,14 +36,14 @@ namespace NosCore.PacketHandlers.Command
                     entity = session.Character.MapInstance.FindNpc(s => s.VisualId == sizePacket.VisualId);
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
                         sizePacket.VisualType);
                     return Task.CompletedTask;
             }
 
             if (entity == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST],
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST],
                     sizePacket.VisualId);
                 return Task.CompletedTask;
             }

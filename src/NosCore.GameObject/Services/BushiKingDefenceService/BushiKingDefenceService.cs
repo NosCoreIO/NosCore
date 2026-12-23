@@ -317,7 +317,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = Lobby.Entrants
-                .Where(s => s.HasPlayerEntity && s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
+                .Where(CanJoin)
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
             foreach (var session in entrants.Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
@@ -336,6 +336,9 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 : [];
         }
 
+        private static bool CanJoin(ClientSession session) =>
+            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
+
         private async Task<bool> LaunchAsync(Lineup players)
         {
             if (_script is not { } script)
@@ -352,6 +355,13 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             foreach (var (session, side) in players)
             {
+                // Whoever left, fell or went elsewhere while the others were taken in stays out.
+                using var turn = await session.PacketLock.AcquireAsync();
+                if (!CanJoin(session))
+                {
+                    continue;
+                }
+
                 var player = session.Character;
                 if (player.UseSp)
                 {
@@ -370,7 +380,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 await GiveArrivalCardAsync(player);
             }
 
-            foreach (var (session, _) in players)
+            foreach (var (session, _) in players.Where(p => p.Session.HasPlayerEntity))
             {
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
             }

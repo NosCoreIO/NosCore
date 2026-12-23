@@ -6,14 +6,19 @@
 
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Dao;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
+using System;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.CharacterService
@@ -36,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             ExistingCharacter = CharacterMapping.Save(Session.Character);
             ExistingCharacter.ShouldRename = true;
             await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
         }
 
         [TestMethod]
@@ -107,6 +112,34 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(RenamingCharacter)
                 .ThenAsync(CharacterShouldBeRenamed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANameTakenOnAnotherChannelDuringTheWriteIsReportedAsTaken()
+        {
+            await new Spec("A rename that loses the name to another channel says the name is taken")
+                .Given(AnotherChannelTakesTheNameWhileTheRenameIsWritten)
+                .WhenAsync(RenamingCharacter)
+                .Then(ShouldBeToldThat_, Game18NConstString.CharacterNameAlreadyTaken)
+                .AndAsync(ShouldStillBeFlaggedForRename)
+                .ExecuteAsync();
+        }
+
+        private void AnotherChannelTakesTheNameWhileTheRenameIsWritten()
+        {
+            var store = World.CharacterDao;
+            var dao = World.Freeze<Mock<IDao<CharacterDto, long>>>();
+            dao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
+                .Returns((Expression<Func<CharacterDto, bool>> predicate) => store.FirstOrDefaultAsync(predicate));
+            dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<CharacterDto>()))
+                .Returns(async (CharacterDto _) =>
+                {
+                    var rival = CharacterMapping.Save((await World.CreateSessionAsync()).Character);
+                    rival.Name = NewCharacterName;
+                    await store.TryInsertOrUpdateAsync(rival).OrThrowAsync();
+                    return null;
+                });
+            Service = World.Create<CharacterRenameService>();
         }
 
         private async Task ACharacterOnServer_IsNamedTheNewName(byte serverId)

@@ -16,6 +16,7 @@ using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -148,6 +149,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var created = await client.ExpectAsync<ClistPacket>(p => p.Slot == 1, "the new character in slot 1");
             Assert.AreEqual((name, CharacterClassType.MartialArtist), (created.Name, created.Class));
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistStartsWithItsGearAndItsPunch()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 80);
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var name = "Fist" + player.Name;
+            await client.SendAsync(NewMartialArtist(name));
+            await client.ExpectAsync<ClistPacket>(p => p.Slot == 1, "the new character in slot 1");
+
+            await client.EnterWorldAsync(1);
+
+            var bar = await client.ExpectSinceAsync<SkiPacket>(0, null, "the skill bar");
+            Assert.AreEqual((WorldData.MartialArtistPunch, WorldData.MartialArtistKick), (bar.PrimarySkillVnum, bar.SecondarySkillVnum),
+                "the martial artist's own basic attacks lead the bar");
+            await using var context = Harness.Database.CreateContext();
+            var carried = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.Character.Name == name).Select(i => i.ItemInstance.ItemVNum).ToListAsync();
+            CollectionAssert.AreEquivalent(WorldData.MartialArtistStarterItems.Append(WorldData.MartialArtistStarterPotion).ToList(), carried,
+                "the starter equipment in the bag");
         }
 
         [TestMethod]

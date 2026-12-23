@@ -110,6 +110,7 @@ namespace NosCore.DtoGenerator
                     }
 
                     var props = cc.DescendantNodes().OfType<PropertyDeclarationSyntax>();
+                    var translations = "";
 
                     foreach (var prop in props)
                     {
@@ -119,7 +120,9 @@ namespace NosCore.DtoGenerator
                         var i18nStr = prop.AttributeLists.SelectMany(o => o.Attributes).FirstOrDefault(o => o.Name.ToString() == "I18NString");
                         if (i18nStr?.ArgumentList is { } i18nArguments)
                         {
-                            propertyList += $"       [I18NFrom({i18nArguments.Arguments[0].ToString().TrimEnd(')')}Dto))]";
+                            var source = $"{i18nArguments.Arguments[0].ToString().TrimEnd(')')}Dto)";
+                            translations += $"            {prop.Identifier} = translate({source}, {prop.Identifier}I18NKey ?? \"NONAME\");\n";
+                            propertyList += $"       [I18NFrom({source})]";
                             propertyList += $"       public I18NString {prop.Identifier} {{ get; set; }} = new I18NString();";
                             propertyList += $"       public {prop.Type} {prop.Identifier}I18NKey {{ get; set; }}";
                         }
@@ -205,6 +208,16 @@ namespace NosCore.DtoGenerator
                                 "SourceGenerator",
                                 DiagnosticSeverity.Error,
                                 true), null));
+                    }
+
+                    if (translations.Length > 0)
+                    {
+                        dtoInterface += ", ITranslatedDto";
+                        propertyList += $@"
+        public void Translate(System.Func<System.Type, string, I18NString> translate)
+        {{
+{translations}        }}
+";
                     }
 
                     var code = $@"//  __  _  __    __   ___ __  ___ ___  

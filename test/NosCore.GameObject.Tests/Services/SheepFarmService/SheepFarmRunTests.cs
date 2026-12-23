@@ -12,11 +12,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
-using NosCore.Data.EventPackets;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.SheepFarm;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -77,6 +78,12 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             _map = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _transformation = World.Freeze<Mock<ITransformationService>>();
+            _transformation.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()))
+                .Callback((ClientSession session, int morph) => session.Character.TakeMonsterForm(morph)).Returns(Task.CompletedTask);
+            _transformation.Setup(t => t.RemoveMonsterFormAsync(It.IsAny<ClientSession>()))
+                .Callback((ClientSession session) => session.Character.LeaveMonsterForm()).Returns(Task.CompletedTask);
+            _transformation.Setup(t => t.RemoveSpAsync(It.IsAny<ClientSession>()))
+                .Callback((ClientSession session) => session.Character.TransformBack()).Returns(Task.CompletedTask);
             _buffs = World.Freeze<Mock<IBuffService>>();
             var cards = World.Freeze<Mock<ICardCatalog>>();
             cards.Setup(c => c.GetCard(SheepFarm.RevivalCard)).Returns(new CardDto { CardId = SheepFarm.RevivalCard });
@@ -148,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .Then(_ShouldHaveTakenTheRaidLook, _hunter)
                 .And(_ShouldHaveLostTheirBuffs, _hunter)
                 .And(_ShouldHaveBeenMovedToTheFarm, _hunter)
-                .And(_ShouldSeeTheRanking_, _hunter, SrlstPacketType.Open)
+                .And(_ShouldSeeTheRanking_, _hunter, SrlstType.Open)
                 .And(_ShouldSeeTheWaitWindow_, _hunter, BsInfoMode.Close)
                 .And(_ShouldHave_Points_SheepAnd_Kills, _hunter, 0, 0, 0)
                 .ExecuteAsync();
@@ -181,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             await new Spec("Once the wait is over the ranking starts and the catching opens")
                 .GivenAsync(TheRaidBeginsAsync)
                 .WhenAsync(TheCatchingOpensAsync)
-                .Then(TheFarmShouldSeeTheRanking_, SrlstPacketType.Start)
+                .Then(TheFarmShouldSeeTheRanking_, SrlstType.Start)
                 .And(TheCatchingShouldBeOpen)
                 .And(TheFarmShouldBeTold_, Game18NConstString.TheSheepFarmRaidStartsSoon)
                 .ExecuteAsync();
@@ -304,6 +311,33 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .Then(_ShouldBeStanding, _other)
                 .And(_ShouldBeToldTheyStandUpInTwentySeconds, _other)
                 .And(_ShouldHave_Points_SheepAnd_Kills, _other, 0, 0, 0)
+                .And(_ShouldWearTheRaidLook, _other)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoFallsWhileTheOthersAreTakenInStaysOut()
+        {
+            await new Spec("A player who falls after the sign-up closed but before their turn to be moved is left where they are")
+                .Given(WhoeverIsNotMovedFirstFalls)
+                .AndAsync(TheSignUpOpensAsync)
+                .AndAsync(_SignsUpAsync, _hunter)
+                .AndAsync(_SignsUpAsync, _other)
+                .WhenAsync(TheSignUpClosesForTheFirstPlayerAsync)
+                .Then(OnlyOnePlayerShouldBeAHunter)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCatchingStaysClosedOnceTheRankingIsOut()
+        {
+            await new Spec("A cooldown that runs out after the final ranking does not open the catching again")
+                .GivenAsync(TheRaidBeginsAsync)
+                .AndAsync(TheCatchingOpensAsync)
+                .AndAsync(_CatchesTheSheepAsync, _hunter)
+                .WhenAsync(TheRaidEndsAsync)
+                .AndAsync(TheCooldownPassesAsync)
+                .Then(_ShouldNotBeLetCatchAgain, _hunter)
                 .ExecuteAsync();
         }
 
@@ -315,7 +349,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
                 .AndAsync(TheCatchingOpensAsync)
                 .WhenAsync(TheRaidEndsAsync)
                 .AndAsync(_TriesToCatchTheSheepAsync, _hunter)
-                .Then(TheFarmShouldSeeTheRanking_, SrlstPacketType.End)
+                .Then(TheFarmShouldSeeTheRanking_, SrlstType.End)
                 .And(TheSheepShouldStillBeThere)
                 .ExecuteAsync();
         }
@@ -325,10 +359,11 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             await new Spec("A player sent back leaves the raid's look and ranking behind and returns to their map")
                 .GivenAsync(TheRaidBeginsAsync)
+                .And(_ShouldWearTheRaidLook, _hunter)
                 .WhenAsync(_IsSentBackAsync, _hunter)
                 .Then(_ShouldNotBeAHunter, _hunter)
                 .And(_ShouldHaveLeftTheRaidLook, _hunter)
-                .And(_ShouldSeeTheRanking_, _hunter, SrlstPacketType.Close)
+                .And(_ShouldSeeTheRanking_, _hunter, SrlstType.Close)
                 .And(_ShouldSeeTheRaidWindowsClear, _hunter)
                 .And(_ShouldHaveBeenSentHome, _hunter)
                 .ExecuteAsync();
@@ -350,7 +385,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         {
             _armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart(false));
-            await UntilAsync(() => _other.LastPackets.OfType<SheepFarmQuestionPacket>().Any());
+            await UntilAsync(() => _other.LastPackets.OfType<QnamliPacket>().Any());
         }
 
         private Task _SignsUpAsync(ClientSession session) => _service.SignUpAsync(session);
@@ -362,7 +397,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
             await World.Clock.WhenArmedAsync(_armed);
             World.Clock.AdvanceSeconds((int)SheepFarm.SignUpTime.TotalSeconds + 1);
-            await UntilAsync(() => _other.LastPackets.OfType<SrlstPacket>().Any(p => p.Type == SrlstPacketType.Open));
+            await UntilAsync(() => _other.LastPackets.OfType<SrlstPacket>().Any(p => p.Type == SrlstType.Open));
             _map.MapInstanceType = MapInstanceType.SheepFarmInstance;
         }
 
@@ -372,12 +407,12 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             await _SignsUpAsync(_hunter);
             await _SignsUpAsync(_other);
             await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { HasStarted: true });
+            await UntilAsync(() => _run is { IsUnderWay: true });
             // Queued behind the start, so the script's countdown has reached the host once this returns.
             await _run.NotNull().RunHostAsync(() => Task.CompletedTask);
         }
 
-        private void _IsTransformed(ClientSession session) => session.Character.UseSp = true;
+        private void _IsTransformed(ClientSession session) => Assert.IsTrue(session.Character.Transform());
 
         private async Task TheWaitRunsDownTo_SecondsAsync(int left)
         {
@@ -428,13 +463,37 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             return _run.NotNull().Host.HudTickAsync(_run.NotNull());
         }
 
-        private async Task _FallsAsync(ClientSession session)
-        {
+        private static void LoseAllHealth(ClientSession session) =>
             session.Character.Update(static (ref HealthComponent health) =>
             {
                 health.Hp = 0;
                 health.IsAlive = false;
             });
+
+        private void WhoeverIsNotMovedFirstFalls() =>
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback((ClientSession moved, Guid _, int? _, int? _) => LoseAllHealth(moved == _hunter ? _other : _hunter))
+                .Returns(Task.CompletedTask);
+
+        private async Task TheSignUpClosesForTheFirstPlayerAsync()
+        {
+            await World.Clock.WhenArmedAsync(_armed);
+            World.Clock.AdvanceSeconds((int)SheepFarm.SignUpTime.TotalSeconds + 1);
+            await UntilAsync(() => _run is { IsUnderWay: true });
+        }
+
+        private void OnlyOnePlayerShouldBeAHunter()
+        {
+            var hunter = new[] { _hunter, _other }.Single(session => session.Character.SheepFarm != null);
+            Assert.IsTrue(hunter.Character.IsAlive);
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+        }
+
+        // The fall takes a monster's look away, as it does outside the raid.
+        private async Task _FallsAsync(ClientSession session)
+        {
+            LoseAllHealth(session);
+            session.Character.LeaveMonsterForm();
             await _service.PlayerDownAsync(session.Character);
             await UntilAsync(() => session.Character.SheepFarm is { RevivesAt: not null });
         }
@@ -455,9 +514,10 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void _ShouldBeAskedToJoin(ClientSession session)
         {
-            var question = session.LastPackets.OfType<SheepFarmQuestionPacket>().Single();
+            var question = session.LastPackets.OfType<QnamliPacket>().Single();
             Assert.IsTrue(question.IsValid);
-            Assert.IsInstanceOfType<SheepFarmJoinPacket>(question.YesPacket);
+            Assert.AreEqual(QnamlType.SheepFarm, question.Type);
+            Assert.AreEqual(GuriPacketType.SheepFarmJoin, ((NosCore.Packets.ClientPackets.UI.GuriPacket)question.YesPacket.NotNull()).Type);
             Assert.AreEqual(Game18NConstString.WantToJoinTheSheepFarmRaid, question.Question);
         }
 
@@ -497,7 +557,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private void _ShouldHaveBeenMovedToTheFarm(ClientSession session) =>
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(session, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
 
-        private void _ShouldSeeTheRanking_(ClientSession session, SrlstPacketType type) =>
+        private void _ShouldSeeTheRanking_(ClientSession session, SrlstType type) =>
             Assert.IsTrue(session.LastPackets.OfType<SrlstPacket>().Any(p => p.Type == type));
 
         private void _ShouldHave_Points_SheepAnd_Kills(ClientSession session, int score, int sheep, int kills)
@@ -521,7 +581,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
 
         private void TheCatchingShouldBeOpen() => Assert.IsTrue(Broadcast().OfType<ShOpenPacket>().Any());
 
-        private void TheFarmShouldSeeTheRanking_(SrlstPacketType type) =>
+        private void TheFarmShouldSeeTheRanking_(SrlstType type) =>
             Assert.IsTrue(Broadcast().OfType<SrlstPacket>().Any(p => p.Type == type));
 
         private void TheFarmShouldBeTold_(Game18NConstString message) =>
@@ -530,7 +590,7 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private void TheFarmShouldSee_Ranked_With_SheepAnd_Kills(ClientSession session, int score, int sheep, int kills) =>
             PacketAssert.AreEqual(new SrlstPacket
             {
-                Type = SrlstPacketType.Score,
+                Type = SrlstType.Score,
                 CharacterId = session.Character.CharacterId,
                 Name = session.Character.Name,
                 Score = score,
@@ -567,6 +627,9 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
         private void _ShouldBeLetCatchAgain(ClientSession session) =>
             Assert.IsTrue(session.LastPackets.OfType<ShOpenPacket>().Any());
 
+        private void _ShouldNotBeLetCatchAgain(ClientSession session) =>
+            Assert.IsFalse(session.LastPackets.OfType<ShOpenPacket>().Any());
+
         private Task _ShouldEventuallyBeToldItIsTooFar(ClientSession session) => UntilAsync(() =>
             session.LastPackets.OfType<MsgiPacket>().Any(p => p is
             {
@@ -602,6 +665,12 @@ namespace NosCore.GameObject.Tests.Services.SheepFarmService
             _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == id),
                 It.Is<CardDto>(c => c.CardId == SheepFarm.RevivalCard), It.IsAny<IReadOnlyList<BCardDto>>(),
                 It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Once);
+        }
+
+        private void _ShouldWearTheRaidLook(ClientSession session)
+        {
+            Assert.IsTrue(session.Character.InMonsterForm);
+            Assert.AreEqual(SheepFarm.PlayerMorph, session.Character.MonsterMorph);
         }
 
         private void _ShouldHaveLeftTheRaidLook(ClientSession session) =>

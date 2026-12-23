@@ -13,7 +13,6 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BushiKingDefenceService;
 using NosCore.GameObject.Services.DodgeMeteorService;
-using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.PacketHandlers.Game;
 using NosCore.PacketHandlers.Generated;
 using NosCore.Packets.Interfaces;
@@ -30,7 +29,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         private TestWorld World;
         private ClientSession Session;
         private Mock<IDodgeMeteorService> Service;
-        private Mock<ISheepFarmService> SheepFarm;
         private Mock<IBushiKingDefenceService> BushiKing;
 
         [TestInitialize]
@@ -39,7 +37,6 @@ namespace NosCore.PacketHandlers.Tests.Game
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Service = World.Freeze<Mock<IDodgeMeteorService>>();
-            SheepFarm = World.Freeze<Mock<ISheepFarmService>>();
             BushiKing = World.Freeze<Mock<IBushiKingDefenceService>>();
         }
 
@@ -55,12 +52,10 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task TheYesToTheOtherRaidsQuestionsIsStillTheirs()
+        public async Task TheYesToTheBushiKingsQuestionIsStillTheBushiKings()
         {
-            await ArrivesForAsync("47823 #guri^514", World.Create<SheepFarmJoinPacketHandler>());
-            await ArrivesForAsync("47824 #guri^518", World.Create<BushiKingJoinPacketHandler>());
+            await ArrivesForAsync("47823 #guri^518", World.Create<BushiKingJoinPacketHandler>());
 
-            SheepFarm.Verify(s => s.SignUpAsync(Session), Times.Once);
             BushiKing.Verify(s => s.SignUpAsync(Session), Times.Once);
             Service.Verify(s => s.SignUpAsync(It.IsAny<ClientSession>()), Times.Never);
         }

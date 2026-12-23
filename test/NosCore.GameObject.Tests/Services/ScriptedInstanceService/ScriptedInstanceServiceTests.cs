@@ -112,6 +112,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARaidIsFoundByTheAmuletItAsksFor()
+        {
+            var definition = InstanceDefinitionBuilder.Named(17, "raid", "raid")
+                .RequiringWornAmulet(4504, Game18NConstString.GlacerusAmuletNeeded).Build();
+            var loader = new Mock<IInstanceScriptLoader>();
+            loader.Setup(l => l.LoadAsync("raid")).ReturnsAsync(Mock.Of<IInstanceScript>(i => i.Definition == definition));
+            var service = Create([new ScriptedInstanceDto { ScriptedInstanceId = 7, MapId = 1, Type = ScriptedInstanceType.Raid, Script = "raid" }],
+                [], new Mock<IMapInstanceGeneratorService>(), loader);
+
+            Assert.AreEqual(7, (await service.GetRaidByAmuletAsync(4504)).NotNull().ScriptedInstanceId);
+            Assert.IsNull(await service.GetRaidByAmuletAsync(4503));
+        }
+
+        [TestMethod]
         public void TheMarkerCarriesTheRowKeyTheClientWillSendBack()
         {
             var packet = Build(TimeSpace(42, 1, 10, 20, levelMinimum: 55)).GenerateWp(1, BelowEveryLevel, NoneCleared).Single();
@@ -332,6 +346,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 Definition = InstanceDefinitionBuilder.Named(1, "map-rooms", "map-rooms")
                     .WithMapRoom(2004, out _, Keeper)
                     .WithRoom(2004, out _)
+                    .WithMapRoom(2004, 2005, out _, Keeper)
                     .Build();
             }
         }
@@ -480,6 +495,47 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsTrue(await service.DisposeIfEmptyAsync(run));
             Assert.AreEqual(2, removed.Count);
         }
+
+        [TestMethod]
+        public async Task ARunNobodyEnteredIsClosedAfterFiveEmptyMinutesAsync()
+        {
+            var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+            await service.TickAsync();
+
+            World.Clock.AdvanceMinutes(5);
+            await service.TickAsync();
+
+            Assert.AreEqual(2, removed.Count);
+            Assert.IsNull(service.GetRun(run.Rooms[1]));
+        }
+
+        [TestMethod]
+        public async Task AnEmptyRunIsKeptForFiveMinutesAsync()
+        {
+            var (service, _, removed) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+            await service.TickAsync();
+
+            World.Clock.AdvanceSeconds(299);
+            await service.TickAsync();
+
+            Assert.AreEqual(0, removed.Count);
+            Assert.AreSame(run, service.GetRun(run.Rooms[1]));
+        }
+
+        [TestMethod]
+        public async Task ClosingARunTellsItsHostAsync()
+        {
+            var (service, _, _) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var host = new Mock<IInstanceRunHost>();
+            var run = (await service.InstantiateAsync(new TwoRoomScript(), NosCore.Data.Enumerations.Map.MapInstanceType.TimeSpaceInstance,
+                host.Object)).NotNull();
+
+            await service.DisposeIfEmptyAsync(run);
+
+            host.Verify(h => h.ClosedAsync(run), Times.Once);
+        }
         [TestMethod]
         public async Task AMapRoomKeepsOneOfItsNamedNpcsPerSpotAsync()
         {
@@ -501,6 +557,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.AreEquivalent(new[] { ((short)1, (short)1), ((short)2, (short)1) },
                 npcs.Select(n => (n.PositionX, n.PositionY)).ToList());
             Assert.AreEqual(0, built.Single(m => m.MapInstanceId == run.Rooms[2]).EnumerateNpcs().Count());
+            var shownAsAnotherMap = built.Single(m => m.MapInstanceId == run.Rooms[3]).EnumerateNpcs().Single();
+            Assert.AreEqual(((short)3, (short)3), (shownAsAnotherMap.PositionX, shownAsAnotherMap.PositionY));
         }
 
         [TestMethod]

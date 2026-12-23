@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(902, 1, NoscorePocketType.Specialist, 4);
         }
 
-        private void Sorting_(NoscorePocketType pocket) => World.InventoryService.SortPocket(Session.Character, pocket);
+        private void Sorting_(NoscorePocketType pocket) => World.InventoryMoves.SortPocket(Session.Character, pocket);
 
         private async Task SortingWhileOtherItemsArrive()
         {
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 }
             }));
             var sorting = Enumerable.Range(0, 20)
-                .Select(_ => Task.Run(() => World.InventoryService.SortPocket(Session.Character, NoscorePocketType.Equipment)));
+                .Select(_ => Task.Run(() => World.InventoryMoves.SortPocket(Session.Character, NoscorePocketType.Equipment)));
             await Task.WhenAll(arriving.Concat(sorting));
         }
 

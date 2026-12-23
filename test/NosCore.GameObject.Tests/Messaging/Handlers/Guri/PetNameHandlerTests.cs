@@ -54,6 +54,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task ANameLongerThanTheDatabaseHoldsIsCutAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId));
+            HoldingTags(1);
+
+            await TypingAsync(pet.MateTransportId, new string('k', 300));
+
+            Assert.AreEqual(new string('k', 255), pet.Name);
+        }
+
+        [TestMethod]
         public async Task WithoutATagThePetKeepsItsNameAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId));

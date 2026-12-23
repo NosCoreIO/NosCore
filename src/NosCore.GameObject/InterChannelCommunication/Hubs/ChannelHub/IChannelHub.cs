@@ -14,16 +14,19 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 public interface IChannelHub
 {
     [CallerChannel]
+    [Contact]
     Task Bind(Channel data);
 
+    [RetrySafe]
     Task<List<ChannelInfo>> GetCommunicationChannels();
 
     [CallerChannel]
     Task SetMaintenance(bool isGlobal, bool value);
 
     [HandWritten]
-    Task<bool> Ping();
+    Task<PingChannelReply> Ping();
 
     [CallerChannel]
+    [RetrySafe]
     Task<bool> IsInMaintenanceAsync();
 }

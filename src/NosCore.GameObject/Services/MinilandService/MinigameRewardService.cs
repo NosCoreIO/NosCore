@@ -22,10 +22,12 @@ namespace NosCore.GameObject.Services.MinilandService
         byte? GetLevel(MinigameType type, long score);
 
         MinigameRewardDto? DrawReward(short minigameVNum, byte level);
+
+        short GetDurabilityCost(short minigameVNum, byte level);
     }
 
     public class MinigameRewardService(List<MinigameScoreDto> scores, List<MinigameRewardDto> rewards,
-        IRandomProvider random) : IMinigameRewardService
+        List<MinigameBoxDto> boxes, IRandomProvider random) : IMinigameRewardService
     {
         private readonly Dictionary<MinigameType, int[]> _maximumScores = scores
             .GroupBy(s => s.MinigameType)
@@ -33,6 +35,9 @@ namespace NosCore.GameObject.Services.MinilandService
 
         private readonly ILookup<(short, byte), MinigameRewardDto> _rewards =
             rewards.ToLookup(r => (r.MinigameVNum, r.Level));
+
+        private readonly Dictionary<(short, byte), short> _durabilityCosts =
+            boxes.ToDictionary(b => (b.MinigameVNum, b.Level), b => b.DurabilityCost);
 
         public IReadOnlyList<int> GetMaximumScores(MinigameType type) =>
             _maximumScores.TryGetValue(type, out var maximums) ? maximums : [];
@@ -42,6 +47,8 @@ namespace NosCore.GameObject.Services.MinilandService
             var passed = GetMaximumScores(type).TakeWhile(max => score > max).Count();
             return passed == 0 ? null : (byte)(passed - 1);
         }
+
+        public short GetDurabilityCost(short minigameVNum, byte level) => _durabilityCosts.GetValueOrDefault((minigameVNum, level));
 
         public MinigameRewardDto? DrawReward(short minigameVNum, byte level)
         {

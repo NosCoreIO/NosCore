@@ -49,7 +49,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.EnterWorldAsync(player.Slot);
 
             PacketAssert.AreEqual(new VbPacket { CardId = WorldData.FleetingCard, IsActivated = false },
-                await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.FleetingCard && !p.IsActivated, "the card taken off",
+                await alice.ExpectSinceAsync<VbPacket>(0, p => p.CardId == WorldData.FleetingCard && !p.IsActivated, "the card taken off",
                     TimeSpan.FromSeconds(10)));
             PacketAssert.AreEqual(new SayiPacket
             {
@@ -124,10 +124,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await Harness.GiveBuffAsync(player, WorldData.FadingCard, 2);
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 45, 76);
             await using var alice = Harness.Client(player);
-            await alice.EnterWorldAsync(player.Slot);
             var watched = bob.Mark();
+            await alice.EnterWorldAsync(player.Slot);
 
-            await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.FadingCard && !p.IsActivated, "the card running out",
+            await alice.ExpectSinceAsync<VbPacket>(0, p => p.CardId == WorldData.FadingCard && !p.IsActivated, "the card running out",
                 TimeSpan.FromSeconds(10));
 
             await bob.ExpectSinceAsync<BfPacket>(watched, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId

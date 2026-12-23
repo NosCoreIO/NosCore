@@ -4,34 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.WebApi;
-using NosCore.Packets.Enumerations;
-using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
     public interface IBazaarService
     {
-        List<BazaarLink> GetBazaar(long id, byte? index, byte? pageSize, BazaarListType? typeFilter,
-            byte? subTypeFilter, byte? levelFilter, byte? rareFilter, byte? upgradeFilter, long? sellerFilter);
+        // Shows a listing as it is stored now; false when it is no longer there.
+        Task<bool> RefreshAsync(long id);
 
-        Task<LanguageKey> AddBazaarAsync(Guid operationId, Guid itemInstanceId, long characterId, string? characterName,
-            bool hasMedal, long price, bool isPackage, short duration, short amount);
-
-        List<BazaarLink> SearchBazaar(BazaarSearch search);
-
-        Task<bool> BuyBazaarAsync(Guid operationId, long id, short count, long price, long buyerId);
-
-        Task<BazaarLink?> ModifyBazaarAsync(Guid operationId, long id, long sellerId, long price);
-
-        Task<BazaarClaim?> ClaimBazaarAsync(Guid operationId, long id, long sellerId);
-
-        Task<bool> SettleBazaarAsync(Guid operationId);
-
-        Task<bool> CompensateBazaarAsync(Guid operationId);
+        // Refreshes the listings whose channel stopped, or could not reach the master, after changing them.
+        Task RefreshMissedAsync();
 
         Task<int> DeleteUncollectedAsync();
     }

@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.TimeSpaceExperienceService;
 using NosCore.Algorithm.TimeSpacePenaltyService;
@@ -39,16 +40,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public sealed class TimeSpaceRunHost(IInventoryService inventoryService, ScriptedInstance entrance, Lazy<IMapChangeService> mapChangeService,
         IGameEventDispatcher gameEvents, ITimeSpacePenaltyService timeSpacePenaltyService,
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
-        ILowLevelBoostService lowLevelBoostService,
+        ILowLevelBoostService lowLevelBoostService, ILevelRequirementService levelRequirementService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
         ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
         IActProgressService actProgressService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
-        // Every time-space revival in the packet traces names 568 for a level 14-19 character and 569 for a
-        // level 76 one; the level where one gives way to the other is not shown, so it follows the map's 20.
-        private const byte HighestLevelForTheLowLevelRevival = 20;
-
         private const int DeathEffect = 4269;
 
         // Checked on the one-second tick, so the question comes 2 to 3 s after the death.
@@ -76,14 +73,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public int KillPoints(byte monsterLevel, byte killerLevel, int chain) =>
             timeSpaceScoreService.GetKillPoints(monsterLevel, killerLevel, chain);
 
-        public int RoomClearedPoints => 50;
+        public int RoomClearedPoints => timeSpaceScoreService.RoomClearedPoints;
 
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
             var participants = Participants(run);
             if (state != EndStateType.Success)
             {
-                await run.BroadcastAsync(new ScoreFailedPacket { EndState = state });
+                // Sent to each player, not to the rooms: one walking between two rooms is on neither's channel.
+                foreach (var character in participants)
+                {
+                    await character.SendPacketAsync(new ScoreFailedPacket { EndState = state });
+                }
+
                 await RaiseFailedAsync(participants);
                 return;
             }
@@ -97,7 +99,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (entrance.Definition is { } definition)
                 {
                     await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition));
-                    await RewardStepAsync(character, c => OnPlayersMapAsync(c, live => clearRewardService.PayGoldAsync(live, definition, run.MonstersKilled)));
+                    await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
                     await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
                 }
 
@@ -133,8 +135,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Game18NConstString.PointsReducedLevelPenalty, 4, penalty));
             }
 
-            var total = TimeSpaceClearPoints.Total(run.ScoreOf(character.CharacterId), Perfect(run), run.PercentOfClockLeft);
-            var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
+            var perfect = Perfect(run);
+            var total = timeSpaceScoreService.GetClearPoints(run.ScoreOf(character.CharacterId), perfect[0], perfect[1], perfect[2],
+                run.PercentOfClockLeft);
+            var points = timeSpacePenaltyService.GetPointsAfterPenalty(total, penalty);
             await character.SendPacketsAsync([
                 Score(run, character, points, experience, jobExperience),
                 actProgressService.GenerateRsfi(Cleared(character)),
@@ -197,33 +201,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // The score shows the base values; the rate, low-level boost and bonuses apply only to what is gained.
         private Task AwardExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate) =>
-            OnPlayersMapAsync(character, live => AddExperienceAsync(live, experience, jobExperience, rate));
-
-        // Experience and gold change on the player's map, as a kill's and a pickup's do, so the two never
-        // write over each other. A player who moved while waiting for a map is followed to the next one.
-        private static async Task OnPlayersMapAsync(PlayerComponentBundle character, Func<PlayerComponentBundle, Task> change)
-        {
-            while (character.MapInstance is { } map)
-            {
-                var done = await map.Executor.RunAsync(async () =>
-                {
-                    var live = character;
-                    if (live.MapInstance != map)
-                    {
-                        return false;
-                    }
-
-                    await change(live);
-                    return true;
-                });
-                if (done)
-                {
-                    return;
-                }
-            }
-
-            await change(character);
-        }
+            character.OnPlayersMapAsync(() => AddExperienceAsync(character, experience, jobExperience, rate));
 
         private Task AddExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)
         {
@@ -253,13 +231,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task ReturnAsync(ClientSession session)
         {
-            if (!session.Character.IsAlive)
-            {
-                await session.Character.ReviveAsync(fully: false);
-            }
-
             await session.SendPacketAsync(ClearTimeSpaceWindows);
-            await mapChangeService.Value.ChangeMapAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
+            await mapChangeService.Value.BringBackAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
         }
 
         // Lives are shared by the whole run, and the death that uses the last one fails it. False then.
@@ -293,14 +266,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // Both answers carry the same revival: the run brings the player back where they fell.
-        private static Task AskToContinueAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
+        // Traces show one question at levels 14 to 19 and the other at 76; that they part where the open world does is assumed.
+        private Task AskToContinueAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
             !run.IsDown(player.CharacterId)
                 ? Task.CompletedTask
                 : player.SendPacketAsync(new DlgiPacket
                 {
                     YesPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
                     NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
-                    Question = player.Level <= HighestLevelForTheLowLevelRevival
+                    Question = levelRequirementService.RevivesForFree(player.Level)
                         ? Game18NConstString.MissionContinueLessThanLevel10
                         : Game18NConstString.MissionContinueHalfHpMp,
                 });

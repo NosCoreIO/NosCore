@@ -15,12 +15,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.RaidSeal)]
-    public sealed class RaidSealHandler(IRaidService raidService)
+    public sealed class RaidSealHandler(IRaidTeamService raidTeams)
     {
         [UsedImplicitly]
         public Task Handle(ItemUsedEvent evt)
         {
-            return raidService.OpenAsync(evt.ClientSession, evt.InventoryItem);
+            return raidTeams.OpenAsync(evt.ClientSession, evt.InventoryItem);
         }
     }
 }

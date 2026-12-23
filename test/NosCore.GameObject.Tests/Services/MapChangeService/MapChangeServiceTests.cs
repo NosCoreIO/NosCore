@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Map;
@@ -76,23 +77,19 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             minilandService.Setup(s => s.GetMinilandPortals(It.IsAny<long>()))
                 .Returns(new System.Collections.Generic.List<Map.Portal>());
 
-            Service = new GameObject.Services.MapChangeService.MapChangeService(
-                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
-                World.MapInstanceAccessorService,
-                World.Clock,
-                World.LogLanguageLocalizer,
-                minilandService.Object,
-                Logger,
-                World.LogLanguageLocalizer,
-                World.GameLanguageLocalizer,
-                World.SessionRegistry,
-                new Mock<IGameEventDispatcher>().Object,
-                ScriptedInstances.Object,
-                new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
-                new Mock<NosCore.GameObject.Services.FactionWarService.IFactionWarService>().Object,
-                ChannelService.Object, new NosCore.GameObject.Services.BattleService.RandomProvider(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                Exchange = World.Create<NosCore.GameObject.Services.ExchangeService.ExchangeService>());
+            World.Inject(minilandService.Object);
+            World.Inject(ScriptedInstances.Object);
+            World.Inject(ChannelService.Object);
+            World.Inject(new Mock<IGameEventDispatcher>().Object);
+            World.Inject(new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object);
+            World.Inject(new Mock<NosCore.GameObject.Services.FactionWarService.IFactionWarService>().Object);
+            World.Inject<NosCore.GameObject.Services.BattleService.IRandomProvider>(new NosCore.GameObject.Services.BattleService.RandomProvider());
+            World.Inject<NosCore.GameObject.Services.ExperienceService.ILevelService>(World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>());
+            World.Inject<NosCore.GameObject.Services.MateService.IPartnerSkillCatalog>(World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            Exchange = World.Create<NosCore.GameObject.Services.ExchangeService.ExchangeService>();
+            World.Inject(Exchange);
+            World.Inject(Logger);
+            Service = World.Create<GameObject.Services.MapChangeService.MapChangeService>();
         }
 
         private NosCore.GameObject.Services.ExchangeService.IExchangeService Exchange;
@@ -517,6 +514,24 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task APlayerEnteringTheGameArrivesInTheSummonCircle()
+        {
+            await ChangingToBaseMap1();
+
+            Assert.IsFalse(ArrivalShownToOthers().HideSummonCircle);
+        }
+
+        [TestMethod]
+        public async Task APlayerComingFromAnotherMapArrivesWithoutTheSummonCircle()
+        {
+            AlreadyOnAMap();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsTrue(ArrivalShownToOthers().HideSummonCircle);
+        }
+
+        [TestMethod]
         public async Task ANewcomerIsShownThePlayersAlreadyOnTheMap()
         {
             var other = await World.CreateSessionAsync();
@@ -536,7 +551,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             var other = await World.CreateSessionAsync();
             await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
-            other.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop { ShopId = 3 };
+            Assert.IsTrue(other.Character.TryOpenShop(new NosCore.GameObject.Services.ShopService.Shop { ShopId = 3 }));
             Session.LastPackets.Clear();
 
             await ChangingToBaseMap1();
@@ -672,6 +687,10 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             Assert.IsTrue(portals.Any(p => p.PortalId == 9001));
             Assert.IsFalse(portals.Any(p => p.PortalId == 9002), "that portal stands on another map");
         }
+
+        private InCharacterSubPacket ArrivalShownToOthers() => World.GetBaseMap(1).LastPackets.OfType<InPacket>()
+            .Single(p => p.VisualType == VisualType.Player && p.VisualId == Session.Character.VisualId)
+            .InCharacterSubPacket.NotNull();
 
         private void AlreadyOnAMap()
         {

@@ -100,8 +100,5 @@ namespace NosCore.Instances.Abstractions
         }
 
         public override void OnTimeout(IInstanceRun run) => run.Fail();
-
-        protected static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
-            Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));
     }
 }

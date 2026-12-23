@@ -9,7 +9,6 @@ using Moq;
 using System;
 using NosCore.Packets.ServerPackets.Inventory;
 using NodaTime;
-using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
@@ -23,8 +22,6 @@ using SpecLight;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.Tests.Shared.BDD.Steps;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -42,7 +39,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            World.UseReal<IBazaarListingInfoService, BazaarListingInfoService>();
             BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>()))
                 .Callback((BazaarSearch search) => Search = search)

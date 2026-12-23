@@ -33,11 +33,17 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             }
 
             run.Counted(verb.Room);
+            var isObjective = run.IsObjective(verb.Room, spawn.VNum);
             run.OnRoomLater(mapInstance, () =>
             {
                 var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile, spawn.Direction);
                 monster.DeathStep = spawn.OnDeath;
+                monster.KillStep = spawn.OnKill;
                 monster.IsTarget = spawn.IsTarget;
+                monster.IsObjective = isObjective;
+                monster.HeldSkills = spawn.OrderedSkills;
+                monster.SkillSounds = spawn.Sounds;
+                monster.SummonSpread = spawn.SummonSpread;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;
@@ -47,11 +53,6 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 {
                     monster.HitStep = spawn.OnHit;
                     monster.HpThresholds = spawn.OnHpBelow ?? [];
-                }
-
-                if (spawn.Hatches is { } hatching)
-                {
-                    Hatch(run, mapInstance, monster, hatching, spawn.IsHostile);
                 }
 
                 var markAwaited = run.TakeAwaitedMark(verb.Room);
@@ -75,30 +76,5 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 return mapInstance.SendPacketsAsync(appearing);
             });
         }
-    }
-
-    private static void Hatch(ScriptedInstanceRun run, MapInstance mapInstance, MonsterComponentBundle monster,
-        Hatching hatching, bool isHostile)
-    {
-        if (run.MonsterOrLog(hatching.Into) is not { } into)
-        {
-            return;
-        }
-
-        run.Later(Duration.FromTimeSpan(hatching.After), () => run.OnRoomLater(mapInstance, async () =>
-        {
-            if (!monster.IsAlive)
-            {
-                return;
-            }
-
-            monster.IsAlive = false;
-            run.Aggro.Clear(monster);
-            await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
-            run.MonstersSummoned++;
-            var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
-            hatched.IsTarget = monster.IsTarget;
-            await mapInstance.SendPacketAsync(hatched.GenerateIn());
-        }));
     }
 }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Infrastructure;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -51,13 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var introduction = packet.Value.Trim();
-            if (introduction.Length > MaxLength)
-            {
-                introduction = introduction[..MaxLength].TrimEnd();
-            }
-
-            character.Biography = introduction;
+            character.Biography = packet.Value.Trim().CutTo(MaxLength);
             await character.UseUpOneAsync(inventoryService, item);
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelfIntroductionRegistered));
         }

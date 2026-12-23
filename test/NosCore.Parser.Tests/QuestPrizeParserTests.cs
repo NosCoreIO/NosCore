@@ -28,7 +28,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<QuestRewardDto, short>> _daoMock;
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private List<QuestRewardDto> _saved;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
 
         [TestInitialize]
         public void Setup()
@@ -40,19 +40,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestRewardDto>>()))
                 .Callback<IEnumerable<QuestRewardDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void WriteFile(string content) =>
             File.WriteAllText(Path.Combine(_tempFolder, "qstprize.dat"), content);
@@ -93,6 +84,19 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(QuestRewardType.Gold, _saved[0].RewardType);
             Assert.AreEqual(0, _saved[0].Data);
             Assert.AreEqual(500, _saved[0].Amount);
+        }
+
+        [TestMethod]
+        [DataRow((short)200, (short)13, (byte)2)]
+        [DataRow((short)202, (short)2, (byte)2)]
+        [DataRow((short)206, (short)71, (byte)0)]
+        public async Task QuestPrizeParser_GivesTheFirstUniformAndStickTheirRarity(short prizeId, short vnum, byte rarity)
+        {
+            WriteFile(Entry(prizeId, (short)QuestRewardType.WearItem, $"{vnum}\t-1\t-1\t-1\t-1"));
+            var parser = new QuestPrizeParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestPrizesAsync(_tempFolder);
+
+            Assert.AreEqual((vnum, rarity), ((short)_saved.Single().Data, _saved.Single().Rarity));
         }
 
         [TestMethod]

@@ -10,7 +10,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
@@ -71,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session = await World.CreateSessionAsync();
             _dao = new RememberingSkillDao();
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, Catalog, new NosCore.GameObject.Services.SkillService.SkillCatalog(Catalog),
-                new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
                 World.Create<SkillCastService>());
         }
@@ -197,27 +196,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             || packet is SayiPacket { Message: Game18NConstString.SkillLearned }
             || packet is MsgiPacket { Message: Game18NConstString.SkillLearned };
 
-        // The in-memory dictionary is keyed by skill number and collapses duplicates, so counting
-        // it proves nothing: the rows are what piled up. This watches the store.
-        [TestMethod]
-        public async Task LearningTwiceReusesTheRowInsteadOfAddingOne()
-        {
-            _session.Character.Class = CharacterClassType.Swordsman;
-            _session.Character.JobLevel = 10;
-
-            await _service.LearnClassSkillsAsync(_session.Character);
-            var rowsAfterFirst = _dao.Rows.Count;
-            var idOf220 = _dao.Rows.Single(r => r.SkillVNum == 220).Id;
-
-            // Only the persisted side survives a relog, so this is the state the second call
-            // meets in production.
-            _session.Character.Skills.Clear();
-            await _service.LearnClassSkillsAsync(_session.Character);
-
-            Assert.AreEqual(rowsAfterFirst, _dao.Rows.Count);
-            Assert.AreEqual(idOf220, _dao.Rows.Single(r => r.SkillVNum == 220).Id);
-        }
-
         // A class change puts the job level back to 1, so a row for a skill of the destination
         // class needing job 50 is as unusable as one of the class left behind. Left in place it
         // came back at the next login, past any level check.
@@ -233,7 +211,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 SkillVNum = 222
             });
 
-            await _service.ForgetUnlearnableSkillsAsync(_session.Character);
+            await _service.LoadSkill(_session.Character);
+            Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
             Assert.IsFalse(_dao.Rows.Any(r => r.SkillVNum == 222));
         }
@@ -250,7 +229,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 SkillVNum = 20
             });
 
-            await _service.ForgetUnlearnableSkillsAsync(_session.Character);
+            await _service.LoadSkill(_session.Character);
+            Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
             Assert.IsTrue(_dao.Rows.Any(r => r.SkillVNum == 20));
         }
@@ -266,7 +246,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 SkillVNum = 689
             });
 
-            await _service.ForgetUnlearnableSkillsAsync(_session.Character);
+            await _service.LoadSkill(_session.Character);
+            Assert.IsTrue(await _service.SaveAsync(_session.Character));
 
             Assert.IsTrue(_dao.Rows.Any(r => r.SkillVNum == 689));
         }

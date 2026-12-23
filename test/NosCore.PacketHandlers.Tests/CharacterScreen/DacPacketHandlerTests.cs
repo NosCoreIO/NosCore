@@ -25,6 +25,7 @@ using NosCore.Packets.ClientPackets.Infrastructure;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -37,6 +38,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private Mock<ILogger<WorldEntryService>> Logger;
         private DacPacketHandler DacPacketHandler;
         private ClientSession Session;
+        private ClientSession Previous;
         private Mock<IAuthHub> AuthHttpClient;
         private Mock<IPubSubHub> PubSubHub;
         private Mock<IChannelHub> ChannelHub;
@@ -49,8 +51,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             AccountName = Session.Account.Name;
             await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
-            Session.ClearPlayerEntity();
-            Session.Account = null;
+            Previous = Session;
+            Session = World.Reconnect(Session);
             Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
             AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
             PubSubHub = World.PubSubHub;
@@ -120,27 +122,48 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
-        public async Task ConnectionToAFullChannelShouldFail()
+        public async Task AMoveArrivingOnAFullChannelIsLetIn()
         {
-            await new Spec("Connection to a channel holding its account limit should fail")
+            await new Spec("A move arriving on a channel holding its account limit is let in, its place having been reserved before it left")
                 .Given(AccountIsInWaitingState)
                 .And(TheChannelIsFull)
                 .WhenAsync(ConnectingWithAccount)
-                .Then(FullChannelShouldBeLogged)
-                .And(AccountShouldBeNull)
+                .Then(AccountShouldBeSet)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AModeratorEntersAFullChannel()
+        public async Task AMoveBackToTheSameChannelWaitsForThePreviousSessionToLeave()
         {
-            await new Spec("A moderator enters a channel holding its account limit")
-                .Given(AccountIsInWaitingState)
-                .And(TheChannelIsFull)
-                .AndAsync(TheAccountIsAModerator)
-                .WhenAsync(ConnectingWithAccount)
-                .Then(AccountShouldBeSet)
-                .ExecuteAsync();
+            AccountIsInWaitingState();
+            await Previous.HandOverAsync();
+
+            var connecting = ConnectingWithAccount();
+            var arrivedEarly = connecting.IsCompleted || Session.HasAccount;
+            await Previous.OnDisconnectedAsync();
+            await connecting.WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.IsFalse(arrivedEarly, "the arrival waits while the previous session is leaving");
+            Assert.IsTrue(Previous.Disconnected.IsCompleted);
+            AccountShouldBeSet();
+        }
+
+        [TestMethod]
+        public async Task AMoveBackIsLetInWhenThePreviousSessionNeverFinishesLeaving()
+        {
+            AccountIsInWaitingState();
+            await Previous.HandOverAsync();
+
+            var connecting = ConnectingWithAccount();
+            for (var i = 0; i < 100 && !connecting.IsCompleted; i++)
+            {
+                World.Clock.AdvanceSeconds(10);
+                await Task.WhenAny(connecting, Task.Delay(50));
+            }
+
+            Assert.IsTrue(connecting.IsCompletedSuccessfully);
+
+            AccountShouldBeSet();
         }
 
         private void TheChannelIsFull()
@@ -156,25 +179,6 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             });
         }
 
-        private async Task TheAccountIsAModerator()
-        {
-            var account = (await World.AccountDao.FirstOrDefaultAsync(s => s.Name == AccountName)).NotNull();
-            account.Authority = AuthorityType.Moderator;
-            await World.AccountDao.TryInsertOrUpdateAsync(account).OrThrowAsync();
-        }
-
-        private void FullChannelShouldBeLogged()
-        {
-            var expected = (string)World.LogLanguageLocalizer[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL];
-            Logger.Verify(o => o.Log(
-                    LogLevel.Warning,
-                    It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((v, _) => v != null && v.ToString().NotNull().Contains(expected)),
-                    It.IsAny<System.Exception?>(),
-                    It.IsAny<System.Func<It.IsAnyType, System.Exception?, string>>()),
-                Times.Once);
-        }
-
         private void AccountIsAlreadyConnected()
         {
             PubSubHub.Setup(o => o.SubscribeAsync(It.Is<Subscriber>(x => x.Name == AccountName))).ReturnsAsync(false);
@@ -183,14 +187,14 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private void AccountIsNotInWaitingState()
         {
             AuthHttpClient.Setup(authHttpClient => authHttpClient
-                    .RedeemChannelChangeAsync(It.IsAny<string>()))
+                    .RedeemChannelChangeAsync(It.IsAny<string>(), It.IsAny<int>()))
                 .ReturnsAsync((WorldEntryGrant?)null);
         }
 
         private void AccountIsInWaitingState()
         {
             AuthHttpClient.Setup(authHttpClient => authHttpClient
-                    .RedeemChannelChangeAsync(AccountName))
+                    .RedeemChannelChangeAsync(AccountName, Session.SessionId))
                 .ReturnsAsync(new WorldEntryGrant(true));
         }
 

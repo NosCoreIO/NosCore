@@ -12,7 +12,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -48,6 +50,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 .ToListAsync();
             Assert.AreEqual(1, held.Count);
             Assert.IsNotNull(held.Single().CompletedOn, "the quest is kept as done");
+        }
+
+        [TestMethod]
+        public async Task ShowingAnNpcTheItemsItNeedsCompletesTheQuestAndTakesNothing()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", x: WorldData.FishermanX, y: WorldData.FishermanY + 1);
+            await Harness.GiveAsync(player, WorldData.Seed, WorldData.FishermanNeededSeeds);
+            await Harness.GiveQuestAsync(player, WorldData.FishermanNeededQuest);
+            await using var alice = await Harness.EnterAsync(player);
+            var talked = alice.Mark();
+
+            await alice.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.Fisherman });
+
+            await alice.ExpectSinceAsync<MsgiPacket>(talked, p => p.Message == Game18NConstString.QuestComplete, "the quest complete");
+            Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(talked, null, TimeSpan.FromSeconds(1)), "the seeds were taken");
         }
     }
 }

@@ -12,10 +12,13 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ItemDestroyService(IInventoryService inventoryService, IMinilandService minilandService) : IItemDestroyService
+    public class ItemDestroyService(IInventoryService inventoryService, IMinilandService minilandService,
+        IPlayerActionLogService playerActionLog) : IItemDestroyService
     {
         public async Task DestroyAsync(ClientSession clientSession, PocketType pocketType, byte slot, RequestDeletionType? option)
         {
@@ -69,6 +72,12 @@ namespace NosCore.GameObject.Services.InventoryService
                     break;
 
                 case RequestDeletionType.Confirmed:
+                    if (character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocketType) is { } destroyed)
+                    {
+                        playerActionLog.Record(character, PlayerAction.OfItem(PlayerActionType.ItemDestroyed,
+                            destroyed.ItemInstance, destroyed.ItemInstance.Amount));
+                    }
+
                     var item = inventoryService.DeleteFromTypeAndSlot(clientSession.Character,
                         (NoscorePocketType)pocketType, slot);
                     await clientSession.SendPacketAsync(item.GeneratePocketChange(pocketType, slot));

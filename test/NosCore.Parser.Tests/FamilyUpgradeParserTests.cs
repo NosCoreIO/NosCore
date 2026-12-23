@@ -37,7 +37,7 @@ namespace NosCore.Parser.Tests
             new NInvItemSubPacket { Type = PocketType.Main, Slot = 0, VNum = 1084, Price = 3000 },
             new NInvItemSubPacket { Type = PocketType.Main, Slot = 1, VNum = 1085, Price = 5000 });
 
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private List<FamilyUpgradeDto> _saved;
         private FamilyUpgradeParser _parser;
         private readonly List<IPacket> _packets = new();
@@ -45,8 +45,6 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             _saved = new List<FamilyUpgradeDto>();
             var dao = DaoMock.Create<FamilyUpgradeDto, short>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<FamilyUpgradeDto>>()))
@@ -66,7 +64,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         [TestMethod]
         public async Task TheManagersListIsReadWithEachItemsRequirements()

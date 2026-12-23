@@ -83,36 +83,29 @@ namespace NosCore.Parser.Parsers
             _logger.LogInformation(logLanguage[LogLanguageKey.CARDS_PARSED], cards.Count);
         }
 
-        // Cards whose TIME or effect rows are empty, or that the server applies on its own.
         private static void HardcodeCard(CardDto card)
         {
-            switch (card.CardId)
+            card.Duration = CardDurations.ByCardId.GetValueOrDefault(card.CardId, card.Duration);
+            card.Trigger = CardTriggers.ByCardId.GetValueOrDefault(card.CardId, card.Trigger);
+            card.DebuffFamily = CardDebuffFamilies.ByGroupId.GetValueOrDefault(card.GroupId, DebuffFamily.None);
+            card.WeaponShellOption = WeaponShellCards.ByCardId.TryGetValue(card.CardId, out var option) ? option : null;
+            if (RunePowerCards.ByCardId.TryGetValue(card.CardId, out var rune))
             {
-                case 131 when card.BCards?.Any(b => b.Type == BCardType.CardType.FairyElementAndFishing && b.SubType == 11) != true:
-                    card.BCards = [.. card.BCards ?? [], new BCardDto
-                    {
-                        CardId = card.CardId,
-                        Type = BCardType.CardType.FairyElementAndFishing,
-                        SubType = 11,
-                        FirstData = 30,
-                    }];
-                    break;
-                case 340:
-                    card.Duration = 12000;
-                    break;
-                case 319:
-                    card.Trigger = CardTrigger.SpouseInGroup;
-                    break;
-                case 169:
-                    card.Trigger = CardTrigger.ArenaRevival;
-                    break;
-                case 684:
-                    card.Trigger = CardTrigger.LowLevelCharacter;
-                    break;
-                // "Waiting Time for Mission" goes on every player as a time-space ends.
-                case 61:
-                    card.Trigger = CardTrigger.MissionEnded;
-                    break;
+                card.RunePower = rune.Power;
+                card.RunePowerLevel = rune.Level;
+            }
+
+            if (CardEffects.ByCardId.TryGetValue(card.CardId, out var effect)
+                && card.BCards?.Any(b => b.Type == effect.Type && b.SubType == effect.SubType) != true)
+            {
+                card.BCards = [.. card.BCards ?? [], new BCardDto
+                {
+                    CardId = card.CardId,
+                    Type = effect.Type,
+                    SubType = effect.SubType,
+                    FirstData = effect.FirstData,
+                    SecondData = effect.SecondData,
+                }];
             }
         }
 
@@ -148,7 +141,8 @@ namespace NosCore.Parser.Parsers
                     Chance = Convert.ToByte(row[4 + i * 6]),
                     IsSideEffect = j > 2,
                     IsLevelScaled = value.IsLevelScaled,
-                    IsLevelDivided = value.IsLevelDivided
+                    IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(row[7 + i * 6]))
                 });
             }
 

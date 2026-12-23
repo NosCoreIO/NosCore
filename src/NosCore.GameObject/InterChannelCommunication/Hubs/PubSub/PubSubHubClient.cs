@@ -7,28 +7,27 @@
 using NosCore.Data.WebApi;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Wolverine;
 using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 {
-    public class PubSubHubClient(IMessageBus bus, InterChannelNode node) : IPubSubHub
+    public class PubSubHubClient(MasterBus master, InterChannelNode node) : IPubSubHub
     {
         public Task<bool> SendMessageAsync(IMessage message) => SendMessagesAsync([message]);
 
         public Task<bool> SendMessagesAsync(List<IMessage> messages) =>
-            bus.RequestAsync<bool>(new PublishMessagesRequest(messages));
+            master.RequestAsync<bool>(new PublishMessagesRequest(messages));
 
         public Task<List<Subscriber>> GetSubscribersAsync() =>
-            bus.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
+            master.RequestAsync<List<Subscriber>>(new GetSubscribersRequest());
 
         public Task<bool> SubscribeAsync(Subscriber subscriber) =>
-            bus.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber));
+            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber));
 
         public Task<bool> UnsubscribeAsync(long id) =>
-            bus.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id));
+            master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id));
 
         public Task<bool> DisconnectAccountAsync(string accountName) =>
-            bus.RequestAsync<bool>(new DisconnectAccountRequest(accountName));
+            master.RequestAsync<bool>(new DisconnectAccountRequest(accountName));
     }
 }

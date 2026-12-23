@@ -15,9 +15,9 @@ namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
     // A fall in a Rainbow Battle freezes the player until a teammate frees them or the ice melts.
     [UsedImplicitly]
     [OnPlayerFellIn(MapInstanceType.RainbowBattleInstance)]
-    public sealed class RainbowBattleFallHandler(IRainbowBattleService rainbowBattleService)
+    public sealed class RainbowBattleFallHandler(IRainbowBattleFieldService rainbowBattleField)
     {
         [UsedImplicitly]
-        public Task Handle(PlayerFellEvent evt) => rainbowBattleService.PlayerDownAsync(evt.Player, evt.Killer);
+        public Task Handle(PlayerFellEvent evt) => rainbowBattleField.PlayerDownAsync(evt.Player, evt.Killer);
     }
 }

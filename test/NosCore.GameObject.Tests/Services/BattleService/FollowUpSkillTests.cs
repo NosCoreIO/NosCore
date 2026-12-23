@@ -41,6 +41,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short AftershocksCastId = 12;
         private const short MagmaFistCastId = 10;
         private const short BasicAttackCastId = 0;
+        private const short LastTremor = 1933;
+        private const short LastTremorCastId = 13;
 
         private TestWorld World;
         private ClientSession _session;
@@ -73,6 +75,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(AftershocksShouldBeOffered)
                 .And(TheFollowUpShouldBeAnnounced)
                 .And(TheQuicklistIconAt__ShouldShowCastId_, (short)1, (short)1, AftershocksCastId)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFollowUpOffersTheNextOneOnTheKeyOfTheFirst()
+        {
+            await new Spec("A chain of follow-ups stays on the quicklist key of the skill that opened it, even when two follow-ups name each other")
+                .Given(VolcanicRoarIsOnTheQuicklistAt_, (short)1, (short)1)
+                .And(AftershocksAnd_NameEachOther, LastTremor)
+                .WhenAsync(AftershocksHasBeenCast)
+                .Then(TheQuicklistIconAt__ShouldShowCastId_, (short)1, (short)1, LastTremorCastId)
                 .ExecuteAsync();
         }
 
@@ -222,6 +235,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Task VolcanicRoarHasBeenCast() =>
             Service.OfferAsync(Player, Skill(VolcanicRoar, VolcanicRoarCastId, new[] { FollowUpCard(_chance, Aftershocks) }));
 
+        private void AftershocksAnd_NameEachOther(short vnum)
+        {
+            Learn(vnum, LastTremorCastId);
+            var catalog = World.Freeze<Mock<INpcCombatCatalog>>();
+            catalog.Setup(c => c.GetSkillBCards(Aftershocks)).Returns(new[] { FollowUpCard(100, vnum) });
+            catalog.Setup(c => c.GetSkillBCards(vnum)).Returns(new[] { FollowUpCard(100, Aftershocks) });
+        }
+
+        private Task AftershocksHasBeenCast() =>
+            Service.OfferAsync(Player, Skill(Aftershocks, AftershocksCastId, new[] { FollowUpCard(100, LastTremor) }));
+
         private async Task ThePlayerCasts_(short castId)
         {
             _session.LastPackets.Clear();
@@ -292,15 +316,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<long>()))
                 .Returns<IAliveEntity, long>((_, id) => Skill(id == VolcanicRoarCastId ? VolcanicRoar : Aftershocks, (short)id,
                     Array.Empty<BCardDto>()));
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            _hitQueue = World.Freeze<Mock<IHitQueue>>();
-            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>()))
-                .Returns(new CombatStats());
+            _hitQueue = World.EveryHitLands();
             World.Freeze<Mock<IBuffService>>();
             _session.LastPackets.Clear();
             _hitAccepted = await World.Create<GameObject.Services.BattleService.BattleService>()

@@ -8,15 +8,16 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class DamageReflectionService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    IRandomProvider random) : IDamageReflectionService
+public sealed class DamageReflectionService(IBuffService buffService, IHeldEffectService heldEffects,
+    IRandomProvider random, ISpecialistGaugeService specialistGauges) : IDamageReflectionService
 {
     // The card texts of 104/11 and 20/32 cap them at "50% of the max. HP of the player with the buff".
     private const int MaxReflectedPercentOfMaxHp = 50;
@@ -28,47 +29,22 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
             return;
         }
 
-        var cards = buffService.GetActiveBuffs(target).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(target).BCards ?? [])
-            .ToList();
+        var cards = heldEffects.Of(target);
         if (cards.Count == 0)
         {
             return;
         }
 
-        var cap = (long)target.MaxHp * MaxReflectedPercentOfMaxHp / 100;
-        long hpLoss = 0, hpGain = 0, mpChange = 0;
+        var totals = new ReflectTotals(damageTaken, critical, (long)target.MaxHp * MaxReflectedPercentOfMaxHp / 100, random,
+            target is PlayerComponentBundle heated && specialistGauges.IsHighlyHeated(heated));
         foreach (var card in cards)
         {
-            switch (card.Effect())
-            {
-                case BCardEffect.ReflectOnDefence when random.RollsPercent(card.FirstData):
-                    hpLoss += Math.Min(Share(damageTaken, card.SecondData), cap);
-                    break;
-                case BCardEffect.ReflectOnDefenceNegated when random.RollsPercent(card.FirstData):
-                    hpLoss += Share(damageTaken, card.SecondData);
-                    break;
-                case BCardEffect.ReflectCritOnDefence when critical && random.RollsPercent(card.FirstData):
-                    hpLoss += Share(damageTaken, card.SecondData);
-                    break;
-                case BCardEffect.ReflectionEnemyHpDecreased:
-                    hpLoss += Math.Min(Share(damageTaken, card.FirstData), cap);
-                    break;
-                case BCardEffect.ReflectionEnemyHpIncreased:
-                    hpGain += Share(damageTaken, card.FirstData);
-                    break;
-                case BCardEffect.ReflectionEnemyMpIncreased:
-                    mpChange += Share(damageTaken, card.FirstData);
-                    break;
-                case BCardEffect.ReflectionEnemyMpDecreased:
-                    mpChange -= Share(damageTaken, card.FirstData);
-                    break;
-            }
+            BCardEffectDispatch.ApplyReflect(new BCardLineContext<ReflectTotals>(totals, card, target.Level));
         }
 
         // The attacker is left standing: a reflected blow is not a kill to reward.
-        var hp = (int)Math.Clamp(attacker.Hp + hpGain - hpLoss, 1, attacker.MaxHp);
-        var mp = (int)Math.Clamp(attacker.Mp + mpChange, 0, attacker.MaxMp);
+        var hp = (int)Math.Clamp(attacker.Hp + totals.HpGain - (buffService.KeepsHp(attacker) ? 0 : totals.HpLoss), 1, attacker.MaxHp);
+        var mp = (int)Math.Clamp(attacker.Mp + totals.MpChange, 0, attacker.MaxMp);
         if (hp == attacker.Hp && mp == attacker.Mp)
         {
             return;
@@ -87,6 +63,4 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
             await player.SendPacketAsync(player.GenerateStat());
         }
     }
-
-    private static long Share(int damage, int percent) => (long)damage * Math.Max(0, percent) / 100;
 }

@@ -19,9 +19,8 @@ namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class RegenerationService(
     IClock clock,
-    EquipmentService.IEquipmentStatsService equipmentStatsService,
+    ILastingEffectService lastingEffects,
     IBuffService buffService,
-    SkillService.IPassiveSkillService passiveSkillService,
     IRecoveryRateService recoveryRates) : IRegenerationService, ISingletonService
 {
     // Mana comes back on every second tick, HP on every tick.
@@ -36,21 +35,19 @@ public sealed class RegenerationService(
     // armour shells' resting options only while sitting.
     private (int Hp, int HpPercent, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
     {
-        var gear = equipmentStatsService.Resolve(character);
+        var lasting = lastingEffects.Of(character);
         int hp = 0, hpPercent = 0, mp = 0, mpPercent = 0;
         if (character.IsSitting)
         {
-            hp += gear.RestingHpRecovery;
-            mp += gear.RestingMpRecovery;
+            hp += lasting.Gear.RestingHpRecovery;
+            mp += lasting.Gear.RestingMpRecovery;
         }
 
-        Add(gear.BCards ?? []);
+        Add(lasting.Lines);
         foreach (var buff in buffService.GetActiveBuffs(character))
         {
             Add(buff.BCards);
         }
-
-        Add(passiveSkillService.GetBCards(character));
 
         void Add(IReadOnlyList<BCardDto> cards)
         {

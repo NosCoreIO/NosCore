@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Skills;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -31,11 +32,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         public void Say(int room, short vNum, Game18NConstString line) => Do(new SayVerb(room, vNum, line));
 
+        public void Cast(int room, short vNum, short skill) => Do(new CastVerb(room, vNum, skill));
+
+        public void Jump(int room, short vNum, Spot to, short skill) => Do(new JumpVerb(room, vNum, to, skill));
+
+        public void Leap(int room, short vNum, short skill) => Do(new LeapVerb(room, vNum, skill));
+
+        public void MarkLanding(int room, short vNum, short effect) => Do(new MarkLandingVerb(room, vNum, effect));
+
+        public void Land(int room, short vNum) => Do(new LandVerb(room, vNum));
+
         public Task DialogClosedAsync(long characterId) => RunAsync(() => CloseDialogAsync(characterId));
 
         private async Task CloseDialogAsync(long characterId)
         {
-            if (EndState != null || _abandoned || !_openDialogs.Remove(characterId, out var closed)
+            if (IsOver || !_openDialogs.Remove(characterId, out var closed)
                 || !_closedDialogs.Add(closed))
             {
                 return;
@@ -68,7 +79,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             await CallScriptAsync(run => _script.OnDialogClosed(run, closed.Room, closed.Dialog));
-            if (EndState == null && !_abandoned && !_roomDialogs.ContainsKey(closed.Room)
+            if (!IsOver && !_roomDialogs.ContainsKey(closed.Room)
                 && _heldClears.Remove(closed.Room)
                 && (_lockers.ContainsKey(closed.Room) || _aliveByRoom.GetValueOrDefault(closed.Room) == 0))
             {
@@ -85,7 +96,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var mapInstanceId = player.MapInstance.MapInstanceId;
             return RunAsync(async () =>
             {
-                if (EndState != null || _abandoned || RoomOf(mapInstanceId) is not { } room
+                if (IsOver || RoomOf(mapInstanceId) is not { } room
                     || !_openDialogs.TryGetValue(characterId, out var open) || open.Room != room)
                 {
                     return;
@@ -233,6 +244,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         private Task BroadcastMissionInfoAsync() =>
-            EndState == null && GenerateMissionInfo() is { } missionInfo ? BroadcastAsync(missionInfo) : Task.CompletedTask;
+            !IsOver && GenerateMissionInfo() is { } missionInfo ? BroadcastAsync(missionInfo) : Task.CompletedTask;
     }
 }

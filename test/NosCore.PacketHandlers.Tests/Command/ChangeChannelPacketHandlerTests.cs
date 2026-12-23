@@ -35,22 +35,22 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task ChangeChannelForwardsTheRequestedChannelIdToChannelService()
+        public async Task ChangeChannelForwardsTheRequestedChannelNumberToChannelService()
         {
-            await new Spec("Change-channel forwards the packet's ChannelId through to IChannelService.MoveChannelAsync")
+            await new Spec("Change-channel forwards the packet's channel number through to IChannelService.MoveChannelAsync")
                 .WhenAsync(ChangingChannelTo_, 3)
                 .Then(MoveChannelAsyncShouldBeCalledWith_, 3)
                 .ExecuteAsync();
         }
 
-        private async Task ChangingChannelTo_(int channelId)
+        private async Task ChangingChannelTo_(int channelNumber)
         {
-            await Handler.ExecuteAsync(new ChangeChannelPacket { ChannelId = (byte)channelId }, Session);
+            await Handler.ExecuteAsync(new ChangeChannelPacket { ChannelNumber = channelNumber }, Session);
         }
 
-        private void MoveChannelAsyncShouldBeCalledWith_(int expectedChannelId)
+        private void MoveChannelAsyncShouldBeCalledWith_(int expectedChannelNumber)
         {
-            ChannelService.Verify(x => x.MoveChannelAsync(Session, expectedChannelId), Times.Once);
+            ChannelService.Verify(x => x.MoveChannelAsync(Session, expectedChannelNumber), Times.Once);
         }
     }
 }

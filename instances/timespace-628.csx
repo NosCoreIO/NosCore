@@ -1,6 +1,6 @@
 public class TimeSpace628 : TimeSpaceScript
 {
-    public TimeSpace628() : base(628, "L'espion koaren")
+    public TimeSpace628() : base(628, LanguageKey.TIMESPACE_628_TITLE)
     {
         Levels(44, 99);
         Start(9, 11);

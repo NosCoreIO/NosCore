@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.UserManaged, inviter.Name, session.Character.Name);
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
+            await pubSubHub.AnnounceAsync(new FamilyChangedData
             {
                 FamilyId = family.FamilyId,
                 CharacterIds = { session.Character.CharacterId },
@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (target == null || membership == null)
             {
@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Services.FamilyService
             change.ApplyTo(family);
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.RightChanged, session.Character.Name,
                 (byte)memberType, (byte)loggedRight, value);
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 
         public async Task ShoutAsync(ClientSession session, string? message)
@@ -288,6 +288,6 @@ namespace NosCore.GameObject.Services.FamilyService
 
         // Also sent when the master refuses what a session's copy of the family allowed: the copy is behind.
         private Task ReloadAsync(Family family, long characterId) =>
-            pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId, CharacterIds = { characterId } });
+            pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId, CharacterIds = { characterId } });
     }
 }

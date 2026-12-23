@@ -57,6 +57,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private int _counter = Random.Shared.Next(1000, 30000);
         private int _cursor;
         private bool _disconnected;
+        private readonly ExchangeRecorder? _recorder = ExchangeRecorder.Create();
 
         private readonly int _channel;
 
@@ -91,16 +92,25 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Md5String = "458E0876581FA9A6EFE00A28AA8E75F2",
             });
             using var login = new TcpClient();
-            await login.ConnectAsync(_host, _loginPort);
+            await InTimeAsync(token => login.ConnectAsync(_host, _loginPort, token), "The login server took no connection");
             var stream = login.GetStream();
-            await stream.WriteAsync(ClientCipher.EncodeLogin(line));
+            await InTimeAsync(token => stream.WriteAsync(ClientCipher.EncodeLogin(line), token), "The login server took no login");
 
             var bytes = new List<byte>();
             var buffer = new byte[8192];
             using var timeout = new CancellationTokenSource(DefaultTimeout);
             while (!ClientCipher.IsCompleteLoginReply(bytes.ToArray()))
             {
-                var read = await stream.ReadAsync(buffer, timeout.Token);
+                int read;
+                try
+                {
+                    read = await stream.ReadAsync(buffer, timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new TimeoutException($"No login reply within {DefaultTimeout.TotalSeconds:0.#} s." + ServerDiagnosis?.Invoke(true));
+                }
+
                 if (read == 0)
                 {
                     break;
@@ -122,11 +132,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _session = reply.Accepted?.SessionId ?? 0;
-            _world = new TcpClient { NoDelay = true };
-            await _world.ConnectAsync(reply.Channels[_channel].Host, reply.Channels[_channel].Port);
-            await _world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session));
-            _reading = Task.Run(ReadLoopAsync);
-            await Task.Delay(200);
+            await OpenWorldAsync(reply.Channels[_channel].Host, reply.Channels[_channel].Port);
             // The session opens with the account and the password as bare lines, before any packet.
             await SendLineAsync($"{_account} ORG 0");
             await SendLineAsync(_password);
@@ -171,20 +177,39 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await _reading.WaitAsync(DefaultTimeout);
             }
 
-            _world?.Dispose();
-            _disconnected = false;
-            _world = new TcpClient { NoDelay = true };
-            await _world.ConnectAsync(destination.Ip, destination.Port);
-            await _world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session));
-            _reading = Task.Run(ReadLoopAsync);
-            await Task.Delay(200);
-            var mark = Mark();
-            await SendAsync(new DacPacket(_account) { Slot = destination.CharacterSlot });
+            var mark = await ClaimAsync(destination, _account);
             await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
             await SendAsync(new GameStartPacket());
             await SendAsync(new LbsPacket { Type = 0 });
             await ArriveAsync();
             return Since(mark);
+        }
+
+        // Opens a session of its own on the channel an mz packet names and asks for the character
+        // handed over there under an account's name, as a client that is not the one handed over would.
+        public async Task<int> ClaimAsync(MzPacket destination, string account)
+        {
+            _world?.Dispose();
+            if (_reading != null)
+            {
+                await _reading.WaitAsync(DefaultTimeout);
+            }
+
+            _disconnected = false;
+            await OpenWorldAsync(destination.Ip, destination.Port);
+            var mark = Mark();
+            await SendAsync(new DacPacket(account) { Slot = destination.CharacterSlot });
+            return mark;
+        }
+
+        private async Task OpenWorldAsync(string host, int port)
+        {
+            var world = _world = new TcpClient { NoDelay = true };
+            await InTimeAsync(token => world.ConnectAsync(host, port, token), "The world server took no connection");
+            await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeSession(_counter++, _session), token),
+                "The world server took no session");
+            _reading = Task.Run(ReadLoopAsync);
+            await Task.Delay(200);
         }
 
         private async Task ArriveAsync()
@@ -223,7 +248,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var world = _world ?? throw new InvalidOperationException("Not connected to a world server");
             var counter = _counter;
             _counter = _counter >= 65534 ? 0 : _counter + 1;
-            await world.GetStream().WriteAsync(ClientCipher.EncodeWorld($"{counter} {line}", _session));
+            _recorder?.Record("Client", line);
+            await InTimeAsync(token => world.GetStream().WriteAsync(ClientCipher.EncodeWorld($"{counter} {line}", _session), token),
+                $"The world server did not take '{line.Split(' ')[0]}'");
+        }
+
+        // A server that no longer reads leaves a write waiting once the socket's buffers are full.
+        private static async Task InTimeAsync(Func<CancellationToken, ValueTask> work, string failure)
+        {
+            using var timeout = new CancellationTokenSource(DefaultTimeout);
+            try
+            {
+                await work(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new TimeoutException($"{failure} within {DefaultTimeout.TotalSeconds:0.#} s." + ServerDiagnosis?.Invoke(true));
+            }
         }
 
         // A position in what has been received, to read from later with Since.
@@ -268,6 +309,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public async Task<T?> WaitAsync<T>(Func<T, bool>? matches, TimeSpan timeout) where T : class, IPacket =>
             (await WaitAsync(Is(matches), timeout))?.Packet as T;
 
+        // A packet received at or after a mark, or null when none arrives in time.
+        public async Task<T?> WaitSinceAsync<T>(int mark, Func<T, bool>? matches, TimeSpan timeout) where T : class, IPacket =>
+            (await WaitSinceAsync(mark, Is(matches), timeout))?.Packet as T;
+
         // Whether the server has closed the connection by the end of the given time.
         public async Task<bool> ClosedWithinAsync(TimeSpan timeout)
         {
@@ -299,6 +344,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private async Task<Arrival> ExpectSinceAsync(int mark, Func<Arrival, bool> matches, string description, TimeSpan? timeout)
         {
             var limit = timeout ?? DefaultTimeout;
+            return await WaitSinceAsync(mark, matches, limit)
+                ?? throw NotReceived(description, limit, "Received since", Arrivals(mark).TakeLast(15));
+        }
+
+        private async Task<Arrival?> WaitSinceAsync(int mark, Func<Arrival, bool> matches, TimeSpan timeout)
+        {
             var waited = Stopwatch.StartNew();
             while (true)
             {
@@ -309,9 +360,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     return found;
                 }
 
-                if (!await ArrivesWithinAsync(next, limit - waited.Elapsed))
+                if (!await ArrivesWithinAsync(next, timeout - waited.Elapsed))
                 {
-                    throw NotReceived(description, limit, "Received since", Arrivals(mark).TakeLast(15));
+                    return null;
                 }
             }
         }
@@ -417,6 +468,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         continue;
                     }
 
+                    packets.ForEach(packet => _recorder?.Record("Server", packet));
                     var arrivals = packets.Select(Arrival.Of).ToList();
                     Signal(() => _received.AddRange(arrivals));
                 }
@@ -439,6 +491,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             _closing.Dispose();
+            _recorder?.Dispose();
         }
     }
 

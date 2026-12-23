@@ -40,24 +40,24 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private const short ObjectVNum = 2004;
         private const short ItemVNum = 1012;
         private ClientSession _session;
-        private Mock<IGameEventDispatcher> _gameEvents;
         private Mock<IQuestService> _quests;
         private Mock<IRandomProvider> _random;
         private GameObject.Services.CollectService.CollectService _service;
         private bool _started;
         private readonly DropDto _drop = new() { VNum = ItemVNum, Amount = 1, MonsterVNum = ObjectVNum, DropChance = 100000 };
+        private readonly List<DropDto> _drops = [];
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _drops.Add(_drop);
             var catalog = new Mock<INpcCombatCatalog>();
-            catalog.Setup(c => c.GetDrops(ObjectVNum)).Returns(new List<DropDto> { _drop });
+            catalog.Setup(c => c.GetDrops(ObjectVNum)).Returns(_drops);
             catalog.Setup(c => c.GetDrops(It.Is<short>(v => v != ObjectVNum))).Returns(new List<DropDto>());
-            _gameEvents = new Mock<IGameEventDispatcher>();
             _service = new GameObject.Services.CollectService.CollectService(World.InventoryService, catalog.Object,
-                World.GenerateItemProvider(), World.Clock, _gameEvents.Object, (_quests = new Mock<IQuestService>()).Object,
+                World.GenerateItemProvider(), World.Clock, (_quests = new Mock<IQuestService>()).Object,
                 (_random = new Mock<IRandomProvider>()).Object, World.Create<ItemDeliveryService>());
         }
 
@@ -92,7 +92,6 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(SecondsPass_, 5)
                 .WhenAsync(SendingTheCollectGuri)
                 .Then(ThePlayerShouldHave_OfTheItem, 0)
-                .And(NoCollectShouldBeRaised)
                 .ExecuteAsync();
         }
 
@@ -187,7 +186,6 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .Then(ThePlayerShouldHave_OfTheItem, 1)
                 .And(TheObjectShouldStillStand)
                 .And(TheReceivedItemShouldBeAnnouncedInTheMiddleOfTheScreen)
-                .And(TheCollectShouldBeRaised)
                 .ExecuteAsync();
         }
 
@@ -281,7 +279,6 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .Then(TheAttemptShouldBeSaidToHaveFailed)
                 .And(ThePlayerShouldHave_OfTheItem, 0)
                 .And(TheObjectShouldStillStand)
-                .And(NoCollectShouldBeRaised)
                 .ExecuteAsync();
         }
 
@@ -296,7 +293,6 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(SecondsPass_, 5)
                 .WhenAsync(SendingTheCollectGuri)
                 .Then(ThePlayerShouldHave_OfTheItem, 1)
-                .And(TheCollectShouldBeRaised)
                 .ExecuteAsync();
         }
 
@@ -311,23 +307,71 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(SecondsPass_, 5)
                 .WhenAsync(SendingTheCollectGuri)
                 .Then(ThePlayerShouldHave_OfTheItem, 0)
-                .And(TheCollectShouldBeRaised)
+                .And(TheQuestShouldCountTheItem)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task EachItemOfAnObjectIsRolledOnItsOwn()
+        {
+            await new Spec("When only the second of two listed items comes out, the player gets that one and a quest for the first counts nothing")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGivesItsItemAtAChanceOf_, 30000)
+                .And(TheObjectAlsoGives_, OtherItemVNum)
+                .And(TheRollsAre_And_, 30000, 29999)
+                .And(AQuestHarvestsTheItem)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheOtherItem, 1)
+                .And(TheQuestShouldCountNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OneHarvestCanGiveBothItems()
+        {
+            await new Spec("When both listed items come out, one counts for its quest and the other goes to the bag")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectAlsoGives_, OtherItemVNum)
+                .And(AQuestHarvestsTheItem)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheOtherItem, 1)
+                .And(TheQuestShouldCountTheItem)
+                .ExecuteAsync();
+        }
+
+        private const short OtherItemVNum = 1013;
+
+        private void TheObjectAlsoGives_(short vnum) =>
+            _drops.Add(new DropDto { VNum = vnum, Amount = 1, MonsterVNum = ObjectVNum, DropChance = 30000 });
+
+        private void TheRollsAre_And_(int first, int second) =>
+            _random.SetupSequence(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(first).Returns(second);
+
+        private void ThePlayerShouldHave_OfTheOtherItem(int amount) =>
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(OtherItemVNum));
+
+        private void TheQuestShouldCountTheItem() => CountsShouldBe(Times.Once());
+
+        private void TheQuestShouldCountNothing() => CountsShouldBe(Times.Never());
+
+        private void CountsShouldBe(Times times) =>
+            _quests.Verify(q => q.CountQuestItemAsync(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), ItemVNum, 1,
+                QuestItemSource.Harvest, ObjectVNum), times);
 
         private void TheObjectGivesItsItemAtAChanceOf_(int chance) => _drop.DropChance = chance;
 
         private void TheRollIs_(int roll) => _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(roll);
 
         private void AQuestHarvestsTheItem() =>
-            _quests.Setup(q => q.TakesQuestItem(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), ItemVNum, QuestItemSource.Harvest,
-                ObjectVNum)).Returns(true);
+            _quests.Setup(q => q.CountQuestItemAsync(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), ItemVNum, 1,
+                QuestItemSource.Harvest, ObjectVNum)).ReturnsAsync(true);
 
         private void TheAttemptShouldBeSaidToHaveFailed() =>
             Assert.AreEqual(Game18NConstString.AttemptFailed, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
-
-        private void NoCollectShouldBeRaised() =>
-            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MapEntityCollectedEvent>()), Times.Never);
 
         private void AMapObjectWhoseCollectFlagIs_(bool canCollect)
         {
@@ -400,9 +444,5 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             Assert.IsTrue(_session.Character.MapInstance.GetNpcById(MapNpcId).NotNull().IsAlive);
         }
 
-        private void TheCollectShouldBeRaised()
-        {
-            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MapEntityCollectedEvent>()), Times.Once);
-        }
     }
 }

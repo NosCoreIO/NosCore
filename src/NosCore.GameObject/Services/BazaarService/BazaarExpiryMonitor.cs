@@ -27,6 +27,15 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 try
                 {
+                    await bazaarService.RefreshMissedAsync();
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    logger.LogError(ex, logLanguage[LogLanguageKey.BAZAAR_REFRESH_ERROR]);
+                }
+
+                try
+                {
                     await bazaarService.DeleteUncollectedAsync();
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)

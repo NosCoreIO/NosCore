@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Critical;
 
 [HandlesBCard(BCardEffect.CriticalInflictingIncreased)]
 [HandlesBCard(BCardEffect.CriticalInflictingReduced, Reduces = true)]
-public sealed class CriticalChance : IBCardStatEffect
+public sealed class CriticalChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.CritInflicting += context.Value;
 }

@@ -1,6 +1,6 @@
 public class TimeSpace7 : TimeSpaceScript
 {
-    public TimeSpace7() : base(7, "The Demon Sculpture")
+    public TimeSpace7() : base(7, LanguageKey.TIMESPACE_7_TITLE)
     {
         Levels(16, 99);
         Start(11, 11);

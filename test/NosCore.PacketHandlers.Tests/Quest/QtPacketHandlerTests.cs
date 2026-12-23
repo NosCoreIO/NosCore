@@ -26,6 +26,7 @@ namespace NosCore.PacketHandlers.Tests.Quest
         private QtPacketHandler Handler;
         private ClientSession Session;
         private Mock<IQuestService> QuestService;
+        private Mock<IStoryScriptService> Story;
         private const short QuestId = 1001;
         private long CharacterId;
 
@@ -36,6 +37,7 @@ namespace NosCore.PacketHandlers.Tests.Quest
             Session = await World.CreateSessionAsync();
             CharacterId = Session.Character.VisualId;
             QuestService = World.Freeze<Mock<IQuestService>>();
+            Story = World.Freeze<Mock<IStoryScriptService>>();
             Handler = World.Create<QtPacketHandler>();
         }
 
@@ -45,12 +47,11 @@ namespace NosCore.PacketHandlers.Tests.Quest
             await new Spec("Validating claims the quest in the quest window slot the packet names")
                 .WhenAsync(SendingQt_, QuestActionType.Validate)
                 .Then(TheQuestInSlot_ShouldBeClaimed, QuestId)
-                .And(NoScriptStepShouldRun)
                 .ExecuteAsync();
         }
 
         private void TheQuestInSlot_ShouldBeClaimed(short slot) =>
-            QuestService.Verify(x => x.ClaimQuestAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), slot), Times.Once);
+            Story.Verify(x => x.ClaimAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), slot), Times.Once);
 
         [TestMethod]
         public async Task AchievingAchievesThePacketsQuest()
@@ -58,12 +59,11 @@ namespace NosCore.PacketHandlers.Tests.Quest
             await new Spec("Achieving (qt 1) achieves the quest the packet names")
                 .WhenAsync(SendingQt_, QuestActionType.Achieve)
                 .Then(TheQuestShouldBeAchieved)
-                .And(NoScriptStepShouldRun)
                 .ExecuteAsync();
         }
 
         private void TheQuestShouldBeAchieved() =>
-            QuestService.Verify(x => x.AchieveQuestAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), QuestId), Times.Once);
+            Story.Verify(x => x.AchieveAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), QuestId), Times.Once);
 
         [TestMethod]
         public async Task GivingUpGivesUpThePacketsQuest()
@@ -71,7 +71,6 @@ namespace NosCore.PacketHandlers.Tests.Quest
             await new Spec("Giving up gives up the quest named by the packet")
                 .WhenAsync(SendingQt_, QuestActionType.GiveUp)
                 .Then(TheQuestShouldBeGivenUp)
-                .And(NoScriptStepShouldRun)
                 .ExecuteAsync();
         }
 
@@ -83,11 +82,6 @@ namespace NosCore.PacketHandlers.Tests.Quest
         private void TheQuestShouldBeGivenUp()
         {
             QuestService.Verify(x => x.GiveUpQuestAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), QuestId), Times.Once);
-        }
-
-        private void NoScriptStepShouldRun()
-        {
-            QuestService.Verify(x => x.RunCurrentScriptStepAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>()), Times.Never);
         }
     }
 }

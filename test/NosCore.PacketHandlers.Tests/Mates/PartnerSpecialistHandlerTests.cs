@@ -111,11 +111,29 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
-        public async Task ASkillOrderOnAPlayerIsIgnored()
+        public async Task ASkillOrderOnAPlayerIsCastOnThem()
         {
-            await CastAsync(VisualType.Player, _session.Character.VisualId);
+            var ownerId = _session.Character.VisualId;
+            await CastAsync(VisualType.Player, ownerId);
 
-            _specialists.VerifyNoOtherCalls();
+            _specialists.Verify(s => s.CastAsync(It.IsAny<PlayerComponentBundle>(), _partner.MateTransportId, 2,
+                It.Is<IAliveEntity>(e => e.VisualType == VisualType.Player && e.VisualId == ownerId)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ASkillOrderOnAnotherPlayersPartnerIsCastOnIt()
+        {
+            var other = await World.CreateSessionAsync();
+            var theirs = TestMates.Partner(other.Character.CharacterId);
+            other.Character.Mates[theirs.MateTransportId] = theirs;
+            await theirs.SpawnAsync(other.Character, other.Character.MapInstance, 7, 5,
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            var theirId = theirs.MateTransportId;
+            await CastAsync(VisualType.Npc, theirId);
+
+            _specialists.Verify(s => s.CastAsync(It.IsAny<PlayerComponentBundle>(), _partner.MateTransportId, 2,
+                It.Is<IAliveEntity>(e => e.VisualType == VisualType.Npc && e.VisualId == theirId)), Times.Once);
         }
 
         private Task CastAsync(VisualType targetType, long targetId) => World.Create<UpsPacketHandler>().ExecuteAsync(new UpsPacket

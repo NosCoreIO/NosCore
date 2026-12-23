@@ -38,7 +38,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private ClientSession _session;
         private BuffService _buffs;
         private HeatResistanceHandler _handler;
-        private Mock<IHeatService> _heat;
         private InventoryItemInstance _oil;
 
         [TestInitialize]
@@ -51,7 +50,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             cards.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _heat = World.Freeze<Mock<IHeatService>>();
             _handler = World.Create<HeatResistanceHandler>();
         }
 
@@ -109,16 +107,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(OilVNum));
-        }
-
-        [TestMethod]
-        public async Task TheOilRefreshesTheHeat()
-        {
-            GiveOil(ItemEffectType.HeatResistance, 600, 1);
-
-            await UseAsync();
-
-            _heat.Verify(h => h.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
         }
 
         [TestMethod]

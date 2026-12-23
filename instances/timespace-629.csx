@@ -1,6 +1,6 @@
 public class TimeSpace629 : TimeSpaceScript
 {
-    public TimeSpace629() : base(629, "Le premier chemin")
+    public TimeSpace629() : base(629, LanguageKey.TIMESPACE_629_TITLE)
     {
         Levels(47, 99);
         Start(8, 6);

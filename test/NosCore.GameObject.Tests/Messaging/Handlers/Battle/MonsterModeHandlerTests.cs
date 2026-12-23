@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 
         private void TheWigglerSpeedShouldBe_(int speed) => Assert.AreEqual(speed, (int)Wiggler.Speed);
 
-        private void TheWigglerRespawns() => Wiggler.Respawn();
+        private void TheWigglerRespawns() => Wiggler.Respawn((Wiggler.FirstX, Wiggler.FirstY));
 
         private void TheWigglerShouldBeShownWithLook_(short? look) =>
             Assert.AreEqual(look, Wiggler.GenerateIn().InNonPlayerSubPacket?.Morph);

@@ -4,12 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExchangeService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Core.Observability;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.ClientPackets.Bank;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
@@ -25,14 +27,16 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.Packets.ClientPackets.Bazaar;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Threading.Tasks;
-using TwoFactorAuthNet;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Networking
 {
@@ -69,27 +73,33 @@ namespace NosCore.GameObject.Tests.Networking
 
             World = await TestWorld.CreateAsync();
             Handled.Clear();
-            Session = await World.CreateSessionAsync(new List<IPacketHandler>
-            {
-                new RecordingHandler<SetMaintenancePacket>(Handled),
-                new RecordingHandler<SelectPacket>(Handled),
-                new RecordingHandler<ClientGuriPacket>(Handled),
-                new RecordingHandler<GboxPacket>(Handled),
-                new RecordingHandler<RemovePacket>(Handled),
-                new RecordingHandler<SortOpenPacket>(Handled),
-                new RecordingHandler<ISortPacket>(Handled),
-                new RecordingHandler<BiPacket>(Handled),
-                new RecordingHandler<UseItemPacket>(Handled),
-                new RecordingHandler<WearPacket>(Handled),
-                new RecordingHandler<NrunPacket>(Handled),
-                new RecordingHandler<UseSkillPacket>(Handled),
-                new RecordingHandler<SCarrierPacket>(Handled),
-                new RecordingHandler<RevivalPacket>(Handled),
-                new RecordingHandler<ClientSayPacket>(Handled),
-                new RecordingHandler<PulsePacket>(Handled),
-            });
+            Session = await World.CreateSessionAsync(Handlers());
             Session.KeepAlive.LastIdentity = 1;
         }
+
+        private List<IPacketHandler> Handlers() =>
+        [
+            new RecordingHandler<SetMaintenancePacket>(Handled),
+            new RecordingHandler<SelectPacket>(Handled),
+            new RecordingHandler<ClientGuriPacket>(Handled),
+            new RecordingHandler<GboxPacket>(Handled),
+            new RecordingHandler<RemovePacket>(Handled),
+            new RecordingHandler<SortOpenPacket>(Handled),
+            new RecordingHandler<ISortPacket>(Handled),
+            new RecordingHandler<BiPacket>(Handled),
+            new RecordingHandler<UseItemPacket>(Handled),
+            new RecordingHandler<PutPacket>(Handled),
+            new RecordingHandler<UpgradePacket>(Handled),
+            new RecordingHandler<WearPacket>(Handled),
+            new RecordingHandler<NrunPacket>(Handled),
+            new RecordingHandler<UseSkillPacket>(Handled),
+            new RecordingHandler<SCarrierPacket>(Handled),
+            new RecordingHandler<RevivalPacket>(Handled),
+            new RecordingHandler<ClientSayPacket>(Handled),
+            new RecordingHandler<PulsePacket>(Handled),
+            new HandlerAskingASilentMaster(),
+            new GameStartWithASilentMaster(),
+        ];
 
         [TestMethod]
         public async Task GameMasterCommandRunsForAGameMaster()
@@ -98,6 +108,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Given(AccountAuthorityIs_, AuthorityType.GameMaster)
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(Packet_ShouldHaveRun, nameof(SetMaintenancePacket))
+                .And(TheCommandShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -108,6 +119,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Given(AccountAuthorityIs_, AuthorityType.User)
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(Packet_ShouldNotHaveRun, nameof(SetMaintenancePacket))
+                .And(NoCommandShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -143,11 +155,30 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task APlayerInTheWorldStaysThereWhenTheMasterDoesNotAnswer()
+        {
+            Assert.IsTrue(Session.Life.TryFire(SessionTrigger.StartGame) || Session.Life.State == SessionState.InGame);
+
+            await FromNetwork(new CBuyPacket { Header = "c_buy", BazaarId = 1, VNum = 1012, Amount = 1, Price = 50 });
+
+            Assert.IsFalse(Session.IsClosing);
+            Assert.AreEqual(Game18NConstString.SorryThisIsCurrentlyUnavailable, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AWorldEntryTheMasterDoesNotAnswerFails()
+        {
+            Assert.AreEqual(SessionState.EnteringGame, Session.Life.State);
+
+            // The connection closes on a failure that gets out of the handler.
+            await Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => FromNetwork(new GameStartPacket { Header = "game_start" }));
+        }
+
+        [TestMethod]
         public async Task CharacterScreenPacketIsRefusedWhileMfaIsPending()
         {
             await new Spec("Character screen packet is refused while MFA is pending")
-                .Given(TheSessionIsOnTheCharacterScreen)
-                .And(AccountHasMfaAndItIsNotValidated)
+                .Given(AccountHasMfaAndItIsNotValidated)
                 .WhenAsync(ASelectArrives)
                 .Then(Packet_ShouldNotHaveRun, nameof(SelectPacket))
                 .ExecuteAsync();
@@ -157,8 +188,7 @@ namespace NosCore.GameObject.Tests.Networking
         public async Task CharacterScreenPacketRunsOnceMfaIsValidated()
         {
             await new Spec("Character screen packet runs once MFA is validated")
-                .Given(TheSessionIsOnTheCharacterScreen)
-                .And(AccountHasMfaAndItIsNotValidated)
+                .Given(AccountHasMfaAndItIsNotValidated)
                 .And(MfaIsValidated)
                 .WhenAsync(ASelectArrives)
                 .Then(Packet_ShouldHaveRun, nameof(SelectPacket))
@@ -169,8 +199,7 @@ namespace NosCore.GameObject.Tests.Networking
         public async Task MfaCodeIsAcceptedWhileMfaIsPending()
         {
             await new Spec("MFA code is accepted while MFA is pending")
-                .Given(TheSessionIsOnTheCharacterScreen)
-                .And(AccountHasMfaAndItIsNotValidated)
+                .Given(AccountHasMfaAndItIsNotValidated)
                 .WhenAsync(AnMfaCodeArrives)
                 .Then(Packet_ShouldHaveRun, typeof(ClientGuriPacket).Name)
                 .ExecuteAsync();
@@ -185,6 +214,11 @@ namespace NosCore.GameObject.Tests.Networking
         [DataRow(nameof(UseItemPacket))]
         [DataRow(nameof(WearPacket))]
         [DataRow(nameof(NrunPacket))]
+        [DataRow(nameof(SCarrierPacket))]
+        [DataRow(nameof(ClientGuriPacket))]
+        [DataRow(nameof(PutPacket))]
+        [DataRow(nameof(UpgradePacket))]
+        [DataRow(nameof(UseSkillPacket))]
         public async Task PacketOutsideTheTradeScopeIsRefusedDuringAnExchange(string packet)
         {
             await new Spec("A packet the trade scope does not admit is refused during an exchange")
@@ -203,6 +237,11 @@ namespace NosCore.GameObject.Tests.Networking
         [DataRow(nameof(UseItemPacket))]
         [DataRow(nameof(WearPacket))]
         [DataRow(nameof(NrunPacket))]
+        [DataRow(nameof(SCarrierPacket))]
+        [DataRow(nameof(ClientGuriPacket))]
+        [DataRow(nameof(PutPacket))]
+        [DataRow(nameof(UpgradePacket))]
+        [DataRow(nameof(UseSkillPacket))]
         public async Task PacketOutsideTheTradeScopeIsRefusedInAShop(string packet)
         {
             await new Spec("A packet the trade scope does not admit is refused in a shop")
@@ -318,13 +357,12 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        public async Task SkillIsRefusedWhileVehicled()
+        public async Task SkillReachesItsHandlerWhileVehicled()
         {
-            await new Spec("A skill is refused on a vehicle, without a message")
+            await new Spec("A skill sent from a vehicle reaches its handler, which answers it with a cancel")
                 .Given(TheCharacterIsVehicled)
                 .WhenAsync(A_Arrives, nameof(UseSkillPacket))
-                .Then(Packet_ShouldNotHaveRun, nameof(UseSkillPacket))
-                .And(NoMessageShouldBeSent)
+                .Then(Packet_ShouldHaveRun, nameof(UseSkillPacket))
                 .ExecuteAsync();
         }
 
@@ -350,15 +388,15 @@ namespace NosCore.GameObject.Tests.Networking
                 .ExecuteAsync();
         }
 
-        private void TheCharacterIsInAnExchange() => Session.Character.Exchange = ExchangeData.Pair(Session.Character.VisualId, 0).Initiator;
+        private void TheCharacterIsInAnExchange() => Session.Character.Occupation = OccupationState.Trading;
 
-        private void TheCharacterIsInAShop() => Session.Character.InShop = true;
+        private void TheCharacterIsInAShop() => Session.Character.Occupation = OccupationState.KeepingShop;
 
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 
-        private void TheCharacterIsVehicled() => Session.Character.IsVehicled = true;
+        private void TheCharacterIsVehicled() => Session.Character.Mount();
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
         private Task A_Arrives(string packet) => FromNetwork(PacketNamed(packet));
 
@@ -381,6 +419,9 @@ namespace NosCore.GameObject.Tests.Networking
             nameof(ISortPacket) => new ISortPacket { Header = "isort", PocketType = PocketType.Main },
             nameof(BiPacket) => new BiPacket { Header = "b_i", PocketType = PocketType.Main, Option = RequestDeletionType.Confirmed },
             nameof(UseItemPacket) => new UseItemPacket { Header = "u_i", Type = PocketType.Main },
+            nameof(PutPacket) => new PutPacket { Header = "put", PocketType = PocketType.Main, Amount = 1 },
+            nameof(UpgradePacket) => new UpgradePacket { Header = "up_gr", UpgradeType = UpgradePacketType.UpgradeItem },
+            nameof(ClientGuriPacket) => new ClientGuriPacket { Header = "guri", Type = GuriPacketType.TextInput },
             nameof(WearPacket) => new WearPacket { Header = "wear" },
             nameof(NrunPacket) => new NrunPacket { Header = "n_run", Runner = NrunRunnerType.OpenBankFacilities },
             nameof(UseSkillPacket) => new UseSkillPacket { Header = "u_s", TargetVisualType = VisualType.Monster },
@@ -398,15 +439,25 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void AccountAuthorityIs_(AuthorityType authority) => Session.Account.Authority = authority;
 
-        private void TheSessionIsOnTheCharacterScreen() => Session.ClearPlayerEntity();
+        private void TheCommandShouldBeRecorded() =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Session.Character.CharacterId
+                && r.Action.Type == PlayerActionType.CommandUsed));
+
+        private void NoCommandShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
+
+        private void TheSessionIsOnTheCharacterScreen()
+        {
+            Session = World.SignInAgain(Session, Handlers());
+            Session.KeepAlive.LastIdentity = 1;
+        }
 
         private void AccountHasMfaAndItIsNotValidated()
         {
-            Session.Account.MfaSecret = new TwoFactorAuth().CreateSecret();
-            Session.Auth.MfaValidated = false;
+            Session.Account.MfaSecret = TestMfa.CreateSecret();
+            TheSessionIsOnTheCharacterScreen();
         }
 
-        private void MfaIsValidated() => Session.Auth.MfaValidated = true;
+        private void MfaIsValidated() => Session.Life.TryFire(SessionTrigger.SignIn);
 
         private Task AGameMasterCommandArrives() =>
             FromNetwork(new SetMaintenancePacket { Header = "$SetMaintenance" });
@@ -438,6 +489,21 @@ namespace NosCore.GameObject.Tests.Networking
         private void Packet_ShouldHaveRun(string name) => CollectionAssert.Contains(Handled, name);
 
         private void Packet_ShouldNotHaveRun(string name) => CollectionAssert.DoesNotContain(Handled, name);
+
+        private sealed class HandlerAskingASilentMaster : PacketHandler<CBuyPacket>, IWorldPacketHandler
+        {
+            public override Task ExecuteAsync(CBuyPacket packet, ClientSession clientSession) =>
+                throw new MasterUnavailableException("GetBazaar", new TimeoutException());
+        }
+
+        private sealed class GameStartWithASilentMaster : PacketHandler<GameStartPacket>, IWorldPacketHandler
+        {
+            public override Task ExecuteAsync(GameStartPacket packet, ClientSession clientSession)
+            {
+                clientSession.Life.TryFire(SessionTrigger.StartGame);
+                throw new MasterUnavailableException("GetHost", new TimeoutException());
+            }
+        }
 
         private sealed class RecordingHandler<TPacket>(List<string> handled) : PacketHandler<TPacket>, IWorldPacketHandler
             where TPacket : IPacket

@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // equipment and fold in every active effect. Monsters read straight from NpcMonsterDto.
 public sealed class BattleStatsProvider(
     IBuffService buffService,
-    EquipmentService.IEquipmentStatsService equipmentStatsService,
+    ILastingEffectService lastingEffects,
     IDamageService damageService,
     ISecondaryDamageService secondaryDamageService,
     IHitRateService hitRateService,
@@ -48,20 +48,11 @@ public sealed class BattleStatsProvider(
     IDistanceDefenceService distanceDefenceService,
     IMagicDefenceService magicDefenceService,
     IHitDodgeService hitDodgeService,
-    IDistanceDodgeService distanceDodgeService,
-    SkillService.IPassiveSkillService passiveSkillService,
-    INpcCombatCatalog npcCombatCatalog,
-    ISessionRegistry sessionRegistry) : IBattleStatsProvider
+    IDistanceDodgeService distanceDodgeService) : IBattleStatsProvider
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
-        var gear = entity switch
-        {
-            PlayerComponentBundle => equipmentStatsService.Resolve(entity),
-            MateComponentBundle { Mate.MateType: MateType.Partner } partner when partner.Owner(sessionRegistry) is { } owner
-                => partner.Mate.GearStats(owner.Inventory),
-            _ => EquipmentService.EquipmentStats.None,
-        };
+        var (gear, lasting) = lastingEffects.Of(entity);
 
         // Flat equipment first: a card that raises attack by a percentage has to see the weapon.
         var withGear = ApplyEquipment(ResolveBaseStats(entity), gear);
@@ -71,20 +62,8 @@ public sealed class BattleStatsProvider(
             withGear = withGear with { Element = (byte)gear.Element };
         }
 
-        var passives = entity switch
-        {
-            PlayerComponentBundle character => passiveSkillService.GetBCards(character),
-            MateComponentBundle mate => mate.FamilyBonusBCards(sessionRegistry),
-            INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle => MonsterPassives(monster.NpcMonsterVNum),
-            _ => Array.Empty<BCardDto>(),
-        };
-
-        return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, passives, entity);
+        return ApplyCards(withGear, buffService.GetActiveBuffs(entity), gear, lasting, entity);
     }
-
-    // A monster's BASIC cards are always on; its CARD ones fire on triggers such as its death.
-    private IReadOnlyList<BCardDto> MonsterPassives(short vnum) =>
-        npcCombatCatalog.GetNpcBCards(vnum).Where(card => card.Slot == 0).ToArray();
 
     // Adds what the worn pieces carry.
     //
@@ -131,19 +110,21 @@ public sealed class BattleStatsProvider(
 
     private CombatStats ResolveBaseStats(IAliveEntity entity) => entity switch
     {
-        MateComponentBundle mate => FromMate(mate.Mate, entity.Level, entity.HeroLevel),
-        MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
+        MateComponentBundle mate => FromMate(mate.Mate, entity.Level),
+        MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level) with
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
+            HitsToKill = monster.NpcMonster.HitsToKill,
+            // None of the 270 or so blows of planted bombs and mines in the packet traces misses.
+            GuaranteedHitChance = monster.Summon() is { FightsForPlayers: true } ? 100 : 0,
         },
-        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level, entity.HeroLevel),
+        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level),
         PlayerComponentBundle character => FromCharacter(character),
         _ => default,
     };
 
-    private static CombatStats FromMonster(NpcMonsterDto mob, byte level, byte heroLevel) => new(
+    private static CombatStats FromMonster(NpcMonsterDto mob, byte level) => new(
         Level: level,
-        HeroLevel: heroLevel,
         Class: CharacterClassType.Adventurer, // monsters use skill.Type directly; class is unused for mobs
         Morale: level,
         MinHit: mob.DamageMinimum,
@@ -162,9 +143,7 @@ public sealed class BattleStatsProvider(
         ElementRate: mob.ElementRate,
         ElementRateSp: 0,
         Defence: mob.CloseDefence,
-        DefenceRate: mob.DefenceDodge,
         DistanceDefence: mob.DistanceDefence,
-        DistanceDefenceRate: mob.DistanceDefenceDodge,
         MagicDefence: mob.MagicDefence,
         DefenceDodge: mob.DefenceDodge,
         DistanceDefenceDodge: mob.DistanceDefenceDodge,
@@ -178,9 +157,9 @@ public sealed class BattleStatsProvider(
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
         IsMonster: true);
 
-    private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel)
+    private static CombatStats FromMate(MateService.Mate mate, byte level)
     {
-        var stats = FromMonster(mate.NpcMonster, level, heroLevel) with
+        var stats = FromMonster(mate.NpcMonster, level) with
         {
             IsMonster = false,
             MinHit = mate.DamageMinimum,
@@ -190,9 +169,7 @@ public sealed class BattleStatsProvider(
             MaxDistance = mate.DamageMaximum,
             DistanceRate = mate.Concentrate,
             Defence = mate.CloseDefence,
-            DefenceRate = mate.Dodge,
             DistanceDefence = mate.DistanceDefence,
-            DistanceDefenceRate = mate.Dodge,
             MagicDefence = mate.MagicDefence,
             DefenceDodge = mate.Dodge,
             DistanceDefenceDodge = mate.Dodge,
@@ -225,9 +202,9 @@ public sealed class BattleStatsProvider(
 
         return new CombatStats(
             Level: level,
-            HeroLevel: character.HeroLevel,
             Class: cls,
             IsPlayer: true,
+            IsTransformed: character.UseSp,
             Faction: character.Faction,
             Morale: level, // morale is Level + MoraleUp buffs; buffs added later
             MinHit: Math.Max(baseMinHit, combat.MinHit),
@@ -246,9 +223,7 @@ public sealed class BattleStatsProvider(
             ElementRate: combat.ElementRate,
             ElementRateSp: 0,
             Defence: combat.Defence > 0 ? combat.Defence : baseDefence,
-            DefenceRate: combat.DefenceRate,
             DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : baseDistanceDefence,
-            DistanceDefenceRate: combat.DistanceDefenceRate,
             MagicDefence: combat.MagicDefence > 0 ? combat.MagicDefence : baseMagicDefence,
             DefenceDodge: combat.DefenceRate > 0 ? combat.DefenceRate : baseDodge,
             DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : baseDistanceDodge,
@@ -274,11 +249,10 @@ public sealed class BattleStatsProvider(
     // are then folded into CombatStats. A line no class claims adds nothing, so content can ship it
     // ahead of server-side handling.
     private static CombatStats ApplyCards(CombatStats stats, IReadOnlyCollection<BuffInstance> buffs,
-        EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> passives, IAliveEntity target)
+        EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> lasting, IAliveEntity target)
     {
-        var equipment = gear.BCards;
         stats = stats with { Buffs = buffs, HpPercent = target.MaxHp <= 0 ? 100 : (int)((long)target.Hp * 100 / target.MaxHp) };
-        if (buffs.Count == 0 && equipment.Count == 0 && passives.Count == 0) return stats;
+        if (buffs.Count == 0 && lasting.Count == 0) return stats;
 
         var totals = new CardStatTotals();
         var level = target.Level;
@@ -293,30 +267,11 @@ public sealed class BattleStatsProvider(
             }
         }
 
-        foreach (var card in equipment)
+        foreach (var card in lasting)
         {
             BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
         }
 
-        foreach (var card in passives)
-        {
-            BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, target, level, buffs));
-        }
-
-        // Fold element-specific flat bonuses into ElementRate based on attacker's own
-        // element. Non-matching element buffs don't apply.
-        var elementFlatBonus = totals.ElementAll + stats.Element switch
-        {
-            1 => totals.ElementFire,
-            2 => totals.ElementWater,
-            3 => totals.ElementLight,
-            4 => totals.ElementDark,
-            _ => 0,
-        };
-        if (gear.FairyWorn)
-        {
-            elementFlatBonus += totals.FairyElement;
-        }
         var elementPercent = totals.ElementPercentAll + stats.Element switch
         {
             1 => totals.ElementPercentFire,
@@ -332,7 +287,7 @@ public sealed class BattleStatsProvider(
             IgnoresEnemyMorale = stats.IgnoresEnemyMorale || totals.IgnoresEnemyMorale > 0,
             MeleeUpgrade = stats.MeleeUpgrade + totals.AttackLevel,
             RangedUpgrade = stats.RangedUpgrade + totals.AttackLevel,
-            DefenceUpgrade = stats.DefenceUpgrade + totals.DefenceLevel,
+            DefenceUpgrade = totals.DefenceLevelNullified ? 0 : stats.DefenceUpgrade + totals.DefenceLevel,
             MinHit = ByFactor((int)((stats.MinHit + totals.AttackAll + totals.AttackMelee) * (1 + (totals.DamageAll + totals.DamageMelee) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMelee),
             MaxHit = ByFactor((int)((stats.MaxHit + totals.AttackAll + totals.AttackMelee) * (1 + (totals.DamageAll + totals.DamageMelee) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMelee),
             MinDistance = ByFactor((int)((stats.MinDistance + totals.AttackAll + totals.AttackRanged) * (1 + (totals.DamageAll + totals.DamageRanged) / 100.0)), totals.FactorAttackAll + totals.FactorAttackRanged),
@@ -361,7 +316,8 @@ public sealed class BattleStatsProvider(
             WaterResistance = stats.WaterResistance + totals.ResistAll + totals.ResistWater,
             LightResistance = stats.LightResistance + totals.ResistAll + totals.ResistLight,
             DarkResistance = stats.DarkResistance + totals.ResistAll + totals.ResistDark,
-            ElementRate = stats.ElementRate + elementFlatBonus,
+            ElementRate = stats.ElementRate + (gear.FairyWorn ? totals.FairyElement : 0),
+            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
             GuaranteedHitChance = stats.GuaranteedHitChance + totals.GuaranteedHit,
             OnyxDragonChance = stats.OnyxDragonChance + totals.OnyxDragon,
             ForcedMovementResistance = stats.ForcedMovementResistance + totals.ForcedMovementResistance,
@@ -372,14 +328,19 @@ public sealed class BattleStatsProvider(
             AmbushDamage = stats.AmbushDamage + totals.Ambush,
             SecondBasicAttackChance = stats.SecondBasicAttackChance + totals.SecondBasicAttackChance,
             SecondBasicAttackPercent = Math.Max(stats.SecondBasicAttackPercent, totals.SecondBasicAttackPercent),
+            SummonedStrikes = SummonedStrikes(totals),
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
             FinalCriticalDamagePercent = stats.FinalCriticalDamagePercent + totals.FinalCrit,
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
             MaxHpPercentPerHit = stats.MaxHpPercentPerHit + totals.MaxHpPercentPerHit,
             CannotDodge = stats.CannotDodge || totals.CannotDodge,
+            PhysicalAttacksMiss = stats.PhysicalAttacksMiss || totals.PhysicalAttacksMiss,
+            ComboDamageTakenPercent = stats.ComboDamageTakenPercent + totals.ComboDamageTaken,
             NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             CannotDie = stats.CannotDie || totals.CannotDie,
+            KeepsHp = stats.KeepsHp || totals.KeepsHp,
             CannotKill = stats.CannotKill || totals.CannotKill,
+            DamageCap = totals.DamageCap ?? stats.DamageCap,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,
             CriticalReceivedChanceOverride = totals.CritReceivedOverride ?? stats.CriticalReceivedChanceOverride,
             GuaranteedDodgeChance = stats.GuaranteedDodgeChance + totals.GuaranteedDodge
@@ -392,11 +353,14 @@ public sealed class BattleStatsProvider(
             AngelDamagePercent = stats.AngelDamagePercent + totals.AngelDamage,
             DemonDamagePercent = stats.DemonDamagePercent + totals.DemonDamage,
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
+            AttackPowerChance = totals.AttackPowerChance ?? stats.AttackPowerChance,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
+            RaceCritical = totals.RaceCritical ?? stats.RaceCritical,
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
+            ElementNullified = totals.ShadowNullified && stats.Element == (byte)ElementType.Dark,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             SealedVesselDamagePercent = stats.SealedVesselDamagePercent + totals.SealedVesselDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
@@ -409,6 +373,7 @@ public sealed class BattleStatsProvider(
             HiddenTargetDamage = stats.HiddenTargetDamage + totals.HiddenTargetDamage,
             HiddenAttackerDamageTakenPercent = stats.HiddenAttackerDamageTakenPercent + totals.HiddenAttackerDamageTaken,
             SkillBonuses = totals.SkillBonuses ?? stats.SkillBonuses,
+            CriticalFromSkills = totals.CriticalFromSkills ?? stats.CriticalFromSkills,
             LowHpTargetDamage = totals.LowHpTargetDamage ?? stats.LowHpTargetDamage,
         };
 
@@ -425,6 +390,11 @@ public sealed class BattleStatsProvider(
         };
     }
 
+    private static List<SummonedStrike>? SummonedStrikes(CardStatTotals totals) => totals.HeroChance == 0
+        ? totals.SummonedStrikes
+        : [.. totals.SummonedStrikes ?? [], new SummonedStrike(totals.HeroChance + totals.HeroChanceIncrease,
+            ByPercent(totals.HeroDamagePercent, totals.HeroAttackPercent), SkillsOnly: true)];
+
     // A whole factor, the way types 34 and 35 state it: the negative half divides rather
     // than subtracting, and zero is not a factor.
     private static int ByFactor(int value, int factor) => factor switch
@@ -440,20 +410,13 @@ public sealed class BattleStatsProvider(
     private static int MissingHpPercent(IAliveEntity entity) =>
         entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
 
-    // A skill's own critical cards count for its own hit, on top of what its caster carries.
-    public static CombatStats WithSkillBonuses(CombatStats stats, SkillInfo skill)
+    // The attacker's stats for one skill: what the skill carries for its own hit, on top of what its caster holds.
+    public static CombatStats ForSkill(CombatStats stats, SkillInfo skill)
     {
         var totals = new CardStatTotals { CritInflictedOverride = stats.CriticalChanceOverride };
         foreach (var card in skill.BCards.Concat(skill.ChargeBCards ?? []))
         {
-            if (SkillCriticalEffects.Contains(card.Effect()))
-            {
-                BCardEffectDispatch.ApplyStat(new BCardStatContext(totals, card, null, stats.Level, []));
-            }
-            else if (card.Effect() == BCardEffect.HideBarrelSkillDamageByDistanceIncreased)
-            {
-                totals.DamagePerCell += card.FirstData;
-            }
+            BCardEffectDispatch.ApplyOwnHit(new BCardStatContext(totals, card, null, stats.Level, stats.Buffs ?? []));
         }
 
         foreach (var bonus in stats.SkillBonuses ?? [])
@@ -467,26 +430,38 @@ public sealed class BattleStatsProvider(
 
         return stats with
         {
+            SkillAttack = new SkillAttack(totals.AttackAll + totals.AttackMelee, totals.AttackAll + totals.AttackRanged,
+                totals.AttackAll + totals.AttackMagical),
+            HitRate = stats.HitRate + totals.HitRate + totals.HitRateMelee,
+            DistanceRate = stats.DistanceRate + totals.HitRate + totals.HitRateRanged,
+            GuaranteedHitChance = stats.GuaranteedHitChance + totals.GuaranteedHit,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
+            PvpAttackPercent = stats.PvpAttackPercent + totals.PvpAttack,
             CriticalChance = stats.CriticalChance + totals.CritInflicting,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
             CriticalChanceOverride = totals.CritInflictedOverride,
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
+            PhysicalAttacksMiss = stats.PhysicalAttacksMiss || totals.PhysicalAttacksMiss,
+            ComboDamageTakenPercent = stats.ComboDamageTakenPercent + totals.ComboDamageTaken,
+            NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
+            CannotKill = stats.CannotKill || totals.CannotKill,
+            ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
+            EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
+            EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
+            EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
+            EnemyDarkResistance = stats.EnemyDarkResistance + totals.FoeAll + totals.FoeDark,
+            RaceAttack = Both(stats.RaceAttack, totals.RaceAttack),
+            RaceCritical = Both(stats.RaceCritical, totals.RaceCritical),
+            ChanceDamage = Both(stats.ChanceDamage, totals.ChanceDamage),
+            AttackPowerChance = Both(stats.AttackPowerChance, totals.AttackPowerChance),
+            DefenceIgnoredChance = Both(stats.DefenceIgnoredChance, totals.DefenceIgnoredChance),
         };
     }
 
-    private static readonly FrozenSet<BCardEffect> SkillCriticalEffects = new[]
-    {
-        BCardEffect.CriticalInflictingIncreased,
-        BCardEffect.CriticalInflictingReduced,
-        BCardEffect.CriticalDamageIncreased,
-        BCardEffect.CriticalDamageIncreasedInflictingReduced,
-        BCardEffect.SpecialCriticalAlwaysInflict,
-        BCardEffect.SpecialCriticalNeverInflict,
-        BCardEffect.SpecialCriticalInflictingChancePercent,
-    }.ToFrozenSet();
+    private static IReadOnlyList<T>? Both<T>(IReadOnlyList<T>? held, List<T>? added) =>
+        held == null || added == null ? held ?? added : [.. held, .. added];
 
     public static int ScaleByLevel(BCardDto card, int level)
     {
@@ -496,4 +471,7 @@ public sealed class BattleStatsProvider(
         if (card.IsLevelDivided) return card.FirstData == 0 ? 0 : Math.Max(1, level / Math.Max(1, card.FirstData));
         return card.FirstData * Math.Max(1, level);
     }
+
+    public static int ScaleSecondByLevel(BCardDto card, int level) =>
+        card.IsSecondLevelScaled ? card.SecondData * Math.Max(1, level) : card.SecondData;
 }

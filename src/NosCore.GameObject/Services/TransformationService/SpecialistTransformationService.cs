@@ -16,13 +16,11 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SpecialistCardService;
-using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TransformationService;
@@ -59,7 +57,7 @@ public interface ISpecialistTransformationService
 }
 
 public sealed class SpecialistTransformationService(IClock clock, ITransformationService transformationService,
-        ISpecialistCardService specialistCardService, IVitalityService vitalityService,
+        ISpecialistCardService specialistCardService,
         ISkillCastService skillCastService, IScriptedInstanceService scriptedInstanceService,
         IOptions<WorldConfiguration> worldConfiguration)
     : ISpecialistTransformationService
@@ -81,7 +79,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return SpecialistTransformationOutcome.NoSpecialistCardEquipped;
         }
 
-        if (character.IsVehicled)
+        if (character is { IsVehicled: true, UseSp: true })
         {
             return SpecialistTransformationOutcome.InVehicle;
         }
@@ -187,7 +185,6 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return SpecialistPointsOutcome.Refused;
         }
 
-        await vitalityService.RefreshAndNotifyAsync(character);
         return new SpecialistPointsSpent(specialist);
     }
 

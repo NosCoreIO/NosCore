@@ -46,9 +46,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (itemCatalog.GetItem(character.VehicleVNum) is not { } mount
                 || mount is { SpeedBoostDuration: 0, SpeedBoostTeleportsRandomly: false }
-                || cardCatalog.GetItemCard(evt.InventoryItem.ItemInstance.ItemVNum) is not { } card
-                || buffService.HasBuff(character, card.CardId))
+                || cardCatalog.GetItemCard(evt.InventoryItem.ItemInstance.ItemVNum) is not { } card)
             {
+                return;
+            }
+
+            if (buffService.HasBuff(character, card.CardId))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseTwice));
                 return;
             }
 

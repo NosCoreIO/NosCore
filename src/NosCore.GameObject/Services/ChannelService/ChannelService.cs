@@ -27,15 +27,15 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ChannelService
 {
     public class ChannelService(IAuthHub authHttpClient, IChannelHub channelHttpClient, ISaveService saveService,
-            IOptions<WorldConfiguration> worldConfiguration, ILogger<ChannelService> logger,
+            IOptions<WorldConfiguration> worldConfiguration, Channel channel, ILogger<ChannelService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IChannelService
     {
-        public async Task MoveChannelAsync(ClientSession clientSession, int channelId)
+        public async Task MoveChannelAsync(ClientSession clientSession, int channelNumber)
         {
-            var servers = await channelHttpClient.GetCommunicationChannels();
-            var server = servers.FirstOrDefault(x => x.Id == channelId);
-            if (server == null || server.Type != ServerType.WorldServer)
+            var worlds = (await channelHttpClient.GetCommunicationChannels())
+                .Where(c => c.Type == ServerType.WorldServer && c.ServerId == worldConfiguration.Value.ServerId).ToList();
+            if (worlds.FirstOrDefault(c => worlds.NumberOf(c) == channelNumber) is not { } server)
             {
                 return;
             }
@@ -60,13 +60,27 @@ namespace NosCore.GameObject.Services.ChannelService
         public async Task<bool> TryMoveToHostAsync(ClientSession clientSession, MapInstance map, short mapX, short mapY)
         {
             if (!map.Kind.IsOpenWorld
-                || await GetChannelHostingAsync(map.IsAct4) is not { } channel)
+                || (await GetChannelHostingAsync(map.IsAct4) ?? await ThisChannelWhenLeavingAct4Async(clientSession, map))
+                    is not { } host)
             {
                 return false;
             }
 
-            return await MoveToMapAsync(clientSession, channel, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
+            return await MoveToMapAsync(clientSession, host, map.IsAct4 ? ItModeType.ToAct4 : ItModeType.ToPortAlveus,
                 map.Map.MapId, mapX, mapY);
+        }
+
+        // The client drops its Act 4 mode, faction bar and enemy marks included, only when it enters a
+        // world, so leaving Glacernon reconnects the player even to the channel they are on.
+        private async Task<ChannelInfo?> ThisChannelWhenLeavingAct4Async(ClientSession clientSession, MapInstance map)
+        {
+            if (map.IsAct4 || clientSession.Character.MapInstance is not { IsAct4: true })
+            {
+                return null;
+            }
+
+            return (await channelHttpClient.GetCommunicationChannels())
+                .FirstOrDefault(c => c.Host == channel.Host && c.Port == channel.Port);
         }
 
         public Task<bool> MoveToMapAsync(ClientSession clientSession, ChannelInfo server, ItModeType mode,
@@ -91,6 +105,14 @@ namespace NosCore.GameObject.Services.ChannelService
                     return true;
                 }
 
+                // Taken before anything is committed: the destination only meets the player once this
+                // channel has let them go.
+                if (!await authHttpClient.ReserveChannelChangeAsync(clientSession.Account.Name, server.Id,
+                        clientSession.SessionId, clientSession.Auth.MfaValidated, clientSession.Account.Authority >= AuthorityType.Moderator))
+                {
+                    return false;
+                }
+
                 var character = clientSession.Character;
                 var previous = (character.MapId, character.MapX, character.MapY);
                 // Written only once the packets are held, so none of the player's sees it before the save.
@@ -108,13 +130,13 @@ namespace NosCore.GameObject.Services.ChannelService
                         Restore(character, written, previous);
                     }
 
+                    await authHttpClient.CancelChannelChangeAsync(clientSession.Account.Name);
                     return false;
                 }
 
                 try
                 {
                     await clientSession.HandOverAsync();
-                    await authHttpClient.SetAwaitingChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.Auth.MfaValidated);
                     await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                     {
                         Port = server.DisplayPort ?? server.Port,

@@ -1,6 +1,6 @@
 public class TimeSpace521 : TimeSpaceScript
 {
-    public TimeSpace521() : base(521, "Powerless Dust King")
+    public TimeSpace521() : base(521, LanguageKey.TIMESPACE_521_TITLE)
     {
         Levels(36, 99);
         Start(11, 11);

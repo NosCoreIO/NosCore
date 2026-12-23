@@ -13,7 +13,15 @@ public class SubscriberCacheDisconnectHandler(ISubscriberCacheService subscriber
 {
     public Task HandleDisconnectAsync(ClientSession session)
     {
-        subscriberCache.Forget(session.SessionId);
+        if (session.IsHandedOver)
+        {
+            subscriberCache.Refresh();
+        }
+        else
+        {
+            subscriberCache.Forget(session.SessionId);
+        }
+
         return Task.CompletedTask;
     }
 }

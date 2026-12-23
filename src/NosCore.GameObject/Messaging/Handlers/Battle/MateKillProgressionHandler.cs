@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         [UsedImplicitly]
         public async Task Handle(MonsterKillCreditedEvent evt)
         {
-            await mateProgression.AddExperienceAsync(evt.Character, evt.LevelExperience);
+            await mateProgression.AddKillExperienceAsync(evt.Character, evt.KillExperience);
             await mateProgression.AddAgilityAsync(evt.Character, evt.Monster.Level);
         }
     }

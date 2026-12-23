@@ -12,6 +12,7 @@ using NosCore.Algorithm.EquipmentUpgradeService;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -188,13 +189,31 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             UpgradeType = UpgradePacketType.UpgradeItemProtected, InventoryType = PocketType.Equipment, Slot = 0
         };
 
+        // The scroll's menu offers the protected upgrade; the menu belongs to the player, not to an NPC.
+        private static async Task OpenTheProtectedWindowAsync(TestClient client)
+        {
+            await client.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Player, VisualId = client.CharacterId, Type = PocketType.Etc, Slot = 2, Mode = 0, Parameter = 0
+            });
+            await client.ExpectAsync<GuriPacket>(p => p.Type == GuriPacketType.ShopTypeMenu, "the scroll's menu");
+            await client.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.UpgradeItemProtected,
+                VisualType = VisualType.Player, VisualId = client.CharacterId
+            });
+            await client.ExpectAsync<WopenPacket>(p => p.Type == WindowType.UpgradeItemProtected, "the protected upgrade window");
+        }
+
         [TestMethod]
-        public async Task AProtectedUpgradeSpendsTheScroll()
+        [DataRow(WorldData.EquipmentProtectionScroll)]
+        [DataRow(WorldData.EventEquipmentProtectionScroll)]
+        public async Task AProtectedUpgradeSpendsTheScroll(short scroll)
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
-            await Harness.GiveAsync(player, WorldData.EquipmentProtectionScroll, 2, slot: 2, pocket: NoscorePocketType.Etc);
+            await Harness.GiveAsync(player, scroll, 2, slot: 2, pocket: NoscorePocketType.Etc);
             await using var alice = await Harness.EnterAsync(player);
-            await OpenTheUpgradeWindowAsync(alice);
+            await OpenTheProtectedWindowAsync(alice);
 
             var upgraded = alice.Mark();
             await alice.SendAsync(UpgradeTheBladeProtected);
@@ -204,23 +223,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Equipment
                 && p.IvnSubPackets?.Single() is { Slot: 0, UpgradeDesign: 1 } item && item.VNum == WorldData.Blade, "the blade one level up");
             await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Etc
-                && p.IvnSubPackets?.Single() is { Slot: 2, RareAmount: 1 } item && item.VNum == WorldData.EquipmentProtectionScroll,
+                && p.IvnSubPackets?.Single() is { Slot: 2, RareAmount: 1 } item && item.VNum == scroll,
                 "one scroll spent");
         }
 
         [TestMethod]
-        public async Task AProtectedUpgradeWithoutAScrollIsRefused()
+        public async Task TheBlacksmithDoesNotRunAProtectedUpgrade()
         {
             var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await Harness.GiveAsync(player, WorldData.EquipmentProtectionScroll, 2, slot: 2, pocket: NoscorePocketType.Etc);
             await using var alice = await Harness.EnterAsync(player);
             await OpenTheUpgradeWindowAsync(alice);
 
             var upgraded = alice.Mark();
             await alice.SendAsync(UpgradeTheBladeProtected);
 
-            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients },
-                await alice.ExpectSinceAsync<InfoiPacket>(upgraded, null, "the refusal"));
-            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "gold was taken");
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "an upgrade was rolled");
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.Zero), "gold was taken");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(upgraded, null, TimeSpan.Zero), "the bag changed");
         }
 

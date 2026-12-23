@@ -1,6 +1,6 @@
 public class TimeSpace56 : TimeSpaceScript
 {
-    public TimeSpace56() : base(56, "La contre-attaque")
+    public TimeSpace56() : base(56, LanguageKey.TIMESPACE_56_TITLE)
     {
         Levels(61, 99);
         Start(9, 11);

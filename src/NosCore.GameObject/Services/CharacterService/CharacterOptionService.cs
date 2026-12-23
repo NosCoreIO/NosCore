@@ -7,7 +7,9 @@
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
@@ -23,14 +25,18 @@ namespace NosCore.GameObject.Services.CharacterService
             ILogger<CharacterOptionService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : ICharacterOptionService
     {
-        // The client ticks these to accept, so they are stored inverted as "blocked".
-        private static readonly HashSet<GopPacketType> TickedToAccept =
+        // For these boxes the client sends the state from before the click, so the new state is its opposite.
+        private static readonly HashSet<GopPacketType> SentAsPreviousState =
         [
             GopPacketType.ExchangeBlocked,
             GopPacketType.FriendRequestBlocked,
             GopPacketType.FamilyRequestBlocked,
             GopPacketType.WhisperBlocked,
-            GopPacketType.GroupRequestBlocked
+            GopPacketType.GroupRequestBlocked,
+            GopPacketType.HatInVisible,
+            GopPacketType.LockInterface,
+            GopPacketType.ToggleCooldown,
+            GopPacketType.ToggleHp
         ];
 
         private static readonly Dictionary<GopPacketType, (Game18NConstString WhenSet, Game18NConstString WhenCleared)> Messages = new()
@@ -66,25 +72,24 @@ namespace NosCore.GameObject.Services.CharacterService
                 return;
             }
 
-            var value = TickedToAccept.Contains(option) ? !isActive : isActive;
+            var value = SentAsPreviousState.Contains(option) ? !isActive : isActive;
+            var before = character.GetOption(option);
             character.SetOption(option, value);
 
             // Friend requests and whispers are checked on the master server, so it needs the new state.
             if (option is GopPacketType.FriendRequestBlocked or GopPacketType.WhisperBlocked)
             {
-                var published = await pubSubHub.SubscribeAsync(new Subscriber
+                bool published;
+                try
                 {
-                    Id = session.SessionId,
-                    Name = session.Account.Name,
-                    Language = session.Account.Language,
-                    ConnectedCharacter = new Character
-                    {
-                        Id = character.CharacterId,
-                        Name = character.Name,
-                        FriendRequestBlocked = character.FriendRequestBlocked,
-                        WhisperBlocked = character.WhisperBlocked
-                    }
-                });
+                    published = await PublishAsync(session, character);
+                }
+                catch (MasterUnavailableException)
+                {
+                    character.SetOption(option, before);
+                    throw;
+                }
+
                 if (!published)
                 {
                     logger.LogWarning(logLanguage[LogLanguageKey.GAME_OPTION_REJECTED], option, character.CharacterId);
@@ -98,5 +103,20 @@ namespace NosCore.GameObject.Services.CharacterService
 
             await session.SendPacketAsync(character.GenerateStat());
         }
+
+        private Task<bool> PublishAsync(ClientSession session, PlayerComponentBundle character) =>
+            pubSubHub.SubscribeAsync(new Subscriber
+            {
+                Id = session.SessionId,
+                Name = session.Account.Name,
+                Language = session.Account.Language,
+                ConnectedCharacter = new Character
+                {
+                    Id = character.CharacterId,
+                    Name = character.Name,
+                    FriendRequestBlocked = character.FriendRequestBlocked,
+                    WhisperBlocked = character.WhisperBlocked
+                }
+            });
     }
 }

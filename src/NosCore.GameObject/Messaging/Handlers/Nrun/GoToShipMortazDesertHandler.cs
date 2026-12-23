@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToShipMortazDesert;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.DialogLine;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             act5ShipService.BoardAsync(session);

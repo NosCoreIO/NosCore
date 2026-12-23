@@ -1,0 +1,96 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Threading.Tasks;
+using NodaTime;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+
+namespace NosCore.GameObject.Ecs.Extensions;
+
+public static class BuffDisplayExtensions
+{
+    private const byte CardArgument = 3;
+
+    public static async Task ShowVitalsAsync(this IAliveEntity entity, int hpChange)
+    {
+        if (entity is PlayerComponentBundle player)
+        {
+            await player.SendPacketAsync(player.GenerateStat());
+        }
+
+        if (entity.MapInstance != null)
+        {
+            await ShowHpChangeAsync(entity, entity.MapInstance, hpChange);
+            await entity.MapInstance.SendPacketAsync(entity.GenerateStatInfo());
+        }
+    }
+
+    // The number floats over the target for everyone on the map; MP has no such number.
+    private static Task ShowHpChangeAsync(IAliveEntity target, MapInstance map, int hpChange)
+    {
+        if (hpChange == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return hpChange > 0
+            ? map.SendPacketAsync(target.GenerateRc(hpChange))
+            : map.SendPacketAsync(new DmPacket
+            {
+                VisualType = target.VisualType,
+                VisualId = target.VisualId,
+                Damages = -hpChange,
+                DamageType = DamagePacketType.Damage
+            });
+    }
+
+    // Only the bearer reads which card started or ended, and only for a card with a bf icon.
+    public static Task AnnounceBuffAsync(this IAliveEntity target, BuffInstance buff, Game18NConstString message) =>
+        target is PlayerComponentBundle player && !buff.Static
+            ? player.SendPacketAsync(player.GenerateSayi(SayColorType.WhiteTimeout, message, CardArgument, buff.CardId.ToString()))
+            : Task.CompletedTask;
+
+    public static async Task TakeDownBuffIconAsync(this IAliveEntity target, BuffInstance buff)
+    {
+        if (buff.Static)
+        {
+            if (target is PlayerComponentBundle character)
+            {
+                await character.SendPacketAsync(new VbPacket { CardId = buff.CardId, IsActivated = false });
+            }
+
+            return;
+        }
+
+        if (target.MapInstance == null)
+        {
+            return;
+        }
+
+        await target.MapInstance.SendPacketAsync(new BfPacket
+        {
+            VisualType = target.VisualType,
+            VisualId = target.VisualId,
+            Buff = new BfPacket.BuffElementSubPacket
+            {
+                ChargeValue = 0,
+                BuffId = buff.CardId,
+                Duration = 0,
+            },
+            // A player's card comes down at the bearer's own level, whoever cast it.
+            BuffLevel = target is PlayerComponentBundle ? target.Level : buff.CasterLevel ?? 0,
+        });
+        if (buff.HasLastingEffect)
+        {
+            await target.MapInstance.SendPacketAsync(target.GenerateBfe(buff.CardId, Duration.Zero));
+        }
+    }
+}

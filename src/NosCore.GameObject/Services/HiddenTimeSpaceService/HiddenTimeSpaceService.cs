@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
@@ -36,10 +37,11 @@ using NosCore.Shared.Helpers;
 namespace NosCore.GameObject.Services.HiddenTimeSpaceService;
 
 public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, IItemCatalog itemCatalog, INpcMonsterCatalog npcMonsters,
-    ITimeSpaceEntryService timeSpaceEntryService, IRandomProvider random) : IHiddenTimeSpaceService
+    ITimeSpaceEntryService timeSpaceEntryService, IQuestService questService, IRandomProvider random) : IHiddenTimeSpaceService
 {
     // A search this close to the energy field finds it.
     private const double FindingRange = 5;
+    private const int FindsQuestPlaces = 1;
     private const int CellAttempts = 100;
     // The stone stands a step or two from its owner, who asks it from there.
     private const int StoneReach = 3;
@@ -54,15 +56,16 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
     private const short StoneDialog = 10002;
     private const byte StoneDirection = 2;
 
-    public bool HidesTimeSpace(PlayerComponentBundle searcher) =>
-        searcher.MapInstance.Kind.IsOpenWorld && Stones(searcher.MapInstance.Map.MapId).Any();
+    public bool CanSearch(PlayerComponentBundle searcher, ItemDto rod) =>
+        rod.Effect == ItemEffectType.DowsingRod && searcher.MapInstance.Kind.IsOpenWorld
+        && (Stones(searcher.MapInstance.Map.MapId).Any() || HiddenPlaceQuest(searcher, rod) != null);
 
     public async Task SearchAsync(ClientSession session)
     {
         var searcher = session.Character;
         var rod = searcher.Inventory.Values
-            .FirstOrDefault(s => s.ItemInstance.Item.Effect == ItemEffectType.DowsingRod);
-        if (rod == null || !HidesTimeSpace(searcher))
+            .FirstOrDefault(s => CanSearch(searcher, s.ItemInstance.Item));
+        if (rod == null)
         {
             return;
         }
@@ -79,15 +82,19 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
             searcher.HasEnergyField = true;
         }
 
+        var quest = HiddenPlaceQuest(searcher, rod.ItemInstance.Item);
         await searcher.UseUpOneAsync(inventoryService, rod);
         var x = searcher.EnergyFieldX;
         var y = searcher.EnergyFieldY;
         var dx = x - searcher.PositionX;
         var dy = y - searcher.PositionY;
         var packets = new List<IPacket> { searcher.GenerateEff(SearchEffect) };
-        if (Math.Sqrt(dx * dx + dy * dy) <= FindingRange)
+        var found = Math.Sqrt(dx * dx + dy * dy) <= FindingRange;
+        if (found)
         {
-            searcher.EnergyFieldFound = true;
+            // The next quest hides its own place, so its search starts over.
+            searcher.HasEnergyField = quest == null;
+            searcher.EnergyFieldFound = quest == null;
             packets.Add(searcher.GenerateSayi(SayColorType.Yellow, Game18NConstString.DiscoveredEnergyField));
             packets.Add(searcher.GenerateEff(FoundEffect));
             packets.Add(new GroundEffectPacket { Effect = FoundGroundEffect, XYCoordinates = FoundGroundId, MapX = (ushort)x, MapY = (ushort)y });
@@ -112,6 +119,10 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
             Value = 0,
             SecondValue = 0
         });
+        if (found && quest != null)
+        {
+            await questService.CompleteQuestAsync(searcher, quest);
+        }
     }
 
     public bool CanRaise(PlayerComponentBundle owner, ItemDto stone) =>
@@ -205,6 +216,12 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
             await map.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = visualId });
         }
     }
+
+    private static CharacterQuest? HiddenPlaceQuest(PlayerComponentBundle searcher, ItemDto rod) =>
+        rod.EffectValue == FindsQuestPlaces
+            ? searcher.Quests.Values.FirstOrDefault(q => q.ObjectivesCompletedOn == null && q.CompletedOn == null
+                && q.Quest.HidesItsPlace && q.Quest.TargetMap == searcher.MapInstance.Map.MapId)
+            : null;
 
     private IEnumerable<ItemDto> Stones(short mapId) =>
         itemCatalog.GetItemsWithEffect(ItemEffectType.HiddenTimeSpaceStone).Where(s => s.HiddenTimeSpaceMapId == mapId);

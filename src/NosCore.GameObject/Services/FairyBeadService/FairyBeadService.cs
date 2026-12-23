@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Dto;
+using System.Linq;
+using System.Collections.Generic;
 using System;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -23,7 +26,7 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
 
     public FairyStored? Store(PlayerComponentBundle character, short beadSlot, NoscorePocketType fairyPocket, short fairySlot)
     {
-        if (character.InExchangeOrShop || fairyPocket != NoscorePocketType.Equipment)
+        if (fairyPocket != NoscorePocketType.Equipment)
         {
             return null;
         }
@@ -41,6 +44,10 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         bead.HoldingVNum = fairy.ItemVNum;
         bead.ElementRate = fairy.ElementRate;
         bead.BoundCharacterId = fairy.BoundCharacterId;
+        bead.Upgrade = fairy.Upgrade;
+        bead.IsOvercharged = fairy.IsOvercharged;
+        bead.IsRestored = fairy.IsRestored;
+        CopyOptions(fairy, bead);
         var remaining = inventoryService.RemoveItemAmountFromInventory(character, 1, fairyItem.ItemInstanceId);
         return new FairyStored(fairyItem, remaining, beadItem);
     }
@@ -50,6 +57,13 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         var fairy = (WearableInstance)itemProvider.Create(bead.HoldingVNum ?? throw new InvalidOperationException("The bead is empty."), 1);
         fairy.ElementRate = bead.ElementRate;
         fairy.BoundCharacterId = bead.BoundCharacterId;
+        fairy.Upgrade = bead.Upgrade;
+        fairy.IsOvercharged = bead.IsOvercharged;
+        fairy.IsRestored = bead.IsRestored;
+        CopyOptions(bead, fairy);
         return fairy;
     }
+
+    private static void CopyOptions(IItemWithOptions from, IItemWithOptions to) =>
+        to.ChangeOptions((from.EquipmentOptions ?? []).Select(o => o.CopyFor(to.Id)));
 }

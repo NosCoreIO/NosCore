@@ -35,6 +35,9 @@ namespace NosCore.Database.Entities
 
         public short? WingSkin { get; set; }
 
+        // The number the client knows this mail by, unique within its box.
+        public short? BoxNumber { get; set; }
+
         public Instant Date { get; set; }
 
         public bool IsOpened { get; set; }

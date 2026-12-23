@@ -31,6 +31,7 @@ namespace NosCore.Parser.Parsers
         // One line names every map from startMapId to endMapId.
 
         private readonly ILogger<MapParser> _logger = loggerFactory.CreateLogger<MapParser>();
+        private const short NosVille = 1;
         private readonly string _fileMapIdDat = $"{Path.DirectorySeparatorChar}MapIDData.dat";
         private readonly string _folderMap = $"{Path.DirectorySeparatorChar}map";
 
@@ -72,21 +73,27 @@ namespace NosCore.Parser.Parsers
                 MapId = short.Parse(file.Name),
                 Data = File.ReadAllBytes(file.FullName),
                 ShopAllowed = short.Parse(file.Name) == 147,
-                Arena = short.Parse(file.Name) switch
-                {
-                    2006 => ArenaType.Individual,
-                    2106 => ArenaType.Family,
-                    _ => ArenaType.None
-                }
+                AllowsSignposts = short.Parse(file.Name) == NosVille,
+                Arena = MapArenas.ByMapId.GetValueOrDefault(short.Parse(file.Name), ArenaType.None)
             }).ToList();
 
-            // A map the server shows on another map's grid has no file of its own: it is a copy of the grid
-            // under its own id, so it holds its own NPCs while the client draws the grid.
+            // A map the server shows on another map's grid is a copy of the grid under its own id, so it holds
+            // its own NPCs while the client draws the grid. Where the map also has a file, the client never
+            // loads it there: what stands on the map was recorded on the grid.
             var files = maps.ToDictionary(m => m.MapId);
+            var fileData = maps.ToDictionary(m => m.MapId, m => m.Data);
             foreach (var (shown, grid) in ShownMaps.Grids(packets))
             {
-                if (files.ContainsKey(shown) || !files.TryGetValue(grid.MapId, out var gridMap))
+                if (!files.TryGetValue(grid.MapId, out var gridMap) || !fileData.TryGetValue(grid.MapId, out var gridData))
                 {
+                    continue;
+                }
+
+                if (files.TryGetValue(shown, out var file))
+                {
+                    file.GridMapId = grid.MapId;
+                    file.Data = gridData;
+                    file.Music = grid.Music;
                     continue;
                 }
 
@@ -97,6 +104,25 @@ namespace NosCore.Parser.Parsers
                     MapType = gridMap.MapType,
                     MapId = shown,
                     GridMapId = grid.MapId,
+                    Data = gridData,
+                    Arena = ArenaType.None
+                });
+            }
+
+            foreach (var (shown, (gridMapId, music)) in ShownMaps.Known)
+            {
+                if (maps.Any(m => m.MapId == shown) || !files.TryGetValue(gridMapId, out var gridMap))
+                {
+                    continue;
+                }
+
+                maps.Add(new MapDto
+                {
+                    NameI18NKey = dictionaryId.FirstOrDefault(s => s.MapId == shown)?.NameI18NKey ?? string.Empty,
+                    Music = music,
+                    MapType = gridMap.MapType,
+                    MapId = shown,
+                    GridMapId = gridMapId,
                     Data = gridMap.Data,
                     Arena = ArenaType.None
                 });

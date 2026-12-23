@@ -241,6 +241,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private async Task TheTattooShouldBeStored_(short vnum)
         {
             var characterId = Session.Character.CharacterId;
+            await World.Create<NosCore.GameObject.Services.SkillService.SkillService>().SaveAsync(Session.Character);
             Assert.IsNotNull(await World.CharacterSkillDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.SkillVNum == vnum));
         }
 

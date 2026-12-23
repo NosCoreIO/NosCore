@@ -5,12 +5,17 @@
 //
 
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapChangeService.Arrival;
+using NosCore.GameObject.Services.WorldEntryService;
+using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -81,6 +86,39 @@ namespace NosCore.GameObject.Tests.Services.MateService
             CollectionAssert.AreEqual(
                 new[] { VisualType.Player, VisualType.Player, VisualType.Npc },
                 pinit.PinitSubPackets.NotNull().Select(s => s.NotNull().VisualType).ToArray());
+        }
+
+        [TestMethod]
+        public async Task TheBarsFollowTheList()
+        {
+            var other = await World.CreateSessionAsync();
+            var group = new Group(GroupType.Group, World.SessionGroupFactory);
+            _session.Character.JoinGroup(group);
+            other.Character.JoinGroup(group);
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            _session.LastPackets.Clear();
+
+            await _session.Character.SendPartyPanelAsync();
+
+            var sent = _session.LastPackets.ToList();
+            Assert.IsInstanceOfType<PinitPacket>(sent.First());
+            CollectionAssert.AreEqual(new[] { other.Character.VisualId, pet.MateTransportId },
+                sent.Skip(1).Cast<PstPacket>().Select(bar => bar.VisualId).ToArray());
+        }
+
+        // Entering the game and arriving on a map send the bars at their own place in a longer burst.
+        [TestMethod]
+        public void NobodySendsTheListWithoutTheBars()
+        {
+            const BindingFlags declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static
+                | BindingFlags.DeclaredOnly;
+            var senders = typeof(GroupPackets).Assembly.GetTypes()
+                .Where(type => type.GetMethods(declared).SelectMany(MethodCalls.In)
+                    .Any(called => called.DeclaringType == typeof(GroupPackets) && called.Name == nameof(GroupPackets.GeneratePinit)))
+                .Select(type => type.DeclaringType ?? type).Distinct();
+
+            CollectionAssert.AreEquivalent(new[] { typeof(GroupPackets), typeof(PartyPanelStep), typeof(PanelArrivalStep) }, senders.ToList());
         }
     }
 }

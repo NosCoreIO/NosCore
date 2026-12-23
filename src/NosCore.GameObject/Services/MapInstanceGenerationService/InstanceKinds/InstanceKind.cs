@@ -6,6 +6,7 @@
 
 using System.Collections.Frozen;
 using System.Linq;
+using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Packets.Enumerations;
 
@@ -32,6 +33,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // position are remembered for the next login.
         public virtual bool IsOpenWorld => false;
 
+        // How long after a portal the next one stays shut.
+        public virtual Duration PortalWait => Duration.FromSeconds(4);
+
         public virtual bool RespawnsMonsters => true;
 
         public virtual bool DespawnsDroppedItems => true;
@@ -40,6 +44,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         public virtual bool ReservesDrops => true;
 
         public virtual bool DropsGold => false;
+
+        // Whether killed monsters leave the items of their own and their map's drop lists.
+        public virtual bool DropsItems => true;
 
         public virtual bool AllowsCapture => false;
 

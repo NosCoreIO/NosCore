@@ -19,7 +19,7 @@ public class FamilyNotificationDisconnectHandler(IPubSubHub pubSubHub) : ISessio
             return Task.CompletedTask;
         }
 
-        return pubSubHub.SendMessageAsync(new FamilyMemberConnectionData
+        return pubSubHub.AnnounceAsync(new FamilyMemberConnectionData
         {
             FamilyId = family.FamilyId,
             CharacterId = session.Character.CharacterId,

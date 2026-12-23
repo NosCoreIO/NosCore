@@ -8,14 +8,22 @@ on:
   # Nightly, the only run that plays the time-space sweep.
   schedule:
     - cron: '17 15 * * *'
+  # A manual run checks a branch that has no pull request against master, such as one stacked on another.
   workflow_dispatch:
+    inputs:
+      sweep:
+        description: Also play every time-space, as the nightly run does
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   pull-requests: read
 
+# A new push to a pull request cancels its running checks. Pushes to master queue instead, and a newer
+# one replaces any still waiting, since its run covers every commit before it.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref) || github.run_id }}
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('{0}-{1}-{2}', github.workflow, github.event_name, github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -28,39 +36,67 @@ env:
     2 NosCore.Core.Tests
     2 NosCore.WebApi.Tests
     2 NosCore.Persistence.Tests
+    2 NosCore.ReplyComparison.Tests
+    2 NosCore.QuestCheck.Tests
     3 NosCore.PacketHandlers.Tests
   # Scenarios are dealt longest first, each to the end-to-end process with the least work so far. A
-  # scenario not listed here is counted as E2E_DEFAULT_SECONDS; the times are from a local run, and only
-  # their order of size matters.
+  # scenario not listed here is counted as E2E_DEFAULT_SECONDS. The times are from a CI run, where each
+  # worker lists its slowest scenarios at the end of its log.
   E2E_SECONDS: |
-    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 375
-    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 345
-    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 280
-    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 277
-    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 152
-    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 92
-    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 92
-    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 21
-    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 180
-    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 155
-    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 145
-    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 120
-    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 100
-    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 95
-    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 95
-    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 90
-    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 70
-    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 35
+    RestartTests.EveryServerStopsSoonAfterItIsAskedTo 30
+    RestartTests.AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession 42
+    RestartTests.APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain 42
+    RestartTests.PlayersStayOnlineWhileTheMasterRestarts 52
+    RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 57
+    RestartTests.MaintenanceOutlastsAMasterRestart 33
+    RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 38
+    RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 24
+    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 57
+    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 56
+    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 52
+    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 52
+    TimeSpacePlaythroughTests.TimeSpace630CanBePlayedToMissionClear 42
+    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 38
+    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 36
+    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 35
+    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 32
+    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 29
+    TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 27
+    TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 25
+    Act4Tests.AWhisperFromGlacernonNamesTheAct4Channel 22
+    TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 20
+    TimeSpacePlaythroughTests.TimeSpace631CanBePlayedToMissionClear 20
+    Act4Tests.TheShipmasterTurnsAwaySomeoneShortOfTheFare 19
+    Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 19
+    InstantCombatTests.ASignedUpPlayerFightsTheWavesGetsThePrizeInTheBagAndIsSentBackWhenTimeRunsOut 18
+    TimeSpacePlaythroughTests.TimeSpace61CanBePlayedToMissionClear 18
+    Act4Tests.AGuardianLeavesItsOwnSideAloneAndFightsTheOther 18
+    TimeSpacePlaythroughTests.TimeSpace80CanBePlayedToMissionClear 17
+    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 17
+    MaintenanceTests.AScheduledMaintenanceWarnsThePlayersAndThenDisconnectsThem 16
+    TimeSpacePlaythroughTests.TimeSpace51CanBePlayedToMissionClear 16
+    AreaSkillTests.WithoutAListOnlyTheTargetIsStruck 15
+    MinilandTests.WhatWasTakenAwayFromAMinilandStaysAwayWhenItsOwnerComesBack 15
+    ArenaTests.SayingYesWithoutTheFeeIsRefusedAndKeepsTheCharacterInTown 15
+    NpcShopTests.ThePriceShownToSomeoneOfIllReputeIsThePriceCharged 14
+    TimeSpacePlaythroughTests.TimeSpace59CanBePlayedToMissionClear 12
+    BazaarTests.ASellerOnAnotherChannelIsToldWhatWasSold 12
+    TalentArenaTests.ABenchedFighterCannotCall 12
+    TimeSpaceRunTests.ClearingEveryRoomScoresTheRun 11
+    BankTests.AWithdrawalThatWouldPassTheMostACharacterCarriesIsRefused 11
+    TalentArenaTests.AFighterInTheRingCallsATeammateIn 11
+    TimeSpacePlaythroughTests.TimeSpace629CanBePlayedToMissionClear 10
+    BankTests.AWithdrawalOfMoreThanIsInTheBankIsRefused 10
+    GeneratedHandlersTests.TheHandlersInAServerProjectAreTheOnesItGenerates 25
     SheepFarmTests.APlayerWhoSaysYesIsTakenToTheFarmAndCatchesASheepThere 40
-    RaidTests.ATeamThatBeatsTheBossIsRewardedAndAdvancesItsFamilyMission 30
-    Act4Tests.TheShipTakesAPassengerToGlacernonForTheFare 25
-    Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 25
-    StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 25
-  E2E_DEFAULT_SECONDS: 2
+  E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110
+  # A time-space played in loser mode may take ten minutes of its own.
+  E2E_SCENARIO_MINUTES: 15
+  E2E_HANG_MINUTES: 20
   # Seconds each shard spends on its unit test projects first, so its processes start that far behind.
-  E2E_HEAD_START: 140 95 100 55
+  E2E_HEAD_START: 170 125 155 55
   # End-to-end processes each shard runs at once, each with its own database and servers.
   E2E_WORKERS: 2
 
@@ -70,7 +106,7 @@ jobs:
   tests:
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.sweep) && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -111,34 +147,61 @@ jobs:
         missing=$(ls -d test/*/ | xargs -n1 basename | grep -vxe NosCore.EndToEnd.Tests -e NosCore.Tests.Shared | grep -vxFf <(awk '{ print $2 }' <<< "$UNIT_TESTS") || true)
         if [ -n "$missing" ]; then echo "::error::Add to UNIT_TESTS: $missing"; exit 1; fi
 
-    # A pull request that only touches documentation or other test projects cannot change what a
-    # lane checks, so that lane is skipped.
+    # A pull request runs only the test projects that build on a project it changes, and the
+    # end-to-end scenarios only when they do. A change outside src/ and test/ projects runs everything.
     - name: Choose lanes
       id: lanes
       env:
         GH_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
       run: |
-        e2e=true; unit=true
-        if [ -n "$PR" ] && files=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
-          docs='^(documentation/|.*\.md$)'
-          grep -Evq "$docs|^test/" <<< "$files" || grep -Eq '^test/NosCore\.(EndToEnd\.Tests|Tests\.Shared)/' <<< "$files" || e2e=false
-          grep -Evq "$docs|^test/NosCore\.EndToEnd\.Tests/" <<< "$files" || unit=false
-          # Parser tests read the dat documentation, and the analyzer release notes are build inputs.
-          if grep -Eq '^documentation/dat/|AnalyzerReleases\..*\.md$' <<< "$files"; then e2e=true; unit=true; fi
+        projects=$(awk '{ print $2 }' <<< "$UNIT_TESTS" | sort)
+        affected=$(printf '%s\n' $projects NosCore.EndToEnd.Tests)
+        # The file list describes the pull request as it is now, so it is only used while the run checks
+        # that head and the list is complete (the files endpoint stops at 3000).
+        if [ -n "$PR" ] && pull=$(gh api "repos/${{ github.repository }}/pulls/$PR" --jq '"\(.head.sha) \(.changed_files)"') \
+          && listed=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[] | [.filename, .previous_filename // ""] | @tsv') \
+          && [ -n "$listed" ] && [ "$pull" = "$HEAD $(grep -c . <<< "$listed")" ]; then
+          files=$(tr '\t' '\n' <<< "$listed" | grep .)
+          changed=; everything=false
+          while read -r file; do
+            # Parser tests read the dat documentation, and the analyzer release notes are build inputs.
+            if [[ $file =~ ^documentation/dat/ || $file =~ AnalyzerReleases\..*\.md$ ]]; then everything=true
+            elif [[ $file =~ ^documentation/ || $file =~ \.md$ ]]; then :
+            elif [[ $file =~ ^(src|test)/([^/]+)/ ]] && [ -f "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/${BASH_REMATCH[2]}.csproj" ]; then changed+="${BASH_REMATCH[2]}"$'\n'
+            else everything=true
+            fi
+          done <<< "$files"
+          if [ "$everything" = false ]; then
+            # "dependency dependent" for every project folder a project file includes something from.
+            edges=$(grep -oE 'Include="[^"]*"' src/*/*.csproj test/*/*.csproj tools/*/*.csproj \
+              | awk -F: '{ split($1, path, "/"); s = $2; while (match(s, /NosCore[A-Za-z.]*\\/)) { print substr(s, RSTART, RLENGTH - 1), path[2]; s = substr(s, RSTART + RLENGTH) } }')
+            affected=$(grep . <<< "$changed" | sort -u)
+            while :; do
+              next=$( (echo "$affected"; awk 'NR == FNR { a[$1]; next } $1 in a { print $2 }' <(echo "$affected") <(echo "$edges")) | grep . | sort -u)
+              [ "$next" = "$affected" ] && break
+              affected=$next
+            done
+            # Its translation tests look for each key's use in every source file of the repository.
+            if [ -n "$affected" ]; then affected=$(printf '%s\n' $affected NosCore.Core.Tests | sort -u); fi
+          fi
         fi
+        e2e=$(grep -qx NosCore.EndToEnd.Tests <<< "$affected" && echo true || echo false)
+        unit=$(awk -v s="$SHARD" '$1 == s { print $2 }' <<< "$UNIT_TESTS" | grep -xFf <(echo "$affected") | paste -sd' ' || true)
         echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
         echo "unit=$unit" >> "$GITHUB_OUTPUT"
-        echo "End-to-end: $e2e, unit tests: $unit"
+        echo "Affected projects: $(paste -sd' ' <<< "$affected")"
+        echo "End-to-end: $e2e, unit tests on this shard: ${unit:-none}"
 
     - name: Setup .NET
-      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit != ''
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.x
 
     - name: Cache NuGet packages
-      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit != ''
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
@@ -148,26 +211,28 @@ jobs:
 
     - name: Build
       id: build
-      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit != ''
       run: dotnet build NosCore.sln
 
     - name: Unit tests
       id: unit
-      if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.unit == 'true' }}
+      if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.unit != '' }}
       # The order is shuffled on every run. To replay a failing order, pass the seed printed here:
       # dotnet test <project> -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=<seed>
+      env:
+        PROJECTS: ${{ steps.lanes.outputs.unit }}
       run: |
         seed=$(shuf -i 1-2147483647 -n 1)
         echo "Test order seed: $seed"
         status=0
-        for project in $(awk -v s="$SHARD" '$1 == s { print $2 }' <<< "$UNIT_TESTS"); do
+        for project in $PROJECTS; do
           dotnet test "test/$project/$project.csproj" --no-build \
             --filter TestCategory!=OPTIONAL-TEST --logger GitHubActions \
             /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:ExcludeByAttribute='GeneratedCodeAttribute' /p:ExcludeByAttribute='Obsolete' /p:ExcludeByAttribute='CompilerGeneratedAttribute' /p:CoverletOutput="$GITHUB_WORKSPACE/coverage/$project.opencover.xml" \
             -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=$seed \
             || status=1
         done
-        echo "flags=$(awk -v s="$SHARD" '$1 == s { print $2 }' <<< "$UNIT_TESTS" | paste -sd,)" >> "$GITHUB_OUTPUT"
+        echo "flags=${PROJECTS// /,}" >> "$GITHUB_OUTPUT"
         exit $status
 
     - name: Upload coverage to Codecov
@@ -181,14 +246,14 @@ jobs:
     - name: End-to-end scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       env:
-        EVENT: ${{ github.event_name }}
+        SWEEP: ${{ github.event_name == 'schedule' || inputs.sweep }}
       run: |
         tests=$(awk '/\[TestMethod/ { test = 1 } test && match($0, /public async Task [A-Za-z0-9_]+\(/) { name = substr($0, RSTART + 18, RLENGTH - 19); f = FILENAME; sub(".*/", "", f); sub("\\.cs$", "", f); print f "." name; test = 0 }' \
           $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
         declared=$(grep -r --include='*.cs' '\[TestMethod' test/NosCore.EndToEnd.Tests/Scenarios | wc -l)
         if [ "$(wc -l <<< "$tests")" -ne "$declared" ]; then echo "::error::Found $(wc -l <<< "$tests") of $declared scenarios; each must be a public async Task."; exit 1; fi
-        # Playing every time-space takes about 18 minutes a worker, so pushes and pull requests leave it to the nightly run.
-        if [ "$EVENT" != schedule ] && [ "$EVENT" != workflow_dispatch ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
+        # Playing every time-space takes about 18 minutes a worker, so other runs leave it to the nightly run.
+        if [ "$SWEEP" != true ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
         # Every shard works out the same plan: one "process test" line per scenario, process = shard * E2E_WORKERS + worker.
         # The plan must not depend on anything a shard works out on its own, such as its lanes,
         # or two shards could each leave a scenario to the other; so the head starts always count.
@@ -205,9 +270,13 @@ jobs:
         for worker in $(seq 0 $((E2E_WORKERS - 1))); do
           filter=$(awk -v p="$((SHARD * E2E_WORKERS + worker))" '$1 == p { printf "%sFullyQualifiedName=NosCore.EndToEnd.Tests.Scenarios.%s", (c++ ? "|" : ""), $2 }' <<< "$plan")
           if [ -z "$filter" ]; then continue; fi
+          # A worker's output is printed only once it ends, so a hung scenario must fail well inside the job's limit;
+          # the hang timeout catches what the scenario limit can't, such as an assembly cleanup.
           NOSCORE_E2E_WORKER=$worker NOSCORE_E2E_WORKERS=$E2E_WORKERS \
-            dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions --filter "$filter" \
-            > "e2e-$worker.log" 2>&1 &
+            dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions \
+            --logger "trx;LogFileName=$PWD/e2e-$worker.trx" --filter "$filter" \
+            --blame-hang-timeout "$E2E_HANG_MINUTES"m --blame-hang-dump-type none \
+            -- MSTest.TestTimeout=$((E2E_SCENARIO_MINUTES * 60000)) > "e2e-$worker.log" 2>&1 &
           pids[$worker]=$!
         done
         status=0
@@ -216,14 +285,21 @@ jobs:
           echo "::group::End-to-end worker $worker"
           cat "e2e-$worker.log"
           echo "::endgroup::"
+          # The slowest scenarios, to keep E2E_SECONDS in step.
+          echo "::group::Slowest scenarios of worker $worker"
+          grep -oE 'testName="[^"]+"[^>]* duration="[0-9:.]+"' "e2e-$worker.trx" 2>/dev/null \
+            | sed -E 's/testName="([^"]+)".* duration="([0-9]+):([0-9]+):([0-9.]+)"/\2 \3 \4 \1/' \
+            | awk '{ printf "%6.1f %s\n", $1 * 3600 + $2 * 60 + $3, $4 }' | sort -rn | head -25 || true
+          echo "::endgroup::"
         done
         exit $status
 
   # The branch protection requires a check named build; it passes only when every lane did.
+  # It only reads the shards' result, so it takes the small runner rather than waiting for a full one.
   build:
     if: always()
     needs: [tests]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
     - name: Every lane passed
       run: test "${{ needs.tests.result }}" = success

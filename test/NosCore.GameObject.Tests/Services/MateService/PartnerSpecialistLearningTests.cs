@@ -9,9 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NodaTime;
 using NosCore.Algorithm.PartnerSkillRankService;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -21,8 +19,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
-using NosCore.GameObject.Services.UpgradeService;
-using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Chats;
@@ -70,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<IPartnerSkillRankService>(new PartnerSkillRankService());
             _random = World.Random;
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
+            _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }
 
         [TestMethod]

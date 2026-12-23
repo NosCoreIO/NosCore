@@ -17,6 +17,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.DodgeMeteorService;
@@ -66,6 +67,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private ScriptedInstanceRun? _run;
         private int _fallsAt = 5;
         private int _draws;
+        private int _castsAfter = 700;
         private (int First, int Count)? _only;
         private int _armed;
         private int _seen;
@@ -114,11 +116,12 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
                 var meteor = _draws++ / 2;
                 return _only is var (first, count) && (meteor < first || meteor >= first + count) ? 0 : _fallsAt;
             });
+            World.Random.Setup(r => r.Next(DodgeMeteor.CastAfterAtLeast, DodgeMeteor.CastAfterAtMost + 1)).Returns(() => _castsAfter);
             _transformation.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()))
-                .Callback((ClientSession session, int look) => session.Character.MonsterMorph = look)
+                .Callback((ClientSession session, int look) => session.Character.TakeMonsterForm(look))
                 .Returns(Task.CompletedTask);
             _transformation.Setup(t => t.RemoveMonsterFormAsync(It.IsAny<ClientSession>()))
-                .Callback((ClientSession session) => session.Character.MonsterMorph = 0)
+                .Callback((ClientSession session) => session.Character.LeaveMonsterForm())
                 .Returns(Task.CompletedTask);
             var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
             var script = new OneRoom();
@@ -263,9 +266,9 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
-        public async Task AMeteorCastsAtAPlayerASecondAfterItAppears()
+        public async Task AMeteorCastsAtAPlayerSoonAfterItAppears()
         {
-            await new Spec("A second after a wave appears each of its meteors casts its skill at one of the players, the players in turn")
+            await new Spec("Within a second and a half of a wave each of its meteors casts its skill at one of the players, the players in turn")
                 .GivenAsync(TheRaidBeginsAsync)
                 .AndAsync(TheFirstRoundBeginsAsync)
                 .AndAsync(_SecondsPassAsync, 2)
@@ -278,9 +281,9 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
-        public async Task AHeavyMeteorBurstsTwoSecondsAfterItAppears()
+        public async Task AHeavyMeteorBurstsShortlyAfterItsCast()
         {
-            await new Spec("Two seconds after it appears a heavy meteor bursts on itself and is gone, while the others still wait")
+            await new Spec("1.3 seconds after its cast a heavy meteor bursts on itself and is gone, while the others still wait")
                 .GivenAsync(TheRaidBeginsAsync)
                 .AndAsync(TheFirstRoundBeginsAsync)
                 .AndAsync(_SecondsPassAsync, 3)
@@ -292,15 +295,36 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
-        public async Task AMeteorBurstsFourSecondsAfterItAppears()
+        public async Task AMeteorBurstsLongerAfterItsCast()
         {
-            await new Spec("Four seconds after it appears a meteor bursts on itself and is gone")
+            await new Spec("2.85 seconds after its cast a meteor bursts on itself and is gone")
                 .GivenAsync(TheRaidBeginsAsync)
                 .AndAsync(TheFirstRoundBeginsAsync)
                 .AndAsync(_SecondsPassAsync, 5)
                 .Then(_MeteorsShouldHaveBurst, 4)
                 .WhenAsync(_SecondsPassAsync, 1)
                 .Then(_MeteorsOfKind_ShouldHaveBurstWithSkill_Effect_Wait_, 12, (short)2116, (short)1264, (short)4021, (short)20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(300, 1600)]
+        [DataRow(1600, 2900)]
+        public async Task TheCastAndTheBurstDoNotWaitForTheRunsTick(int casts, int bursts)
+        {
+            await new Spec("A meteor casts at the moment drawn for it and a heavy one bursts 1.3 seconds later, between two ticks of the run")
+                .Given(EveryMeteorCasts_MillisecondsAfterItAppears, casts)
+                .AndAsync(TheRaidBeginsAsync)
+                .AndAsync(TheFirstRoundBeginsAsync)
+                .AndAsync(_SecondsPassAsync, 2)
+                .WhenAsync(_MillisecondsPassWithoutATickAsync, casts - 100)
+                .Then(_CastsShouldHaveBeenSeen, 0)
+                .WhenAsync(_MillisecondsPassWithoutATickAsync, 100)
+                .Then(_CastsShouldHaveBeenSeen, 16)
+                .WhenAsync(_MillisecondsPassWithoutATickAsync, bursts - casts - 100)
+                .Then(_MeteorsShouldHaveBurst, 0)
+                .WhenAsync(_MillisecondsPassWithoutATickAsync, 100)
+                .Then(_MeteorsShouldHaveBurst, 4)
                 .ExecuteAsync();
         }
 
@@ -511,7 +535,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         private async Task TheSignUpClosesOnARaidAsync()
         {
             await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { HasStarted: true });
+            await UntilAsync(() => _run is { IsUnderWay: true });
             _map.MapInstanceType = MapInstanceType.DodgeMeteorInstance;
             // Queued behind the start, so the script's countdown has reached the host once this returns.
             await Run.RunHostAsync(() => Task.CompletedTask);
@@ -530,12 +554,30 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             await TheSignUpClosesOnARaidAsync();
         }
 
-        private void Player_IsTransformed(int player) => _players[player].Character.UseSp = true;
+        private void Player_IsTransformed(int player) => _players[player].Character.Transform();
 
         private async Task TheWaitRunsDownTo_SecondsAsync(int left)
         {
             World.Clock.AdvanceSeconds((int)Wait.TotalSeconds - left);
-            await Run.Host.TickAsync(Run);
+            await RunTicksAsync();
+        }
+
+        // Through the run's queue, as the world does it: the meteors are looked at there between the ticks.
+        private Task RunTicksAsync() => Run.RunHostAsync(() => Run.Host.TickAsync(Run));
+
+        private void EveryMeteorCasts_MillisecondsAfterItAppears(int milliseconds) => _castsAfter = milliseconds;
+
+        // Nothing here ticks the run: only the raid's own look at its meteors runs.
+        private async Task _MillisecondsPassWithoutATickAsync(int milliseconds)
+        {
+            _seen = Broadcast().Count();
+            for (var passed = 0; passed < milliseconds; passed += 100)
+            {
+                var armed = World.Clock.ArmedTimers;
+                World.Clock.AdvanceMilliseconds(100);
+                await World.Clock.WhenArmedAsync(armed - 1);
+                await Run.RunHostAsync(() => Task.CompletedTask);
+            }
         }
 
         private Task TheFirstRoundBeginsAsync() => TheWaitRunsDownTo_SecondsAsync(0);
@@ -547,7 +589,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             for (var i = 0; i < seconds; i++)
             {
                 World.Clock.AdvanceSeconds(1);
-                await Run.Host.TickAsync(Run);
+                await RunTicksAsync();
                 await Run.Host.HudTickAsync(Run);
             }
         }
@@ -588,7 +630,7 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             character.PositionY = (short)y;
         }
 
-        // The heavy meteors burst two seconds after the wave appeared, the others two seconds later.
+        // Cast 0.7 s after the wave, the heavy meteors have burst two seconds after it, the others four.
         private Task TheMeteorsOfSkill_BurstAsync(short skill) => _SecondsPassAsync(skill == DodgeMeteor.HeavyMeteor.Skill ? 2 : 4);
 
         private async Task Player_FallsAsync(int player)

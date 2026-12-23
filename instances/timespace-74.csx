@@ -12,7 +12,7 @@
 // - The bonus mark (effect 826) sits on the monster the trace first showed it on.
 public class TimeSpace74 : TimeSpaceScript
 {
-    public TimeSpace74() : base(74, "Qui est l'ennemi ?")
+    public TimeSpace74() : base(74, LanguageKey.TIMESPACE_74_TITLE)
     {
         Levels(76, 99);
         Start(9, 14);

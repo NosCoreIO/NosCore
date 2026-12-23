@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -24,12 +25,15 @@ namespace NosCore.GameObject.Messaging
 
     // Every class with a public Handle or HandleAsync taking one event handles it (see GameEventRoutes);
     // a keyed event reaches only the handlers of its keys and those without any.
-    // Each raise builds the handlers from the container, like a message handler, and runs them one
-    // after another; one that throws is logged and the next still runs. Like a packet handler,
-    // they run on the subject's map unless the raiser already holds one.
+    // A handler is built from the container the first time it runs and then kept, because building one can
+    // mean building hundreds of services; handlers and their services hold no state of their own.
+    // Handlers run one after another; one that throws is logged and the next still runs. Like a packet
+    // handler, they run on the subject's map unless the raiser already holds one.
     public sealed class GameEventDispatcher(IServiceProvider services, ILogger<GameEventDispatcher> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IGameEventDispatcher
     {
+        private readonly ConcurrentDictionary<object, object> _handlers = new(ReferenceEqualityComparer.Instance);
+
         public async Task RaiseAsync<TEvent>(TEvent gameEvent) where TEvent : IGameEvent
         {
             if (gameEvent is IPlayerEvent { PlayerHasLeft: true })
@@ -65,7 +69,9 @@ namespace NosCore.GameObject.Messaging
             {
                 try
                 {
-                    await handler.Handle(handler.Create(services), gameEvent);
+                    var instance = _handlers.GetOrAdd(handler,
+                        static (route, provider) => ((GameEventRoute<TEvent>)route).Create(provider), services);
+                    await handler.Handle(instance, gameEvent);
                 }
                 catch (Exception ex)
                 {

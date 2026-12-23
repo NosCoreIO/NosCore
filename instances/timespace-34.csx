@@ -1,6 +1,6 @@
 public class TimeSpace34 : TimeSpaceScript
 {
-    public TimeSpace34() : base(34, "La salle du trésor")
+    public TimeSpace34() : base(34, LanguageKey.TIMESPACE_34_TITLE)
     {
         Levels(44, 99);
         Start(11, 11);

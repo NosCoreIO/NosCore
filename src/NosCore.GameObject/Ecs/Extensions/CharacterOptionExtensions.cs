@@ -32,6 +32,8 @@ public static class CharacterOptionExtensions
             case GopPacketType.MinilandInviteBlocked: player.MinilandInviteBlocked = value; break;
             case GopPacketType.HatInVisible: player.HatInvisible = value; break;
             case GopPacketType.LockInterface: player.LockInterface = value; break;
+            case GopPacketType.ToggleCooldown: player.ToggleCooldown = value; break;
+            case GopPacketType.ToggleHp: player.ToggleHp = value; break;
             default: throw new ArgumentOutOfRangeException(nameof(option), option, null);
         }
     }

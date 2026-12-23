@@ -37,6 +37,8 @@ namespace NosCore.Database.Entities
         // Kill gold on a map of this type is multiplied by this; 0 leaves it as it is.
         public byte GoldMultiplier { get; set; }
 
+        public bool GivesChampionExperience { get; set; }
+
         public short? ZoneCardId { get; set; }
 
         public virtual RespawnMapType? RespawnMapType { get; set; }

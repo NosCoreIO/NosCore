@@ -49,7 +49,7 @@ public class MinilandSignpostHandlerTests
         World.UseReal<IMinilandSignpostService, MinilandSignpostService>();
         _handler = World.Create<MinilandSignpostHandler>();
         _session = await World.CreateSessionAsync();
-        _nosVille = World.GetBaseMap(MinilandSignpostService.NosVilleMapId);
+        _nosVille = World.GetBaseMap(TestWorld.ShopMapId);
         _session.Character.MapInstance = _nosVille;
         _session.Character.PositionX = 5;
         _session.Character.PositionY = 7;

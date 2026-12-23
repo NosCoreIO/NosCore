@@ -74,7 +74,7 @@ namespace NosCore.MasterServer
                 var app = BuildApp(args);
                 await app.Services.GetRequiredService<IBazaarRegistry>().LoadAsync();
                 await app.Services.GetRequiredService<IParcelRegistry>().LoadAsync();
-                await app.RunAsync();
+                await app.RunOrGenerateHandlersAsync(args);
             }, false);
         }
 
@@ -87,7 +87,7 @@ namespace NosCore.MasterServer
             ConsoleHelper.SetTitle(Title);
             Logger.PrintHeader(ConsoleText);
 
-            builder.Host.UseSerilog();
+            builder.Host.UseNosCoreLogging("NosCore.MasterServer");
             builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
             builder.Host.ConfigureContainer<ContainerBuilder>(InitializeContainer);
 
@@ -112,8 +112,8 @@ namespace NosCore.MasterServer
                 ?? throw new InvalidOperationException("The MasterConfiguration section could not be read.");
 
             services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(masterConfiguration.WebApi.Port));
-            DatabaseReadiness.EnsureUpToDate(masterConfiguration.Database.ConnectionString);
-            services.AddNosCoreContext(masterConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(masterConfiguration.Database.ConnectionString);
+            services.AddNosCoreContext(masterConfiguration.Database.ConnectionString, model);
             services.AddSystemClock();
             services.AddMasterHubs();
             services.AddTransient(static provider => ActivatorUtilities.CreateInstance<PubSubHub>(provider));

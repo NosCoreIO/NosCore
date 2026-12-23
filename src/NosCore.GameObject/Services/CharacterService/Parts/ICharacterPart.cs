@@ -9,9 +9,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService.Parts;
 
-// One piece of a character that is stored apart from its row. Parts load by ascending Order:
-// those below zero before max HP/MP are worked out, the others after. They save in the same
-// order, inside one transaction.
+// One piece of a character that is stored apart from its row. Parts load by ascending Order,
+// all before max HP/MP are worked out, and save in the same order inside one transaction.
 public interface ICharacterPart
 {
     int Order { get; }

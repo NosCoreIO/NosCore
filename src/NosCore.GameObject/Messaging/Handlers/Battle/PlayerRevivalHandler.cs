@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Shared.Enumerations;
 
@@ -26,12 +26,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (evt.Victim.VisualType != VisualType.Player) return;
             if (evt.Victim is not PlayerComponentBundle player) return;
 
-            player.Update(static (ref HealthComponent health) =>
-            {
-                health.IsAlive = false;
-                health.Hp = 0;
-            });
-            player.Mp = 0;
+            player.Fall();
+            player.SetVitals(0, 0);
             // The killing blow leaves a seated player sitting; whoever comes back gets up standing.
             player.IsSitting = false;
             await player.ClearMealAsync();

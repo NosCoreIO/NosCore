@@ -9,7 +9,7 @@ using NosCore.Data.Enumerations.Buff;
 namespace NosCore.GameObject.BCardEffects.Attack;
 
 [HandlesBCard(BCardEffect.HideBarrelSkillDamageByDistanceIncreased)]
-public sealed class DamagePerCell : IBCardStatEffect
+public sealed class DamagePerCell : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.DamagePerCell += context.Value;
 }

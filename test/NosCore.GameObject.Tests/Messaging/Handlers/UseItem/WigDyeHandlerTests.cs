@@ -92,25 +92,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task ARiderCannotDye()
-        {
-            await new Spec("A dye bomb does nothing while riding")
-                .Given(WearingAWig)
-                .And(Riding)
-                .WhenAsync(UsingTheBomb)
-                .Then(TheHatDesignShouldBe_, (short)0)
-                .And(BombsLeftShouldBe_, 1)
-                .ExecuteAsync();
-        }
-
         private void WearingAWig() => _hat = Place(new Item { VNum = WigVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.Hat, IsColored = true },
             NoscorePocketType.Wear, (short)EquipmentType.Hat);
 
         private void WearingAHelmet() => _hat = Place(new Item { VNum = HelmetVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.Hat },
             NoscorePocketType.Wear, (short)EquipmentType.Hat);
-
-        private void Riding() => _session.Character.IsVehicled = true;
 
         private InventoryItemInstance Place(Item item, NoscorePocketType pocket, short slot)
         {

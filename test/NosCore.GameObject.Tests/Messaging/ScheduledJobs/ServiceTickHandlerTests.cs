@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.MailService;
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -32,8 +33,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             World = await TestWorld.CreateAsync();
             _playing = await World.CreateSessionAsync();
             _loading = await World.CreateSessionAsync();
-            _playing.GameStarted = true;
-            _loading.GameStarted = false;
+            _playing.Life.TryFire(SessionTrigger.StartGame);
             World.Freeze<Mock<ISessionRegistry>>()
                 .Setup(s => s.GetSessions(It.IsAny<Func<ClientSession, bool>?>()))
                 .Returns(() => new[] { _playing, _loading });
@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             var timeSpaces = World.Freeze<Mock<IScriptedInstanceService>>();
             var maintenance = World.Freeze<Mock<IMaintenanceService>>();
             var factionWar = World.Freeze<Mock<IFactionWarService>>();
-            var parcels = World.Freeze<Mock<IParcelRecoveryService>>();
+            var parcels = World.Freeze<Mock<IParcelPostService>>();
 
             await World.Create<TickTimeSpacesHandler>().Handle(new TickTimeSpacesMessage());
             await World.Create<TickMaintenanceHandler>().Handle(new TickMaintenanceMessage());

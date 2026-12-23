@@ -22,6 +22,17 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual((short)2100, QuestOf(2123, line: 2100, secondary: false).GenerateQuestSubPacket(false).QuestLineId);
 
         [TestMethod]
+        public void TheObjectivesComeInTheOrderOfTheQuestData()
+        {
+            var catalog = new QuestCatalog([], [Hunted(1, position: 2), Hunted(98, position: 0), Hunted(11, position: 1)]);
+
+            CollectionAssert.AreEqual(new[] { 98, 11, 1 }, catalog.GetObjectives(1608).Select(o => o.FirstData).ToArray());
+
+            static QuestObjectiveDto Hunted(int monster, byte position) =>
+                new() { QuestObjectiveId = Guid.NewGuid(), QuestId = 1608, FirstData = monster, Position = position };
+        }
+
+        [TestMethod]
         public void ASecondaryQuestShowsNoLine() =>
             Assert.AreEqual((short)0, QuestOf(5386, line: 5380, secondary: true).GenerateQuestSubPacket(false).QuestLineId);
 

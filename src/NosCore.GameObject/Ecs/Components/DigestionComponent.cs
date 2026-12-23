@@ -11,7 +11,7 @@ public sealed class DigestionState
 {
     public DigestionSchedule Food { get; } = new();
 
-    public DigestionSchedule Snack { get; } = new();
+    public DigestionPool Snack { get; } = new();
 
     public Instant LastTick { get; set; }
 

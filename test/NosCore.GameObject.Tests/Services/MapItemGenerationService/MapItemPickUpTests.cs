@@ -4,12 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Data.Dto;
@@ -66,6 +67,28 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
             });
             PickUp = new NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService(NullLogger<NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService>.Instance, World.DistanceCalculator,
                 World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>(), World.Clock);
+        }
+
+        [TestMethod]
+        public async Task PickingUpAnItemAlreadyTakenCancelsThePickUp()
+        {
+            await new Spec("Picking up an item already taken cancels the client's pick-up")
+                .Given(AnItemLiesNextToTheCharacter)
+                .AndAsync(TheCharacterPicksItUp)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(ThePickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASuccessfulPickUpIsNotCancelled()
+        {
+            await new Spec("A successful pick-up is not cancelled")
+                .Given(AnItemLiesNextToTheCharacter)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 1)
+                .And(NoPickUpIsCancelled)
+                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -214,6 +237,19 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         [TestMethod]
+        public async Task AGoldPickUpIsNotCancelled()
+        {
+            await new Spec("A gold pick-up that goes through is not cancelled")
+                .GivenAsync(TheCharacterIsInAPartyWithTheOwner)
+                .And(TheMasterSharesLootAsAGroup)
+                .And(GoldOwnedByTheOtherMemberLiesNextToTheCharacter)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHas_Gold, (long)GoldAmount)
+                .And(NoPickUpIsCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SharedGoldIsNotSplit()
         {
             await new Spec("Gold a group member picks up is not split with the party")
@@ -274,7 +310,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         private void AnItemOwnedByTheOtherMemberLiesNextToTheCharacter() =>
             MapItemVisualId = World.MapItemProvider.NotNull().Create(Session.Character.MapInstance,
                 ItemProvider.Create(ItemVNum, 1), Session.Character.PositionX, Session.Character.PositionY,
-                Owner.Character.CharacterId).VisualId;
+                Owner.Character.CharacterId, Owner.Character.GroupSharing).VisualId;
 
         private void GoldOwnedByTheOtherMemberLiesNextToTheCharacter()
         {
@@ -287,12 +323,12 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
             ItemProvider = World.Create<ItemGenerationService>();
             MapItemVisualId = World.MapItemProvider.NotNull().Create(Session.Character.MapInstance,
                 World.GenerateItemProvider().Create(GoldVNum, GoldAmount), Session.Character.PositionX, Session.Character.PositionY,
-                Owner.Character.CharacterId).VisualId;
+                Owner.Character.CharacterId, Owner.Character.GroupSharing).VisualId;
         }
 
         private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
 
-        private void TheCharacterIsRiding() => Session.Character.IsVehicled = true;
+        private void TheCharacterIsRiding() => Session.Character.Mount();
 
         private void TheCharacterUsedASkill() => Session.Character.LastSkillUse = World.Clock.GetCurrentInstant();
 
@@ -303,6 +339,13 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             await PickUp.PickUpAsync(Session, new GetPacket { PickerType = VisualType.Player, VisualId = MapItemVisualId });
         }
+
+        private void ThePickUpIsCancelled() =>
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelPicking, TargetId = MapItemVisualId },
+                Session.LastPackets.OfType<CancelPacket>().Single());
+
+        private void NoPickUpIsCancelled() =>
+            Assert.IsFalse(Session.LastPackets.OfType<CancelPacket>().Any());
 
         private void TheCharacterIsToldItCannotPickThatUp() => TheCharacterIsTold_(Game18NConstString.UnableToPickUp);
 
@@ -343,7 +386,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         {
             var inv = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(ItemVNum, 1), Session.Character.CharacterId)).NotNull().First();
-            var mapItem = Session.Character.MapInstance.PutItem(1, inv.ItemInstance, Session).NotNull();
+            var mapItem = World.Create<ItemDropService>().PutItem(Session, inv.ItemInstance, 1).NotNull();
             MapItemVisualId = mapItem.VisualId;
             DroppedInstanceId = mapItem.ItemInstance.NotNull().Id;
             Assert.AreEqual(0, Session.Character.Inventory.CountItem(ItemVNum));

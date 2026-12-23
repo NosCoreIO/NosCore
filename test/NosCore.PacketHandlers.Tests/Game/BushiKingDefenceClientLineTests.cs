@@ -13,9 +13,10 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BushiKingDefenceService;
-using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.PacketHandlers.Game;
 using NosCore.PacketHandlers.Generated;
+using NosCore.Packets.ClientPackets.UI;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -31,7 +32,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         private TestWorld World;
         private ClientSession Session;
         private Mock<IBushiKingDefenceService> Service;
-        private Mock<ISheepFarmService> SheepFarm;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -39,7 +39,6 @@ namespace NosCore.PacketHandlers.Tests.Game
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Service = World.Freeze<Mock<IBushiKingDefenceService>>();
-            SheepFarm = World.Freeze<Mock<ISheepFarmService>>();
         }
 
         [TestMethod]
@@ -54,13 +53,23 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task TheYesToTheSheepFarmsQuestionIsStillTheSheepFarms()
+        [DataRow("47823 #guri^514", GuriPacketType.SheepFarmJoin)]
+        [DataRow("47823 guri 506", GuriPacketType.EventInWaiting)]
+        public void EveryOtherGuriLineIsStillThePacketLibrarys(string line, GuriPacketType type)
         {
-            await ArrivesForAsync("47823 #guri^514", World.Create<SheepFarmJoinPacketHandler>());
+            var packet = _deserializer.Deserialize(line);
 
-            SheepFarm.Verify(s => s.SignUpAsync(Session), Times.Once);
-            Service.Verify(s => s.SignUpAsync(It.IsAny<ClientSession>()), Times.Never);
+            Assert.AreEqual(type, ((GuriPacket)packet).Type);
+            Assert.IsTrue(packet.IsValid);
         }
+
+        [TestMethod]
+        public void OnlyTheRaidsOwnLinesShareAHeaderWithThePacketLibrary() =>
+            CollectionAssert.AreEquivalent(new[]
+            {
+                typeof(BushiKingJoinPacket), typeof(BushiKingQuestionPacket), typeof(SidedMonsterInPacket),
+                typeof(DodgeMeteorJoinPacket), typeof(DodgeMeteorQuestionPacket),
+            }, PacketTypes.LocalVariants());
 
         [TestMethod]
         [DataRow("47824 toria 3 2043", VisualType.Monster, 2043L)]

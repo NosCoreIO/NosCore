@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.MailService;
@@ -28,7 +29,7 @@ public sealed record ParcelClaim(ParcelClaimOutcome Outcome, IReadOnlyList<Place
 public interface IParcelClaimService
 {
     // Moves a received parcel's item into the bag and removes the parcel, or leaves both as they were.
-    Task<ParcelClaim> ClaimAsync(PlayerComponentBundle character, long giftId);
+    Task<ParcelClaim> ClaimAsync(ClientSession session, long giftId);
 
     Task<bool> DeleteAsync(PlayerComponentBundle character, long giftId);
 }

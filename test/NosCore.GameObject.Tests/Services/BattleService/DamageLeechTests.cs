@@ -69,6 +69,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(29, 20)]
+        [DataRow(30, 0)]
+        public async Task ColossalGaleSometimesCostsItsBearerAShareOfTheDamageDealt(int roll, int lost)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Roll = roll;
+            Buffs.Add(new BuffInstance(2130, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue,
+                new[] { Card(BCardEffect.AngerSkillReduceEnemyHpByDamageChance, 2, 30) }));
+
+            await HitFor(1000);
+
+            Assert.AreEqual(Attacker.MaxHp - lost, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task EachHitTakenRestoresAShareOfTheMaximumUpToItsCount()
         {
             var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
@@ -84,6 +99,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await receive.ReceiveAsync(Target, 50);
 
             Assert.AreEqual(100 + 2 * share, Target.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(1, 9, 3)]
+        [DataRow(1, 10, 0)]
+        [DataRow(0, 0, 0)]
+        public async Task ASetRestoresAShareOfTheMaximumOnAHitWorthEnough(int hitPercent, int roll, int restoredPercent)
+        {
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
+            {
+                Sets = [new EquipmentSetDto { RecoveryChance = 10, RecoveryPercent = 3, RecoveryMinDamagePercent = 1 }],
+            });
+            Roll = roll;
+            Target.Hp = Target.MaxHp / 2;
+            var before = Target.Hp;
+
+            await World.Create<DamageLeechService>().ReceiveAsync(Target, hitPercent == 0 ? 1 : (Target.MaxHp * hitPercent + 99) / 100);
+
+            Assert.AreEqual(before + Target.MaxHp * restoredPercent / 100, Target.Hp);
         }
 
         [TestMethod]
@@ -206,6 +240,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(targetBefore - 30, Target.Hp);
             Assert.AreEqual(attackerBefore + 30, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ALeechMarkedPerLevelGrowsWithTheAttacker()
+        {
+            Attacker.Hp = 1;
+            Attacker.Level = 20;
+            Target.Hp = 200;
+            var card = Card(BCardEffect.DrainAndStealLeechEnemyHp, 50, 5);
+            card.IsSecondLevelScaled = true;
+
+            await DrainWith(card);
+
+            Assert.AreEqual(100, Target.Hp);
+            Assert.AreEqual(101, Attacker.Hp);
         }
 
         [TestMethod]

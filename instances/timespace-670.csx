@@ -1,6 +1,6 @@
 public class TimeSpace670 : TimeSpaceScript
 {
-    public TimeSpace670() : base(670, "Destroy Glacerus' Ice Seal!")
+    public TimeSpace670() : base(670, LanguageKey.TIMESPACE_670_TITLE)
     {
         Levels(80, 99);
         Start(24, 20);

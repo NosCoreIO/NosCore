@@ -1,22 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Services.ExperienceService;
-using NosCore.Dao;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Algorithm.SkillPointService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
-using NosCore.Networking;
-using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -26,28 +18,38 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.SkillService
 {
     public class SkillService(IDao<CharacterSkillDto, Guid> characterSkillDao, List<SkillDto> skills, ISkillCatalog skillCatalog,
-        IVitalityService vitalityService, IBattleStatsProvider battleStatsProvider,
+        IBattleStatsProvider battleStatsProvider,
         ILevelService levelService, ISkillPointService skillPointService, ISkillCastService skillCastService) : ISkillService
     {
         public async Task LoadSkill(PlayerComponentBundle character)
         {
-            // Characters who changed class before the deletion below existed are still carrying
-            // the old rows. Clearing them at login, and not only at the next class change, means
-            // those characters heal themselves instead of staying broken for ever.
-            await ForgetUnlearnableSkillsAsync(character);
-
             var rows = await characterSkillDao.Where(x => x.CharacterId == character.VisualId).ToListAsync();
             character.Skills.Clear();
             foreach (var row in rows)
             {
-                var characterSkill = new CharacterSkill
+                if (skillCatalog.GetSkill(row.SkillVNum) is not { } skill)
                 {
-                    Skill = skillCatalog.GetSkill(row.SkillVNum) ?? throw new InvalidOperationException()
-                };
+                    continue;
+                }
+
+                var characterSkill = new CharacterSkill { Skill = skill };
                 GameObjectMapper.CopyTo(row, characterSkill);
                 character.Skills.AddOrUpdate(characterSkill.SkillVNum, characterSkill,
                     (key, oldValue) => characterSkill);
             }
+
+            ForgetUnlearnableSkills(character);
+        }
+
+        public async Task<bool> SaveAsync(PlayerComponentBundle character)
+        {
+            var characterId = character.CharacterId;
+            var held = character.Skills.Values.Where(s => !s.Skill.IsSpecialist()).Select(GameObjectMapper.ToCharacterSkillDto).ToList();
+            var heldIds = held.Select(s => s.Id).ToHashSet();
+            var forgotten = (await characterSkillDao.Where(s => s.CharacterId == characterId).ToListAsync())
+                .Select(s => s.Id).Where(id => !heldIds.Contains(id)).ToList();
+            return (forgotten.Count == 0 || await characterSkillDao.TryDeleteAsync(forgotten) != null)
+                && (held.Count == 0 || await characterSkillDao.TryInsertOrUpdateAsync(held));
         }
 
         public async Task LoadSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel)
@@ -125,79 +127,26 @@ namespace NosCore.GameObject.Services.SkillService
                 ? skills.Where(s => s.IsAdventurerSkill)
                 : skills.Where(s => s.Class == (byte)character.Class);
 
-        /// <summary>
-        /// A class change was only half done. The change empties the in-memory list and learns the
-        /// new class's skills, but nothing ever deleted the rows behind the old ones - so the next
-        /// login loaded both sets back.
-        ///
-        /// That is not a cosmetic leftover. Cast ids are numbered per class and start at zero, so
-        /// an Archer who used to be an Adventurer ended up knowing two skills answering to cast 0:
-        /// Swing (melee) and Archery (ranged). Which one the resolver returned came down to
-        /// dictionary order.
-        ///
-        /// The visible symptom was a basic attack computed off the <b>wrong weapon</b>: Swing is a
-        /// melee skill, a melee skill selects the secondary-weapon profile on an Archer, and the
-        /// bow in the main hand counted for nothing.
-        ///
-        /// The job level is part of the question and not only the class: a class change puts the
-        /// job level back to 1, so a row for a skill of the <i>destination</i> class that needs
-        /// job 20 is just as unusable as one belonging to the class left behind.
-        /// </summary>
-        public async Task ForgetUnlearnableSkillsAsync(PlayerComponentBundle character)
+        // Cast ids are numbered per class, so a skill of another class left behind would answer to the same cast.
+        private void ForgetUnlearnableSkills(PlayerComponentBundle character)
         {
             var keep = Learnable(character)
                 .Where(skill => skill.LevelMinimum <= character.JobLevel)
                 .Select(skill => skill.SkillVNum)
                 .ToHashSet();
-            var characterId = character.VisualId;
-
-            var classless = skills.Where(s => s.IsPassive() || s.IsTattoo()).Select(s => s.SkillVNum).ToHashSet();
-            foreach (var stale in (await characterSkillDao.Where(x => x.CharacterId == characterId).ToListAsync())
-                         .Where(x => !keep.Contains(x.SkillVNum) && !classless.Contains(x.SkillVNum)).ToList())
+            foreach (var stale in character.Skills.Values
+                         .Where(s => !keep.Contains(s.SkillVNum) && !s.Skill.IsPassive() && !s.Skill.IsTattoo()).ToList())
             {
-                await characterSkillDao.TryDeleteAsync(stale.Id).OrThrowAsync();
                 character.Skills.TryRemove(stale.SkillVNum, out _);
             }
         }
 
         public async Task<bool> LearnClassSkillsAsync(PlayerComponentBundle character, bool announce = false)
         {
-            var classByte = (byte)character.Class;
             var learned = false;
             foreach (var skill in Learnable(character).Where(s => s.LevelMinimum <= character.JobLevel))
             {
-                if (character.Skills.ContainsKey(skill.SkillVNum))
-                {
-                    continue;
-                }
-
-                // The row's existing database id is reused when there is one. With a fresh Guid
-                // every time, each call inserted one more row for the same skill: in memory it did
-                // not show, because the dictionary is keyed by skill number and collapses them,
-                // but the rows piled up behind it.
-                var characterId = character.VisualId;
-                var skillVNum = skill.SkillVNum;
-                var existing = await characterSkillDao
-                    .FirstOrDefaultAsync(x => x.CharacterId == characterId && x.SkillVNum == skillVNum)
-                    ;
-
-                var entry = new CharacterSkill
-                {
-                    Id = existing?.Id ?? Guid.NewGuid(),
-                    CharacterId = characterId,
-                    SkillVNum = skillVNum,
-                    Skill = skill,
-                };
-                if (character.Skills.TryAdd(skill.SkillVNum, entry))
-                {
-                    if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
-                    {
-                        character.Skills.TryRemove(skill.SkillVNum, out _);
-                        throw new DaoWriteFailedException();
-                    }
-
-                    learned = true;
-                }
+                learned |= character.Skills.TryAdd(skill.SkillVNum, NewSkill(character, skill));
             }
 
             if (!learned)
@@ -223,32 +172,17 @@ namespace NosCore.GameObject.Services.SkillService
         public Task<SkillPurchase> BuyAsync(PlayerComponentBundle character, SkillDto skill, bool replace = false) =>
             TeachAsync(character, skill, skill.Price, fromShop: true, replace);
 
-        public async Task LearnTattooAsync(PlayerComponentBundle character, SkillDto tattoo)
-        {
-            var entry = new CharacterSkill
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = character.VisualId,
-                SkillVNum = tattoo.SkillVNum,
-                Skill = tattoo,
-            };
-            await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)).OrThrowAsync();
-            character.Skills[tattoo.SkillVNum] = entry;
-        }
+        public void LearnTattoo(PlayerComponentBundle character, SkillDto tattoo, byte level = 0) =>
+            character.Skills[tattoo.SkillVNum] = NewSkill(character, tattoo, level);
 
-        public async Task SetTattooLevelAsync(CharacterSkill tattoo, byte level)
+        private static CharacterSkill NewSkill(PlayerComponentBundle character, SkillDto skill, byte level = 0) => new()
         {
-            var row = GameObjectMapper.ToCharacterSkillDto(tattoo);
-            row.Level = level;
-            await characterSkillDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
-            tattoo.Level = level;
-        }
-
-        public async Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo)
-        {
-            await characterSkillDao.TryDeleteAsync(tattoo.Id).OrThrowAsync();
-            character.Skills.TryRemove(tattoo.SkillVNum, out _);
-        }
+            Id = Guid.NewGuid(),
+            CharacterId = character.CharacterId,
+            SkillVNum = skill.SkillVNum,
+            Skill = skill,
+            Level = level,
+        };
 
         public async Task DeleteAsync(PlayerComponentBundle character, short skillVNum)
         {
@@ -266,8 +200,6 @@ namespace NosCore.GameObject.Services.SkillService
                 return;
             }
 
-            // A skill learnt since the last save has no row yet, which the DAO reports like a failure.
-            _ = await characterSkillDao.TryDeleteAsync(known.Id);
             character.Skills.TryRemove(skillVNum, out _);
 
             await SendSkillListAsync(character, useSpecialist: character.UseSp);
@@ -317,14 +249,9 @@ namespace NosCore.GameObject.Services.SkillService
                 return SkillPurchase.AsksToReplace;
             }
 
-            if (!await StoreAsync(character, skill))
-            {
-                return SkillPurchase.Refused;
-            }
-
+            Learn(character, skill);
             if (replaced != null)
             {
-                _ = await characterSkillDao.TryDeleteAsync(replaced.Id);
                 character.Skills.TryRemove(replaced.SkillVNum, out _);
             }
 
@@ -341,7 +268,6 @@ namespace NosCore.GameObject.Services.SkillService
             {
                 if (skill.IsPassive())
                 {
-                    await vitalityService.RefreshAndNotifyAsync(player);
                     await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
                 }
                 else
@@ -364,15 +290,15 @@ namespace NosCore.GameObject.Services.SkillService
 
         public async Task<bool> GrantAsync(PlayerComponentBundle character, short skillVNum)
         {
-            if (character.Skills.ContainsKey(skillVNum) || skillCatalog.GetSkill(skillVNum) is not { } skill
-                || !await StoreAsync(character, skill))
+            if (character.Skills.ContainsKey(skillVNum) || skillCatalog.GetSkill(skillVNum) is not { } skill)
             {
                 return false;
             }
 
+            Learn(character, skill);
+
             if (skill.IsPassive())
             {
-                await vitalityService.RefreshAndNotifyAsync(character);
                 await character.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             }
 
@@ -386,33 +312,18 @@ namespace NosCore.GameObject.Services.SkillService
         }
 
         // A learnt passive replaces the weaker ones of its kind.
-        private async Task<bool> StoreAsync(PlayerComponentBundle character, SkillDto skill)
+        private static void Learn(PlayerComponentBundle character, SkillDto skill)
         {
-            var entry = new CharacterSkill
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = character.VisualId,
-                SkillVNum = skill.SkillVNum,
-                Skill = skill,
-            };
-            if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
-            {
-                return false;
-            }
-
             if (skill.IsPassive())
             {
                 foreach (var weaker in character.Skills.Values
                              .Where(s => s.Skill.IsPassive() && s.Skill.CastId == skill.CastId).ToList())
                 {
-                    // A skill learnt since the last save has no row yet, which the DAO reports like a failure.
-                    _ = await characterSkillDao.TryDeleteAsync(weaker.Id);
                     character.Skills.TryRemove(weaker.SkillVNum, out _);
                 }
             }
 
-            character.Skills[skill.SkillVNum] = entry;
-            return true;
+            character.Skills[skill.SkillVNum] = NewSkill(character, skill);
         }
 
         // An upgrade's kind is its base skill and its upgrade type; a character holds one of each.

@@ -86,20 +86,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task FoodOnAMountIsRefused()
-        {
-            await new Spec("A rider can't sit down, so the meal stays in the bag and the vehicle refusal is shown")
-                .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
-                .And(TheCharacterIsStanding)
-                .And(TheCharacterIsRiding)
-                .WhenAsync(EatingIt)
-                .Then(TheCharacterShouldBeStanding)
-                .And(ItemCountShouldBe_, 1)
-                .And(TheVehicleRefusalShouldBeShown)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task FoodRightAfterAttackingIsRefused()
         {
             await new Spec("Just after an attack the character can't sit, so the meal stays in the bag")
@@ -239,8 +225,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheCharacterShouldBeSitting() => Assert.IsTrue(_session.Character.IsSitting);
 
         private void TheCharacterShouldBeStanding() => Assert.IsFalse(_session.Character.IsSitting);
-
-        private void TheCharacterIsRiding() => _session.Character.IsVehicled = true;
 
         private void TheCharacterAttacked_SecondAgo(int seconds) =>
             _session.Character.LastAttack = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromSeconds(seconds);

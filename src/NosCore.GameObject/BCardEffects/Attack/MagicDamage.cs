@@ -8,8 +8,6 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.GameObject.BCardEffects.Attack;
 
-[HandlesBCard(BCardEffect.DamageMagicalIncreased)]
-[HandlesBCard(BCardEffect.DamageMagicalDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseMagicAttack)]
 [HandlesBCard(BCardEffect.DecreaseMagicAttack, Reduces = true)]
 public sealed class MagicDamage : IBCardStatEffect

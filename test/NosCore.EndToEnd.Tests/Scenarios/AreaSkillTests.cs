@@ -26,17 +26,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, x, MonsterY, c => c.Mp = 1000);
             await Harness.TeachAsync(player, WorldData.GroundSkill);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-                return client;
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
+            return await Harness.EnterAsync(player);
         }
 
         [TestMethod]
@@ -76,17 +66,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, ListerX, ListerY, c => c.Mp = 1000);
             await Harness.TeachAsync(player, WorldData.ListSkill);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-                return client;
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
+            return await Harness.EnterAsync(player);
         }
 
         private static MultiTargetListPacket Listing(params int[] monsters) => new()

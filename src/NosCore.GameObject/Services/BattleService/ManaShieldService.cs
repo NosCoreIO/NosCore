@@ -13,12 +13,10 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class ManaShieldService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    IGameEventDispatcher gameEvents)
+public sealed class ManaShieldService(IHeldEffectService heldEffects, IGameEventDispatcher gameEvents)
     : IManaShieldService
 {
     public async Task<int> AbsorbAsync(IAliveEntity target, int damage)
@@ -28,8 +26,7 @@ public sealed class ManaShieldService(IBuffService buffService, IEquipmentStatsS
             return damage;
         }
 
-        var percent = buffService.GetActiveBuffs(target).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(target).BCards ?? [])
+        var percent = heldEffects.Of(target)
             .Where(c => c.Effect() == BCardEffect.LightAndShadowInflictDamageToMp)
             .Sum(c => BattleStatsProvider.ScaleByLevel(c, target.Level));
         var absorbed = (int)Math.Min((long)damage * Math.Min(percent, 100) / 100, target.Mp);

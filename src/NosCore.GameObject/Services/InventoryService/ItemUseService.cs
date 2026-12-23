@@ -4,7 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
@@ -31,7 +37,18 @@ namespace NosCore.GameObject.Services.InventoryService
                 return Task.CompletedTask;
             }
 
+            if (session.Character.IsVehicled && !WorksOnAMount(inv.ItemInstance.Item))
+            {
+                return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.OnlyPotionInVehicle));
+            }
+
             return gameEvents.RaiseAsync(new ItemUsedEvent(session, inv, useItemPacket));
         }
+
+        private static bool WorksOnAMount(Item item) =>
+            item.Type is not (NoscorePocketType.Main or NoscorePocketType.Etc)
+            || item.ItemType is ItemType.Potion or ItemType.Snack
+            || item is { ItemType: ItemType.Event, Hp: > 0 } or { ItemType: ItemType.Event, Mp: > 0 }
+            || item.Effect is ItemEffectType.Vehicle or ItemEffectType.SpeedBooster or ItemEffectType.CostumeScroll;
     }
 }

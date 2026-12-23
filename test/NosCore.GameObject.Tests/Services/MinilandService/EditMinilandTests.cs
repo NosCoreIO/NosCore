@@ -55,23 +55,9 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                         CharacterRelationId = Guid.NewGuid()
                     }
                 });
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto()
-            {
-                OwnerId = Session.Character.CharacterId,
-            }).OrThrowAsync();
-            await World.SeedMinilandEntrancesAsync();
-            MinilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
-                World.FriendHub.Object,
-                new List<MapDto> {new NosCore.GameObject.Map.Map
-                {
-                    MapId = 20001,
-                    NameI18NKey = "miniland",
-                    Data = new byte[] {}
-                }},
-                World.MinilandDao,
-                World.MinilandObjectDao, World.PortalDao, World.Create<MinilandRegistry>());
-            await MinilandProvider.InitializeAsync(Session.Character, World.MapInstanceGeneratorService);
-            var miniland = MinilandProvider.GetMiniland(Session.Character.CharacterId);
+            await World.SeedMinilandAsync(Session);
+            MinilandProvider = World.CreateMinilandService();
+            var miniland = await MinilandProvider.InitializeAsync(Session.Character, World.MapInstanceGeneratorService);
             await World.MapChangeService.ChangeMapInstanceAsync(Session, miniland.MapInstanceId);
             await World.MapChangeService.ChangeMapInstanceAsync(Session2, miniland.MapInstanceId);
             await World.MapChangeService.ChangeMapInstanceAsync(Session3, miniland.MapInstanceId);
@@ -171,6 +157,14 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 Type = MinilandEditType.Intro
             };
             await MinilandProvider.EditAsync(Session, mleditPacket);
+        }
+
+        [TestMethod]
+        public async Task AnIntroductionLongerThanTheDatabaseHoldsIsCut()
+        {
+            await MinilandProvider.EditAsync(Session, new MLEditPacket { Value = new string('m', 300), Type = MinilandEditType.Intro });
+
+            Assert.AreEqual(new string('m', 255), MinilandProvider.GetMiniland(Session.Character.CharacterId).MinilandMessage);
         }
 
         private async Task ChangingMinilandMessageWithSpaceAsync()

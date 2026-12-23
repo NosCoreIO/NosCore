@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record ResetGlacernonSeasonMessage;
+    public sealed record ResetGlacernonSeasonMessage : IRecurringMessage;
 }

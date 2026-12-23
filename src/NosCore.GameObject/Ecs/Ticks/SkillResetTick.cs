@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Arch.Core;
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Services.BroadcastService;
@@ -26,7 +27,7 @@ public sealed class SkillResetTick(ISessionRegistry sessionRegistry, ILogger<Ski
 {
     private readonly SkillResetSystem _system = new();
     private readonly List<(Entity Entity, long CastId)> _readySkills = new();
-    private readonly List<(long OwnerId, short Slot)> _readyPetSlots = new();
+    private readonly List<(long OwnerId, MateType Mate, short Slot)> _readyMateSlots = new();
 
     public async Task TickAsync(MapInstance map, Instant now)
     {
@@ -50,9 +51,9 @@ public sealed class SkillResetTick(ISessionRegistry sessionRegistry, ILogger<Ski
             }
         }
 
-        _readyPetSlots.Clear();
-        _system.TakeReadyPetSlots(map.EcsWorld, now, _readyPetSlots);
-        foreach (var (ownerId, slot) in _readyPetSlots)
+        _readyMateSlots.Clear();
+        _system.TakeReadyMateSlots(map.EcsWorld, now, _readyMateSlots);
+        foreach (var (ownerId, mateType, slot) in _readyMateSlots)
         {
             if (sessionRegistry.GetSenderByCharacterId(ownerId) is not { } owner)
             {
@@ -61,7 +62,7 @@ public sealed class SkillResetTick(ISessionRegistry sessionRegistry, ILogger<Ski
 
             try
             {
-                await owner.SendPacketAsync(new PetsrPacket { Slot = slot });
+                await owner.SendPacketAsync(mateType == MateType.Partner ? new PsrPacket { Type = slot } : new PetsrPacket { Slot = slot });
             }
             catch (Exception e)
             {

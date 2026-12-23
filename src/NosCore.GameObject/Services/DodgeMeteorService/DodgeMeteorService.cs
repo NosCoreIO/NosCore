@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
@@ -48,7 +49,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 {
     // One of the two meteors: the monster that is shown, the skill it casts on itself, the effects of the cast and
     // of the burst, the skill's wait as the burst's line carries it, the share of their full HP a player near the
-    // burst loses and how long after it appears the meteor bursts.
+    // burst loses and how long after its cast the meteor bursts.
     public sealed record MeteorKind(short VNum, short Skill, short CastEffect, short BurstEffect, short Cooldown,
         int DamagePercent, TimeSpan Fuse);
 
@@ -76,18 +77,23 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         // What every player in the raid looks like.
         public const int PlayerLook = 1000206;
 
-        // In the trace of 2026-12-23 three meteors in four were of the first kind. It burst 3.8 s after it
-        // appeared and took 9050 of 18180 HP, 50 for each full hundred; the other burst after 2.3 s and took
-        // 14480, 80 for each full hundred. The raid looks once a second, so the bursts come at 4 and 2 s.
-        public static readonly MeteorKind Meteor = new(2116, 1264, 4430, 4021, 20, 50, TimeSpan.FromSeconds(4));
-        public static readonly MeteorKind HeavyMeteor = new(2117, 1265, 4286, 4287, 15, 80, TimeSpan.FromSeconds(2));
+        // In the traces three meteors in four were of the first kind. It burst about 2.85 s after its cast and
+        // took 9050 of 18180 HP, 50 for each full hundred; the other burst about 1.3 s after its cast and took
+        // 14480, 80 for each full hundred.
+        public static readonly MeteorKind Meteor = new(2116, 1264, 4430, 4021, 20, 50, TimeSpan.FromMilliseconds(2850));
+        public static readonly MeteorKind HeavyMeteor = new(2117, 1265, 4286, 4287, 15, 80, TimeSpan.FromMilliseconds(1300));
 
         // A burst reaches the players this near: both skills' range in the game's data. The nearest burst of
         // the trace that spared a player standing still was four cells one way and five the other.
         public const int BurstRange = 4;
 
-        // Each meteor casts its skill at one of the players about a second after it appears.
-        public static readonly TimeSpan CastAfter = TimeSpan.FromSeconds(1);
+        // Each meteor casts its skill at one of the players some time after it appears: in the traces anything
+        // from 0.3 to 1.6 s, spread evenly, for both kinds.
+        public const int CastAfterAtLeast = 300;
+        public const int CastAfterAtMost = 1600;
+
+        // The run's own tick comes once a second, too seldom for the casts and the bursts.
+        public static readonly TimeSpan MeteorTick = TimeSpan.FromMilliseconds(100);
 
         // No packet trace shows how few players are too few; the raid of the trace had ten.
         public const int MinimumPlayers = 2;
@@ -244,7 +250,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = Lobby.Entrants
-                .Where(s => s.HasPlayerEntity && s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
+                .Where(CanJoin)
                 .ToList();
             var enough = joining.Count >= MinimumPlayers;
             foreach (var session in entrants.Where(s => s.HasPlayerEntity && !(enough && joining.Contains(s))))
@@ -259,6 +265,9 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             return enough ? [joining] : [];
         }
+
+        private static bool CanJoin(ClientSession session) =>
+            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
 
         private async Task<bool> LaunchAsync(Dodgers players)
         {
@@ -276,6 +285,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             foreach (var session in players)
             {
+                // Whoever left, fell or went elsewhere while the others were taken in stays out.
+                using var turn = await session.PacketLock.AcquireAsync();
+                if (!CanJoin(session))
+                {
+                    continue;
+                }
+
                 var player = session.Character;
                 if (player.UseSp)
                 {
@@ -294,7 +310,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 await GiveArrivalCardAsync(player);
             }
 
-            foreach (var session in players)
+            foreach (var session in players.Where(s => s.HasPlayerEntity))
             {
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
             }
@@ -304,6 +320,10 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
         }
 
         private IClock Clock => clock;
+
+        private TimeProvider Time => time;
+
+        private IRandomProvider Random => random;
 
         private IBuffService Buffs => buffService;
 
@@ -520,9 +540,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     return Task.CompletedTask;
                 });
                 await player.SendPacketAsync(player.GenerateStat());
-                if (player.InMonsterForm && player.MapInstance is { } room)
+                if (player.LeaveMonsterForm() && player.MapInstance is { } room)
                 {
-                    player.MonsterMorph = 0;
                     await room.SendPacketAsync(player.GenerateCMode());
                 }
             }
@@ -535,6 +554,26 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                 foreach (var session in Standing(run))
                 {
                     await run.BroadcastAsync(session.Character.GenerateCMode());
+                }
+
+                _ = WatchMeteorsAsync(run);
+            }
+
+            private async Task WatchMeteorsAsync(ScriptedInstanceRun run)
+            {
+                try
+                {
+                    while (!run.IsOver)
+                    {
+                        await Task.Delay(MeteorTick, service.Time);
+                        await run.RunHostAsync(() => _room is { } room
+                            ? BurstAsync(run, room, service.Clock.GetCurrentInstant())
+                            : Task.CompletedTask);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    service.Failed(exception);
                 }
             }
 
@@ -605,8 +644,8 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     var monster = room.SummonMonster(data, x, y, false, MeteorFacing);
                     monster.IsMoving = false;
                     await room.SendPacketAsync(monster.GenerateIn(SpawnEffectType.Summon));
-                    _meteors.Add(new Falling(monster, kind, appearedAt.Plus(Duration.FromTimeSpan(CastAfter)),
-                        appearedAt.Plus(Duration.FromTimeSpan(kind.Fuse))));
+                    var castsAt = appearedAt.Plus(Duration.FromMilliseconds(service.Random.Next(CastAfterAtLeast, CastAfterAtMost + 1)));
+                    _meteors.Add(new Falling(monster, kind, castsAt, castsAt.Plus(Duration.FromTimeSpan(kind.Fuse))));
                 }
             }
 

@@ -22,8 +22,8 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void EveryEffectIsInTheVocabulary()
         {
-            var documented = ReadVocabulary()
-                .Where(row => row.Effect.NotNull().Length > 0)
+            var documented = BCardVocabulary.Read()
+                .Where(row => row.Effect.Length > 0)
                 .Select(row => row.Effect)
                 .ToHashSet(StringComparer.Ordinal);
 
@@ -40,8 +40,8 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void EveryNamedRowMatchesItsEffect()
         {
-            var result = string.Join(Environment.NewLine, ReadVocabulary()
-                .Where(row => row.Effect.NotNull().Length > 0)
+            var result = string.Join(Environment.NewLine, BCardVocabulary.Read()
+                .Where(row => row.Effect.Length > 0)
                 .Where(row => !Enum.TryParse<BCardEffect>(row.Effect, out var effect) || (short)effect != row.Key)
                 .Select(row => $"{row.Effect} should be {row.Key} (type {row.Type}, subtype {row.SubType})"));
 
@@ -56,8 +56,8 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void EveryDescribedEffectIsNamed()
         {
-            var result = string.Join(Environment.NewLine, ReadVocabulary()
-                .Where(row => row.Declared && row.Effect.NotNull().Length == 0 && row.Text.Length > 0)
+            var result = string.Join(Environment.NewLine, BCardVocabulary.Read()
+                .Where(row => row.Declared && row.Effect.Length == 0 && row.Text.Length > 0)
                 .Select(row => $"type {row.Type} subtype {row.SubType} has no BCardEffect member: {row.Text}"));
 
             if (result.Length != 0)
@@ -69,7 +69,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public void TheCardValuedEffectsAreTheOnesTheClientShowsAsACard()
         {
-            var result = string.Join(Environment.NewLine, ReadVocabulary()
+            var result = string.Join(Environment.NewLine, BCardVocabulary.Read()
                 .Where(row => Enum.TryParse<BCardEffect>(row.Effect, out var effect) && effect.NamesCard() != (row.Value == "card"))
                 .Select(row => $"{row.Effect} (type {row.Type}, subtype {row.SubType}) is shown as \"{row.Value}\""));
 
@@ -77,32 +77,6 @@ namespace NosCore.Parser.Tests
             {
                 Assert.Fail(result);
             }
-        }
-
-        private static IEnumerable<VocabularyRow> ReadVocabulary()
-        {
-            var path = DocumentationPaths.For("BCard.dat.md");
-            foreach (var line in File.ReadLines(path))
-            {
-                if (!line.StartsWith("| ", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                var cells = line.Split('|', StringSplitOptions.None);
-                if (cells.Length < 7 || !byte.TryParse(cells[1].Trim(), out var type))
-                {
-                    continue;
-                }
-
-                yield return new VocabularyRow(type, byte.Parse(cells[2].Trim()),
-                    cells[3].Trim() == "yes", cells[4].Trim(), cells[5].Trim(), cells[6].Trim());
-            }
-        }
-
-        private sealed record VocabularyRow(byte Type, byte SubType, bool Declared, string? Effect, string Text, string Value)
-        {
-            public short Key => (short)(Type * 100 + SubType);
         }
     }
 }

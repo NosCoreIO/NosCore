@@ -376,6 +376,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
                 It.IsAny<IReadOnlyList<BCardDto>>()), Times.Never);
 
+        [TestMethod]
+        public async Task AMonsterThatCancelsBuffsDoesSoOnWhateverItHits()
+        {
+            var cancel = MonsterCard(BCardRecipient.Enemy);
+            cancel.Type = BCardEffect.TimeCircleSkillsCancelAllBuff.Type();
+            cancel.SubType = BCardEffect.TimeCircleSkillsCancelAllBuff.SubType();
+            var monster = AThornwalkerCarrying(cancel);
+            IAliveEntity struck = _defender.Character;
+            var struckId = struck.VisualId;
+
+            await _service.TriggerAsync(monster, _defender.Character, false, [], false);
+
+            _buffs.Verify(b => b.InflictCardsAsync(It.Is<IAliveEntity>(e => e.VisualId == struckId), It.IsAny<IAliveEntity>(),
+                It.Is<IReadOnlyList<BCardDto>>(cards => cards.Contains(cancel))), Times.Once);
+        }
+
         private static BCardDto MonsterCard(BCardRecipient recipient, byte slot = 0) => new()
         {
             NpcMonsterVNum = ThornwalkerVNum,

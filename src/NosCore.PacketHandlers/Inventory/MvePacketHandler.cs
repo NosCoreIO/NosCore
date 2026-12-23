@@ -14,12 +14,12 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class MvePacketHandler(IInventoryService inventoryService) : PacketHandler<MvePacket>, IWorldPacketHandler
+    public class MvePacketHandler(IInventoryMoveService inventoryMoves) : PacketHandler<MvePacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(MvePacket mvePacket, ClientSession clientSession)
         {
             var inventory = clientSession.Character.Inventory;
-            inventoryService.MoveInPocket(clientSession.Character, mvePacket.Slot, (NoscorePocketType)mvePacket.InventoryType,
+            inventoryMoves.MoveInPocket(clientSession.Character, mvePacket.Slot, (NoscorePocketType)mvePacket.InventoryType,
                 (NoscorePocketType)mvePacket.DestinationInventoryType, mvePacket.DestinationSlot, false);
             await clientSession.SendPacketAsync(inventory
                 .LoadBySlotAndType(mvePacket.DestinationSlot, (NoscorePocketType)mvePacket.DestinationInventoryType)

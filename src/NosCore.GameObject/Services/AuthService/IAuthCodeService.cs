@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+using System.Collections.Generic;
+
 namespace NosCore.GameObject.Services.AuthService
 {
     public interface IAuthCodeService
@@ -11,14 +14,20 @@ namespace NosCore.GameObject.Services.AuthService
         void StoreAuthCode(string authCode, string accountName);
         string? ConsumeAuthCode(string authCode);
 
-        void MarkReadyForAuth(string accountName, long sessionId);
+        void MarkReadyForAuth(string accountName, long sessionId, bool mfaValidated);
         WorldEntryGrant? ConsumeReadyForAuth(string accountName, long sessionId);
 
-        void MarkReadyForChannelChange(string accountName, long channelId, bool mfaValidated);
-        WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId);
+        // False when the accounts connected to the channel and the places already reserved on it reach the limit.
+        bool TryReserveChannelChange(string accountName, long channelId, int sessionId, bool mfaValidated,
+            IEnumerable<string> connectedAccounts, int limit);
+        void CancelChannelChange(string accountName);
+        WorldEntryGrant? ConsumeChannelChange(string accountName, long channelId, int sessionId);
 
-        void RegisterSessionIp(string accountName, string ipAddress);
-        void UnregisterSessionIp(string accountName);
+        bool RedeemPassword(string accountName, string address, bool matches);
+        bool RedeemMfaCode(string accountName, long? timeSlice);
+
+        void RegisterSessionIp(string accountName, Guid registration, string ipAddress);
+        void UnregisterSessionIp(string accountName, Guid registration);
         string? GetSessionIp(string accountName);
     }
 }

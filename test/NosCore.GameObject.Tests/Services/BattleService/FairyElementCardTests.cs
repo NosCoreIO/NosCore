@@ -4,10 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using System;
 using System.Linq;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.GameObject.Ecs;
@@ -20,6 +22,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
@@ -39,7 +42,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private EquipmentStats Gear = EquipmentStats.None;
         private readonly List<BuffInstance> Buffs = new();
+        private bool Transformed;
         private CombatStats Stats;
+
+        [TestMethod]
+        public async Task ATransformedCharacterFightsAsOne()
+        {
+            await new Spec("A character with the specialist on is transformed in combat, so neutral skills leave the fairy out")
+                .Given(TheSpecialistOn)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(TheyShouldFightTransformed)
+                .ExecuteAsync();
+        }
 
         [TestMethod]
         public async Task ABuffRaisesTheWornFairysElement()
@@ -49,6 +63,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(ABuffWith_Of_, BCardEffect.IncreaseFairyElement, (short)5)
                 .WhenAsync(ResolvingTheCharactersStatsAsync)
                 .Then(TheElementRateShouldBe_, FairyRate + 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0, 0)]
+        [DataRow(2, 20)]
+        public async Task ACurseRaisesTheFairysElementForEachDebuff(int debuffs, int raise)
+        {
+            await new Spec("16/51 raises the fairy's element by its value once per debuff on the bearer")
+                .Given(AWornFairyOfRate_, FairyRate)
+                .And(ABuffWith_Of_, BCardEffect.GuarantedDodgeRangedAttackFairyDamagePerDebuff, (short)10)
+                .And(_Debuffs, debuffs)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(TheElementRateShouldBe_, FairyRate + raise)
                 .ExecuteAsync();
         }
 
@@ -147,7 +175,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     IsPlayer = true, Element = 1, ElementRate = 30, FairyElementChance = surge,
                 };
                 return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(),
-                    new DodgeChanceService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
+                    new DodgeChanceService(), new MonsterMissChanceService(), new ElementService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
             }
 
             Assert.IsTrue(Hit(0.05, [new ChanceDamage(10, 40)]) > Hit(0.05, null));
@@ -176,12 +204,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Buffs.Add(new BuffInstance(CardId: 4408, BuffType: BuffType.Good, Caster: null,
                 StartedAt: Instant.MinValue, ExpiresAt: Instant.MaxValue, BCards: new[] { Card(effect, value) }));
 
+        private void _Debuffs(int count) => Buffs.AddRange(Enumerable.Range(1, count).Select(id =>
+            new BuffInstance((short)id, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, [])));
+
         private void WornGearWith_Of_(BCardEffect effect, short value) =>
             Gear = Gear with { BCards = new[] { Card(effect, value) } };
+
+        private void TheSpecialistOn() => Transformed = true;
+
+        private void TheyShouldFightTransformed() => Assert.IsTrue(Stats.IsTransformed);
 
         private async Task ResolvingTheCharactersStatsAsync()
         {
             var character = (await (await TestWorld.CreateAsync()).CreateSessionAsync()).Character;
+            if (Transformed)
+            {
+                character.Transform();
+            }
+
             character.Level = 50;
             character.Class = CharacterClassType.Swordsman;
 

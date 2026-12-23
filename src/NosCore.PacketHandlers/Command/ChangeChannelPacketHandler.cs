@@ -17,7 +17,7 @@ namespace NosCore.PacketHandlers.Command
     {
         public override Task ExecuteAsync(ChangeChannelPacket changeClassPacket, ClientSession session)
         {
-            return loginService.MoveChannelAsync(session, changeClassPacket.ChannelId);
+            return loginService.MoveChannelAsync(session, changeClassPacket.ChannelNumber);
         }
     }
 }

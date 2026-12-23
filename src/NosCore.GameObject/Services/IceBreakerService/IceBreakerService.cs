@@ -11,6 +11,7 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -136,12 +137,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         {
             await player.OnMapAsync(() =>
             {
-                player.Mp = player.MaxMp;
-                player.Update(static (ref HealthComponent health) =>
-                {
-                    health.Hp = health.MaxHp;
-                    health.IsAlive = true;
-                });
+                player.StandUp(player.MaxHp, player.MaxMp);
                 player.NoMove = true;
                 player.NoAttack = true;
                 return Task.CompletedTask;
@@ -278,16 +274,12 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 if (state == EndStateType.Success)
                 {
                     var winners = run.Players()
-                        .Where(s => s.HasPlayerEntity && !run.IsDown(s.Character.CharacterId))
-                        .Select(s => s.Character)
+                        .Where(s => s.TryGetCharacter(out var player) && !run.IsDown(player.CharacterId))
                         .ToList();
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    foreach (var winner in winners)
-                    {
-                        await service.RewardAsync(bracket, winner);
-                    }
+                    await winners.ForEachPlayerAsync((_, winner) => service.RewardAsync(bracket, winner));
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));
@@ -299,12 +291,12 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private async Task RewardAsync(int bracket, PlayerComponentBundle character)
         {
             var gold = rewardService.GetGold(bracket);
-            character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
-            await character.SendPacketAsync(character.GenerateGold());
-            if (character.Dignity < 100)
+            await character.OnPlayersMapAsync(() =>
             {
-                character.Dignity = 100;
-            }
+                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                character.Dignity = Math.Max(character.Dignity, (short)100);
+                return character.SendPacketAsync(character.GenerateGold());
+            });
 
             await character.GainReputationAsync(penaltyService, rewardService.GetReputation(character.Level));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.EarnedReputationAndReward, 4, gold));

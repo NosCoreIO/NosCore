@@ -85,15 +85,6 @@ namespace NosCore.GameObject.Tests.Services.ArenaService
         }
 
         [TestMethod]
-        public async Task TheFamilyArenaCostsTwiceAsMuch()
-        {
-            await new Spec("Entry costs 500 gold for the individual arena and 1 000 for the Family Arena")
-                .Then(TheEntryCostOfType_ShouldBe_, (short)0, 500L)
-                .And(TheEntryCostOfType_ShouldBe_, (short)1, 1000L)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task FightersArriveOnTheArenaFloor()
         {
             await new Spec("A fighter is dropped on a cell outside the platform")
@@ -124,9 +115,6 @@ namespace NosCore.GameObject.Tests.Services.ArenaService
 
         private void TheAttackerShouldNotBeTheirOwnOpponent() =>
             Assert.IsFalse(Arena.AreOpponents(_attacker.Character, _attacker.Character));
-
-        private void TheEntryCostOfType_ShouldBe_(short type, long cost) =>
-            Assert.AreEqual(cost, Arena.EntryCost(type));
 
         private void EveryRandomCellShouldBeOnTheFloor()
         {

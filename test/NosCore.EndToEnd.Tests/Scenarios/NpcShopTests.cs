@@ -78,22 +78,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Task<Player> CustomerAsync(Action<Character>? configure = null) =>
             Harness.AddPlayerAsync("Alice", WorldData.Market, WorldData.GrocerX, WorldData.GrocerY + 1, configure);
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         // Talking to a shopkeeper who has nothing to say opens the first shelf at once.
         private static async Task<NInvPacket> TalkAsync(TestClient customer)
         {
@@ -133,7 +117,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task EachShelfListsWhatIsSoldOnItAndForHowMuch()
         {
-            await using var alice = await EnterAsync(await CustomerAsync());
+            await using var alice = await Harness.EnterAsync(await CustomerAsync());
 
             var first = await TalkAsync(alice);
             var asked = alice.Mark();
@@ -158,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ABuyerWithoutTheGoldIsRefusedAndKeepsWhatSheHas()
         {
             var player = await CustomerAsync(c => c.Gold = WorldData.SeedPrice - 1);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -178,7 +162,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TheLastCoinBuys()
         {
             var player = await CustomerAsync(c => c.Gold = 3 * WorldData.SeedPrice);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var bought = alice.Mark();
@@ -205,7 +189,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
             }
 
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -227,7 +211,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await CustomerAsync(c => c.Gold = 5000);
             await Harness.GiveAsync(player, WorldData.Seed, MostInASlot - 9);
             IvnSubPacket[] told;
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var bought = alice.Mark();
@@ -251,7 +235,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task WhatIsBoughtFromTheSecondShelfIsWhatWasShownThere()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var asked = alice.Mark();
@@ -274,7 +258,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ASkillLearnedFromATeacherShowsItsIconAndIsToldInTheChat()
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Market, WorldData.TeacherX, WorldData.TeacherY + 1);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await alice.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.Teacher });
             await alice.SendAsync(new ShoppingPacket { ShopType = 0, Unknown = 0, VisualType = VisualType.Npc, VisualId = WorldData.Teacher });
             await alice.ExpectAsync<NInvPacket>(p => p.VisualId == WorldData.Teacher, "the teacher's lessons");
@@ -304,7 +288,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 c.Gold = 1000;
                 c.Reput = 1000;
             });
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var bought = alice.Mark();
@@ -336,7 +320,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task EquipmentBoughtWithReputationComesWithARarity()
         {
             var player = await CustomerAsync(c => c.Reput = 10 * WorldData.ReputSwordReputation);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var asked = alice.Mark();
@@ -369,7 +353,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 c.Gold = 1000;
                 c.Reput = WorldData.TokenReputation - 1;
             });
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -390,7 +374,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task WhatTheShopDoesNotSellCannotBeBought()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var asked = alice.Mark();
@@ -410,7 +394,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync();
             await Harness.GiveAsync(player, WorldData.Keepsake, 3);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -431,7 +415,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync();
             await Harness.GiveAsync(player, WorldData.Seed, 3);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var asked = alice.Mark();
@@ -451,7 +435,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync();
             await Harness.GiveAsync(player, WorldData.Seed, 3);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var asked = alice.Mark();
 
@@ -469,7 +453,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task NothingIsBoughtWithoutAShopOpen()
         {
             var player = await CustomerAsync(c => c.Gold = 1000);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 var asked = alice.Mark();
 
@@ -488,7 +472,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync();
             await Harness.GiveAsync(player, WorldData.Gem, 4);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var sold = alice.Mark();
@@ -511,7 +495,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync();
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5 }, NoscorePocketType.Equipment);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var sold = alice.Mark();
@@ -536,7 +520,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 ItemVNum = WorldData.Blade, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() + Duration.FromHours(1)
             }, NoscorePocketType.Equipment);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -557,7 +541,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CustomerAsync(c => c.Gold = MostGold - 10);
             await Harness.GiveAsync(player, WorldData.Gem, 1);
-            await using (var alice = await EnterAsync(player))
+            await using (var alice = await Harness.EnterAsync(player))
             {
                 await TalkAsync(alice);
                 var refused = alice.Mark();
@@ -585,7 +569,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     c.Dignity = dignity;
                 });
                 long shown;
-                await using (var alice = await EnterAsync(player))
+                await using (var alice = await Harness.EnterAsync(player))
                 {
                     shown = OnShelf(await TalkAsync(alice)).Single(place => place is { Type: PocketType.Etc, Slot: 0 } && place.VNum == WorldData.Seed).Price;
                     var bought = alice.Mark();

@@ -16,12 +16,10 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class PartnerEquipmentService(IInventoryService inventoryService, IPartnerSpecialistService partnerSpecialistService,
+    public sealed class PartnerEquipmentService(IInventoryMoveService inventoryMoves, IPartnerSpecialistService partnerSpecialistService,
             IPartnerSkillCatalog partnerSkillCatalog, IClock clock)
         : IPartnerEquipmentService, ISingletonService
     {
@@ -34,7 +32,7 @@ namespace NosCore.GameObject.Services.MateService
             var mate = FindPartner(character, partnerSlot);
             var pocket = mate?.EquipmentPocket;
             var inventoryItem = character.Inventory.LoadBySlotAndType(slot, from);
-            if (character.InExchangeOrShop || mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
+            if (mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
             {
                 return;
             }
@@ -46,7 +44,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            inventoryService.MoveInPocket(character, slot, from, pocket.Value,
+            inventoryMoves.MoveInPocket(character, slot, from, pocket.Value,
                 (short)item.EquipmentSlot, true);
             if (item.EquipmentSlot == EquipmentType.Sp)
             {
@@ -62,7 +60,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             var mate = FindPartner(character, partnerSlot);
             var pocket = mate?.EquipmentPocket;
-            if (character.InExchangeOrShop || mate == null || pocket == null
+            if (mate == null || pocket == null
                 || character.Inventory.LoadBySlotAndType(slot, pocket.Value) == null)
             {
                 return;
@@ -75,7 +73,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            var removed = inventoryService.MoveInPocket(character, (short)slot, pocket.Value, NoscorePocketType.Equipment);
+            var removed = inventoryMoves.MoveInPocket(character, (short)slot, pocket.Value, NoscorePocketType.Equipment);
             if (removed == null)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
@@ -98,7 +96,8 @@ namespace NosCore.GameObject.Services.MateService
                 return Game18NConstString.PartnerCanNotUseThatEquipment;
             }
 
-            if (item.LevelMinimum > mate.Level)
+            // A partner has no champion level of its own, so champion gear goes by its owner's.
+            if (item.LevelMinimum > (item.IsHeroic ? character.HeroLevel : mate.Level))
             {
                 return Game18NConstString.PartnerLevelInsufficient;
             }

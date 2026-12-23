@@ -184,7 +184,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
     public (PortalResult Result, Portal? Portal) FindPortal(ClientSession session)
     {
         var character = session.Character;
-        if (((clock.GetCurrentInstant() - character.LastPortal).TotalSeconds < 4) ||
+        if ((clock.GetCurrentInstant() - character.LastPortal < character.MapInstance.Kind.PortalWait) ||
             (character.LastPortal > character.LastMove))
         {
             return (PortalResult.TooSoon, null);

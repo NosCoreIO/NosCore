@@ -1,6 +1,6 @@
 public class TimeSpace46 : TimeSpaceScript
 {
-    public TimeSpace46() : base(46, "Le peuple des Catsys")
+    public TimeSpace46() : base(46, LanguageKey.TIMESPACE_46_TITLE)
     {
         Levels(56, 99);
         Start(8, 12);

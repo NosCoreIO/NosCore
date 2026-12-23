@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs;
@@ -15,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MovementService;
+using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Battle;
@@ -51,7 +53,8 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillCastService skillCastService,
         IHeuristic distanceCalculator,
         IWalkService walkService,
-        IBuffService buffService)
+        IBuffService buffService,
+        IRainbowBattleFieldService rainbowBattleField)
         : ISkillUseService
     {
         // Has the client put the name of the item whose vnum follows into the line.
@@ -59,9 +62,9 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task UseAsync(ClientSession clientSession, UseSkillPacket packet)
         {
-            if (!clientSession.Character.CanFight)
+            if (clientSession.Character.IsVehicled)
             {
-                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
                 return;
             }
 
@@ -82,6 +85,13 @@ namespace NosCore.GameObject.Services.BattleService
             var target = ResolveTarget(packet, clientSession);
             if (target == null)
             {
+                // The client holds the character still until its cast is answered.
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                return;
+            }
+
+            if (await rainbowBattleField.TakeOverAttackAsync(clientSession.Character, target))
+            {
                 return;
             }
 
@@ -91,29 +101,14 @@ namespace NosCore.GameObject.Services.BattleService
             // be used to step the character around.
             var character = clientSession.Character;
             var (previousX, previousY) = (character.PositionX, character.PositionY);
-            var moved = AcceptReportedPosition(character, packet);
+            var learned = skillCastService.FindLearned(character, packet.CastId)?.Skill;
+            var dashes = learned?.Type == SkillInfo.DashType;
+            var moved = !dashes && AcceptReportedPosition(character, packet);
 
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal, out var itemVNum))
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
-                var cancel = CancelPacketType.CancelAutoAttack;
-                switch (refusal)
-                {
-                    case SkillCastRefusal.OnCooldown:
-                        await OnCooldownAsync(character);
-                        cancel = CancelPacketType.CancelCast;
-                        break;
-                    case SkillCastRefusal.NotEnoughMp:
-                        await NotEnoughMpAsync(character);
-                        break;
-                    case SkillCastRefusal.MissingItem:
-                        await MissingItemAsync(character, itemVNum);
-                        break;
-                    case SkillCastRefusal.NoAmmo:
-                        await NoAmmoAsync(character);
-                        break;
-                }
-                await CancelAsync(clientSession, packet.CastId, cancel);
+                await RefuseAsync(clientSession, packet.CastId, refusal, itemVNum);
                 return;
             }
 
@@ -121,6 +116,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 SkillId = packet.CastId,
                 ListedTargets = ListedTargetsInReach(clientSession, packet.CastId, target, listed),
+                LandingCell = dashes ? LandingCell(character, learned, packet) : null,
             });
 
             // A cast BattleService refuses spends neither mana nor cooldown, so the player can
@@ -141,6 +137,23 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
             }
+        }
+
+        // The cell a dash reports is the one it ends on. It has to be one the skill reaches from where
+        // the caster stands, or the caster stays put.
+        private (short X, short Y)? LandingCell(PlayerComponentBundle character, SkillDto? skill, UseSkillPacket packet)
+        {
+            if (skill == null || packet is not { MapX: { } x, MapY: { } y })
+            {
+                return null;
+            }
+
+            var map = character.MapInstance.Map;
+            var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y));
+            return SkillReach.IsTargetInReach(skill.Range, distance, rangeBonus: SkillReach.RangeBonus(buffService, character))
+                && map.IsWalkable(x, y) && map.HasLineOfSight(character.PositionX, character.PositionY, x, y)
+                    ? (x, y)
+                    : null;
         }
 
         // The reported cell is only taken when the character could have walked there since its
@@ -179,14 +192,17 @@ namespace NosCore.GameObject.Services.BattleService
             itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
             var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
-            if (!SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range, skill.Skill.TargetRange, distance, targetArea,
+            // A skill cast on oneself still names whatever the client has selected, however far that stands.
+            var onSelf = skill.Skill.TargetType == SkillReach.SelfSkill
+                || (target.VisualType == VisualType.Player && target.VisualId == character.VisualId);
+            if (!onSelf && !SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
+                    SkillReach.AreaOf(buffService, character, skill.Skill.Kind, skill.Skill.TargetRange), distance, targetArea,
                     SkillReach.RangeBonus(buffService, character)))
             {
                 return false;
             }
 
             // The client walks closer instead of casting while the line to its target is blocked.
-            var onSelf = target.VisualType == VisualType.Player && target.VisualId == character.VisualId;
             if (!onSelf && !character.MapInstance.Map.HasLineOfSight(character.PositionX, character.PositionY,
                     target.PositionX, target.PositionY))
             {
@@ -214,13 +230,14 @@ namespace NosCore.GameObject.Services.BattleService
 
             var rangeBonus = SkillReach.RangeBonus(buffService, character);
             var splashes = SkillInfo.IsSplashAroundTarget(skill.TargetType, (TargetHitType)skill.HitType, skill.TargetRange);
+            var splashRange = SkillReach.AreaOf(buffService, character, skill.Kind, skill.TargetRange);
             return listed
                 .Select(t => FindTarget(t.VisualType, t.VisualId, session))
                 .OfType<IAliveEntity>()
                 .Where(t => SkillReach.IsTargetInReach(skill.Range,
                     (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (t.PositionX, t.PositionY)),
                     AreaOf(t), rangeBonus))
-                .Where(t => !splashes || SkillReach.IsInSplash(skill.TargetRange,
+                .Where(t => !splashes || SkillReach.IsInSplash(splashRange,
                     (int)distanceCalculator.GetDistance((target.PositionX, target.PositionY), (t.PositionX, t.PositionY)),
                     AreaOf(t)))
                 .ToList();
@@ -232,7 +249,8 @@ namespace NosCore.GameObject.Services.BattleService
         private IAliveEntity? FindTarget(VisualType visualType, long visualId, ClientSession clientSession) => visualType switch
         {
             VisualType.Player => sessionRegistry.TryGetCharacter(s => s.VisualId == visualId, out var player) ? player : null,
-            VisualType.Npc => clientSession.Character.MapInstance.FindNpc(s => s.VisualId == visualId),
+            VisualType.Npc => clientSession.Character.MapInstance.FindNpc(s => s.VisualId == visualId)
+                ?? sessionRegistry.FindMate(clientSession.Character.MapInstance, visualId),
             VisualType.Monster => clientSession.Character.MapInstance.FindMonster(s => s.VisualId == visualId),
             _ => null,
         };
@@ -243,14 +261,14 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (packet.TargetVisualType is not (VisualType.Player or VisualType.Npc or VisualType.Monster))
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.TargetVisualType);
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], packet.TargetVisualType);
                 return null;
             }
 
             var candidate = FindTarget(packet.TargetVisualType, packet.TargetId, clientSession);
             if (candidate == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
                 return null;
             }
             return candidate;
@@ -259,9 +277,9 @@ namespace NosCore.GameObject.Services.BattleService
         public async Task UseAtAsync(ClientSession clientSession, UseAoeSkillPacket packet)
         {
             var character = clientSession.Character;
-            if (!character.CanFight || character.IsVehicled || character.MapInstance == null)
+            if (character.IsVehicled || character.MapInstance == null)
             {
-                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
                 return;
             }
 
@@ -284,30 +302,39 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            switch (skillCastService.Check(character, skill, out var mpCost))
+            var refusal = skillCastService.Check(character, skill, out var mpCost);
+            if (refusal != SkillCastRefusal.None)
             {
-                case SkillCastRefusal.NotEnoughMp:
-                    await NotEnoughMpAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.MissingItem:
-                    await MissingItemAsync(character, skill.Skill.ItemVNum);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.NoAmmo:
-                    await NoAmmoAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
-                    return;
-                case SkillCastRefusal.OnCooldown:
-                    await OnCooldownAsync(character);
-                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
-                    return;
+                await RefuseAsync(clientSession, packet.CastId, refusal, skill.Skill.ItemVNum);
+                return;
             }
 
             if (await battleService.HitArea(character, packet.MapX, packet.MapY, new HitArguments { SkillId = packet.CastId }))
             {
                 await skillCastService.SpendAsync(character, skill, mpCost);
             }
+        }
+
+        // A refusal the client has no line for only ends the cast.
+        private static async Task RefuseAsync(ClientSession session, long castId, SkillCastRefusal refusal, short itemVNum)
+        {
+            var character = session.Character;
+            switch (refusal)
+            {
+                case SkillCastRefusal.NotEnoughMp:
+                    await NotEnoughMpAsync(character);
+                    break;
+                case SkillCastRefusal.MissingItem:
+                    await MissingItemAsync(character, itemVNum);
+                    break;
+                case SkillCastRefusal.NoAmmo:
+                    await NoAmmoAsync(character);
+                    break;
+            }
+
+            await CancelAsync(session, castId, refusal == SkillCastRefusal.OnCooldown
+                ? CancelPacketType.CancelCast
+                : CancelPacketType.CancelAutoAttack);
         }
 
         private static Task NotEnoughMpAsync(PlayerComponentBundle character)
@@ -319,11 +346,6 @@ namespace NosCore.GameObject.Services.BattleService
         {
             return character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissingItemForSkill,
                 ItemNameArgument, itemVNum.ToString()));
-        }
-
-        private static Task OnCooldownAsync(PlayerComponentBundle character)
-        {
-            return character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
         }
 
         private static Task NoAmmoAsync(PlayerComponentBundle character)

@@ -11,6 +11,7 @@ using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
 using NosCore.Algorithm.SpeedService;
 using NosCore.Core.Configuration;
+using NosCore.Core.I18N;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Group;
@@ -30,6 +31,7 @@ using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Networking.SessionGroup;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Concurrent;
@@ -43,7 +45,7 @@ namespace NosCore.GameObject.Services.CharacterService
             IMapInstanceAccessorService mapInstanceAccessorService, IDao<ScriptDto, Guid> scriptDao,
             IHpService hpService, IMpService mpService, ISpeedService speedService,
             IVitalityService vitalityService, ISessionGroupFactory sessionGroupFactory,
-            IEnumerable<ICharacterPart> parts, LadderCatalog ladders)
+            IEnumerable<ICharacterPart> parts, LadderCatalog ladders, IGameLanguageLocalizer gameLanguageLocalizer)
         : ICharacterLoadService
     {
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
@@ -74,7 +76,10 @@ namespace NosCore.GameObject.Services.CharacterService
                 character.MapY,
                 (int)hpService.GetHp(character.Class, character.Level),
                 (int)mpService.GetMp(character.Class, character.Level),
-                speedService.GetSpeed(character.Class)));
+                speedService.GetSpeed(character.Class),
+                session.Account.Authority == AuthorityType.Moderator
+                    ? $"[{gameLanguageLocalizer[LanguageKey.SUPPORT, session.Account.Language]}]"
+                    : string.Empty));
 
             var group = new Group(GroupType.Group, sessionGroupFactory);
             world.AddComponent(playerEntity, new PlayerNetworkComponent(session, session.Channel));
@@ -97,18 +102,30 @@ namespace NosCore.GameObject.Services.CharacterService
                 null,
                 new Dictionary<(InviteType Type, long TargetId), Instant>(),
                 new ConcurrentDictionary<long, long>(),
-                new ConcurrentDictionary<long, long>()));
+                new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, bool>()));
             world.AddComponent(playerEntity, new PlayerMatesComponent(new ConcurrentDictionary<long, Mate>()));
             session.SetPlayerEntity(playerEntity, world);
 
             var player = session.Character;
             group.JoinGroup(player);
 
-            foreach (var part in _parts.Where(p => p.Order < 0))
+            try
             {
-                await part.LoadAsync(player);
+                foreach (var part in _parts)
+                {
+                    await part.LoadAsync(player);
+                }
+            }
+            catch
+            {
+                // Left on the session, the half-loaded character would be saved on disconnect and lose what was not read yet.
+                await session.ClearPlayerEntityAsync();
+                throw;
             }
 
+            // Skills, lasting buffs and the family each raise the maximum, so the saved HP and MP are
+            // only held to it once all of them are back.
             vitalityService.Refresh(player);
             if (player.Hp > player.MaxHp)
             {
@@ -118,11 +135,6 @@ namespace NosCore.GameObject.Services.CharacterService
             if (player.Mp > player.MaxMp)
             {
                 player.Mp = player.MaxMp;
-            }
-
-            foreach (var part in _parts.Where(p => p.Order >= 0))
-            {
-                await part.LoadAsync(player);
             }
 
             return player;

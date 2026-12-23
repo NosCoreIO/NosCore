@@ -50,24 +50,30 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.Inject(AuthHub);
             World.Inject<ISessionRefHolder>(sessionRefHolder);
             World.UseReal<IWorldEntryService, WorldEntryService>();
-            Session = await World.CreateSessionAsync(new List<IPacketHandler>
-            {
-                World.Create<EntryPointPacketHandler>()
-            });
-            AccountName = Session.Account.Name;
-            Session.ClearPlayerEntity();
-            Session.Account = null;
+            var player = await World.CreateSessionAsync();
+            AccountName = player.Account.Name;
+            Session = World.Reconnect(player, [World.Create<EntryPointPacketHandler>()]);
             sessionRefHolder[Session.SessionKey] = new RegionTypeMapping(SessionId, RegionType.EN);
             Strategy = new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance,
-                World.LogLanguageLocalizer, sessionRefHolder);
+                World.LogLanguageLocalizer, sessionRefHolder, World.ActionLog.Object, World.Create<ISerializer>());
         }
 
         [TestMethod]
         public async Task PasswordLoginEntersTheWorld()
         {
             await new Spec("Password login enters the world")
+                .GivenAsync(LoginServerAcceptedThePasswordAsync)
                 .WhenAsync(ClientSendsItsPasswordAsync)
                 .Then(AccountShouldHaveEntered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PasswordLoginTheLoginServerDidNotAcceptIsRefused()
+        {
+            await new Spec("Password login the login server did not accept is refused")
+                .WhenAsync(ClientSendsItsPasswordAsync)
+                .Then(AccountShouldBeRefused)
                 .ExecuteAsync();
         }
 
@@ -75,6 +81,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task PasswordLoginWithAWrongPasswordIsRefused()
         {
             await new Spec("Password login with a wrong password is refused")
+                .GivenAsync(LoginServerAcceptedThePasswordAsync)
                 .WhenAsync(ClientSendsAWrongPasswordAsync)
                 .Then(AccountShouldBeRefused)
                 .ExecuteAsync();
@@ -89,6 +96,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Then(AccountShouldHaveEntered)
                 .ExecuteAsync();
         }
+
+        private Task LoginServerAcceptedThePasswordAsync() => AuthHub.SetAwaitingWorldEntryAsync(AccountName, SessionId);
 
         private async Task LoginServerAnnouncedTheSessionAsync()
         {

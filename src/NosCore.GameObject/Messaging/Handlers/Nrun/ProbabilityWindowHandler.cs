@@ -12,6 +12,8 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -21,41 +23,65 @@ using NosCore.GameObject.Services.NpcDialogService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
-    // The NPC names the window it wants in the packet's Type. An upgrade window sends that type back
-    // in its up_gr, so only windows whose upgrade is handled and offered by the NPC are opened; the
-    // relict examination window answers with a guri instead.
+    // The NPC, or the menu a protection scroll opened, names the window it wants in the packet's Type.
+    // An upgrade window sends that type back in its up_gr, so only windows whose upgrade is handled
+    // and offered are opened; the relict examination window answers with a guri instead.
     [UsedImplicitly]
     public sealed class ProbabilityWindowHandler(IEnumerable<IUpgradeOperation> operations,
         INpcDialogService npcDialogService, INpcServiceCatalog npcServices) : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ProbabilityUIs;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.NpcWindow;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
-            if (target is not NpcComponentBundle npc || packet.Type is not { } type
-                || DialogWindowFor(npc, type) is not { } window)
+            var character = session.Character;
+            var shopType = target switch
+            {
+                NpcComponentBundle npc => npc.Shop?.ShopType,
+                PlayerComponentBundle player when player.VisualId == character.VisualId =>
+                    npcDialogService.FindRemoteShopType(character),
+                _ => null,
+            };
+            if (shopType is not { } offered || packet.Type is not { } type || DialogWindowFor(offered, type) is not { } window)
             {
                 return Task.CompletedTask;
             }
 
-            npcDialogService.Open(session.Character, npc, window);
+            if (target is NpcComponentBundle owner)
+            {
+                npcDialogService.Open(character, owner, window);
+            }
+            else
+            {
+                npcDialogService.OpenRemotely(character, window, offered);
+            }
+
             return session.SendPacketAsync(new WopenPacket
             {
                 Type = (WindowType)type,
+                Argument = ScrollArgument(character, type),
             });
         }
 
-        private NpcDialogWindow? DialogWindowFor(NpcComponentBundle npc, short type)
+        // The place of the window's scroll in the main pocket, from 1; 0 for a window without one.
+        private short ScrollArgument(PlayerComponentBundle character, short type) =>
+            operations.FirstOrDefault(o => (short)o.Kind == type)?.WindowScroll is { } scroll
+            && character.Inventory.GetAll().Where(i => i.Type == NoscorePocketType.Main && i.ItemInstance.Item.Material == scroll)
+                .MinBy(i => i.Slot) is { } carried
+                ? (short)(carried.Slot + 1)
+                : (short)0;
+
+        private NpcDialogWindow? DialogWindowFor(byte shopType, short type)
         {
             if ((WindowType)type == WindowType.ExamineRelics)
             {
-                return npcServices.Offers(npc, NpcService.RelictExamination) ? NpcDialogWindow.RelictExamination : null;
+                return npcServices.Offers(shopType, NpcService.RelictExamination) ? NpcDialogWindow.RelictExamination : null;
             }
 
             return operations.Any(o => (short)o.Kind == type && o.Window == NpcDialogWindow.Upgrade
-                && (o.Service is not { } service || npcServices.Offers(npc, service)))
+                && (o.Service is not { } service || npcServices.Offers(shopType, service)))
                 ? NpcDialogWindow.Upgrade
                 : null;
         }

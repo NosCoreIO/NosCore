@@ -24,6 +24,7 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
     {
         private TestWorld World;
         private const string TargetName = "TargetPlayer";
+        private const string TargetAccount = "target-account";
         private const long TargetId = 12345;
 
         private GameObject.Services.RemoteCharacterService.RemoteCharacterService Service;
@@ -111,31 +112,46 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
         }
 
         [TestMethod]
-        public async Task KickingWithoutANameIgnoresSubscribersWithoutACharacter()
+        public async Task KickingAnAccountWithoutACharacterDoesNothing()
         {
-            await new Spec("Kicking with no name does not match a subscriber that has no character")
-                .Given(ASubscriberWithoutACharacterIsConnected)
-                .WhenAsync(KickingNobodyByName)
+            await new Spec("Kicking an account that has no character in the world disconnects nobody")
+                .Given(TheTargetAccountIsConnectedWithoutACharacter)
+                .WhenAsync(KickingTheTarget)
                 .Then(TheCharacterShouldBeFound_, false)
                 .And(TheTargetShouldBeDisconnected_, 0)
                 .ExecuteAsync();
         }
 
-        private void ASubscriberWithoutACharacterIsConnected() =>
-            PubSubHub.Setup(x => x.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber> { new() });
+        [TestMethod]
+        public async Task KickingAnAccountLeavesANamesakeOnAnotherServer()
+        {
+            await new Spec("Kicking an account does not disconnect another account's character of the same name")
+                .Given(OnlyANamesakeOfAnotherAccountIsConnected)
+                .WhenAsync(KickingTheTarget)
+                .Then(TheCharacterShouldBeFound_, false)
+                .And(TheTargetShouldBeDisconnected_, 0)
+                .ExecuteAsync();
+        }
 
-        private async Task KickingNobodyByName() => Found = await Service.KickAsync(null);
+        private void TheTargetAccountIsConnectedWithoutACharacter() =>
+            PubSubHub.Setup(x => x.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber> { new() { Name = TargetAccount } });
+
+        private void OnlyANamesakeOfAnotherAccountIsConnected() =>
+            PubSubHub.Setup(x => x.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
+            {
+                new() { Name = "other-account", ConnectedCharacter = new Character { Id = TargetId, Name = TargetName } }
+            });
 
         private void TheTargetIsConnected() =>
             PubSubHub.Setup(x => x.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
             {
-                new() { ConnectedCharacter = new Character { Id = TargetId, Name = TargetName } }
+                new() { Name = TargetAccount, ConnectedCharacter = new Character { Id = TargetId, Name = TargetName } }
             });
 
         private async Task UpdatingTheTargetsLevelTo_(long level) =>
             Found = await Service.UpdateStatAsync(TargetName, UpdateStatActionType.UpdateLevel, level);
 
-        private async Task KickingTheTarget() => Found = await Service.KickAsync(TargetName);
+        private async Task KickingTheTarget() => Found = await Service.KickAccountAsync(TargetAccount);
 
         private async Task GiftingTheTarget() =>
             Found = await Service.SendGiftAsync(Session.Character, TargetName, 1, 1, 5, 7);

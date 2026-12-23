@@ -19,7 +19,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -63,7 +62,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void AnUnboostedFairyKeepsItsOwnLook()
         {
-            var pairy = _session.Character.GeneratePairy(_fairy);
+            var pairy = _session.Character.GeneratePairy();
 
             Assert.AreEqual(12, pairy.Morph);
         }
@@ -73,9 +72,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             await _buffs.ApplyStaticAsync(_session.Character, Booster, BoosterBCards, Duration.FromHours(1));
 
-            var pairy = _session.Character.GeneratePairy(_fairy);
+            var pairy = _session.Character.GeneratePairy();
 
             Assert.AreEqual(17, pairy.Morph);
+            Assert.AreEqual((byte)17, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().FairyMorph);
             Assert.AreEqual(50, pairy.ElementRate);
         }
 
@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             await _buffs.ApplyStaticAsync(_session.Character, Booster, BoosterBCards, Duration.FromHours(1));
             await _buffs.RemoveAsync(_session.Character, BoostCardId);
 
-            Assert.AreEqual(12, _session.Character.GeneratePairy(_fairy).Morph);
+            Assert.AreEqual(12, _session.Character.GeneratePairy().Morph);
             _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<FairyLookChangedEvent>()),
                 Times.Exactly(2));
         }

@@ -13,9 +13,10 @@ namespace NosCore.GameObject.Services.SheepFarmService
 {
     public interface ISheepFarmService
     {
+        // From the announcement until the players are in the farm.
         bool IsRunning { get; }
 
-        // False when a raid is already running on this channel.
+        // False while a raid is being announced, signed up for or launched on this channel.
         bool TryStart(bool withCountdown);
 
         Task SignUpAsync(ClientSession session);

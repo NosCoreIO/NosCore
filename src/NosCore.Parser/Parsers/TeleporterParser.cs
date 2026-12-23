@@ -5,6 +5,7 @@
 //
 
 using NosCore.Dao;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,7 +28,7 @@ namespace NosCore.Parser.Parsers
     // map they arrived on; the option index is the n_run type. An NPC that carries players across its
     // own map answers its talk with a bar whose follow-up names the destination cell.
     public class TeleporterParser(IDao<TeleporterDto, short> teleporterDao, IDao<MapNpcDto, int> mapNpcDao,
-        ILogger<TeleporterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
+        IDao<NpcTalkButtonDto, Guid> npcTalkButtonDao, ILogger<TeleporterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertTeleportersAsync(input.Packets);
 
@@ -43,12 +44,16 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.GoToGrenigasTemple,
             NrunRunnerType.GoToTartHapendam,
             NrunRunnerType.ReturnFromTartHapendam,
+            NrunRunnerType.GoToShip,
+            NrunRunnerType.GoToAncelloansWill,
+            NrunRunnerType.GoToCylloan,
             NrunRunnerType.TravelToMap,
             NrunRunnerType.MoveToMap,
             NrunRunnerType.GoToNextDimension,
             NrunRunnerType.EnterLandOfLife,
             NrunRunnerType.EnterAdvancedLandOfLife,
             NrunRunnerType.EnterExpertLandOfLife,
+            NrunRunnerType.EnterCelestialSpireGroundFloor,
         };
 
         // Menus whose option is the destination map id: a landing elsewhere answered another request.
@@ -57,6 +62,13 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.TravelToMap,
             NrunRunnerType.MoveToMap,
             NrunRunnerType.GoToNextDimension,
+        };
+
+        // Menus whose option names one place whatever NPC offers it, as their buttons say ("To Western Krem").
+        public static readonly IReadOnlySet<NrunRunnerType> SharedDestinationRunners = new HashSet<NrunRunnerType>
+        {
+            NrunRunnerType.Teleport,
+            NrunRunnerType.TeleportActV,
         };
 
         public async Task InsertTeleportersAsync(IReadOnlyList<IPacket> packets)
@@ -137,6 +149,34 @@ namespace NosCore.Parser.Parsers
                             Type = teleporter.Type,
                         };
                     }
+                }
+            }
+
+            // An option nobody took at one NPC leads where the same option took the player at another.
+            var taken = captured.Values.Where(t => t.Runner is { } r && SharedDestinationRunners.Contains(r))
+                .OrderBy(t => t.MapNpcId).GroupBy(t => (t.Runner, t.Index)).ToDictionary(g => g.Key, g => g.First());
+            var offered = (await npcTalkButtonDao.LoadAllAsync())
+                .Where(b => b.Runner is { } r && SharedDestinationRunners.Contains(r))
+                .ToLookup(b => b.DialogId, b => (b.Runner, Index: b.Argument));
+            foreach (var npc in npcs.Values)
+            {
+                foreach (var option in offered[npc.Dialog ?? -1].Distinct())
+                {
+                    if (captured.ContainsKey((npc.MapNpcId, option.Runner, option.Index)) || !taken.TryGetValue(option, out var known))
+                    {
+                        continue;
+                    }
+
+                    captured[(npc.MapNpcId, option.Runner, option.Index)] = new TeleporterDto
+                    {
+                        MapNpcId = npc.MapNpcId,
+                        Runner = option.Runner,
+                        Index = option.Index,
+                        MapId = known.MapId,
+                        MapX = known.MapX,
+                        MapY = known.MapY,
+                        Type = known.MapId == npc.MapId ? TeleporterType.TeleporterOnMap : TeleporterType.Teleporter,
+                    };
                 }
             }
 

@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var asked = false;
             await RunAsync(() =>
             {
-                if (!AwaitsStart || EndState != null || _abandoned || !session.HasPlayerEntity
+                if (!AwaitsStart || IsOver || !session.HasPlayerEntity
                     || RoomOf(session.Character.MapInstance.MapInstanceId) is not { } room || room != FirstRoom)
                 {
                     return Task.CompletedTask;
@@ -95,17 +95,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var confirmed = false;
             await RunAsync(() =>
             {
-                if (!_host.AsksToStart || EndState != null || _abandoned || !session.HasPlayerEntity
+                if (!_host.AsksToStart || IsOver || !session.HasPlayerEntity
                     || RoomOf(session.Character.MapInstance.MapInstanceId) is not { } room || room != FirstRoom
-                    || (!_startConfirmed && !MayStart(session)))
+                    || (AwaitsStart && !MayStart(session)))
                 {
                     return Task.CompletedTask;
                 }
 
                 confirmed = true;
-                var starting = !_startConfirmed;
-                _startConfirmed = true;
-                if (starting && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
+                if (_life.TryFire(RunTrigger.Confirm) && _clockPausedAt is { } heldSince && _clockEndsAt is { } endsAt)
                 {
                     var now = _clock.GetCurrentInstant();
                     _clockEndsAt = endsAt.Plus(now - heldSince);
@@ -140,7 +138,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal void PauseClock()
         {
-            if (_clockEndsAt == null || _clockPausedAt != null || EndState != null)
+            if (_clockEndsAt == null || _clockPausedAt != null || IsOver)
             {
                 return;
             }

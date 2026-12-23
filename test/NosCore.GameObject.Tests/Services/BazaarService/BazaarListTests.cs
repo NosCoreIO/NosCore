@@ -8,19 +8,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NodaTime.Testing;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.GameObject.Services.ItemGenerationService;
-using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -33,7 +30,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private readonly FakeClock Clock = new(Instant.FromUtc(2021, 01, 01, 01, 01, 01));
         private readonly List<BazaarLink> Links = new();
-        private GameObject.Services.BazaarService.BazaarService Service;
+        private GameObject.Services.BazaarService.BazaarQueryService Service;
         private BazaarSearch Search;
         private List<BazaarLink> Page = new();
 
@@ -48,10 +45,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             };
             var registry = new Mock<GameObject.Services.BazaarService.IBazaarRegistry>();
             registry.Setup(s => s.GetAll()).Returns(Links);
-            Service = new GameObject.Services.BazaarService.BazaarService(registry.Object,
-                DaoMock.Create<BazaarItemDto, long>().Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object,
-                DaoMock.Create<BazaarOperationDto, Guid>().Object, new Mock<IDaoTransactionScope>().Object, Clock, new ItemCatalog(items),
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService());
+            Service = new GameObject.Services.BazaarService.BazaarQueryService(registry.Object, Clock, new ItemCatalog(items));
             Search = new BazaarSearch { Language = RegionType.EN, PageSize = 50 };
         }
 

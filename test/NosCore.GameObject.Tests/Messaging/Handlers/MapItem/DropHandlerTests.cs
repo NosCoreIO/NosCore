@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Audit;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.MapItem;
@@ -16,11 +17,13 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.MateService;
-using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
@@ -55,6 +58,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 
         private Mock<IQuestService> _quests;
 
+        private void The_Of_ShouldBeRecorded(PlayerActionType type, int amount) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == _session.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == PickedItem && r.Action.Amount == amount && r.Action.ItemInstanceId != null));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
+
         [TestMethod]
         public async Task ACollectQuestsDropGoesToTheQuest()
         {
@@ -71,6 +80,47 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         [TestMethod]
+        public async Task AQuestDropBeyondTheQuestsCountIsTakenWithoutReachingTheBag()
+        {
+            await new Spec("A quest drop picked up once its count is full leaves the ground and reaches neither the bag nor the quest")
+                .Given(AQuestDropOf_, PickedItem)
+                .WhenAsync(PickingItUp)
+                .Then(TheCharacterShouldCarry_Of_, 0, PickedItem)
+                .And(TheDropShouldBeGone)
+                .And(NoReceivedItemsShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestDropCountsForThePartyOfWhoeverPicksItUp()
+        {
+            await new Spec("A quest drop picked up by one party member is counted for the other as well")
+                .GivenAsync(APartyMemberOnTheMap)
+                .And(AQuestDropOf_, PickedItem)
+                .WhenAsync(PickingItUp)
+                .Then(TheQuestsOfBothShouldCount_, PickedItem)
+                .ExecuteAsync();
+        }
+
+        private ClientSession _member;
+
+        private async Task APartyMemberOnTheMap()
+        {
+            _member = await World.CreateSessionAsync();
+            _member.Character.MapInstance = _session.Character.MapInstance;
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            _session.Character.JoinGroup(party);
+            _member.Character.JoinGroup(party);
+        }
+
+        private void TheQuestsOfBothShouldCount_(short vNum)
+        {
+            CollectionAssert.AreEquivalent(new[] { _session.Character.CharacterId, _member.Character.CharacterId },
+                _quests.Invocations.Where(i => i.Method.Name == nameof(IQuestService.CountQuestItemAsync) && Equals(i.Arguments[1], vNum))
+                    .Select(i => i.Arguments[0]).OfType<PlayerComponentBundle>().Select(c => c.CharacterId).ToArray());
+        }
+
+        [TestMethod]
         public async Task AQuestItemNoQuestWantsGoesToTheBag()
         {
             await new Spec("A quest item no open quest collects is picked up into the bag")
@@ -81,10 +131,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         [TestMethod]
-        public void AQuestItemShowsTheQuestFlagOnTheGround()
+        public void ADropMadeForAQuestShowsTheQuestFlag()
         {
-            new Spec("The drop of a quest item (1258) carries the quest flag and an ordinary drop (1097) does not")
-                .Given(ADropOf_Of_, 1, CollectQuestItem)
+            new Spec("An item that falls for a quest carries the quest flag, whatever kind of item it is")
+                .Given(AQuestDropOf_, PickedItem)
                 .Then(TheDropShouldBeFlaggedAsQuestItem_, true)
                 .Execute();
         }
@@ -135,6 +185,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 3, PickedItem)
                 .And(TheReceivedItemsShouldBeRaised_Of_, 3, PickedItem)
+                .And(The_Of_ShouldBeRecorded, PlayerActionType.ItemPickedUp, 3)
                 .ExecuteAsync();
         }
 
@@ -159,6 +210,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .And(TheBagIsFull)
                 .WhenAsync(ThePetPicksItUp)
                 .Then(TheOwnerShouldBeToldTheInventoryIsFullAndThePetRefused)
+                .And(NothingShouldBeRecorded)
                 .And(TheDropShouldStayOnTheMap)
                 .ExecuteAsync();
         }
@@ -179,7 +231,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _session.LastPackets.Clear();
             return World.Create<DropHandler>().Handle(new MapItemPickedUpEvent(
                 _session, _drop.VisualId, _droppedVNum, _droppedAmount, _drop.ItemInstance,
-                new GetPacket { PickerType = VisualType.Npc, PickerId = _pet.MateTransportId, VisualId = _drop.VisualId }));
+                new GetPacket { PickerType = VisualType.Npc, PickerId = _pet.MateTransportId, VisualId = _drop.VisualId }, _drop.ForQuest));
         }
 
         private void TheOwnerShouldBeToldTheInventoryIsFullAndThePetRefused()
@@ -214,16 +266,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         {
             var item = World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId)).NotNull().First().ItemInstance;
-            _drop = _session.Character.MapInstance.PutItem((short)amount, item, _session).NotNull();
+            _drop = World.Create<ItemDropService>().PutItem(_session, item, (short)amount).NotNull();
             _droppedVNum = vNum;
             _droppedAmount = (short)amount;
             _dropId = _drop.VisualId;
         }
 
+        private void AQuestDropOf_(short vNum)
+        {
+            _drop = World.Create<MapItemGenerationService>().Create(_session.Character.MapInstance,
+                World.GenerateItemProvider().Create(vNum, 1), 0, 0, _session.Character.CharacterId, forQuest: true);
+            (_droppedVNum, _droppedAmount, _dropId) = (vNum, 1, _drop.VisualId);
+        }
+
         private Task PickingItUp() =>
             World.Create<DropHandler>().Handle(new MapItemPickedUpEvent(
                 _session, _drop.VisualId, _droppedVNum, _droppedAmount, _drop.ItemInstance,
-                new GetPacket { PickerType = VisualType.Player, PickerId = _session.Character.CharacterId, VisualId = _drop.VisualId }));
+                new GetPacket { PickerType = VisualType.Player, PickerId = _session.Character.CharacterId, VisualId = _drop.VisualId }, _drop.ForQuest));
 
         private void TheCharacterShouldCarry_Of_(int amount, short vNum) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vNum));

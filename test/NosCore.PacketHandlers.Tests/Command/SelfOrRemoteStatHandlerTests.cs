@@ -10,6 +10,7 @@ using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.RemoteCharacterService;
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
@@ -48,7 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             Session = await World.CreateSessionAsync();
             Session.Character.MapInstance = World.GetBaseMap(1);
             RemoteCharacters = World.Freeze<Mock<IRemoteCharacterService>>();
-            _handler = World.Create<THandler>();
+            _handler = World.UseReal<IExperienceProgressionService, ExperienceProgressionService>().Create<THandler>();
         }
 
         [TestMethod]

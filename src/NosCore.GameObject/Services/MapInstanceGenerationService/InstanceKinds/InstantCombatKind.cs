@@ -13,5 +13,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         public override MapInstanceType Type => MapInstanceType.InstantCombatInstance;
 
         public override bool CountsRunDamage => true;
+
+        // The fight pays in prizes between its waves.
+        public override bool DropsItems => false;
     }
 }

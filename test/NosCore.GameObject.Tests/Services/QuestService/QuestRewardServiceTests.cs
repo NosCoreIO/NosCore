@@ -255,6 +255,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task ALevelRewardRaisesALowerLevel()
         {
+            World.Inject<IExperienceProgressionService>(World.Create<ExperienceProgressionService>());
             Character.Level = 10;
             Prize(new QuestRewardDto { RewardType = QuestRewardType.LevelAndJobLevel, Data = 20, SecondData = 5 });
 
@@ -383,6 +384,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             }, Session.LastPackets.OfType<SayiPacket>().Single());
             Assert.AreEqual(QuestRewardType.WearItem, Window.Reward1Type);
             Assert.AreEqual(912, Window.Reward1Data);
+        }
+
+        [TestMethod]
+        public async Task AWearableArrivesWithThePrizesRarity()
+        {
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, Amount = 1, Rarity = 2 });
+
+            await GiveAsync();
+
+            Assert.AreEqual(2, Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance.Rare);
         }
 
         [TestMethod]

@@ -15,11 +15,13 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
@@ -169,6 +171,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(2, await StoredSeedsAsync(seller.CharacterId), "two are still stored in the bag");
             Assert.AreEqual(3, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount);
             await alice.ExpectSinceAsync(listed, Bag(0, 2), "the two left in the bag");
+        }
+
+        [TestMethod]
+        public async Task ANameSearchFindsAListingThatIsNotTheFirstItemItMatched()
+        {
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await Harness.EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            await using var bob = await Harness.EnterAsync(await AtTheBrokerAsync("Bob", 1000));
+            await OpenBazaarAsync(bob);
+            var asked = bob.Mark();
+
+            await bob.SendAsync(new CBListPacket { Unknown1 = 7, Unknown2 = 2, ItemVNumFilter = [WorldData.Blade, WorldData.Seed] });
+
+            var found = Listing(await bob.ExpectSinceAsync<RcbListPacket>(asked, null, "rc_blist"), seller.CharacterId);
+            Assert.IsNotNull(found, "the listing is found");
+            Assert.AreEqual((long)WorldData.Seed, found.ItemId);
         }
 
         [TestMethod]
@@ -565,6 +585,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await using var alice = await Harness.EnterAsync(seller);
+            await alice.SendAsync(new SitPacket
+            {
+                Amount = 1,
+                Users = [new SitSubPacket { VisualType = VisualType.Player, VisualId = alice.CharacterId }]
+            });
+            await alice.ExpectAsync<RestPacket>(p => p.IsSitting, "Alice sitting down");
             var asked = alice.Mark();
 
             await alice.SendAsync(new CSkillPacket());
@@ -573,10 +599,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<MsgiPacket>(asked, null, "the warning about fighting"));
             await alice.ExpectSinceAsync<WopenPacket>(asked, p => p.Type == WindowType.NosBazaar && p.Argument == (byte)MedalType.Gold,
                 "the bazaar window with its gold medal");
+            PacketAssert.AreEqual(new RestPacket { VisualType = VisualType.Player, VisualId = alice.CharacterId, IsSitting = false },
+                await alice.ExpectSinceAsync<RestPacket>(asked, null, "Alice on her feet"));
             var listed = alice.Mark();
             await alice.SendAsync(Register(5, 100));
             await alice.ExpectSinceAsync(listed, Listed, "the listing confirmed");
             Assert.AreEqual(5, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public async Task AFullBagStillTakesWhatFillsAStackItHolds()
+        {
+            const short bagSlots = 48;
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await Harness.EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            var buyer = await AtTheBrokerAsync("Bob", 1000);
+            await Harness.GiveAsync(buyer, WorldData.Seed, 4);
+            for (short slot = 1; slot < bagSlots; slot++)
+            {
+                await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
+            }
+
+            await using var bob = await Harness.EnterAsync(buyer);
+            await OpenBazaarAsync(bob);
+            var id = await FindAsync(bob, seller.CharacterId);
+            var bought = bob.Mark();
+
+            await bob.SendAsync(Buy(id, 2, 100));
+
+            await bob.ExpectSinceAsync(bought, Bag(0, 6), "the two bought on top of the four held");
+            await bob.ExpectSinceAsync(bought, Gold(800), "Bob's gold after buying two");
+            Assert.AreEqual(6, await StoredSeedsAsync(buyer.CharacterId));
+            Assert.AreEqual(3, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount, "three are still for sale");
         }
     }
 }

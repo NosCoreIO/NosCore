@@ -13,12 +13,14 @@ using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
@@ -36,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.HiddenTimeSpaceService;
 public class HiddenTimeSpaceServiceTests
 {
     private const short Rod = 2155;
+    private const short ShiningRod = 2457;
     private const short Piece = 1317;
     private const short Stone = 1833;
     private const short StoneNpc = 930;
@@ -45,12 +48,14 @@ public class HiddenTimeSpaceServiceTests
     private ClientSession _session;
     private GameObject.Services.HiddenTimeSpaceService.HiddenTimeSpaceService _service;
     private Mock<ITimeSpaceEntryService> _entry;
+    private Mock<IQuestService> _quests;
 
     [TestInitialize]
     public async Task SetupAsync()
     {
         World = await TestWorld.CreateAsync();
         World.ItemList.Add(new Item { Type = NoscorePocketType.Main, VNum = Rod, ItemType = ItemType.Magical, Effect = ItemEffectType.DowsingRod });
+        World.ItemList.Add(new Item { Type = NoscorePocketType.Main, VNum = ShiningRod, ItemType = ItemType.Magical, Effect = ItemEffectType.DowsingRod, EffectValue = 1 });
         World.ItemList.Add(new Item { Type = NoscorePocketType.Main, VNum = Piece, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction });
         World.ItemList.Add(new Item
         {
@@ -60,6 +65,7 @@ public class HiddenTimeSpaceServiceTests
         World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = StoneNpc, MaxHp = 100 } });
         World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
         _entry = World.Freeze<Mock<ITimeSpaceEntryService>>();
+        _quests = World.Freeze<Mock<IQuestService>>();
         _service = World.Create<GameObject.Services.HiddenTimeSpaceService.HiddenTimeSpaceService>();
         _session = await World.CreateSessionAsync();
         _session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
@@ -113,7 +119,7 @@ public class HiddenTimeSpaceServiceTests
 
         await _service.SearchAsync(_session);
 
-        Assert.IsFalse(_service.HidesTimeSpace(_session.Character));
+        Assert.IsFalse(_service.CanSearch(_session.Character, World.ItemList.Single(s => s.VNum == Rod)));
         Assert.AreEqual(3, _session.Character.Inventory.CountItem(Rod));
     }
 
@@ -197,6 +203,52 @@ public class HiddenTimeSpaceServiceTests
     public async Task ARequestWhereNoStoneStandsIsLeftToTheOtherEntrances()
     {
         Assert.IsFalse(await _service.TryRequestAsync(_session, new TreqPacket { X = 0, Y = 0 }));
+    }
+
+    [TestMethod]
+    public async Task TheShiningRodFindsThePlaceAQuestLeavesToItsMap()
+    {
+        var quest = HoldHiddenPlaceQuest();
+        _session.Character.Inventory.Clear();
+        Give(ShiningRod, 2);
+        StandAt(6, 8);
+        await _service.SearchAsync(_session);
+        Assert.AreEqual(1, _session.LastPackets.OfType<HidnPacket>().Count());
+        _quests.Verify(q => q.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()), Times.Never);
+        StandAt(3, 4);
+
+        await _service.SearchAsync(_session);
+
+        _quests.Verify(q => q.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(), quest), Times.Once);
+        Assert.AreEqual(0, _session.Character.Inventory.CountItem(ShiningRod));
+        Assert.IsFalse(_session.Character.HasEnergyField);
+        Assert.IsFalse(_session.Character.EnergyFieldFound);
+    }
+
+    [TestMethod]
+    public async Task AnOrdinaryRodDoesNotFindAQuestsPlace()
+    {
+        HoldHiddenPlaceQuest();
+
+        await _service.SearchAsync(_session);
+
+        Assert.AreEqual(3, _session.Character.Inventory.CountItem(Rod));
+        _quests.Verify(q => q.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()), Times.Never);
+    }
+
+    private CharacterQuest HoldHiddenPlaceQuest()
+    {
+        _session.Character.MapInstance = World.GetBaseMap(TestWorld.ShopMapId);
+        var quest = new CharacterQuest
+        {
+            QuestId = 6100,
+            Quest = new Quest
+            {
+                QuestId = 6100, QuestType = QuestType.GoTo, TargetMap = TestWorld.ShopMapId, TargetX = -1, TargetY = -1, QuestObjectives = []
+            }
+        };
+        _session.Character.Quests.TryAdd(Guid.NewGuid(), quest);
+        return quest;
     }
 
     private Task RaiseAsync() => _service.RaiseAsync(_session, World.ItemList.Single(s => s.VNum == Stone),

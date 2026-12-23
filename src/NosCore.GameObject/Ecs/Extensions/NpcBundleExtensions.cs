@@ -13,7 +13,9 @@ using NosCore.GameObject.Services.ShopService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -55,10 +57,20 @@ public static class NpcBundleExtensions
         }
 
         await map.SendPacketsAsync([
-            new DiePacket { VisualType = VisualType.Npc, VisualId = visualId, TargetVisualType = VisualType.Npc, TargetId = visualId },
+            GenerateDie(visualId),
             new OutPacket { VisualType = VisualType.Npc, VisualId = visualId },
         ]);
     }
+
+    // A dead NPC is shown as its own killer, whoever struck the last blow.
+    public static DiePacket GenerateDie(this NpcComponentBundle npc) => GenerateDie(npc.VisualId);
+
+    private static DiePacket GenerateDie(long visualId) =>
+        new() { VisualType = VisualType.Npc, VisualId = visualId, TargetVisualType = VisualType.Npc, TargetId = visualId };
+
+    // Sent before the respawned NPC's `in`, so no client keeps the dead one selected.
+    public static GuriPacket GenerateCancelTarget(this NpcComponentBundle npc) =>
+        new() { Type = GuriPacketType.CancelTarget, Argument = (uint)VisualType.Npc, SecondArgument = (uint)npc.VisualId, EntityId = null };
 
     public static void InitializeShop(this NpcComponentBundle bundle,
         IReadOnlyList<ShopDto> shopDtos, NpcTalkDto? npcTalkDto, List<ShopItemDto> shopItemsDto,
@@ -80,7 +92,10 @@ public static class NpcBundleExtensions
                 shopItemsList[shopItemDto.ShopItemId] = shopItem;
             }
             var shop = GameObjectMapper.ToShop(shopDto);
-            shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
+            if (string.IsNullOrEmpty(shopDto.NameI18NKey))
+            {
+                shop.Name = npcTalkDto?.Name is { HasText: true } title ? title : bundle.NpcMonster?.Name ?? new I18NString();
+            }
             shop.OwnerCharacter = null;
             shop.ShopItems = shopItemsList;
             shop.ShopSkills = shopSkills?.Where(s => s.ShopId == shopDto.ShopId).ToList() ?? [];

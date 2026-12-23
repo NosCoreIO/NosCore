@@ -119,9 +119,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
             var target = new CombatStats { Buffs = [Leveled(BuffType.Bad, 1), Leveled(BuffType.Bad, 3), Leveled(BuffType.Bad, 5), Leveled(BuffType.Good, 5)] };
 
-            Assert.AreEqual(3000, DamageCalculator.BuffStackDamage(skill, target));
-            Assert.AreEqual(9000, DamageCalculator.BuffStackDamage(skill, target with { Buffs = Enumerable.Repeat(Leveled(BuffType.Bad, 4), 8).ToList() }));
-            Assert.AreEqual(0, DamageCalculator.BuffStackDamage(Skill, target));
+            Assert.AreEqual(3000, DamageModifiers.BuffStackDamage(skill, target));
+            Assert.AreEqual(9000, DamageModifiers.BuffStackDamage(skill, target with { Buffs = Enumerable.Repeat(Leveled(BuffType.Bad, 4), 8).ToList() }));
+            Assert.AreEqual(0, DamageModifiers.BuffStackDamage(Skill, target));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.ArmourPiercingPierceArmour, 25)]
+        [DataRow(BCardEffect.ArmourPiercingPierceArmourThoroughly, 25)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksDecreased, 0)]
+        public void APinpointAttackHitsPiercedArmourHarder(BCardEffect held, int percent)
+        {
+            var skill = Skill with { BCards = [Card(BCardEffect.ArmourPiercingCountsAsPinpoint, 25)] };
+            var target = new CombatStats { Buffs = [Buff(BuffType.Bad) with { BCards = [Card(held, 0)] }] };
+
+            Assert.AreEqual(percent, DamageModifiers.PinpointPercent(skill, target));
+            Assert.AreEqual(0, DamageModifiers.PinpointPercent(Skill, target));
         }
 
         [TestMethod]
@@ -130,7 +143,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var skill = Skill with { BCards = [Card(BCardEffect.DamagePerBuffStack, 100, 1000)] };
             var target = new CombatStats { Buffs = [Leveled(BuffType.Good, 0), Leveled(BuffType.Good, 2), Leveled(BuffType.Bad, 2)] };
 
-            Assert.AreEqual(200, DamageCalculator.BuffStackDamage(skill, target));
+            Assert.AreEqual(200, DamageModifiers.BuffStackDamage(skill, target));
         }
 
         [TestMethod]
@@ -195,8 +208,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var stats = Attacker with { CriticalChance = 5, SkillBonuses = [new SkillBonus(1236, 45, 20)] };
 
-            var named = BattleStatsProvider.WithSkillBonuses(stats, Skill with { SkillVnum = 1236 });
-            var other = BattleStatsProvider.WithSkillBonuses(stats, Skill);
+            var named = BattleStatsProvider.ForSkill(stats, Skill with { SkillVnum = 1236 });
+            var other = BattleStatsProvider.ForSkill(stats, Skill);
 
             Assert.AreEqual(45, named.DamageDealtPercent);
             Assert.AreEqual(25, named.CriticalChance);
@@ -251,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = Skill with { BCards = [Card(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, 5)] };
 
-            Assert.AreEqual(5, BattleStatsProvider.WithSkillBonuses(Attacker, skill).DamagePerCellPercent);
+            Assert.AreEqual(5, BattleStatsProvider.ForSkill(Attacker, skill).DamagePerCellPercent);
         }
 
         [TestMethod]

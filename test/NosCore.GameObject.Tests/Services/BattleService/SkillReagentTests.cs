@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [
                     new IvnSubPacket
                     {
-                        Slot = 0, VNum = Bandage, RareAmount = amount, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+                        Slot = 0, VNum = Bandage, RareAmount = amount, UpgradeDesign = 0, SecondUpgrade = null, RuneLevel = null, ShellLevel = null,
                     },
                 ],
             }, _session.LastPackets.OfType<IvnPacket>().Single());

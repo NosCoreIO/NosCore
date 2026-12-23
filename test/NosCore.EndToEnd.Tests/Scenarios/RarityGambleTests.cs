@@ -57,22 +57,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return player;
         }
 
-        private static async Task<TestClient> EnterAsync(Player player)
-        {
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
-        }
-
         private static async Task OpenTheBetWindowAsync(TestClient client)
         {
             await client.SendAsync(TalkToTheGambler);
@@ -86,7 +70,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnEventAmuletRefusesABladeThatIsNotBound()
         {
             var player = await GamblerAsync(bladeIsBound: false);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheBetWindowAsync(alice);
 
             var gambled = alice.Mark();
@@ -103,7 +87,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task AnEventAmuletGuardsABladeBoundToTheGambler()
         {
             var player = await GamblerAsync(bladeIsBound: true);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheBetWindowAsync(alice);
 
             var gambled = alice.Mark();
@@ -120,7 +104,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task ABladeOfNegativeRarityIsGambledLikeOneOfRarityZero()
         {
             var player = await GamblerAsync(bladeIsBound: true, rarity: -2);
-            await using var alice = await EnterAsync(player);
+            await using var alice = await Harness.EnterAsync(player);
             await OpenTheBetWindowAsync(alice);
 
             var gambled = alice.Mark();

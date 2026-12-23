@@ -47,6 +47,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public int PlayersIn(int room) => Ask<PlayersInQuery, int>(new PlayersInQuery(room));
 
+        public void ThrowWhereFell(int room, short vNum, int spread, params ItemPile[] piles) =>
+            Do(new ThrowWhereFellVerb(room, vNum, spread, piles));
+
+        internal Dictionary<(int Room, short VNum), Spot> LastFalls => _lastFalls;
+
         public int KillsIn(int room) => Ask<KillsInQuery, int>(new KillsInQuery(room));
 
         public bool OneSideStanding(int room) => Ask<OneSideStandingQuery, bool>(new OneSideStandingQuery(room));
@@ -133,6 +138,23 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
+        // Whoever comes near next leads them.
+        private void FreeEscortsOf(long leaderId)
+        {
+            foreach (var (room, npcId) in _escorts)
+            {
+                _pending.Add(() => OnRoom(room, () =>
+                {
+                    if (room.GetNpcById(npcId) is { } escort && escort.LeaderId == leaderId)
+                    {
+                        escort.LeaderId = 0;
+                    }
+
+                    return Task.CompletedTask;
+                }));
+            }
+        }
+
         // A led escort is carried over beside its leader rather than walking, as the rooms are separate maps.
         private void BringEscorts(PlayerComponentBundle leader, int room)
         {
@@ -178,7 +200,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
-                if (RoomOf(mapInstanceId) != null && EndState == null && !_abandoned && !_protectedNpcFell)
+                if (RoomOf(mapInstanceId) != null && !IsOver && !_protectedNpcFell)
                 {
                     _protectedNpcFell = true;
                     Later(ProtectedNpcFailDelay, () =>
@@ -216,6 +238,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Dismiss(int room) => Do(new DismissVerb(room));
 
         public void SetRates(int room, int experience, int drops) => Do(new SetRatesVerb(room, experience, drops));
+
+        public Spot? WhereIs(int room, short vNum) => Ask<WhereIsQuery, Spot?>(new WhereIsQuery(room, vNum));
+
+        public Spot? RandomPlayerCell(int room) => Ask<RandomPlayerCellQuery, Spot?>(new RandomPlayerCellQuery(room));
 
         public Spot RandomCell(int room) => Ask<RandomCellQuery, Spot>(new RandomCellQuery(room));
 

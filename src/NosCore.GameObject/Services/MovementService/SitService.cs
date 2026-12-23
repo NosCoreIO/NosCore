@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.MovementService
                     }
                     if (player.VisualId != clientSession.Character.VisualId)
                     {
-                        logger.LogError(
+                        logger.LogWarning(
                             logLanguage[LogLanguageKey.DIRECT_ACCESS_OBJECT_DETECTED],
                             clientSession.Character.VisualId, visualId);
                         return Task.CompletedTask;
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.MovementService
                         ? entity.RestAsync()
                         : Task.CompletedTask;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], visualType);
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], visualType);
                     return Task.CompletedTask;
             }
         }

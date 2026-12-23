@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -63,9 +64,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private int Modifier(CardDto card, params BuffInstance[] buffs) =>
             World.Create<DebuffResistanceService>().ChanceModifier(Player, card, buffs);
 
-        private static CardDto Bad(short group, byte level) => new()
+        private static CardDto Bad(DebuffFamily family, byte level) => new()
         {
-            CardId = 1, GroupId = group, Level = level, BuffType = BuffType.Bad, Kind = CardKind.General
+            CardId = 1, DebuffFamily = family, Level = level, BuffType = BuffType.Bad, Kind = CardKind.General
         };
 
         private void WearingShellResistances(params DebuffFamilyResistance[] resistances) =>
@@ -73,14 +74,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(EquipmentStats.None with { DebuffFamilyResistances = resistances });
 
         [TestMethod]
-        public void AnArmourShellResistanceCoversItsGroupsUpToItsLevel()
+        [DataRow(1, (byte)3, -5)]
+        [DataRow(4, (byte)3, -20)]
+        [DataRow(9, (byte)3, -30)]
+        [DataRow(4, (byte)4, 0)]
+        public void EachGoodEffectHeldKeepsBadOnesAwayUpToThirtyPercent(int held, byte level, int expected)
         {
-            WearingShellResistances(new DebuffFamilyResistance([0, 122], 2, 30));
+            var purifying = new BuffInstance(892, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                [Card(BCardEffect.HideBarrelSkillChanceNoDebuffPerStack, 5, 3)]);
+            var others = Enumerable.Range(1, held - 1)
+                .Select(i => new BuffInstance((short)i, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, []));
+            var bad = new BuffInstance(500, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, []);
 
-            Assert.AreEqual(-30, Modifier(Bad(0, 1)));
-            Assert.AreEqual(-30, Modifier(Bad(122, 2)));
-            Assert.AreEqual(0, Modifier(Bad(122, 3)));
-            Assert.AreEqual(0, Modifier(Bad(124, 1)));
+            Assert.AreEqual(expected, Modifier(Bad(DebuffFamily.None, level), [purifying, bad, .. others]));
+        }
+
+        [TestMethod]
+        public void AnArmourShellResistanceCoversItsFamilyUpToItsLevel()
+        {
+            WearingShellResistances(new DebuffFamilyResistance(DebuffFamily.Bleeding, 2, 30));
+
+            Assert.AreEqual(-30, Modifier(Bad(DebuffFamily.Bleeding, 1)));
+            Assert.AreEqual(-30, Modifier(Bad(DebuffFamily.Bleeding, 2)));
+            Assert.AreEqual(0, Modifier(Bad(DebuffFamily.Bleeding, 3)));
+            Assert.AreEqual(0, Modifier(Bad(DebuffFamily.Blackout, 1)));
         }
 
         [TestMethod]

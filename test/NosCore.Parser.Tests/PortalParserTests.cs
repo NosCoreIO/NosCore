@@ -145,6 +145,52 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task PortalParser_JoinsDragonCavernPathToVolcanoGate()
+        {
+            _mapDaoMock.Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapDto> { new() { MapId = 179 }, new() { MapId = 2567, GridMapId = 2553 } });
+
+            var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);
+            await parser.InsertPortalsAsync(new List<IPacket>());
+
+            var way = _savedPortals.Single(p => p.SourceMapId == 179);
+            Assert.AreEqual(((short)153, (short)100, (short)2567, (short)16, (short)37),
+                (way.SourceX, way.SourceY, way.DestinationMapId, way.DestinationX, way.DestinationY));
+            var back = _savedPortals.Single(p => p.SourceMapId == 2567);
+            Assert.AreEqual(((short)16, (short)37, (short)179, (short)153, (short)100),
+                (back.SourceX, back.SourceY, back.DestinationMapId, back.DestinationX, back.DestinationY));
+        }
+
+        private async Task ParseAsync(params IPacket[] packets) =>
+            await new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object).InsertPortalsAsync(packets);
+
+        private List<(short X, short Y, short ToX, short ToY)> Ways(short from, short to) =>
+            _savedPortals.Where(p => p.SourceMapId == from && p.DestinationMapId == to)
+                .Select(p => (p.SourceX, p.SourceY, p.DestinationX, p.DestinationY)).ToList();
+
+        [TestMethod]
+        public async Task MapsNoTraceVisitsAreJoinedWhereTheMinimapDrawsTheirPortals()
+        {
+            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 269 }, new() { MapId = 280 } });
+
+            await ParseAsync();
+
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (72, 4, 11, 88), (72, 22, 11, 88), (72, 39, 11, 88) }, Ways(269, 280));
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (11, 88, 72, 22) }, Ways(280, 269));
+        }
+
+        [TestMethod]
+        public async Task TheTraceWinsOverTheMinimap()
+        {
+            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 2700 }, new() { MapId = 2701 } });
+
+            await ParseAsync(Captured.Arrival(2700), Captured.Portal(145, 37, 2701, PortalType.MapPortal),
+                Captured.Arrival(2701), Captured.Portal(8, 61, 2700, PortalType.MapPortal));
+
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (145, 37, 8, 61) }, Ways(2700, 2701));
+        }
+
+        [TestMethod]
         public async Task PortalParser_CreatesTheMinilandEntrances()
         {
             var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);

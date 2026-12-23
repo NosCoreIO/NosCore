@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Services.QuestService.Rewards;
 
 // Data: the level the character is raised to; a higher level is kept.
 [UsedImplicitly]
-public sealed class LevelQuestReward(ILevelService levelService) : IQuestReward
+public sealed class LevelQuestReward(IExperienceProgressionService progression) : IQuestReward
 {
     public QuestRewardType Type => QuestRewardType.Level;
 
@@ -26,7 +26,7 @@ public sealed class LevelQuestReward(ILevelService levelService) : IQuestReward
     {
         if (character.Level < reward.Data)
         {
-            await levelService.SetLevelAsync(character, (byte)reward.Data);
+            await progression.SetLevelAsync(character, (byte)reward.Data);
         }
 
         return new QuestRewardSlot(Type, reward.Data, reward.SecondData ?? 0);
@@ -38,7 +38,7 @@ public sealed class LevelQuestReward(ILevelService levelService) : IQuestReward
 
 // Data: the level, SecondData: the job level the character is raised to; higher ones are kept.
 [UsedImplicitly]
-public sealed class LevelAndJobLevelQuestReward(ILevelService levelService) : IQuestReward
+public sealed class LevelAndJobLevelQuestReward(IExperienceProgressionService progression) : IQuestReward
 {
     public QuestRewardType Type => QuestRewardType.LevelAndJobLevel;
 
@@ -46,12 +46,12 @@ public sealed class LevelAndJobLevelQuestReward(ILevelService levelService) : IQ
     {
         if (character.Level < reward.Data)
         {
-            await levelService.SetLevelAsync(character, (byte)reward.Data);
+            await progression.SetLevelAsync(character, (byte)reward.Data);
         }
 
         if (reward.SecondData is { } jobLevel && character.JobLevel < jobLevel)
         {
-            await levelService.SetJobLevelAsync(character, (byte)jobLevel);
+            await progression.SetJobLevelAsync(character, (byte)jobLevel);
         }
 
         return new QuestRewardSlot(Type, reward.Data, reward.SecondData ?? 0);

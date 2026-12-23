@@ -34,5 +34,8 @@ namespace NosCore.Database.Entities
         public virtual NpcMonster NpcMonster { get; set; }
 
         public byte Direction { get; set; }
+
+        // The talk a click on the monster opens, for map objects such as the Broken Red Plate.
+        public short? Dialog { get; set; }
     }
 }

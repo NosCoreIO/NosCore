@@ -39,15 +39,15 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertRecipesAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
+            var npcVNums = (await mapNpcDao.LoadAllAsync()).ToDictionary(s => s.MapNpcId, s => s.VNum);
             var items = (await itemDao.LoadAllAsync()).ToDictionary(s => s.VNum);
             var scrolls = items.Values
                 .Where(s => s.ItemType == ItemType.Production && s.Effect == ItemEffectType.OpenProduction)
                 .Select(s => s.VNum).ToHashSet();
 
             var listed = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), bool>();
-            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (byte Amount, bool IsExchange, List<RecipeItemDto> Items)>();
-            var npcShowings = new Dictionary<(bool IsExchange, short ItemVNum), Dictionary<string, (int Count, byte Amount, List<RecipeItemDto> Items)>>();
+            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (short Amount, bool IsExchange, List<RecipeItemDto> Items)>();
+            var npcShowings = new Dictionary<(bool IsExchange, short ItemVNum), Dictionary<string, (int Count, short Amount, List<RecipeItemDto> Items)>>();
             var mainPocket = new Dictionary<short, short>();
             int? mapNpcId = null;
             short? scrollVNum = null;
@@ -66,7 +66,7 @@ namespace NosCore.Parser.Parsers
             {
                 var key = (mapNpcId, scrollVNum, shownItem ?? 0);
                 if (shownItem is not { } itemVNum || shownExchange != isExchange || !listed.TryGetValue(key, out var listedExchange)
-                    || listedExchange != isExchange || amount is < 0 or > byte.MaxValue)
+                    || listedExchange != isExchange || amount is < 0 or > short.MaxValue)
                 {
                     shownItem = null;
                     return;
@@ -75,13 +75,13 @@ namespace NosCore.Parser.Parsers
                 var items = materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList();
                 if (mapNpcId == null)
                 {
-                    recipes.TryAdd(key, ((byte)amount, isExchange, items));
+                    recipes.TryAdd(key, ((short)amount, isExchange, items));
                 }
                 else
                 {
                     var showings = npcShowings.TryGetValue((isExchange, itemVNum), out var found) ? found : npcShowings[(isExchange, itemVNum)] = [];
                     var signature = $"{amount}:{string.Join(',', Materials(items))}";
-                    showings[signature] = showings.TryGetValue(signature, out var seen) ? seen with { Count = seen.Count + 1 } : (1, (byte)amount, items);
+                    showings[signature] = showings.TryGetValue(signature, out var seen) ? seen with { Count = seen.Count + 1 } : (1, (short)amount, items);
                 }
 
                 shownItem = null;
@@ -160,14 +160,35 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            foreach (var (scroll, itemVNum, amount, materials) in ScrollRecipes.All)
+            // Every NPC makes what its kind of NPC makes, in the kind of window the capture shows for it or, when it
+            // never opened that one, for another of its kind.
+            var npcRecipes = NpcRecipes.All.ToLookup(s => s.NpcVNum);
+            var windows = listed.Where(s => s.Key.MapNpcId != null).ToLookup(s => s.Key.MapNpcId ?? 0, s => s.Value);
+            var windowsOfKind = listed.Where(s => s.Key.MapNpcId != null)
+                .ToLookup(s => npcVNums.GetValueOrDefault(s.Key.MapNpcId ?? 0), s => s.Value);
+            foreach (var (npc, vNum) in npcVNums)
             {
-                recipes.TryAdd((null, scroll, itemVNum), (amount, false,
-                    materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                var shown = windows.Contains(npc) ? windows[npc] : windowsOfKind[vNum];
+                var isExchange = shown.Any() && shown.All(s => s);
+                foreach (var (_, itemVNum, amount, materials) in npcRecipes[vNum])
+                {
+                    recipes.TryAdd((npc, null, itemVNum), (amount, isExchange,
+                        materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                }
+            }
+
+            var scrollsByList = items.Values.Where(s => scrolls.Contains(s.VNum)).ToLookup(s => s.EffectValue, s => s.VNum);
+            foreach (var (list, itemVNum, amount, materials) in ProductionListRecipes.All)
+            {
+                foreach (var scroll in scrollsByList[list])
+                {
+                    recipes.TryAdd((null, scroll, itemVNum), (amount, false,
+                        materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+                }
             }
 
             var desired = recipes
-                .Where(s => (s.Key.MapNpcId == null || npcIds.Contains(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
+                .Where(s => (s.Key.MapNpcId == null || npcVNums.ContainsKey(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
                     && s.Value.Items.Count > 0 && s.Value.Items.All(m => items.ContainsKey(m.ItemVNum)))
                 .ToDictionary(s => s.Key, s => s.Value);
 

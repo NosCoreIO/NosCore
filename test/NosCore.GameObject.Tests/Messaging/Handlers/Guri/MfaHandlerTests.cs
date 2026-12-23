@@ -10,16 +10,18 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.AuthService;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
-using TwoFactorAuthNet;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 {
@@ -29,12 +31,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private TestWorld World;
         private ClientSession _session;
         private MfaHandler _handler;
+        private AuthHub _authHub;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _authHub = new AuthHub(new AuthCodeService(World.Clock), new MasterClientList());
+            World.Inject<IAuthHub>(_authHub);
             _handler = World.Create<MfaHandler>();
         }
 
@@ -125,6 +130,78 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task CorrectCodeValidatesTheSession()
+        {
+            await new Spec("A correct code validates the session")
+                .Given(AccountHasMfaSecret)
+                .WhenAsync(HandlingTheCorrectCode)
+                .Then(SessionShouldBeValidated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CorrectCodeIsRefusedOnceTheAccountsTriesAreSpent()
+        {
+            await new Spec("A correct code is refused once the account's tries are spent")
+                .Given(AccountHasMfaSecret)
+                .AndAsync(TheAccountsTriesWereSpentOnOtherConnectionsAsync)
+                .WhenAsync(HandlingTheCorrectCode)
+                .Then(SessionShouldStillBeUnvalidated)
+                .And(IncorrectPasswordShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheAccountsTriesComeBackAfterTheWindow()
+        {
+            await new Spec("The account's tries come back after the window")
+                .Given(AccountHasMfaSecret)
+                .AndAsync(TheAccountsTriesWereSpentOnOtherConnectionsAsync)
+                .And(TheAttemptWindowPasses)
+                .WhenAsync(HandlingTheCorrectCode)
+                .Then(SessionShouldBeValidated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACodeAlreadyUsedIsRefused()
+        {
+            await new Spec("A code already used is refused")
+                .Given(AccountHasMfaSecret)
+                .AndAsync(TheCurrentCodeWasUsedElsewhereAsync)
+                .WhenAsync(HandlingTheCorrectCode)
+                .Then(SessionShouldStillBeUnvalidated)
+                .And(IncorrectPasswordShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private async Task TheCurrentCodeWasUsedElsewhereAsync() =>
+            Assert.IsTrue(await _authHub.RedeemMfaCodeAsync(_session.Account.Name,
+                MfaCode.SliceOf(_session.Account.MfaSecret.NotNull(), CurrentCode, World.Clock.GetCurrentInstant())));
+
+        private async Task TheAccountsTriesWereSpentOnOtherConnectionsAsync()
+        {
+            for (var i = 0; i < GuessLimit.WrongAnswersPerWindow; i++)
+            {
+                await _authHub.RedeemMfaCodeAsync(_session.Account.Name, null);
+            }
+        }
+
+        private void TheAttemptWindowPasses() => World.Clock.Advance(GuessLimit.Window);
+
+        // Taken once, so a test that offers it twice offers the same code even across a time slice.
+        private string CurrentCode => _currentCode ??= TestMfa.CodeAt(_session.Account.MfaSecret.NotNull(), World.Clock.GetCurrentInstant());
+        private string? _currentCode;
+
+        private Task HandlingTheCorrectCode() => HandlingGuri_(GuriPacketType.TextInput, 3, 0L, CurrentCode);
+
+        private void SessionShouldBeValidated()
+        {
+            Assert.IsTrue(_session.Auth.MfaValidated);
+            Assert.IsTrue(_session.IsOnCharacterScreen);
+        }
+
         private Mock<IChannel> _channel;
 
         private void SessionChannelIsWatched()
@@ -146,14 +223,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void SessionShouldNotBeDisconnected() => _channel.Verify(c => c.DisconnectAsync(), Times.Never);
 
-        private void AccountHasMfaSecret() =>
-            _session.Account.MfaSecret = new TwoFactorAuth().CreateSecret();
+        private void AccountHasMfaSecret()
+        {
+            _session.Account.MfaSecret = TestMfa.CreateSecret();
+            _session = World.SignInAgain(_session);
+        }
 
         private void AccountHasNoMfaSecret() =>
             _session.Account.MfaSecret = null;
 
         private void SessionIsAlreadyValidated() =>
-            _session.Auth.MfaValidated = true;
+            _session.Life.TryFire(SessionTrigger.SignIn);
 
         private async Task HandlingGuri_(GuriPacketType type, int argument, long visualId, string value)
         {

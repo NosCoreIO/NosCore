@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RefillSpecialistPointsMessage;
+    public sealed record RefillSpecialistPointsMessage : IRecurringMessage;
 }

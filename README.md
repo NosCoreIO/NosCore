@@ -58,8 +58,10 @@ dotnet test NosCore.sln
 The master, world, login and web API servers talk to each other through [Wolverine](https://wolverinefx.net). By
 default the queues live in the same PostgreSQL database as the game data, so there is nothing extra to install.
 
-The PostgreSQL transport polls its queues (`PollingIntervalMs`, 20 ms by default), so every master round trip costs
-one to two polling intervals. For production, switch every server to RabbitMQ in its `Messaging` section, or with the
+The PostgreSQL transport wakes a server through PostgreSQL's LISTEN/NOTIFY as soon as a message is queued for it, and
+polls its queue (`PollingIntervalMs`, 1 s by default) only to catch one whose wake-up was lost. Each server keeps one
+extra database connection open for this, so a PgBouncer in front of PostgreSQL needs session pooling. For production,
+switch every server to RabbitMQ in its `Messaging` section, or with the
 `MESSAGING_TRANSPORT` and `RABBITMQ_URI` environment variables:
 
 ```yaml
@@ -100,7 +102,6 @@ export NOSCORE_LOCAL_PACKAGES=~/LocalPackages      # Windows: setx NOSCORE_LOCAL
 | [NosCore.DeveloperTools](https://github.com/NosCoreIO/NosCore.DeveloperTools) | Packet logger and client creator |
 | [NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab) | The client recompiled to run in a browser, for end-to-end tests, with an MCP server that plays it |
 | [NosCore.ReverseProxy](https://github.com/NosCoreIO/NosCore.ReverseProxy) | TCP proxy in front of the login and world servers |
-| [NosCore.Injector](https://github.com/NosCoreIO/NosCore.Injector) | Loads a DLL into every NosTale client process it sees start |
 | [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher) | Launcher that logs in through the web API and starts the client; not released yet |
 | [NosCoreBot](https://github.com/NosCoreIO/NosCoreBot) | The Discord bot, which also publishes new parser input files when the client's data changes |
 

@@ -21,7 +21,8 @@ public interface IPlayerRevivalService
     // The fallen player's answer to the revive question: on the spot, at the save point, or in an arena.
     Task AnswerAsync(ClientSession session, RevivalType type);
 
-    // A revive question left unanswered sends the fallen player to the save point once it times out.
+    // A revive question left unanswered sends the fallen player to the save point once it times out,
+    // or back to the entrance of the Land of Death.
     void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player);
 
     // A fall in an Instant Combat takes the player out of it, back where they came from with 1 HP, a moment later.

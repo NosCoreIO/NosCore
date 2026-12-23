@@ -67,7 +67,11 @@ namespace NosCore.Parser.Parsers
             {
                 new PortalDto { SourceMapId = 1, SourceX = 48, SourceY = 132 },
                 new PortalDto { SourceMapId = 145, SourceX = 9, SourceY = 171 },
-            })
+                new PortalDto { SourceMapId = 280, SourceX = 78, SourceY = 130 },
+                new PortalDto { SourceMapId = 293, SourceX = 20, SourceY = 42 },
+                new PortalDto { SourceMapId = 2628, SourceX = 60, SourceY = 120 },
+                new PortalDto { SourceMapId = 2700, SourceX = 78, SourceY = 48 },
+            }.Where(s => maps.Any(m => m.MapId == s.SourceMapId)))
             {
                 minilandEntrance.DestinationMapId = 20001;
                 minilandEntrance.DestinationX = 5;
@@ -101,6 +105,27 @@ namespace NosCore.Parser.Parsers
                 IsDisabled = false
             };
             portals.Add(glacerusCavernPortal);
+
+            // Dragon Cavern Path opens off Volcano Gate.
+            foreach (var dragonCavernPortal in new[]
+                     {
+                         new PortalDto
+                         {
+                             SourceMapId = 179, SourceX = 153, SourceY = 100, DestinationMapId = 2567,
+                             DestinationX = 16, DestinationY = 37, Type = PortalType.MapPortal
+                         },
+                         new PortalDto
+                         {
+                             SourceMapId = 2567, SourceX = 16, SourceY = 37, DestinationMapId = 179,
+                             DestinationX = 153, DestinationY = 100, Type = PortalType.MapPortal
+                         },
+                     })
+            {
+                if (maps.Any(s => s.MapId == dragonCavernPortal.SourceMapId) && maps.Any(s => s.MapId == dragonCavernPortal.DestinationMapId))
+                {
+                    portals.Add(dragonCavernPortal);
+                }
+            }
 
             // The arenas and the soulstone rooms are entered through an NPC, so no portal of the capture
             // pairs with their way out. The Grey Soulstone's room (2112) is left by its portal to Fir
@@ -195,6 +220,14 @@ namespace NosCore.Parser.Parsers
             }
 
 
+            // A trace that visits both maps knows its portals better.
+            foreach (var way in MinimapPortals.Ways.Where(w => maps.Any(m => m.MapId == w.MapId) && maps.Any(m => m.MapId == w.OtherMapId)
+                         && !_listPortals2.Any(s => s.SourceMapId == w.MapId && s.DestinationMapId == w.OtherMapId)))
+            {
+                portals.AddRange(OneWay(way.MapId, way.Cells, way.OtherMapId, way.OtherCells));
+                portals.AddRange(OneWay(way.OtherMapId, way.OtherCells, way.MapId, way.Cells));
+            }
+
             // A portal stored before its destination had a map of its own led to the grid it is shown on.
             var regridded = portalsdb.Where(stale => _listPortals2.Any(portal => portal.SourceMapId == stale.SourceMapId
                     && portal.SourceX == stale.SourceX && portal.SourceY == stale.SourceY
@@ -233,6 +266,19 @@ namespace NosCore.Parser.Parsers
             await portalDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.PORTALS_PARSED], changed.Count);
         }
+
+        // A wide gate is entered through any of its cells and arrived at in its middle.
+        private static IEnumerable<PortalDto> OneWay(short from, (short X, short Y)[] cells, short to, (short X, short Y)[] arrivals) =>
+            cells.Select(cell => new PortalDto
+            {
+                SourceMapId = from,
+                SourceX = cell.X,
+                SourceY = cell.Y,
+                DestinationMapId = to,
+                DestinationX = arrivals[arrivals.Length / 2].X,
+                DestinationY = arrivals[arrivals.Length / 2].Y,
+                Type = PortalType.MapPortal,
+            });
 
         // A map shown on another map's grid, such as Sunny Meadows' hidden chicken place (2110 on grid
         // 2104), is its own map once the map import has given it a row. Without one, its portals stand on

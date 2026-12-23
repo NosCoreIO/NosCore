@@ -33,6 +33,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void SetTargetLocker(int room, short count) => Do(new SetLockerVerb(room, count, Targets: true));
 
+        // Only a time-space marks the monsters it waits for: one its room's locker or its kill objective counts.
+        internal bool IsObjective(int room, short vNum) =>
+            _host.TimeSpaceId != null
+            && ((_lockerVNums.TryGetValue(room, out var counted) && counted == vNum)
+                || _script.Definition.Objectives.Any(o => o.Counts(ObjectiveKind.KillMonster, vNum)));
+
         public int LockerLeft(int room) => Ask<LockerLeftQuery, int>(new LockerLeftQuery(room));
 
         internal void SetLocker(int room, short count, short? countedVNum, bool targets)
@@ -121,7 +127,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return RunAsync(async () =>
             {
                 var room = RoomOf(mapInstanceId);
-                if (room == null || EndState != null || _abandoned
+                if (room == null || IsOver
                     || (_clockEndsAt is { } endsAt && _clockPausedAt == null && _clock.GetCurrentInstant() >= endsAt)
                     || !_rooms[room.Value].Buttons.TryGetValue(button, out var used)
                     || (used.IsOn && !used.Toggles))

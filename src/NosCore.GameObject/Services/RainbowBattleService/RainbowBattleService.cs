@@ -4,44 +4,30 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.Battle;
 using Microsoft.Extensions.Logging;
-using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.EventService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
-using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Event;
-using NosCore.Packets.ServerPackets.RainbowBattle;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using Lineup = System.Collections.Generic.List<(NosCore.GameObject.Networking.ClientSession.ClientSession Session, NosCore.Packets.Enumerations.RainbowBattleTeamType Team)>;
-using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.RainbowBattleService
 {
@@ -50,23 +36,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         IMapInstanceRegistry mapInstanceRegistry,
         IMapChangeService mapChangeService,
         ISessionRegistry sessionRegistry,
-        IItemGenerationService itemGenerationService,
-        IRandomProvider random,
-        IClock clock,
-        Wolverine.IMessageBus messageBus,
-        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
-        IItemDeliveryService itemDelivery)
+        IRainbowBattleRunHostProvider runHosts,
+        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
         : IRainbowBattleService, ISingletonService
     {
         public const string Script = "rainbow-battle";
-
-        // No packet trace gives the capture, rescue and freeze lengths, the scoring interval or the
-        // points per crystal size, nor whether the bars use InUse and UnFreeze, so all of them are
-        // unconfirmed.
-        public static readonly TimeSpan CaptureTime = TimeSpan.FromSeconds(5);
-        public static readonly TimeSpan RescueTime = TimeSpan.FromSeconds(3);
-        public static readonly TimeSpan FrozenTime = TimeSpan.FromSeconds(20);
-        public static readonly TimeSpan ScoringInterval = TimeSpan.FromSeconds(10);
 
         // "The Rainbow Battle is starting" counts down to the slot, the sign-up opens on it, and
         // closes 29 s later.
@@ -74,7 +48,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         private const byte DelayThenMessage = 10;
 
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
-
 
         private IInstanceScript? _script;
         private ActivityLobby<long, Lineup>? _lobby;
@@ -85,21 +58,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         public bool IsRunning => Lobby.IsRunning;
 
         public static TimeSpan CountdownLength => EventCountdown.Length;
-
-        public static int PointsOf(RainbowCrystalSize size) => size switch
-        {
-            RainbowCrystalSize.Large => 3,
-            RainbowCrystalSize.Medium => 2,
-            _ => 1,
-        };
-
-        public static RainbowCrystalSize? SizeOf(MonsterRole role) => role switch
-        {
-            MonsterRole.LargeRainbowCrystal => RainbowCrystalSize.Large,
-            MonsterRole.MediumRainbowCrystal => RainbowCrystalSize.Medium,
-            MonsterRole.SmallRainbowCrystal => RainbowCrystalSize.Small,
-            _ => null,
-        };
 
         // Sorted strongest first, the registrants are cut into as few battles as the size cap allows,
         // and each battle deals its players out red, blue, blue, red so both sides get the same strength.
@@ -176,92 +134,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 await session.SendPacketAsync(Search(BsInfoMode.Close, 0));
             }
         }
-
-        public async Task StartCaptureAsync(PlayerComponentBundle player, NpcComponentBundle crystal)
-        {
-            if (Battle(player) is not { } battle || SizeOf(crystal.NpcMonster.Role) == null
-                || player.RainbowBattleTeam is null || player.RainbowBattleThawsAt != null
-                || !battle.Host.CanCapture(crystal.VisualId, player.RainbowBattleTeam.Value))
-            {
-                return;
-            }
-
-            await player.StartDelayAsync(new DelayPacket
-            {
-                Delay = (short)CaptureTime.TotalMilliseconds,
-                Type = DelayPacketType.InUse,
-                Packet = new ClientGuriPacket
-                {
-                    Type = GuriPacketType.RainbowBattleCapture,
-                    Argument = (int)crystal.VisualId,
-                },
-            }, crystal.VisualId, clock.GetCurrentInstant());
-        }
-
-        public Task CompleteCaptureAsync(PlayerComponentBundle player, int crystalId)
-        {
-            if (Battle(player) is not { } battle || player.MapInstance.GetNpcById(crystalId) is not { } crystal
-                || !player.TryCompleteDelay(DelayPacketType.InUse, crystal.VisualId, clock.GetCurrentInstant()))
-            {
-                return Task.CompletedTask;
-            }
-
-            return battle.Run.RunHostAsync(() => battle.Host.CaptureAsync(battle.Run, player, crystal));
-        }
-
-        public async Task StartRescueAsync(PlayerComponentBundle player, PlayerComponentBundle frozen)
-        {
-            if (Battle(player) is null || player.RainbowBattleTeam is null || player.RainbowBattleThawsAt != null
-                || frozen.RainbowBattleTeam != player.RainbowBattleTeam || frozen.RainbowBattleThawsAt == null
-                || frozen.MapInstance?.MapInstanceId != player.MapInstance?.MapInstanceId)
-            {
-                return;
-            }
-
-            await player.StartDelayAsync(new DelayPacket
-            {
-                Delay = (short)RescueTime.TotalMilliseconds,
-                Type = DelayPacketType.UnFreeze,
-                Packet = new ClientGuriPacket
-                {
-                    Type = GuriPacketType.RainbowBattleUnfreeze,
-                    VisualId = frozen.CharacterId,
-                },
-            }, frozen.CharacterId, clock.GetCurrentInstant());
-        }
-
-        public Task CompleteRescueAsync(PlayerComponentBundle player, long frozenId)
-        {
-            if (Battle(player) is not { } battle
-                || sessionRegistry.GetSessionByCharacterId(frozenId) is not { HasPlayerEntity: true } frozen
-                || !player.TryCompleteDelay(DelayPacketType.UnFreeze, frozenId, clock.GetCurrentInstant()))
-            {
-                return Task.CompletedTask;
-            }
-
-            return battle.Run.RunHostAsync(() => battle.Host.RescueAsync(battle.Run, player, frozen.Character));
-        }
-
-        public async Task PlayerDownAsync(PlayerComponentBundle player, IAliveEntity? killer)
-        {
-            if (Battle(player) is not { } battle)
-            {
-                return;
-            }
-
-            if (killer is PlayerComponentBundle enemy && enemy.CharacterId != player.CharacterId && enemy.RainbowBattleTeam != null)
-            {
-                await battle.Run.RunHostAsync(() => battle.Host.DefeatedAsync(battle.Run, enemy));
-            }
-
-            await battle.Run.PlayerDownAsync(player);
-        }
-
-        private (ScriptedInstanceRun Run, RunHost Host)? Battle(PlayerComponentBundle player) =>
-            player.MapInstance is { MapInstanceType: MapInstanceType.RainbowBattleInstance } room
-            && scriptedInstanceService.GetRun(room.MapInstanceId) is { Host: RunHost host } run
-                ? (run, host)
-                : null;
 
         private sealed class Activity(RainbowBattleService service) : ILobbyActivity<long, Lineup>
         {
@@ -378,16 +250,17 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         private async Task LaunchAsync(IInstanceScript script, Lineup players)
         {
-            var host = new RunHost(this, script.Definition);
+            var host = runHosts.For(script.Definition);
             var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.RainbowBattleInstance, host);
             if (run == null || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } room)
             {
                 return;
             }
 
-            foreach (var (session, team) in players)
+            var teams = players.ToDictionary(p => p.Session, p => p.Team);
+            await teams.Keys.ForEachPlayerAsync(async (session, player) =>
             {
-                var player = session.Character;
+                var team = teams[session];
                 host.Join(player.CharacterId, team);
                 player.RainbowBattleTeam = team;
                 player.RainbowBattleThawsAt = null;
@@ -396,58 +269,10 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 player.Mp = player.MaxMp;
                 var (x, y) = host.BaseCell(room, team);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
-            }
-
-            foreach (var (session, team) in players)
-            {
-                await host.WelcomeAsync(session.Character, team);
-            }
+            });
+            await teams.Keys.ForEachPlayerAsync((session, player) => host.WelcomeAsync(player, teams[session]));
 
             await run.StartAsync();
-        }
-
-        // Everyone still on a team at the end finished the battle; a draw has no winner.
-        public static List<RainbowBattleFinisher> Finishers(
-            IEnumerable<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)> players, RainbowBattleTeamType? winner) =>
-            players
-                .Select(s => s.FamilyId is { } familyId ? new RainbowBattleFinisher(familyId, s.CharacterId, s.Team == winner) : null)
-                .OfType<RainbowBattleFinisher>()
-                .ToList();
-
-        private IRandomProvider Random => random;
-
-        private Wolverine.IMessageBus MessageBus => messageBus;
-
-        private IClock Clock => clock;
-
-        private ClientSession? Session(long characterId) => sessionRegistry.GetSessionByCharacterId(characterId);
-
-        private async Task RewardAsync(PlayerComponentBundle player, short vNum, short amount)
-        {
-            await itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse);
-        }
-
-        private async Task ReturnAsync(ClientSession session)
-        {
-            var player = session.Character;
-            await player.OnMapAsync(() =>
-            {
-                player.RainbowBattleTeam = null;
-                player.RainbowBattleThawsAt = null;
-                player.RainbowBattleKills = 0;
-                player.NoMove = false;
-                player.NoAttack = false;
-                return Task.CompletedTask;
-            });
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: true);
-            }
-
-            await player.SendPacketAsync(player.GenerateCond());
-            await player.SendPacketAsync(new FbtWindowPacket { IsInBattle = false });
-            await player.SendPacketAsync(new FbtLeavePacket());
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         private static BSInfoPacket Search(BsInfoMode mode, short seconds) => new()
@@ -457,333 +282,5 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             Time = seconds,
             Text = BsInfoText.WaitForEntry,
         };
-
-        private sealed class Crystal(short vNum, RainbowCrystalSize size)
-        {
-            public short VNum { get; } = vNum;
-
-            public RainbowCrystalSize Size { get; } = size;
-
-            public RainbowBattleTeamType Holder { get; set; } = RainbowBattleTeamType.None;
-        }
-
-        // One battle's teams, crystals and score. Every hook runs on the run's own queue, one at a time.
-        private sealed class RunHost(RainbowBattleService service, ScriptedInstanceDefinition definition) : IInstanceRunHost
-        {
-            private readonly Dictionary<RainbowBattleTeamType, List<long>> _members = new()
-            {
-                [RainbowBattleTeamType.Red] = [],
-                [RainbowBattleTeamType.Blue] = [],
-            };
-
-            private readonly Dictionary<RainbowBattleTeamType, int> _points = new()
-            {
-                [RainbowBattleTeamType.Red] = 0,
-                [RainbowBattleTeamType.Blue] = 0,
-            };
-
-            private readonly Dictionary<long, Crystal> _crystals = [];
-            private Instant? _scoresAt;
-
-            public string Name => definition.Title ?? Script;
-
-            public bool StartsOnFirstEntry => false;
-
-            public void Join(long characterId, RainbowBattleTeamType team) => _members[team].Add(characterId);
-
-            public bool CanCapture(long crystalId, RainbowBattleTeamType team) =>
-                _crystals.TryGetValue(crystalId, out var crystal) && crystal.Holder != team;
-
-            public (short X, short Y) BaseCell(MapInstance room, RainbowBattleTeamType team)
-            {
-                var index = team == RainbowBattleTeamType.Red ? 0 : 1;
-                if (index >= definition.Bases.Count)
-                {
-                    return room.Map.RandomWalkableCell(service.Random, 100) ?? (0, 0);
-                }
-
-                var (from, to) = (definition.Bases[index].From, definition.Bases[index].To);
-                return room.Map.RandomWalkableCell(service.Random, Math.Min(from.X, to.X), Math.Min(from.Y, to.Y),
-                        (short)(Math.Abs(to.X - from.X) + 1), (short)(Math.Abs(to.Y - from.Y) + 1))
-                    ?? (from.X, from.Y);
-            }
-
-            public async Task WelcomeAsync(PlayerComponentBundle player, RainbowBattleTeamType team)
-            {
-                await player.SendPacketAsync(new FbtWindowPacket { IsInBattle = true });
-                await player.SendPacketAsync(new FbtMembersPacket { CharacterIds = [.. _members[team]] });
-                await player.SendPacketAsync(MemberList(team));
-                await player.SendPacketAsync(Scores(team));
-                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, team == RainbowBattleTeamType.Red
-                    ? Game18NConstString.InRedTeam
-                    : Game18NConstString.InBlueTeam));
-            }
-
-            public async Task NpcPlacedAsync(ScriptedInstanceRun run, MapInstance room, NpcComponentBundle npc)
-            {
-                if (SizeOf(npc.NpcMonster.Role) is not { } size)
-                {
-                    return;
-                }
-
-                _crystals[npc.VisualId] = new Crystal(npc.VNum, size);
-                await room.SendPacketAsync(new FbtCrystalPacket
-                {
-                    NpcId = npc.VisualId,
-                    Size = size,
-                    Team = RainbowBattleTeamType.None,
-                });
-            }
-
-            public Task CountdownAsync(ScriptedInstanceRun run, MapInstance room, TimeSpan length) =>
-                room.SendPacketAsync(new FbtClockPacket { Mode = FbtClockMode.Start, Seconds = (int)length.TotalSeconds });
-
-            public async Task CaptureAsync(ScriptedInstanceRun run, PlayerComponentBundle player, NpcComponentBundle npc)
-            {
-                if (player.RainbowBattleTeam is not { } team || player.RainbowBattleThawsAt != null
-                    || !_crystals.TryGetValue(npc.VisualId, out var crystal) || crystal.Holder == team)
-                {
-                    return;
-                }
-
-                var lostBy = crystal.Holder;
-                crystal.Holder = team;
-                await run.BroadcastAsync(new FbtCrystalPacket { NpcId = npc.VisualId, Size = crystal.Size, Team = team });
-                var opponent = Opponent(team);
-                await SendAsync(opponent, I18NPackets.Msgi(MessageType.Default, lostBy == opponent ? Game18NConstString.FlagCapturedByEnemies : Game18NConstString.EnemyHasCapturedTheFlagX,
-                    8, crystal.VNum));
-                await SendScoresAsync();
-            }
-
-            public async Task RescueAsync(ScriptedInstanceRun run, PlayerComponentBundle rescuer, PlayerComponentBundle frozen)
-            {
-                if (rescuer.RainbowBattleTeam is not { } team || rescuer.RainbowBattleThawsAt != null
-                    || frozen.RainbowBattleTeam != team || frozen.RainbowBattleThawsAt == null)
-                {
-                    return;
-                }
-
-                await ThawAsync(run, frozen, toBase: false);
-                await run.BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PlayerFreedPlayerXFromTheIce,
-                    2, rescuer.Name, frozen.Name));
-            }
-
-            public async Task DefeatedAsync(ScriptedInstanceRun run, PlayerComponentBundle winner)
-            {
-                if (winner.RainbowBattleTeam is not { } team)
-                {
-                    return;
-                }
-
-                winner.RainbowBattleKills++;
-                await run.BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.AmoutOfPlayersDefeatedByPlayerX,
-                    3, winner.Name, winner.RainbowBattleKills));
-                await SendAsync(team, MemberList(team));
-            }
-
-            public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
-            {
-                await player.OnMapAsync(() =>
-                {
-                    player.Mp = player.MaxMp;
-                    player.Update(static (ref HealthComponent health) =>
-                    {
-                        health.Hp = health.MaxHp;
-                        health.IsAlive = true;
-                    });
-                    player.NoMove = true;
-                    player.NoAttack = true;
-                    player.RainbowBattleThawsAt = service.Clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(FrozenTime));
-                    return Task.CompletedTask;
-                });
-                if (player.MapInstance is { } room)
-                {
-                    await room.SendPacketAsync(player.GenerateRevive());
-                    await room.SendPacketAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
-                }
-
-                await player.SendPacketAsync(player.GenerateStat());
-                await player.SendPacketAsync(player.GenerateCond());
-                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.IceEffect, 4, (int)FrozenTime.TotalSeconds));
-            }
-
-            public async Task TickAsync(ScriptedInstanceRun run)
-            {
-                var now = service.Clock.GetCurrentInstant();
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
-                {
-                    var player = session.Character;
-                    if (player.RainbowBattleThawsAt is not { } thawsAt)
-                    {
-                        continue;
-                    }
-
-                    if (now >= thawsAt)
-                    {
-                        await ThawAsync(run, player, toBase: true);
-                    }
-                    else
-                    {
-                        await run.BroadcastAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
-                    }
-                }
-
-                _scoresAt ??= now.Plus(Duration.FromTimeSpan(ScoringInterval));
-                if (now >= _scoresAt)
-                {
-                    _scoresAt = _scoresAt.Value.Plus(Duration.FromTimeSpan(ScoringInterval));
-                    await ScoreAsync(run);
-                }
-
-                foreach (var team in _members.Keys)
-                {
-                    await SendAsync(team, new FbtHealthPacket
-                    {
-                        Members = Players(team).Select(p => (FbtHealthSubPacket?)new FbtHealthSubPacket
-                        {
-                            CharacterId = p.CharacterId,
-                            HpPercentage = p.MaxHp == 0 ? 0 : (int)(p.Hp * 100L / p.MaxHp),
-                            MpPercentage = p.MaxMp == 0 ? 0 : (int)(p.Mp * 100L / p.MaxMp),
-                        }).ToList(),
-                    });
-                }
-            }
-
-            public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
-            {
-                await run.BroadcastAsync(new FbtClockPacket { Mode = FbtClockMode.Hide });
-                if (state != EndStateType.Success)
-                {
-                    return;
-                }
-
-                var red = _points[RainbowBattleTeamType.Red];
-                var blue = _points[RainbowBattleTeamType.Blue];
-                RainbowBattleTeamType? winner = red == blue ? null
-                    : red > blue ? RainbowBattleTeamType.Red : RainbowBattleTeamType.Blue;
-                await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winner switch
-                {
-                    RainbowBattleTeamType.Red => Game18NConstString.RedTeamWon,
-                    RainbowBattleTeamType.Blue => Game18NConstString.BlueTeamWon,
-                    _ => Game18NConstString.Draw,
-                }));
-                var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
-                {
-                    var player = session.Character;
-                    if (player.RainbowBattleTeam is not { } team)
-                    {
-                        continue;
-                    }
-
-                    // Coins should go only to players with enough activity points, but that threshold
-                    // and any reward besides the coins are unknown, so every finisher is rewarded.
-                    finishers.Add((player.Family?.FamilyId, player.CharacterId, team));
-                    var won = winner == team;
-                    if (winner != null)
-                    {
-                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, won ? Game18NConstString.WonRainbowBattle : Game18NConstString.LostRainbowBattle));
-                    }
-
-                    foreach (var gift in won ? definition.GiftItems : definition.ConsolationItems)
-                    {
-                        await service.RewardAsync(player, gift.VNum, gift.Amount);
-                    }
-                }
-
-                await service.MessageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
-            }
-
-            public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
-
-            private async Task ScoreAsync(ScriptedInstanceRun run)
-            {
-                foreach (var team in _members.Keys)
-                {
-                    var earned = _crystals.Values.Where(c => c.Holder == team).Sum(c => PointsOf(c.Size));
-                    if (earned == 0)
-                    {
-                        continue;
-                    }
-
-                    _points[team] += earned;
-                    await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, team == RainbowBattleTeamType.Red ? Game18NConstString.RedEarnedPoints : Game18NConstString.BlueEarnedPoints,
-                        4, earned));
-                }
-
-                await SendScoresAsync();
-            }
-
-            private async Task ThawAsync(ScriptedInstanceRun run, PlayerComponentBundle player, bool toBase)
-            {
-                run.StoodUp(player.CharacterId);
-                await player.OnMapAsync(() =>
-                {
-                    player.RainbowBattleThawsAt = null;
-                    player.NoMove = false;
-                    player.NoAttack = false;
-                    return Task.CompletedTask;
-                });
-                if (toBase && player.MapInstance is { } room && player.RainbowBattleTeam is { } team)
-                {
-                    var (x, y) = BaseCell(room, team);
-                    await player.TeleportAsync(x, y);
-                }
-
-                await player.SendPacketAsync(player.GenerateCond());
-            }
-
-            private Task SendScoresAsync() =>
-                Task.WhenAll(_members.Keys.Select(team => SendAsync(team, Scores(team))));
-
-            private FbsPacket Scores(RainbowBattleTeamType team)
-            {
-                var held = _crystals.Values.Where(c => c.Holder == team).ToList();
-                // The client never reads the team name, but ignores the packet unless the field is there.
-                return new FbsPacket
-                {
-                    TeamId = (byte)team,
-                    TeamCount = Players(team).Count(),
-                    RedPoints = _points[RainbowBattleTeamType.Red],
-                    BluePoints = _points[RainbowBattleTeamType.Blue],
-                    SmallFlags = held.Count(c => c.Size == RainbowCrystalSize.Small),
-                    MediumFlags = held.Count(c => c.Size == RainbowCrystalSize.Medium),
-                    BigFlags = held.Count(c => c.Size == RainbowCrystalSize.Large),
-                };
-            }
-
-            private FblstPacket MemberList(RainbowBattleTeamType team) => new()
-            {
-                Members = Players(team).Select(p => (FblstSubPacket?)new FblstSubPacket
-                {
-                    Level = p.Level,
-                    Morph = p.UseSp ? p.Morph : null,
-                    Class = p.Class,
-                    Kills = p.RainbowBattleKills,
-                    Name = p.Name,
-                    Gender = p.Gender,
-                    CharacterId = p.CharacterId,
-                    HeroLevel = p.HeroLevel,
-                }).ToList(),
-            };
-
-            private IEnumerable<PlayerComponentBundle> Players(RainbowBattleTeamType team) =>
-                _members[team]
-                    .Select(service.Session)
-                    .OfType<ClientSession>()
-                    .Where(s => s.HasPlayerEntity && s.Character.RainbowBattleTeam == team)
-                    .Select(s => s.Character);
-
-            private async Task SendAsync(RainbowBattleTeamType team, NosCore.Packets.Interfaces.IPacket packet)
-            {
-                foreach (var player in Players(team).ToList())
-                {
-                    await player.SendPacketAsync(packet);
-                }
-            }
-
-            private static RainbowBattleTeamType Opponent(RainbowBattleTeamType team) =>
-                team == RainbowBattleTeamType.Red ? RainbowBattleTeamType.Blue : RainbowBattleTeamType.Red;
-        }
     }
 }

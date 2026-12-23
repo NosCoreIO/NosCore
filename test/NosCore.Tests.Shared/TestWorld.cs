@@ -32,6 +32,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.MapSpotService;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.Data.WebApi;
 using NosCore.Database;
 using NosCore.Database.Entities;
@@ -42,8 +43,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Map;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
@@ -85,6 +84,7 @@ using MapNpc = NosCore.Database.Entities.MapNpc;
 using Miniland = NosCore.Database.Entities.Miniland;
 using Portal = NosCore.Database.Entities.Portal;
 using ShopItem = NosCore.Database.Entities.ShopItem;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.Tests.Shared
 {
@@ -132,6 +132,7 @@ namespace NosCore.Tests.Shared
             FriendHub = Fixture.Freeze<Mock<IFriendHub>>();
             FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             BlacklistHub = Fixture.Freeze<Mock<IBlacklistHub>>();
+            ActionLog = Fixture.Freeze<Mock<IPlayerActionLogService>>();
             BlacklistHub.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistCacheService, GameObject.Services.BlackListService.BlacklistCacheService>();
             // Every roll lands on its lowest value unless a test scripts its own.
@@ -141,6 +142,13 @@ namespace NosCore.Tests.Shared
             DbContextBuilder = () => new NosCoreContext(options);
             Fixture.Inject(DbContextBuilder);
             Fixture.Inject<IDaoTransactionScope>(new DaoTransactionScope(DbContextBuilder));
+            // Saves go through unless a test makes them fail: a refused save undoes what it was meant to store.
+            var saves = new Mock<GameObject.Services.SaveService.ISaveService>();
+            saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+            saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
+            saves.Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
+            Fixture.Inject(saves.Object);
 
             AccountDao = Dao<Account, AccountDto, long>();
             CharacterDao = Dao<Character, CharacterDto, long>();
@@ -161,17 +169,24 @@ namespace NosCore.Tests.Shared
             CompletedTimeSpaceDao = Dao<CompletedTimeSpace, CompletedTimeSpaceDto, Guid>();
             TimeSpaceRecordDao = Dao<TimeSpaceRecord, TimeSpaceRecordDto, Guid>();
             RaidHelpDao = Dao<RaidHelp, RaidHelpDto, Guid>();
+            RaidWinDao = Dao<RaidWin, RaidWinDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
             MailDao = Dao<Mail, MailDto, long>();
+            BazaarItemDao = Dao<BazaarItem, BazaarItemDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
+            PlayerActionLogDao = Dao<PlayerActionLog, PlayerActionLogDto, long>();
 
             Fixture.Inject(ItemList);
             Fixture.Inject(Ladders);
             Fixture.UseReal<IItemCatalog, ItemCatalog>();
+            Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
+            Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.INpcMonsterCatalog, GameObject.Services.BattleService.NpcMonsterCatalog>();
             Fixture.UseReal<GameObject.Services.QuestService.IQuestCatalog, GameObject.Services.QuestService.QuestCatalog>();
             Fixture.UseReal<GameObject.Services.SkillService.ISkillCatalog, GameObject.Services.SkillService.SkillCatalog>();
             Fixture.Inject(new List<MountMapSpeedDto>());
+            Fixture.Inject(new List<EquipmentSetDto>());
+            Fixture.Inject(new List<EquipmentSetPieceDto>());
             Fixture.Inject(new List<ActPartDto>());
             Fixture.Inject(new List<InstantCombatPrizeRequirementDto>());
             Fixture.UseReal<GameObject.Services.ActProgressService.IActProgressService, GameObject.Services.ActProgressService.ActProgressService>();
@@ -179,22 +194,37 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
             Fixture.Inject(new List<SkillSummonDto>());
+            Fixture.Inject(new List<SpecialistGaugeDto>());
+            Fixture.Inject(new List<SpecialistGaugeTierDto>());
+            Fixture.UseReal<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService, GameObject.Services.SpecialistGaugeService.SpecialistGaugeService>();
             Fixture.Inject(new List<CostumeMorphDto>());
             Fixture.Inject(new List<ItemTargetMonsterDto>());
             Fixture.Inject(new List<TeamBlessingDto>());
             Fixture.Inject(new List<TeamBlessingMemberDto>());
             Fixture.Inject(MapSpots);
             Fixture.UseReal<IMapSpotCatalog, MapSpotCatalog>();
+            Fixture.Inject(ServicePrices);
+            Fixture.UseReal<IServicePriceCatalog, ServicePriceCatalog>();
             Fixture.Inject(ShopTypeServices);
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
+            Fixture.UseReal<GameObject.Services.PlayerRefreshService.IPlayerRefreshService, GameObject.Services.PlayerRefreshService.PlayerRefreshService>();
             Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
+            Fixture.UseReal<GameObject.Services.ShellOptionService.IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();
+            Fixture.UseReal<GameObject.Services.TransferService.ITransferService, GameObject.Services.TransferService.TransferService>();
             Fixture.UseReal<IInventoryService, InventoryService>();
+            Fixture.UseReal<IInventoryMoveService, InventoryMoveService>();
+            Fixture.UseReal<IBagTransferService, BagTransferService>();
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
+            Fixture.Inject<Algorithm.RuneCarvingService.IRuneCarvingService>(new Algorithm.RuneCarvingService.RuneCarvingService());
+            Fixture.UseReal<GameObject.Services.RuneService.IRuneEffectService, GameObject.Services.RuneService.RuneEffectService>();
+            Fixture.Inject<Algorithm.ShellUpgradeService.IShellUpgradeService>(new Algorithm.ShellUpgradeService.ShellUpgradeService());
+            Fixture.UseReal<GameObject.Services.ShellUpgradeOptionService.IShellUpgradeOptionService, GameObject.Services.ShellUpgradeOptionService.ShellUpgradeOptionService>();
+            Fixture.UseReal<GameObject.Services.RuneService.IRunePowerService, GameObject.Services.RuneService.RunePowerService>();
             // One instance, as on a channel, so a penalty given by a command is seen by the next reward.
             Fixture.Inject<GameObject.Services.PenaltyService.IPenaltyService>(Fixture.Create<GameObject.Services.PenaltyService.PenaltyService>());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterLoadService, GameObject.Services.CharacterService.CharacterLoadService>();
@@ -204,6 +234,13 @@ namespace NosCore.Tests.Shared
                     .Where(t => t is { IsClass: true, IsAbstract: false }
                         && typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.CharacterService.Parts.ICharacterPart)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
+            // Every part of a map arrival, built when asked for so a service injected later still reaches it.
+            Fixture.Register<IEnumerable<GameObject.Services.MapChangeService.Arrival.IMapArrivalStep>>(() =>
+                typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.MapChangeService.Arrival.IMapArrivalStep).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.MapChangeService.Arrival.IMapArrivalStep)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
             Fixture.Register<IEnumerable<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler>>(() =>
                 typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).Assembly.GetTypes()
@@ -221,6 +258,20 @@ namespace NosCore.Tests.Shared
                         && typeof(GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
+            Fixture.UseReal<GameObject.Services.BattleService.KillRewards.IKillExperienceService, GameObject.Services.BattleService.KillRewards.KillExperienceService>();
+            Fixture.UseReal<GameObject.Services.BattleService.KillRewards.ILootBonusService, GameObject.Services.BattleService.KillRewards.LootBonusService>();
+            Fixture.Register<IEnumerable<GameObject.Services.BattleService.StandingCards.IStandingCardRule>>(() =>
+                typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.BattleService.StandingCards.IStandingCardRule).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.BattleService.StandingCards.IStandingCardRule)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
+            Fixture.Register<IEnumerable<GameObject.Services.BattleService.KillRewards.IKillLoot>>(() =>
+                typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.BattleService.KillRewards.IKillLoot).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.BattleService.KillRewards.IKillLoot)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestGoldService, GameObject.Services.QuestService.Rewards.QuestGoldService>();
             Fixture.UseReal<GameObject.Services.QuestService.Rewards.IQuestItemRewardService, GameObject.Services.QuestService.Rewards.QuestItemRewardService>();
             Fixture.Register<IEnumerable<GameObject.Services.QuestService.Rewards.IQuestReward>>(() =>
@@ -236,9 +287,15 @@ namespace NosCore.Tests.Shared
                     .Select(t => (GameObject.Services.EventService.IScheduledEvent)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
-            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
+            Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListingService, GameObject.Services.BazaarService.BazaarListingService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarRegisterService, GameObject.Services.BazaarService.BazaarRegisterService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarPurchaseService, GameObject.Services.BazaarService.BazaarPurchaseService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarClaimService, GameObject.Services.BazaarService.BazaarClaimService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
+            Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListingInfoService, GameObject.Services.BazaarService.BazaarListingInfoService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendRequestService, GameObject.Services.FriendService.FriendRequestService>();
+            Fixture.UseReal<GameObject.Services.FriendService.IFriendListService, GameObject.Services.FriendService.FriendListService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendStatusService, GameObject.Services.FriendService.FriendStatusService>();
             Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistRequestService, GameObject.Services.BlackListService.BlacklistRequestService>();
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterListService, GameObject.Services.CharacterService.CharacterListService>();
@@ -284,8 +341,8 @@ namespace NosCore.Tests.Shared
             await world.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto()).OrThrowAsync();
             await world.MapInstanceGeneratorService.InitializeAsync();
             await world.MapInstanceGeneratorService.AddMapInstanceAsync(new MapInstance((Map)world._maps[2], world.MinilandId, false,
-                MapInstanceType.NormalInstance, world.MapItemProvider, NullLogger<MapInstance>.Instance, world.LogLanguageLocalizer, world.Clock,
-                world.MapChangeService, world.SessionGroupFactory, world.SessionRegistry, world.Random.Object));
+                MapInstanceType.NormalInstance, NullLogger<MapInstance>.Instance, world.LogLanguageLocalizer, world.Clock,
+                world.MapChangeService, world.SessionGroupFactory, world.SessionRegistry));
             return world;
         }
 
@@ -332,6 +389,7 @@ namespace NosCore.Tests.Shared
 
         public async ValueTask DisposeAsync()
         {
+            _packetLimiter.Dispose();
             while (_sessions.TryTake(out var session))
             {
                 NetworkClientRegistry.Unregister(session);
@@ -359,6 +417,8 @@ namespace NosCore.Tests.Shared
         public T Create<T>() => Fixture.Create<T>();
 
         public IInventoryService InventoryService => Fixture.Create<IInventoryService>();
+
+        public IInventoryMoveService InventoryMoves => Fixture.Create<IInventoryMoveService>();
 
         /// <summary>
         /// Freezes <typeparamref name="T"/>. A frozen <c>Mock&lt;IDep&gt;</c> also replaces whatever the world
@@ -402,6 +462,15 @@ namespace NosCore.Tests.Shared
         public Mock<IChannelHub> ChannelHub { get; }
         public Mock<IFriendHub> FriendHub { get; }
         public Mock<IBlacklistHub> BlacklistHub { get; }
+        public Mock<IPlayerActionLogService> ActionLog { get; }
+
+        private readonly PacketLimiter _packetLimiter = new(Options.Create(new PacketLimitConfiguration()));
+
+        public IReadOnlyList<(long CharacterId, PlayerAction Action)> RecordedActions() => ActionLog.Invocations
+            .Where(i => i.Method.Name == nameof(IPlayerActionLogService.Record))
+            .Select(i => (i.Arguments[0] is GameObject.Ecs.PlayerComponentBundle character ? character.CharacterId : 0,
+                i.Arguments[1] as PlayerAction ?? throw new InvalidOperationException("A recorded action is missing.")))
+            .ToList();
 
         public Func<DbContext> DbContextBuilder { get; }
         public IDao<AccountDto, long> AccountDao { get; }
@@ -422,10 +491,14 @@ namespace NosCore.Tests.Shared
         public IDao<QuicklistEntryDto, Guid> QuicklistEntryDao { get; }
         public IDao<CompletedTimeSpaceDto, Guid> CompletedTimeSpaceDao { get; }
         public IDao<MallDeliveryDto, Guid> MallDeliveryDao { get; }
+        public IDao<PlayerActionLogDto, long> PlayerActionLogDao { get; }
         public IDao<TimeSpaceRecordDto, Guid> TimeSpaceRecordDao { get; }
         public IDao<RaidHelpDto, Guid> RaidHelpDao { get; }
+
+        public IDao<RaidWinDto, Guid> RaidWinDao { get; }
         public IDao<EquipmentOptionDto, Guid> EquipmentOptionDao { get; }
         public IDao<MailDto, long> MailDao { get; }
+        public IDao<BazaarItemDto, long> BazaarItemDao { get; }
 
         public List<ItemDto> ItemList { get; } = new()
         {
@@ -435,6 +508,7 @@ namespace NosCore.Tests.Shared
             new Item { Type = NoscorePocketType.Etc, VNum = 1015 },
             new Item { Type = NoscorePocketType.Main, VNum = 1258, ItemType = ItemType.Quest1 },
             new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon },
+            new Item { Type = NoscorePocketType.Equipment, VNum = 4194, ItemType = ItemType.Box, ItemSubType = 5 },
             new Item { Type = NoscorePocketType.Equipment, VNum = 2, EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Water },
             new Item { Type = NoscorePocketType.Equipment, VNum = 912, ItemType = ItemType.Specialist, ReputationMinimum = 2, Element = ElementType.Fire },
             new Item { Type = NoscorePocketType.Equipment, VNum = 924, ItemType = ItemType.Fashion },
@@ -491,6 +565,16 @@ namespace NosCore.Tests.Shared
             return Create<GameObject.Services.ScriptedInstanceService.TimeSpaceRunHost>();
         }
 
+        // A copy of a base map whose life runs none of the map ticks, for a test that drives a system itself.
+        public async Task<MapInstance> CreateIdleMapAsync(short mapId)
+        {
+            var map = new MapInstance((Map)_maps.Single(m => m.MapId == mapId), Guid.NewGuid(), false,
+                MapInstanceType.NormalInstance, NullLogger<MapInstance>.Instance, LogLanguageLocalizer, Clock,
+                MapChangeService, SessionGroupFactory, SessionRegistry);
+            await MapInstanceGeneratorService.AddMapInstanceAsync(map, false);
+            return map;
+        }
+
         // A walkable 4x4 time-space room.
         public MapInstance CreateTimeSpaceRoom(short mapId = 2004) =>
             MapInstanceGeneratorService.CreateMapInstance(
@@ -511,6 +595,8 @@ namespace NosCore.Tests.Shared
 
         public const byte ArchaeologistShopType = 31;
 
+        public const byte ProtectionScrollShopType = 26;
+
         public List<ShopTypeServiceDto> ShopTypeServices { get; } =
         [
             new() { ShopTypeServiceId = 1, ShopType = UpgraderShopType, Service = NpcService.EquipmentUpgrade },
@@ -518,6 +604,8 @@ namespace NosCore.Tests.Shared
             new() { ShopTypeServiceId = 3, ShopType = AlchemistShopType, Service = NpcService.SpecialistCardUpgrade },
             new() { ShopTypeServiceId = 4, ShopType = AlchemistShopType, Service = NpcService.SpecialistCardPerfection },
             new() { ShopTypeServiceId = 5, ShopType = ArchaeologistShopType, Service = NpcService.RelictExamination },
+            new() { ShopTypeServiceId = 6, ShopType = ProtectionScrollShopType, Service = NpcService.ProtectedEquipmentUpgrade },
+            new() { ShopTypeServiceId = 7, ShopType = ProtectionScrollShopType, Service = NpcService.ProtectedEquipmentRarify },
         ];
 
         public NpcServiceCatalog NpcServiceCatalog => new(ShopTypeServices);
@@ -528,18 +616,55 @@ namespace NosCore.Tests.Shared
 
         public List<MapSpotDto> MapSpots { get; } =
         [
-            new() { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = 130, MapX = 10, MapY = 36 },
-            new() { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = 131, MapX = 10, MapY = 36 },
+            new() { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = 130, MapX = 10, MapY = 36, Size = 5 },
+            new() { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = 131, MapX = 10, MapY = 36, Size = 5 },
             new() { MapSpotType = MapSpotType.Act4RaidGate, MapId = 134, MapX = 139, MapY = 99 },
             new() { MapSpotType = MapSpotType.Act4RaidReturn, MapId = 134, MapX = 139, MapY = 100 },
             new() { MapSpotType = MapSpotType.Act4GuardianAngel, MapId = 132, MapX = 114, MapY = 92 },
             new() { MapSpotType = MapSpotType.Act4GuardianDemon, MapId = 133, MapX = 20, MapY = 95 },
-            new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47 },
+            new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47, Size = 3 },
+            new() { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = 2631, MapX = 7, MapY = 46 },
+            new() { MapSpotType = MapSpotType.MinilandArrival, MapId = MinilandMapId, MapX = 5, MapY = 8 },
         ];
 
         public MapSpotDto Spot(MapSpotType type) => MapSpots.Single(s => s.MapSpotType == type);
 
+        public List<ServicePriceDto> ServicePrices { get; } =
+        [
+            new() { ServicePriceType = ServicePriceType.FamilyCreation, Gold = 200000 },
+            new() { ServicePriceType = ServicePriceType.Act4Ship, Gold = 50000 },
+            new() { ServicePriceType = ServicePriceType.IndividualArenaEntry, Gold = 500 },
+            new() { ServicePriceType = ServicePriceType.FamilyArenaEntry, Gold = 1000 },
+            new() { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 },
+            new() { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 },
+            new() { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 },
+        ];
+
         public GroupLootService GroupLootService => Create<GroupLootService>();
+
+        // The returned service is also what World.Create<T>() hands out as IMinilandService from then on.
+        public GameObject.Services.MinilandService.MinilandService CreateMinilandService()
+        {
+            Inject<IMinilandRegistry>(Create<MinilandRegistry>());
+            var service = Create<GameObject.Services.MinilandService.MinilandService>();
+            Inject<IMinilandService>(service);
+            return service;
+        }
+
+        public async Task SeedMinilandAsync(ClientSession owner)
+        {
+            await MinilandDao.TryInsertOrUpdateAsync(new MinilandDto { OwnerId = owner.Character.CharacterId }).OrThrowAsync();
+            await SeedMinilandEntrancesAsync();
+        }
+
+        public async Task<GameObject.Services.MinilandService.MinilandService> OpenMinilandAsync(ClientSession owner)
+        {
+            await SeedMinilandAsync(owner);
+            var service = CreateMinilandService();
+            var miniland = await service.InitializeAsync(owner.Character, MapInstanceGeneratorService);
+            owner.Character.MapInstance = GetMap(miniland.MapInstanceId);
+            return service;
+        }
 
         public async Task SeedMinilandEntrancesAsync()
         {
@@ -556,7 +681,7 @@ namespace NosCore.Tests.Shared
         }
 
         public async Task<ClientSession> CreateSessionAsync(List<IPacketHandler>? packetHandlers = null,
-            List<ISessionDisconnectHandler>? disconnectHandlers = null)
+            List<ISessionDisconnectHandler>? disconnectHandlers = null, PacketLimiter? packetLimiter = null)
         {
             var id = ++_lastId;
             var account = await AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -566,34 +691,7 @@ namespace NosCore.Tests.Shared
                 Password = new Sha512Hasher().Hash("test")
             }).OrThrowAsync();
 
-            var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
-            {
-                Create<CharNewPacketHandler>(),
-                Create<BlInsPackettHandler>(),
-                Create<UseItemPacketHandler>(),
-                Create<FinsPacketHandler>(),
-                Create<FriendInvitePacketHandler>(),
-                Create<SelectPacketHandler>(),
-                Create<CSkillPacketHandler>(),
-                Create<CBuyPacketHandler>(),
-                Create<CRegPacketHandler>(),
-                Create<CScalcPacketHandler>()
-            }, GeneratedPacketMetadata.Instance);
-            var session = new ClientSession(
-                NullLogger<ClientSession>.Instance,
-                registry,
-                new Mock<ILogLanguageLocalizer<Networking.Resource.LogLanguageKey>>().Object,
-                LogLanguageLocalizer,
-                PubSubHub.Object,
-                new Mock<NosCore.Networking.Encoding.IEncoder>().Object,
-                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder()),
-                disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
-                SessionRegistry,
-                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object)
-            {
-                SessionId = id
-            };
-
+            var session = Connect(id, packetHandlers, disconnectHandlers, packetLimiter);
             var characterDto = new CharacterDto
             {
                 CharacterId = id,
@@ -614,10 +712,6 @@ namespace NosCore.Tests.Shared
                 MaxPartnerCount = 3
             };
             await CharacterDao.TryInsertOrUpdateAsync(characterDto).OrThrowAsync();
-            var channel = new Mock<IChannel>();
-            channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
-            session.RegisterChannel(channel.Object);
-            _sessions.Add(session);
             session.InitializeAccount(account);
 
             var mapInstance = GetBaseMap(TestMapId);
@@ -654,14 +748,70 @@ namespace NosCore.Tests.Shared
                 null,
                 new Dictionary<(InviteType Type, long TargetId), Instant>(),
                 new ConcurrentDictionary<long, long>(),
-                new ConcurrentDictionary<long, long>()));
+                new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, bool>()));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerMatesComponent(
                 new ConcurrentDictionary<long, GameObject.Services.MateService.Mate>()));
+            session.Life.TryFire(SessionTrigger.SelectCharacter);
             session.SetPlayerEntity(playerEntity, ecs);
-
-            SessionWorlds.AddOrUpdate(session, this);
             group.JoinGroup(session.Character);
             session.Account = account;
+            return session;
+        }
+
+        // The player of that session comes back on a new connection, which has not signed in yet.
+        public ClientSession Reconnect(ClientSession session, List<IPacketHandler>? packetHandlers = null)
+        {
+            session.ClearPlayerEntity();
+            return Connect(session.SessionId, packetHandlers, null);
+        }
+
+        // The same, signed in and choosing a character.
+        public ClientSession SignInAgain(ClientSession session, List<IPacketHandler>? packetHandlers = null)
+        {
+            var again = Reconnect(session, packetHandlers);
+            again.InitializeAccount(session.Account);
+            return again;
+        }
+
+        private ClientSession Connect(int id, List<IPacketHandler>? packetHandlers, List<ISessionDisconnectHandler>? disconnectHandlers,
+            PacketLimiter? packetLimiter = null)
+        {
+            var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
+            {
+                Create<CharNewPacketHandler>(),
+                Create<BlInsPackettHandler>(),
+                Create<UseItemPacketHandler>(),
+                Create<FinsPacketHandler>(),
+                Create<FriendInvitePacketHandler>(),
+                Create<SelectPacketHandler>(),
+                Create<CSkillPacketHandler>(),
+                Create<CBuyPacketHandler>(),
+                Create<CRegPacketHandler>(),
+                Create<CScalcPacketHandler>()
+            }, GeneratedPacketMetadata.Instance);
+            var session = new ClientSession(
+                NullLogger<ClientSession>.Instance,
+                registry,
+                new Mock<ILogLanguageLocalizer<Networking.Resource.LogLanguageKey>>().Object,
+                LogLanguageLocalizer,
+                PubSubHub.Object,
+                new Mock<NosCore.Networking.Encoding.IEncoder>().Object,
+                new WorldPacketHandlingStrategy(NullLogger<WorldPacketHandlingStrategy>.Instance, LogLanguageLocalizer, new NosCore.Networking.SessionRef.SessionRefHolder(),
+                    ActionLog.Object, Create<ISerializer>()),
+                disconnectHandlers ?? new List<ISessionDisconnectHandler>(),
+                SessionRegistry,
+                new Mock<GameObject.InterChannelCommunication.Hubs.AuthHub.IAuthHub>().Object,
+                packetLimiter ?? _packetLimiter)
+            {
+                SessionId = id
+            };
+
+            var channel = new Mock<IChannel>();
+            channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
+            session.RegisterChannel(channel.Object);
+            _sessions.Add(session);
+            SessionWorlds.AddOrUpdate(session, this);
             return session;
         }
 
@@ -681,6 +831,7 @@ namespace NosCore.Tests.Shared
             MapId = mapId,
             NameI18NKey = name,
             ShopAllowed = shopAllowed,
+            AllowsSignposts = mapId == ShopMapId,
             Data = new byte[]
             {
                 8, 0, 8, 0,

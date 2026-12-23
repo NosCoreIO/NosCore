@@ -42,19 +42,29 @@ public sealed record SkillInfo(
     int? FixedDamage = null,
     // Added to every landed blow because the caster struck from hiding.
     int AmbushDamage = 0,
+    // Added to every landed blow from what the caster stored with an earlier skill.
+    int StoredDamage = 0,
     // The caster was hidden when the attack started, before it was revealed.
     bool FromHiding = false,
     // A follow-up blow, such as the second basic attack of 78/31, deals this share of a normal one.
-    int DamagePercent = 100)
+    int DamagePercent = 100,
+    // Added to the attack by what the caster's bar paid for or stands at.
+    int AttackPercent = 0,
+    // Share of the target's defence the caster's fuel lets this attack through.
+    int DefenceIgnoredPercent = 0,
+    // The caster's own card turns every enemy the skill reaches on it.
+    bool ProvokesTargets = false,
+    // Another skill opens this one: it is cast in a combo only.
+    bool IsFollowUp = false)
 {
     private const byte ChargeType = 4;
-    private const byte DashType = 5;
+    public const byte DashType = 5;
 
     // A charge's cards make the caster's next attack stronger instead of landing when cast.
     public bool IsCharge => Type == ChargeType;
 
-    // A dash rushes or leaps its caster onto the target.
-    public bool IsDash => Type == DashType && TargetType == SkillReach.TargetedSkill;
+    // A dash rushes or leaps its caster to the cell its client picked.
+    public bool IsDash => Type == DashType;
 
     public bool IsAoe => HitType is TargetHitType.SingleAoeTargetHit
                          or TargetHitType.AoeTargetHit
@@ -75,13 +85,18 @@ public sealed record SkillInfo(
     // Self-cast support for the caster's NosMate team: the caster, its owner and the owner's NosMates.
     public bool SupportsTeam => TargetType == SkillReach.SelfSkill && HitType == TargetHitType.ZoneHit;
 
-    public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, BCards);
+    public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, Kind, BCards);
+
+    // A support skill aimed at a selected character, such as Healing: it lands on a friend instead of striking.
+    public bool SupportsItsTarget => TargetType == SkillReach.TargetedSkill && Kind == SkillKind.Support;
 
     // A monster's or NPC's self skill that only hands out cards or moves the caster: on itself, or on
-    // itself and its side around it for one that reaches around the caster.
-    public static bool IsSupportForItsSide(byte targetType, TargetHitType hitType, IReadOnlyList<BCardDto> bCards) =>
+    // itself and its side around it for one that reaches around the caster. A support skill never
+    // strikes, whatever it reaches.
+    public static bool IsSupportForItsSide(byte targetType, TargetHitType hitType, SkillKind kind, IReadOnlyList<BCardDto> bCards) =>
         targetType == SkillReach.SelfSkill
-        && (hitType == TargetHitType.SingleAoeTargetHit
+        && (kind == SkillKind.Support
+            || hitType == TargetHitType.SingleAoeTargetHit
             || hitType == TargetHitType.SingleTargetHit && bCards.Count > 0
                 && bCards.All(b => b.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.SpecialBehaviourTeleportRandom));
 }

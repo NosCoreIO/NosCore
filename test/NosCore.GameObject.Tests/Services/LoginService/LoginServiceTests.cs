@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             sessionRefs[Session.Channel.NotNull().Id] = new RegionTypeMapping(Session.SessionId, RegionType.EN);
             World.Inject<ISessionRefHolder>(sessionRefs);
             World.Inject(Options.Create(new LoginConfiguration { Database = new(), MasterCommunication = new() }));
-            AuthHub = World.Freeze<Mock<IAuthHub>>();
+            AuthHub = World.Freeze<Mock<IAuthHub>>().WithoutGuessLimit();
             Penalties = World.Freeze<Mock<IPenaltyService>>();
             World.ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(() => Channels);
             World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(() => Subscribers);

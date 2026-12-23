@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Tests.Services.BattleService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             var pointService = new SpecialistPointService();
             _service = new GameObject.Services.ItemInfoService.ItemInfoService(_skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
-                _holders.Object, _beads.Object, _partnerCards.Object, new MateExperienceService(), _clock);
+                _holders.Object, _beads.Object, RuneMock.Effects(), ShellMock.Upgrades(), _partnerCards.Object, new MateExperienceService(), _clock);
         }
 
         private static WearableInstance Wearable(Item item) =>
@@ -235,6 +236,29 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void AnUpgradedFairyListsItsOptionsNewestFirst()
+        {
+            var fairy = Wearable(new Item { VNum = 884, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Fairy });
+            fairy.BoundCharacterId = 7;
+            fairy.IsOvercharged = true;
+            _options.Add(new EquipmentOptionDto { WearableInstanceId = fairy.Id, Position = 1, Level = 5, Type = 1, Value = 5000, IsLocked = true });
+            _options.Add(new EquipmentOptionDto { WearableInstanceId = fairy.Id, Position = 2, Level = 2, Type = 6, Value = 9 });
+
+            PacketAssert.AreEqual(new EInfoFairyPacket
+            {
+                ItemVNum = 884,
+                BoundCharacterId = 7,
+                IsOvercharged = true,
+                OptionCount = 2,
+                Options =
+                [
+                    new EInfoFairyOptionSubPacket { Level = 2, Type = 6, Value = 9 },
+                    new EInfoFairyOptionSubPacket { Level = 5, IsLocked = true, Type = 1, Value = 5000 },
+                ],
+            }, Info<EInfoFairyPacket>(fairy));
+        }
+
+        [TestMethod]
         public void ARingListsItsCellonOptions()
         {
             var ring = Wearable(new Item
@@ -338,6 +362,18 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void AFusedCostumeNamesTheOneItLooksLike()
+        {
+            var suit = Wearable(new Item { VNum = 189, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeSuit });
+            var hat = Wearable(new Item { VNum = 972, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeHat });
+            suit.AppearanceVNum = 628;
+            hat.AppearanceVNum = 988;
+
+            Assert.AreEqual((short)628, Info<EInfoCostumePacket>(suit).AppearanceVNum);
+            Assert.AreEqual((short)988, Info<EInfoCostumeHatPacket>(hat).AppearanceVNum);
+        }
+
+        [TestMethod]
         public void APermanentSkinShowsNoRemainingTime()
         {
             var skin = Wearable(new Item { VNum = 4270, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.WeaponSkin });
@@ -410,7 +446,8 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             fairy.ElementRate = 20;
             _beads.Setup(b => b.TakeOut(bead)).Returns(fairy);
 
-            PacketAssert.AreEqual(new EInfoFairyBeadPacket { ItemVNum = 4194, IsFull = true, HoldingVNum = 254, ElementRate = 30 },
+            PacketAssert.AreEqual(new EInfoFairyBeadPacket { ItemVNum = 4194, IsFull = true, HoldingVNum = 254, ElementRate = 30,
+                    IsRestored = false, IsOvercharged = false, OptionCount = 0, Options = [] },
                 Info<EInfoFairyBeadPacket>(bead));
         }
 

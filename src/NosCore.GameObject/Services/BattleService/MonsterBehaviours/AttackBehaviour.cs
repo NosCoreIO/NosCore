@@ -5,7 +5,9 @@
 //
 
 using System;
+using System.Threading;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NodaTime;
@@ -14,18 +16,23 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // Once the basic attack is ready, each cooldown-ready skill is rolled against its own cast chance,
 // in random order, and the first that comes up replaces that attack; otherwise the entity attacks
-// with its basic attack skill, or a plain blow when it has none. A target within range is hit and
+// with its basic attack skill, or a plain blow when it has none. That skill reaches as far as the
+// entity's own basic range when that is the longer of the two. A target within range is hit and
 // the cooldown stamped once the hit was accepted; one out of range is left to the chase.
 public sealed class AttackBehaviour(
     IBattleService battleService,
@@ -46,38 +53,70 @@ public sealed class AttackBehaviour(
         if (target == null) return BehaviourOutcome.PassOn(target);
 
         var basic = BasicAttack(entity);
-        var skill = (IsReady(entity, basic) ? PickSkill(entity) : null) ?? basic;
+        var ready = IsReady(entity, basic);
+        var ordered = ready || entity.IsSunWolf() ? Ordered(entity) : null;
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
+        var skill = ordered ?? (ready ? PickSkill(entity, basic, distance) : null) ?? basic;
 
-        if (distance > skill.SkillRange && !ReachesAroundItself(skill))
+        if (distance > skill.SkillRange && !ReachesAroundItself(skill)
+            && !(ordered != null && skill.Skill?.TargetType == SkillReach.SelfSkill))
         {
             return BehaviourOutcome.PassOn(target);
         }
 
-        await AttackAsync(entity, target, skill, basic);
+        if (ordered != null)
+        {
+            entity.ForgetOrder();
+        }
+
+        await AttackAsync(entity, target, skill, basic, ordered != null);
         return BehaviourOutcome.Driven;
     }
+
+    // The skill a script or a wolf's owner told the entity to cast on its next move, whatever its chance or its cooldown.
+    private ChosenSkill? Ordered(INonPlayableEntity entity) =>
+        entity.OrderedSkillVNum() is { } vnum && skillCatalog.GetSkill(vnum) is { } dto
+            ? Chosen(entity, dto)
+            : null;
+
+    private ChosenSkill Chosen(INonPlayableEntity entity, SkillDto dto) => new(
+        SkillVnum: dto.SkillVNum,
+        CastId: dto.CastId,
+        SkillRange: Reach(dto),
+        CooldownMs: Math.Max(BasicCooldownStepMs, dto.Cooldown * BasicCooldownStepMs),
+        CastTimeMs: CastTimeMs(entity, dto),
+        Skill: dto,
+        MpCost: dto.MpCost);
+
+    private int CastTimeMs(INonPlayableEntity entity, SkillDto dto) => CastTimes.Milliseconds(entity, dto.CastTime,
+        DamageCalculator.KindOf(dto.Type, CharacterClassType.Adventurer, dto.UsesSecondaryWeapon), buffService);
+
+    public static Duration BasicCooldown(NpcMonsterDto npcMonster) =>
+        Duration.FromMilliseconds(Math.Max(BasicCooldownStepMs, npcMonster.BasicCooldown * BasicCooldownStepMs));
 
     // A monster's cooldowns, basic and skill alike, count fifths of a second where a player's skill
     // cooldown counts tenths: no monster casts a skill again sooner than twice its Skill.dat cooldown.
     private const int BasicCooldownStepMs = 200;
 
+    // In the traces a Sun Wolf strikes every 1.2 seconds, a tenth for each step of its basic cooldown.
+    private const int SunWolfCooldownStepMs = 100;
+
     // Paced by the monster's basic cooldown whether it strikes with a skill or a plain blow.
     private ChosenSkill BasicAttack(INonPlayableEntity entity)
     {
         var npcMonster = entity.NpcMonster;
-        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * BasicCooldownStepMs);
+        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * (entity.IsSunWolf() ? SunWolfCooldownStepMs : BasicCooldownStepMs));
         if (BasicAttackSkill(catalog.GetSkills(npcMonster.NpcMonsterVNum)) is { } basic
             && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
         {
             return new ChosenSkill(
                 SkillVnum: BasicAttackKey,
                 CastId: dto.CastId,
-                SkillRange: Math.Max(1, (int)dto.Range),
+                SkillRange: Math.Max(1, Math.Max((int)dto.Range, npcMonster.BasicRange)),
                 CooldownMs: cooldownMs,
-                CastTimeMs: dto.CastTime * 100,
+                CastTimeMs: CastTimeMs(entity, dto),
                 Skill: dto);
         }
 
@@ -133,7 +172,7 @@ public sealed class AttackBehaviour(
     // Each cooldown-ready skill the entity has the mana for is rolled against its own cast chance,
     // in random order; the first that comes up is cast. A selected skill is only used if in range;
     // otherwise the AI pursues.
-    private ChosenSkill? PickSkill(INonPlayableEntity entity)
+    private ChosenSkill? PickSkill(INonPlayableEntity entity, ChosenSkill basic, int distance)
     {
         var map = entity.MapInstance;
         if (map == null) return null;
@@ -144,11 +183,12 @@ public sealed class AttackBehaviour(
         var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity);
         if (cooldowns == null) return null;
 
+        var held = entity is MonsterComponentBundle scripted ? scripted.HeldSkills : null;
         Span<int> order = skills.Count <= 32 ? stackalloc int[skills.Count] : new int[skills.Count];
         var candidates = 0;
         for (var i = 0; i < skills.Count; i++)
         {
-            if (!skills[i].IsBasicAttack && skills[i].Rate > 0)
+            if (!skills[i].IsBasicAttack && skills[i].Rate > 0 && held?.Contains(skills[i].SkillVNum) != true)
             {
                 order[candidates++] = i;
             }
@@ -172,30 +212,36 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
+            if (KeptForTargetsOutOfBlowReach(entity, dto, basic, distance))
+            {
+                continue;
+            }
             if (random.Next(0, 100) >= sk.Rate)
             {
                 continue;
             }
-            return new ChosenSkill(
-                SkillVnum: dto.SkillVNum,
-                CastId: dto.CastId,
-                SkillRange: Reach(dto),
-                CooldownMs: Math.Max(BasicCooldownStepMs, dto.Cooldown * BasicCooldownStepMs),
-                CastTimeMs: dto.CastTime * 100,
-                Skill: dto,
-                MpCost: dto.MpCost);
+            return Chosen(entity, dto);
         }
         return null;
     }
 
-    private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, ChosenSkill basic)
+    // A monster that strikes from afar keeps a skill reaching beyond its plain blow for a target the
+    // blow cannot reach.
+    private static bool KeptForTargetsOutOfBlowReach(INonPlayableEntity entity, SkillDto skill, ChosenSkill basic, int distance) =>
+        (AttackType)entity.NpcMonster.AttackClass != AttackType.Melee
+        && skill.TargetType != SkillReach.SelfSkill
+        && Reach(skill) > basic.SkillRange
+        && distance <= basic.SkillRange;
+
+    private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, ChosenSkill basic,
+        bool ordered = false)
     {
         var map = entity.MapInstance;
         if (map == null) return;
 
         var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity);
         var now = clock.GetCurrentInstant();
-        if (cooldowns != null &&
+        if (!ordered && cooldowns != null &&
             cooldowns.Value.NextUsableAt.TryGetValue(skill.SkillVnum, out var readyAt) &&
             readyAt > now)
         {
@@ -205,18 +251,26 @@ public sealed class AttackBehaviour(
         if (skill.CastTimeMs > 0)
         {
             // The life loop must not wait out the cast: the monster stands still until the hit
-            // has resolved on its own.
+            // has resolved on its own. Its cooldowns run from the blow, not from the start of the cast.
             if (cooldowns != null)
             {
-                Stamp(cooldowns.Value, skill, basic, now);
+                Stamp(cooldowns.Value, skill, basic, now.Plus(Duration.FromMilliseconds(skill.CastTimeMs)));
             }
 
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
             entity.CastingUntil = Instant.MaxValue;
-            _ = HitAfterCastAsync(entity, target, skill);
+            // The hit must not inherit the tick's map scope, or it would run beside the tick
+            // instead of queueing on the target's map like any other work.
+            using (ExecutionContext.SuppressFlow())
+            {
+                _ = Task.Run(() => HitAfterCastAsync(entity, target, skill));
+            }
+
             return;
         }
 
+        // The blow can knock out a pet, whose entity is gone by the time it returns.
+        var (targetType, targetId) = (target.VisualType, target.VisualId);
         var accepted = await battleService.Hit(entity, target, Arguments(skill));
 
         if (!accepted)
@@ -224,7 +278,7 @@ public sealed class AttackBehaviour(
             return;
         }
 
-        aggroService.KeepFighting(entity, target);
+        aggroService.KeepFighting(entity, targetType, targetId);
 
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
@@ -242,27 +296,46 @@ public sealed class AttackBehaviour(
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
     {
+        var (targetType, targetId) = (target.VisualType, target.VisualId);
+        var landed = false;
         try
         {
-            if (await battleService.Hit(entity, target, Arguments(skill)))
-            {
-                aggroService.KeepFighting(entity, target);
-            }
+            landed = await battleService.Hit(entity, target, Arguments(skill));
         }
         catch (Exception ex)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.MONSTER_CAST_FAILED], skill.SkillVnum, entity.VisualId);
             NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
         }
-        finally
+
+        // The cast ends outside the caster's map work, so its aggro and wind-up are written back there.
+        if (entity.MapInstance is not { } map)
         {
-            if (entity.MapInstance?.EcsWorld.IsAlive(entity.Entity) == true)
+            return;
+        }
+
+        try
+        {
+            await map.Executor.RunAsync(() =>
             {
+                if (!map.EcsWorld.IsAlive(entity.Entity))
+                {
+                    return Task.CompletedTask;
+                }
+
+                if (landed)
+                {
+                    aggroService.KeepFighting(entity, targetType, targetId);
+                }
+
                 entity.CastingUntil = Instant.MinValue;
-            }
+                return Task.CompletedTask;
+            });
+        }
+        catch (ObjectDisposedException) when (map.Executor.IsClosed)
+        {
         }
     }
-
 
     private static HitArguments Arguments(ChosenSkill skill) =>
         new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null };
@@ -275,7 +348,7 @@ public sealed class AttackBehaviour(
             : (int)skill.Range);
 
     private bool ReachesAroundItself(ChosenSkill skill) =>
-        skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
+        skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType, dto.Kind,
             catalog.GetSkillBCards(dto.SkillVNum));
 
     private readonly record struct ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);

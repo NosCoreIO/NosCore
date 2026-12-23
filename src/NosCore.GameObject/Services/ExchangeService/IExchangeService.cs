@@ -44,6 +44,8 @@ namespace NosCore.GameObject.Services.ExchangeService
         // until the settlement closes it, so the leaving player's save and cleanup only run once it
         // has ended; returns null when the settlement closed it.
         Task<ExcClosePacket?> LeaveExchangeAsync(PlayerComponentBundle player);
+        Task BreakOffExchangeAsync(PlayerComponentBundle player);
+
         ExcClosePacket? CloseExchange(PlayerComponentBundle player, ExchangeResultType resultType);
         bool OpenExchange(PlayerComponentBundle initiator, PlayerComponentBundle target);
     }

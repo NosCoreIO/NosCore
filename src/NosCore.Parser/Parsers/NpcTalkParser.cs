@@ -45,15 +45,20 @@ namespace NosCore.Parser.Parsers
 
         public async Task ParseAsync(string folder)
         {
-            var actionList = new Dictionary<string, Func<Dictionary<string, string[][]>, object?>>
+            var actionList = new Dictionary<string, Action<NpcTalkDto, Dictionary<string, string[][]>>>
             {
-                {nameof(NpcTalkDto.DialogId), chunk => Convert.ToInt16(chunk["%"][0][1])},
-                {nameof(NpcTalkDto.NameI18NKey), chunk => chunk["t"][0][1]},
+                {nameof(NpcTalkDto.DialogId), (dto, chunk) => dto.DialogId = Convert.ToInt16(chunk["%"][0][1])},
+                {nameof(NpcTalkDto.NameI18NKey), (dto, chunk) => dto.NameI18NKey = chunk["t"][0][1]},
             };
 
             var genericParser = new GenericParser<NpcTalkDto>(folder + _fileNpcTalkDat,
                 "%", 0, actionList, loggerFactory.CreateLogger<GenericParser<NpcTalkDto>>(), logLanguage);
             var npcTalks = (await genericParser.GetDtosAsync(" ")).ToList();
+            foreach (var talk in npcTalks)
+            {
+                talk.NameI18NKey = ShopNames.DialogTitles.GetValueOrDefault(talk.DialogId, talk.NameI18NKey);
+            }
+
             npcTalks.Add(new NpcTalkDto { DialogId = 99, NameI18NKey = "" });
             await npcTalkDao.TryInsertOrUpdateAsync(npcTalks).OrThrowAsync();
 
@@ -97,9 +102,14 @@ namespace NosCore.Parser.Parsers
             while (await stream.ReadLineAsync() is { } line)
             {
                 var split = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                // "% c" lines sit inside a dialog's pages and do not open a new one.
                 if (split is ["%", var id, ..])
                 {
-                    dialog = short.TryParse(id, out var header) ? header : null;
+                    if (short.TryParse(id, out var header))
+                    {
+                        dialog = header;
+                    }
+
                     continue;
                 }
 

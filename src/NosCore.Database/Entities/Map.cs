@@ -32,6 +32,9 @@ namespace NosCore.Database.Entities
             RespawnMapType = new HashSet<RespawnMapType>();
         }
 
+        // The client refuses miniland signposts outside NosVille.
+        public bool AllowsSignposts { get; set; }
+
         public ArenaType Arena { get; set; }
 
         public virtual ICollection<Character> Character { get; set; }

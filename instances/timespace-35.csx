@@ -1,6 +1,6 @@
 public class TimeSpace35 : TimeSpaceScript
 {
-    public TimeSpace35() : base(35, "L'enquête")
+    public TimeSpace35() : base(35, LanguageKey.TIMESPACE_35_TITLE)
     {
         Levels(45, 99);
         Start(15, 14);

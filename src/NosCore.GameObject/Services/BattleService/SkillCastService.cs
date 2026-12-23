@@ -14,25 +14,28 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
-using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.ExtraVitalsService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
-    IRandomProvider random, INpcCombatCatalog catalog)
+public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, ILastingEffectService lastingEffects, IHeldEffectService heldEffects,
+    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges, IExtraVitalsService extraVitals)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
     private const int MaximumCooldownDecrease = 80;
+
+    // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
+    private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
 
     public CharacterSkill? FindLearned(PlayerComponentBundle character, long castId) =>
         SkillResolver.FindLearned(character, castId);
@@ -41,7 +44,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     {
         mpCost = 0;
         var now = clock.GetCurrentInstant();
-        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, skill)) >= now)
+        if (skill.Skill == null || ReadyAt(character, skill) is { } readyAt && readyAt - EarlyPress >= now)
         {
             return SkillCastRefusal.OnCooldown;
         }
@@ -51,16 +54,25 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             return SkillCastRefusal.MissingBuff;
         }
 
-        var equipment = equipmentStatsService.Resolve(character);
-        var decrease = Math.Clamp(equipment.MpConsumptionDecrease, 0, 100);
-        var percent = Percent(character, equipment.BCards, BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
+        if (!specialistGauges.HoldsTokensFor(character, skill.Skill))
+        {
+            return SkillCastRefusal.NotEnoughTokens;
+        }
+
+        var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
+        var percent = Percent(character, heldEffects.Of(character), BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
         mpCost = skill.Skill.MpCost * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
-        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpConsumption))
+        if (buffService.KeepsMp(character))
         {
             mpCost = 0;
         }
 
-        if (character.Mp < mpCost)
+        var freed = catalog.GetSkillBCards(skill.Skill.SkillVNum)
+            .Where(b => b.Effect() == BCardEffect.MpCostReducedWhileBuffActive && buffService.HasBuff(character, (short)b.SecondData))
+            .Sum(b => b.FirstData);
+        mpCost = mpCost * Math.Max(0, 100 - freed) / 100;
+
+        if (character.Mp < mpCost - extraVitals.MpCoverage(character, mpCost))
         {
             return SkillCastRefusal.NotEnoughMp;
         }
@@ -79,13 +91,18 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public async Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost)
     {
         var now = clock.GetCurrentInstant();
-        skill.LastUse = now;
+        // An early press is made up for in the next cooldown, so it never quickens the attacks.
+        skill.LastUse = ReadyAt(character, skill) is { } readyAt && readyAt > now ? readyAt : now;
         character.LastSkillUse = now;
         skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
+        var forgiven = skill.IsCooldownForgiven;
+        skill.IsCooldownForgiven = false;
         if (skill.Skill is { } used
-            && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
+            && (forgiven
+                || used.Kind == SkillKind.Attack && RollsCooldownReset(character)
                 || buffService.HasEffect(character, BCardEffect.UsesWithoutCooldown)
-                && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))))
+                && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))
+                || await specialistGauges.BuysCooldownResetAsync(character, used)))
         {
             skill.LastUse = null;
             skill.CommittedCooldown = null;
@@ -107,11 +124,16 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             await ShootAsync(character, weapon);
         }
 
-        var mpSpent = Math.Clamp(mpCost, 0, character.Mp);
+        var mpSpent = Math.Clamp(mpCost - await extraVitals.CoverMpAsync(character, mpCost), 0, character.Mp);
         if (mpCost > 0)
         {
             character.Mp -= mpSpent;
             await character.SendPacketAsync(character.GenerateStat());
+        }
+
+        if (skill.Skill is { } filling)
+        {
+            await specialistGauges.FillByCastAsync(character, filling);
         }
 
         await buffService.ApplyCastingEffectsAsync(character, mpSpent, skill.Skill?.Kind == SkillKind.Attack);
@@ -121,8 +143,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public bool IsAnySkillCoolingDown(PlayerComponentBundle character)
     {
         var now = clock.GetCurrentInstant();
-        return character.Skills.Values.Any(s => s.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, s)) > now);
+        return character.Skills.Values.Any(s => ReadyAt(character, s) > now);
     }
+
+    private Instant? ReadyAt(PlayerComponentBundle character, CharacterSkill skill) =>
+        skill.LastUse?.Plus(CooldownOf(character, skill));
 
     public bool IsCasting(PlayerComponentBundle character) => character.CastEndsAt > clock.GetCurrentInstant();
 
@@ -131,11 +156,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 
     public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType)
     {
-        var gear = equipmentStatsService.Resolve(character).BCards;
-        var percent = Percent(character, gear, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
+        var held = heldEffects.Of(character);
+        var percent = Percent(character, held, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
         if (DamageCalculator.KindOf(skillType, character.Class) == AttackKind.Magical)
         {
-            percent += Percent(character, gear, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
+            percent += Percent(character, held, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
                 BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
         }
 
@@ -200,18 +225,14 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 
     private bool RollsCooldownReset(PlayerComponentBundle character)
     {
-        var chance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
+        var chance = heldEffects.Of(character)
             .Where(bCard => bCard.Effect() == BCardEffect.AttackSkillCooldownResetChance)
             .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
         return random.RollsPercent(chance);
     }
 
-    private int Percent(PlayerComponentBundle character, IEnumerable<BCardDto>? gear, BCardEffect increase, BCardEffect decrease) =>
-        buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
-            .Concat(gear ?? [])
-            .Concat(character.FamilyBonusBCards())
-            .Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
+    private static int Percent(PlayerComponentBundle character, IReadOnlyList<BCardDto> held, BCardEffect increase, BCardEffect decrease) =>
+        held.Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : bCard.Effect() == decrease ? -BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : 0);
 }

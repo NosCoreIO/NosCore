@@ -1,6 +1,6 @@
 public class TimeSpace32 : TimeSpaceScript
 {
-    public TimeSpace32() : base(32, "Un lieu sinistre pour la chasse aux monstres")
+    public TimeSpace32() : base(32, LanguageKey.TIMESPACE_32_TITLE)
     {
         Levels(42, 99);
         Start(11, 11);

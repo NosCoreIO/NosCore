@@ -104,6 +104,49 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASupportSkillsHealScalesWithItsCastersLevel()
+        {
+            var healer = (await World.CreateSessionAsync()).Character;
+            healer.Level = 2;
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, healer,
+                [new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreHp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreHp.SubType(), FirstData = 20, IsLevelScaled = true }],
+                onCaster: false);
+
+            Assert.AreEqual(140, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHp, false, 300)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHp, true, 200)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster, false, 300)]
+        [DataRow(BCardEffect.SummonAndRecoverHpRegenerateFromCasterMaxHpNotCaster, true, 100)]
+        public async Task AHealByTheCastersMaxHpIgnoresTheRecipientsOwn(BCardEffect effect, bool onSelf, int hp)
+        {
+            var healer = (await World.CreateSessionAsync()).Character;
+            healer.MaxHp = 2000;
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, onSelf ? Session.Character : healer,
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 10 }], onCaster: false);
+
+            Assert.AreEqual(hp, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task ASupportSkillsLineForItsCasterLeavesItsRecipientAlone()
+        {
+            Session.Character.Hp = 100;
+
+            await Buffs.ChangeBarsBySkillAsync(Session.Character, Session.Character,
+                [new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreHp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreHp.SubType(), FirstData = 300, AppliesToCaster = true }],
+                onCaster: false);
+
+            Assert.AreEqual(100, Session.Character.Hp);
+        }
+
+        [TestMethod]
         public async Task AShareOfMaxHpRecoveredLandsOnce()
         {
             Session.Character.Hp = 100;
@@ -276,6 +319,47 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await Buffs.TickAsync(Session.Character);
 
             Assert.AreEqual(520, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(2, 3400)]
+        [DataRow(10, 1600)]
+        public async Task ThirdDegreeBurnsTakeHpForEachBuffUpToTheirCap(int buffs, int expected)
+        {
+            Session.Character.MaxHp = 4000;
+            Session.Character.Hp = 4000;
+            for (short card = 2; card < buffs + 2; card++)
+            {
+                await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = card, Duration = 600, BuffType = BuffType.Good }, [], null);
+            }
+
+            var burns = BCardEffect.HideBarrelSkillHpPerBuffStackReduced;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600, BuffType = BuffType.Bad },
+                [new BCardDto { Type = burns.Type(), SubType = burns.SubType(), FirstData = 300, SecondData = 2400, ThirdData = 1 }], null);
+            World.Clock.Advance(Duration.FromSeconds(2));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(expected, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(100, 1000, 990)]
+        [DataRow(5000, 1000, 950)]
+        [DataRow(5000, 20, 1)]
+        public async Task ACardThatStoresDamageTakesItsShareAsItRunsOut(int damage, int hp, int expected)
+        {
+            Session.Character.MaxHp = 1000;
+            Session.Character.Hp = hp;
+            var stored = BCardEffect.StoredDamageTakenAppliedOnExpiry;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 100, BuffType = BuffType.Bad },
+                [new BCardDto { Type = stored.Type(), SubType = stored.SubType(), FirstData = 10, SecondData = 5 }], null);
+
+            await Buffs.CountHitTakenAsync(Session.Character, damage);
+            Assert.AreEqual(hp, Session.Character.Hp);
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(expected, Session.Character.Hp);
         }
     }
 }

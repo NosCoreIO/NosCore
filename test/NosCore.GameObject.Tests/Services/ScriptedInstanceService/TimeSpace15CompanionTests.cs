@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -64,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Inject(monsters);
             World.Inject<IMateService>(new GameObject.Services.MateService.MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<GameObject.Services.MateService.MateService>.Instance,
-                TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new())));
+                TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService()));
 
             _rooms = script.Definition.Rooms.ToDictionary(room => room.Key, room => Room(room.VNum));
             _second = script.Definition.Rooms[1].Key;

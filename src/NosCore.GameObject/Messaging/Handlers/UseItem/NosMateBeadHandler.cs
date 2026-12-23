@@ -4,11 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
@@ -35,12 +35,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Box)]
-    public sealed class NosMateBeadHandler(IDao<MateDto, long> mateDao, IMateService mateService,
+    public sealed class NosMateBeadHandler(IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random, IItemDeliveryService itemDelivery)
+        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random,
+        ILoyaltyService loyaltyService)
     {
         private const byte PartnerSubType = 1;
-        private const short NewMateLoyalty = 1000;
         private const byte TopStarRating = 6;
 
         [UsedImplicitly]
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
             await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerIsNowInBead : Game18NConstString.PetIsNowInBead);
         }
 
@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var mate = mateService.Adopt(new MateDto
             {
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonsterVNum,
@@ -176,18 +176,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Attack = attack,
                 Defence = defence,
                 StarRating = starRating,
-                Loyalty = NewMateLoyalty,
+                Loyalty = loyaltyService.NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            });
-            if (row == null)
-            {
-                await itemDelivery.ReturnConsumedAsync(owner, source, 1);
-                return;
-            }
-
-            var mate = mateService.Adopt(row, monster, owner.Mates.Values);
+            }, monster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
             await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);

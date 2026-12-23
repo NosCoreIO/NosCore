@@ -22,7 +22,7 @@ namespace NosCore.PacketHandlers.Game
         public override async Task ExecuteAsync(ComplPacket packet, ClientSession session)
         {
             var character = session.Character;
-            switch (complimentService.Compliment(character, packet.CharacterId))
+            switch (await complimentService.ComplimentAsync(character, packet.CharacterId))
             {
                 case Complimented(var target):
                     await session.SendPacketAsync(character.GenerateSayi2(SayColorType.Green, Game18NConstString.HaveCommendedPercentZero, 1, target.Name));

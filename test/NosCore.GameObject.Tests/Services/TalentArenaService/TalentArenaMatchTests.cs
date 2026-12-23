@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private TalentArena _service;
         private Mock<IMapChangeService> _mapChange;
         private readonly Mock<ISessionGroup> _ring = new();
+        private readonly TalentArenaMatchCatalog _catalog = new();
         private MapInstance _arena;
         private readonly List<ClientSession> _players = [];
         private ScriptedInstanceRun? _run;
@@ -98,6 +100,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
+            World.Inject<ITalentArenaMatchCatalog>(_catalog);
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
 
             for (var i = 0; i < 6; i++)
@@ -123,6 +127,16 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .And(_PlayersShouldFightFor_, 3, ArenaTeamType.Erenia)
                 .And(EveryoneShouldHaveBeenTakenIntoTheRing)
                 .And(EveryoneShouldBeToldTheirSide)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARingClosedBeforeItsEndIsNoLongerListed()
+        {
+            await new Spec("A ring whose rooms were torn down before the match ended no longer shows among the running matches")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .WhenAsync(TheRingIsClosedAsync)
+                .Then(NoMatchShouldBeRunning)
                 .ExecuteAsync();
         }
 
@@ -193,6 +207,28 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .AndAsync(TheFirstOf_LeavesAsync, ArenaTeamType.Zenas)
                 .WhenAsync(TheMatchEndsAsync)
                 .Then(TheFirstOf_ShouldHaveSurrendered, ArenaTeamType.Zenas)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFighterWhoDisconnectsHasSurrenderedBeforeBeingSaved()
+        {
+            await new Spec("A fighter who disconnects during the match has the surrender counted by the time they are saved")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .WhenAsync(TheFirstOf_DisconnectsAsync, ArenaTeamType.Zenas)
+                .Then(TheFirstOf_ShouldHaveSurrendered, ArenaTeamType.Zenas)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFighterWhoLeftKeepsTheTeamOfTheirNextMatch()
+        {
+            await new Spec("The end of a match a fighter left leaves them in the match they have joined since")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .AndAsync(TheFirstOf_LeavesAsync, ArenaTeamType.Zenas)
+                .And(TheLeaverIsFightingAnotherMatch)
+                .WhenAsync(TheMatchEndsAsync)
+                .Then(TheLeaverShouldStillBeFighting)
                 .ExecuteAsync();
         }
 
@@ -285,6 +321,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
             Assert.IsFalse(called.Character.InTalentArenaRing);
             Assert.IsFalse(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.PlayerHasDefeteadPlayerX));
+        }
+
+        [TestMethod]
+        public async Task AHelperWhoseTurnComesCannotBeHitBeforeTheNextBoutOpens()
+        {
+            await TheBoutIsOpenAsync();
+            var caller = FirstOf(ArenaTeamType.Zenas);
+            var called = Bench(ArenaTeamType.Zenas)[0];
+            await _service.CallAsync(caller, 0);
+            World.Clock.AdvanceSeconds(4);
+            await Host.TickAsync(_run.NotNull());
+            await Host.PlayerDownAsync(_run.NotNull(), caller.Character);
+
+            Host.CallFighters(_run.NotNull(), _arena);
+
+            Assert.IsFalse(called.Character.InTalentArenaRing);
         }
 
         [TestMethod]
@@ -424,6 +476,22 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task TheResultShowsTheCallsEachSideHasLeft()
+        {
+            await TheBoutIsOpenAsync();
+            var zenas = FirstOf(ArenaTeamType.Zenas);
+            await _service.CallAsync(zenas, 0);
+
+            Host.EndBout(_run.NotNull(), _arena);
+            await FlushAsync();
+            await TheMatchEndsAsync();
+
+            var result = zenas.LastPackets.OfType<TaFPacket>().Single();
+            Assert.AreEqual(TalentArenaRules.CallsPerTeam - 1, result.CallsLeft);
+            Assert.AreEqual(TalentArenaRules.CallsPerTeam, result.OpponentCallsLeft);
+        }
+
+        [TestMethod]
         public async Task ASpectatorArrivingDuringABoutIsShownTheTimeLeft()
         {
             await TheBoutIsOpenAsync();
@@ -483,6 +551,19 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(fighter.Character.IsAlive);
             Assert.AreEqual(fighter.Character.MaxHp, fighter.Character.Hp);
             Assert.IsNull(fighter.Character.TalentArenaTeam);
+        }
+
+        [TestMethod]
+        public async Task AFighterDownWhenTheMatchStartsEntersOnTheirFeet()
+        {
+            var fallen = _players[0].Character;
+            fallen.Hp = 0;
+            fallen.IsAlive = false;
+
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(fallen.IsAlive);
+            Assert.AreEqual(fallen.MaxHp, fallen.Hp);
         }
 
         [TestMethod]
@@ -671,6 +752,27 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private ClientSession? _leaver;
 
+        private Task TheFirstOf_DisconnectsAsync(ArenaTeamType team)
+        {
+            _leaver = FirstOf(team);
+            return World.Create<TalentArenaDisconnectHandler>().HandleDisconnectAsync(_leaver);
+        }
+
+        private void TheLeaverIsFightingAnotherMatch()
+        {
+            var leaver = _leaver.NotNull().Character;
+            leaver.TalentArenaTeam = ArenaTeamType.Erenia;
+            leaver.InTalentArenaRing = true;
+        }
+
+        private void TheLeaverShouldStillBeFighting()
+        {
+            var leaver = _leaver.NotNull().Character;
+            Assert.AreEqual(ArenaTeamType.Erenia, leaver.TalentArenaTeam);
+            Assert.IsTrue(leaver.InTalentArenaRing);
+            Assert.AreEqual(1, leaver.TalentSurrender);
+        }
+
         private Task TheFirstOf_IsSentBackAsync(ArenaTeamType team)
         {
             _leaver = FirstOf(team);
@@ -678,6 +780,10 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void _PlayersShouldFightFor_(int count, ArenaTeamType team) => Assert.AreEqual(count, Side(team).Count);
+
+        private Task TheRingIsClosedAsync() => _run.NotNull().Host.ClosedAsync(_run.NotNull());
+
+        private void NoMatchShouldBeRunning() => Assert.AreEqual(0, _catalog.Running(null).Count);
 
         private void EveryoneShouldHaveBeenTakenIntoTheRing() =>
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()),

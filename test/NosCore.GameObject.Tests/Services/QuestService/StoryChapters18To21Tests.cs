@@ -60,6 +60,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             AddQuest(3252, QuestType.TimesSpace, (69, 1, 1, null));
             AddQuest(3260, QuestType.TimesSpace, (70, 1, 1, 72));
             AddQuest(3271, QuestType.Collect, (177, 1258, 5, 600));
+            AddQuest(1523, QuestType.Collect, (36, 2006, 2, 1000));
+            Objectives.Add(new QuestObjectiveDto { QuestObjectiveId = Guid.NewGuid(), QuestId = 1523, FirstData = 37, SecondData = 2006, ThirdData = 2, FourthData = 1000 });
             AddQuest(3280, QuestType.TransmitGold, (328, 10, null, null));
             AddQuest(3281, QuestType.CollectInTs, (71, 1295, 1, 100), target: (162, 13, 46));
             AddQuest(3315, QuestType.CollectMapEntity, (941, 1265, 7, null), target: (168, 146, 122));
@@ -76,14 +78,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.Create<TimeSpaceQuestHandler>(),
                 World.Create<CollectQuestHandler>(),
                 World.Create<CollectInTsQuestHandler>(),
-                World.Create<CollectMapEntityQuestHandler>(),
                 World.Create<ProductQuestHandler>(),
                 World.Create<TransmitGoldQuestHandler>(),
             ];
-            Service = new GameObject.Services.QuestService.QuestService(Scripts, [], World.WorldConfiguration,
+            Service = new GameObject.Services.QuestService.QuestService(Scripts,
                 new GameObject.Services.QuestService.QuestCatalog(Quests, Objectives),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance, World.Clock, World.LogLanguageLocalizer,
-                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object, World.Clock,
+                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
         }
 
@@ -219,6 +220,18 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AnItemTwoMonstersGiveCountsForBothObjectives()
+        {
+            await new Spec("Quest 1523 asks for two of 2006 from monster 36 and two from 37: two pickups complete it")
+                .GivenAsync(TakingQuest_, (short)1523)
+                .WhenAsync(Counting__Times, (short)2006, 2)
+                .Then(TheQuestShouldBeDone)
+                .ExecuteAsync();
+        }
+
+        private void TheQuestShouldBeDone() => Assert.IsNotNull(TrackedQuest.ObjectivesCompletedOn);
+
+        [TestMethod]
         public async Task ATimeSpaceCollectSaysWhereItCameFrom()
         {
             await new Spec("For quest 3281 a 1295 picked up in time-space 71 prints 'collected from the time-space'")
@@ -338,11 +351,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private async Task Harvesting_(short objectVNum)
         {
             Session.LastPackets.Clear();
-            if (await Handler(QuestType.CollectMapEntity).OnMapEntityCollectedAsync(Session.Character,
-                    new NpcMonsterDto { NpcMonsterVNum = objectVNum }, TrackedQuest))
-            {
-                await Service.CompleteQuestAsync(Session.Character, TrackedQuest);
-            }
+            await Service.CountQuestItemAsync(Session.Character, 1265, 1, QuestItemSource.Harvest, objectVNum);
         }
 
         private async Task Harvesting_Times(short objectVNum, int times)

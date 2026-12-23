@@ -16,9 +16,9 @@ public interface IFairyBeadService
     bool IsFairyBead(IItemInstance? item);
 
     // Moves the fairy at fairyPocket/fairySlot into the empty bead in the equipment pocket and removes it
-    // from the bag. Null when the pair does not fit.
+    // from the bag. Null when the pair does not fit. The caller stores the options the bead then holds.
     FairyStored? Store(PlayerComponentBundle character, short beadSlot, NoscorePocketType fairyPocket, short fairySlot);
 
-    // A new fairy carrying what the bead kept; the bead is left unchanged.
+    // A new fairy carrying what the bead kept; the bead is left unchanged and the fairy's options are not stored.
     WearableInstance TakeOut(BoxInstance bead);
 }

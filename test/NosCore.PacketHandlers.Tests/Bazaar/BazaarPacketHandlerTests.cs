@@ -24,7 +24,9 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private TestWorld World;
         private ClientSession Session;
         private Mock<INpcDialogService> Dialogs;
-        private Mock<IBazaarTradeService> Trade;
+        private Mock<IBazaarRegisterService> Register;
+        private Mock<IBazaarPurchaseService> Purchase;
+        private Mock<IBazaarClaimService> Claim;
         private Mock<IBazaarListService> Lists;
         private readonly CRegPacket _listing = new() { Inventory = 1, Slot = 0, Amount = 1, Price = 50 };
         private readonly CBuyPacket _purchase = new() { BazaarId = 1, Price = 50, Amount = 1, VNum = 1012 };
@@ -39,7 +41,9 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Dialogs = World.Freeze<Mock<INpcDialogService>>();
-            Trade = World.Freeze<Mock<IBazaarTradeService>>();
+            Register = World.Freeze<Mock<IBazaarRegisterService>>();
+            Purchase = World.Freeze<Mock<IBazaarPurchaseService>>();
+            Claim = World.Freeze<Mock<IBazaarClaimService>>();
             Lists = World.Freeze<Mock<IBazaarListService>>();
         }
 
@@ -50,10 +54,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
             await SendEveryBazaarPacketAsync();
 
-            Trade.Verify(t => t.ListAsync(Session, _listing), Times.Once);
-            Trade.Verify(t => t.BuyAsync(Session, _purchase), Times.Once);
-            Trade.Verify(t => t.ClaimAsync(Session, _claim), Times.Once);
-            Trade.Verify(t => t.ChangePriceAsync(Session, _change), Times.Once);
+            Register.Verify(t => t.ListAsync(Session, _listing), Times.Once);
+            Purchase.Verify(t => t.BuyAsync(Session, _purchase), Times.Once);
+            Claim.Verify(t => t.ClaimAsync(Session, _claim), Times.Once);
+            Register.Verify(t => t.ChangePriceAsync(Session, _change), Times.Once);
             Lists.Verify(l => l.SearchAsync(Session, _search), Times.Once);
             Lists.Verify(l => l.SendOwnListingsAsync(Session, _ownListings), Times.Once);
         }
@@ -65,7 +69,9 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
             await SendEveryBazaarPacketAsync();
 
-            Trade.VerifyNoOtherCalls();
+            Register.VerifyNoOtherCalls();
+            Purchase.VerifyNoOtherCalls();
+            Claim.VerifyNoOtherCalls();
             Lists.VerifyNoOtherCalls();
         }
 

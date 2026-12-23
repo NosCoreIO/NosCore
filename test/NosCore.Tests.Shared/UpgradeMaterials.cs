@@ -5,9 +5,11 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using Moq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.Tests.Shared
 {
@@ -58,6 +60,10 @@ namespace NosCore.Tests.Shared
             var catalog = new Mock<IItemCatalog>();
             catalog.Setup(c => c.GetMaterialVNum(It.IsAny<MaterialType>()))
                 .Returns((MaterialType material) => VNums.GetValueOrDefault(material));
+            catalog.Setup(c => c.GetItem(It.IsAny<short>()))
+                .Returns((short vnum) => VNums.FirstOrDefault(m => m.Value == vnum) is { Value: > 0 } entry
+                    ? new Item { VNum = vnum, Material = entry.Key }
+                    : null);
             return catalog.Object;
         }
     }

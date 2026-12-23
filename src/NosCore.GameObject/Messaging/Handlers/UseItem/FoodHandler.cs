@@ -40,12 +40,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             // Set rather than toggled: two meals handled at once must not stand the character back up.
             if (!character.IsSitting)
             {
-                if (character.IsVehicled)
-                {
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseInVehicle));
-                    return;
-                }
-
                 if (!character.CanSitDown(clock.GetCurrentInstant()))
                 {
                     return;
@@ -67,11 +61,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             try
             {
                 full = !state.Food.IsEmpty && state.Food.WouldExceed(hpPerTick, mpPerTick, DigestionService.FoodCap);
-                if (state.Food.IsEmpty && state.Snack.IsEmpty)
-                {
-                    state.LastTick = clock.GetCurrentInstant();
-                }
-
                 state.Food.Add(hpPerTick, mpPerTick);
             }
             finally

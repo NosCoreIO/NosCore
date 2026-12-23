@@ -29,7 +29,7 @@ public sealed class FalconService(IBattleService battleService, ISkillCatalog sk
 {
     public async Task<bool> StrikeAsync(PlayerComponentBundle player)
     {
-        if (player.FalconTargetId == 0 || !player.CanFight || player.MapInstance is not { } map
+        if (player.FalconTargetId == 0 || player.MapInstance is not { } map
             || clock.GetCurrentInstant() < player.FalconReadyAt
             || skills.GetTriggeredSkill(SkillTrigger.HuntingFalconAttack) is not { } attack)
         {

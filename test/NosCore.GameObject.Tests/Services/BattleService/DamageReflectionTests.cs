@@ -11,10 +11,12 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -64,6 +66,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(false, 0)]
+        [DataRow(true, 20)]
+        public async Task AHeatedShieldReflectsOnlyUnderHighHeating(bool highlyHeated, int reflected)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            World.Freeze<Mock<ISpecialistGaugeService>>().Setup(g => g.IsHighlyHeated(It.IsAny<PlayerComponentBundle>())).Returns(highlyHeated);
+            Holding(BCardEffect.HeatPointsEnemyHpReducedByDamageTakenOnHighHeating, 20);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp - reflected, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task ReflectionPowerSendsAShareOfTheDamageBack()
         {
             Attacker.Hp = Attacker.MaxHp;
@@ -72,6 +88,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await TakeHit(100);
 
             Assert.AreEqual(Attacker.MaxHp - 20, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ReflectedDamageTakesNoHpFromAShieldedAttacker()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.HasEffect(It.Is<IAliveEntity>(e => ReferenceEquals(e, Attacker)),
+                BCardEffect.HideBarrelSkillNoHpConsumption)).Returns(true);
+            Holding(BCardEffect.ReflectOnDefence, 100, 20);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
         }
 
         [TestMethod]
@@ -139,6 +168,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await TakeHit(100);
 
             Assert.AreEqual(20, Attacker.Mp);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 100, 100)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFromNegated, 100, 100)]
+        [DataRow(BCardEffect.DamageConvertingSkillReflectMaximumReceivedDamage, 100, 100)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 30, 30)]
+        [DataRow(BCardEffect.TauntSkillReflectsMaximumDamageFrom, 5000, 100)]
+        public async Task AFullReflectionSendsTheBlowBackUpToItsValue(BCardEffect effect, int value, int reflected)
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Holding(effect, value);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp - reflected, Attacker.Hp);
         }
 
         [TestMethod]

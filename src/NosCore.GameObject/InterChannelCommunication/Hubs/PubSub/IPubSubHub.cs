@@ -17,6 +17,7 @@ public interface IPubSubHub
 
     Task<bool> SendMessagesAsync(List<IMessage> messages);
 
+    [RetrySafe]
     Task<List<Subscriber>> GetSubscribersAsync();
 
     Task<bool> SubscribeAsync(Subscriber subscriber);

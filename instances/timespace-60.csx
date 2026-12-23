@@ -1,6 +1,6 @@
 public class TimeSpace60 : TimeSpaceScript
 {
-    public TimeSpace60() : base(60, "Dédale de douleur")
+    public TimeSpace60() : base(60, LanguageKey.TIMESPACE_60_TITLE)
     {
         Levels(64, 99);
         Start(9, 6);

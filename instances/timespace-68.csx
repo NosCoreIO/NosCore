@@ -1,6 +1,6 @@
 public class TimeSpace68 : TimeSpaceScript
 {
-    public TimeSpace68() : base(68, "Des incidents suspects")
+    public TimeSpace68() : base(68, LanguageKey.TIMESPACE_68_TITLE)
     {
         Levels(70, 99);
         Start(14, 12);

@@ -18,8 +18,11 @@ namespace NosCore.GameObject.Services.MailService
 
         Task<bool> DeleteMailAsync(long id, long characterId, bool senderCopy);
 
-        // Removes the mail at that parcel box number only while it is still the stored mail named.
-        Task<bool> DeleteStoredMailAsync(long id, long characterId, bool senderCopy, long storedMailId);
+        // Shows a mail that a channel stored by itself. False when the receiver's box can hold no more.
+        Task<bool> ShowStoredMailAsync(long storedMailId);
+
+        // Takes a mail that a channel removed from the database out of the box, unless its number went to another mail since.
+        bool StopShowingMail(long id, long characterId, long storedMailId);
 
         Task<MailData?> EditMailAsync(long id, JsonPatch mailData);
 

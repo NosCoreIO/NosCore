@@ -1,6 +1,6 @@
 public class TimeSpace630 : TimeSpaceScript
 {
-    public TimeSpace630() : base(630, "Le deuxième chemin")
+    public TimeSpace630() : base(630, LanguageKey.TIMESPACE_630_TITLE)
     {
         Levels(47, 99);
         Start(12, 8);

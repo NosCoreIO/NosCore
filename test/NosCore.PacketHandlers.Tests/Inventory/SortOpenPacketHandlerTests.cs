@@ -70,8 +70,8 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void EachSpecialistShouldCarryOnlyFiveFields()
         {
             var item = Session.LastPackets.OfType<InvPacket>().Single(p => p.Type == PocketType.Specialist).WireSubPackets.NotNull().Single();
-            Assert.IsNull(item.Unknown5);
-            Assert.IsNull(item.Unknown6);
+            Assert.IsNull(item.RuneLevel);
+            Assert.IsNull(item.ShellLevel);
         }
 
         private void InvForCostumesShouldBeEmpty() =>

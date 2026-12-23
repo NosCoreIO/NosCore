@@ -139,6 +139,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.TsPoint => true,
             Packets.Enumerations.QuestType.CollectInTs => true,
             Packets.Enumerations.QuestType.Required => true,
+            Packets.Enumerations.QuestType.Needed => true,
             Packets.Enumerations.QuestType.Collect => true,
             Packets.Enumerations.QuestType.SpecialCollect => true,
             Packets.Enumerations.QuestType.CollectInRaid => true,
@@ -146,6 +147,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.TimesSpace => true,
             Packets.Enumerations.QuestType.CollectMapEntity => true,
             Packets.Enumerations.QuestType.FlowerQuest => true,
+            Packets.Enumerations.QuestType.TamePets => true,
             _ => false
         };
 
@@ -176,6 +178,9 @@ namespace NosCore.GameObject.Services.QuestService
         }
 
         public required List<QuestObjectiveDto> QuestObjectives { get; set; }
+
+        // A go-to quest that names a map but no cell on it: a dowsing rod has to find the place.
+        public bool HidesItsPlace => QuestType == Packets.Enumerations.QuestType.GoTo && TargetMap != null && TargetX < 0;
 
         // Every Sound Flower hands out a flower quest, so finishing one does not close it for good.
         public bool IsRepeatable => IsDaily || QuestType == Packets.Enumerations.QuestType.FlowerQuest;

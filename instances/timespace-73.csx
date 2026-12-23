@@ -5,7 +5,7 @@
 //   In room (2, 10) the second kill that brought its wave was one of those mosquitoes.
 public class TimeSpace73 : TimeSpaceScript
 {
-    public TimeSpace73() : base(73, "Recturus Poudrozieux")
+    public TimeSpace73() : base(73, LanguageKey.TIMESPACE_73_TITLE)
     {
         Levels(75, 99);
         Start(19, 17);

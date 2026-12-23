@@ -1,6 +1,6 @@
 public class TimeSpace19 : TimeSpaceScript
 {
-    public TimeSpace19() : base(19, "The Black Knight")
+    public TimeSpace19() : base(19, LanguageKey.TIMESPACE_19_TITLE)
     {
         Levels(29, 99);
         Start(11, 11);

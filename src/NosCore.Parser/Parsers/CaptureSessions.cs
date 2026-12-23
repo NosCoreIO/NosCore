@@ -14,6 +14,7 @@ using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 
@@ -22,13 +23,15 @@ namespace NosCore.Parser.Parsers
     // packet.txt joins captures from several sessions, and the game numbers its NPCs and monsters
     // afresh in each, so one NPC shows up under a new id per session, and an id of one session can
     // belong to another NPC in the next. Ids of the same kind of NPC or monster first seen on the same
-    // cell of the same map are one entity.
+    // cell of the same map, or close by and never on screen together, are one entity.
     public static class CaptureSessions
     {
         private const long UnknownNpc = -1;
         private const int WanderReach = 8;
 
         private readonly record struct Sighting(VisualType Type, short Map, string? VNum, long Id);
+
+        private sealed record KeptEntity(long Id, short X, short Y, HashSet<int> Visits);
 
         // The NPCs the capture shows, whose shops, teleports and recipes the capture owns.
         public static HashSet<int> NpcIds(IEnumerable<IPacket> packets) => packets.OfType<InPacket>()
@@ -71,8 +74,7 @@ namespace NosCore.Parser.Parsers
             var used = firstCells.Keys.Select(s => (s.Type, s.Id)).ToHashSet();
             var ids = new Dictionary<Sighting, long>();
             var taken = new HashSet<(VisualType Type, long Id)>();
-            var dropped = new HashSet<Sighting>();
-            var keptMonsters = new Dictionary<(short Map, string? VNum), List<(short X, short Y, HashSet<int> Visits)>>();
+            var keptByKind = new Dictionary<(VisualType Type, short Map, string? VNum), List<KeptEntity>>();
             long nextId = 1;
             foreach (var entity in entities)
             {
@@ -82,41 +84,39 @@ namespace NosCore.Parser.Parsers
                     demand[(type, sighting.Id)]--;
                 }
 
-                // An id another entity can still want goes to it. An entity left without a free id gets a
-                // new one, unless it is a monster close to a kept one of its kind that is never on screen
-                // with it: that is the same monster met again on another visit after it walked.
-                long? id = entity.Select(e => e.Id).Where(c => !taken.Contains((type, c)))
-                    .OrderBy(c => demand[(type, c)]).Select(c => (long?)c).FirstOrDefault();
-                var cell = (entity.Key.Map, entity.Key.VNum);
+                // One of its kind kept close by that is never on screen with it is the same NPC or monster,
+                // met again in another session after it walked.
+                var kind = (type, entity.Key.Map, entity.Key.VNum);
                 var entityVisits = entity.SelectMany(s => visits[s]).ToHashSet();
-                if (id == null && (type == VisualType.Npc || !keptMonsters.TryGetValue(cell, out var near)
-                    || !near.Any(k => Math.Abs(k.X - entity.Key.X) + Math.Abs(k.Y - entity.Key.Y) <= WanderReach
-                        && !k.Visits.Overlaps(entityVisits))))
+                var same = keptByKind.TryGetValue(kind, out var near)
+                    ? near.Where(k => Distance(k, entity.Key.X, entity.Key.Y) <= WanderReach && !k.Visits.Overlaps(entityVisits))
+                        .MinBy(k => Distance(k, entity.Key.X, entity.Key.Y))
+                    : null;
+                if (same == null)
                 {
-                    while (used.Contains((type, nextId)))
+                    // An id another entity can still want goes to it; an entity left without a free id gets a new one.
+                    var id = entity.Select(e => e.Id).Where(c => !taken.Contains((type, c)))
+                        .OrderBy(c => demand[(type, c)]).Select(c => (long?)c).FirstOrDefault();
+                    if (id == null)
                     {
-                        nextId++;
+                        while (used.Contains((type, nextId)))
+                        {
+                            nextId++;
+                        }
+
+                        id = nextId;
+                        used.Add((type, nextId));
                     }
 
-                    id = nextId;
-                    used.Add((type, nextId));
+                    taken.Add((type, id.Value));
+                    same = new KeptEntity(id.Value, entity.Key.X, entity.Key.Y, []);
+                    (near ?? (keptByKind[kind] = [])).Add(same);
                 }
 
-                if (id is not { } kept)
-                {
-                    dropped.UnionWith(entity);
-                    continue;
-                }
-
-                taken.Add((type, kept));
-                if (type == VisualType.Monster)
-                {
-                    (keptMonsters.TryGetValue(cell, out var list) ? list : keptMonsters[cell] = []).Add((entity.Key.X, entity.Key.Y, entityVisits));
-                }
-
+                same.Visits.UnionWith(entityVisits);
                 foreach (var sighting in entity)
                 {
-                    ids[sighting] = kept;
+                    ids[sighting] = same.Id;
                 }
             }
 
@@ -182,6 +182,10 @@ namespace NosCore.Parser.Parsers
                     case NrunPacket { VisualType: { } type, VisualId: { } id } run:
                         run.VisualId = Resolve(type, id);
                         break;
+                    // Stones of one kind share their dialog, so only a stone the session showed names its bar.
+                    case DelayPacket { Packet: GuriMapTeleporterPacket stone }:
+                        stone.NpcId = currentIds.TryGetValue((VisualType.Npc, map, stone.NpcId), out var shown) ? shown : UnknownNpc;
+                        break;
                     case MovePacket { VisualType: VisualType.Npc } move
                         when currentIds.TryGetValue((VisualType.Npc, map, move.VisualEntityId), out var walker):
                         move.VisualEntityId = walker;
@@ -189,7 +193,8 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
-            packets.RemoveAll(p => p is InPacket entity && sightings.TryGetValue(entity, out var sighting) && dropped.Contains(sighting));
         }
+
+        private static int Distance(KeptEntity kept, short x, short y) => Math.Abs(kept.X - x) + Math.Abs(kept.Y - y);
     }
 }
