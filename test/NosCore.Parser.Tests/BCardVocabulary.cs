@@ -15,8 +15,11 @@ namespace NosCore.Parser.Tests
     {
         public short Key => (short)(Type * 100 + SubType);
 
-        public int Uses => UsedBy.Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Sum(use => int.Parse(use.Trim().Split(' ')[0]));
+        public int Uses => Carriers.Sum(c => c.Uses);
+
+        public IEnumerable<(string Kind, int Uses)> Carriers => UsedBy
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(use => use.Split(' ')).Select(use => (use[1].TrimEnd('s'), int.Parse(use[0])));
     }
 
     internal static class BCardVocabulary
