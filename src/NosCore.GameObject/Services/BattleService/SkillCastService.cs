@@ -20,6 +20,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.ExtraVitalsService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.SpecialistGaugeService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -27,7 +28,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class SkillCastService(IInventoryService inventoryService, IClock clock, ILastingEffectService lastingEffects, IHeldEffectService heldEffects,
-    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges)
+    IBuffService buffService, IRandomProvider random, INpcCombatCatalog catalog, ISpecialistGaugeService specialistGauges, IExtraVitalsService extraVitals)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
@@ -119,7 +120,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             await ShootAsync(character, weapon);
         }
 
-        var mpSpent = Math.Clamp(mpCost, 0, character.Mp);
+        var mpSpent = Math.Clamp(mpCost - await extraVitals.CoverMpAsync(character, mpCost), 0, character.Mp);
         if (mpCost > 0)
         {
             character.Mp -= mpSpent;

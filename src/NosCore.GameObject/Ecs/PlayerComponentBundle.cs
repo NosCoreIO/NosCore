@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(PlayerSocialComponent),
     typeof(PlayerMatesComponent),
     typeof(DigestionComponent),
+    typeof(ExtraVitalsComponent),
     typeof(PendingDelayComponent),
     typeof(WalkAllowanceComponent),
     typeof(WalkTrailComponent),

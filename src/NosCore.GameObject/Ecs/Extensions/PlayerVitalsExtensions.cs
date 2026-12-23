@@ -12,11 +12,22 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class PlayerVitalsExtensions
 {
+    // Fills the two gauges the client draws over the HP and MP bars.
+    public static GuriPacket GenerateExtraVitals(this PlayerComponentBundle player) => new()
+    {
+        Type = GuriPacketType.HPMPBonus,
+        Argument = (uint)player.ExtraHp,
+        SecondArgument = (uint)player.ExtraMp,
+        EntityId = null,
+    };
+
     // Back on their feet where they fell, either with full HP and MP or with one of each. In a run with lives,
     // livesLeft moves the mission window's life marker; the client ignores it while that window is closed.
     public static async Task ReviveInPlaceAsync(this PlayerComponentBundle player, int percent, int livesLeft = 0)
