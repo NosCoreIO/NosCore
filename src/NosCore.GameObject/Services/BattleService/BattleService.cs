@@ -53,6 +53,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillComboService skillComboService,
         ISummonService summonService,
         IFollowUpSkillService followUpSkills,
+        IMeditationService meditation,
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
         IBattleStatsProvider statsProvider,
@@ -922,6 +923,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (origin is PlayerComponentBundle player)
             {
                 await followUpSkills.OfferAsync(player, skill);
+                await meditation.FollowCastAsync(player, skill);
                 await sunWolves.FollowCastAsync(player, skill, target);
             }
 
