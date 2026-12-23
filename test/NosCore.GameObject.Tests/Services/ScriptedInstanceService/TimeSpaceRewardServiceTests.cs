@@ -132,6 +132,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ALoserModeWinGivesNoDrawnItem()
+        {
+            await new Spec("A time-space won in Loser Mode offers no draw, so its chest holds only the bonus and special rewards")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .And(TheRunWasInLoserMode)
+                .WhenAsync(_SecondsPass, 120)
+                .Then(ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ADrawnRewardIsNotGivenAgainOnTheWayOut()
         {
             await new Spec("A player who has drawn their reward gets nothing more as they are sent home")
@@ -367,6 +378,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             Assert.AreEqual(gold, _session.Character.Gold);
             Assert.AreEqual(reputation, _session.Character.Reputation);
+        }
+
+        private void TheRunWasInLoserMode() => _run.IsLoserMode = true;
+
+        private void ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems()
+        {
+            CollectionAssert.AreEquivalent(new[] { Bonus, Special }, _delivered);
+            Assert.AreEqual((short)0, _session.LastPackets.OfType<RepayPacket>().Single().DrawnReward.Amount);
         }
 
         private void ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems()

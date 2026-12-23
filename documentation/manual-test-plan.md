@@ -6713,6 +6713,8 @@ dropping their `MaxHp` makes the run quick.
       again without pressing Draw Item: the reward window shows its items as you are sent back, and they are in the bag
 - [ ] Lose the last life: no question comes, you stand up with 1 HP after 30 seconds, and go back to the stone two
       minutes after the score
+- [ ] Lose with monsters still in the room: they stop moving and attacking at the score, so the player who stands
+      up is left alone, and they can still be killed
 - [ ] Let the clock run out instead: the score says "Failed because time ran out.", the chat
       says "Dignity reduced: -N" where N is your level up to 50, and you stay in the room for two minutes before being sent
       back to the stone
@@ -6727,7 +6729,7 @@ dropping their `MaxHp` makes the run quick.
       failed disconnect step
 - [ ] Copy `timespace-sample.csx` to a new script whose `OnFirstEnter` loops forever, and enter
       it: about thirty seconds later (`InstanceScriptTimeout`) the score shows a failure, the
-      world log says the script did not return, and ten seconds after that you are sent back
+      world log says the script did not return, and two minutes after that you are sent back
 - [ ] Do the same with an `OnFirstEnter` that throws: the failure score comes at once and
       the world log shows the exception
 - [ ] Monsters killed inside a run do not respawn
@@ -7289,8 +7291,8 @@ other buffs.
       Mission Clear shows 8 rooms and no "Perfect" stamp on rooms
 - [ ] Clear it a second time and compare the window with the first clear's: the server now marks
       the run as cleared before, so note what the client shows differently
-- [ ] Fail it twice, enter through the Loser Mode button and clear it: the window shows no draw
-      and the run is marked as a Loser Mode clear
+- [ ] Fail it twice, enter through the Loser Mode button and clear it: the window shows no draw,
+      the run is marked as a Loser Mode clear, and no drawn item arrives on the way back
 - [ ] In a party where only one member has cleared it before, each member's window reflects their
       own clear and their own level penalty
 - [ ] In a party of two, have the member leave the time-space (the instance exit or a return

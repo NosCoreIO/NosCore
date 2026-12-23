@@ -95,9 +95,10 @@ public sealed class HitQueue(
     private Task ApplyOnMapAsync(MapInstance map, HitRequest request)
     {
         // A blow that left its caster earlier, such as a delayed cast, lands only if the caster is
-        // still alive and on the target's map.
+        // still alive and on the target's map, and is no monster of an instance that has ended since.
         if (!map.EcsWorld.IsAlive(request.Target.Entity) || !request.Origin.IsAlive
-            || !ReferenceEquals(request.Origin.MapInstance, map))
+            || !ReferenceEquals(request.Origin.MapInstance, map)
+            || (map.MonstersStandStill && request.Origin is MonsterComponentBundle))
         {
             Cancel(request);
             return Task.CompletedTask;

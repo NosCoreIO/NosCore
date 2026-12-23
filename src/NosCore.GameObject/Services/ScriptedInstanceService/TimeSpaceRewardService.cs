@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return false;
             }
 
-            var drawn = definition.DrawItems.Count == 0
+            var drawn = run.IsLoserMode || definition.DrawItems.Count == 0
                 ? null
                 : definition.DrawItems[random.Next(0, definition.DrawItems.Count)];
             var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);

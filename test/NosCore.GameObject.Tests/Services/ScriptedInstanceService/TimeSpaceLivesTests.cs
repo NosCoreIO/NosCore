@@ -451,6 +451,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(_SecondsPass, 29)
                 .Then(ThePlayerShouldBeDead)
                 .And(TheDeathEffectShouldShow)
+                .And(TheMonstersShouldStandStill)
                 .AndAsync(_SecondsPass, 1)
                 .Then(ThePlayerShouldHaveOneHpAndOneMp)
                 .And(ThePlayerShouldNotYetBeAsked)
@@ -651,6 +652,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private void ThePlayerShouldNotYetBeAsked() => Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+
+        private void TheMonstersShouldStandStill() => Assert.IsTrue(_session.Character.MapInstance.MonstersStandStill);
 
         private void TheDeathEffectShouldShow() =>
             PacketAssert.AreEqual(new EffObPacket { IsVisible = false, EffectId = 4269 }, _session.LastPackets.OfType<EffObPacket>().Single());
