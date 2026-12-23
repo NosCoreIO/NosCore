@@ -17,8 +17,24 @@ namespace NosCore.GameObject.Ecs.Extensions
 {
     public static class IItemInstanceExtension
     {
+        private const byte Unbound = 0;
+        private const byte OwnFairy = 1;
+        private const byte SomeoneElsesFairy = 2;
+
+        // The client shows a fairy's level where other equipment has its rarity.
+        public static short ShownRarity(this IItemInstance item) => item.IsFairy() ? item.Upgrade : item.Rare;
+
+        public static byte ShownUpgrade(this IItemInstance item) => item.IsFairy() ? (byte)0 : item.Upgrade;
+
+        public static byte ShownSecondUpgrade(this IItemInstance item, long characterId) => item switch
+        {
+            SpecialistInstance specialist => specialist.SpStoneUpgrade,
+            _ when !item.IsFairy() || item.BoundCharacterId == null => Unbound,
+            _ => item.IsBoundToAnother(characterId) ? SomeoneElsesFairy : OwnFairy,
+        };
+
         public static IvnSubPacket GenerateIvnSubPacket(this IItemInstance? itemInstance, PocketType type,
-            short slot)
+            short slot, long characterId)
         {
             if (itemInstance == null)
             {
@@ -34,10 +50,10 @@ namespace NosCore.GameObject.Ecs.Extensions
                 VNum = itemInstance.ItemVNum,
                 IsLimited = itemInstance.IsLimited,
                 RareAmount = type is PocketType.Equipment or PocketType.Specialist or PocketType.Costume
-                    ? itemInstance.Rare
+                    ? itemInstance.ShownRarity()
                     : itemInstance.Amount,
-                UpgradeDesign = type == PocketType.Costume ? itemInstance.CostumeHours() : itemInstance.Upgrade,
-                SecondUpgrade = itemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
+                UpgradeDesign = type == PocketType.Costume ? itemInstance.CostumeHours() : itemInstance.ShownUpgrade(),
+                SecondUpgrade = itemInstance.ShownSecondUpgrade(characterId)
             };
         }
 
@@ -58,7 +74,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 PocketType.Equipment => new WarehouseSubPacket
                 {
                     Slot = slot, VNum = itemInstance.ItemVNum, IsLimited = itemInstance.IsLimited, Type = type, Amount = itemInstance.Amount,
-                    Rare = itemInstance.Rare, Upgrade = itemInstance.Upgrade
+                    Rare = itemInstance.ShownRarity(), Upgrade = itemInstance.ShownUpgrade()
                 },
                 PocketType.Specialist => new WarehouseSubPacket
                 {
@@ -81,7 +97,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return new IvnPacket
                 {
                     Type = type,
-                    IvnSubPackets = new List<IvnSubPacket> { ((IItemInstance?)null).GenerateIvnSubPacket(type, slot) }
+                    IvnSubPackets = new List<IvnSubPacket> { new() { Slot = slot } }
                 };
             }
 
@@ -90,7 +106,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = type,
                 IvnSubPackets = new List<IvnSubPacket>
                 {
-                    itemInstance.ItemInstance.GenerateIvnSubPacket(itemInstance.Type.ToPocketType(), slot)
+                    itemInstance.ItemInstance.GenerateIvnSubPacket(itemInstance.Type.ToPocketType(), slot, itemInstance.CharacterId)
                 }
             };
         }
@@ -106,7 +122,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             return new IvnPacket
             {
                 Type = type,
-                IvnSubPackets = itemInstance.Select(item => item.ItemInstance.GenerateIvnSubPacket(type, item.Slot))
+                IvnSubPackets = itemInstance.Select(item => item.ItemInstance.GenerateIvnSubPacket(type, item.Slot, item.CharacterId))
                     .ToList()
             };
 

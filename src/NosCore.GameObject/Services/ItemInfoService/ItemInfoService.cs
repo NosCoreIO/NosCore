@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.FairyOptionService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -86,13 +87,7 @@ public sealed class ItemInfoService(
                     Price = wearable.Item.Price,
                 },
                 EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => GenerateJewelryInfo(wearable),
-                EquipmentType.Fairy => new EInfoFairyPacket
-                {
-                    ItemVNum = wearable.ItemVNum,
-                    IsLimited = wearable.IsLimited,
-                    Element = wearable.Item.Element,
-                    ElementRate = (short)(wearable.Item.ElementRate + (wearable.ElementRate ?? 0)),
-                },
+                EquipmentType.Fairy => GenerateFairyInfo(wearable),
                 _ => null
             },
             _ => null
@@ -308,6 +303,23 @@ public sealed class ItemInfoService(
         };
     }
 
+    private static EInfoFairyPacket GenerateFairyInfo(WearableInstance fairy)
+    {
+        var options = fairy.GenerateFairyOptions();
+        return new EInfoFairyPacket
+        {
+            ItemVNum = fairy.ItemVNum,
+            IsLimited = fairy.IsLimited,
+            Element = fairy.Item.Element,
+            ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+            BoundCharacterId = fairy.BoundCharacterId ?? 0,
+            IsRestored = fairy.IsRestored,
+            IsOvercharged = fairy.IsOvercharged,
+            OptionCount = options.Count > 0 ? (byte)options.Count : null,
+            Options = options.Count > 0 ? options : null,
+        };
+    }
+
     private EInfoFairyBeadPacket GenerateFairyBeadInfo(BoxInstance bead)
     {
         if ((bead.HoldingVNum ?? 0) == 0)
@@ -316,6 +328,7 @@ public sealed class ItemInfoService(
         }
 
         var fairy = fairyBeadService.TakeOut(bead);
+        var options = fairy.GenerateFairyOptions();
         return new EInfoFairyBeadPacket
         {
             ItemVNum = bead.ItemVNum,
@@ -323,6 +336,10 @@ public sealed class ItemInfoService(
             IsFull = true,
             HoldingVNum = fairy.ItemVNum,
             ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+            IsRestored = fairy.IsRestored,
+            IsOvercharged = fairy.IsOvercharged,
+            OptionCount = (byte)options.Count,
+            Options = options,
         };
     }
 

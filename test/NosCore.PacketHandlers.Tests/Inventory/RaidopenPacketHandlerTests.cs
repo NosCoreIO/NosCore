@@ -46,7 +46,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                     Type = PocketType.Raid,
                     IvnSubPackets = new List<IvnSubPacket>
                     {
-                        new() { Slot = 0, VNum = 1012, RareAmount = 4, UpgradeDesign = null, SecondUpgrade = null, Unknown5 = null, Unknown6 = null }
+                        new() { Slot = 0, VNum = 1012, RareAmount = 4, UpgradeDesign = null, SecondUpgrade = null, RuneLevel = null, ShellLevel = null }
                     }
                 })
                 .ExecuteAsync();

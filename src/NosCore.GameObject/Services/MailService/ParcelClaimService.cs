@@ -57,7 +57,7 @@ public sealed class ParcelClaimService(IBagTransferService bag, IMailHub mailHub
         }
 
         var item = itemProvider.Convert(itemInstance);
-        if (item is WearableInstance wearable)
+        if (item is IItemWithOptions wearable)
         {
             wearable.EquipmentOptions = await equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id).ToListAsync();
         }

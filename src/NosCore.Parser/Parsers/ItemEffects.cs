@@ -129,6 +129,13 @@ namespace NosCore.Parser.Parsers
                 [2329] = ItemEffectType.PartnerGuardianAngel,
                 [10050] = ItemEffectType.PartnerGuardianAngel,
                 [2665] = ItemEffectType.PartnerGuardianAngel,
+                [13200] = ItemEffectType.FairyProtectionScroll,
+                [13201] = ItemEffectType.FairyConverter,
+                [13253] = ItemEffectType.FairyEffectSelectionScroll,
+                [13202] = ItemEffectType.FairyOverchargeRemoval,
+                [9994] = ItemEffectType.FairyRestoration,
+                [13218] = ItemEffectType.FairyReset,
+                [13252] = ItemEffectType.FairyEffectLock,
             }
             .WithRange(5892, 5899, ItemEffectType.MedalOfHonour)
             .WithRange(9101, 9108, ItemEffectType.MedalOfHonour)

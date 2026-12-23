@@ -142,6 +142,7 @@ public sealed class EquipmentStatsService(
                 EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon =>
                     WeaponShellOptions.Add(stats, options, bcards, raceDamage),
                 EquipmentType.Armor => ArmorShellOptions.Add(stats, options, bcards, debuffResistances),
+                EquipmentType.Fairy when !piece.IsBoundToAnother(character.CharacterId) => FairyOptions.Add(stats, options, bcards),
                 _ => stats,
             };
 

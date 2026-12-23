@@ -208,6 +208,14 @@ namespace NosCore.Data.Enumerations.Items
         PetGuardianAngel = 1037,
         PartnerGuardianAngel = 1038,
 
+        FairyProtectionScroll = 1039,
+        FairyConverter = 1040,
+        FairyEffectSelectionScroll = 1041,
+        FairyOverchargeRemoval = 1042,
+        FairyRestoration = 1043,
+        FairyReset = 1044,
+        FairyEffectLock = 1045,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -70,10 +71,10 @@ public static class EquipmentPackets
                 EquipmentType = eqType,
                 VNum = eq.ItemInstance.LookVNum(),
                 IsLimited = eq.ItemInstance.IsLimited,
-                Rare = eq.ItemInstance.Rare,
-                Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance?.Design
-                    : eq.ItemInstance.Upgrade) ?? 0,
-                Unknown = eq.ItemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
+                Rare = eq.ItemInstance.ShownRarity(),
+                Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance.Design
+                    : eq.ItemInstance.ShownUpgrade()),
+                SecondUpgrade = eq.ItemInstance.ShownSecondUpgrade(player.CharacterId)
             };
         }
 

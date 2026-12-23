@@ -17,7 +17,7 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.ItemGenerationService.Item
 {
-    public class WearableInstance : WearableInstanceDto, IItemInstance
+    public class WearableInstance : WearableInstanceDto, IItemWithOptions
     {
         private readonly ILogger<WearableInstance> _logger;
         private readonly ILogLanguageLocalizer<LogLanguageKey> _logLanguage;
@@ -34,9 +34,12 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         public Item Item { get; set; }
 
-        // The options live in their own table, so they are read on first use rather than with
-        // the instance; null means not read yet.
         public List<EquipmentOptionDto>? EquipmentOptions { get; set; }
+
+        public bool HasChangedOptions { get; set; }
+
+        // What an enchantment rolled, until the player says which set the fairy keeps.
+        public List<EquipmentOptionDto>? RolledOptions { get; set; }
         public object Clone()
         {
             return (WearableInstance)MemberwiseClone();

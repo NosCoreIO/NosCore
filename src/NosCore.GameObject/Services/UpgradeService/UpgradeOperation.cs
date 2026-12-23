@@ -125,7 +125,11 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
             packets.Add(BuildMsgi(ctx, outcome, MsgMessageFor(outcome)));
         }
-        packets.Add(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
+        if (ClosesWindow)
+        {
+            packets.Add(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
+        }
+
         packets.AddRange(BuildPocketRefresh(ctx, outcome));
 
         return packets;
@@ -160,6 +164,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     // False for a window that words the result itself.
     protected virtual bool AnnouncesResult => true;
+
+    // False for a window that stays open to show the result.
+    protected virtual bool ClosesWindow => true;
 
     protected abstract Game18NConstString SuccessMessage { get; }
 
@@ -260,6 +267,9 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
 
     protected static IPacket RefreshSource(UpgradeContext ctx, bool destroyed = false) =>
         (destroyed ? null : ctx.Source).GeneratePocketChange(ctx.Source.Type.ToPocketType(), ctx.Source.Slot);
+
+    protected static IReadOnlyList<IPacket> Refuse(MsgiPacket reason) =>
+        [reason, new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
 
     protected static InventoryItemInstance? WornAmulet(ClientSession session, params ItemEffectType[] effects) =>
         session.Character.Inventory.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear) is { } amulet

@@ -518,7 +518,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             await ChangingToBaseMap1();
 
-            Assert.IsFalse(ArrivalShownToOthers().ShowInEffect);
+            Assert.IsFalse(ArrivalShownToOthers().HideSummonCircle);
         }
 
         [TestMethod]
@@ -528,7 +528,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
             await ChangingToBaseMap1();
 
-            Assert.IsTrue(ArrivalShownToOthers().ShowInEffect);
+            Assert.IsTrue(ArrivalShownToOthers().HideSummonCircle);
         }
 
         [TestMethod]

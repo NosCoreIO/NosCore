@@ -59,6 +59,12 @@ namespace NosCore.Parser.Parsers
             [2474] = MaterialType.FernonMagicCrystal,
             [2412] = MaterialType.SpiritKingFragment,
             [5799] = MaterialType.TattooRemover,
+            [2689] = MaterialType.MysticPowerCrystal,
+            [2701] = MaterialType.TimeSpaceShard,
+            [2707] = MaterialType.PowerfulTimeSpaceShard,
+            [13200] = MaterialType.FairyProtectionScroll,
+            [13201] = MaterialType.FairyConverter,
+            [13253] = MaterialType.FairyEffectSelectionScroll,
         };
     }
 }

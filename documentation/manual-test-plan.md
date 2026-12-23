@@ -3129,6 +3129,33 @@ its window: Sellaim (274) is accepted, Solaris (273) is refused with "Please pla
 - [ ] With every other bag slot full, double-click a full bead: the not-enough-space message
       appears and the fairy stays inside
 
+### Fairy upgrade and enchantment
+
+The Undercity Engineer (Undercity, map 280) opens both windows through "Use Shop". Needed: a fairy the window
+takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707 from +6), Fairy Converters
+(13201) and gold.
+
+- [ ] Drop the fairy into Fairy Upgrade: the odds and the three costs show (65% at +0). Upgrade and
+      confirm: gold, crystals and a shard are gone. A success opens a box naming the fairy, its new level and the
+      effect it gained; the item reads "+1" and "This fairy belongs to you."
+- [ ] A failed attempt says "The update has failed. The materials have been consumed." and the level stays
+- [ ] From +3 an attempt can also overcharge the fairy: the next attempt is refused and names the Golden Tool.
+      Double-click that tool (13202), then click the fairy: "The fairy is no longer overcharged."
+- [ ] Double-click a Fairy Protection Scroll (13200): the same window opens with the scroll beside the costs, and
+      an attempt that would overcharge the fairy only fails
+- [ ] The second tab is Fairy Enchantment. Drop an upgraded fairy: its effects are listed under Before. Enchant:
+      the same effects come back under After with other ranks and values and an arrow on each. Use keeps the new
+      set, Cancel empties the window and the fairy still has the old one
+- [ ] Use a Fairy Effect Lock (13252) on the fairy, tick one effect and press Use: the effect is shown between
+      plus signs and every later enchantment leaves it alone. A second lock on the same fairy is refused
+- [ ] Double-click a Fairy Effect Selection Scroll (13253): the enchantment window opens with a tick on each effect
+      that will change; untick one and enchant: that one stays as it was
+- [ ] A Fairy Restoration Set (9994) shows the newest effect and takes it away with one level, once until the
+      next successful upgrade; a Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
+- [ ] Wear the fairy: an HP effect raises the maximum HP by its value, and taking the fairy off takes it back
+- [ ] Store the upgraded fairy in a Fairy Bead: the bead's info lists the level and the effects, and taking it
+      out gives them back. The fairy itself cannot be traded, the bead can
+
 ### Specialist wings
 
 - [ ] Without transforming, use Angel Wings (`$CreateItem 1685`): "You must first transform
@@ -8283,7 +8310,7 @@ Use a character that has never logged in before, or one whose points were spent 
 
 Recorded so nobody spends time hunting for them:
 
-- **Upgrading or rerolling a ring, necklace or fairy** — the client never puts one into the Item
+- **Upgrading or rerolling a ring, necklace or fairy as gear** — the client never puts one into the Item
   Upgrade window, so the server's refusal of such an `up_gr` only shows in the unit tests.
 - **Blacklisting or unfriending someone who is not there** — the client only offers Blacklist
   on a visible character and Delete on a listed friend, so a `blins` for an offline character

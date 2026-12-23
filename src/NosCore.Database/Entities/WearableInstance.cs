@@ -63,6 +63,12 @@ namespace NosCore.Database.Entities
 
         public short PityGauge { get; set; }
 
+        // A fairy whose last upgrade failed so badly that it needs a Golden Tool before the next.
+        public bool IsOvercharged { get; set; }
+
+        // A fairy taken back a level since it was last upgraded.
+        public bool IsRestored { get; set; }
+
         public short? Mp { get; set; }
 
         public byte? ShellRarity { get; set; }

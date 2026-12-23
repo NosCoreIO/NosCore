@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using NosCore.Algorithm.ShellService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.BattleService;
@@ -31,7 +32,7 @@ public sealed class ShellOptionService(
 
     public async Task AttachAsync(IEnumerable<IItemInstance?> items)
     {
-        var wearables = items.OfType<WearableInstance>().Where(w => w.EquipmentOptions == null).ToList();
+        var wearables = items.OfType<IItemWithOptions>().Where(w => w.EquipmentOptions == null).ToList();
         if (wearables.Count == 0)
         {
             return;
@@ -46,9 +47,28 @@ public sealed class ShellOptionService(
         }
     }
 
-    public async Task ReloadAsync(WearableInstance wearable)
+    public async Task ReloadAsync(IItemWithOptions piece)
     {
-        wearable.EquipmentOptions = (await LoadAsync(wearable.Id)).ToList();
+        piece.EquipmentOptions = (await LoadAsync(piece.Id)).ToList();
+    }
+
+    public async Task StoreChangedAsync(IEnumerable<IItemInstance> items)
+    {
+        foreach (var piece in items.OfType<IItemWithOptions>().Where(p => p.HasChangedOptions))
+        {
+            var options = piece.EquipmentOptions ?? [];
+            var kept = options.Select(o => o.Id).ToHashSet();
+            var dropped = (await LoadAsync(piece.Id)).Select(o => o.Id).Where(id => !kept.Contains(id)).ToList();
+            if (dropped.Count > 0)
+            {
+                await equipmentOptionDao.TryDeleteAsync(dropped).OrFailAsync("EquipmentOption delete");
+            }
+
+            if (options.Count > 0)
+            {
+                await equipmentOptionDao.TryInsertOrUpdateAsync(options).OrFailAsync("EquipmentOption upsert");
+            }
+        }
     }
 
     public IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell)
@@ -93,11 +113,18 @@ public sealed class ShellOptionService(
         await equipmentOptionDao.TryInsertOrUpdateAsync(options.Select(o => o.CopyFor(wearableInstanceId)).ToList()).OrThrowAsync();
     }
 
-    public async Task<bool> CopyAsync(Guid fromWearableInstanceId, Guid toWearableInstanceId)
+    public async Task<bool> CopyAsync(Guid fromWearableInstanceId, IItemWithOptions copy)
     {
-        var options = await LoadAsync(fromWearableInstanceId);
-        return options.Count == 0
-            || await equipmentOptionDao.TryInsertOrUpdateAsync(options.Select(o => o.CopyFor(toWearableInstanceId)).ToList());
+        var from = copy.HasChangedOptions ? copy.EquipmentOptions ?? [] : await LoadAsync(fromWearableInstanceId);
+        var options = from.Select(o => o.CopyFor(copy.Id)).ToList();
+        if (options.Count > 0 && !await equipmentOptionDao.TryInsertOrUpdateAsync(options))
+        {
+            return false;
+        }
+
+        copy.EquipmentOptions = options;
+        copy.HasChangedOptions = false;
+        return true;
     }
 
     public async Task ClearAsync(Guid wearableInstanceId)

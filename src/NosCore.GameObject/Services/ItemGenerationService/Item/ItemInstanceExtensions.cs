@@ -16,7 +16,16 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         // A weapon's or an armour's owner only decides who can use its shell options; the piece itself still changes hands.
         public static bool IsBound(this IItemInstance item) =>
-            item.BoundCharacterId != null && item.Item.ItemType is not (ItemType.Weapon or ItemType.Armor);
+            item.BoundCharacterId != null && item.Item.ItemType is not (ItemType.Weapon or ItemType.Armor)
+            && !item.HoldsUpgradedFairy();
+
+        // An upgraded fairy only changes hands inside a bead, and stays its first owner's until it is perfumed.
+        private static bool HoldsUpgradedFairy(this IItemInstance item) =>
+            item is BoxInstance { Upgrade: > 0, Item.Effect: ItemEffectType.Holder } bead
+            && (HolderEffectValue)bead.Item.EffectValue == HolderEffectValue.Fairy;
+
+        public static bool IsBoundToAnother(this IItemInstance item, long characterId) =>
+            item.BoundCharacterId is { } owner && owner != characterId;
 
         // A timed item whose usage time has started counting down stays with the one who started it.
         public static bool IsActivated(this IItemInstance item) => item.ItemDeleteTime != null;

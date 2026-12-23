@@ -32,6 +32,8 @@ namespace NosCore.Persistence.Tests
     public class BazaarTransactionTests
     {
         private const short Potion = 1012;
+        private const short Weapon = 1;
+        private const short FairyBead = 4194;
         private const short Listed = 10;
         private const long Price = 50;
         private const long Purse = 10_000;
@@ -103,6 +105,18 @@ namespace NosCore.Persistence.Tests
                 .WhenAsync(_Buys_, Buyer, (short)3)
                 .ThenAsync(TheStoredListingHolds_, 7)
                 .AndAsync(_IsStoredWith_PotionsAnd_Gold, Buyer, 3, Purse - 150)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(Weapon)]
+        [DataRow(FairyBead)]
+        public async Task ABoughtItemKeepsItsOptions(short vnum)
+        {
+            await new Spec("A weapon or a fairy bead bought on the bazaar keeps its options")
+                .GivenAsync(TheSellerLists_WithAnOption, vnum)
+                .WhenAsync(TheBuyerBuysThe_, vnum)
+                .ThenAsync(TheBuyersStoredItemHasTheOption)
                 .ExecuteAsync();
         }
 
@@ -218,6 +232,39 @@ namespace NosCore.Persistence.Tests
             });
             await using var context = _database.CreateContext();
             ListingId = (await context.Set<Entities.BazaarItem>().SingleOrDefaultAsync())?.BazaarItemId ?? 0;
+        }
+
+        private async Task TheSellerLists_WithAnOption(short vnum)
+        {
+            var item = World.GenerateItemProvider().Create(vnum, 1);
+            item.Item.IsSoldable = true;
+            World.InventoryService.AddItemToPocket(Seller.Character, InventoryItemInstance.Create(item, Seller.Character.CharacterId));
+            Assert.IsTrue(await World.Create<SaveService>().SaveAsync(Seller));
+            await using (var context = _database.CreateContext())
+            {
+                context.Add(new Entities.EquipmentOption { Id = Guid.NewGuid(), WearableInstanceId = item.Id, Level = 1, Type = 3, Value = 40 });
+                await context.SaveChangesAsync();
+            }
+
+            await Desk.ListAsync(Seller, new CRegPacket
+            {
+                Type = 0, Inventory = (byte)PocketType.Equipment, Slot = 0, Amount = 1, Price = Price, Durability = BazaarListingDuration.OneDay
+            });
+            await using var listed = _database.CreateContext();
+            ListingId = (await listed.Set<Entities.BazaarItem>().SingleAsync()).BazaarItemId;
+        }
+
+        private Task TheBuyerBuysThe_(short vnum) => Desk.BuyAsync(Buyer, new CBuyPacket
+        {
+            BazaarId = ListingId, Amount = 1, Price = Price, VNum = vnum
+        });
+
+        private async Task TheBuyersStoredItemHasTheOption()
+        {
+            var buyerId = Buyer.Character.CharacterId;
+            await using var context = _database.CreateContext();
+            var bought = (await context.Set<Entities.InventoryItemInstance>().SingleAsync(i => i.CharacterId == buyerId)).ItemInstanceId;
+            Assert.AreEqual(40, (await context.Set<Entities.EquipmentOption>().SingleAsync(o => o.WearableInstanceId == bought)).Value);
         }
 
         private Task _Buys_(ClientSession buyer, short amount) => Desk.BuyAsync(buyer, new CBuyPacket
