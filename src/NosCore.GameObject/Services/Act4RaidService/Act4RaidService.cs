@@ -238,20 +238,22 @@ namespace NosCore.GameObject.Services.Act4RaidService
             }
 
             run.StoodUp(player.CharacterId);
-            if (answer == RevivalType.InPlace)
+            if (answer == RevivalType.InPlace && player.TrySpendContribution(war.RaidRevivalCost))
             {
-                if (player.TrySpendContribution(war.RaidRevivalCost))
-                {
-                    await player.ReviveAsync(fully: true);
-                    return;
-                }
-
-                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughReputationToRevived));
+                await player.ReviveAsync(fully: true);
+                return;
             }
 
-            if (Fallen(run, player.CharacterId) is { } session)
+            if (Fallen(run, player.CharacterId) is not { } session)
             {
-                await ReturnAsync(session);
+                return;
+            }
+
+            await ReturnAsync(session);
+            // The client drops the message when it changes map, so it follows the return.
+            if (answer == RevivalType.InPlace)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughReputationToRevived));
             }
         }
 
