@@ -1257,9 +1257,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 NpcMonsterVNum = CasterVNum, Name = "caster", Level = 1, MaxHp = 1, RespawnTime = 6000, DamageMinimum = 1, DamageMaximum = 1,
                 Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
             });
+            // Magical, so its blow never misses.
             context.Add(new Skill
             {
-                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 0, Range = 2, CastTime = 20,
+                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 2, Range = 2, CastTime = 20,
                 Cooldown = 100, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             await context.SaveChangesAsync();
