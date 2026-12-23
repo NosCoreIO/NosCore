@@ -8730,7 +8730,7 @@ Quick pass after any combat or stat change:
 ### Item objectives
 
 DATA columns read per type: Collect is monster, item, amount; Brings is item, NPC, amount;
-Required is NPC, item, amount; Wear reads its item from the second column; Use, Needed and
+Required is NPC, item, amount; Wear is NPC, item; Use, Needed and
 Product read the item from the first column and Needed and Product the amount from the
 second. Use, Wear, Collect, Brings and Required are checked against parsed rows; Needed and
 Product are not yet, so check one row of each before testing them and record a mismatch as a
@@ -8764,8 +8764,9 @@ Give yourself the quest through its script, or by walking the quest line that le
       amount made and the quest completes once it is reached. Items of that kind picked up or
       bought do not count
 - [ ] **Use (21)**: using the listed item completes the quest; using any other item does not
-- [ ] **Wear (15)**: equipping the Kovolt Mask on 1546 completes it; equipping another item
-      does not
+- [ ] **Wear (15)**: with the Kovolt Mask on, clicking a Mumbling Miner completes 1541 and 1546,
+      also when the mask was on before the quest came. Putting the mask on alone does not, nor does
+      clicking the miner with the mask in the bag
 - [ ] For a quest with a `q_pay` step, the reward is only given once the objectives above are
       met, and for Brings and Required only after the hand-in
 - [ ] With a story quest and two ordinary quests open, the story quest is at the top of the quest

@@ -38,13 +38,13 @@ public sealed class QuestRules(QuestWorld world)
                 return Lacking(Missing.Monster, objective.FirstData, world.Creatures);
             case QuestType.Dialog1 or QuestType.Dialog2 or QuestType.UnKnow or QuestType.Inspect or QuestType.TransmitGold:
                 return Lacking(Missing.Npc, objective.FirstData, world.Creatures);
-            case QuestType.Brings or QuestType.Use or QuestType.Required or QuestType.Needed:
+            case QuestType.Brings or QuestType.Use or QuestType.Required or QuestType.Needed or QuestType.Wear:
                 return Lacking(Missing.Npc, objective.NpcVNum(type), world.Creatures)
                     .Concat(Lacking(Missing.Item, objective.ItemVNum(type), world.Items));
             case QuestType.CollectMapEntity:
                 return Lacking(Missing.Monster, objective.FirstData, world.Creatures)
                     .Concat(Lacking(Missing.Item, objective.ItemVNum(type), world.Items));
-            case QuestType.Wear or QuestType.SpecialCollect:
+            case QuestType.SpecialCollect:
                 return Lacking(Missing.Item, objective.ItemVNum(type), world.Items);
             case QuestType.Product:
                 return Lacking(Missing.Recipe, objective.ItemVNum(type), world.ProducedItems);

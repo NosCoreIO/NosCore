@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -578,21 +579,36 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
-        public async Task WearingTheItemCompletesTheQuest()
+        public async Task ShowingTheWornItemToTheNpcCompletesTheQuest()
         {
-            await new Spec("Wearing the item of a wear quest completes it")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Wear, 0, (short)1)
-                .WhenAsync(TheCharacterWears_, (short)1)
+            await new Spec("Clicking a wear quest's NPC with the item on completes the quest, also when it was on before the quest came")
+                .Given(TheCharacterWears_, QuestItem)
+                .And(TheCharacterHasA_QuestToWear_For_, QuestItem, Npc)
+                .WhenAsync(TheCharacterTalksTo_, Npc)
                 .Then(TheQuestShouldBeCompleted)
+                .And(TheChatShouldSayNpc_WasTalkedTo, Npc)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task WearingAnotherItemIsIgnored()
+        public async Task CarryingTheItemOfAWearQuestIsNotEnough()
         {
-            await new Spec("Wearing an item a wear quest does not name leaves it open")
-                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.Wear, 0, (short)1)
-                .WhenAsync(TheCharacterWears_, (short)924)
+            await new Spec("Clicking a wear quest's NPC with the item in the bag leaves the quest open")
+                .Given(TheCharacterCarries_Of_, 1, QuestItem)
+                .And(TheCharacterHasA_QuestToWear_For_, QuestItem, Npc)
+                .WhenAsync(TheCharacterTalksTo_, Npc)
+                .Then(TheQuestShouldNotBeCompleted)
+                .And(NothingShouldBeSaidAboutTheNpc)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ShowingTheWornItemToAnotherNpcIsIgnored()
+        {
+            await new Spec("Another NPC does not complete a wear quest")
+                .Given(TheCharacterWears_, QuestItem)
+                .And(TheCharacterHasA_QuestToWear_For_, QuestItem, Npc)
+                .WhenAsync(TheCharacterTalksTo_, OtherNpc)
                 .Then(TheQuestShouldNotBeCompleted)
                 .ExecuteAsync();
         }
@@ -613,9 +629,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             {
                 QuestType.Collect or QuestType.CollectInRaid => Objective(Monster, vNum, amount),
                 QuestType.CollectInTs => Objective(3, vNum, amount),
-                QuestType.Wear => Objective(-1, vNum, null),
                 _ => Objective(vNum, amount == 0 ? null : amount, null)
             });
+
+        private void TheCharacterHasA_QuestToWear_For_(short vNum, short npc) =>
+            GiveQuest(QuestType.Wear, Objective(npc, vNum, null));
 
         private void TheCharacterHasA_QuestToUse_On_(short vNum, short npc) =>
             GiveQuest(QuestType.Use, Objective(vNum, npc, null));
@@ -682,8 +700,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             return _handler.Handle(new NpcTalkedEvent(_session.Character, npc.Object));
         }
 
-        private Task TheCharacterWears_(short vNum) =>
-            _handler.Handle(new ItemWornEvent(_session.Character, vNum));
+        private void TheCharacterWears_(short vNum) =>
+            _session.Character.Hold(_itemProvider.Create(vNum, 1), NoscorePocketType.Wear, 0);
 
         private Task TheCharacterUses_(short vNum)
         {

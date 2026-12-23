@@ -54,10 +54,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         }
 
         [UsedImplicitly]
-        public Task Handle(ItemWornEvent evt) =>
-            AdvanceAsync(evt.Character, (h, q) => h.OnItemWornAsync(evt.Character, q, evt.VNum));
-
-        [UsedImplicitly]
         public Task Handle(NpcTalkedEvent evt) =>
             evt.Npc.NpcMonster is { } npc
                 ? AdvanceAsync(evt.Character, (h, q) => h.OnNpcDialogRequestedAsync(evt.Character, q, npc.NpcMonsterVNum))

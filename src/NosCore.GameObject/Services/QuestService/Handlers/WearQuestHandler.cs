@@ -8,6 +8,7 @@ using System.Linq;
 using NosCore.GameObject.Ecs;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Packets.Enumerations;
 
@@ -18,8 +19,18 @@ public sealed class WearQuestHandler : ItemQuestHandlerBase
 {
     public override QuestType QuestType => QuestType.Wear;
 
-    public override Task<ItemQuestProgress> OnItemWornAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum) =>
-        Task.FromResult(quest.Quest.QuestObjectives.Any(o => o.ItemVNum(QuestType) == vNum)
-            ? ItemQuestProgress.Completed
-            : ItemQuestProgress.None);
+    // Putting the item on is not enough: the quest ends when its NPC sees the character wearing it.
+    public override async Task<ItemQuestProgress> OnNpcDialogRequestedAsync(PlayerComponentBundle character, CharacterQuest quest, short npcVNum)
+    {
+        if (!quest.Quest.QuestObjectives.Any(o => o.NpcVNum(QuestType) == npcVNum && IsWearing(character, o.ItemVNum(QuestType))))
+        {
+            return ItemQuestProgress.None;
+        }
+
+        await character.SendPacketAsync(character.TalkedToLine(npcVNum));
+        return ItemQuestProgress.Completed;
+    }
+
+    private static bool IsWearing(PlayerComponentBundle character, int? vNum) =>
+        character.Inventory.Values.Any(i => i.Type == NoscorePocketType.Wear && i.ItemInstance.ItemVNum == vNum);
 }
