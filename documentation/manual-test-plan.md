@@ -1113,6 +1113,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold Rotational Defence (slot 9, 4147) and get hit three times: the first two hits add 30 points each
 - [ ] Transform into Achilles (8889; also 8890 to 8892): at 100, 200 and 300 points Lesser, Normal and High
       Dimensional Synchronisation land. While High lasts the bar gains nothing, and when it ends the bar is empty again
+- [ ] Under High Dimensional Synchronisation about one attack skill in five shows a second damage number of 30% of the
+      first. A basic attack never does
+- [ ] Hold a dragon's blessing (cards 942 to 946): about one attack in twenty, basic attacks included, shows a second
+      damage number of 70% of the first
+- [ ] The last skill of the bar (slot 10) hits 10% harder for each level of the synchronisation card (5% for Admiral Yi)
+- [ ] With Merlin or Thor under High Dimensional Synchronisation, basic attacks grow by 2% each, up to 10%
 
 ### Sharpness, heat, gravitation and fuel bars — BCard types 74/41, 74/51, 113/31-52, 118/11-21, 119, 120, 121 and 122
 

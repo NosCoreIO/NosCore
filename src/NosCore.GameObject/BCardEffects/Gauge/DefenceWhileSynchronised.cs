@@ -1,0 +1,16 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NosCore.Data.Enumerations.Buff;
+
+namespace NosCore.GameObject.BCardEffects.Gauge;
+
+[HandlesBCard(BCardEffect.HeroSummonAndSyncDefenceWithDimensionalSynchronisation)]
+public sealed class DefenceWhileSynchronised : IBCardStatEffect
+{
+    public static void Apply(in BCardStatContext context) =>
+        context.Totals.DefencePercent += context.First * SynchronisationLevel.Of(context.Holder, context.Buffs);
+}

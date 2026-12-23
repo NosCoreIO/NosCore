@@ -45,6 +45,7 @@ namespace NosCore.GameObject.Services.BattleService
         IGameEventDispatcher gameEvents,
         ISessionRegistry sessionRegistry,
         IClock clock,
+        TimeProvider time,
         ICaptureService captureService,
         ICastDelayService castDelayService,
         IBuffService buffService,
@@ -63,6 +64,7 @@ namespace NosCore.GameObject.Services.BattleService
     {
         private const long StartCooldownMark = -10;
         private const int RandomTeleportAttempts = 100;
+        private static readonly TimeSpan SummonedStrikeDelay = TimeSpan.FromMilliseconds(350);
 
         // Measured over the official captures: the share of damaging hits that broke a magic cast.
         // It falls when the caster far outlevels the monster, which this flat rate does not model.
@@ -633,6 +635,10 @@ namespace NosCore.GameObject.Services.BattleService
             await HitPackets.BroadcastTargetInfoAsync(target);
             await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft, outcome.HpBefore));
             await SplashFromSetsAsync(origin, target, skill, outcome);
+            if (isPrimary)
+            {
+                StrikeWithSummons(origin, target, skill, outcome);
+            }
 
             if (outcome.Killed)
             {
@@ -656,6 +662,35 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 await ProcessHitOnMapAsync(origin, target, skill with { DamagePercent = stats.SecondBasicAttackPercent }, true, presentation);
             }
+        }
+
+        private void StrikeWithSummons(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
+        {
+            if (skill.FixedDamage != null || outcome.Status != HitStatus.Landed || outcome.Killed)
+            {
+                return;
+            }
+
+            foreach (var strike in statsProvider.GetStats(origin).SummonedStrikes ?? [])
+            {
+                var damage = outcome.Damage * strike.Percent / 100;
+                if ((strike.SkillsOnly && skill.CastId == 0) || damage <= 0 || random.Next(0, 100) >= strike.Chance)
+                {
+                    continue;
+                }
+
+                // The blow lands on its own later, so it must not pass for a part of the work this map is doing now.
+                using (ExecutionContext.SuppressFlow())
+                {
+                    _ = StrikeLaterAsync(origin, target, skill with { FixedDamage = damage, BCards = [], ChargeBCards = null });
+                }
+            }
+        }
+
+        private async Task StrikeLaterAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
+        {
+            await Task.Delay(SummonedStrikeDelay, time);
+            await TryProcessHitAsync(origin, target, skill, false, HitPresentation.Area);
         }
 
         // A set's splash: the target gets the set's card, and everyone around it a share of the damage. A blow of

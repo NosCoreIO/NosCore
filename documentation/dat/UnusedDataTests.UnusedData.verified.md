@@ -16,7 +16,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 64 | 51 | TauntSkillReflectBadEffect | Reflects an opponent's bad effect with a certain likelihood. | 15 cards |
 | 72 | 41 | FearSkillMoveAgainstWill | Move in a different direction against the player's will for %s seconds. | 15 cards |
 | 67 | 51 | DamageConvertingSkillReflectMaximumReceivedDamage | Reflects the maximum received damage from %s. | 12 cards |
-| 130 | 11 | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |  | 12 cards |
 | 1 | 51 | SpecialAttackFailIfMiss | The attack fails if you miss the target. (Excluding magic attacks.) | 9 cards |
 | 23 | 51 | HpmpReceiveAdditionalHp | You receive an additional %s HP. (Cannot exceed %s%% of your maximum HP.) | 1 card, 8 items |
 | 38 | 51 | CountSummonsNpcs | Summons %s NPCs (%s) | 9 monsters |
@@ -47,11 +46,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 63 | 51 | FocusEnemyAttentionSkillExtraIngredientsChance | Provides a %s%% chance to receive extra ingredients. | 1 card, 3 items |
 | 75 | 31 | JumpBackPushMeleeDurationIncreased | The effect duration for a melee attack is increased by %s. | 4 cards |
 | 115 | 11 | FishingCatchChanceIncreased | The probability of catching a fish is increased by %s%%. | 4 items |
-| 130 | 21 | HeroSummonAndSyncHeroSummonChanceIncreased |  | 4 cards |
-| 130 | 31 | HeroSummonAndSyncSummonedHeroAttackIncreased |  | 4 cards |
-| 130 | 41 | HeroSummonAndSyncFinalDamagePerSyncBuffLevel |  | 4 skills |
-| 130 | 51 | HeroSummonAndSyncAttackWithDimensionalSynchronisation |  | 4 cards |
-| 130 | 52 | HeroSummonAndSyncDefenceWithDimensionalSynchronisation |  | 4 cards |
 | 131 | 21 | DurationReducedOnBlackout | The duration is reduced by %s second(s) if a Daze is triggered. | 4 cards |
 | 27 | 31 | SpecialEffectsGibberish | gibberish is spoken. | 3 cards |
 | 36 | 41 | TimeCircleSkillsCancelAllBuff | Cancels all buffs. | 3 monsters |
@@ -61,7 +55,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 77 | 31 | SummonAndRecoverHpHolyEnergyFilled | The Holy Energy bar is filled by %s%%. | 3 skills |
 | 113 | 11 | SquadAndGravitySquadAttackIncreased | Your squads' attack power is increased (%s + level x %s). | 3 cards |
 | 126 | 32 | ExtraRaidTokenIncludingHardcoreChance | There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens). | 3 items |
-| 129 | 51 | AttackPerStack |  | 3 cards |
 | 18 | 11 | CastingEffectDurationIncreased | Effect duration is increased by %s%%. | 2 cards |
 | 28 | 31 | CaptureThrowAcorn | Throw the acorn as hard as you can. | 2 skills |
 | 28 | 51 | CaptureAdditionalEssenceChance | There's a %s%% chance to get an additional essence when extracting the essence from %s-star pets. | 1 card, 1 item |
@@ -115,12 +108,7 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 53 | 11 | LordHatusInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
 | 53 | 41 | LordHatusDamageCap | You cannot deal more than %s damage to enemies. | 1 card |
 | 54 | 11 | LordCalvinasInflictDamageAtLocation | Inflict %s%% damage on the players at the set location. | 1 skill |
-| 54 | 21 | LordCalvinasSummonDragonChance | While you're attacking, there is a %s%% chance that a dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
-| 54 | 31 | LordCalvinasSummonFireDragonChance | While you're attacking, there is a %s%% chance that a fire dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
-| 54 | 41 | LordCalvinasSummonIceDragonChance | While you're attacking, there is a %s%% chance that an ice dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
-| 54 | 51 | LordCalvinasSummonMoonlightDragonChance | While you're attacking, there is a %s%% chance that a moonlight dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
 | 55 | 41 | SeSpecialistLowerHpStrongerEffect | The lower your HP, the stronger the effect. | 1 skill |
-| 55 | 51 | SeSpecialistSummonLightDragonChance | While you're attacking, there is a %s%% chance that a light dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted. | 1 card |
 | 56 | 41 | FourthGlacernonFamilyRaidPvpResistancesIncreased | In PvP all elemental resistances are increased by %s. | 1 monster |
 | 58 | 42 | BearSpiritNextSkillDamageFromStoredNegated | The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s). | 1 card |
 | 58 | 51 | BearSpiritDamageAgainstMonsters | If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s. | 1 card |

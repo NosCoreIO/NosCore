@@ -64,7 +64,7 @@ public sealed class SpecialistGaugeService(IBuffService buffService, ICardCatalo
             SpecialistGaugeType.Heat => HeatStrike.Prepare(skill, character.GaugePoints, IsHighlyHeated(character)),
             SpecialistGaugeType.Gravity => GravityStrike.Prepare(skill, character.GaugePoints, character.SecondGaugePoints),
             SpecialistGaugeType.Fuel => FuelStrike.Prepare(skill, character.GaugePoints, cardCatalog),
-            _ => new GaugeStrike(skill),
+            _ => SynchronisationStrike.Prepare(skill, SynchronisationLevel.Of(character, buffService.GetActiveBuffs(character))),
         };
         await FillAsync(character, -strike.Cost, -strike.SecondCost);
         return strike.Skill;
