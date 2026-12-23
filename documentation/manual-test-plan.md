@@ -1998,6 +1998,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       tenth above the same hit without it
 - [ ] Gear that raises defence in PvP lowers the damage another player deals by its percent, and
       never by more than three quarters
+- [ ] Weaken yourself until your blows barely scratch another player (Incapacitated, card 43, on a low
+      level attacker): every blow that lands still takes at least 1 HP, never 0
 - [ ] The amulet changes nothing when hitting a monster
 - [ ] A weapon shell with "Reduced Enemy Mana in PvP by %s per Hit": each hit on another player
       takes that much off their MP bar, and nothing off a monster's

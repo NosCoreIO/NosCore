@@ -48,6 +48,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void TheWeakestBlowStillDoesDamageInPvp()
+        {
+            Assert.AreEqual(1, DamageModifiers.PvpDamage(1, StatsWith(), StatsWith()));
+            Assert.AreEqual(0, DamageModifiers.PvpDamage(0, StatsWith(), StatsWith()));
+        }
+
+        [TestMethod]
         public void PvpAttackRaisesTheDamageDealt()
         {
             var attacker = StatsWith(Card(BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp, 20));
