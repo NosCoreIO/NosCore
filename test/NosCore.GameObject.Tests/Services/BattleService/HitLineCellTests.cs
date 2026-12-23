@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await CastingOnAsync(_target);
 
             PacketAssert.AreEqual(Blow(_target, SuPacketHitMode.SuccessAttack), LineOn(_target));
-            PacketAssert.AreEqual(Blow(_neighbour, SuPacketHitMode.SuccessAttack), LineOn(_neighbour));
+            PacketAssert.AreEqual(Blow(_neighbour, SuPacketHitMode.AttackedInAoe), LineOn(_neighbour));
         }
 
         [TestMethod]
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var caster = _caster.Character;
             PacketAssert.AreEqual(Blow(_target, SuPacketHitMode.SuccessAttack, x: caster.PositionX, y: caster.PositionY), LineOn(_target));
-            PacketAssert.AreEqual(Blow(_neighbour, SuPacketHitMode.SuccessAttack), LineOn(_neighbour));
+            PacketAssert.AreEqual(Blow(_neighbour, SuPacketHitMode.AttackedInAoe), LineOn(_neighbour));
         }
 
         [TestMethod]
