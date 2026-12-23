@@ -547,6 +547,23 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ABushiKingDefenceWaitsThirtyFiveSecondsAndEndsFiveMinutesLater()
+        {
+            var script = await LoadAsync("bushi-king-defence");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+            CollectionAssert.AreEqual(new[] { "countdown(1,35s)" }, run.Calls.ToArray());
+            CollectionAssert.AreEqual(new[] { 335d }, run.Scheduled.Select(s => s.At.TotalSeconds).ToArray());
+
+            RunNextStep(run);
+
+            Assert.AreEqual("succeed", run.Calls[^1]);
+            Assert.AreEqual(0, run.Summoned.Count);
+            Assert.AreEqual(9307, script.Definition.Rooms.Single().VNum);
+        }
+
+        [TestMethod]
         [DataRow(10, 8 + 60 * 4)]
         [DataRow(11, 8 + 60 * 8)]
         public async Task ASheepFarmOfMoreThanTenPlayersGetsTwiceTheFlocks(int players, int sheep)

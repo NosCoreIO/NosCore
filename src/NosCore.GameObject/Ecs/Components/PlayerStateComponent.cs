@@ -29,6 +29,8 @@ public record struct PlayerStateComponent(
     int RainbowBattleKills = 0,
     // Set while the player is in a Sheep Farm raid.
     SheepFarmHunter? SheepFarm = null,
+    // Set while the player is in a Bushi King Defence raid.
+    BushiKingDefender? BushiKing = null,
     string? Biography = null,
     // Failed attempts per time-space since login.
     ImmutableDictionary<short, short>? TimeSpaceFailures = null,

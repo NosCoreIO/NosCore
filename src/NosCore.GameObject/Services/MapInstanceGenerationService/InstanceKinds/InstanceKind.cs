@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         {
             new OpenWorldKind(), new NormalInstanceKind(), new LandOfDeathKind(), new TimeSpaceKind(),
             new RaidKind(), new FamilyRaidKind(), new TalentArenaKind(), new Act4RaidKind(), new IceBreakerKind(),
-            new RainbowBattleKind(), new ArenaKind(), new InstantCombatKind(), new SheepFarmKind(),
+            new RainbowBattleKind(), new ArenaKind(), new InstantCombatKind(), new SheepFarmKind(), new BushiKingDefenceKind(),
         }.ToFrozenDictionary(kind => kind.Type);
 
         public static InstanceKind Of(MapInstanceType type) => Kinds[type];

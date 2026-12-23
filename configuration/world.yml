@@ -78,8 +78,12 @@ Events:
 - Type: RainbowBattle
   Every: 02:00:00
   Offset: 01:00:00
+# The mini-game raids share the quarter past: a packet trace shows each of them there, in different hours.
 - Type: SheepFarm
-  Every: 01:00:00
+  Every: 02:00:00
+  Offset: 01:15:00
+- Type: BushiKingDefence
+  Every: 02:00:00
   Offset: 00:15:00
 # Sails on the hour and half past; boarding opens 25 minutes before.
 - Type: Act4Ship

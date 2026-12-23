@@ -28,7 +28,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class SheepFarmTests
     {
-        private const int Channel = 0;
+        private const int Channel = ArenaTests.OwnClock;
         private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(29);
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(40);
 

@@ -23,6 +23,7 @@ namespace NosCore.Data.Enumerations.Map
         RainbowBattleInstance,
         ArenaInstance,
         InstantCombatInstance,
-        SheepFarmInstance
+        SheepFarmInstance,
+        BushiKingDefenceInstance
     }
 }

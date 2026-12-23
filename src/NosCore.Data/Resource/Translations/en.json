@@ -272,6 +272,7 @@
   "ICE_BREAKER_FAILED": "Icebreaker failed",
   "RAINBOW_BATTLE_FAILED": "Rainbow Battle failed",
   "SHEEP_FARM_FAILED": "Sheep Farm raid failed",
+  "BUSHI_KING_DEFENCE_FAILED": "Bushi King Defence raid failed",
   "MISSING_KEEPALIVE": "Session {SessionId} sent a packet without a keep-alive number and was disconnected",
   "PACKET_REFUSED_BEFORE_MFA": "Packet {Header} refused until MFA is validated",
   "PACKET_REFUSED_WHILE_DEAD": "Packet {Header} refused while dead",

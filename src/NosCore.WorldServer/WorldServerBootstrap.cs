@@ -118,7 +118,7 @@ namespace NosCore.WorldServer
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
             containerBuilder.RegisterModule(new PersistenceModule());
-            containerBuilder.RegisterPacketSerializers(PacketTypes.World());
+            containerBuilder.RegisterWorldPacketSerializers();
 
             //NosCore.Configuration
             containerBuilder.RegisterAssemblyTypes(typeof(ChannelHubClient).Assembly)

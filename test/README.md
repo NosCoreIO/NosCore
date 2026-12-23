@@ -225,7 +225,9 @@ schedule (a ship sailing, an event's countdown, a buff running out) does not wai
 `await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromMinutes(25))` moves that channel's
 clock forward, with every timer and countdown on it, and returns the time the channel reads
 afterwards. The flag is off by default and is meant for tests only: a world started with it reads
-`advance 00:25:00` on its standard input and logs the new time.
+`advance 00:25:00` on its standard input and logs the new time. Move the second channel's clock
+(`ArenaTests.OwnClock`), not the first's: nothing moves the clock back or the master server's with it,
+so every later scenario on that channel sees the two disagree.
 
 The servers are shared by the whole run, so a scenario must not depend on being alone on a
 map: assert on packets about its own characters.
