@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
@@ -45,7 +46,7 @@ namespace NosCore.GameObject.Services.MinilandService
             {
                 case MinilandEditType.Intro:
                     await session.SendPacketAsync(new MlintroPacket { Intro = packet.Introduction });
-                    miniland.MinilandMessage = packet.Introduction;
+                    miniland.MinilandMessage = packet.Introduction?.CutTo(StringExtensions.ColumnLength);
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandChanged));
                     break;
 

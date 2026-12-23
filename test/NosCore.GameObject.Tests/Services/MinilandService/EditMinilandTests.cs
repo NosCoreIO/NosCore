@@ -159,6 +159,14 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
+        [TestMethod]
+        public async Task AnIntroductionLongerThanTheDatabaseHoldsIsCut()
+        {
+            await MinilandProvider.EditAsync(Session, new MLEditPacket { Value = new string('m', 300), Type = MinilandEditType.Intro });
+
+            Assert.AreEqual(new string('m', 255), MinilandProvider.GetMiniland(Session.Character.CharacterId).MinilandMessage);
+        }
+
         private async Task ChangingMinilandMessageWithSpaceAsync()
         {
             var mleditPacket = new MLEditPacket()
