@@ -16,11 +16,11 @@ namespace NosCore.GameObject.Services.BattleService;
 // whole HitList every tick — instead each damage event bumps threat for the attacker
 // and replaces the target only when the new threat exceeds the current (with a small
 // sticky bonus so a single big hit doesn't thrash targeting). The leash is refreshed
-// on every damage event, giving the AI ~20s grace before forgetting the player.
+// on every damage event, giving the AI ~16s grace before forgetting the player.
 public sealed class AggroService(IClock clock) : IAggroService
 {
     private const int StickyBonus = 100;
-    private static readonly Duration LeashDuration = Duration.FromSeconds(20);
+    private static readonly Duration LeashDuration = Duration.FromSeconds(16);
 
     public AggroSnapshot Current(IAliveEntity entity)
     {

@@ -933,7 +933,7 @@ a crossbow in the secondary weapon slot). It deals no damage. Use two clients on
       Swordsman
 - [ ] Taunting Shot on a monster that was standing idle: it comes for the Swordsman, although
       the shot showed no damage
-- [ ] Stop attacking and walk away: about 20 seconds later the monster gives up and walks
+- [ ] Stop attacking and walk away: about 16 seconds later the monster gives up and walks
       home, as after any other fight
 
 ### Provocation — card 468, BCard type 63 subtype 11
@@ -6227,7 +6227,7 @@ A level 15 character on NosVille Meadows (map 2) sees time-spaces 1 to 4.
       done
 - [ ] Open the panel of a stone the character has cleared and of one it has not: compare how the
       two panels show it
-- [ ] Hit a monster, then step onto a time-space stone within 20 seconds: no panel opens and the
+- [ ] Hit a monster, then step onto a time-space stone within 16 seconds: no panel opens and the
       yellow chat line "You cannot enter when you're in combat." shows; after 20 seconds without
       fighting the panel opens
 - [ ] Enter time-space 6 (or any on map 4100) several times: the first room puts you on a
