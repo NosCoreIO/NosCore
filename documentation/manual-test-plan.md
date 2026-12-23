@@ -2364,6 +2364,11 @@ with Volcanic Roar on the quicklist:
 - [ ] As a swordsman with the Waterfall Berserker card (`$CreateItem 4581`), Rampage on the quicklist: each
       cast on a monster turns the same key into the next skill, Berserker Rampage and then Raging Torrent
 
+As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
+
+- [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
+      go on cooldown with it
+
 ---
 
 ### Experience from kills
