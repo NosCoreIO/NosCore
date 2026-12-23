@@ -7,6 +7,7 @@
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -21,7 +22,7 @@ using NosCore.GameObject.Messaging.Events;
 namespace NosCore.GameObject.Services.EquipmentService
 {
     public class UnequipService(IInventoryMoveService inventoryMoves,
-            IBattleStatsProvider battleStatsProvider,
+            IPlayerRefreshService playerRefresh,
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
             IBuffService buffService,
@@ -75,9 +76,7 @@ namespace NosCore.GameObject.Services.EquipmentService
             }
 
             clientSession.Character.RefreshWornEffect();
-            await clientSession.Character.MapInstance.SendPacketAsync(clientSession.Character.GenerateEq());
-            await clientSession.SendPacketAsync(clientSession.Character.GenerateEquipment());
-            await clientSession.SendPacketAsync(clientSession.Character.GenerateSc(battleStatsProvider));
+            await playerRefresh.ShowAsync(clientSession.Character, PlayerChange.WornGear);
 
             if (inv.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {

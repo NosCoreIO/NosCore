@@ -12,15 +12,15 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class ExpiredItemService(IClock clock,
-        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IExpiredItemService
+        IPlayerRefreshService playerRefresh, IGameEventDispatcher gameEvents) : IExpiredItemService
     {
         private const byte ItemArgument = 2;
 
@@ -60,9 +60,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
 
             player.RefreshWornEffect();
-            await player.MapInstance.SendPacketAsync(player.GenerateEq());
-            await player.SendPacketAsync(player.GenerateEquipment());
-            await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
+            await playerRefresh.ShowAsync(player, PlayerChange.WornGear);
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(player));
         }
 

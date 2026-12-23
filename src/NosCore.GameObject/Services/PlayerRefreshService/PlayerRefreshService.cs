@@ -34,12 +34,13 @@ public sealed class PlayerRefreshService : IPlayerRefreshService
         [
             (AnyLevel | PlayerChange.Class, player => player.SendPacketAsync(player.GenerateStat())),
             (AnyLevel, player => player.SendPacketAsync(player.GenerateStatInfo())),
-            (PlayerChange.Class, player => player.MapInstance.SendPacketAsync(player.GenerateEq())),
-            (PlayerChange.Gender, player => player.SendPacketAsync(player.GenerateEq())),
+            (PlayerChange.Class | PlayerChange.WornGear, player => player.MapInstance.SendPacketAsync(player.GenerateEq())),
+            (PlayerChange.WornGear, player => player.SendPacketAsync(player.GenerateEquipment())),
+            (PlayerChange.Gender | PlayerChange.Hair, player => player.SendPacketAsync(player.GenerateEq())),
             (PlayerChange.Gender, player => player.SendPacketAsync(new PSexPacket { Gender = player.Gender })),
-            (AnyLevel | PlayerChange.Class, player => player.SendPacketAsync(player.GenerateSc(battleStats))),
+            (AnyLevel | PlayerChange.Class | PlayerChange.WornGear, player => player.SendPacketAsync(player.GenerateSc(battleStats))),
             (AnyLevel | PlayerChange.Class | PlayerChange.Experience, player => player.SendPacketAsync(levels.GenerateLev(player))),
-            (PlayerChange.Class | PlayerChange.Gender, ShowToOthersAsync),
+            (PlayerChange.Class | PlayerChange.Gender | PlayerChange.Hair, ShowToOthersAsync),
             (PlayerChange.Level | PlayerChange.ChampionLevel, player => player.RefreshGroupPanelsAsync()),
             (PlayerChange.Level | PlayerChange.ChampionLevel, player => AnnounceLevelsToFamilyAsync(pubSubHub, player)),
         ];

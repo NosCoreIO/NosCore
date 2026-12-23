@@ -20,4 +20,6 @@ public enum PlayerChange
     SpecialistLevel = 1 << 4,
     Class = 1 << 5,
     Gender = 1 << 6,
+    Hair = 1 << 7,
+    WornGear = 1 << 8,
 }
