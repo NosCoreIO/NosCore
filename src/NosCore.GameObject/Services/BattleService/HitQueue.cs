@@ -238,7 +238,7 @@ public sealed class HitQueue(
             damage = damage with { Damage = damage.Damage + powers.Damage };
         }
 
-        return new Blow(damage, attackerStats, defenderStats, debuffOnly, isPvp, blocked, critical, powers.Cards);
+        return new Blow(damage, BattleStatsProvider.ForSkill(attackerStats, request.Skill), defenderStats, debuffOnly, isPvp, blocked, critical, powers.Cards);
     }
 
     // Takes the blow off the target's HP through its shields and settles whether it died.

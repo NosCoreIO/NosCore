@@ -222,6 +222,7 @@ namespace NosCore.Parser.Parsers
 
             foreach (var skill in skills)
             {
+                skill.ItemVNum = SkillReagents.BySkillVNum.GetValueOrDefault(skill.SkillVNum, skill.ItemVNum);
                 skill.IsAdventurerSkill = AdventurerSkills.Contains(skill.SkillVNum);
                 skill.Trigger = skill.SkillVNum == HuntingFalconAttack ? SkillTrigger.HuntingFalconAttack : SkillTrigger.None;
             }

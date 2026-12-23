@@ -300,12 +300,14 @@ namespace NosCore.GameObject.Services.QuestService
             }
         }
 
-        public async Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob)
+        public async Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob, bool tamed = false)
         {
             foreach (var quest in character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())
             {
                 var handler = questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.Quest.QuestType);
-                if (handler != null && await handler.OnMonsterCapturedAsync(character, mob, quest))
+                if (handler != null && await (tamed
+                        ? handler.OnMonsterTamedAsync(character, mob, quest)
+                        : handler.OnMonsterCapturedAsync(character, mob, quest)))
                 {
                     await CompleteQuestAsync(character, quest);
                 }

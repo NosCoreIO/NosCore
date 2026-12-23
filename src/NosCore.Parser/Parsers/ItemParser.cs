@@ -680,7 +680,11 @@ namespace NosCore.Parser.Parsers
                 _ => ItemEffectValues.ByVNum.GetValueOrDefault(item.VNum, item.EffectValue),
             };
 
-            item.Element = ItemElements.ByVNum.GetValueOrDefault(item.VNum, item.Element);
+            if (ItemElements.ByVNum.TryGetValue(item.VNum, out var element))
+            {
+                item.Element = element;
+                item.SecondaryElement = ElementType.Neutral;
+            }
 
             item.Effect = ItemEffects.ByVNum.TryGetValue(item.VNum, out var effect) ? effect
                 : item.ItemType == ItemType.Box && item.ItemSubType == 3 ? ItemEffectType.BoxEffect

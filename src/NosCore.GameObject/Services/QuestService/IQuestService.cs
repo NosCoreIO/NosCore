@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.QuestService
         Task OnMonsterKilledAsync(PlayerComponentBundle character, NpcMonsterDto mob);
 
         // Kept apart from OnMonsterKilledAsync so a capture never credits a hunt or kill objective.
-        Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob);
+        Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob, bool tamed = false);
 
         Task OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character);
 

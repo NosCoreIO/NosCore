@@ -140,6 +140,24 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)2566)]
+        [DataRow((short)2567)]
+        public async Task ThePossessedCrusadersCarryTheItemsTheirCaptainAsksFor(short crusader)
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(crusader, "Crusader", 91));
+            var drops = new List<DropDto>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => drops.AddRange(d))
+                .ReturnsAsync(true);
+
+            await new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats)
+                .InsertNpcMonstersAsync(_tempFolder);
+
+            CollectionAssert.AreEquivalent(new short[] { 5864, 5865 }, drops.Where(d => d.MonsterVNum == crusader).Select(d => d.VNum).ToArray());
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_ASlotThatGivesNoneOfItsItemDropsNothing()
         {
             var item = string.Join("\t", new[] { "4030", "300", "0", "2394", "500", "1" }

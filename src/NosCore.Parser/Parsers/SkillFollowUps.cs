@@ -9,8 +9,8 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.Parser.Parsers
 {
-    // Cards a skill hands out only while another card is held, where Skill.dat leaves out the card numbers or the
-    // whole line. A line the file already has gets its numbers filled in; any other is added.
+    // Lines Skill.dat leaves out of a skill, or leaves without their card numbers: mostly cards a skill hands out only
+    // while another card is held. A line the file already has gets its numbers filled in; any other is added.
     public static class SkillFollowUps
     {
         private const short Enlightenment = 689;
@@ -36,6 +36,8 @@ namespace NosCore.Parser.Parsers
                 new(BCardEffect.TriggerBoundByFullMoonLight, BoundByMoonlight, BoundByFullMoonLight),
                 new(BCardEffect.ArmourPiercingOnAttackWhileActive, OpportunityToAttack, 692),
             ],
+            // The Pet Trainer's Whip weakens an animal but never kills it.
+            [1786] = [new(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, 0, 0)],
         };
     }
 

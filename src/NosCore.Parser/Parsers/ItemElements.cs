@@ -18,6 +18,9 @@ namespace NosCore.Parser.Parsers
             [903] = ElementType.Water,
             [906] = ElementType.Light,
             [909] = ElementType.Light,
+            // The Pet Trainer's card: its four resistances are equal, its skills are all of the shadow.
+            [8569] = ElementType.Dark,
+            [8580] = ElementType.Dark,
         };
     }
 }

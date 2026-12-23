@@ -747,6 +747,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASkillThatCannotKillLeavesOneHp()
+        {
+            var target = Fighter(50, maxHp: 1000);
+
+            var outcome = await QueueDealing(500).EnqueueAsync(Request(Fighter(), target) with
+            {
+                Skill = MakeSkill() with { BCards = new[] { Card(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, 0, 0) } }
+            });
+
+            Assert.AreEqual(1, target.Hp);
+            Assert.IsFalse(outcome.Killed);
+        }
+
+        [TestMethod]
         [DataRow(true, 200, SuPacketHitMode.Miss, 0)]
         [DataRow(false, 0, SuPacketHitMode.SuccessAttack, 200)]
         public async Task ABlockedBlowIsAMissCarryingItsDamageAndTakesNoHp(bool keepsHp, int hp, SuPacketHitMode hitMode, int credited)
