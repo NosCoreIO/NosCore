@@ -45,6 +45,20 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         }
 
         [TestMethod]
+        public void AShareBelowFiveIsStillPaidWhenAnotherSnackComes()
+        {
+            _pool.Add(12, 0);
+            for (var i = 0; i < 4; i++)
+            {
+                _pool.Tick();
+            }
+
+            _pool.Add(0, 500);
+
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 0 }, HpTicks());
+        }
+
+        [TestMethod]
         public void HpAndMpAreSpreadOnTheirOwn()
         {
             _pool.Add(1000, 503);

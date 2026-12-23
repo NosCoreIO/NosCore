@@ -4543,9 +4543,9 @@ Lose some HP first, otherwise there is nothing to watch.
       without sitting, and keeps healing when a monster hits you
 - [ ] Eat five Fried Chicken in a row: the fifth shows "I'm feeling sick..." in chat and stays in the inventory, since
       1,000 is still to be digested
-- [ ] Eat a second Fried Chicken after two green numbers: the numbers that follow are 80, five of them (what was left
+- [ ] Let it all digest, then eat one Fried Chicken and a second one after two green numbers: the numbers that follow are 80, five of them (what was left
       and the new one, spread again)
-- [ ] Eat a Fresh Cream Cake (`$CreateItem 2327`): 5% of your maximum HP and MP comes at once, 1,000 at least, then five
+- [ ] With nothing digesting, eat a Fresh Cream Cake (`$CreateItem 2327`): 5% of your maximum HP and MP comes at once, 1,000 at least, then five
       ticks of 400
 - [ ] Die with a snack half eaten and revive: the green numbers go on
 - [ ] Food and a snack eaten together both heal

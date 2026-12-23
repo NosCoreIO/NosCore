@@ -38,8 +38,7 @@ namespace NosCore.GameObject.Services.DigestionService
             public Share With(int amount)
             {
                 var total = Left + amount;
-                var perTick = total / DigestionSchedule.TickCount;
-                return perTick == 0 ? default : new Share(total, perTick);
+                return total == 0 ? default : new Share(total, Math.Max(1, total / DigestionSchedule.TickCount));
             }
 
             public Share AfterTick() => Left <= PerTick ? default : this with { Left = Left - PerTick };
