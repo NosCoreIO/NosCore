@@ -8,6 +8,7 @@ using NosCore.Algorithm.MinilandPointService;
 using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -39,6 +40,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Tests.Services.MinilandService
@@ -89,7 +91,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
-                _minilandProvider, new MinilandPointService());
+                _minilandProvider, new MinilandPointService(), new ReputationService());
         }
 
         [TestMethod]
@@ -108,6 +110,31 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .Given(WarehouseObjectExistsAndPlaced)
                 .WhenAsync(PlayingMinigameOnWarehouse)
                 .Then(NothingShouldHappen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(39, 25_001L, Game18NConstString.LevelTooLowForMinigame, 40)]
+        [DataRow(40, 25_000L, Game18NConstString.ReputationTooLowForMinigame, 25_001)]
+        public async Task PlayingBelowWhatTheMinigameNeedsIsRefused(int level, long reputation, Game18NConstString message, int needed)
+        {
+            await new Spec("Playing below what the minigame needs is refused")
+                .Given(TheMinigameNeedsLevelFortyAndGreenExpert)
+                .And(ThePlayerHasLevel_AndReputation_, level, reputation)
+                .WhenAsync(PlayingMinigame)
+                .Then(TheOnlyAnswerIs_With_, message, needed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayingWithExactlyWhatTheMinigameNeedsStartsIt()
+        {
+            await new Spec("Playing with exactly what the minigame needs starts it")
+                .Given(TheMinigameNeedsLevelFortyAndGreenExpert)
+                .And(ThePlayerHasLevel_AndReputation_, 40, 25_001L)
+                .And(MinilandHasPoints)
+                .WhenAsync(PlayingMinigame)
+                .Then(TheStartedMinigameShouldBe_, MinigameType.Sawmill)
                 .ExecuteAsync();
         }
 
@@ -797,6 +824,24 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.CanNotUseCouponNow));
 
         private void MinigameObjectExistsAndPlacedWithDurability_(int durability) => PlaceMinigame(_session.Character.CharacterId, durability);
+
+        private void TheMinigameNeedsLevelFortyAndGreenExpert()
+        {
+            MinigameObjectExistsAndPlaced();
+            var item = _minilandObject.ItemInstance.Item;
+            item.LevelMinimum = 40;
+            item.ReputationMinimum = (byte)ReputationType.GreenExpert;
+        }
+
+        private void ThePlayerHasLevel_AndReputation_(int level, long reputation)
+        {
+            _session.Character.Level = (byte)level;
+            _session.Character.Reputation = reputation;
+        }
+
+        private void TheOnlyAnswerIs_With_(Game18NConstString message, int needed) =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, message, 4, needed),
+                _session.LastPackets.Single());
 
         private void MinigameObjectExistsAndPlaced() => PlaceMinigame(_session.Character.CharacterId, 1000);
 

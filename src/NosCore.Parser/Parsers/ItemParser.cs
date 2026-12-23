@@ -702,6 +702,12 @@ namespace NosCore.Parser.Parsers
                 _ => (MinigameType)((byte)item.EquipmentSlot / 3),
             };
 
+            if (MinigameRequirements.ByVNum.TryGetValue(item.VNum, out var requirement))
+            {
+                item.LevelMinimum = requirement.Level;
+                item.ReputationMinimum = (byte)requirement.Reputation;
+            }
+
             item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : PerfectionStones.ByMorph.GetValueOrDefault(item.Morph, MaterialType.None);
 
             item.UseSound = item.Effect == ItemEffectType.PlayEffect ? PlayEffectSounds.ByEffect.GetValueOrDefault(item.EffectValue) : (short)0;

@@ -6,6 +6,7 @@
 
 using NosCore.Algorithm.MinilandPointService;
 using NodaTime;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
@@ -67,7 +68,8 @@ namespace NosCore.GameObject.Services.MinilandService
 
     public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
         IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IHeldEffectService heldEffects,
-        IMinilandService minilandProvider, IMinilandPointService minilandPoints) : IMinigameService
+        IMinilandService minilandProvider, IMinilandPointService minilandPoints,
+        IReputationService reputationService) : IMinigameService
     {
         public Task AnswerAsync(ClientSession session, MinigamePacket packet)
         {
@@ -311,8 +313,32 @@ namespace NosCore.GameObject.Services.MinilandService
             });
         }
 
+        private SayiPacket? Refusal(MinigameTable table)
+        {
+            var player = table.Session.Character;
+            var item = table.Instance.Item;
+            if (player.Level < item.LevelMinimum)
+            {
+                return player.GenerateSayi(SayColorType.Red, Game18NConstString.LevelTooLowForMinigame, 4, item.LevelMinimum);
+            }
+
+            if (player.ReputIconValue < item.ReputationMinimum)
+            {
+                var (minimum, _) = reputationService.GetReputation((ReputationType)item.ReputationMinimum);
+                return player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationTooLowForMinigame, 4, (int)minimum);
+            }
+
+            return null;
+        }
+
         public async Task PlayAsync(MinigameTable table)
         {
+            if (Refusal(table) is { } refusal)
+            {
+                await table.Session.SendPacketAsync(refusal);
+                return;
+            }
+
             if (table.Instance.DurabilityPoint <= 0)
             {
                 await table.Session.SendPacketAsync(table.Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.NeedToRestoreDurability));
