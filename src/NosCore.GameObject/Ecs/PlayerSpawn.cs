@@ -19,4 +19,5 @@ public readonly record struct PlayerSpawn(
     short PositionY,
     int MaxHp,
     int MaxMp,
-    byte Speed);
+    byte Speed,
+    string NamePrefix = "");

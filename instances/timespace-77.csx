@@ -6,7 +6,7 @@
 // - The bonus mark (effect 826) sits on the monster the trace first showed it on.
 public class TimeSpace77 : TimeSpaceScript
 {
-    public TimeSpace77() : base(77, "Seli-Lusha")
+    public TimeSpace77() : base(77, LanguageKey.TIMESPACE_77_TITLE)
     {
         Levels(79, 99);
         Start(17, 15);

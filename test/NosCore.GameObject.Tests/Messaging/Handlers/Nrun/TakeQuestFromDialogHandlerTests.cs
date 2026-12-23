@@ -38,6 +38,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             new() { QuestId = 6332, QuestType = QuestType.Dialog1, LevelMin = 80, LevelMax = 99 },
             new() { QuestId = 6839, QuestType = QuestType.Dialog1, LevelMin = 80, LevelMax = 99 },
             new() { QuestId = 7090, QuestType = QuestType.Dialog1, LevelMin = 80, LevelMax = 99 },
+            new() { QuestId = 2000, QuestType = QuestType.Dialog1, LevelMin = 1, LevelMax = 99, QuestLineId = 2000, NextQuestId = 2001 },
+            new() { QuestId = 2001, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99, QuestLineId = 2000, NextQuestId = 2002 },
+            new() { QuestId = 2002, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99, QuestLineId = 2000 },
         ];
 
         [TestInitialize]
@@ -58,6 +61,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = QuestGiverDialog, Runner = NrunRunnerType.GetQuestASpecialEnergy, Argument = 6332 },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = QuestGiverDialog, Runner = NrunRunnerType.GetQuestTheTalkingMouse, Argument = 6839 },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = QuestGiverDialog, Runner = NrunRunnerType.GetQuestACuriousRabbit, Argument = 7090 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = QuestGiverDialog, Runner = NrunRunnerType.GetXSPQuest, Argument = 2000 },
             });
             World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             QuestGiver = NpcWithDialog(1, QuestGiverDialog);
@@ -192,6 +196,54 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
             Assert.AreEqual(Game18NConstString.AlreadyCompletingSameQuestType, Session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AskingForADoneQuestHandsOutTheFirstOneAfterItStillToDo()
+        {
+            GivenDoneQuests(2000, 2001);
+
+            await TakeChainAsync();
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 2002), Times.Once);
+            QuestService.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task AChainDoneToItsEndHandsOutNothing()
+        {
+            GivenDoneQuests(2000, 2001, 2002);
+
+            await TakeChainAsync();
+
+            QuestService.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task ADoneRingOfQuestsHandsOutNothing()
+        {
+            Quests.Single(q => q.QuestId == 2002).NextQuestId = 2000;
+            GivenDoneQuests(2000, 2001, 2002);
+
+            await TakeChainAsync();
+
+            QuestService.VerifyNoOtherCalls();
+        }
+
+        private Task TakeChainAsync() => World.Create<TakeQuestFromDialogHandler>()
+            .HandleAsync(Session, QuestGiver, new NrunPacket { Runner = NrunRunnerType.GetXSPQuest, Type = 2000 });
+
+        private void GivenDoneQuests(params short[] questIds)
+        {
+            foreach (var questId in questIds)
+            {
+                Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+                {
+                    QuestId = questId,
+                    CompletedOn = Instant.FromUtc(2026, 1, 1, 0, 0),
+                    Quest = new GameObject.Services.QuestService.Quest { QuestId = questId, QuestLineId = 2000, QuestObjectives = [] },
+                });
+            }
         }
 
         [TestMethod]

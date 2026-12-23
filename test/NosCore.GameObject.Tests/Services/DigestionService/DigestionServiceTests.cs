@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.DigestionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -170,16 +171,35 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         }
 
         [TestMethod]
-        public async Task DeathEmptiesBothSchedules()
+        public async Task DeathEmptiesTheFoodButKeepsTheSnack()
         {
-            await new Spec("Nothing keeps digesting on a dead character")
-                .Given(FoodOwes_Hp_MpPerTick, 140, 0)
+            await new Spec("A dead character heals nothing and loses the meal; the snack goes on once they are back")
+                .Given(CharacterHas_Hp_Mp, 100, 100)
+                .And(FoodOwes_Hp_MpPerTick, 140, 0)
                 .And(SnackOwes_Hp_MpPerTick, 50, 0)
                 .And(TheCharacterDies)
                 .And(_SecondsPass, 2)
+                .AndAsync(TheMapTicks)
+                .And(HpShouldBe_, 100)
+                .And(TheFoodScheduleShouldBeEmpty)
+                .And(TheCharacterComesBack)
                 .WhenAsync(TheMapTicks)
-                .Then(TheFoodScheduleShouldBeEmpty)
-                .And(TheSnackScheduleShouldBeEmpty)
+                .Then(HpShouldBe_, 150)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRhythmGoesOnWithNothingToDigest()
+        {
+            await new Spec("A snack eaten a second after an empty tick heals a second later, not two")
+                .Given(CharacterHas_Hp_Mp, 100, 100)
+                .And(_SecondsPass, 2)
+                .AndAsync(TheMapTicks)
+                .And(_SecondsPass, 1)
+                .And(SnackOwes_Hp_MpPerTick, 50, 0)
+                .And(_SecondsPass, 1)
+                .WhenAsync(TheMapTicks)
+                .Then(HpShouldBe_, 150)
                 .ExecuteAsync();
         }
 
@@ -296,7 +316,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
 
         private void FoodOwes_Hp_MpPerTick(int hp, int mp) => _digestion.Food.Add(hp, mp);
 
-        private void SnackOwes_Hp_MpPerTick(int hp, int mp) => _digestion.Snack.Add(hp, mp);
+        private void SnackOwes_Hp_MpPerTick(int hp, int mp) => _digestion.Snack.Add(hp * DigestionSchedule.TickCount, mp * DigestionSchedule.TickCount);
 
         private void _SecondsPass(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
 
@@ -304,6 +324,8 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
             World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
 
         private void TheCharacterStandsUp() => _session.Character.IsSitting = false;
+
+        private void TheCharacterComesBack() => _session.Character.IsAlive = true;
 
         private void TheCharacterDies() => _session.Character.IsAlive = false;
 
@@ -349,7 +371,5 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
         private void NoBarRefreshShouldBeSent() => Assert.IsFalse(_session.LastPackets.OfType<StatPacket>().Any());
 
         private void TheFoodScheduleShouldBeEmpty() => Assert.IsTrue(_digestion.Food.IsEmpty);
-
-        private void TheSnackScheduleShouldBeEmpty() => Assert.IsTrue(_digestion.Snack.IsEmpty);
     }
 }

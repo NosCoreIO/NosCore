@@ -9,8 +9,8 @@ using System.Linq;
 
 namespace NosCore.GameObject.Services.DigestionService
 {
-    // What is still owed on each of the next five ticks. An item spreads its value evenly over
-    // the five, so overlapping items simply add up slot by slot.
+    // What food still owes on each of the next five ticks. A meal spreads its value evenly over
+    // the five, so overlapping meals simply add up slot by slot.
     public sealed class DigestionSchedule
     {
         public const int TickCount = 5;
@@ -31,9 +31,6 @@ namespace NosCore.GameObject.Services.DigestionService
 
         public bool WouldExceed(int hpPerTick, int mpPerTick, int cap) =>
             Enumerable.Range(0, TickCount).Any(i => _hp[i] + hpPerTick > cap || _mp[i] + mpPerTick > cap);
-
-        public bool WouldReach(int hpPerTick, int mpPerTick, int limit) =>
-            !IsEmpty && Enumerable.Range(0, TickCount).Any(i => _hp[i] + hpPerTick >= limit || _mp[i] + mpPerTick >= limit);
 
         public (int Hp, int Mp) Tick(int cap = int.MaxValue)
         {

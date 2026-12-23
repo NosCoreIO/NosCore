@@ -4,9 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
+using NosCore.Database;
+using NosCore.Database.Entities;
+using NosCore.Database.Mapping;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
@@ -15,6 +21,7 @@ using NosCore.Parser.Parsers;
 using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -79,6 +86,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AMonsterKeepsTheTalkItIsShownWith()
+        {
+            var packets = new List<IPacket>
+            {
+                Captured.Arrival(5),
+                Captured.Monster(1, 1001, 102, 154, dialog: 99),
+                Captured.Monster(2, 1002, 110, 110)
+            };
+
+            var parser = new MapMonsterParser(_mapMonsterDaoMock.Object, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertMapMonsterAsync(packets);
+
+            Assert.AreEqual((short?)99, _savedMonsters.Single(m => m.MapMonsterId == 1001).Dialog);
+            Assert.IsNull(_savedMonsters.Single(m => m.MapMonsterId == 1002).Dialog);
+        }
+
+        [TestMethod]
         public async Task MapMonsterParser_ParsesMultipleMonsters()
         {
             var packets = new List<IPacket>
@@ -123,6 +147,40 @@ namespace NosCore.Parser.Tests
             await parser.InsertMapMonsterAsync(packets);
 
             Assert.AreEqual(0, _savedMonsters.Count);
+        }
+
+        [TestMethod]
+        public async Task MapMonsterParser_RemovesAMonsterTheCaptureNoLongerShows()
+        {
+            var monsters = InMemoryMonsters();
+            await monsters.TryInsertOrUpdateAsync(new[]
+            {
+                new MapMonsterDto { MapMonsterId = 1001, MapId = 1, VNum = 1, MapX = 100, MapY = 100 },
+                new MapMonsterDto { MapMonsterId = 1500, MapId = 1, VNum = 1, MapX = 104, MapY = 101 },
+            }).OrThrowAsync();
+
+            await new MapMonsterParser(monsters, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object)
+                .InsertMapMonsterAsync([Captured.Arrival(1), Captured.Monster(1, 1001, 100, 100, 2)]);
+
+            CollectionAssert.AreEqual(new[] { 1001 }, monsters.LoadAll().Select(s => s.MapMonsterId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task MapMonsterParser_WithoutACaptureTheStoredMonstersStay()
+        {
+            var monsters = InMemoryMonsters();
+            await monsters.TryInsertOrUpdateAsync(new[] { new MapMonsterDto { MapMonsterId = 1001, MapId = 1, VNum = 1, MapX = 100, MapY = 100 } }).OrThrowAsync();
+
+            await new MapMonsterParser(monsters, _npcMonsterDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object).InsertMapMonsterAsync([]);
+
+            Assert.AreEqual(1, monsters.LoadAll().Count());
+        }
+
+        private static IDao<MapMonsterDto, int> InMemoryMonsters()
+        {
+            var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+            return new Dao<MapMonster, MapMonsterDto, int>(NullLogger<Dao<MapMonster, MapMonsterDto, int>>.Instance, TestLocalizers.DaoLog,
+                () => new NosCoreContext(options), (IDaoMapper<MapMonster, MapMonsterDto>)(object)EntityMapper.Instance);
         }
 
         [TestMethod]

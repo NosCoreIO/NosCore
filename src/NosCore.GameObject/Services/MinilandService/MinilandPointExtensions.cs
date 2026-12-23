@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using NodaTime;
 using System;
 using NosCore.Data.Dto;
@@ -12,16 +13,6 @@ namespace NosCore.GameObject.Services.MinilandService
 {
     public static class MinilandPointExtensions
     {
-        public const long DailyMinilandPoints = 2000;
-
-        public const long BaseMinigameRewardCost = 100;
-
-        public const int ReputationPerVisit = 2;
-
-        public const int MinimumCouponRepair = 300;
-
-        public static int MinigameDurabilityCost(byte rewardLevel) => 10 + 5 * rewardLevel;
-
         public static Instant LastDailyReset(Instant now)
         {
             return now.InUtc().Date.AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
@@ -29,21 +20,18 @@ namespace NosCore.GameObject.Services.MinilandService
 
         // Points are not topped up: whatever is left at the reset is replaced by the daily allowance.
         // Returns the reputation the closed day's visits earned the owner, or null when no reset was due.
-        public static long? RefreshDailyPoints(this MinilandDto miniland, Instant now)
+        public static long? RefreshDailyPoints(this MinilandDto miniland, Instant now, IMinilandPointService points)
         {
             if (miniland.MinilandPointRefreshedAt >= LastDailyReset(now))
             {
                 return null;
             }
 
-            var earned = (long)miniland.DailyVisitCount * ReputationPerVisit;
-            miniland.MinilandPoint = DailyMinilandPoints;
+            var earned = (long)miniland.DailyVisitCount * points.ReputationPerVisit;
+            miniland.MinilandPoint = points.DailyPoints;
             miniland.DailyVisitCount = 0;
             miniland.MinilandPointRefreshedAt = now;
             return earned;
         }
-
-        public static long MinigameRewardCost(int reductionPercent) =>
-            BaseMinigameRewardCost * Math.Max(0, 100 - reductionPercent) / 100;
     }
 }

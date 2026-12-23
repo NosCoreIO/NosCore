@@ -8,9 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Configuration;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -42,6 +40,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private IItemGenerationService _itemProvider;
         private GameObject.Services.InventoryService.Inventory _items = new();
         private IInventoryService _service;
+        private IInventoryMoveService _moves;
         private InventoryHolder _holder => new(_items, []);
 
         [TestInitialize]
@@ -57,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             });
             _itemProvider = World.GenerateItemProvider();
             _service = World.Create<GameObject.Services.InventoryService.InventoryService>();
+            _moves = World.Create<InventoryMoveService>();
         }
 
         [TestMethod]
@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             List<InventoryItemInstance>? otherResult = [];
             WhenReading(() => true, () => otherResult = _service.AddItemToPocket(_holder, otherWriter, NoscorePocketType.Main, 1));
 
-            _service.TryMoveItem(_holder, NoscorePocketType.Main, 0, 10, 1, out _, out _);
+            _moves.TryMoveItem(_holder, NoscorePocketType.Main, 0, 10, 1, out _, out _);
             TheOtherWriterRan();
 
             Assert.AreEqual(1, moved.Slot);

@@ -17,6 +17,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -643,7 +644,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private async Task TheSignUpClosesOnARaidAsync()
         {
             await TheSignUpClosesAsync();
-            await UntilAsync(() => _run is { HasStarted: true });
+            await UntilAsync(() => _run is { IsUnderWay: true });
             _map.MapInstanceType = MapInstanceType.BushiKingDefenceInstance;
             // Queued behind the start, so the script's countdown has reached the host once this returns.
             await Run.RunHostAsync(() => Task.CompletedTask);
@@ -662,7 +663,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             await TheSignUpClosesOnARaidAsync();
         }
 
-        private void Player_IsTransformed(int player) => _players[player].Character.UseSp = true;
+        private void Player_IsTransformed(int player) => Assert.IsTrue(_players[player].Character.Transform());
 
         private async Task TheWaitRunsDownTo_SecondsAsync(int left)
         {

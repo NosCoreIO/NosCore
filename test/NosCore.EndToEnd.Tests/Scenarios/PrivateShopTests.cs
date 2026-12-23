@@ -447,6 +447,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await bob.SendAsync(Buy(alice, 4));
 
+                await bob.ExpectSinceAsync(refused, Memo(SMemoType.FailPlayer, Game18NConstString.RemainingItemInsuficiant), "the notice that too few are left");
+                await bob.ExpectSinceAsync<NInvPacket>(refused, _ => true, "the shelf as it is now");
                 Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(refused, Moves, TimeSpan.FromSeconds(1)),
                     "nothing reaches the buyer");
                 Assert.IsFalse(alice.Since(asked).Any(Moves), "the seller is told of no sale");

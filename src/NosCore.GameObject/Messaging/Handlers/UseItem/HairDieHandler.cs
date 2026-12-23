@@ -7,14 +7,12 @@
 using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Networking;
-using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 
@@ -22,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Magical)]
-    public sealed class HairDieHandler(IInventoryService inventoryService, IRandomProvider random)
+    public sealed class HairDieHandler(IInventoryService inventoryService, IRandomProvider random, IPlayerRefreshService playerRefresh)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -36,11 +34,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var session = evt.ClientSession;
-            if (session.Character.IsVehicled)
-            {
-                return;
-            }
-
             if (isColor)
             {
                 var next = item.EffectValue == 99
@@ -58,9 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     : HairStyleType.HairStyleA;
             }
 
-            await session.SendPacketAsync(session.Character.GenerateEq());
-            await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateIn(string.Empty));
-
+            await playerRefresh.ShowAsync(session.Character, PlayerChange.Hair);
             await session.Character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }

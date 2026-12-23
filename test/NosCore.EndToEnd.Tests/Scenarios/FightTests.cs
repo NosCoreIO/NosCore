@@ -423,35 +423,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 62, 66);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
-            var tried = Stopwatch.StartNew();
 
-            while (true)
+            var watched = bob.Mark();
+            await alice.SendAsync(Cast(WorldData.RushSkillCastId, WorldData.SturdyMonster));
+            await bob.ExpectSinceAsync<SuPacket>(watched, HitBy(alice, WorldData.SturdyMonster), "the charge");
+
+            var slide = await bob.ExpectSinceAsync<GuriForcedMovePacket>(watched, p => p.VisualId == alice.CharacterId, "Alice sliding");
+            PacketAssert.AreEqual(new GuriForcedMovePacket
             {
-                var watched = bob.Mark();
-                var cast = alice.Mark();
-                await alice.SendAsync(Cast(WorldData.RushSkillCastId, WorldData.SturdyMonster));
-                var hit = await bob.ExpectSinceAsync<SuPacket>(watched, HitBy(alice, WorldData.SturdyMonster), "the charge");
-                if (hit.Damage != 0)
-                {
-                    var slide = await bob.ExpectSinceAsync<GuriForcedMovePacket>(watched, p => p.VisualId == alice.CharacterId, "Alice sliding");
-                    PacketAssert.AreEqual(new GuriForcedMovePacket
-                    {
-                        VisualType = VisualType.Player,
-                        VisualId = alice.CharacterId,
-                        X = 60,
-                        Y = 61,
-                        Unknown6 = 2,
-                        Unknown8 = 11,
-                        IsPlayer = true,
-                    }, slide);
-                    Assert.IsTrue(await bob.NoneSinceAsync<TpPacket>(watched, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
-                        "no snap to the cell");
-                    return;
-                }
-
-                Assert.IsTrue(tried.Elapsed < TimeSpan.FromSeconds(30), "no charge landed in thirty seconds");
-                await alice.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == WorldData.RushSkillCastId, "the skill ready again");
-            }
+                VisualType = VisualType.Player,
+                VisualId = alice.CharacterId,
+                X = 60,
+                Y = 61,
+                Unknown6 = 2,
+                Unknown8 = 13,
+                IsPlayer = true,
+            }, slide);
+            Assert.IsTrue(await bob.NoneSinceAsync<TpPacket>(watched, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "no snap to the cell");
         }
 
         [TestMethod]
@@ -502,6 +491,139 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await bob.NoneSinceAsync<IPacket>(struck, p => p is SuPacket { VisualType: VisualType.Player, TargetVisualType: VisualType.Player } hit
                 && hit.VisualId == alice.CharacterId && hit.TargetId == bob.CharacterId || p is StatPacket { Hp: < MostHp }, TimeSpan.FromSeconds(2)),
                 "Bob is not hit");
+        }
+
+        [TestMethod]
+        public async Task AMonsterStillHittingItsTargetKeepsItWithoutNoticingItAgain()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 70, 51, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            Func<EffectPacket, bool> noticed = p => p.EffectType == VisualType.Monster && p.VisualEntityId == WorldData.Pester && p.Id == 5000;
+            await alice.ExpectSinceAsync(0, noticed, "the pester noticing Alice");
+            await alice.ExpectSinceAsync<SuPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Pester
+                && p.TargetId == alice.CharacterId, "the pester hitting her");
+
+            for (var second = 0; second < 30; second++)
+            {
+                await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(1));
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            Assert.AreEqual(1, alice.Received.OfType<EffectPacket>().Count(noticed), "the pester noticed her once");
+        }
+
+        [TestMethod]
+        public async Task AMonstersSkillLandsOnceItsWindUpIsOver()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 6, 8, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<CtPacket>(0, WindingUp(WorldData.Caster, alice), "the caster winding up its skill");
+            var woundUp = alice.Mark();
+
+            await AdvanceAsync(ownClock, TimeSpan.FromSeconds(3));
+
+            await alice.ExpectSinceAsync<SuPacket>(woundUp, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
+                && p.SkillVnum == WorldData.CasterSkill && p.TargetId == alice.CharacterId, "the skill landing on her");
+        }
+
+        [TestMethod]
+        public async Task AMonsterKilledDuringItsWindUpLandsNothing()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 6, 22, c => c.Level = 90);
+            await using var alice = Harness.Client(player, channel: ownClock);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<CtPacket>(0, WindingUp(WorldData.SecondCaster, alice), "the caster winding up its skill");
+
+            var kill = Steps.KillAsync(alice, WorldData.SecondCaster);
+            while (!kill.IsCompleted)
+            {
+                await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromMilliseconds(100));
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+
+            await kill;
+            var fell = alice.Mark();
+            await AdvanceAsync(ownClock, TimeSpan.FromSeconds(3));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<SuPacket>(fell, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.SecondCaster
+                && p.SkillVnum == WorldData.CasterSkill, TimeSpan.FromSeconds(1)), "the fallen caster's skill never lands");
+        }
+
+        private static Func<CtPacket, bool> WindingUp(long caster, TestClient target) => p => p.VisualType == VisualType.Monster
+            && p.VisualId == caster && p.SkillId == WorldData.CasterSkill && p.TargetId == target.CharacterId;
+
+        // A wind-up waits on the channel's clock from the moment it starts, which may come after one move.
+        private async Task AdvanceAsync(int channel, TimeSpan by)
+        {
+            for (var moved = TimeSpan.Zero; moved < by; moved += TimeSpan.FromMilliseconds(500))
+            {
+                await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromMilliseconds(500));
+                await Task.Delay(TimeSpan.FromMilliseconds(150));
+            }
+        }
+
+        [TestMethod]
+        public async Task AHealingSkillHealsTheFriendItIsAimedAt()
+        {
+            const int wounded = 100;
+            var healer = await Harness.AddPlayerAsync("Alice");
+            await Harness.TeachAsync(healer, WorldData.HealingSkill);
+            var friend = await Harness.AddPlayerAsync("Bob", x: 82, configure: c => c.Hp = wounded);
+            await Harness.GiveBuffAsync(friend, WorldData.NoRestCard, 600);
+            await using var alice = await Harness.EnterAsync(healer);
+            await using var bob = await Harness.EnterAsync(friend);
+            var healed = bob.Mark();
+
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.HealingSkillCastId, TargetVisualType = VisualType.Player, TargetId = bob.CharacterId
+            });
+
+            Assert.AreEqual(wounded + WorldData.HealingSkillHp,
+                (await bob.ExpectSinceAsync<StatPacket>(healed, p => p.Hp != wounded, "Bob's HP after the healing")).Hp);
+        }
+
+        // The client counts a cooldown from its own press, so the next one reaches the server a little early.
+        [TestMethod]
+        public async Task ASkillPressedJustBeforeItsCooldownEndsIsCast()
+        {
+            const int attempts = 5;
+            for (var attempt = 0; attempt < attempts; attempt++)
+            {
+                if (await CastsBeforeTheCooldownEndsAsync())
+                {
+                    return;
+                }
+            }
+
+            Assert.Fail("No second cast could be shown to start before the cooldown ended.");
+        }
+
+        // The channel's clock keeps running, so on a slow machine the second press can come after the cooldown: false then.
+        private static async Task<bool> CastsBeforeTheCooldownEndsAsync()
+        {
+            const int ownClock = 1;
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 60, 61);
+            await Harness.TeachAsync(player, WorldData.SlowSkill);
+            await using var alice = await Harness.EnterAsync(player, ownClock);
+            var cast = alice.Mark();
+            var sincePress = Stopwatch.StartNew();
+            await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
+            await alice.ExpectSinceAsync(cast, HitBy(alice, WorldData.SturdyMonster), "the first cast");
+            await alice.ExpectSinceAsync<StatPacket>(cast, p => p.Mp < MostMp, "the MP it cost");
+            var early = alice.Mark();
+
+            var jump = WorldData.SlowSkillCooldown - TimeSpan.FromMilliseconds(300);
+            await Harness.Stack.AdvanceClockAsync(ownClock, jump);
+            await alice.SendAsync(Cast(WorldData.SlowSkillCastId, WorldData.SturdyMonster));
+            await alice.ExpectSinceAsync<CtPacket>(early, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId, "the second cast");
+
+            return sincePress.Elapsed + jump < WorldData.SlowSkillCastTime + WorldData.SlowSkillCooldown;
         }
     }
 }

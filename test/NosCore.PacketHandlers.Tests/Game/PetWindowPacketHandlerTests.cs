@@ -14,6 +14,7 @@ using NosCore.Packets;
 using NosCore.Packets.ClientPackets;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ClientPackets.Player;
+using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
@@ -87,11 +88,20 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task RefreshingThePetWindowGetsNoReply()
+        public async Task TheClientsListRequestGetsTheSlotsThenTheRoster()
         {
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            var partner = TestMates.Partner(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            _session.Character.Mates[partner.MateTransportId] = partner;
+
             await World.Create<ScpCtsPacketHandler>().ExecuteAsync(new ScpCtsPacket(), _session);
 
-            Assert.AreEqual(0, _session.LastPackets.Count, "the recording shows no answer to sc_p_cts");
+            var sent = _session.LastPackets.ToList();
+            Assert.IsInstanceOfType(sent[0], typeof(ScPStcPacket), "the slot counts come first");
+            Assert.IsInstanceOfType(sent[1], typeof(PclearPacket), "then the list, after a p_clear");
+            Assert.AreEqual(1, sent.OfType<ScpPacket>().Count());
+            Assert.AreEqual(1, sent.OfType<ScnPacket>().Count());
         }
     }
 }

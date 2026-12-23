@@ -22,8 +22,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
     private const string WorldEntryStep = "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep";
     private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
+    private const string MapArrivalStep = "NosCore.GameObject.Services.MapChangeService.Arrival.IMapArrivalStep";
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
     private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
+    private const string StandingCardRule = "NosCore.GameObject.Services.BattleService.StandingCards.IStandingCardRule";
+    private const string KillLoot = "NosCore.GameObject.Services.BattleService.KillRewards.IKillLoot";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
     private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
     private const string HubClientSuffix = "HubClient";
@@ -75,8 +78,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var upgradeOperation = compilation.GetTypeByMetadataName(UpgradeOperation);
         var worldEntryStep = compilation.GetTypeByMetadataName(WorldEntryStep);
         var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
+        var mapArrivalStep = compilation.GetTypeByMetadataName(MapArrivalStep);
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
         var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
+        var standingCardRule = compilation.GetTypeByMetadataName(StandingCardRule);
+        var killLoot = compilation.GetTypeByMetadataName(KillLoot);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
         var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
 
@@ -155,6 +161,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
                 registrations.Add(new Registration(Display(characterPart), Display(type), Lifetime.Transient));
             }
 
+            if (mapArrivalStep is not null && Implements(type, mapArrivalStep))
+            {
+                registrations.Add(new Registration(Display(mapArrivalStep), Display(type), Lifetime.Transient));
+            }
+
             if (scriptVerbHandler is not null && Implements(type, scriptVerbHandler))
             {
                 registrations.Add(new Registration(Display(scriptVerbHandler), Display(type), Lifetime.Singleton));
@@ -163,6 +174,16 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (monsterBehaviour is not null && Implements(type, monsterBehaviour))
             {
                 registrations.Add(new Registration(Display(monsterBehaviour), Display(type), Lifetime.Singleton));
+            }
+
+            if (standingCardRule is not null && Implements(type, standingCardRule))
+            {
+                registrations.Add(new Registration(Display(standingCardRule), Display(type), Lifetime.Singleton));
+            }
+
+            if (killLoot is not null && Implements(type, killLoot))
+            {
+                registrations.Add(new Registration(Display(killLoot), Display(type), Lifetime.Singleton));
             }
 
             if (questReward is not null && Implements(type, questReward))

@@ -100,6 +100,18 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         }
 
         [TestMethod]
+        public async Task DisconnectSaveIsTriedAgainWhenItIsRefused()
+        {
+            await new Spec("Disconnect save is tried again when the database refuses it")
+                .Given(TheDatabaseRefusesTheNextSave)
+                .When(TheSessionDisconnects)
+                .Then(TheSessionIsStillLeaving)
+                .WhenAsync(TimePassesUntilTheSessionHasLeft)
+                .Then(TheCharacterShouldHaveBeenSavedOnTheSecondAttempt)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ExpiredBonusesAreRemovedAfterThePacketInProgress()
         {
             await new Spec("Expired bonuses are removed after the packet in progress")
@@ -111,6 +123,19 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .Then(TheBonusShouldBeRemoved)
                 .ExecuteAsync();
         }
+
+        private void TheDatabaseRefusesTheNextSave() =>
+            SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(() => ++Saves > 1);
+
+        private void TheSessionIsStillLeaving() => Assert.IsFalse(Job.IsCompleted);
+
+        private async Task TimePassesUntilTheSessionHasLeft()
+        {
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await Job.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        private void TheCharacterShouldHaveBeenSavedOnTheSecondAttempt() => Assert.AreEqual(2, Saves);
 
         private async Task APacketIsBeingHandled()
         {
@@ -132,7 +157,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
         private Task TheSessionIsHandedToAnotherChannel() => Session.HandOverAsync();
 
-        private void TheSessionIsOnTheCharacterScreen() => Session.ClearPlayerEntity();
+        private void TheSessionIsOnTheCharacterScreen() => Session = World.SignInAgain(Session);
 
         private Task ThePeriodicSaveRunsToTheEnd()
         {

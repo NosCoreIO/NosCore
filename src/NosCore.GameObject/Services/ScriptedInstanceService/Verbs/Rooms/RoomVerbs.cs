@@ -29,7 +29,13 @@ public sealed record DropWaveVerb(int Room, byte Wave);
 
 public sealed record ThrowVerb(int Room, Spot Around, int Spread, ItemPile[] Piles);
 
+public sealed record ThrowWhereFellVerb(int Room, short VNum, int Spread, ItemPile[] Piles);
+
 public sealed record PlaceItemVerb(int Room, short VNum, Spot At);
 
 // Without VNum, every living monster of the room goes.
 public sealed record DismissVerb(int Room, short? VNum = null);
+
+public sealed record WhereIsQuery(int Room, short VNum);
+
+public sealed record RandomPlayerCellQuery(int Room);

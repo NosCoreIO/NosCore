@@ -9,6 +9,7 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -21,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.ChangeFaction)]
 public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
-    IItemDeliveryService itemDelivery)
+    IItemDeliveryService itemDelivery, IFactionService factionService)
 {
     private const int IndividualAngelEgg = 1;
     private const int IndividualDemonEgg = 2;
@@ -39,7 +40,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
 
         var session = evt.ClientSession;
         var character = session.Character;
-        if (character.InExchangeOrShop || character.Hp <= 0
+        if (character.Hp <= 0
             || character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)?.ItemInstanceId
                 != evt.InventoryItem.ItemInstanceId || evt.InventoryItem.ItemInstance.Amount <= 0)
         {
@@ -71,17 +72,18 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             return;
         }
 
-        await session.SendPacketAsync(evt.InventoryItem.GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
+        await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)
+            .GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
         if (!forFamily)
         {
-            await character.ChangeFactionAsync(faction);
+            await factionService.ChangeAsync(character, faction);
             return;
         }
 
         if (character.Family is { } family
             && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
         {
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
             return;
         }
 

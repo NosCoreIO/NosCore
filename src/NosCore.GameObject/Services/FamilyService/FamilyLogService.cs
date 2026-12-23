@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 FourthArgument = ArgumentAt(arguments, 3),
                 Timestamp = clock.GetCurrentInstant()
             });
-            await pubSubHub.SendMessageAsync(new FamilyHistoryChangedData { FamilyId = familyId });
+            await pubSubHub.AnnounceAsync(new FamilyHistoryChangedData { FamilyId = familyId });
         }
 
         public async Task<IReadOnlyList<FamilyLogDto>> GetHistoryAsync(long familyId) =>

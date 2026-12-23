@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Attributes;
@@ -24,10 +25,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using NosCore.Core.Observability;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Networking.ClientSession;
 
-public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder)
+public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder,
+        IPlayerActionLogService playerActionLog, ISerializer packetSerializer)
     : IPacketHandlingStrategy
 {
     public async Task HandlePacketAsync(IPacket packet, ClientSession session, bool isFromNetwork)
@@ -178,29 +182,23 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return true;
         }
 
-        if (session.HasSelectedCharacter && (attr.Scopes & Scope.InTrade) == 0 && session.Character.InExchangeOrShop)
-        {
-            logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], packet.Header);
-            Refused("in_shop");
-            return false;
-        }
-
         var isMfa = packet is GuriPacket guri && guri.Type == GuriPacketType.TextInput && guri.Argument == 3 && guri.VisualId == 0;
-        if (session.IsAuthenticated && !session.Auth.MfaValidated && session.HasAccount && session.Account.MfaSecret != null && !isMfa)
+        if (session.AwaitsCode && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_REFUSED_BEFORE_MFA], packet.Header);
             Refused("before_mfa");
             return false;
         }
 
-        if (!session.HasSelectedCharacter && (attr.Scopes & Scope.OnCharacterScreen) == 0 && !isMfa)
+        var hasNoCharacter = session.Life.State is SessionState.SigningIn or SessionState.AwaitingCode or SessionState.ChoosingCharacter;
+        if (hasNoCharacter && (attr.Scopes & Scope.OnCharacterScreen) == 0 && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_USED_WITHOUT_CHARACTER], packet.Header);
             Refused("without_character");
             return false;
         }
 
-        if (session.HasSelectedCharacter && (attr.Scopes & Scope.InGame) == 0)
+        if (!hasNoCharacter && (attr.Scopes & Scope.InGame) == 0)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_USED_WHILE_IN_GAME], packet.Header);
             Refused("in_game");
@@ -235,6 +233,13 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
         {
             logger.LogDebug(logLanguage[LogLanguageKey.PACKET_REFUSED_WHILE_DEAD], packet.Header);
             Refused("dead");
+            return false;
+        }
+
+        if (character.InExchangeOrShop && (attr.Scopes & Scope.InTrade) == 0)
+        {
+            logger.LogWarning(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], packet.Header);
+            Refused("in_shop");
             return false;
         }
 
@@ -291,7 +296,33 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
                     return false;
                 }
 
-                return await ExecuteOnMapAsync(handler, packet, session, attr);
+                var wasInGame = session.Life.State == SessionState.InGame;
+                try
+                {
+                    if (!await ExecuteOnMapAsync(handler, packet, session, attr))
+                    {
+                        return false;
+                    }
+                }
+                // Signing in and entering the world cannot go on without the master, a player already in it can.
+                catch (MasterUnavailableException ex) when (wasInGame && session.Life.State == SessionState.InGame)
+                {
+                    logger.LogWarning(ex, logLanguage[LogLanguageKey.PACKET_NEEDS_THE_MASTER], packet.Header);
+                    Refused("master_unavailable");
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SorryThisIsCurrentlyUnavailable));
+                    return false;
+                }
+
+                // Recorded under the lock, while the character that ran the command is still the session's.
+                if (attr is CommandPacketHeaderAttribute && session.HasPlayerEntity)
+                {
+                    playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.CommandUsed)
+                    {
+                        Command = packetSerializer.Serialize(packet)
+                    });
+                }
+
+                return true;
             }
         }
 

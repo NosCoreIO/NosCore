@@ -96,5 +96,32 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 p => p.QuestSubPackets.Any(q => q.QuestId == WorldData.FishermanDailyQuest), TimeSpan.FromSeconds(1)),
                 "the daily quest was handed out again");
         }
+
+        [TestMethod]
+        public async Task AButtonWhoseQuestIsDoneHandsOutTheNextOneOfItsChain()
+        {
+            var player = await Harness.AddPlayerAsync("Dave", x: WorldData.FishermanX, y: WorldData.FishermanY + 1);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                context.Add(new CharacterQuest
+                {
+                    Id = Guid.NewGuid(), CharacterId = player.CharacterId, QuestId = WorldData.FishermanQuest,
+                    CompletedOn = SystemClock.Instance.GetCurrentInstant()
+                });
+                await context.SaveChangesAsync();
+            }
+
+            await using var dave = await TalkingToTheFishermanAsync(player);
+            var asked = dave.Mark();
+
+            await dave.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Type = WorldData.FishermanQuest, VisualType = VisualType.Npc,
+                VisualId = WorldData.Fisherman
+            });
+
+            await dave.ExpectSinceAsync<QstlistPacket>(asked,
+                p => p.QuestSubPackets.Any(q => q.QuestId == WorldData.FishermanNextQuest), "the chain's next quest in the quest window");
+        }
     }
 }

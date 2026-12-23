@@ -12,7 +12,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 [HandlesBCard(BCardEffect.ElementFireDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseDamageFireIncreased)]
 [HandlesBCard(BCardEffect.IncreaseDamageFireDecreased, Reduces = true)]
-public sealed class FireElementPoints : IBCardStatEffect
+public sealed class FireElementPoints : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ElementFire += context.Value;
 }

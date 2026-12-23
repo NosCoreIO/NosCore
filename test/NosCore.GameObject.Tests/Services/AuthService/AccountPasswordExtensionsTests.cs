@@ -53,6 +53,17 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         }
 
         [TestMethod]
+        public async Task AStoredBcryptHashStillMatches()
+        {
+            await new Spec("A password hashed with bcrypt before the library changed still matches")
+                .Given(TheConfiguredHasherIsBcrypt)
+                .And(TheStoredBcryptHashIs_WithSalt_, "$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW", "$2a$05$CCCCCCCCCCCCCCCCCCCCC.")
+                .When(Checking_, "U*U")
+                .Then(ItShouldMatch)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AWrongPasswordDoesNotMatch()
         {
             await new Spec("A wrong password does not match")
@@ -75,6 +86,12 @@ namespace NosCore.GameObject.Tests.Services.AuthService
         {
             Account.NewAuthSalt = salt;
             Account.NewAuthPassword = Hasher.Hash(password, salt);
+        }
+
+        private void TheStoredBcryptHashIs_WithSalt_(string hash, string salt)
+        {
+            Account.NewAuthSalt = salt;
+            Account.NewAuthPassword = hash;
         }
 
         private void Checking_(string password) => Matched = Account.MatchesPassword(Hasher, password);

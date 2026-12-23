@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Items;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.GameObject.Networking.ClientSession;
@@ -24,6 +25,9 @@ public interface IUpgradeOperation
 
     // The service the NPC whose dialog is open has to offer, when the window belongs to an NPC.
     NpcService? Service { get; }
+
+    // The scroll whose window this is; the window then shows it and offers to repeat the attempts.
+    MaterialType? WindowScroll => null;
 
     Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet);
 }

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -241,17 +242,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 It.Is<IAliveEntity>(e => e.VisualType == VisualType.Monster && e.VisualId == _monster.VisualId),
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skill)), Times.Once);
 
-        private List<(long OwnerId, short Slot)> ReadySlots()
+        private List<(long OwnerId, MateType Mate, short Slot)> ReadySlots()
         {
-            var ready = new List<(long OwnerId, short Slot)>();
-            new SkillResetSystem().TakeReadyPetSlots(_map.EcsWorld, World.Clock.GetCurrentInstant(), ready);
+            var ready = new List<(long OwnerId, MateType Mate, short Slot)>();
+            new SkillResetSystem().TakeReadyMateSlots(_map.EcsWorld, World.Clock.GetCurrentInstant(), ready);
             return ready;
         }
 
         private void NoSlotIsReadyYet() => Assert.AreEqual(0, ReadySlots().Count);
 
         private void TheMapShouldTellTheOwnerSlot_IsReady(short slot) =>
-            CollectionAssert.AreEqual(new[] { (_session.Character.CharacterId, slot) }, ReadySlots());
+            CollectionAssert.AreEqual(new[] { (_session.Character.CharacterId, MateType.Pet, slot) }, ReadySlots());
 
         private void ThePetShouldHave_Mp(int mp)
         {

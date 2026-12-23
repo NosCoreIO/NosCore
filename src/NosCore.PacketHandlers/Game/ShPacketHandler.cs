@@ -5,7 +5,7 @@
 //
 
 using System.Threading.Tasks;
-using NosCore.Data.EventPackets;
+using NosCore.Packets.ClientPackets.SheepFarm;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.SheepFarmService;

@@ -21,7 +21,18 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
     public sealed class TimeSpaceProgressHandler(IScriptedInstanceService scriptedInstanceService)
     {
         [UsedImplicitly]
-        public Task Handle(EntityDiedEvent evt)
+        public async Task Handle(EntityDiedEvent evt)
+        {
+            await VictimFellAsync(evt);
+            if (evt.Victim is not MonsterComponentBundle
+                && evt.Killer is MonsterComponentBundle { KillStep: { } killStep, MapInstance: { } map }
+                && scriptedInstanceService.GetRun(map.MapInstanceId) is { } run)
+            {
+                await run.RunStepAsync(map.MapInstanceId, killStep);
+            }
+        }
+
+        private Task VictimFellAsync(EntityDiedEvent evt)
         {
             if (evt.Victim is NpcComponentBundle { MapInstance: { } npcMap } npc)
             {
@@ -41,7 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                 ? Task.CompletedTask
                 : run.MonsterKilledAsync(mapInstance.MapInstanceId, monster.VNum, monster.IsBonus, monster.DeathStep,
                     evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel, monster.VisualId,
-                    evt.Killer.ControllingCharacterId(), monster.IsTarget);
+                    evt.Killer.ControllingCharacterId(), monster.IsTarget, new Spot(monster.PositionX, monster.PositionY));
         }
 
         // Every NPC that falls counts as lost. An escort's or a protected NPC's fall fails the run, which takes the
@@ -56,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             }
             else if (deathStep != null)
             {
-                await run.NpcFellAsync(mapInstanceId, deathStep);
+                await run.RunStepAsync(mapInstanceId, deathStep);
             }
         }
 

@@ -733,7 +733,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheFailedScoreShouldBe(EndStateType state) =>
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = state },
-                _room.LastPackets.OfType<ScoreFailedPacket>().Single());
+                _session.LastPackets.OfType<ScoreFailedPacket>().Single());
 
         private void NoClearedScoreShouldBeSent() =>
             Assert.IsFalse(_room.LastPackets.OfType<ScorePacket>().Any() || _session.LastPackets.OfType<ScorePacket>().Any());

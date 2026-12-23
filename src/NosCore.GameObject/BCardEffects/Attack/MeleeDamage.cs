@@ -8,8 +8,6 @@ using NosCore.Data.Enumerations.Buff;
 
 namespace NosCore.GameObject.BCardEffects.Attack;
 
-[HandlesBCard(BCardEffect.DamageMeleeIncreased)]
-[HandlesBCard(BCardEffect.DamageMeleeDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseMeleeAttack)]
 [HandlesBCard(BCardEffect.DecreaseMeleeAttack, Reduces = true)]
 public sealed class MeleeDamage : IBCardStatEffect

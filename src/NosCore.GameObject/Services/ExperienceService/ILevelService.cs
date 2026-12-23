@@ -13,11 +13,5 @@ namespace NosCore.GameObject.Services.ExperienceService
     public interface ILevelService
     {
         LevPacket GenerateLev(PlayerComponentBundle player);
-
-        Task SetLevelAsync(PlayerComponentBundle player, byte level);
-
-        Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel);
-
-        Task SetHeroLevelAsync(PlayerComponentBundle player, byte level);
     }
 }

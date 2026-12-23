@@ -27,7 +27,7 @@ public sealed class ReturnHomeBehaviour(IChasePathService chasePath) : IMonsterB
             return BehaviourOutcome.Idle;
         }
 
-        return await chasePath.StepTowardAsync(entity, entity.FirstX, entity.FirstY, cellsToLeave: 0)
+        return await chasePath.StepTowardAsync(entity, entity.FirstX, entity.FirstY, cellsToLeave: 0, entity.Speed)
             ? BehaviourOutcome.Driven
             : BehaviourOutcome.Idle;
     }

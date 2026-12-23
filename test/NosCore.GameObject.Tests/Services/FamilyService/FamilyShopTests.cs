@@ -9,7 +9,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.Algorithm.DignityService;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Dao;
@@ -27,14 +26,12 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using NosCore.Tests.Shared.BDD.Steps;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -143,9 +140,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns((Func<ClientSession, bool>? predicate) => predicate == null ? sessions : sessions.Where(predicate));
             var management = new FamilyManagementService(_familyService, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
-                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object);
+                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>());
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
-                management, new Mock<IVitalityService>().Object, World.Create<BattleStatsProvider>());
+                management, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
 
             _head.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>

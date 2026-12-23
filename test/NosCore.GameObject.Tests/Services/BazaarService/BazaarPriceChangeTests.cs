@@ -4,13 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Json.Patch;
+using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
@@ -18,14 +17,10 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.Tests.Shared.BDD.Steps;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -34,7 +29,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     {
         private TestWorld World;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.BazaarTradeService Trade;
+        private Mock<IBazaarListingService> Listings;
+        private BazaarDesk Trade;
         private ClientSession Session;
 
         [TestInitialize]
@@ -46,7 +42,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
-            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
+            Listings = World.Freeze<Mock<IBazaarListingService>>();
+            Trade = World.Create<BazaarDesk>();
 
             BazaarHttpClient.Setup(b => b.GetBazaar(0, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink>() {new()
@@ -72,12 +69,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                     ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 1 }
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(1, null, null, null, null, null, null, null, null)).ReturnsAsync(new List<BazaarLink>());
-            BazaarHttpClient.Setup(b => b.ModifyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(new BazaarLink
-            {
-                SellerName = Session.Character.Name,
-                BazaarItem = new BazaarItemDto { Price = 70, Amount = 1, SellerId = Session.Character.CharacterId },
-                ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 1 }
-            });
+            var characterId = Session.Character.CharacterId;
+            Listings.Setup(b => b.ChangePriceAsync(2, characterId, 70)).ReturnsAsync(true);
         }
 
         [TestMethod]
@@ -140,7 +133,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             await new Spec("Raising price above the cap without medal should be refused")
                 .WhenAsync(RaisingPriceAboveTheCapAsync)
                 .Then(ShouldReceiveMaxPriceMessage)
-                .And(PriceShouldNotBeSentToTheBazaar)
+                .And(ThePriceShouldNotBeStored)
                 .ExecuteAsync();
         }
 
@@ -158,9 +151,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             Assert.IsTrue(packet?.Type == 1 && packet?.Message == Game18NConstString.NotExceedMaxPrice);
         }
 
-        private void PriceShouldNotBeSentToTheBazaar()
+        private void ThePriceShouldNotBeStored()
         {
-            BazaarHttpClient.Verify(b => b.ModifyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+            Listings.Verify(b => b.ChangePriceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
 
         private void NoPacketShouldBeSent()

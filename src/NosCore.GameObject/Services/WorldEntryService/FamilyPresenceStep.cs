@@ -25,7 +25,7 @@ public sealed class FamilyPresenceStep(IPubSubHub pubSubHub) : IWorldEntryStep
             return Task.CompletedTask;
         }
 
-        return pubSubHub.SendMessageAsync(new FamilyMemberConnectionData
+        return pubSubHub.AnnounceAsync(new FamilyMemberConnectionData
         {
             FamilyId = family.FamilyId,
             CharacterId = character.CharacterId,

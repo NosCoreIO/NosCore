@@ -17,9 +17,12 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -27,12 +30,9 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using System.Linq;
 using System.Threading.Tasks;
 using DbEquipmentOption = NosCore.Database.Entities.EquipmentOption;
-using DbInventoryItemInstance = NosCore.Database.Entities.InventoryItemInstance;
-using DbItemInstance = NosCore.Database.Entities.ItemInstance;
 
 namespace NosCore.GameObject.Tests.Services.TransferService
 {
@@ -61,14 +61,12 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private ClientSession _first;
         private ClientSession _second;
-        private IDao<IItemInstanceDto?, Guid> _itemInstanceDao;
-        private IDao<InventoryItemInstanceDto, Guid> _inventoryDao;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
         private GameObject.Services.TransferService.TransferService _service;
         private TransferOffer _firstOffer = Nothing;
         private TransferOffer _secondOffer = Nothing;
         private List<KeyValuePair<long, IvnPacket>>? _result;
-        private Mock<IDaoTransaction> _transaction;
+        private Mock<ISaveService> _saves;
 
         private InventoryItemInstance _firstStack;
         private InventoryItemInstance _secondStack;
@@ -94,59 +92,39 @@ namespace NosCore.GameObject.Tests.Services.TransferService
                 session.Character.Inventory.Clear();
             }
 
-            var context = World.DbContextBuilder;
-            _itemInstanceDao = new Dao<DbItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            _inventoryDao = new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(
-                NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _optionDao = new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            _service = Create(new DaoTransactionScope(context), _inventoryDao);
+                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
+            World.Inject(_optionDao);
+            World.Inject<IShellOptionService>(World.Create<GameObject.Services.ShellOptionService.ShellOptionService>());
+            World.Inject(_configuration);
+            _saves = World.Freeze<Mock<ISaveService>>();
+            WhenSaving().ReturnsAsync(true);
+            _service = World.Create<GameObject.Services.TransferService.TransferService>();
         }
 
-        private GameObject.Services.TransferService.TransferService Create(IDaoTransactionScope scope,
-            IDao<InventoryItemInstanceDto, Guid> inventoryDao) =>
-            new(World.InventoryService, _configuration, NullLogger<GameObject.Services.TransferService.TransferService>.Instance,
-                World.LogLanguageLocalizer, scope, World.CharacterDao,
-                World.AccountDao, _itemInstanceDao, inventoryDao, _optionDao);
-
         [TestMethod]
-        public async Task ATransferPersistsBothCharactersTogether()
+        public async Task ATransferStoresBothCharactersTogether()
         {
-            await new Spec("A transfer writes both characters' gold, bank and items")
+            await new Spec("A transfer moves gold, bank gold and items, and stores both characters in one save")
                 .GivenAsync(FirstOffersGoldAndPartOfAStack)
                 .AndAsync(SecondOffersBankGoldAndAnArmorWithOptions)
                 .WhenAsync(Transferring)
                 .Then(TheTransferSucceeds)
-                .AndAsync(BothCharactersAreStoredWithTheirNewBalances)
-                .AndAsync(TheItemsAreStoredOnTheirNewOwners)
+                .And(BothCharactersHaveTheirNewBalances)
+                .And(TheItemsAreWithTheirNewOwners)
+                .And(BothAreStoredInOneSave)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task AFailedWriteLeavesBothCharactersUnchanged()
         {
-            await new Spec("A write that fails rolls back the transaction and both characters in memory")
+            await new Spec("A write that fails puts both characters back as they were")
                 .GivenAsync(FirstOffersGoldAndPartOfAStack)
                 .AndAsync(SecondOffersBankGoldAndAnArmorWithOptions)
-                .And(TheInventoryWriteFails)
+                .And(TheSaveFails)
                 .WhenAsync(Transferring)
                 .Then(TheTransferFails)
-                .And(NothingIsCommitted)
-                .And(BothCharactersAreAsBefore)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ADatabaseErrorFailsTheTransfer()
-        {
-            await new Spec("A database error during the write fails the transfer and leaves both characters as they were")
-                .GivenAsync(FirstOffersGoldAndPartOfAStack)
-                .AndAsync(SecondOffersBankGoldAndAnArmorWithOptions)
-                .And(TheDatabaseIsLost)
-                .WhenAsync(Transferring)
-                .Then(TheTransferFails)
-                .And(NothingIsCommitted)
                 .And(BothCharactersAreAsBefore)
                 .ExecuteAsync();
         }
@@ -157,10 +135,9 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             await new Spec("Any other error leaves both characters as they were and is not swallowed")
                 .GivenAsync(FirstOffersGoldAndPartOfAStack)
                 .AndAsync(SecondOffersBankGoldAndAnArmorWithOptions)
-                .And(TheInventoryWriteHasABug)
+                .And(TheSaveHasABug)
                 .WhenAsync(TransferringThrows)
                 .Then(TheBugReachesTheCaller)
-                .And(NothingIsCommitted)
                 .And(BothCharactersAreAsBefore)
                 .ExecuteAsync();
         }
@@ -254,8 +231,6 @@ namespace NosCore.GameObject.Tests.Services.TransferService
                 DurabilityPoint = 40
             };
             _armorEntry = World.InventoryService.AddItemToPocket(_second.Character, InventoryItemInstance.Create(_armor, _second.Character.CharacterId)).NotNull().First();
-            await _itemInstanceDao.TryInsertOrUpdateAsync(_armor).OrThrowAsync();
-            await _inventoryDao.TryInsertOrUpdateAsync(_armorEntry).OrThrowAsync();
             await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
             {
                 Id = Guid.NewGuid(), WearableInstanceId = _armor.Id, Level = 1, Type = 2, Value = 3
@@ -286,18 +261,18 @@ namespace NosCore.GameObject.Tests.Services.TransferService
         }
 
         private void FirstPicksSomethingUpWhileTheFailingWriteRuns() =>
-            WithInventoryWrite(d => d.Callback(() =>
+            WhenSaving().Callback(() =>
             {
                 _first.Character.Gold += 50;
                 _picked = World.InventoryService.AddItemToPocket(_first.Character, Stack(Other, 2, _first)).NotNull().First();
-            }).ReturnsAsync(false));
+            }).ReturnsAsync(false);
 
         private void SecondUsesPartOfTheReceivedStackWhileTheFailingWriteRuns() =>
-            WithInventoryWrite(d => d.Callback(() =>
+            WhenSaving().Callback(() =>
             {
                 var received = _second.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Stackable.VNum);
                 _second.Character.Inventory.TryConsume(received, 1);
-            }).ReturnsAsync(false));
+            }).ReturnsAsync(false);
 
         private void FirstHasItsOwnThingsAndWhatItPickedUp()
         {
@@ -328,25 +303,12 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             Assert.AreEqual(0L, _second.Character.Gold);
         }
 
-        private void TheInventoryWriteFails() =>
-            WithInventoryWrite(d => d.ReturnsAsync(false));
+        private void TheSaveFails() => WhenSaving().ReturnsAsync(false);
 
-        private void TheDatabaseIsLost() =>
-            WithInventoryWrite(d => d.ThrowsAsync(new LostConnection()));
+        private void TheSaveHasABug() => WhenSaving().ThrowsAsync(new InvalidOperationException());
 
-        private void TheInventoryWriteHasABug() =>
-            WithInventoryWrite(d => d.ThrowsAsync(new InvalidOperationException()));
-
-        private void WithInventoryWrite(
-            Action<Moq.Language.Flow.ISetup<IDao<InventoryItemInstanceDto, Guid>, Task<bool>>> outcome)
-        {
-            _transaction = new Mock<IDaoTransaction>();
-            var scope = new Mock<IDaoTransactionScope>();
-            scope.Setup(s => s.Begin()).Returns(_transaction.Object);
-            var inventoryDao = DaoMock.Create<InventoryItemInstanceDto, Guid>();
-            outcome(inventoryDao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InventoryItemInstanceDto>>())));
-            _service = Create(scope.Object, inventoryDao.Object);
-        }
+        private Moq.Language.Flow.ISetup<ISaveService, Task<bool>> WhenSaving() =>
+            _saves.Setup(s => s.SaveTogetherAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>()));
 
         private async Task TransferringThrows()
         {
@@ -362,8 +324,6 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private void TheBugReachesTheCaller() => Assert.IsNotNull(_thrown);
 
-        private sealed class LostConnection : DbException;
-
         private async Task Transferring() =>
             _result = await _service.TransferAsync(_first.Character, _firstOffer, _second.Character, _secondOffer);
 
@@ -371,49 +331,28 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private void TheTransferFails() => Assert.IsNull(_result);
 
-        private void NothingIsCommitted()
+        private void BothAreStoredInOneSave()
         {
-            _transaction.Verify(t => t.CommitAsync(), Times.Never);
-            _transaction.Verify(t => t.DisposeAsync(), Times.Once);
+            var (first, second) = (_first.Character, _second.Character);
+            _saves.Verify(s => s.SaveTogetherAsync(first, second), Times.Once);
         }
 
-        private async Task BothCharactersAreStoredWithTheirNewBalances()
+        private void BothCharactersHaveTheirNewBalances()
         {
-            var firstId = _first.Character.CharacterId;
-            var secondId = _second.Character.CharacterId;
-            var firstAccountId = _first.Character.Account.AccountId;
-            var secondAccountId = _second.Character.Account.AccountId;
-            var first = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == firstId)).NotNull();
-            var second = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == secondId)).NotNull();
-            Assert.AreEqual(400L, first.Gold);
-            Assert.AreEqual(600L, second.Gold);
-            var firstAccount = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == firstAccountId)).NotNull();
-            var secondAccount = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == secondAccountId)).NotNull();
-            Assert.AreEqual(5_000L, firstAccount.BankMoney);
-            Assert.AreEqual(0L, secondAccount.BankMoney);
+            Assert.AreEqual(400L, _first.Character.Gold);
+            Assert.AreEqual(600L, _second.Character.Gold);
+            Assert.AreEqual(5_000L, _first.Character.BankGold);
+            Assert.AreEqual(0L, _second.Character.BankGold);
         }
 
-        private async Task TheItemsAreStoredOnTheirNewOwners()
+        private void TheItemsAreWithTheirNewOwners()
         {
-            var firstId = _first.Character.CharacterId;
-            var secondId = _second.Character.CharacterId;
-            var firstRows = (await _inventoryDao.Where(i => i.CharacterId == firstId).ToListAsync()).NotNull().ToList();
-            var secondRows = (await _inventoryDao.Where(i => i.CharacterId == secondId).ToListAsync()).NotNull().ToList();
-            Assert.AreEqual(2, firstRows.Count, "the rest of the stack and the armor");
-            Assert.AreEqual(1, secondRows.Count, "the received part of the stack");
-
-            var stackId = _firstStack.ItemInstanceId;
-            var armorId = _armor.Id;
-            var remaining = (await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == stackId)).NotNull();
-            Assert.AreEqual((short)6, remaining.Amount);
-
-            Assert.IsNull(await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == armorId), "the given armor row is gone");
-            var receivedArmor = _first.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Armor.VNum);
-            var receivedId = receivedArmor.ItemInstanceId;
-            Assert.IsNotNull(await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == receivedId));
-            var options = (await _optionDao.Where(o => o.WearableInstanceId == receivedId).ToListAsync()).NotNull().ToList();
-            Assert.AreEqual(1, options.Count);
-            Assert.AreEqual(3, options[0].Value);
+            Assert.AreEqual((short)6, _firstStack.ItemInstance.Amount);
+            Assert.AreEqual((short)4, _second.Character.Inventory.Values.Single().ItemInstance.Amount);
+            var armor = (WearableInstance)_first.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Armor.VNum).ItemInstance;
+            Assert.IsTrue(armor.HasChangedOptions);
+            Assert.AreEqual(3, armor.EquipmentOptions.NotNull().Single().Value);
+            Assert.AreEqual(armor.Id, armor.EquipmentOptions.NotNull().Single().WearableInstanceId);
         }
 
         private void TheArmorKeepsItsData()

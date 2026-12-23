@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             World = await TestWorld.CreateAsync();
             Bus = World.Freeze<Mock<IMessageBus>>();
             World.Inject(Node);
+            World.Inject(new MasterLink());
         }
 
         [TestMethod]
@@ -66,7 +67,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("Redeeming a channel change names the channel queue")
                 .Given(TheMasterReplies_, (object?)null)
                 .WhenAsync(TheChannelRedeemsAChangeFor_, "account")
-                .Then(TheRequestShouldBe_, (object)new AuthRedeemChannelChangeRequest(Node.QueueName, "account"))
+                .Then(TheRequestShouldBe_, (object)new AuthRedeemChannelChangeRequest(Node.QueueName, "account", 7))
                 .ExecuteAsync();
         }
 
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Given(TheMasterAnswersThePingWith_, true)
                 .WhenAsync(TheChannelPings)
                 .Then(TheRequestShouldBe_, (object)new PingChannelRequest(Node.QueueName))
-                .And(TheAnswerShouldBe_, (object)true)
+                .And(TheAnswerShouldBe_, (object)new PingChannelReply(true, false, 1))
                 .ExecuteAsync();
         }
 
@@ -111,6 +112,49 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Then(TheRequestShouldBe_, (object)new ChannelSetMaintenanceRequest(Node.QueueName, true, true))
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ARequestIsRefusedAtOnceWhileTheMasterIsGone()
+        {
+            await new Spec("Once a ping goes unanswered, other requests are not sent until the master answers one again")
+                .Given(TheMasterReplies_, (object)true)
+                .And(TheMasterDoesNotAnswerPings)
+                .AndAsync(ThePingIsRefused)
+                .WhenAsync(ASubscriptionIsRefused)
+                .Then(NothingWasSent)
+                .And(TheMasterAnswersThePingWith_, true)
+                .AndAsync(TheChannelPings)
+                .AndAsync(TheChannelSubscribesSession_, 7L)
+                .And(TheAnswerShouldBe_, (object)true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARequestThatTimesOutDoesNotMakeTheMasterGone()
+        {
+            await new Spec("A request that times out alone does not make the master gone")
+                .Given(TheMasterDoesNotAnswerRequests)
+                .WhenAsync(ASubscriptionIsRefused)
+                .And(TheMasterReplies_, (object)true)
+                .AndAsync(TheChannelSubscribesSession_, 7L)
+                .Then(TheAnswerShouldBe_, (object)true)
+                .ExecuteAsync();
+        }
+
+        private void TheMasterDoesNotAnswerPings() =>
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ThrowsAsync(new TimeoutException());
+
+        private void TheMasterDoesNotAnswerRequests() =>
+            Bus.Setup(b => b.InvokeAsync<Reply<bool>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .ThrowsAsync(new TimeoutException());
+
+        private Task ThePingIsRefused() => Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => Channel().Ping());
+
+        private Task ASubscriptionIsRefused() =>
+            Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => TheChannelSubscribesSession_(7));
+
+        private void NothingWasSent() => Assert.IsNull(Sent);
 
         private void MasterRepliesWith<T>(T value)
         {
@@ -136,7 +180,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
                 .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
-                .ReturnsAsync(new PingChannelReply(registered));
+                .ReturnsAsync(new PingChannelReply(registered, false, 1));
         }
 
         private void TheMasterAcceptsCommands()
@@ -158,7 +202,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id);
 
         private async Task TheChannelRedeemsAChangeFor_(string account) =>
-            Answer = await Auth().RedeemChannelChangeAsync(account);
+            Answer = await Auth().RedeemChannelChangeAsync(account, 7);
 
         private Task TheLoginServerStoresCode_For_(string code, string account) => Auth().StoreAuthCodeAsync(code, account);
 

@@ -34,7 +34,7 @@ public readonly record struct BCardStatContext(
 
     public int First => Signed(Card.FirstData);
 
-    public int Second => Signed(Card.SecondData);
+    public int Second => Signed(BattleStatsProvider.ScaleSecondByLevel(Card, Level));
 
     public MapInstance? Map => Holder?.MapInstance;
 

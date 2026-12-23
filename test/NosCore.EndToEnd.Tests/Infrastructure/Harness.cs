@@ -222,7 +222,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await WorldData.SeedAsync(context);
             }
 
-            _stack = await ServerStack.StartAsync(_database.Name);
+            _stack = await ServerStack.StartAsync(_database);
             var stack = _stack;
             TestClient.ServerDiagnosis = stack.Diagnose;
         }

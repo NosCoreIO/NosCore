@@ -1,6 +1,6 @@
 public class TimeSpace48 : TimeSpaceScript
 {
-    public TimeSpace48() : base(48, "La princesse des Catsys")
+    public TimeSpace48() : base(48, LanguageKey.TIMESPACE_48_TITLE)
     {
         Levels(57, 99);
         Start(16, 14);

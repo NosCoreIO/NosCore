@@ -4,34 +4,24 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.HpService;
-using NosCore.Algorithm.JobExperienceService;
-using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
-using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Tests.Services.CharacterService
 {
@@ -92,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World.Inject(slots.Object);
             World.UseReal<IRespawnService, RespawnService>();
             var service = World.Create<CharacterCreationService>();
-            _session.ClearPlayerEntity();
+            _session = World.SignInAgain(_session);
             await service.CreateAsync(_session, new CharacterCreationRequest("Starter", 2, @class, default, default, default));
         }
 
@@ -140,9 +130,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
+                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsTrue(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
@@ -155,11 +145,11 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var worn = World.InventoryService.AddItemToPocket(_session.Character,
                 GameObject.Services.InventoryService.InventoryItemInstance.Create(World.GenerateItemProvider().Create(Weapon, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment).NotNull().First();
-            Assert.IsNotNull(World.InventoryService.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
+            Assert.IsNotNull(World.InventoryMoves.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
-            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.PlayerRefreshService.PlayerRefreshService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object,
+                new Mock<IGameEventDispatcher>().Object, new Mock<IPartnerSkillCatalog>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsFalse(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));

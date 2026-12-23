@@ -180,6 +180,110 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AProductionToolListsItsRecipesWithoutATrace()
+        {
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 22, 1027, 2035 }
+                .Select(v => new ItemDto { VNum = v })
+                .Append(new ItemDto { VNum = 1039, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction, EffectValue = 2 })
+                .ToList());
+            var parser = new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, DaoMock.Create<MapNpcDto, int>().Object,
+                itemDao.Object, new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            var recipe = _savedRecipes.Single();
+            Assert.AreEqual((short)1039, recipe.ScrollVNum);
+            Assert.AreEqual(22, recipe.ItemVNum);
+            Assert.AreEqual(1, recipe.Amount);
+            CollectionAssert.AreEquivalent(new[] { (1027, 30), (1039, 1), (2035, 32) },
+                _savedItems.Select(s => ((int)s.ItemVNum, (int)s.Amount)).ToList());
+        }
+
+        [TestMethod]
+        public async Task EveryItemNamingAProductionListOpensItsRecipes()
+        {
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new short[] { 13280, 13301 }
+                .Select(v => new ItemDto { VNum = v, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction, EffectValue = 156 })
+                .Append(new ItemDto { VNum = 273 })
+                .ToList());
+            var parser = new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, DaoMock.Create<MapNpcDto, int>().Object,
+                itemDao.Object, new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            CollectionAssert.AreEquivalent(new short?[] { 13280, 13301 },
+                _savedRecipes.Where(s => s.ItemVNum == 273).Select(s => s.ScrollVNum).ToList());
+        }
+
+        [TestMethod]
+        public async Task AnNpcWindowAlsoListsWhatItsKindOfNpcMakes()
+        {
+            var parser = NpcParser(2308, 4491, 4532, 5959);
+
+            await parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(4491),
+                Captured.ShowRecipe(4491),
+                Captured.Materials(1, (5959, 15))));
+
+            CollectionAssert.AreEquivalent(new short[] { 4491, 4532 }, _savedRecipes.Select(s => s.ItemVNum).ToList());
+            Assert.IsTrue(_savedRecipes.All(s => s.MapNpcId == 1897 && !s.IsExchange));
+        }
+
+        [TestMethod]
+        public async Task AnNpcWhoseWindowWasNeverOpenedMakesWhatItsKindOfNpcMakes()
+        {
+            var materials = NpcRecipes.All.Where(s => s.NpcVNum == 3385).SelectMany(s => s.Materials).Select(s => s.VNum).ToArray();
+            var parser = NpcParser(3385, [2723, 2724, 2725, 2726, .. materials]);
+
+            await parser.InsertRecipesAsync(Packets());
+
+            CollectionAssert.AreEquivalent(new short[] { 2723, 2724, 2725, 2726 }, _savedRecipes.Select(s => s.ItemVNum).ToList());
+            Assert.IsTrue(_savedRecipes.All(s => s.MapNpcId == 1897 && !s.IsExchange));
+        }
+
+        [TestMethod]
+        public async Task WhatTheCaptureShowsOutranksTheNpcTable()
+        {
+            var parser = NpcParser(1345, 4036, 1873);
+
+            await parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 30, 1897),
+                Captured.Exchanges(4036),
+                Captured.ShowExchange(4036),
+                Captured.ExchangeCost(1, (1873, 20))));
+
+            Assert.IsTrue(_savedRecipes.Single().IsExchange);
+            Assert.AreEqual(20, _savedItems.Single().Amount);
+        }
+
+        [TestMethod]
+        public async Task ARecipeCanMakeMoreThanAByteHolds()
+        {
+            var parser = NpcParser(305, 1002, 1014, 1013);
+
+            await parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 3))));
+
+            Assert.AreEqual(999, _savedRecipes.Single(s => s.ItemVNum == 1014).Amount);
+        }
+
+        private RecipeParser NpcParser(short npcVNum, params short[] items)
+        {
+            var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
+            mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapNpcDto> { new() { MapNpcId = 1897, VNum = npcVNum } });
+            var itemDao = DaoMock.Create<ItemDto, short>();
+            itemDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(items.Select(v => new ItemDto { VNum = v }).ToList());
+            return new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, mapNpcDao.Object, itemDao.Object,
+                new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
+        }
+
+        [TestMethod]
         public async Task UsingAnItemThatIsNotAScrollListsNothing()
         {
             await _parser.InsertRecipesAsync(Packets(

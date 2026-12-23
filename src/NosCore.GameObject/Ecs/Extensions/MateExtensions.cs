@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -55,14 +56,30 @@ namespace NosCore.GameObject.Ecs.Extensions
             return mate.MapInstance.SendPacketAsync(mate.GenerateRest());
         }
 
-        // A mate's skill goes for a monster, or for the mate itself when the skill is centred on it.
-        public static IAliveEntity? SkillTarget(this PlayerComponentBundle owner, long mateTransportId, VisualType targetType,
-            long targetId) => targetType switch
+        // A mate goes for a monster, or for a player or a NosMate on the owner's map, the casting mate included.
+        public static IAliveEntity? SkillTarget(this PlayerComponentBundle owner, ISessionRegistry sessionRegistry,
+            VisualType targetType, long targetId)
         {
-            VisualType.Monster => owner.MapInstance.FindMonster(s => s.VisualId == targetId),
-            VisualType.Npc when targetId == mateTransportId && owner.Mates.TryGetValue(mateTransportId, out var mate) => mate.Entity,
-            _ => null
-        };
+            var map = owner.MapInstance;
+            return targetType switch
+            {
+                VisualType.Monster => map.FindMonster(s => s.VisualId == targetId),
+                VisualType.Player => sessionRegistry.GetClientSessionOnMap(map.MapInstanceId, targetId) is { HasPlayerEntity: true } session
+                    ? session.Character
+                    : null,
+                VisualType.Npc => sessionRegistry.FindMate(map, targetId),
+                _ => null
+            };
+        }
+
+        // Mates are drawn as NPCs but live on their owner rather than in the map's NPC list.
+        public static IAliveEntity? FindMate(this ISessionRegistry sessionRegistry, MapInstance map, long visualId) =>
+            sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
+                .Where(s => s.HasPlayerEntity)
+                .SelectMany(s => s.Character.Mates.Values)
+                .Select(m => m.Entity)
+                .OfType<IAliveEntity>()
+                .FirstOrDefault(e => e.VisualId == visualId && ReferenceEquals(e.MapInstance, map));
 
         public static ScpPacket GenerateScp(this Mate mate)
         {
@@ -236,6 +253,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 npc.Skill2 = SkillAt(skills, 1);
                 npc.Skill3 = SkillAt(skills, 2);
                 npc.Unknow7 = mate.StarRating;
+                npc.Faction = entity.ShownFaction(entity.Faction);
             }
 
             return packet;
@@ -320,7 +338,12 @@ namespace NosCore.GameObject.Ecs.Extensions
             short x, short y, IPartnerSkillCatalog partnerSkillCatalog)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
-            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
+            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld)
+            {
+                Morph = mate.Morph,
+                Faction = owner.Faction,
+                OwnerHandle = owner.Entity,
+            };
             await mate.AnnounceAsync(owner, mapInstance, partnerSkillCatalog);
         }
 

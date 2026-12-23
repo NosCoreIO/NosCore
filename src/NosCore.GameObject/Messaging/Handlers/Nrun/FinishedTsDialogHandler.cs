@@ -19,12 +19,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // The client closes a time-space talk with any of these runners, depending on the talk.
     internal static class TsDialogClose
     {
-        public static async Task CloseAsync(IQuestService questService, IScriptedInstanceService scriptedInstanceService,
+        public static async Task CloseAsync(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService,
             ClientSession session)
         {
             if (session.Character.Script is { } script)
             {
-                await questService.RunScriptAsync(session.Character, new ScriptClientPacket
+                await storyScriptService.RunScriptAsync(session.Character, new ScriptClientPacket
                 {
                     Type = QuestActionType.Dialog,
                     FirstArgument = script.ScriptId,
@@ -40,50 +40,50 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     }
 
     [UsedImplicitly]
-    public sealed class FinishedTsDialogHandler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
+    public sealed class FinishedTsDialogHandler(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            TsDialogClose.CloseAsync(questService, scriptedInstanceService, session);
+            TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
     }
 
     [UsedImplicitly]
-    public sealed class FinishedTsDialog2Handler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
+    public sealed class FinishedTsDialog2Handler(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTSDialog2;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            TsDialogClose.CloseAsync(questService, scriptedInstanceService, session);
+            TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
     }
 
     [UsedImplicitly]
-    public sealed class FinishedTsHandler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
+    public sealed class FinishedTsHandler(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTs;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            TsDialogClose.CloseAsync(questService, scriptedInstanceService, session);
+            TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
     }
 
     [UsedImplicitly]
-    public sealed class FinishedTs2Handler(IQuestService questService, IScriptedInstanceService scriptedInstanceService)
+    public sealed class FinishedTs2Handler(IStoryScriptService storyScriptService, IScriptedInstanceService scriptedInstanceService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.FinishedTS2;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            TsDialogClose.CloseAsync(questService, scriptedInstanceService, session);
+            TsDialogClose.CloseAsync(storyScriptService, scriptedInstanceService, session);
     }
 }

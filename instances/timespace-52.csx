@@ -1,6 +1,6 @@
 public class TimeSpace52 : TimeSpaceScript
 {
-    public TimeSpace52() : base(52, "À la rescousse de la princesse")
+    public TimeSpace52() : base(52, LanguageKey.TIMESPACE_52_TITLE)
     {
         Levels(59, 99);
         Start(7, 8);

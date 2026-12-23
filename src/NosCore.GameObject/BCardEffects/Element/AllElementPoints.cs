@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 
 [HandlesBCard(BCardEffect.ElementAllIncreased)]
 [HandlesBCard(BCardEffect.ElementAllDecreased, Reduces = true)]
-public sealed class AllElementPoints : IBCardStatEffect
+public sealed class AllElementPoints : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ElementAll += context.Value;
 }

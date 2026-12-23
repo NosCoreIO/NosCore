@@ -29,6 +29,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private static FinsPacket Befriend(TestClient other) => new() { Type = FinsPacketType.Accepted, CharacterId = other.CharacterId };
 
+        private static FinsPacket AskToBefriend(TestClient other) => new() { Type = FinsPacketType.Requested, CharacterId = other.CharacterId };
+
         private static Func<FinitPacket, bool> Lists(TestClient friend) =>
             packet => packet.SubPackets?.FirstOrDefault()?.CharacterId == friend.CharacterId;
 
@@ -43,7 +45,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
 
-            await alice.SendAsync(Befriend(bob));
+            await alice.SendAsync(AskToBefriend(bob));
             await bob.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is FinsPacket { Type: FinsPacketType.Accepted } yes && yes.CharacterId == alice.CharacterId
                 && p.NoPacket is FinsPacket { Type: FinsPacketType.Rejected } no && no.CharacterId == alice.CharacterId, "the friend request");
             var accepted = alice.Mark();
@@ -105,7 +107,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
-            await alice.SendAsync(Befriend(bob));
+            await alice.SendAsync(AskToBefriend(bob));
             await bob.ExpectAsync<Dlgi2Packet>();
             await bob.SendAsync(Befriend(alice));
             await alice.ExpectAsync(Lists(bob), "Bob in Alice's list");

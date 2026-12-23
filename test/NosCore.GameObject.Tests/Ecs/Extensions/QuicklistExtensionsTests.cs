@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -135,7 +136,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
         private void TheCharacterWearsSpecialistMorph_(short morph)
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.Morph = morph;
         }
 

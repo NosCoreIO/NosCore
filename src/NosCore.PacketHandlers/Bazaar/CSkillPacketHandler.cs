@@ -26,6 +26,10 @@ namespace NosCore.PacketHandlers.Bazaar
 
                 npcDialogService.OpenRemotely(clientSession.Character, NpcDialogWindow.Bazaar);
                 await clientSession.SendPacketAsync(clientSession.Character.GenerateBazaarWindow(clock));
+                if (clientSession.Character.IsSitting)
+                {
+                    await clientSession.Character.StandUpAsync();
+                }
             }
             else
             {

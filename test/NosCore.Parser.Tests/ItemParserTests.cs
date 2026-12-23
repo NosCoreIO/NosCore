@@ -16,6 +16,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Parser.Parsers;
 using NosCore.Tests.Shared;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
@@ -32,7 +33,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<ItemDto, short>> _itemDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<ItemDto> _savedItems;
         private List<BCardDto> _savedBCards;
 
@@ -54,19 +55,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>()))
                 .Callback<IEnumerable<BCardDto>>(cards => _savedBCards.AddRange(cards))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {
@@ -433,6 +425,38 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_AWeaponReadsItsCriticalDamageAndHasNoResistance()
+        {
+            CreateTestFile(CreateItemData(vnum: 1, equipmentSlot: 0, typeClass: 1,
+                data: "1\t20\t28\t20\t4\t70\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var weapon = _savedItems.Single();
+            Assert.AreEqual(4, weapon.CriticalLuckRate);
+            Assert.AreEqual(70, weapon.CriticalRate);
+            Assert.AreEqual(0, weapon.FireResistance);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_GlovesReadTheirResistances()
+        {
+            CreateTestFile(CreateItemData(vnum: 315, indexSubType: 2, equipmentSlot: 3,
+                data: "30\t20\t20\t20\t0\t8\t2\t3\t0\t5\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var gloves = _savedItems.Single();
+            Assert.AreEqual(8, gloves.FireResistance);
+            Assert.AreEqual(2, gloves.WaterResistance);
+            Assert.AreEqual(3, gloves.LightResistance);
+            Assert.AreEqual(5, gloves.DarkResistance);
+            Assert.AreEqual(0, gloves.CriticalRate);
+        }
+
+        [TestMethod]
         public async Task ItemParser_APartnerSpecialistTakesTheElementItsRowNames()
         {
             CreateTestFile(CreateItemData(vnum: 4815, indexType: 8, indexSubType: 4, equipmentSlot: 12,
@@ -443,6 +467,20 @@ namespace NosCore.Parser.Tests
 
             var card = _savedItems.Single();
             Assert.AreEqual(ElementType.Fire, card.Element);
+            Assert.AreEqual(ElementType.Neutral, card.SecondaryElement);
+        }
+
+        [TestMethod]
+        public async Task ThePetTrainerCardIsOfTheShadowAlone()
+        {
+            CreateTestFile(CreateItemData(vnum: 8569, indexType: 8, indexSubType: 4, equipmentSlot: 12,
+                data: "1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t48\t10\t10\t10\t10\t0\t80\t23"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedItems.Single();
+            Assert.AreEqual(ElementType.Dark, card.Element);
             Assert.AreEqual(ElementType.Neutral, card.SecondaryElement);
         }
 
@@ -503,6 +541,24 @@ namespace NosCore.Parser.Tests
             await parser.ParseAsync(_tempFolder);
 
             Assert.AreEqual(expected, _savedItems.Single().MinigameType);
+        }
+
+        [TestMethod]
+        [DataRow((short)3120, 9, 30, ReputationType.GreenSoldier)]
+        [DataRow((short)3121, 1, 40, ReputationType.GreenExpert)]
+        [DataRow((short)3128, 11, 50, ReputationType.GreenLeader)]
+        [DataRow((short)3130, 0, 30, ReputationType.GreenSoldier)]
+        [DataRow((short)3131, 0, 30, ReputationType.GreenSoldier)]
+        public async Task ItemParser_SetsWhatAPlayerNeedsToPlayAMinigame(short vnum, int slot, int level, ReputationType reputation)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 3, indexSubType: 2, equipmentSlot: slot,
+                data: "3000\t0\t2\t0\t0\t0\t2114\t2\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(level, _savedItems.Single().LevelMinimum);
+            Assert.AreEqual((byte)reputation, _savedItems.Single().ReputationMinimum);
         }
 
         [TestMethod]
@@ -778,6 +834,19 @@ namespace NosCore.Parser.Tests
             Assert.IsTrue(_savedItems[0].IsDroppable);
             Assert.IsTrue(_savedItems[0].IsTradable);
             Assert.IsTrue(_savedItems[0].IsSoldable);
+        }
+
+        [TestMethod]
+        [DataRow("0\t0\t0\t0\t0\t0\t1\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", true)]
+        [DataRow("0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0", false)]
+        public async Task ItemParser_AWarehouseIsAlsoUsable(string flags, bool isWarehouse)
+        {
+            CreateTestFile(CreateItemData(vnum: 1, flags: flags));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(isWarehouse, _savedItems.Single().IsWarehouse);
         }
 
         [TestMethod]
@@ -1214,6 +1283,72 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(800, restoration.EffectValue);
             Assert.AreEqual(6, restoration.HealsNpcsWithin);
             Assert.AreEqual(0, _savedItems.Single(i => i.VNum == 2126).HealsNpcsWithin);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_FamilyManagerExtensionsHaveNoUseEffect()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 9694, indexType: 1, indexSubType: 4, data: "2\t0\t4\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 9695, indexType: 1, indexSubType: 4, data: "7\t9694\t4\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 13517, indexType: 1, indexSubType: 4, data: "20\t9695\t4\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 5999, indexType: 1, indexSubType: 4, data: "20\t0\t4\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            foreach (var vnum in new short[] { 9694, 9695, 13517 })
+            {
+                var extension = _savedItems.Single(i => i.VNum == vnum);
+                Assert.AreEqual((ItemEffectType.NoEffect, 0), (extension.Effect, extension.EffectValue));
+            }
+
+            Assert.AreEqual(ItemEffectType.ApplyCard, _savedItems.Single(i => i.VNum == 5999).Effect);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_ACookedDishRestoresNothingByItself()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 2486, indexType: 2, indexSubType: 1, data: "0\t0\t1\t5\t1\t0\t0\t50\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 2020, indexType: 2, indexSubType: 1, data: "400\t0\t20\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var dish = _savedItems.Single(i => i.VNum == 2486);
+            Assert.AreEqual((ItemType.Food, (short)0, (short)0), (dish.ItemType, dish.Hp, dish.Mp));
+            var pizza = _savedItems.Single(i => i.VNum == 2020);
+            Assert.AreEqual(((short)400, (short)20), (pizza.Hp, pizza.Mp));
+        }
+
+        [TestMethod]
+        public async Task ItemParser_AnEventItemsTargetFlagIsNotItsEffectValue()
+        {
+            CreateTestFile(CreateItemData(vnum: 1125, indexType: 1, indexSubType: 6, data: "0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var bell = _savedItems.Single();
+            Assert.AreEqual((ItemType.Event, 0), (bell.ItemType, bell.EffectValue));
+        }
+
+        [TestMethod]
+        public async Task ItemParser_OnlyANosMateBeadReadsALevelFromItsThirdColumn()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 335, indexType: 0, indexSubType: 5, indexItemType: 1, data: "1\t417\t53\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"),
+                CreateItemData(vnum: 4342, indexType: 4, indexSubType: 5, indexItemType: 7, data: "888\t6\t168\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(53, _savedItems.Single(i => i.VNum == 335).LevelMinimum);
+            Assert.AreEqual(0, _savedItems.Single(i => i.VNum == 4342).LevelMinimum);
         }
     }
 }

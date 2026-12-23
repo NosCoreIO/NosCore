@@ -511,3 +511,5 @@ Log.txt
 .claude/*
 !.claude/agents/
 coverage*.xml
+
+*.received.*

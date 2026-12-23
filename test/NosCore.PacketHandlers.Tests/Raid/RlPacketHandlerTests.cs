@@ -22,14 +22,14 @@ namespace NosCore.PacketHandlers.Tests.Raid
     {
         private TestWorld World;
         private ClientSession Session;
-        private Mock<IRaidService> Raids;
+        private Mock<IRaidBoardService> Raids;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Raids = World.Freeze<Mock<IRaidService>>();
+            Raids = World.Freeze<Mock<IRaidBoardService>>();
         }
 
         [TestMethod]
@@ -92,7 +92,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         private Task SendingTheBareLine() =>
             World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket(), Session);
 
-        private void TheBoardIsShown() => Raids.Verify(s => s.ShowBoardAsync(Session), Times.Once);
+        private void TheBoardIsShown() => Raids.Verify(s => s.ShowAsync(Session), Times.Once);
 
         private void TheRaidIsListed() => Raids.Verify(s => s.ListAsync(Session), Times.Once);
 

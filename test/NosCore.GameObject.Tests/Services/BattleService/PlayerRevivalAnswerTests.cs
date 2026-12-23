@@ -7,6 +7,9 @@
 using NosCore.Data.Enumerations.Interaction;
 using System;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
+using NodaTime;
 using System.Linq;
 using NosCore.GameObject.Messaging;
 using NosCore.Packets.ServerPackets.Entities;
@@ -29,6 +32,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.Networking.SessionGroup;
@@ -60,7 +65,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ILandOfDeathService> _landOfDeath = new();
         private readonly Mock<IScriptedInstanceService> _scriptedInstances = new();
         private BuffService _buffs;
-        private readonly Mock<ILowLevelBuffService> _lowLevelBuffs = new();
         private readonly Mock<IMateRevivalService> _mateRevival = new();
         private readonly List<IPacket> _broadcast = new();
 
@@ -85,7 +89,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Inject(_mapChangeService.Object);
             World.Inject(_respawnService.Object);
             World.Inject(_mateRevival.Object);
-            World.Inject(_lowLevelBuffs.Object);
             World.Inject(UpgradeMaterials.Catalog());
             World.Inject(_landOfDeath.Object);
             World.Inject(_scriptedInstances.Object);
@@ -236,16 +239,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(ReturnToEntranceShouldBeCalled_, 1)
                 .And(SaverStackShouldBe_, (short)2)
                 .And(MapChangeShouldNotBeCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ARevivedCharacterIsOfferedTheLowLevelBuffAgain()
-        {
-            await new Spec("Coming back to life gives back the low-level buff that death took off")
-                .Given(CharacterIsDeadAtLevel_, (byte)20)
-                .WhenAsync(SendingRevivalOfType_, RevivalType.InPlace)
-                .Then(TheLowLevelBuffShouldBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -521,9 +514,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             return World.Create<PlayerRevivalService>();
         }
 
-        private void TheLowLevelBuffShouldBeRefreshed() =>
-            _lowLevelBuffs.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
-
         private void CharacterShouldBeAlive() =>
             Assert.IsTrue(_session.Character.IsAlive);
 
@@ -556,9 +546,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.IsAlive = true;
         }
 
-        private void CharacterWasAskedToRevive() => _session.Character.ReviveAskedAt = World.Clock.GetCurrentInstant();
+        private void CharacterWasAskedToRevive() => _session.Character.TryAskToRevive(_askedAt = World.Clock.GetCurrentInstant());
 
-        private void TheAskShouldNoLongerBePending() => Assert.AreEqual(default, _session.Character.ReviveAskedAt);
+        private Instant _askedAt;
+
+        private void TheAskShouldNoLongerBePending() => Assert.IsFalse(_session.Character.TryTimeOut(_askedAt));
 
         private void HpShouldStillBe_(int hp) => Assert.AreEqual(hp, _session.Character.Hp);
 
@@ -643,15 +635,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CharacterShouldStillBeDead() =>
             Assert.IsFalse(_session.Character.IsAlive);
 
-        private void SeedsUsedMessageShouldBeSent() =>
-            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
-                .Any(p => p.Message == Game18NConstString.YouHaveUsed && p.ArgumentType == 2
-                    && Convert.ToInt32(p.Game18NArguments[0]) == SeedOfPowerVNum
-                    && Convert.ToInt32(p.Game18NArguments[1]) == 10));
+        private void SeedsUsedMessageShouldBeSent()
+        {
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
+                SeedOfPowerVNum, (short)10), _session.LastPackets.OfType<SayiPacket>().Single());
+            var sent = _session.LastPackets.ToList();
+            Assert.IsTrue(sent.FindIndex(p => p is SayiPacket) < sent.FindIndex(p => p is IvnPacket), "the seeds are named before the bag changes");
+        }
 
-        private void NotEnoughPowerSeedMessageShouldBeSent() =>
+        private void NotEnoughPowerSeedMessageShouldBeSent()
+        {
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotEnoughSeedOfPower));
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Default, Game18NConstString.NotEnoughPowerSeed),
+                _session.LastPackets.OfType<SayiPacket>().Single());
+        }
 
         private void MapChangeShouldNotBeCalled() =>
             _mapChangeService.Verify(m => m.ChangeMapAsync(

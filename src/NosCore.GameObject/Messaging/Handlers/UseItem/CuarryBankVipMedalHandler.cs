@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = session.Character;
             if (character.HasBankVip)
             {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseTwice));
                 return;
             }
 

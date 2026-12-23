@@ -1,0 +1,87 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using NodaTime;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Character;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.GameObject.Ecs;
+
+// How a player looks to everyone, themselves included. Each packet that shows any part of it takes that part from
+// here, so a player who changes in front of someone and one who is met afterwards look the same.
+public readonly struct PlayerLook(PlayerComponentBundle player)
+{
+    private const short StaffCompliment = 500;
+
+    private readonly WearableInstance? _fairy = player.WornFairy;
+
+    public string Name => player.NamePrefix + player.Name;
+
+    public GenderType Gender => player.Gender;
+
+    public HairStyleType HairStyle => player.HairStyle;
+
+    public HairColorType HairColor => player.ShownHairColor;
+
+    public CharacterClassType Class => player.Class;
+
+    public InEquipmentSubPacket Equipment => player.GetEquipmentSubPacket();
+
+    public UpgradeRareSubPacket Weapon => player.GetWeaponUpgradeRareSubPacket();
+
+    public UpgradeRareSubPacket Armor => player.GetArmorUpgradeRareSubPacket();
+
+    public byte Size => player.Size;
+
+    public int Morph => player.ShownMorph;
+
+    // Packet traces show a leopard without its upgrade, unlike a bear.
+    public byte MorphUpgrade => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphUpgrade : (byte)0;
+
+    public short MorphDesign => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphDesign : (short)0;
+
+    public short WingSkinMorph => player.WingSkinMorph;
+
+    public int FairyMoveType => _fairy == null ? 0 : 4;
+
+    public ElementType FairyElement => _fairy?.Item.Element ?? ElementType.Neutral;
+
+    public int FairyElementRate => (_fairy?.ElementRate ?? 0) + (_fairy?.Item.ElementRate ?? 0);
+
+    public int FairyMorph => player.FairyMorph(_fairy);
+
+    // The client reads the authority as flags: GameMaster's bit makes a name a staff one, and Root's number lacks it.
+    public AuthorityType Authority =>
+        player.Authority >= AuthorityType.GameMaster ? AuthorityType.GameMaster : AuthorityType.User;
+
+    public ExtendedReputationType Icon => player.ShownIcon;
+
+    public short Compliment => player.Authority >= AuthorityType.Moderator ? StaffCompliment : (short)player.Compliment;
+
+    public bool Invisible => player.Invisible;
+
+    // What someone who starts seeing the player is sent. A hidden player is flagged so that nobody draws them, and
+    // their family badge and effects wait until they are revealed.
+    public IEnumerable<IPacket> Introduce(Instant now, bool fromAnotherMap = false) =>
+        player.Invisible
+            ? [player.GenerateIn(fromAnotherMap)]
+            : [player.GenerateIn(fromAnotherMap), .. OnceVisible(now)];
+
+    public IEnumerable<IPacket> OnceVisible(Instant now) =>
+        [player.GenerateGidx(), .. player.GenerateLastingEffects(now), .. player.GenerateShadows(now)];
+}

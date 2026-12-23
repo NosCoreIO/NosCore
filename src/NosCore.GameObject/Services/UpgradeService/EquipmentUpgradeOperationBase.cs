@@ -27,6 +27,7 @@ using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -37,10 +38,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction. The amulets
 // for fixed-level weapons and for reinforced equipment do the same for weapons or armour only.
-public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random,
+public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : UpgradeOperation(inventoryService, random)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     // Every player is told of an item reaching this level or above.
     private const byte AnnouncedFrom = 10;
@@ -51,6 +52,10 @@ public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryS
     public override NpcService? Service => NpcService.EquipmentUpgrade;
 
     protected abstract bool IsProtected { get; }
+
+    public override MaterialType? WindowScroll => IsProtected ? ProtectionScroll : null;
+
+    protected override ShopContType? RepeatedAs => ShopContType.EquipmentUpgrade;
 
     protected virtual MaterialType ProtectionScroll => MaterialType.EquipmentProtectionScroll;
 
@@ -124,18 +129,18 @@ public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryS
 
         var materials = new List<MaterialCost>
         {
-            new(itemCatalog.GetMaterialVNum(MaterialType.CellaPowder),
+            MaterialCost.Of(itemCatalog, MaterialType.CellaPowder,
                 (short)(equipmentUpgradeService.GetCellaCost(upgrade) / GoldAndCellaDivisor)),
-            new(itemCatalog.GetMaterialVNum(gem), equipmentUpgradeService.GetGemCost(upgrade)),
+            MaterialCost.Of(itemCatalog, gem, equipmentUpgradeService.GetGemCost(upgrade)),
         };
         var shards = equipmentUpgradeService.GetShardCost(upgrade);
         if (shards > 0)
         {
-            materials.Add(new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.DimensiolithShard), shards));
+            materials.Add(MaterialCost.Of(itemCatalog, MaterialType.DimensiolithShard, shards));
         }
         if (IsProtected)
         {
-            materials.Add(new MaterialCost(itemCatalog.GetMaterialVNum(ProtectionScroll), 1));
+            materials.Add(MaterialCost.Of(itemCatalog, ProtectionScroll, 1));
         }
 
         return new UpgradeContext(

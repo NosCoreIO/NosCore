@@ -1,6 +1,6 @@
 public class TimeSpace624 : TimeSpaceScript
 {
-    public TimeSpace624() : base(624, "Gate 1")
+    public TimeSpace624() : base(624, LanguageKey.TIMESPACE_624_TITLE)
     {
         Levels(30, 99);
         Start(11, 11);

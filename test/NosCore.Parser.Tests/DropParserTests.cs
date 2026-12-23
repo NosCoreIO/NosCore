@@ -89,6 +89,7 @@ namespace NosCore.Parser.Tests
                 MapTypeType.Mine1, MapTypeType.Mine2, MapTypeType.MeadowOfMine,
                 MapTypeType.SunnyPlain, MapTypeType.Fernon, MapTypeType.FernonF,
                 MapTypeType.Cliff, MapTypeType.CometPlain, MapTypeType.LandOfTheDead,
+                MapTypeType.Act7, MapTypeType.CelestialSpire,
             })
             {
                 Assert.IsTrue(_savedDrops.Any(d => d.MapTypeId == mapType),
@@ -113,6 +114,41 @@ namespace NosCore.Parser.Tests
                 Assert.IsTrue(_savedDrops.Any(d => d.VNum == goldVNum && d.MapTypeId == mapType),
                     $"Gold (1012) should drop on {mapType}");
             }
+        }
+
+        [TestMethod]
+        [DataRow(5872, MapTypeType.Act62, DisplayName = "Tattered Diary")]
+        [DataRow(5866, MapTypeType.Act62, DisplayName = "Bloodstained Testament")]
+        [DataRow(2446, MapTypeType.Act62, DisplayName = "Fragment of the Fernon Tree")]
+        [DataRow(5880, MapTypeType.Act61A, DisplayName = "Holy Blood")]
+        [DataRow(2815, MapTypeType.Act61A, DisplayName = "Soul of Innocence")]
+        [DataRow(5881, MapTypeType.Act61D, DisplayName = "Dark Energy Stone")]
+        public async Task TheItemsActSixQuestsAskForDropOnTheirMapsOnce(int vnum, MapTypeType mapType)
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            Assert.AreEqual(1, _savedDrops.Count(d => d.VNum == vnum && d.MapTypeId == mapType));
+        }
+
+        [TestMethod]
+        public async Task NoMapRollsTheSameItemTwice()
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            var twice = _savedDrops.GroupBy(d => (d.VNum, d.MapTypeId)).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+
+            Assert.AreEqual(0, twice.Count, string.Join(", ", twice));
+        }
+
+        [TestMethod]
+        [DataRow(MapTypeType.Act2)]
+        [DataRow(MapTypeType.Oasis)]
+        public async Task RaidSealsDropInActTwoAndTheOasis(MapTypeType mapType)
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            CollectionAssert.AreEquivalent(new[] { 5853, 5854, 5855 },
+                _savedDrops.Where(d => d.MapTypeId == mapType && d.VNum is >= 5853 and <= 5855).Select(d => (int)d.VNum).ToList());
         }
 
         [TestMethod]

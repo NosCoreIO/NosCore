@@ -6,7 +6,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -26,11 +25,10 @@ public sealed class TattooSwitchService(IInventoryService inventoryService, IRan
 {
     private const byte SkillArgument = 5;
 
-    public async Task<IReadOnlyList<IPacket>> SwitchAsync(PlayerComponentBundle character, TattooChangeType type,
+    public IReadOnlyList<IPacket> Switch(PlayerComponentBundle character, TattooChangeType type,
         short tattooVNum, short? choice)
     {
-        if (character.InExchangeOrShop
-            || !character.Skills.TryGetValue(tattooVNum, out var tattoo) || !tattoo.Skill.IsTattoo()
+        if (!character.Skills.TryGetValue(tattooVNum, out var tattoo) || !tattoo.Skill.IsTattoo()
             || character.Inventory.Values.Select(i => i.ItemInstance.Item)
                 .Where(i => i.Effect == ItemFor(type)).MinBy(i => i.VNum) is not { } item)
         {
@@ -66,10 +64,8 @@ public sealed class TattooSwitchService(IInventoryService inventoryService, IRan
         }
 
         var replacement = candidates[random.Next(0, candidates.Count)];
-        var level = tattoo.Level;
-        await skillService.RemoveTattooAsync(character, tattoo);
-        await skillService.LearnTattooAsync(character, replacement);
-        await skillService.SetTattooLevelAsync(character.Skills[replacement.SkillVNum], level);
+        character.Skills.TryRemove(tattoo.SkillVNum, out _);
+        skillService.LearnTattoo(character, replacement, tattoo.Level);
         var spent = inventoryService.RemoveItemAmountByVNum(character, item.VNum, 1);
         return
         [

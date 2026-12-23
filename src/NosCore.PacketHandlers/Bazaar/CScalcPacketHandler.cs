@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Bazaar
 {
-    public class CScalcPacketHandler(INpcDialogService npcDialogService, IBazaarTradeService bazaarTrade)
+    public class CScalcPacketHandler(INpcDialogService npcDialogService, IBazaarClaimService bazaarClaim)
         : PacketHandler<CScalcPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CScalcPacket packet, ClientSession clientSession)
@@ -24,7 +24,7 @@ namespace NosCore.PacketHandlers.Bazaar
                 return;
             }
 
-            await bazaarTrade.ClaimAsync(clientSession, packet);
+            await bazaarClaim.ClaimAsync(clientSession, packet);
         }
     }
 }

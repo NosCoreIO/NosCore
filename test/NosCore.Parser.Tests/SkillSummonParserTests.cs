@@ -23,6 +23,7 @@ namespace NosCore.Parser.Tests
     public class SkillSummonParserTests
     {
         private const short MeteorStorm = 1331;
+        private const short SuperAbracadabra = 1138;
         private const short FirstMeteorite = 2352;
         private const short SecondMeteorite = 2353;
 
@@ -72,6 +73,18 @@ namespace NosCore.Parser.Tests
                 new[] { (FirstMeteorite, (byte)7), (SecondMeteorite, (byte)3) },
                 _saved.Where(r => r.SkillVNum == MeteorStorm).Select(r => (r.NpcMonsterVNum, r.Weight)).ToArray());
             Assert.AreEqual(_saved.Count, _saved.Select(r => r.SkillSummonId).Distinct().Count());
+        }
+
+        [TestMethod]
+        public async Task SuperAbracadabraCallsItsFourDarkClones()
+        {
+            short[] clones = [2112, 2113, 2114, 2115];
+            _skills.Add(new SkillDto { SkillVNum = SuperAbracadabra });
+            _monsters.AddRange(clones.Select(vnum => new NpcMonsterDto { NpcMonsterVNum = vnum }));
+
+            await _parser.InsertSkillSummonsAsync();
+
+            CollectionAssert.AreEquivalent(clones, _saved.Select(r => r.NpcMonsterVNum).ToArray());
         }
 
         [TestMethod]

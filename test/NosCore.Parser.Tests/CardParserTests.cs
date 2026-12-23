@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Database;
 using NosCore.Parser.Parsers;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -33,7 +34,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<CardDto, short>> _cardDaoMock;
         private Mock<IDao<BCardDto, int>> _bCardDaoMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<CardDto> _savedCards;
         private List<BCardDto> _savedBCards;
 
@@ -63,19 +64,10 @@ namespace NosCore.Parser.Tests
             World.Inject(_logLanguageMock.Object);
             World.Inject(_cardDaoMock.Object);
             World.Inject(_bCardDaoMock.Object);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void CreateTestFile(string content)
         {
@@ -133,6 +125,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CardParser_NamesTheDebuffFamilyAndTheShellOptionOfEachCard()
+        {
+            CreateTestFile(CreateCardData(cardId: 190, group: 122) + "\r\n" + CreateCardData(cardId: 7, group: 4) + "\r\n"
+                + CreateCardData(cardId: 5, group: 9));
+
+            await World.Create<CardParser>().InsertCardsAsync(_tempFolder);
+
+            var bleeding = _savedCards.Single(c => c.CardId == 190);
+            Assert.AreEqual(DebuffFamily.Bleeding, bleeding.DebuffFamily);
+            Assert.AreEqual(WeaponShellOptionType.Bleeding, bleeding.WeaponShellOption);
+            var blackout = _savedCards.Single(c => c.CardId == 7);
+            Assert.AreEqual(DebuffFamily.Blackout, blackout.DebuffFamily);
+            Assert.IsNull(blackout.WeaponShellOption);
+            Assert.AreEqual(DebuffFamily.None, _savedCards.Single(c => c.CardId == 5).DebuffFamily);
+        }
+
+        [TestMethod]
         public async Task CardParser_HeatResistanceLastsUpToTwoHours()
         {
             CreateTestFile(CreateCardData(cardId: 340));
@@ -154,6 +163,20 @@ namespace NosCore.Parser.Tests
             var card = _savedBCards.Single(b => b.CardId == 131);
             Assert.AreEqual(BCardEffect.IncreaseFairyElement, card.Effect());
             Assert.AreEqual(30, card.FirstData);
+        }
+
+        [TestMethod]
+        public async Task CardParser_SleepEndsWithTheFirstHitTaken()
+        {
+            CreateTestFile(CreateCardData(cardId: 36));
+
+            var parser = World.Create<CardParser>();
+            await parser.InsertCardsAsync(_tempFolder);
+
+            var card = _savedBCards.Single(b => b.CardId == 36);
+            Assert.AreEqual(BCardEffect.BuffEndsAfterHitCount, card.Effect());
+            Assert.AreEqual(1, card.FirstData);
+            Assert.AreEqual(36, card.SecondData);
         }
 
         [TestMethod]

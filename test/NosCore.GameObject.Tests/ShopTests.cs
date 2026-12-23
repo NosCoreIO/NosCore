@@ -215,9 +215,11 @@ namespace NosCore.GameObject.Tests
             Assert.AreEqual(expected, Session.Character.Gold);
         }
 
-        private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.InventoryService, World.WorldConfiguration, items,
-            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao, new Moq.Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
-            World.Random.Object);
+        private ShopPurchaseService Purchases(IItemGenerationService items)
+        {
+            World.Inject(items);
+            return World.Create<ShopPurchaseService>();
+        }
 
         private Shop CreateShop(ItemGenerationService itemBuilder, short amount = -1, long? price = null, byte slot = 0)
         {

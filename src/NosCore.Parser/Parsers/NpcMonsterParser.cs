@@ -114,6 +114,10 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.DashSpeed, "ZSKILL", 0, 7, "Dash visual speed")
                 .Field(x => x.IconId, "SETTING", 0, 2, "Target-info avatar index (NSip)")
                 .Field(x => x.SpawnMobOrColor, "SETTING", 0, 3, "When hostility>20000: spawn-mob vnum, else packed RGBA color")
+                .Field(x => x.SummonsForQuestId, "PREATT", 0, 2, s => QuestOfHostility(s), "Above 20000: the monster calls up waves for the holder of quest (value - 20000)")
+                .Field(x => x.QuestWaveSize, chunk => QuestOfHostility(chunk["PREATT"][0][2]) == null ? (byte)0 : Convert.ToByte(chunk["SETTING"][0][4]),
+                    reads: new[] { ("SETTING", 0, 4), ("PREATT", 0, 2) },
+                    source: "SETTING[4]", description: "Monsters per wave a quest-giving monster calls up")
                 .Field(x => x.SpriteSize, "SETTING", 0, 5, "Sprite scale bonus % (negative shrinks, positive grows)")
                 .Field(x => x.CellSize, "SETTING", 0, 6, "Collision cell footprint (used for big-boss AOE math)")
                 .Field(x => x.PetInfoVal1, "PETINFO", 0, 2, "Pet stat factor 1 (collectable: tries; teleporter: itemVnum; mate: HP/melee factor)")
@@ -138,7 +142,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.DontDrainHpAfterSeconds, "ETC", 0, 2, s => (Convert.ToInt64(s) & 268435456) != 0, "ETC bit 28 -> skips HP drain over time")
                 .Field(x => x.CantTargetInfo, "ETC", 0, 2, s => (Convert.ToInt64(s) & 2147483648L) != 0, "ETC bit 31 -> hidden from target-info UI")
                 .Field(x => x.ChatterGroup, "ETC", 0, 3, "Monsters sharing a non-zero group shout the same lines")
-                .Field(x => x.IsPercentileDmg, "ETC", 0, 4, s => s != "0", "Damage output is expressed as % of target max HP (boss mechanic)")
+                .Field(x => x.IsPercentileDmg, "ETC", 0, 4, s => s != "0", "Every landed hit takes the same share of its max HP; no column says how big a share")
                 .Field(x => x.CanOnlyBeDmgedByJajamaruLastSkill, "ETC", 0, 5, s => s != "0", "Only damageable by Jajamaru's final skill (Namaju)")
                 .Field(x => x.VisibleOnMinimapAsGreenDot, "ETC", 0, 7, s => s != "0", "Renders as a green dot on the minimap")
                 .Field(x => x.IsValhallaPartner, "ETC", 0, 9, s => s != "0", "Marks Valhalla raid partner mobs")
@@ -148,7 +152,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.RangeThreshold, "MODE", 0, 30, "Range threshold for mode swap")
                 .Field(x => x.CModeVNum, "MODE", 0, 31, "c_mode vnum (transform target)")
                 .Field(x => x.CellMinRange, "MODE", 0, 32, "Minimum cells before the mode engages")
-                .Field(x => x.Midgard, "MODE", 0, 33, "Midgard-specific data")
+                .Field(x => x.HitsToKill, chunk => HitsToKill(chunk), [("MODE", 0, 33)], source: "ObjectHitCounts",
+                    description: "Positive: landed hits that kill the monster, each taking the same share of its max HP (Act 7 monsters, dimensional pillars)")
                 .Field(x => x.OwnerBlessingCardId, "MODE", 0, 33, s => Convert.ToInt32(s) < 0 ? (short)-Convert.ToInt32(s) : (short)0, "Negative on a pet: the card it grants its owner")
                 .Field(x => x.Level, chunk => Level(chunk),
                     reads: new[] { ("LEVEL", 0, 2) },
@@ -296,24 +301,6 @@ namespace NosCore.Parser.Parsers
                 .Doc("ITEM", 2, "drop1Vnum", "First drop vnum; 20 groups of 3 (cols 2..61) repeat the vnum/chance/amount triple.");
         }
 
-        private static MonsterRole Role(short vnum) => vnum switch
-        {
-            2371 => MonsterRole.OnyxDragon,
-            556 => MonsterRole.FactionGuardian,
-            922 => MonsterRole.LargeRainbowCrystal,
-            923 => MonsterRole.MediumRainbowCrystal,
-            924 => MonsterRole.SmallRainbowCrystal,
-            _ => MonsterRole.None,
-        };
-
-        // The Angel and Demon Guardians standing on the Act 4 maps.
-        private static FactionType Faction(short vnum) => vnum switch
-        {
-            679 => FactionType.Angel,
-            680 => FactionType.Demon,
-            _ => FactionType.Neutral,
-        };
-
         public async Task InsertNpcMonstersAsync(string folder)
         {
             _skilldb = (await _skillDao.LoadAllAsync()).ToDictionary(x => x.SkillVNum, x => x);
@@ -321,8 +308,8 @@ namespace NosCore.Parser.Parsers
             var monsters = (await parser.GetDtosAsync()).GroupBy(p => p.NpcMonsterVNum).Select(g => g.First()).ToList();
             foreach (var monster in monsters)
             {
-                monster.Role = Role(monster.NpcMonsterVNum);
-                monster.Faction = Faction(monster.NpcMonsterVNum);
+                monster.Role = MonsterRoles.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, MonsterRole.None);
+                monster.Faction = MonsterFactions.ByVNum.GetValueOrDefault(monster.NpcMonsterVNum, FactionType.Neutral);
             }
 
             await _npcMonsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
@@ -330,13 +317,19 @@ namespace NosCore.Parser.Parsers
             await _bCardDao.TryDeleteAsync(await _bCardDao.Where(s => s.NpcMonsterVNum != null && monsterVNums.Contains(s.NpcMonsterVNum.Value)).Select(s => s.BCardId).ToListAsync()).OrThrowAsync();
             await _bCardDao.TryInsertOrUpdateAsync(monsters.Where(s => s.BCards != null).SelectMany(s => s.BCards)).OrThrowAsync();
             await DropRows.SyncAsync(_dropDao, (await _dropDao.LoadAllAsync()).Where(s => s.MonsterVNum is { } vnum && monsterVNums.Contains(vnum)),
-                monsters.Where(s => s.Drop != null).SelectMany(s => s.Drop));
+                monsters.Where(s => s.Drop != null).SelectMany(s => s.Drop)
+                    .Concat(MonsterQuestDrops.All.Where(s => s.MonsterVNum is { } vnum && monsterVNums.Contains(vnum))));
             await _npcMonsterSkillDao.TryDeleteAsync(await _npcMonsterSkillDao.Where(s => monsterVNums.Contains(s.NpcMonsterVNum)).Select(s => s.NpcMonsterSkillId).ToListAsync()).OrThrowAsync();
             await _npcMonsterSkillDao.TryInsertOrUpdateAsync(monsters.Where(s => s.NpcMonsterSkill != null).SelectMany(s => s.NpcMonsterSkill)).OrThrowAsync();
             _logger.LogInformation(_logLanguage[LogLanguageKey.NPCMONSTERS_PARSED], monsters.Count);
         }
 
         // A negative EXP column lowers the level's base award rather than replacing it.
+        private static int HitsToKill(Dictionary<string, string[][]> chunk) =>
+            ObjectHitCounts.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var hits)
+                ? hits
+                : Math.Max(0, Convert.ToInt32(chunk["MODE"][0][33]));
+
         private int ImportJxp(Dictionary<string, string[][]> chunk)
         {
             return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + 105);
@@ -423,6 +416,7 @@ namespace NosCore.Parser.Parsers
                     SubType = (byte)((int.Parse(row[column + 3]) + 1) * 10 + 1 + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(row[column + 2])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(row[column + 2]) / 4),
                     Recipient = (BCardRecipient)byte.Parse(row[column + 4]),
@@ -438,9 +432,11 @@ namespace NosCore.Parser.Parsers
 
             for (var i = 2; i < chunk["ITEM"][0].Length - 3; i += 3)
             {
-                // An emptied slot keeps its chance, and the slots after it still drop.
+                // An emptied slot keeps its chance, and the slots after it still drop. A slot that
+                // gives none of its item is empty too.
                 var vnum = Convert.ToInt16(chunk["ITEM"][0][i]);
-                if (vnum == -1)
+                var amount = Convert.ToInt32(chunk["ITEM"][0][i + 2]);
+                if (vnum == -1 || amount <= 0)
                 {
                     continue;
                 }
@@ -448,7 +444,7 @@ namespace NosCore.Parser.Parsers
                 drops.Add(new DropDto
                 {
                     VNum = vnum,
-                    Amount = Convert.ToInt32(chunk["ITEM"][0][i + 2]),
+                    Amount = amount,
                     MonsterVNum = monstervnum,
                     DropChance = Convert.ToInt32(chunk["ITEM"][0][i + 1])
                 });
@@ -496,6 +492,11 @@ namespace NosCore.Parser.Parsers
         {
             return Convert.ToInt64(chunk["ETC"][0][2]);
         }
+
+        private const int QuestGiverHostility = 20000;
+
+        private static short? QuestOfHostility(string hostility) =>
+            Convert.ToInt32(hostility) is var value && value > QuestGiverHostility ? (short)(value - QuestGiverHostility) : null;
 
         private bool IsCollectable(Dictionary<string, string[][]> chunk) =>
             Race(chunk) == (byte)MonsterRace.Object

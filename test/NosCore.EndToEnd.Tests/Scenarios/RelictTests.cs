@@ -44,18 +44,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync("Alice", x: WorldData.ArchaeologistX, y: WorldData.ArchaeologistY - 1,
                 configure: c => c.Gold = Gold);
             await Harness.GiveAsync(player, WorldData.Relict, 1, pocket: NoscorePocketType.Main);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player);
         }
 
         private static async Task OpenTheExaminationWindowAsync(TestClient client)

@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             World = await TestWorld.CreateAsync();
             Password = new Sha512Hasher().Hash("test").ToUpperInvariant();
             Session = await World.CreateSessionAsync();
-            AuthHttpClient = new Mock<IAuthHub>();
+            AuthHttpClient = new Mock<IAuthHub>().WithoutGuessLimit();
             PubSubHub = World.PubSubHub;
             LoginConfiguration = Options.Create(new LoginConfiguration { Database = new(), MasterCommunication = new() });
             SessionRefHolder = new SessionRefHolder();
@@ -110,6 +110,34 @@ namespace NosCore.GameObject.Tests.Services.LoginService
                 .Then(ShouldReceiveNsTestPacket)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ACorrectPasswordLetsTheSessionIntoTheWorld()
+        {
+            await new Spec("A correct password lets the session into the world")
+                .Given(ServerIsAvailable)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(TheWorldShouldExpectTheSessionWithoutMfa)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARightPasswordIsRefusedOnceTheMasterSaysTheGuessesAreSpent()
+        {
+            await new Spec("A right password is refused once the master says the guesses are spent")
+                .Given(ServerIsAvailable)
+                .And(TheGuessesAreSpent)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(ShouldReceiveAccountWrongError)
+                .ExecuteAsync();
+        }
+
+        private void TheWorldShouldExpectTheSessionWithoutMfa() =>
+            AuthHttpClient.Verify(s => s.SetAwaitingWorldEntryAsync(Session.Account.Name, Session.SessionId), Times.Once);
+
+        private void TheGuessesAreSpent() =>
+            AuthHttpClient.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .ReturnsAsync(false);
 
         [TestMethod]
         public async Task LoginDuringATimedBanShouldFail()

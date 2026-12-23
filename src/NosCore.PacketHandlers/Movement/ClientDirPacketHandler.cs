@@ -29,7 +29,7 @@ namespace NosCore.PacketHandlers.Movement
                     entity = session.Character;
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
                         dirpacket.VisualType);
                     return Task.CompletedTask;
             }

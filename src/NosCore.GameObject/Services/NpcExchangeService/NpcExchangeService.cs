@@ -71,8 +71,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             var instances = given.Select(g => InventoryItemInstance.Create(itemProvider.Create(g.VNum, g.Amount), character.CharacterId))
                 .ToList();
-            if (instances.GroupBy(i => i.ItemInstance.Item.Type)
-                .Any(pocket => !inventoryService.EnoughPlace(character, pocket.Select(i => i.ItemInstance).ToList(), pocket.Key)))
+            if (!inventoryService.HasRoomFor(character, instances.Select(i => i.ItemInstance).ToList()))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;

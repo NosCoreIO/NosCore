@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using Arch.Core;
 using NodaTime;
+using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Ecs.Systems;
@@ -16,7 +17,7 @@ public class SkillResetSystem
     private readonly QueryDescription _pendingQuery =
         new QueryDescription().WithAll<SkillResetComponent>().WithNone<MateStateComponent>();
 
-    private readonly QueryDescription _pendingPetQuery =
+    private readonly QueryDescription _pendingMateQuery =
         new QueryDescription().WithAll<SkillResetComponent, MateStateComponent>();
 
     // Claims every skill whose cooldown has run out, so each reset is handed out once.
@@ -36,10 +37,10 @@ public class SkillResetSystem
         }));
     }
 
-    // The same for the slots of pets' skill bars, each with the owner to tell.
-    public void TakeReadyPetSlots(MapWorld world, Instant now, List<(long OwnerId, short Slot)> ready)
+    // The same for the slots of pets' and partners' skill bars, each with the owner to tell.
+    public void TakeReadyMateSlots(MapWorld world, Instant now, List<(long OwnerId, MateType Mate, short Slot)> ready)
     {
-        world.Exclusive(w => w.Query(in _pendingPetQuery, (ref SkillResetComponent resets, ref MateStateComponent mate) =>
+        world.Exclusive(w => w.Query(in _pendingMateQuery, (ref SkillResetComponent resets, ref MateStateComponent mate) =>
         {
             if (resets.PendingResets.Count == 0)
             {
@@ -48,7 +49,7 @@ public class SkillResetSystem
 
             foreach (var slot in Claim(resets, now))
             {
-                ready.Add((mate.OwnerId, (short)slot));
+                ready.Add((mate.OwnerId, mate.Mate.MateType, (short)slot));
             }
         }));
     }

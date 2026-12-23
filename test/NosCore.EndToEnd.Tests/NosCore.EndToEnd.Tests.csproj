@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\NosCore.MasterServer\NosCore.MasterServer.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\NosCore.LoginServer\NosCore.LoginServer.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\NosCore.WorldServer\NosCore.WorldServer.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\NosCore.WebApi\NosCore.WebApi.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

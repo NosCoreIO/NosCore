@@ -6,7 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Data.EventPackets;
+using NosCore.Packets.ClientPackets.SheepFarm;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.PacketHandlers.Game;

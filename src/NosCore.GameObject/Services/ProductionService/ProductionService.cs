@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Services.ProductionService
             {
                 int amount = material.Amount;
                 foreach (InventoryItemInstance stack in inventory.Values
-                    .Where(s => s.Type != NoscorePocketType.Wear && s.ItemInstance?.ItemVNum == material.ItemVNum)
+                    .Where(s => !s.Type.IsWorn() && s.ItemInstance?.ItemVNum == material.ItemVNum)
                     .OrderBy(s => s.Type).ThenBy(s => s.Slot))
                 {
                     if (amount <= 0)

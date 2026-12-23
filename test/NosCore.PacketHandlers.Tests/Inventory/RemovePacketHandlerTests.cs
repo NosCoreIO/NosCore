@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
@@ -24,6 +25,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD;
 using SpecLight;
@@ -77,13 +79,13 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         [TestMethod]
-        public async Task RemovingItemWithFullInventoryShouldShowNotEnoughSpaceMessage()
+        public async Task RemovingItemWithFullInventoryShouldSayTheBagIsFull()
         {
-            await new Spec("Removing item with full inventory should show not enough space message")
+            await new Spec("Removing item with full inventory says in chat that the bag is full")
                 .Given(CharacterHasWeaponEquipped)
                 .And(EquipmentInventoryIsFull)
                 .WhenAsync(RemovingMainWeapon)
-                .Then(ShouldReceiveNotEnoughSpaceMessage)
+                .Then(ShouldBeToldTheBagIsFull)
                 .And(WeaponShouldStillBeEquipped)
                 .ExecuteAsync();
         }
@@ -191,7 +193,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void TheSideEffectLocksTheCardForTwentySeconds()
         {
-            Session.Character.UseSp = false;
+            Session.Character.TransformBack();
             World.Freeze<Mock<ISpecialistTransformationService>>()
                 .Setup(s => s.TakeOffCardAsync(Session))
                 .ReturnsAsync(new SpecialistTransformationResult(new SpecialistCardLocked(20)));
@@ -206,12 +208,12 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             var card = new SpecialistInstance(new Item { VNum = 912, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
             Session.Character.Hold(card, NoscorePocketType.Wear, (short)EquipmentType.Sp);
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
         }
 
         private void CharacterIsOnAMount()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
         }
 
         private async Task RemovingTheSpecialistCard()
@@ -309,12 +311,9 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             Assert.AreEqual(1, item.ItemInstance.ItemVNum);
         }
 
-        private void ShouldReceiveNotEnoughSpaceMessage()
-        {
-            var packet = GetLastPacket<MsgiPacket>();
-            Assert.IsNotNull(packet);
-            Assert.AreEqual(Game18NConstString.NotEnoughSpace, packet.Message);
-        }
+        private void ShouldBeToldTheBagIsFull() =>
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FullInventory),
+                GetLastPacket<SayiPacket>());
 
         private void ShouldReceivePocketChangePacket()
         {

@@ -30,31 +30,23 @@ namespace NosCore.Parser.Tests
     {
         private Mock<IDao<MapDto, short>> _daoMock;
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
 
         [TestInitialize]
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
             _daoMock = DaoMock.Create<MapDto, short>();
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private void WriteMapIdDat(string content) =>
             File.WriteAllText(Path.Combine(_tempFolder, "MapIDData.dat"), content);
 
         [TestMethod]
-        public async Task MapParser_MarksTheArenas()
+        public async Task MapParser_MarksTheArenasAndWhereSignpostsGo()
         {
             WriteMapIdDat("");
             var maps = Path.Combine(_tempFolder, "map");
@@ -72,6 +64,8 @@ namespace NosCore.Parser.Tests
             await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>());
 
             Assert.AreEqual(ArenaType.None, saved.Single(m => m.MapId == 1).Arena);
+            Assert.IsTrue(saved.Single(m => m.MapId == 1).AllowsSignposts);
+            Assert.IsFalse(saved.Single(m => m.MapId == 2006).AllowsSignposts);
             Assert.AreEqual(ArenaType.Individual, saved.Single(m => m.MapId == 2006).Arena);
             Assert.AreEqual(ArenaType.Family, saved.Single(m => m.MapId == 2106).Arena);
         }
@@ -144,6 +138,93 @@ namespace NosCore.Parser.Tests
             Assert.IsNull(saved.Single(m => m.MapId == 46).GridMapId);
             Assert.AreEqual(3, saved.Count);
         }
+
+        [TestMethod]
+        public async Task MapParser_GivesAMapWithAFileTheGridItIsOnlyEverShownOn()
+        {
+            WriteMapIdDat("");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var grid = new byte[] { 2, 0, 1, 0, 0, 0 };
+            File.WriteAllBytes(Path.Combine(maps, "2527"), grid);
+            File.WriteAllBytes(Path.Combine(maps, "248"), new byte[] { 2, 0, 1, 0, 1, 1 });
+            File.WriteAllBytes(Path.Combine(maps, "20"), new byte[] { 1, 0, 1, 0, 0 });
+            File.WriteAllBytes(Path.Combine(maps, "88"), new byte[] { 1, 0, 1, 0, 1 });
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>
+            {
+                new AtPacket { MapId = 2527, Music = 3, MapType = MapType.Normal },
+                new CMapPacket { Id = 248, IsEntering = true },
+                new AtPacket { MapId = 88, Music = 5, MapType = MapType.Normal },
+                new CMapPacket { Id = 20, IsEntering = true },
+                new AtPacket { MapId = 20, Music = 6, MapType = MapType.Normal },
+                new CMapPacket { Id = 20, IsEntering = true },
+            });
+
+            var airship = saved.Single(m => m.MapId == 248);
+            Assert.AreEqual((short)2527, airship.GridMapId);
+            CollectionAssert.AreEqual(grid, airship.Data);
+            Assert.AreEqual(3, airship.Music);
+            Assert.IsNull(saved.Single(m => m.MapId == 20).GridMapId, "a map also entered on its own grid keeps it");
+            Assert.AreEqual(4, saved.Count);
+        }
+
+        [TestMethod]
+        public async Task MapParser_TakesAGridFromItsFileEvenWhenThatMapIsShownElsewhere()
+        {
+            WriteMapIdDat("");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var second = new byte[] { 1, 0, 1, 0, 0 };
+            File.WriteAllBytes(Path.Combine(maps, "2"), second);
+            File.WriteAllBytes(Path.Combine(maps, "3"), new byte[] { 1, 0, 1, 0, 1 });
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>
+            {
+                new AtPacket { MapId = 3, MapType = MapType.Normal },
+                new CMapPacket { Id = 2, IsEntering = true },
+                new AtPacket { MapId = 2, MapType = MapType.Normal },
+                new CMapPacket { Id = 1, IsEntering = true },
+            });
+
+            var shown = saved.Single(m => m.MapId == 1);
+            Assert.AreEqual((short)2, shown.GridMapId);
+            CollectionAssert.AreEqual(second, shown.Data);
+        }
+
+        [TestMethod]
+        public async Task MapParser_AddsDragonCavernPathOnKertosCaveGridWithoutATrace()
+        {
+            WriteMapIdDat("2567 2567 1 -1 zts230e");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            var grid = new byte[] { 2, 0, 1, 0, 0, 1 };
+            File.WriteAllBytes(Path.Combine(maps, "2553"), grid);
+
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+            var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>());
+
+            var path = saved.Single(m => m.MapId == 2567);
+            Assert.AreEqual((short)2553, path.GridMapId);
+            CollectionAssert.AreEqual(grid, path.Data);
+            Assert.AreEqual(66, path.Music);
+            Assert.AreEqual("zts230e", path.NameI18NKey);
+        }
+
 
         [TestMethod]
         public async Task MapParser_ParsesSingleEntry()

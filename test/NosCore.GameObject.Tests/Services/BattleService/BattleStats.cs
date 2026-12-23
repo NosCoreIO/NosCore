@@ -19,17 +19,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var fixture = new NosCoreFixture();
             fixture.Inject(buffs);
-            fixture.Inject(equipment);
-            if (passives != null)
-            {
-                fixture.Inject(passives);
-            }
-
-            if (npcCombatCatalog != null)
-            {
-                fixture.Inject(npcCombatCatalog);
-            }
-
+            fixture.Inject(Effects.Lasting(equipment, passives, npcCombatCatalog));
             return fixture.Create<BattleStatsProvider>();
         }
     }

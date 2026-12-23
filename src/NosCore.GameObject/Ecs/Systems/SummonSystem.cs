@@ -14,7 +14,7 @@ namespace NosCore.GameObject.Ecs.Systems;
 public static class SummonSystem
 {
     private static readonly QueryDescription SummonsQuery = new QueryDescription()
-        .WithAll<SummonerComponent, HealthComponent>();
+        .WithAll<SummonerComponent, HealthComponent>().WithNone<SunWolfOrderComponent>();
 
     // The summons already dead, to take off the map, and the living ones whose time is up or whose
     // summoner has fallen or left, to disappear.

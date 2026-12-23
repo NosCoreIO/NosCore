@@ -17,8 +17,9 @@ namespace NosCore.GameObject.Services.MateService
     {
         Task<List<Mate>> LoadAsync(long characterId);
 
-        Task<bool> SaveAsync(IEnumerable<Mate> mates);
+        Task<bool> SaveAsync(long characterId, IEnumerable<Mate> mates);
 
+        // A mate that is new to its owner; the owner's next save stores it.
         Mate Adopt(MateDto row, NpcMonsterDto npcMonster, IEnumerable<Mate> existing);
 
         Task<bool> ReleaseAsync(PlayerComponentBundle owner, Mate mate);

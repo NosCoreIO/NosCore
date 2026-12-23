@@ -1,5 +1,5 @@
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Attributes;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.Packets.Interfaces;
@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
@@ -21,6 +22,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quicklist;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Ecs.Lifecycles;
 
 namespace NosCore.GameObject.Ecs;
 
@@ -50,6 +52,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(PlayerSocialComponent),
     typeof(PlayerMatesComponent),
     typeof(DigestionComponent),
+    typeof(ExtraVitalsComponent),
     typeof(PendingDelayComponent),
     typeof(WalkAllowanceComponent),
     typeof(WalkTrailComponent),
@@ -63,8 +66,12 @@ namespace NosCore.GameObject.Ecs;
     typeof(SkillComboComponent),
     typeof(WarehouseWindowComponent),
     typeof(ChargeComponent),
+    typeof(StoredDamageComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
+    typeof(SunWolfOwnerComponent),
+    typeof(SunWolfComponent),
+    typeof(SpecialistGaugeComponent),
     typeof(TeleportMarkComponent),
     typeof(EnergyFieldSearchComponent),
     typeof(EntityLocationComponent),
@@ -82,13 +89,17 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
 
-    public const byte AdventurerMaxJobLevel = 20;
-    public const byte ClassChangeMinimumLevel = 15;
 
-    public bool InExchange => Exchange != null;
-    public bool InExchangeOrShop => InShop || InExchange;
+    public LifeState Life => IsAlive ? LifeState.Alive : DownState;
 
-    // One bit per option at (option - 1). The mouse aim bit is set while the lock is off.
+    public bool InExchange => Occupation == OccupationState.Trading;
+    public bool InShop => Occupation == OccupationState.KeepingShop;
+    public bool InExchangeOrShop => Occupation != OccupationState.Free;
+
+    public int GaugeTokens => GaugePoints / SpecialistGaugeComponent.PointsPerToken;
+
+    // One bit per option at (option - 1), except the last two, which the client reads two bits higher.
+    // The mouse aim bit is set while the lock is off.
     public double StatOption
     {
         get
@@ -96,9 +107,12 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
             var player = this;
             return Enum.GetValues<GopPacketType>()
                 .Where(option => player.GetOption(option) != (option == GopPacketType.MouseAimLock))
-                .Sum(option => 1 << ((int)option - 1));
+                .Sum(option => 1 << StatOptionBit(option));
         }
     }
+
+    private static int StatOptionBit(GopPacketType option) =>
+        option >= GopPacketType.ToggleCooldown ? (int)option + 1 : (int)option - 1;
 
     public RegionType AccountLanguage => Account.Language;
 
@@ -139,10 +153,25 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     public short VisibleTitle => Titles.FirstOrDefault(s => s.Visible)?.TitleType ?? 0;
 
-    public bool InMonsterForm => MonsterMorph != 0;
+    public bool UseSp => Form is FormState.Specialist or FormState.RidingAsSpecialist;
+    public bool IsVehicled => Form is FormState.Riding or FormState.RidingAsSpecialist;
+    public bool InMonsterForm => Form == FormState.Monster;
 
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
-    public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;
+    public int ShownMorph => InMonsterForm ? MonsterMorph
+        : IsVehicled ? Morph
+        : !UseSp ? 0
+        : SpecialistStance.LookOf(BorneLines) ?? Morph;
+
+    public SpecialistStance? Stance => SpecialistStance.HeldBy(BorneLines);
+
+    private List<BCardDto> BorneLines => this.BuffState()?.Values.SelectMany(buff => buff.BCards).ToList() ?? [];
+
+    public PlayerLook Look => new(this);
+
+    public WearableInstance? WornFairy => Worn(EquipmentType.Fairy) as WearableInstance;
+
+    public short WingSkinMorph => Worn(EquipmentType.WingSkin)?.Item.Morph ?? 0;
 
     // A worn wig is drawn in its own colour instead of the hair's.
     public HairColorType ShownHairColor
@@ -153,9 +182,6 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
             return hat?.ItemInstance.Item.IsColored == true ? (HairColorType)hat.ItemInstance.Design : HairColor;
         }
     }
-
-    public bool HasClassChangeLevels =>
-        Level >= ClassChangeMinimumLevel && JobLevel >= AdventurerMaxJobLevel;
 
     public ClPacket GenerateInvisible() => new()
     {
@@ -277,6 +303,8 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
         GopPacketType.MinilandInviteBlocked => MinilandInviteBlocked,
         GopPacketType.HatInVisible => HatInvisible,
         GopPacketType.LockInterface => LockInterface,
+        GopPacketType.ToggleCooldown => ToggleCooldown,
+        GopPacketType.ToggleHp => ToggleHp,
         _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
     };
 

@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.GameObject.Mapping;
 using System;
 using System.Collections.Generic;
@@ -11,6 +13,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Dto;
@@ -60,29 +66,64 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Level = 30;
             var mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto>()),
                 new IdService<Mate>(1), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
             World.Inject<NosCore.GameObject.Services.MateService.IMateStatsService>(World.Create<MateStatsService>());
             _handler = new MateItemHandler(World.InventoryService, mateService, World.Create<MateStatsService>(),
                 World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new LevelRequirementService(), new LoyaltyService());
         }
 
         [TestMethod]
         public async Task FoodRaisesAPetThatIsFarEnoughBelowItsOwnerAsync()
         {
-            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 24));
+            pet.Experience = 500;
             Holding(TeacherItemEffectType.PetLevelUp);
 
             await UseOnAsync(pet);
 
-            Assert.AreEqual(26, pet.Level);
+            Assert.AreEqual(25, pet.Level);
+            Assert.AreEqual(1, pet.Experience);
             Assert.AreEqual(0, Remaining());
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YourPetLikeItALot),
+                _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AFedPetEatsThenLevelsUpAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 24));
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5,
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var effects = new List<int>();
+            _session.Character.MapInstance.Sessions = BroadcastInto(effects);
+            Holding(TeacherItemEffectType.PetLevelUp);
+
+            await UseOnAsync(pet);
+
+            CollectionAssert.AreEqual(new[] { 5, 5002, 6, 198 }, effects);
+        }
+
+        [TestMethod]
+        public async Task APartnerSaysTheMedicineBoostsItAsync()
+        {
+            var partner = Owned(TestMates.Partner(_session.Character.CharacterId, level: 10));
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5,
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var said = new List<IPacket>();
+            _session.Character.MapInstance.Sessions = BroadcastInto(new List<int>(), said);
+            Holding(TeacherItemEffectType.PartnerLevelUp);
+
+            await UseOnAsync(partner);
+
+            var entity = partner.Entity ?? throw new AssertFailedException("the partner is out");
+            PacketAssert.AreEqual(entity.GenerateSayi(SayColorType.Default, Game18NConstString.BoostPower), said.OfType<SayiPacket>().Single());
         }
 
         [TestMethod]
         public async Task GourmetFoodAlsoRaisesThePetsLoyaltyAsync()
         {
-            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 24));
             pet.Loyalty = 1000;
             Holding(TeacherItemEffectType.PetLevelUp);
 
@@ -189,13 +230,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task PetFoodStopsAtFullLoyaltyAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 5));
-            pet.Loyalty = MateItemHandler.MaxLoyalty - 30;
+            pet.Loyalty = (short)(new LoyaltyService().MaxLoyalty - 30);
             Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetFood, value: 50, amount: 2);
 
             await UseOnAsync(pet);
             await UseOnAsync(pet);
 
-            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            Assert.AreEqual(new LoyaltyService().MaxLoyalty, pet.Loyalty);
             Assert.AreEqual(1, Remaining(), "a pet at full loyalty must not eat");
         }
 
@@ -213,16 +254,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task FoodIsRefusedForAPetTooCloseToItsOwnerAsync()
+        public async Task FoodIsRefusedForAPetFiveLevelsBelowItsOwnerAsync()
         {
-            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 26));
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
             Holding(TeacherItemEffectType.PetLevelUp);
 
             await UseOnAsync(pet);
 
-            Assert.AreEqual(26, pet.Level);
+            Assert.AreEqual(25, pet.Level);
             Assert.AreEqual(1, Remaining());
-            Assert.AreEqual(Game18NConstString.TooLowLevelToUpPet, LastMessage());
+            Assert.AreEqual(Game18NConstString.CannotRaiseMoreWithFood, LastMessage());
         }
 
         [TestMethod]
@@ -317,7 +358,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetLevelUp, value: 1, amount: 2);
 
             await UseOnAsync(pet);
-            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            Assert.AreEqual(new LoyaltyService().MaxLoyalty, pet.Loyalty);
             Assert.AreEqual(29, pet.Level);
             Assert.AreEqual(1, Remaining());
 
@@ -349,18 +390,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsFalse(_session.Character.Mates.ContainsKey(pet.MateTransportId));
             Assert.AreEqual(0, Remaining());
             Assert.IsTrue(_session.LastPackets.OfType<PclearPacket>().Any(), "the pet windows keep a released pet until cleared");
-        }
-
-        [TestMethod]
-        public async Task APetThatCannotBeDeletedIsKeptWithItsItemAsync()
-        {
-            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false));
-            Holding(TeacherItemEffectType.ReleasePet);
-
-            await UseOnAsync(pet);
-
-            Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
-            Assert.AreEqual(1, Remaining());
         }
 
         [TestMethod]
@@ -481,6 +510,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 0,
                 Parameter = 0
             }));
+
+        private static ISessionGroup BroadcastInto(List<int> effects, List<IPacket>? packets = null)
+        {
+            var group = new Mock<ISessionGroup>();
+            group.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
+                .Callback<IPacket[]>(sent =>
+                {
+                    effects.AddRange(sent.OfType<EffectPacket>().Select(e => e.Id));
+                    packets?.AddRange(sent);
+                })
+                .Returns(Task.CompletedTask);
+            return group.Object;
+        }
 
         private int Remaining() => _session.Character.Inventory.CountItem(ItemVNum);
 

@@ -26,15 +26,33 @@ namespace NosCore.GameObject.Services.BroadcastService
         private readonly ConcurrentDictionary<string, SessionInfo> _sessionsByChannelId = new();
         private readonly ConcurrentDictionary<long, string> _channelIdByCharacterId = new();
         private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, SessionInfo>> _sessionsByMapInstanceId = new();
+        private readonly HashSet<string> _admitted = new();
         private readonly Lock _mapIndex = new();
 
         // Enumerating the dictionary itself takes no lock; its Values property copies every entry under all of them.
         private IEnumerable<SessionInfo> AllSessions => _sessionsByChannelId.Select(pair => pair.Value);
 
+        // An entrant is admitted before its account is claimed and registered, so it holds its place in
+        // the count from admission on; otherwise entrants that overlap could all pass a nearly full check.
+        public bool TryAdmit(string channelId, int limit)
+        {
+            lock (_mapIndex)
+            {
+                if (!_admitted.Contains(channelId) && _sessionsByChannelId.Count + _admitted.Count >= limit)
+                {
+                    return false;
+                }
+
+                _admitted.Add(channelId);
+                return true;
+            }
+        }
+
         public void Register(SessionInfo sessionInfo)
         {
             lock (_mapIndex)
             {
+                _admitted.Remove(sessionInfo.ChannelId);
                 if (_sessionsByChannelId.TryAdd(sessionInfo.ChannelId, sessionInfo))
                 {
                     NosCoreMetrics.SessionsOnline.Add(1);
@@ -86,6 +104,7 @@ namespace NosCore.GameObject.Services.BroadcastService
             SessionInfo? session;
             lock (_mapIndex)
             {
+                _admitted.Remove(channelId);
                 if (!_sessionsByChannelId.TryRemove(channelId, out session))
                 {
                     return;
@@ -95,9 +114,10 @@ namespace NosCore.GameObject.Services.BroadcastService
             }
 
             NosCoreMetrics.SessionsOnline.Add(-1);
-            if (session.CharacterId.HasValue)
+            if (session.CharacterId is { } characterId)
             {
-                _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
+                // Left alone when a newer session of the character holds the entry.
+                _channelIdByCharacterId.TryRemove(new KeyValuePair<long, string>(characterId, channelId));
             }
         }
 
@@ -109,7 +129,7 @@ namespace NosCore.GameObject.Services.BroadcastService
                 {
                     if (session.CharacterId.HasValue && session.CharacterId.Value != characterId)
                     {
-                        _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
+                        _channelIdByCharacterId.TryRemove(new KeyValuePair<long, string>(session.CharacterId.Value, channelId));
                     }
 
                     Unindex(session);
@@ -159,7 +179,7 @@ namespace NosCore.GameObject.Services.BroadcastService
             return AllSessions
                 .Select(s => s.Sender as ClientSession)
                 .Where(s => s?.HasSelectedCharacter == true)
-                .FirstOrDefault(s => s != null && predicate(s));
+                .FirstOrDefault(s => s != null && Matches(s, s, predicate));
         }
 
         public IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null)
@@ -169,7 +189,20 @@ namespace NosCore.GameObject.Services.BroadcastService
                 .Where(s => s?.HasSelectedCharacter == true)
                 .Cast<ClientSession>();
 
-            return predicate == null ? sessions : sessions.Where(predicate);
+            return predicate == null ? sessions : sessions.Where(s => Matches(s, s, predicate));
+        }
+
+        // A player can leave between being found here and what the caller reads of them; that is no match, not an error.
+        private static bool Matches<T>(ClientSession session, T subject, Func<T, bool> predicate)
+        {
+            try
+            {
+                return predicate(subject);
+            }
+            catch (InvalidOperationException) when (!session.HasPlayerEntity)
+            {
+                return false;
+            }
         }
 
         public IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId)
@@ -206,14 +239,11 @@ namespace NosCore.GameObject.Services.BroadcastService
         {
             foreach (var (_, session) in _sessionsByChannelId)
             {
-                if (session.Sender is ClientSession clientSession && clientSession.HasPlayerEntity)
+                if (session.Sender is ClientSession clientSession && clientSession.TryGetCharacter(out var found)
+                    && Matches(clientSession, found, predicate))
                 {
-                    var c = clientSession.Character;
-                    if (predicate(c))
-                    {
-                        character = c;
-                        return true;
-                    }
+                    character = found;
+                    return true;
                 }
             }
             character = default;
@@ -222,13 +252,14 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<PlayerComponentBundle> GetCharacters(Func<PlayerComponentBundle, bool>? predicate = null)
         {
-            var characters = AllSessions
-                .Select(s => s.Sender)
-                .OfType<ClientSession>()
-                .Where(s => s.HasPlayerEntity)
-                .Select(s => s.Character);
-
-            return predicate == null ? characters : characters.Where(predicate);
+            foreach (var session in AllSessions)
+            {
+                if (session.Sender is ClientSession clientSession && clientSession.TryGetCharacter(out var character)
+                    && (predicate == null || Matches(clientSession, character, predicate)))
+                {
+                    yield return character;
+                }
+            }
         }
 
         public IEnumerable<SessionInfo> GetSessionsByGroup(long groupId)

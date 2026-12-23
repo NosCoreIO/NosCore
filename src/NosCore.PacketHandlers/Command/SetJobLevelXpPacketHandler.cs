@@ -6,20 +6,20 @@
 
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetJobLevelXpPacketHandler(ILevelService levelService)
+    public class SetJobLevelXpPacketHandler(IPlayerRefreshService playerRefresh)
         : PacketHandler<SetJobLevelXpPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(SetJobLevelXpPacket packet, ClientSession session)
         {
             session.Character.JobLevelXp = packet.JobLevelXp < 0 ? 0 : packet.JobLevelXp;
-            return session.SendPacketAsync(levelService.GenerateLev(session.Character));
+            return playerRefresh.ShowAsync(session.Character, PlayerChange.Experience);
         }
     }
 }

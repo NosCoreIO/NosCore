@@ -64,6 +64,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task LeavingAPartyOfTwoDisbandsItForAMemberOnAnotherMap()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var bob = await Harness.EnterAsync(bobPlayer);
+            await GroupAsync(alice, bob, 2);
+            var heard = bob.Mark();
+
+            await alice.SendAsync(new PleavePacket());
+
+            await bob.ExpectSinceAsync<MsgiPacket>(heard, p => p.Message == Game18NConstString.PartyDisbanded, "Bob told the party is gone");
+        }
+
+        [TestMethod]
+        public async Task ALonePlayerOnAnotherMapJoinsThePartyTheirInviteeIsIn()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 20, 20);
+            await using var bob = await Harness.EnterAsync(bobPlayer);
+            var carolPlayer = await Harness.AddPlayerAsync("Carol", WorldData.Meadow, 21, 20);
+            await using var carol = await Harness.EnterAsync(carolPlayer);
+            await GroupAsync(bob, carol, 2);
+            var joined = alice.Mark();
+
+            await alice.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = bob.CharacterId });
+            await bob.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted }, "Alice's invitation");
+            await bob.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = alice.CharacterId });
+
+            await alice.ExpectSinceAsync<PinitPacket>(joined, p => p.GroupSize == 3, "Alice in the party of three");
+        }
+
+        [TestMethod]
         public async Task ANamedMemberIsTheOnlyOneLocated()
         {
             var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);

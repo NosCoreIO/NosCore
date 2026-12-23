@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Attack;
 
 [HandlesBCard(BCardEffect.AttackPowerRangedAttacksIncreased)]
 [HandlesBCard(BCardEffect.AttackPowerRangedAttacksDecreased, Reduces = true)]
-public sealed class RangedAttackPower : IBCardStatEffect
+public sealed class RangedAttackPower : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.AttackRanged += context.Value;
 }

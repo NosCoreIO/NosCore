@@ -11,12 +11,10 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// Expands a single cast into the concrete list of entities to hit. Single-target skills
-// return just the primary; AOE skills additionally include anyone within TargetRange who
-// qualifies as an enemy of the caster. The primary is always first in the list so the
-// queue and packet serialization can treat it specially (e.g. big impact animation).
+// Who a skill or an effect reaches, for harm and for help.
 public interface ITargetResolver
 {
+    // The primary target first, then whoever else an area skill strikes.
     IReadOnlyList<IAliveEntity> Resolve(IAliveEntity attacker, IAliveEntity primaryTarget, SkillInfo skill);
 
     // Everyone the attacker may hit within the skill's target range of a map cell.
@@ -26,6 +24,12 @@ public interface ITargetResolver
     // Everyone on the other side from the holder within range cells of where it stands.
     IReadOnlyList<IAliveEntity> ResolveAround(IAliveEntity holder, MapInstance mapInstance, int range);
 
-    // Players and monsters within range that the holder cannot attack and that fight on its side.
+    // The holder's friends among the players and monsters within range, which is who a card's effect reaches.
     IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range);
+
+    // Everyone a support skill lands on: its recipient alone, or its caster followed by the friends it reaches.
+    IReadOnlyList<IAliveEntity> ResolveSupported(IAliveEntity caster, IAliveEntity recipient, MapInstance mapInstance,
+        SkillInfo skill);
+
+    bool CanSupport(IAliveEntity caster, IAliveEntity recipient);
 }

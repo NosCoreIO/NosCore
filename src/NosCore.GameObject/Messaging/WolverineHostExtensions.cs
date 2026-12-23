@@ -5,7 +5,11 @@
 //
 
 using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Text.Json;
+using System.Threading.Tasks;
 using JasperFx.Core;
 using JasperFx.CodeGeneration;
 using JasperFx.CodeGeneration.Model;
@@ -26,6 +30,15 @@ namespace NosCore.GameObject.Messaging
 {
     public static class WolverineHostExtensions
     {
+        // A queue that hands over a full batch waits 250 ms before reading again, so the batch
+        // size caps how many requests a node takes per second: Wolverine's 20 lets the master fall
+        // behind once a channel has a few hundred players.
+        private const int MessagesPerPoll = 1000;
+
+        // Nothing here is sent for later, so the loop that releases scheduled messages only has
+        // Wolverine's own retries to move.
+        private static readonly TimeSpan ScheduledMessagePolling = TimeSpan.FromSeconds(5);
+
         // Pinning ApplicationAssembly scopes Wolverine's default scan so it doesn't
         // sweep every loaded native runtime DLL looking for IWolverineExtension impls
         // — that's what produced the "To disable automatic Wolverine extension finding"
@@ -42,6 +55,8 @@ namespace NosCore.GameObject.Messaging
             {
                 services.AddSingleton(messaging);
                 services.AddSingleton(node);
+                services.AddSingleton<MasterLink>();
+                services.AddTransient<MasterBus>();
             });
 
             return builder.UseWolverine(opts =>
@@ -49,18 +64,44 @@ namespace NosCore.GameObject.Messaging
                 opts.ServiceName = node.ServiceName;
                 opts.ApplicationAssembly = typeof(WolverineHostExtensions).Assembly;
 
-                // ExtensionDiscovery.ManualOnly below stops WolverineFx.RuntimeCompilation from
-                // self-registering, so it has to be invoked here.
-                opts.UseRuntimeCompilation();
-                opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
+                // The handlers are generated ahead of time into the server's own project, so no server
+                // carries a compiler. A handler added or changed since then fails the start until the
+                // server is run once with `codegen`.
+                var server = Assembly.GetEntryAssembly()
+                    ?? throw new InvalidOperationException("The server assembly is needed to find its generated handlers");
+                opts.CodeGeneration.TypeLoadMode = TypeLoadMode.Static;
+                opts.CodeGeneration.ApplicationAssembly = server;
+                opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(AppContext.BaseDirectory,
+                    "..", "..", "src", server.GetName().Name ?? "", "Internal", "Generated");
 
                 // Wolverine's code generation only sees the IServiceCollection, not Autofac, so
                 // handlers backed by Autofac registrations take IServiceProvider and resolve there.
                 opts.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
+                opts.Policies.Add<RecurringMessageLoggingPolicy>();
+                opts.Policies.Add<ResolveHandlerDependenciesPolicy>();
+                opts.Policies.Add<TransientFailureRetryPolicy>();
                 opts.UseSystemTextJsonForSerialization(ConfigureMessageSerialization);
                 ConfigureTransport(opts, messaging, database, node);
                 configure?.Invoke(opts);
             }, ExtensionDiscovery.ManualOnly);
+        }
+
+        // `codegen` writes the server's handlers into its project instead of starting it.
+        public static async Task RunOrGenerateHandlersAsync(this IHost host, string[] args)
+        {
+            if (args is not ["codegen", ..])
+            {
+                await host.RunAsync();
+                return;
+            }
+
+            var collections = host.Services.GetServices<ICodeFileCollection>().ToArray();
+            var builder = new DynamicCodeBuilder(host.Services, collections)
+            {
+                ServiceVariableSource = host.Services.GetService<IServiceVariableSource>()
+            };
+            builder.DeleteAllGeneratedCode();
+            builder.WriteGeneratedCode(file => Console.WriteLine(file));
         }
 
         public static void ConfigureMessageSerialization(JsonSerializerOptions json)
@@ -90,10 +131,13 @@ namespace NosCore.GameObject.Messaging
             // recovers envelopes addressed to another one; only the queue tables are shared.
             opts.UsePostgresqlPersistenceAndTransport(database.ConnectionString, $"wolverine_{node.QueueName}",
                     transportSchema: "wolverine_queues")
-                .AutoProvision();
+                .AutoProvision()
+                .EnableQueueNotifications();
             opts.Durability.Mode = DurabilityMode.Solo;
             opts.ListenToPostgresqlQueue(node.QueueName)
                 .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
+                .ScheduledMessagePollingInterval(ScheduledMessagePolling)
+                .MaximumMessagesToReceive(MessagesPerPoll)
                 .BufferedInMemory();
             opts.Publish(rule =>
             {

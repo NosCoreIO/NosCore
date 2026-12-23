@@ -4,27 +4,23 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD;
-using NosCore.Tests.Shared.BDD.Steps;
 using SpecLight;
 using System;
 using System.Linq;
 using NosCore.Packets.ServerPackets.Inventory;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
@@ -32,21 +28,16 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     [TestClass]
     public class BazaarRegisterTests : SpecBase
     {
-        private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
-        private Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao;
+        private Mock<IBazaarListingService> Listings;
+        private BazaarDesk Trade;
 
         [TestInitialize]
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
-            BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
-            ItemInstanceDao = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
-            BazaarHttpClient.Setup(s => s.AddBazaarAsync(It.IsAny<BazaarRequest>()))
-                .ReturnsAsync(LanguageKey.OBJECT_IN_BAZAAR);
-            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
-            ItemInstanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
-                .Returns<IItemInstanceDto?>(Task.FromResult);
+            Listings = World.Freeze<Mock<IBazaarListingService>>();
+            Listings.Setup(s => s.AddAsync(It.IsAny<BazaarItemDto>(), It.IsAny<IItemInstance>(), It.IsAny<Guid>())).ReturnsAsync(true);
+            Trade = World.Create<BazaarDesk>();
         }
 
         [TestMethod]
@@ -139,9 +130,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [TestMethod]
         public async Task ExceedingListingLimitShouldFail()
         {
-            BazaarHttpClient.Reset();
-            BazaarHttpClient.Setup(s => s.AddBazaarAsync(It.IsAny<BazaarRequest>()))
-                .ReturnsAsync(LanguageKey.LIMIT_EXCEEDED);
+            var characterId = Session.Character.CharacterId;
+            Listings.Setup(s => s.IsAtLimitAsync(characterId, false)).ReturnsAsync(true);
 
             await new Spec("Exceeding listing limit should fail")
                 .Given(CharacterHasGold_, 5000000L)

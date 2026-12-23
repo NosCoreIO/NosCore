@@ -20,6 +20,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             LogLanguage = World.Freeze<Mock<ILogLanguageLocalizer<LogLanguageKey>>>();
             WorldConfig = Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), MaxGoldAmount = 999999999 });
             World.Inject(WorldConfig);
+            World.UseReal<IExperienceProgressionService, ExperienceProgressionService>();
             Handler = World.Create<StatDataMessageChannelCommunicationMessageHandler>();
         }
 

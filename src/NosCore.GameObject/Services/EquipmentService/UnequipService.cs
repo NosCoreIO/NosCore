@@ -7,6 +7,7 @@
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
@@ -20,8 +21,8 @@ using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Services.EquipmentService
 {
-    public class UnequipService(IInventoryService inventoryService, IVitalityService vitalityService,
-            IBattleStatsProvider battleStatsProvider,
+    public class UnequipService(IInventoryMoveService inventoryMoves,
+            IPlayerRefreshService playerRefresh,
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
             IBuffService buffService,
@@ -59,12 +60,12 @@ namespace NosCore.GameObject.Services.EquipmentService
                 return;
             }
 
-            var inv = inventoryService.MoveInPocket(clientSession.Character, (short)slot,
+            var inv = inventoryMoves.MoveInPocket(clientSession.Character, (short)slot,
                 NoscorePocketType.Wear, NoscorePocketType.Equipment);
 
             if (inv == null)
             {
-                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
+                await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FullInventory));
                 return;
             }
 
@@ -75,17 +76,14 @@ namespace NosCore.GameObject.Services.EquipmentService
             }
 
             clientSession.Character.RefreshWornEffect();
-            await clientSession.Character.MapInstance.SendPacketAsync(clientSession.Character.GenerateEq());
-            await clientSession.SendPacketAsync(clientSession.Character.GenerateEquipment());
-            await clientSession.SendPacketAsync(clientSession.Character.GenerateSc(battleStatsProvider));
+            await playerRefresh.ShowAsync(clientSession.Character, PlayerChange.WornGear);
 
             if (inv.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {
                 await clientSession.Character.MapInstance.SendPacketAsync(
-                    clientSession.Character.GeneratePairy(null));
+                    clientSession.Character.GeneratePairy());
             }
 
-            await vitalityService.RefreshAndNotifyAsync(clientSession.Character);
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(clientSession.Character));
         }
     }

@@ -13,9 +13,9 @@ using NosCore.GameObject.Services.ExperienceService;
 namespace NosCore.GameObject.Messaging.Events
 {
     // Raised on the monster's map for each player credited with a kill, once their experience is in.
-    // LevelExperience is what the player gained, 0 when the kill gave them none; Bonus is the one it was
-    // computed with.
-    public sealed record MonsterKillCreditedEvent(PlayerComponentBundle Character, NpcMonsterDto Monster, long LevelExperience,
+    // KillExperience is what the kill was worth before the player's own bonuses, 0 when it gave them none;
+    // Bonus is the one their gain was computed with.
+    public sealed record MonsterKillCreditedEvent(PlayerComponentBundle Character, NpcMonsterDto Monster, long KillExperience,
         ExperienceBonus Bonus) : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => Character;

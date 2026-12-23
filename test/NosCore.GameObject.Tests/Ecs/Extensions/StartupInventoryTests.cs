@@ -25,6 +25,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
     [TestClass]
     public class StartupInventoryTests
     {
+        private const long OwnerId = 1;
+
         private TestWorld World;
         private ClientSession _session;
 
@@ -118,7 +120,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 SpStoneUpgrade = 3,
             };
 
-            Assert.AreEqual((byte)3, card.GenerateIvnSubPacket(PocketType.Equipment, 4).SecondUpgrade);
+            Assert.AreEqual((byte)3, card.GenerateIvnSubPacket(PocketType.Equipment, 4, OwnerId).SecondUpgrade);
         }
 
         [TestMethod]
@@ -152,7 +154,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 0, VNum = 9149, RareAmount = 1, UpgradeDesign = null, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+                Slot = 0, VNum = 9149, RareAmount = 1, UpgradeDesign = null, SecondUpgrade = null, RuneLevel = null, ShellLevel = null,
             }, Pocket(PocketType.Mount).WireSubPackets.NotNull().Single());
         }
 
@@ -165,7 +167,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 0, VNum = 2025, RareAmount = 1, UpgradeDesign = null, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+                Slot = 0, VNum = 2025, RareAmount = 1, UpgradeDesign = null, SecondUpgrade = null, RuneLevel = null, ShellLevel = null,
             }, Pocket(PocketType.Etc).WireSubPackets.NotNull().Single());
         }
 
@@ -176,8 +178,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 3, VNum = 2025, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
-            }, PocketChange(PocketType.Etc, item.GenerateIvnSubPacket(PocketType.Etc, 3)));
+                Slot = 3, VNum = 2025, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, RuneLevel = null, ShellLevel = null,
+            }, PocketChange(PocketType.Etc, item.GenerateIvnSubPacket(PocketType.Etc, 3, OwnerId)));
         }
 
         [TestMethod]
@@ -187,8 +189,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 2, VNum = 9149, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
-            }, PocketChange(PocketType.Mount, mount.GenerateIvnSubPacket(PocketType.Mount, 2)));
+                Slot = 2, VNum = 9149, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, RuneLevel = null, ShellLevel = null,
+            }, PocketChange(PocketType.Mount, mount.GenerateIvnSubPacket(PocketType.Mount, 2, OwnerId)));
         }
 
         [TestMethod]
@@ -205,8 +207,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 0, VNum = 904, RareAmount = 0, UpgradeDesign = 0, SecondUpgrade = 2, Unknown5 = null, Unknown6 = null,
-            }, PocketChange(PocketType.Specialist, card.GenerateIvnSubPacket(PocketType.Specialist, 0)));
+                Slot = 0, VNum = 904, RareAmount = 0, UpgradeDesign = 0, SecondUpgrade = 2, RuneLevel = null, ShellLevel = null,
+            }, PocketChange(PocketType.Specialist, card.GenerateIvnSubPacket(PocketType.Specialist, 0, OwnerId)));
         }
 
         private WearableInstance Wearable(Item item, System.Action<WearableInstance> setUp)
@@ -298,7 +300,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             var costume = Wearable(new Item { VNum = 4178, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion, ItemValidTime = 720 * 3600 },
                 w => { w.Amount = 1; w.ItemDeleteTime = NodaTime.Instant.FromUtc(2030, 1, 1, 0, 0); });
 
-            Assert.AreEqual((short)0, costume.GenerateIvnSubPacket(PocketType.Costume, 2).UpgradeDesign);
+            Assert.AreEqual((short)0, costume.GenerateIvnSubPacket(PocketType.Costume, 2, OwnerId).UpgradeDesign);
         }
 
         [TestMethod]
@@ -356,7 +358,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             var item = new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 3, IsLimited = true };
 
-            Assert.IsTrue(item.GenerateIvnSubPacket(PocketType.Main, 4).IsLimited);
+            Assert.IsTrue(item.GenerateIvnSubPacket(PocketType.Main, 4, OwnerId).IsLimited);
         }
 
         [TestMethod]
@@ -404,7 +406,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new EquipmentSubPacket
             {
-                EquipmentType = EquipmentType.Sp, VNum = 913, Rare = 0, Upgrade = 13, Unknown = 8,
+                EquipmentType = EquipmentType.Sp, VNum = 913, Rare = 0, Upgrade = 13, SecondUpgrade = 8,
             }, _session.Character.GenerateEquipment().Sp);
         }
     }

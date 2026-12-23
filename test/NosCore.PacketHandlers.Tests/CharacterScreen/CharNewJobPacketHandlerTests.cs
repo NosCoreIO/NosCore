@@ -36,7 +36,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             ExistingCharacter = CharacterMapping.Save(Session.Character);
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
             CharNewJobPacketHandler = World.Create<CharNewJobPacketHandler>();
         }
 

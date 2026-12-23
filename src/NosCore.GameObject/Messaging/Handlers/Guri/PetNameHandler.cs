@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            mate.Name = packet.Value;
+            mate.Name = packet.Value.CutTo(StringExtensions.ColumnLength);
             await owner.UseUpOneAsync(inventoryService, tag);
             if (mate.Entity is { } entity)
             {
@@ -61,8 +62,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             await owner.SendPacketAsync(mate.GenerateScp());
-            await owner.SendPacketAsync(owner.GeneratePinit());
-            await owner.SendPacketsAsync(owner.Mates.Values.Where(s => s.IsTeamMember).Select(s => s.GeneratePst()));
+            await owner.SendPartyPanelAsync();
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NewNameAssignedToCompanion));
         }
     }

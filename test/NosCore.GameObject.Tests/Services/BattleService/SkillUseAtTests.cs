@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading.Tasks;
@@ -52,10 +53,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.LogLanguageLocalizer,
                 _battleService.Object,
                 World.SessionRegistry,
-                new SkillCastService(World.InventoryService, World.Clock, _gear.Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
+                new SkillCastService(World.InventoryService, World.Clock, Effects.Lasting(_gear.Object), Effects.Held(World.Create<BuffService>(), _gear.Object), World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()),
+                    World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
-                World.Create<BuffService>());
+                World.Create<BuffService>(),
+                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>());
         }
 
         [TestMethod]
@@ -153,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Given(TheCharacterKnowsAGroundSkillOfRange_MpCost_Cooldown_, (byte)5, (short)20, (short)50)
                 .And(TheCharacterIsVehicled)
                 .WhenAsync(CastingAt_, (short)4)
-                .Then(TheAutoAttackShouldBeStopped)
+                .Then(TheCastShouldBeCancelled)
                 .And(TheAreaShouldNotBeHit)
                 .ExecuteAsync();
         }
@@ -176,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillWasJustUsed() => _skill.LastUse = World.Clock.GetCurrentInstant();
 
-        private void TheCharacterIsVehicled() => _session.Character.IsVehicled = true;
+        private void TheCharacterIsVehicled() => _session.Character.Mount();
 
         private void TheBattleServiceRefuses() =>
             _battleService.Setup(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()))

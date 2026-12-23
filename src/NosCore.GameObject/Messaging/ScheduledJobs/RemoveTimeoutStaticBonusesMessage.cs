@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RemoveTimeoutStaticBonusesMessage;
+    public sealed record RemoveTimeoutStaticBonusesMessage : IRecurringMessage;
 }

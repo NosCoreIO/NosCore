@@ -25,6 +25,9 @@ public interface INpcCombatCatalog
     // What kill gold on the map is multiplied by, from the map's types; 1 when none sets one.
     int GetGoldMultiplier(short mapId);
 
+    // Only the lands from Act 6 on give champion experience, whatever the monster's level.
+    bool GivesChampionExperience(short mapId);
+
     IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum);
 
     IReadOnlyList<BCardDto> GetDeathBCards(short npcMonsterVnum);
@@ -33,4 +36,7 @@ public interface INpcCombatCatalog
     IReadOnlyList<BCardDto> GetModeBCards(short npcMonsterVnum);
 
     IReadOnlyList<BCardDto> GetSkillBCards(short skillVnum);
+
+    // Whether another skill names this one as what it opens (68/11).
+    bool IsFollowUpSkill(short skillVnum);
 }

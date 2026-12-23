@@ -8,10 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
@@ -27,7 +25,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
     {
         private TestWorld World;
         private readonly List<ClientSession> Players = [];
-        private Mock<ICoupleBuffService> CoupleBuffs;
         private IIdService<Group> GroupIds;
         private GroupLeaveService Service;
         private Group TheGroup;
@@ -41,7 +38,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Players.Add(await World.CreateSessionAsync());
             }
 
-            CoupleBuffs = World.Freeze<Mock<ICoupleBuffService>>();
             GroupIds = World.Freeze<IIdService<Group>>();
             Service = World.Create<GroupLeaveService>();
         }
@@ -52,7 +48,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             await new Spec("Leaving alone changes nothing")
                 .WhenAsync(Player_LeavesAsync, 0)
                 .Then(Player_ShouldBeAlone, 0)
-                .And(NoCoupleBuffShouldBeRefreshed)
                 .And(NobodyShouldHearOfADisbanding)
                 .ExecuteAsync();
         }
@@ -66,7 +61,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .Then(Player_ShouldBeAlone, 0)
                 .And(Player_ShouldBeAlone, 1)
                 .And(Player_ShouldHearOfTheDisbanding, 0)
-                .And(Player_ShouldHearOfTheDisbanding, 1)
+                .And(Player_ShouldNotHearOfTheDisbanding, 1)
                 .And(TheGroupIdShouldBeReleased)
                 .ExecuteAsync();
         }
@@ -78,16 +73,6 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .Given(Players_AreGroupedAs_, 2, GroupType.Group)
                 .WhenAsync(Player_LeavesAsync, 1)
                 .Then(Player_ShouldGetItsSoloPinitBeforeTheDisbandingLine, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheCoupleBuffIsRefreshedForEveryFormerMember()
-        {
-            await new Spec("The couple buff is refreshed for every former member")
-                .Given(Players_AreGroupedAs_, 3, GroupType.Group)
-                .WhenAsync(Player_LeavesAsync, 2)
-                .Then(TheCoupleBuffShouldBeRefreshedFor_Players, 3)
                 .ExecuteAsync();
         }
 
@@ -173,19 +158,11 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private void Player_ShouldHearOfTheDisbanding(int index) => Assert.AreEqual(1, DisbandNotices(index).Count());
 
+        private void Player_ShouldNotHearOfTheDisbanding(int index) => Assert.IsFalse(DisbandNotices(index).Any());
+
         private void NobodyShouldHearOfADisbanding() =>
             Assert.IsFalse(Enumerable.Range(0, Players.Count).Any(i => DisbandNotices(i).Any()));
 
         private void TheGroupIdShouldBeReleased() => Assert.IsFalse(GroupIds.Items.ContainsKey(TheGroup.GroupId));
-
-        private void NoCoupleBuffShouldBeRefreshed() =>
-            CoupleBuffs.Verify(s => s.RefreshAsync(It.IsAny<IEnumerable<PlayerComponentBundle>>()), Times.Never);
-
-        private void TheCoupleBuffShouldBeRefreshedFor_Players(int count)
-        {
-            var refreshed = CoupleBuffs.Invocations.Single(i => i.Method.Name == nameof(ICoupleBuffService.RefreshAsync));
-            var members = ((IEnumerable<PlayerComponentBundle>?)refreshed.Arguments[0]).NotNull().Select(m => m.CharacterId).Order();
-            CollectionAssert.AreEqual(Players.Take(count).Select(p => p.Character.CharacterId).Order().ToList(), members.ToList());
-        }
     }
 }

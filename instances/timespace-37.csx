@@ -1,6 +1,6 @@
 public class TimeSpace37 : TimeSpaceScript
 {
-    public TimeSpace37() : base(37, "Le mystère des Kenkos")
+    public TimeSpace37() : base(37, LanguageKey.TIMESPACE_37_TITLE)
     {
         Levels(47, 99);
         Start(9, 10);

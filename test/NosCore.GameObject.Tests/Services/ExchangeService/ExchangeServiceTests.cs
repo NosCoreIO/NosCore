@@ -290,6 +290,45 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task EveryPocketOfferedNeedsRoomOfItsOwn()
+        {
+            await SessionAndTargetAreSetUp();
+            TheTargetsBagIsFull();
+            SessionOffers((NewItem(1, NoscorePocketType.Equipment, 1), 1), (NewItem(1011, NoscorePocketType.Main, 40), 40));
+
+            await ValidatingExchange();
+
+            ResultTypeShouldBe_(ExchangeResultType.Failure);
+            BothSidesAreToldThereIsNoRoomForTheTrade();
+        }
+
+        [TestMethod]
+        public async Task ItemsOfAnotherPocketTakeNoRoomFromTheFirst()
+        {
+            await SessionAndTargetAreSetUp();
+            TheTargetsBagIsFull();
+            World.InventoryService.DeleteFromTypeAndSlot(_sessionB.Character, NoscorePocketType.Main, 0);
+            SessionOffers((NewItem(1011, NoscorePocketType.Main, 40), 40), (NewItem(1, NoscorePocketType.Equipment, 1), 1),
+                (NewItem(2, NoscorePocketType.Equipment, 1), 1));
+
+            await ValidatingExchange();
+
+            ResultTypeShouldBe_(ExchangeResultType.Success);
+        }
+
+        [TestMethod]
+        public async Task OnlyTheAmountOfferedOutOfAStackNeedsRoom()
+        {
+            await SessionAndTargetAreSetUp();
+            TheTargetsBagIsFull();
+            SessionOffers((NewItem(2000, NoscorePocketType.Main, 999), 10));
+
+            await ValidatingExchange();
+
+            ResultTypeShouldBe_(ExchangeResultType.Success);
+        }
+
+        [TestMethod]
         public async Task ValidateExchangeSucceedsWhenBothSidesAreWithinCaps()
         {
             await new Spec("Validate returns Success with a null packet dict when both sides stay within all caps and fit inventory")
@@ -438,13 +477,15 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             Assert.Fail("the bag never filled");
         }
 
-        private void SessionOffersATradableItem()
-        {
-            var item = new InventoryItemInstance(new GameObject.Services.ItemGenerationService.Item.ItemInstance(
-                new Item { VNum = 1011, Type = NoscorePocketType.Main, IsTradable = true })
-            { Amount = 40 }) { Type = NoscorePocketType.Main };
-            _realExchange.SetOffer(_sessionA.Character, 0, 0, new Dictionary<InventoryItemInstance, short> { [item] = 40 });
-        }
+        private void SessionOffersATradableItem() => SessionOffers((NewItem(1011, NoscorePocketType.Main, 40), 40));
+
+        private static InventoryItemInstance NewItem(short vnum, NoscorePocketType pocket, short amount) =>
+            new(new GameObject.Services.ItemGenerationService.Item.ItemInstance(
+                new Item { VNum = vnum, Type = pocket, IsTradable = true })
+            { Amount = amount }) { Type = pocket };
+
+        private void SessionOffers(params (InventoryItemInstance Item, short Amount)[] items) =>
+            _realExchange.SetOffer(_sessionA.Character, 0, 0, items.ToDictionary(i => i.Item, i => i.Amount));
 
         private void BothSidesAreToldThereIsNoRoomForTheTrade()
         {

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -142,6 +143,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ATargetedCastOnAMountIsCancelled()
+        {
+            await new Spec("A skill cast on a player from a mount is cancelled and costs nothing")
+                .Given(Riding)
+                .WhenAsync(CastingOnTheAlly)
+                .Then(TheCastShouldBeCancelled)
+                .And(TheBattleServiceShouldBeAsked_Times, 0)
+                .And(NothingShouldBeSpent)
+                .ExecuteAsync();
+        }
+
+        private void Riding() => _session.Character.Mount();
+
         private void TheCastIs_(SkillCastRefusal refusal)
         {
             var mpCost = MpCost;
@@ -186,8 +201,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
 
-        private void ACancelShouldBeSent() =>
-            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = CastId },
+        private void ACancelShouldBeSent() => ACancelOf_ShouldBeSent(CancelPacketType.CancelAutoAttack);
+
+        private void TheCastShouldBeCancelled() => ACancelOf_ShouldBeSent(CancelPacketType.CancelCast);
+
+        private void ACancelOf_ShouldBeSent(CancelPacketType type) =>
+            PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
                 _session.LastPackets.OfType<CancelPacket>().Single());
 
         private void TheBattleServiceShouldBeAsked_Times(int times) =>

@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Attack;
 
 [HandlesBCard(BCardEffect.AttackPowerMeleeAttacksIncreased)]
 [HandlesBCard(BCardEffect.AttackPowerMeleeAttacksDecreased, Reduces = true)]
-public sealed class MeleeAttackPower : IBCardStatEffect
+public sealed class MeleeAttackPower : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.AttackMelee += context.Value;
 }

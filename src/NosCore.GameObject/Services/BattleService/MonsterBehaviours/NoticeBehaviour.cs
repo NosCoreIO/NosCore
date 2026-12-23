@@ -19,8 +19,8 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
 // A hostile entity without a target takes the closest enemy within its NoticeRange. Two-faction
 // rule: NPCs and players are on one side, monsters on the other. NPCs and the monsters summoned
-// to their side scan the monster pool; monsters scan both players and NPCs and just take the
-// closest, no player preference.
+// to their side scan the monster pool, and a player's summons its owner's PvP opponents too; monsters scan players, and inside instances NPCs too, and
+// just take the closest, no player preference.
 public sealed class NoticeBehaviour(
     IAggroService aggroService,
     IMonsterTargetResolver targets,
@@ -82,6 +82,16 @@ public sealed class NoticeBehaviour(
                 bestDistance = d;
                 best = monster;
             }
+
+            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstanceId))
+            {
+                if (!session.HasPlayerEntity) continue;
+                var opponent = session.Character;
+                if (!Closer(opponent, out var d) || targets.IsHiddenFrom(entity, opponent)
+                    || !Hostility.CanAttack(entity, opponent)) continue;
+                bestDistance = d;
+                best = opponent;
+            }
             return best;
         }
 
@@ -90,10 +100,16 @@ public sealed class NoticeBehaviour(
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
             if (!Closer(player, out var d) || !player.IsAlive || targets.IsHiddenFrom(entity, player)
-                || IgnoredUntilAttacked(map, player, d) || BattleService.AreOnTheSameSide(entity, player)) continue;
+                || IgnoredUntilAttacked(map, player, d) || Hostility.AreOnTheSameSide(entity, player)) continue;
             bestDistance = d;
             best = player;
         }
+        // On open maps a monster leaves NPCs alone unless they hit it first, which its aggro list covers.
+        if (map.Kind.IsOpenWorld)
+        {
+            return best;
+        }
+
         foreach (var npc in map.EnumerateNpcs())
         {
             if (!Closer(npc, out var d) || !npc.IsAlive || npc.NpcMonster == null) continue;

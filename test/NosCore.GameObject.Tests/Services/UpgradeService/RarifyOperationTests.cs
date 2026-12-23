@@ -22,6 +22,7 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short ArmorVNum = 1;
         private const short CellonVNum = 1014;
         private const short ScrollVNum = 1218;
+        private const short EventScrollVNum = 9458;
         private const short RarityAmuletVNum = 259;
 
         private ClientSession _session;
@@ -142,15 +144,72 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
-        public async Task RarityAtMaxIsRejectedSilently()
+        public async Task RarityAtMaxIsRefused()
         {
             await new Spec("Rarify at +8 cap is rejected with no charges")
                 .Given(WearableAtRarity_, (sbyte)8)
                 .And(MaterialsInInventory)
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(UnprotectedRarifyIsExecuted)
-                .Then(NoPacketsShouldHaveBeenReturned)
+                .Then(TheRefusalPacketsShouldBe_, Game18NConstString.CanNotGambleThat)
                 .And(GoldShouldBe_, 100_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABetShowsTheOptionsAndLeavesTheWindowOpen()
+        {
+            await new Spec("A successful bet fills the window's After list")
+                .Given(WearableAtRarity_, (sbyte)0)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.02)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(TheWindowShouldEndWith_, OptionWindowState.Result)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADestroyedItemEmptiesTheWindow()
+        {
+            await new Spec("A lost bet empties the window")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.50)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(TheWindowShouldEndWith_, OptionWindowState.Reset)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow((sbyte)0, 0.99, (byte)7, 5, OptionWindowState.Unchanged)]
+        [DataRow((sbyte)0, 0.30, (byte)7, 5, OptionWindowState.Result)]
+        [DataRow((sbyte)0, 0.02, (byte)7, 5, OptionWindowState.FinalResult)]
+        [DataRow((sbyte)0, 0.99, (byte)7, 1, OptionWindowState.FinalResult)]
+        [DataRow((sbyte)0, 0.99, (byte)0, 1, OptionWindowState.Unchanged)]
+        public async Task AutomaticBetsGoOnUntilTheirRarityOrTheLastScroll(sbyte rare, double roll, byte target, int scrolls, OptionWindowState expected)
+        {
+            await new Spec("Automatic bets stop at the rarity asked for, or once they cannot be paid")
+                .Given(WearableAtRarity_, rare)
+                .And(CellonAnd_ScrollsInInventory, (short)scrolls)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, roll)
+                .WhenAsync(ProtectedBetsUntilRarity_AreExecuted, target)
+                .Then(TheWindowShouldEndWith_, expected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASavedItemIsAnnouncedAsUnchanged()
+        {
+            await new Spec("The banner of a protected miss says the rarity stays")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.50)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(TheResultShouldSay_, Game18NConstString.RarityUnchangedProtectionScroll)
                 .ExecuteAsync();
         }
 
@@ -191,7 +250,21 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CellonInInventoryNoScroll)
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(ProtectedRarifyIsExecuted)
-                .Then(SingleRejectionPacketShouldBeReturned)
+                .Then(TheMissingScrollShouldBeReported)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheEventCopyOfTheScrollProtectsTheGamble()
+        {
+            await new Spec("A protected gamble is paid with the event copy of the scroll")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(CellonAndEventScrollInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.50)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)5)
+                .And(EventScrollShouldHaveBeenConsumed)
                 .ExecuteAsync();
         }
 
@@ -757,6 +830,24 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void CellonInInventoryNoScroll() => AddStack(CellonVNum, 100, slot: 0);
 
+        private void CellonAnd_ScrollsInInventory(short scrolls)
+        {
+            AddStack(CellonVNum, 100, slot: 0);
+            AddStack(ScrollVNum, scrolls, slot: 1);
+        }
+
+        private void CellonAndEventScrollInInventory()
+        {
+            AddStack(CellonVNum, 100, slot: 0);
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = EventScrollVNum, Type = NoscorePocketType.Main, Material = MaterialType.EquipmentProtectionScroll,
+            }) { Amount = 5 }, NoscorePocketType.Main, 1);
+        }
+
+        private void EventScrollShouldHaveBeenConsumed() =>
+            Assert.AreEqual(4, _session.Character.Inventory.CountItem(EventScrollVNum));
+
         private void AddStack(short vnum, short amount, short slot)
         {
             _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount },
@@ -774,6 +865,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private async Task ProtectedRarifyIsExecuted() => _result = await _protected.ExecuteAsync(
             _session, BuildPacket(UpgradePacketType.RarifyItemProtected));
+
+        private async Task ProtectedBetsUntilRarity_AreExecuted(byte target)
+        {
+            var packet = BuildPacket(UpgradePacketType.RarifyItemProtected);
+            packet.TargetRarity = target;
+            _result = await _protected.ExecuteAsync(_session, packet);
+        }
 
         private static UpgradePacket BuildPacket(UpgradePacketType type) => new()
         {
@@ -850,6 +948,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
-        private void SingleRejectionPacketShouldBeReturned() => Assert.AreEqual(1, _result?.Count ?? 0);
+        private void TheMissingScrollShouldBeReported()
+        {
+            Assert.AreEqual(Game18NConstString.NotEnoughIngredients, _result.OfType<InfoiPacket>().Single().Message);
+            Assert.IsTrue(_result.OfType<ShopEndPacket>().Any());
+        }
+
+        private void TheWindowShouldEndWith_(OptionWindowState state)
+        {
+            Assert.AreEqual(state, _result.OfType<ZiSucPacket>().Single().State);
+            Assert.IsInstanceOfType<ZiSucPacket>(_result[^1]);
+            Assert.IsFalse(_result.OfType<ShopEndPacket>().Any());
+        }
     }
 }

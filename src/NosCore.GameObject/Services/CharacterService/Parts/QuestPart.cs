@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Services.QuestService;
@@ -22,7 +23,7 @@ namespace NosCore.GameObject.Services.CharacterService.Parts;
 
 public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
         IDao<CharacterQuestObjectiveDto, Guid> characterQuestObjectiveDao, IQuestCatalog questCatalog,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        List<ScriptDto> scripts, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ICharacterPart
 {
     public int Order => 0;
@@ -53,7 +54,9 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
         var slotted = new List<CharacterQuest>();
         foreach (var open in player.Quests.Values.Where(q => q.CompletedOn == null).OrderBy(q => q.QuestId))
         {
-            open.Slot = CharacterQuest.FreeSlot(slotted, open.Quest.IsSecondary);
+            open.Slot = scripts.HandOut(open.QuestId) && slotted.All(q => q.Slot != CharacterQuest.StorySlot)
+                ? CharacterQuest.StorySlot
+                : CharacterQuest.FreeSlot(slotted, open.Quest.IsSecondary);
             slotted.Add(open);
         }
     }
@@ -63,8 +66,8 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
         var characterId = player.CharacterId;
         var quests = player.Quests;
         var questsToDelete = (await characterQuestDao.Where(i => i.CharacterId == characterId).ToListAsync())
-            .Where(i => quests.Values.All(o => o.QuestId != i.QuestId)).ToList();
-        await characterQuestDao.TryDeleteAsync(questsToDelete.Select(s => s.Id)).OrFailAsync("CharacterQuest delete");
+            .Where(i => !quests.ContainsKey(i.Id)).Select(s => s.Id).ToList();
+        await characterQuestDao.TryDeleteAsync(questsToDelete).OrFailAsync("CharacterQuest delete");
         await characterQuestDao.TryInsertOrUpdateAsync(quests.Values).OrFailAsync("CharacterQuest upsert");
 
         var liveObjectives = quests.Values.SelectMany(q =>

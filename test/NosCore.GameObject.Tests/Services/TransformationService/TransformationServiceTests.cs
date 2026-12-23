@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Algorithm.SpeedService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -29,7 +30,9 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Shared.Enumerations;
+using System;
 using System.Linq;
+using System.Threading;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -46,7 +49,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private static readonly ILogger<NosCore.GameObject.Services.TransformationService.TransformationService> Logger = new Mock<ILogger<NosCore.GameObject.Services.TransformationService.TransformationService>>().Object;
         private ITransformationService Service;
         private NosCore.GameObject.Services.BattleService.BuffService Buffs;
-        private Mock<ISpecialistWingsService> Wings = new();
         private Mock<NosCore.GameObject.Services.BattleService.IVitalityService> Vitality = new();
         private ClientSession Session;
         private Mock<ISessionGroup> Onlookers = new();
@@ -55,6 +57,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private const short MountWithABuff = 13752;
         private const short RidingCardId = 4328;
         private const short BoostedRidingCardId = 4329;
+        private const short LowLevelCardId = 684;
+        private Mock<NosCore.GameObject.Services.BattleService.ICardCatalog> Cards;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -64,6 +68,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             Session.Character.MapInstance = World.GetBaseMap(1);
 
             var cards = World.Freeze<Mock<NosCore.GameObject.Services.BattleService.ICardCatalog>>();
+            Cards = cards;
             Buffs = World.Create<NosCore.GameObject.Services.BattleService.BuffService>();
             World.Inject<NosCore.GameObject.Services.BattleService.IBuffService>(Buffs);
             cards.Setup(c => c.IsGrantedBy(BoostCardId, NosCore.Data.Enumerations.Items.ItemEffectType.SpeedBooster)).Returns(true);
@@ -86,9 +91,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                 Buffs,
                 cards.Object,
-                Wings.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
+                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock);
         }
 
         [TestMethod]
@@ -99,7 +105,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .WhenAsync(RemovingSp)
                 .Then(MorphShouldBeReset)
                 .And(SpCooldownShouldBeSet)
-                .And(TheWingsShouldBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -111,6 +116,28 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 60)
                 .WhenAsync(RemovingSp)
                 .Then(TheSideEffectLasts_Seconds, 70)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSideEffectEndsOnTheGameClock()
+        {
+            await new Spec("Once the side effect has run its course the player is told and the cooldown bar clears")
+                .Given(CharacterHasSpEquipped)
+                .WhenAsync(RemovingSp)
+                .And(_SecondsPass, 10)
+                .Then(TheSideEffectIsAnnouncedAsGone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSideEffectDoesNotEndEarly()
+        {
+            await new Spec("The cooldown bar stays until the whole side effect has passed")
+                .Given(CharacterHasSpEquipped)
+                .WhenAsync(RemovingSp)
+                .And(_SecondsPass, 9)
+                .Then(TheCooldownBarIsStillShown)
                 .ExecuteAsync();
         }
 
@@ -145,6 +172,18 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Skill = new NosCore.Data.StaticEntities.SkillDto { SkillVNum = 1000, Class = 32, Cooldown = (short)(seconds * 10) },
                 LastUse = World.Clock.GetCurrentInstant(),
             };
+
+        private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheSideEffectIsAnnouncedAsGone()
+        {
+            Assert.IsTrue(SpinWait.SpinUntil(() => Session.LastPackets.OfType<SdPacket>().Any(p => p.Cooldown == 0),
+                TimeSpan.FromSeconds(30)), "the cooldown bar is cleared");
+            Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.TransformationSideEffectGone));
+        }
+
+        private void TheCooldownBarIsStillShown() =>
+            Assert.IsFalse(Session.LastPackets.OfType<SdPacket>().Any(p => p.Cooldown == 0));
 
         private void TheSideEffectLasts_Seconds(int seconds)
         {
@@ -264,6 +303,32 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
+        public async Task TransformingGivesTheLowLevelCardBack()
+        {
+            await new Spec("A low-level player transforming loses the low-level card with the others and gets it back")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .And(ThePlayerIsAtLevel_, 76)
+                .AndAsync(ThePlayerIsUnderTheLowLevelCard)
+                .WhenAsync(Transforming)
+                .AndAsync(TheStandingCardsAreRefreshed)
+                .Then(ThePlayerIsUnderTheLowLevelCardAgain)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TakingTheCardOffGivesTheLowLevelCardBack()
+        {
+            await new Spec("A low-level player taking the card off loses the low-level card with the others and gets it back")
+                .Given(CharacterHasSpEquipped)
+                .And(ThePlayerIsAtLevel_, 76)
+                .AndAsync(ThePlayerIsUnderTheLowLevelCard)
+                .WhenAsync(RemovingSp)
+                .AndAsync(TheStandingCardsAreRefreshed)
+                .Then(ThePlayerIsUnderTheLowLevelCardAgain)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APermanentCardOutlivesTheTransformation()
         {
             await new Spec("A permanent card the player holds is kept through the transformation")
@@ -283,6 +348,31 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .AndAsync(CharacterIsVehicled)
                 .WhenAsync(RemovingVehicle)
                 .Then(CharacterMorphShouldBe_, MasterchefLook)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingOnAMountGetsOffIt()
+        {
+            await new Spec("A rider who transforms stands on foot as the specialist")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .AndAsync(CharacterIsVehicled)
+                .WhenAsync(Transforming)
+                .Then(CharacterShouldNotBeVehicled)
+                .And(CharacterMorphShouldBe_, MasterchefLook)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LosingTheTransformationOnAMountKeepsTheMountsLook()
+        {
+            await new Spec("A transformed rider whose transformation ends stays on the mount")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .AndAsync(Transforming)
+                .AndAsync(CharacterIsVehicled)
+                .WhenAsync(RemovingSp)
+                .Then(CharacterShouldBeVehicled)
+                .And(CharacterMorphShouldBe_, (short)2432)
                 .ExecuteAsync();
         }
 
@@ -395,7 +485,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         public async Task TransformingIntoASpecialistEndsTheMonsterForm()
         {
             TheChefCardWearingTheMasterchefSkinIsWorn();
-            Session.Character.MonsterMorph = YakWarriorLook;
+            Session.Character.TakeMonsterForm(YakWarriorLook);
 
             await Transforming();
 
@@ -487,7 +577,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void TheCardIsInUse()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.Morph = MasterchefLook;
             SkillBar.Setup(s => s.UnloadSpecialistSkillsAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()))
                 .Returns(() => Session.Character.SendPacketAsync(Session.Character.GenerateSki(false)));
@@ -541,6 +631,24 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             }, Session.LastPackets.OfType<BfPacket>().Single());
         }
 
+        private Task ThePlayerIsUnderTheLowLevelCard()
+        {
+            var card = new NosCore.Data.StaticEntities.CardDto { CardId = LowLevelCardId, Duration = 30000 };
+            Cards.Setup(c => c.GetTriggeredCard(NosCore.Data.Enumerations.Buff.CardTrigger.LowLevelCharacter)).Returns(card);
+            Cards.Setup(c => c.GetCard(LowLevelCardId)).Returns(card);
+            Cards.Setup(c => c.GetCardBCards(LowLevelCardId)).Returns(new List<NosCore.Data.StaticEntities.BCardDto>());
+            return Buffs.ApplyAsync(Session.Character, card, new List<NosCore.Data.StaticEntities.BCardDto>(), Session.Character);
+        }
+
+        private Task TheStandingCardsAreRefreshed()
+        {
+            World.Inject<NosCore.GameObject.Services.BattleService.IBuffService>(Buffs);
+            World.Inject(Cards.Object);
+            return World.Create<NosCore.GameObject.Services.BattleService.StandingCards.StandingCardService>().RefreshAsync(Session.Character);
+        }
+
+        private void ThePlayerIsUnderTheLowLevelCardAgain() => Assert.IsTrue(Buffs.HasBuff(Session.Character, LowLevelCardId));
+
         private void ThePlayerIsNoLongerUnderTheCard() => Assert.IsFalse(Buffs.HasBuff(Session.Character, MateBlessingCardId));
 
         private void TheEndOfTheCardIsNotAnnounced() => Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
@@ -555,7 +663,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterHasSpEquipped()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
             Session.Character.Morph = 100;
             Session.Character.MorphUpgrade = 10;
             Session.Character.MorphDesign = 5;
@@ -686,11 +794,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private void TheMaximumHpAndMpAreRecomputed()
         {
             Vitality.Verify(v => v.Refresh(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
-        }
-
-        private void TheWingsShouldBeRefreshed()
-        {
-            Wings.Verify(w => w.RefreshAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
         }
     }
 }

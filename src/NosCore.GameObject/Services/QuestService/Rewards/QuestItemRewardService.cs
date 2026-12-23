@@ -48,7 +48,7 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
 
         var vnum = candidates[random.Next(0, candidates.Count)];
         var amount = (short)Math.Max(1, reward.Amount);
-        var created = itemGenerationService.Create(vnum, amount);
+        var created = itemGenerationService.Create(vnum, amount, (sbyte)reward.Rarity);
         var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(created, character.VisualId));
         if (added == null || added.Count == 0)
         {

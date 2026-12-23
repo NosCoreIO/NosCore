@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace NosCore.Database
 {
@@ -17,7 +18,8 @@ namespace NosCore.Database
     // query that meets a missing column.
     public static class DatabaseReadiness
     {
-        public static void EnsureUpToDate(string connectionString)
+        // Returns the model it had to build, so the server's own contexts do not build it again.
+        public static IModel EnsureUpToDate(string connectionString)
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseNosCoreDatabase(connectionString).Options;
             using var context = new NosCoreContext(options);
@@ -36,6 +38,8 @@ namespace NosCore.Database
             {
                 throw new DatabaseNotReadyException(behind);
             }
+
+            return context.Model;
         }
 
         public static string? Describe(IReadOnlyList<string> pendingMigrations) => pendingMigrations.Count == 0

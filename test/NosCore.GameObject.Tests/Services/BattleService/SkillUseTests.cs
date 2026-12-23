@@ -11,7 +11,9 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
@@ -59,21 +61,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.LogLanguageLocalizer,
                 BattleService.Object,
                 World.SessionRegistry,
-                new SkillCastService(World.InventoryService, World.Clock, Gear.Object, Buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
+                new SkillCastService(World.InventoryService, World.Clock, Effects.Lasting(Gear.Object), Effects.Held(Buffs, Gear.Object), Buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()), World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
-                Buffs);
+                Buffs,
+                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>());
         }
 
         private readonly Mock<IEquipmentStatsService> Gear = new();
 
         [TestMethod]
-        public async Task UsingSkillOnUnknownVisualTypeShouldBeIgnored()
+        public async Task UsingSkillOnUnknownVisualTypeShouldBeCancelled()
         {
-            await new Spec("Using skill on unknown visual type should be ignored")
+            await new Spec("Using skill on unknown visual type should be cancelled")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(UsingSkillOnUnknownVisualType)
-                .Then(NoPacketShouldBeSent)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
 
@@ -83,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await new Spec("On the Sheep Farm a skill is refused with a line saying it cannot be used here")
                 .Given(CharacterIsOnMap)
                 .And(TheMapIsASheepFarm)
-                .WhenAsync(UsingSkillOnNonExistentPlayer)
+                .WhenAsync(UsingSkillOnATargetThatIsGone, VisualType.Player)
                 .Then(TheSkillShouldBeRefusedHere)
                 .ExecuteAsync();
         }
@@ -99,12 +103,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task UsingSkillOnNonExistentPlayerShouldBeIgnored()
+        [DataRow(VisualType.Player)]
+        [DataRow(VisualType.Npc)]
+        [DataRow(VisualType.Monster)]
+        public async Task UsingSkillOnATargetThatIsGoneShouldBeCancelled(VisualType target)
         {
-            await new Spec("Using skill on nonexistent player should be ignored")
+            await new Spec("Using a skill on a target that is no longer on the map should be cancelled")
                 .Given(CharacterIsOnMap)
-                .WhenAsync(UsingSkillOnNonExistentPlayer)
-                .Then(NoPacketShouldBeSent)
+                .WhenAsync(UsingSkillOnATargetThatIsGone, target)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
 
@@ -120,16 +128,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task UsingSkillWhenCannotFightShouldSendCancelAndSkipBattleService()
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ASkillReachesANosMateOnTheSameMap(bool own)
         {
-            await new Spec("CanFight=false short-circuits to a cancel packet and never calls Hit")
-                .Given(CharacterIsOnMap)
-                .And(TargetIsOnSameMap)
-                .And(CharacterCannotFight)
-                .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheAutoAttackShouldBeStopped)
-                .And(BattleServiceShouldNotBeCalled)
-                .ExecuteAsync();
+            var owner = (own ? Session : TargetSession).Character;
+            var pet = TestMates.Pet(owner.CharacterId);
+            owner.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(owner, owner.MapInstance, owner.PositionX, owner.PositionY, World.Create<PartnerSkillCatalog>());
+
+            await Skills.UseAsync(Session, new UseSkillPacket
+            {
+                CastId = 1,
+                TargetVisualType = VisualType.Npc,
+                TargetId = pet.MateTransportId,
+            });
+
+            BattleService.Verify(x => x.Hit(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(),
+                It.Is<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(e => e.VisualId == pet.MateTransportId),
+                It.IsAny<HitArguments>()), Times.Once);
         }
 
         [TestMethod]
@@ -199,7 +216,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task UsingKnownSkillOnCooldownSendsCancelAndSkipsBattleService()
         {
-            await new Spec("A skill whose cooldown has not elapsed since LastUse says it cannot be used yet, cancels and does not call Hit")
+            await new Spec("A skill whose cooldown has not elapsed since LastUse only cancels the cast and does not call Hit")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)300)
@@ -207,7 +224,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(SkillWasUsedJustNow)
                 .WhenAsync(UsingSkillOnExistingPlayer)
                 .Then(TheCastShouldBeCancelled)
-                .And(TheCannotUseYetLineShouldBeSent)
+                .And(NoLineShouldBeSent)
                 .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
@@ -257,9 +274,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(sent.IndexOf(sayi) < sent.FindIndex(p => p is CancelPacket));
         }
 
-        private void TheCannotUseYetLineShouldBeSent() =>
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseIt },
-                Session.LastPackets.OfType<MsgiPacket>().Single());
+        private void NoLineShouldBeSent() =>
+            Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any());
 
         private void NoSayiShouldBeSent() => Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
 
@@ -395,6 +411,54 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
                 .Then(BattleServiceShouldBeCalled)
                 .And(CharacterShouldBeAt_, (short)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADashLandsOnTheReportedCellWithinItsRange()
+        {
+            await new Spec("A dash takes its caster to a cell further than a walk step but within the skill's range")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)7)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)2)
+                .And(TargetIsAt_, (short)6)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
+                .Then(TheCastShouldLandAt_, (short?)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADashOutOfItsRangeLeavesItsCasterInPlace()
+        {
+            await new Spec("A dash reporting a cell out of the skill's range does not move its caster")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)4)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)20)
+                .And(TargetIsAt_, (short)4)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)6)
+                .Then(TheCastShouldLandAt_, (short?)null)
+                .And(CharacterShouldBeAt_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADashIsMeasuredFromWhereItStarts()
+        {
+            await new Spec("A dash can't bring its target into reach by reporting a cell next to it")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)4)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)20)
+                .And(TargetIsAt_, (short)8)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
+                .And(CharacterShouldBeAt_, (short)0)
                 .ExecuteAsync();
         }
 
@@ -548,9 +612,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsRefused()
+        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsStillCast()
         {
-            await new Spec("A skill centred on the caster is refused when the target it names stands outside its area")
+            await new Spec("A skill cast around the caster goes off whatever far target the client has selected")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)15, (short)1)
@@ -559,9 +623,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
                 .And(TargetIsAt_, (short)10)
                 .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheAutoAttackShouldBeStopped)
-                .And(BattleServiceShouldNotBeCalled)
-                .And(CharacterMpShouldBe_, 50)
+                .Then(BattleServiceShouldBeCalled)
                 .ExecuteAsync();
         }
 
@@ -677,6 +739,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             TargetSession.Character.PositionY = 0;
         }
 
+        private void SkillIsADashWithRange_(byte range)
+        {
+            Assert.IsNotNull(_learnedSkill.Skill);
+            _learnedSkill.Skill.Type = SkillInfo.DashType;
+            _learnedSkill.Skill.Range = range;
+        }
+
+        private void TheCastShouldLandAt_(short? x)
+        {
+            (short X, short Y)? cell = x is { } column ? (column, (short)0) : null;
+            BattleService.Verify(s => s.Hit(It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
+                It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), It.Is<HitArguments>(a => a.LandingCell.Equals(cell))), Times.Once);
+        }
+
         private void CharacterShouldBeAt_(short x)
         {
             Assert.AreEqual(x, Session.Character.PositionX);
@@ -702,11 +778,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TargetIsOnSameMap()
         {
             TargetSession.Character.MapInstance = World.GetBaseMap(1);
-        }
-
-        private void CharacterCannotFight()
-        {
-            Session.Character.CanFight = false;
         }
 
         private void CharacterIsSitting()
@@ -761,12 +832,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
         }
 
-        private async Task UsingSkillOnNonExistentPlayer()
+        private async Task UsingSkillOnATargetThatIsGone(VisualType target)
         {
             await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
-                TargetVisualType = VisualType.Player,
+                TargetVisualType = target,
                 TargetId = 99999
             });
         }
@@ -788,11 +859,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheAutoAttackShouldBeStopped() =>
             PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 1 },
                 Session.LastPackets.OfType<CancelPacket>().Single());
-
-        private void NoPacketShouldBeSent()
-        {
-            Assert.AreEqual(0, Session.LastPackets.Count);
-        }
 
         private void BattleServiceShouldBeCalled()
         {

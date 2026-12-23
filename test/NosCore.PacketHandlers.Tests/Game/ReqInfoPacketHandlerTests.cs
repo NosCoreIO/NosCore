@@ -15,6 +15,9 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.PacketHandlers.Game;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
@@ -151,6 +154,21 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .WhenAsync(RequestingMateInfoForUnknownTransportId)
                 .Then(NoEInfoNpcMonsterPacketShouldBeSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(EquipmentType.MainWeapon, 1)]
+        [DataRow(EquipmentType.Armor, 1)]
+        [DataRow(EquipmentType.Ring, 0)]
+        public async Task TheBetWindowIsFilledForAWeaponOrAnArmour(EquipmentType slot, int answers)
+        {
+            Session.Character.Hold(new WearableInstance(new Item { VNum = 1, Type = NoscorePocketType.Equipment, EquipmentSlot = slot },
+                Mock.Of<ILogger<WearableInstance>>(), World.LogLanguageLocalizer), NoscorePocketType.Equipment, 6);
+
+            await ExecuteAsync(new ReqInfoPacket { ReqType = ReqInfoType.BetOptions, TargetVNum = 6 });
+
+            Assert.AreEqual(answers, Session.LastPackets.OfType<ZiSucPacket>()
+                .Count(p => p.State == OptionWindowState.Current && p.OptionCount == 0));
         }
 
         [TestMethod]

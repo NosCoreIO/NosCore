@@ -70,6 +70,8 @@ public sealed record BuffInstance(
 
     public int AttacksMade { get; init; }
 
+    public int TimesProlonged { get; init; }
+
     public long DamageTaken { get; init; }
 
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
@@ -89,6 +91,10 @@ public sealed record BuffInstance(
         return (now - StartedAt).BclCompatibleTicks / interval
             - (PulsedUntil - StartedAt).BclCompatibleTicks / interval;
     }
+
+    // How many of the BCard's intervals have fired since the buff started.
+    public long PulsesFired(BCardDto bCard) =>
+        bCard.ThirdData <= 0 ? 0 : (PulsedUntil - StartedAt).BclCompatibleTicks / (PulseStep.BclCompatibleTicks * bCard.ThirdData);
 
     public static bool IsAura(BCardDto bCard) =>
         bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond

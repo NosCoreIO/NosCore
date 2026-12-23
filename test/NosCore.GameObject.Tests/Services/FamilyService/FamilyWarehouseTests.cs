@@ -4,11 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -21,10 +21,7 @@ using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
-using NosCore.Packets.ClientPackets.Families;
-using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -39,6 +36,7 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Services.FamilyService
 {
@@ -54,7 +52,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private readonly List<(Guid Id, short Slot, Guid ItemInstanceId)> _stored = new();
         private bool _takenElsewhere;
         private const short QuestItem = 1216;
-        private Action? _beforeTheDepositFails;
         private readonly Mock<IFamilyLogService> _log = new();
 
         [TestInitialize]
@@ -62,6 +59,25 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns(async (ClientSession _, Func<Task<bool>> alongside) =>
+                {
+                    var before = _stored.Select(s => (Row: s, _instances[s.ItemInstanceId].Amount)).ToList();
+                    if (await alongside())
+                    {
+                        return true;
+                    }
+
+                    _stored.Clear();
+                    foreach (var (row, amount) in before)
+                    {
+                        _stored.Add(row);
+                        _instances[row.ItemInstanceId].Amount = amount;
+                    }
+
+                    return false;
+                });
             _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
@@ -100,20 +116,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     Slot = s.Slot,
                     ItemInstance = new ItemInstanceDto { Id = s.ItemInstanceId }
                 }).ToList());
-            hub.Setup(s => s.AddWarehouseItemAsync(It.IsAny<WareHouseDepositRequest>()))
-                .ReturnsAsync((WareHouseDepositRequest r) =>
+            var warehouse = new Mock<IWarehouseService>();
+            warehouse.Setup(s => s.DepositItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<ItemInstanceDto>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType _, ItemInstanceDto item, short slot) =>
                 {
-                    _stored.Add((Guid.NewGuid(), r.Slot, r.ItemInstance.NotNull().Id));
-                    if (_beforeTheDepositFails is { } meanwhile)
-                    {
-                        meanwhile();
-                        throw new TimeoutException();
-                    }
-
+                    _stored.Add((Guid.NewGuid(), slot, item.Id));
                     return true;
                 });
             hub.Setup(s => s.DeleteWarehouseItemAsync(It.IsAny<Guid>()))
-                .ReturnsAsync((Guid id) => !_takenElsewhere && _stored.RemoveAll(s => s.Id == id) == 1);
+                .ReturnsAsync((Guid itemInstanceId) => !_takenElsewhere && _stored.RemoveAll(s => s.ItemInstanceId == itemInstanceId) == 1);
             hub.Setup(s => s.MoveWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>()))
                 .ReturnsAsync((long _, WarehouseType _, short from, short to) =>
                 {
@@ -128,10 +139,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     return true;
                 });
 
-            hub.Setup(s => s.TakeWarehouseItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
-                .ReturnsAsync((Guid id, short amount) =>
+            warehouse.Setup(s => s.TakeItemAsync(It.IsAny<Guid>(), It.IsAny<short>()))
+                .ReturnsAsync((Guid itemInstanceId, short amount) =>
                 {
-                    var index = _stored.FindIndex(s => s.Id == id);
+                    var index = _stored.FindIndex(s => s.ItemInstanceId == itemInstanceId);
                     if (_takenElsewhere || index < 0 || amount <= 0)
                     {
                         return false;
@@ -154,17 +165,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
                     return true;
                 });
-            hub.Setup(s => s.ReturnWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<ItemInstanceDto>()))
-                .ReturnsAsync((long _, WarehouseType _, short slot, ItemInstanceDto item) =>
+            warehouse.Setup(s => s.StackItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>(),
+                    It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType _, short slot, short _, short amount, short _) =>
                 {
-                    var existing = _stored.FindIndex(s => s.Slot == slot);
-                    if (existing >= 0 && _instances[_stored[existing].ItemInstanceId].ItemVNum == item.ItemVNum)
-                    {
-                        _instances[_stored[existing].ItemInstanceId].Amount += item.Amount;
-                        return true;
-                    }
-
-                    _stored.Add((Guid.NewGuid(), slot, item.Id));
+                    At(slot).Amount += amount;
                     return true;
                 });
             hub.Setup(s => s.SplitWarehouseItemAsync(FamilyId, WarehouseType.FamilyWareHouse, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<ItemInstanceDto>()))
@@ -186,10 +191,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
 
-            return new FamilyWarehouseService(new WarehouseTransferService(World.InventoryService, hub.Object, instances.Object,
-                DaoMock.Create<InventoryItemInstanceDto, Guid>().Object, _items, _saves.Object,
-                World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration), _log.Object, World.Clock,
+            var bag = new BagTransferService(World.InventoryService, _saves.Object, World.Create<ItemDeliveryService>(), instances.Object,
+                NullLogger<BagTransferService>.Instance, World.LogLanguageLocalizer);
+            return new FamilyWarehouseService(new WarehouseTransferService(bag, hub.Object, warehouse.Object, instances.Object, _items,
+                World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(), World.Clock, World.WorldConfiguration,
+                World.ActionLog.Object), _log.Object, World.Clock,
                 new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
         }
 
@@ -272,6 +278,24 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(6, _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
+            Assert.AreEqual((short)4, World.RecordedActions().Single(r => r.Action.Type == PlayerActionType.WarehouseDeposited
+                && r.Action.Warehouse == WarehouseType.FamilyWareHouse).Action.Amount);
+        }
+
+        [TestMethod]
+        public async Task TheHistoryNamesWhatANearlyFullStackTook()
+        {
+            var max = World.WorldConfiguration.Value.MaxItemAmount;
+            Store(1012, (short)(max - 4), 0);
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
+
+            Assert.AreEqual(max, At(0).Amount);
+            Assert.AreEqual(6, _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
+            var name = _session.Character.Name;
+            _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
         }
 
         [TestMethod]
@@ -295,6 +319,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 21);
 
             Assert.AreEqual(0, _stored.Count);
+            Assert.AreEqual(0, World.RecordedActions().Count);
         }
 
         [TestMethod]
@@ -308,6 +333,42 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task NothingIsDepositedWhileTheOwnShopIsOpen()
+        {
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
+            _session.Character.Occupation = OccupationState.KeepingShop;
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
+
+            Assert.AreEqual(0, _stored.Count);
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task NothingIsWithdrawnWhileTheOwnShopIsOpen()
+        {
+            Store(1012, 5, 3);
+            _session.Character.Occupation = OccupationState.KeepingShop;
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(5, At(3).Amount);
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task NothingIsMovedWhileTheOwnShopIsOpen()
+        {
+            Store(1012, 5, 3);
+            _session.Character.Occupation = OccupationState.KeepingShop;
+
+            await Service().MoveAsync(_session, 3, 5, 4);
+
+            Assert.AreEqual(5, At(3).Amount);
         }
 
         [TestMethod]
@@ -348,47 +409,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(1, _stored.Count);
         }
 
-        [TestMethod]
-        public async Task ADepositMovedByAnotherMemberBeforeItIsReadBackStaysInTheWarehouseOnly()
-        {
-            Holds(1012, 10);
-            _beforeTheDepositFails = () => _stored[0] = (_stored[0].Id, 5, _stored[0].ItemInstanceId);
-
-            await DepositIgnoringFailureAsync(10, 2);
-
-            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
-            Assert.AreEqual(10, _instances[_stored.Single(s => s.Slot == 5).ItemInstanceId].Amount);
-        }
-
-        [TestMethod]
-        public async Task ADepositTakenOutByAnotherMemberBeforeItIsReadBackIsNotGivenBack()
-        {
-            Holds(1012, 10);
-            _beforeTheDepositFails = () =>
-            {
-                _instances.Remove(_stored[0].ItemInstanceId);
-                _stored.RemoveAt(0);
-            };
-
-            await DepositIgnoringFailureAsync(10, 2);
-
-            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
-        }
-
         private void Holds(short vnum, short amount) =>
             World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(vnum, amount), _session.Character.CharacterId));
-
-        private async Task DepositIgnoringFailureAsync(short amount, short warehouseSlot)
-        {
-            try
-            {
-                await Service().DepositAsync(_session, PocketType.Main, 0, amount, warehouseSlot);
-            }
-            catch (TimeoutException)
-            {
-            }
-        }
 
         [TestMethod]
         public async Task WithdrawingPartOfAStackLeavesTheRest()
@@ -401,6 +424,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(2, _session.Character.Inventory.CountItem(1012));
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseRemoved, name, (short)1012, (short)2), Times.Once);
+            var withdrawn = World.RecordedActions().Single(r => r.Action.Type == PlayerActionType.WarehouseWithdrawn).Action;
+            Assert.AreEqual((short)2, withdrawn.Amount);
+            Assert.AreEqual(WarehouseType.FamilyWareHouse, withdrawn.Warehouse);
         }
 
         private void RemovedToday(int byThisMember, int byOthers)
@@ -423,6 +449,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             Assert.AreEqual(Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerPlayer, LastInfo(_session));
             Assert.AreEqual(1, _stored.Count);
+            Assert.AreEqual(0, World.RecordedActions().Count);
         }
 
         [TestMethod]

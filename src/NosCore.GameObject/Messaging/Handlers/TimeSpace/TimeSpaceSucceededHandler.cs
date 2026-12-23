@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.DignityService;
 using System;
 using System.Collections.Immutable;
 using System.Threading.Tasks;
@@ -22,12 +23,9 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
     // Runs after the quests, so a clear that completes one has already restored dignity to the maximum and gains nothing on top.
     [UsedImplicitly]
     [GameEventOrder(1)]
-    public sealed class TimeSpaceSucceededHandler(IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao,
-        ILogger<TimeSpaceSucceededHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public sealed class TimeSpaceSucceededHandler(IDignityService dignityService)
     {
         // A first clear has been seen giving its 100 only once, against several repeats giving 50.
-        private const short FirstClearDignity = 100;
-        private const short RepeatClearDignity = 50;
 
         [UsedImplicitly]
         public async Task Handle(ScriptedInstanceSucceededEvent evt)
@@ -42,23 +40,12 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             var completed = character.CompletedTimeSpaces ?? ImmutableHashSet<short>.Empty;
             if (completed.Contains(evt.InstanceId))
             {
-                await character.GainDignityAsync(RepeatClearDignity);
+                await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear: false));
                 return;
             }
 
             character.CompletedTimeSpaces = completed.Add(evt.InstanceId);
-            await character.GainDignityAsync(FirstClearDignity);
-            var saved = await completedTimeSpaceDao.TryInsertOrUpdateAsync(new CompletedTimeSpaceDto
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = character.CharacterId,
-                TimeSpaceId = evt.InstanceId
-            });
-            if (saved == null)
-            {
-                logger.LogError(logLanguage[LogLanguageKey.COMPLETED_TIME_SPACE_NOT_SAVED], evt.InstanceId,
-                    character.CharacterId);
-            }
+            await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear: true));
         }
     }
 }

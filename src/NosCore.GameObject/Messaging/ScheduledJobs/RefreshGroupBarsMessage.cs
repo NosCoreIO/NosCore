@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record RefreshGroupBarsMessage;
+    public sealed record RefreshGroupBarsMessage : IRecurringMessage;
 }

@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
-using NosCore.Data.EventPackets;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
@@ -30,6 +29,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.SheepFarm;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
@@ -191,7 +191,12 @@ namespace NosCore.GameObject.Services.SheepFarmService
         {
             foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
             {
-                await session.SendPacketAsync(new SheepFarmQuestionPacket());
+                await session.SendPacketAsync(new QnamliPacket
+                {
+                    Type = QnamlType.SheepFarm,
+                    YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.SheepFarmJoin },
+                    Question = Game18NConstString.WantToJoinTheSheepFarmRaid,
+                });
             }
 
             return true;
@@ -206,7 +211,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             // Read again: someone may have cancelled while the others were told.
             var joining = Lobby.Entrants
-                .Where(s => s.HasPlayerEntity && s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
+                .Where(CanJoin)
                 .ToList();
             foreach (var session in entrants.Except(joining).Where(s => s.HasPlayerEntity))
             {
@@ -215,6 +220,9 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             return joining.Count == 0 ? [] : [joining];
         }
+
+        private static bool CanJoin(ClientSession session) =>
+            session.TryGetCharacter(out var player) && player.IsAlive && player.MapInstance?.Kind.IsOpenWorld == true;
 
         private async Task<bool> LaunchAsync(Flock players)
         {
@@ -230,8 +238,17 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 return false;
             }
 
+            var entered = new List<ClientSession>();
             foreach (var session in players)
             {
+                // Whoever left, fell or went elsewhere while the others were taken in stays out.
+                using var turn = await session.PacketLock.AcquireAsync();
+                if (!CanJoin(session))
+                {
+                    continue;
+                }
+
+                entered.Add(session);
                 var player = session.Character;
                 if (player.UseSp)
                 {
@@ -245,20 +262,23 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
                 await buffService.ClearAsync(player);
                 player.SheepFarm = new SheepFarmHunter();
-                await transformationService.ChangeMonsterFormAsync(session, PlayerMorph);
+                await WearTheRaidsLookAsync(session);
                 var (x, y) = RandomCell(room);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
             }
 
-            foreach (var session in players)
+            foreach (var session in entered)
             {
-                await session.SendPacketAsync(new SrlstPacket { Type = SrlstPacketType.Open });
+                await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Open });
                 await session.SendPacketAsync(Waiting(BsInfoMode.Close, 0));
             }
 
             await run.StartAsync();
             return true;
         }
+
+        private Task WearTheRaidsLookAsync(ClientSession session) =>
+            transformationService.ChangeMonsterFormAsync(session, PlayerMorph);
 
         private IClock Clock => clock;
 
@@ -290,7 +310,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            await session.SendPacketAsync(new SrlstPacket { Type = SrlstPacketType.Close });
+            await session.SendPacketAsync(new SrlstPacket { Type = SrlstType.Close });
         }
 
         private static BSInfoPacket Waiting(BsInfoMode mode, short seconds) => new()
@@ -340,7 +360,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 if (left <= 0)
                 {
                     _open = true;
-                    await run.BroadcastAsync(new SrlstPacket { Type = SrlstPacketType.Start });
+                    await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.Start });
                     await run.BroadcastAsync(new ShOpenPacket());
                     await run.BroadcastAsync(Announcement(SayColorType.Red, Game18NConstString.TheSheepFarmRaidStartsSoon));
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TheSheepFarmRaidStartsSoon));
@@ -378,12 +398,15 @@ namespace NosCore.GameObject.Services.SheepFarmService
                     {
                         hunter = hunter with { CatchesAgainAt = null };
                         player.SheepFarm = hunter;
-                        await player.SendPacketAsync(new ShOpenPacket());
+                        if (run.EndState == null)
+                        {
+                            await player.SendPacketAsync(new ShOpenPacket());
+                        }
                     }
 
                     if (hunter.RevivesAt is { } revivesAt && now >= revivesAt)
                     {
-                        await StandUpAsync(run, player, hunter);
+                        await StandUpAsync(session, player, hunter);
                     }
                 }
             }
@@ -438,7 +461,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
             }
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
-                run.BroadcastAsync(new SrlstPacket { Type = SrlstPacketType.End });
+                run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
 
@@ -498,10 +521,16 @@ namespace NosCore.GameObject.Services.SheepFarmService
                 });
             }
 
-            private async Task StandUpAsync(ScriptedInstanceRun run, PlayerComponentBundle player, SheepFarmHunter hunter)
+            private async Task StandUpAsync(ClientSession session, PlayerComponentBundle player, SheepFarmHunter hunter)
             {
                 player.SheepFarm = hunter with { RevivesAt = null };
                 await player.ReviveAsync(fully: true);
+                // Falling to anything but a catch takes a monster's look away.
+                if (!player.InMonsterForm)
+                {
+                    await service.WearTheRaidsLookAsync(session);
+                }
+
                 if (player.MapInstance is { } room)
                 {
                     var (x, y) = service.RandomCell(room);
@@ -516,7 +545,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             private static SrlstPacket Score(PlayerComponentBundle player, SheepFarmHunter hunter) => new()
             {
-                Type = SrlstPacketType.Score,
+                Type = SrlstType.Score,
                 CharacterId = player.CharacterId,
                 Name = player.Name,
                 Score = hunter.Score,

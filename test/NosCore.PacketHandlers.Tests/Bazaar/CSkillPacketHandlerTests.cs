@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
@@ -80,6 +81,17 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         }
 
         [TestMethod]
+        public async Task OpeningTheBazaarWithAMedalStandsASittingPlayerUp()
+        {
+            await new Spec("Opening the bazaar with a medal stands a sitting player up")
+                .Given(CharacterHasBazaarMedal)
+                .And(CharacterIsSitting)
+                .WhenAsync(OpeningBazaar)
+                .Then(CharacterShouldBeStanding)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WithoutAMedalTheBazaarStaysClosed()
         {
             await new Spec("Without a medal the bazaar skill opens nothing")
@@ -88,6 +100,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .ExecuteAsync();
         }
 
+        private void CharacterIsSitting() => Session.Character.IsSitting = true;
+
+        private void CharacterShouldBeStanding() => Assert.IsFalse(Session.Character.IsSitting);
+
         private void CharacterWalksTo_(short x, short y) => Session.WalkTo(x, y);
 
         private void TheBazaarShouldBeUsable_(bool usable) =>
@@ -95,7 +111,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private void CharacterIsInShop()
         {
-            Session.Character.InShop = true;
+            Session.Character.Occupation = OccupationState.KeepingShop;
         }
 
         private async Task OpeningBazaarViaMiddleware()

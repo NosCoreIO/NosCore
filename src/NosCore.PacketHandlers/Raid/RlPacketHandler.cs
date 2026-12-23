@@ -13,17 +13,17 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
 {
-    public class RlPacketHandler(IRaidService raidService) : PacketHandler<RlPacket>, IWorldPacketHandler
+    public class RlPacketHandler(IRaidBoardService raidBoard) : PacketHandler<RlPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(RlPacket packet, ClientSession session)
         {
             return (packet.Type ?? RlPacketType.Normal) switch
             {
-                RlPacketType.Normal => raidService.ShowBoardAsync(session),
-                RlPacketType.WantToRegister => raidService.ListAsync(session),
-                RlPacketType.WantToUnregister => raidService.UnlistAsync(session),
+                RlPacketType.Normal => raidBoard.ShowAsync(session),
+                RlPacketType.WantToRegister => raidBoard.ListAsync(session),
+                RlPacketType.WantToUnregister => raidBoard.UnlistAsync(session),
                 RlPacketType.MemberAndAlreadyInList when packet.CharacterName != null =>
-                    raidService.JoinListedAsync(session, packet.CharacterName),
+                    raidBoard.JoinListedAsync(session, packet.CharacterName),
                 _ => Task.CompletedTask
             };
         }

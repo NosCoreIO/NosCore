@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private Mock<IAuthHub> AuthHub;
         private Mock<IChannelHub> ChannelHub;
         private Mock<ISaveService> SaveService;
+        private const int Room = 50;
         private ClientSession Session;
 
         [TestInitialize]
@@ -51,7 +52,10 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
             SaveService.Setup(s => s.SaveAsync(It.IsAny<ClientSession>()))
                 .ReturnsAsync(true);
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync(true);
 
+            World.Inject(new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1337 });
             Service = World.Create<GameObject.Services.ChannelService.ChannelService>();
         }
 
@@ -74,6 +78,30 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(MfaIsValidated)
                 .WhenAsync(MovingToChannel)
                 .Then(ChannelChangeShouldBeAwaitedOnTargetChannel)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(1, 1337)]
+        [DataRow(2, 1339)]
+        [DataRow(51, 1338)]
+        public async Task AChannelIsPickedByTheNumberPlayersSee(int channelNumber, int port)
+        {
+            await new Spec("A channel is picked by the number players see")
+                .Given(TheLoginServerRegisteredBeforeTheChannels)
+                .WhenAsync(MovingToChannelNumber_, channelNumber)
+                .Then(ThePlayerShouldBeSentToPort_, port)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANumberNoChannelHasDoesNothing()
+        {
+            await new Spec("A number no channel has does nothing")
+                .Given(TheLoginServerRegisteredBeforeTheChannels)
+                .WhenAsync(MovingToChannelNumber_, 3)
+                .Then(NoPacketsShouldBeSent)
+                .And(CharacterShouldNotBeSaved)
                 .ExecuteAsync();
         }
 
@@ -139,6 +167,30 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task AFullChannelIsNotMovedToAndNothingIsSaved()
+        {
+            await new Spec("A channel holding its account limit is not moved to, and nothing is saved")
+                .Given(TargetChannelExists)
+                .And(TheTargetChannelIsFull)
+                .WhenAsync(MovingToChannel)
+                .Then(NoPacketsShouldBeSent)
+                .And(CharacterShouldNotBeSaved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AModeratorMovesToAFullChannel()
+        {
+            await new Spec("A moderator moves to a channel holding its account limit")
+                .Given(TargetChannelExists)
+                .And(TheTargetChannelIsFull)
+                .And(TheAccountIsAModerator)
+                .WhenAsync(MovingToChannel)
+                .Then(MzPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheAct4ChannelSendsOtherMapsToTheFirstOrdinaryChannel()
         {
             await new Spec("The Act 4 channel sends other maps to the first ordinary channel")
@@ -184,6 +236,39 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         }
 
         [TestMethod]
+        public async Task LeavingGlacernonReconnectsToThisChannelWhenItHostsBoth()
+        {
+            await new Spec("Leaving Glacernon reconnects to this channel when it hosts both")
+                .Given(OnlyThisChannelRuns)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(GoingToAnOrdinaryMap)
+                .Then(ThePlayerShouldHaveMovedTo_, 2L)
+                .And(TheClientShouldShow_, ItModeType.ToPortAlveus)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MovingBetweenOrdinaryMapsKeepsTheConnection()
+        {
+            await new Spec("Moving between ordinary maps keeps the connection")
+                .Given(OnlyThisChannelRuns)
+                .WhenAsync(GoingToAnOrdinaryMap)
+                .Then(ThePlayerShouldHaveStayed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MovingInsideGlacernonKeepsTheConnection()
+        {
+            await new Spec("Moving inside Glacernon keeps the connection")
+                .Given(OnlyThisChannelRuns)
+                .And(ThePlayerIsInGlacernon)
+                .WhenAsync(EnteringGlacernon)
+                .Then(ThePlayerShouldHaveStayed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnInstanceNeverLeavesTheChannel()
         {
             await new Spec("An instance never leaves the channel")
@@ -203,7 +288,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .WhenAsync(SailingToTheAngelCitadel)
                 .Then(ThePlayerShouldHaveStayed)
                 .And(TheCharacterShouldStillStandInPortAlveus)
-                .And(NoChannelChangeShouldBeAwaited)
+                .And(TheReservationShouldBeCancelled)
                 .ExecuteAsync();
         }
 
@@ -226,19 +311,19 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 .And(TheSaveFails)
                 .WhenAsync(MovingToChannel)
                 .Then(NoPacketsShouldBeSent)
-                .And(NoChannelChangeShouldBeAwaited)
+                .And(TheReservationShouldBeCancelled)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task TheAccountIsReleasedAndAwaitedBeforeTheClientIsToldToReconnect()
+        public async Task ThePlaceIsReservedAndTheAccountReleasedBeforeTheClientIsToldToReconnect()
         {
-            await new Spec("The account is released and awaited before the client is told to reconnect")
+            await new Spec("The place is reserved before the save and the account released before the client is told to reconnect")
                 .GivenAsync(TheSessionClaimedItsAccount)
                 .And(BothKindsOfChannelRun)
-                .And(TheReleaseAndTheAwaitAreRecorded)
+                .And(TheReservationTheSaveAndTheReleaseAreRecorded)
                 .WhenAsync(SailingToTheAngelCitadel)
-                .Then(TheClaimShouldBeReleasedThenAwaitedBeforeAnyMz)
+                .Then(ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz)
                 .And(TheClientShouldShowTheCrossing)
                 .ExecuteAsync();
         }
@@ -437,7 +522,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             Assert.IsFalse(Session.IsClosing);
             Assert.IsFalse(Session.IsHandedOver);
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         }
 
         private readonly TaskCompletionSource SaveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -510,18 +595,21 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
         }
 
-        private void TheReleaseAndTheAwaitAreRecorded()
+        private void TheReservationTheSaveAndTheReleaseAreRecorded()
         {
             World.PubSubHub.Setup(h => h.UnsubscribeAsync(Session.SessionId))
                 .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "release after mz" : "release"))
                 .ReturnsAsync(true);
-            AuthHub.Setup(s => s.SetAwaitingChannelChangeAsync(Session.Account.Name, 51, It.IsAny<bool>()))
-                .Callback(() => Steps.Add(Session.LastPackets.OfType<MzPacket>().Any() ? "await after mz" : "await"))
-                .Returns(Task.CompletedTask);
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(Session.Account.Name, 51, It.IsAny<int>(), It.IsAny<bool>(), false))
+                .Callback(() => Steps.Add("reserve"))
+                .ReturnsAsync(true);
+            SaveService.Setup(s => s.SaveAsync(Session))
+                .Callback(() => Steps.Add("save"))
+                .ReturnsAsync(true);
         }
 
-        private void TheClaimShouldBeReleasedThenAwaitedBeforeAnyMz() =>
-            CollectionAssert.AreEqual(new List<string> { "release", "await" }, Steps);
+        private void ThePlaceShouldBeReservedThenSavedThenReleasedBeforeAnyMz() =>
+            CollectionAssert.AreEqual(new List<string> { "reserve", "save", "release" }, Steps);
 
         private void ThePlayerStandsInPortAlveus()
         {
@@ -543,9 +631,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             Assert.AreEqual((short)42, Session.Character.MapY);
         }
 
-        private void NoChannelChangeShouldBeAwaited()
+        private void TheReservationShouldBeCancelled()
         {
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
+            AuthHub.Verify(s => s.CancelChannelChangeAsync(Session.Account.Name), Times.Once);
             Assert.IsFalse(Session.LastPackets.OfType<ItPacket>().Any());
         }
 
@@ -556,6 +644,32 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             var map = World.GetBaseMap(1);
             map.IsAct4 = true;
             Moved = await Service.TryMoveToHostAsync(Session, map, 12, 38);
+        }
+
+        private void OnlyThisChannelRuns()
+        {
+            ChannelHub.Setup(s => s.GetCommunicationChannels())
+                .ReturnsAsync(new List<ChannelInfo>
+                {
+                    new() { Id = 3, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                    new() { Id = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                });
+        }
+
+        private void ThePlayerIsInGlacernon()
+        {
+            Session.Character.MapInstance.IsAct4 = true;
+        }
+
+        private async Task GoingToAnOrdinaryMap()
+        {
+            Moved = await Service.TryMoveToHostAsync(Session, World.GetBaseMap(TestWorld.TestMapId), 12, 38);
+        }
+
+        private void ThePlayerShouldHaveMovedTo_(long channelId)
+        {
+            Assert.IsTrue(Moved);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, channelId, Session.SessionId, It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
         }
 
         private async Task EnteringAnAct4Instance()
@@ -594,9 +708,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             ChannelHub.Setup(s => s.GetCommunicationChannels())
                 .ReturnsAsync(new List<ChannelInfo>
                 {
-                    new() { Id = 3, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1339 },
-                    new() { Id = 51, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
-                    new() { Id = 2, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 3, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                    new() { Id = 51, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
                 });
         }
 
@@ -606,8 +720,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             ChannelHub.Setup(s => s.GetCommunicationChannels())
                 .ReturnsAsync(new List<ChannelInfo>
                 {
-                    new() { Id = 2, ServerId = 1, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1337 },
-                    new() { Id = 51, ServerId = 2, Type = ServerType.WorldServer, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 2, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 51, ServerId = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
                 });
         }
 
@@ -659,6 +773,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                     {
                         Id = 2,
                         Type = ServerType.WorldServer,
+                        ConnectedAccountLimit = Room,
                         Host = "127.0.0.1",
                         Port = 1234
                     }
@@ -691,10 +806,32 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
                 });
         }
 
-        private async Task MovingToChannel()
+        private void TheTargetChannelIsFull() =>
+            AuthHub.Setup(s => s.ReserveChannelChangeAsync(It.IsAny<string>(), 2, It.IsAny<int>(), It.IsAny<bool>(), false))
+                .ReturnsAsync(false);
+
+        private void TheAccountIsAModerator() => Session.Account.Authority = AuthorityType.Moderator;
+
+        private Task MovingToChannel() => MovingToChannelNumber_(1);
+
+        private Task MovingToChannelNumber_(int channelNumber) => Service.MoveChannelAsync(Session, channelNumber);
+
+        private void TheLoginServerRegisteredBeforeTheChannels()
         {
-            await Service.MoveChannelAsync(Session, 2);
+            World.WorldConfiguration.Value.ServerId = 1;
+            ChannelHub.Setup(s => s.GetCommunicationChannels())
+                .ReturnsAsync(new List<ChannelInfo>
+                {
+                    new() { Id = 1, ServerId = 1, Type = ServerType.LoginServer, Host = "127.0.0.1", Port = 4000 },
+                    new() { Id = 2, ServerId = 2, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1340 },
+                    new() { Id = 3, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1337 },
+                    new() { Id = 4, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1338, IsAct4 = true },
+                    new() { Id = 5, ServerId = 1, Type = ServerType.WorldServer, ConnectedAccountLimit = Room, Host = "127.0.0.1", Port = 1339 },
+                });
         }
+
+        private void ThePlayerShouldBeSentToPort_(int port) =>
+            Assert.AreEqual(port, Session.LastPackets.OfType<MzPacket>().Single().Port);
 
         private void MzPacketShouldBeSent()
         {
@@ -711,7 +848,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void ChannelChangeShouldBeAwaitedOnTargetChannel()
         {
-            AuthHub.Verify(s => s.SetAwaitingChannelChangeAsync(Session.Account.Name, 2, true), Times.Once);
+            AuthHub.Verify(s => s.ReserveChannelChangeAsync(Session.Account.Name, 2, Session.SessionId, true, false), Times.Once);
         }
 
         private void NoPacketsShouldBeSent()

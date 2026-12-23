@@ -37,7 +37,7 @@ namespace NosCore.Parser.Tests
             "~\r\n";
 
         private TestWorld World;
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private IDao<ActDto, byte> _acts;
         private IDao<ActPartDto, byte> _actParts;
         private IDao<MapTypeDto, MapTypeType> _mapTypes;
@@ -65,13 +65,11 @@ namespace NosCore.Parser.Tests
             await _maps.TryInsertOrUpdateAsync(new short[] { 1, 2, 98, 145, 150, 189, 2006, 2106, 2107, 2586, 2587, 20001 }
                 .Select(id => new MapDto { MapId = id, Data = [], NameI18NKey = $"map{id}" })).OrThrowAsync();
 
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             await File.WriteAllTextAsync(Path.Combine(_folder, "act_desc.dat"), ActDescDat);
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private List<string> Acts() => _acts.LoadAll().Select(a => $"{a.ActId} {a.TitleI18NKey} {a.Scene}")
             .Concat(_actParts.LoadAll().Select(p => $"{p.ActPartId} {p.ActId} {p.ActPartNumber} {p.MaxTs}"))

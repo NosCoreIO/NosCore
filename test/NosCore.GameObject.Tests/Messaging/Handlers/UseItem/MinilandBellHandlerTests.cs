@@ -81,19 +81,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task UsingBellWhileVehicledIsRejectedWithOnlyPotionInVehicle()
-        {
-            await new Spec("Bell handler rejects use while vehicled with OnlyPotionInVehicle")
-                .Given(BellInInventoryWithEffect_AndValue_, ItemEffectType.Teleport, (short)2)
-                .And(CharacterIsOnBaseMap)
-                .And(CharacterIsVehicled)
-                .WhenAsync(UsingBellWithMode_, (byte)1)
-                .Then(SayMessageShouldBe_, Game18NConstString.OnlyPotionInVehicle)
-                .And(ChangeMapInstanceAsyncWasNotCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task UsingBellWithModeZeroEmitsDelayPacketAndDoesNotTeleport()
         {
             await new Spec("Bell handler with Mode=0 emits a DelayPacket (first stage) and does not teleport")
@@ -169,11 +156,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterIsInsideNonBaseInstance()
         {
             _session.Character.MapInstance.MapInstanceType = MapInstanceType.NormalInstance;
-        }
-
-        private void CharacterIsVehicled()
-        {
-            _session.Character.IsVehicled = true;
         }
 
         private async Task UsingBellWithMode_(byte mode)

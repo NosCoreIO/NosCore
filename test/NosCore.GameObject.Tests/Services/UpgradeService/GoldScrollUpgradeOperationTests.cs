@@ -22,6 +22,8 @@ using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
@@ -52,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _operation = new UpgradeItemGoldScrollOperation(World.InventoryService, _random.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>());
+            _operation = new UpgradeItemGoldScrollOperation(World.InventoryService, _random.Object, World.ActionLog.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>());
         }
 
         [TestMethod]
@@ -73,6 +75,35 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Then(WearableUpgradeShouldBe_, (byte)5)
                 .And(GoldScrollsRemainingShouldBe_, 4)
                 .And(PlainScrollsRemainingShouldBe_, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(0.50, true)]
+        [DataRow(0.99, false)]
+        [DataRow(0.00, false)]
+        public async Task MaxUpgradeGoesOnUntilTheItemRisesOrIsFixed(double roll, bool goesOn)
+        {
+            await new Spec("Max. Upgrade tries again after a saved item only")
+                .Given(WearableAtUpgrade_, (byte)5)
+                .And(MaterialsAndBothScrolls)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillBe_, roll)
+                .WhenAsync(MaxUpgradeIsExecuted)
+                .Then(TheClientShouldTryAgain_, goesOn)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASavedItemIsAnnouncedAsSaved()
+        {
+            await new Spec("The chat names the scroll and the banner says the item survived")
+                .Given(WearableAtUpgrade_, (byte)5)
+                .And(MaterialsAndBothScrolls)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillBe_, 0.50)
+                .WhenAsync(GoldScrollUpgradeIsExecuted)
+                .Then(TheItemShouldBeAnnouncedAsSaved)
                 .ExecuteAsync();
         }
 
@@ -162,6 +193,27 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 InventoryType = PocketType.Equipment,
                 Slot = 0,
             });
+
+        private async Task MaxUpgradeIsExecuted() => _result = await _operation.ExecuteAsync(_session,
+            new UpgradePacket
+            {
+                UpgradeType = UpgradePacketType.UpgradeItemGoldScroll,
+                InventoryType = PocketType.Equipment,
+                Slot = 0,
+                RepeatUntilSuccess = true,
+            });
+
+        private void TheClientShouldTryAgain_(bool expected)
+        {
+            Assert.AreEqual(expected, _result.OfType<ShopContPacket>().Any(p => p.Type == ShopContType.EquipmentUpgrade));
+            Assert.AreEqual(!expected, _result.OfType<ShopEndPacket>().Any());
+        }
+
+        private void TheItemShouldBeAnnouncedAsSaved()
+        {
+            Assert.AreEqual(Game18NConstString.ProtectionScrollUsed, _result.OfType<SayiPacket>().Single().Message);
+            Assert.AreEqual(Game18NConstString.ItemSurvivedWithProtection, _result.OfType<MsgiPacket>().Single().Message);
+        }
 
         private void OperationKindShouldBeGoldScroll() =>
             Assert.AreEqual(UpgradePacketType.UpgradeItemGoldScroll, _operation.Kind);

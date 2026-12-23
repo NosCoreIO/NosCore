@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private TestWorld World;
         private ClientSession Session;
         private Mock<IScriptedInstanceService> ScriptedInstances;
-        private Mock<IRaidService> Raids;
+        private Mock<IRaidTeamService> Raids;
         private Mock<IInstanceRunHost> Host;
         private ScriptedInstanceRun Run;
         private InstanceExitService Service;
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             World = await TestWorld.CreateAsync();
             ScriptedInstances = World.Freeze<Mock<IScriptedInstanceService>>();
-            Raids = World.Freeze<Mock<IRaidService>>();
+            Raids = World.Freeze<Mock<IRaidTeamService>>();
             Session = await World.CreateSessionAsync();
             Host = new Mock<IInstanceRunHost>();
             Run = World.CreateInstanceRun(

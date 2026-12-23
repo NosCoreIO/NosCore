@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             service.AddThreat(mob, session.Character, 1);
 
             World.Clock.Advance(Duration.FromSeconds(15));
-            service.KeepFighting(mob, session.Character);
+            service.KeepFighting(mob, session.Character.VisualType, session.Character.VisualId);
             World.Clock.Advance(Duration.FromSeconds(15));
 
             Assert.IsTrue(service.Current(mob).HasTarget);
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var mob = World.SpawnMonster();
             service.AddThreat(mob, session.Character, 1);
 
-            World.Clock.Advance(Duration.FromSeconds(21));
+            World.Clock.Advance(Duration.FromSeconds(17));
 
             Assert.IsFalse(service.Current(mob).HasTarget);
         }
@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             service.AddThreat(mob, session.Character, 1);
 
             World.Clock.Advance(Duration.FromSeconds(15));
-            service.KeepFighting(mob, other.Character);
+            service.KeepFighting(mob, other.Character.VisualType, other.Character.VisualId);
             World.Clock.Advance(Duration.FromSeconds(15));
 
             Assert.IsFalse(service.Current(mob).HasTarget);
@@ -100,8 +100,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var mob = World.SpawnMonster();
             service.AddThreat(mob, session.Character, 1);
 
-            World.Clock.Advance(Duration.FromSeconds(21));
-            service.KeepFighting(mob, session.Character);
+            World.Clock.Advance(Duration.FromSeconds(17));
+            service.KeepFighting(mob, session.Character.VisualType, session.Character.VisualId);
 
             Assert.IsFalse(service.Current(mob).HasTarget);
         }

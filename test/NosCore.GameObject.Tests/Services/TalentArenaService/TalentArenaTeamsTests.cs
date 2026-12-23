@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LevelRequirementService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -88,8 +89,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private void APlayerOfLevel_(int level) => _other = new List<TalentArenaEntrant> { new(99, (byte)level) };
 
-        private void TheyShouldTeamUp_(bool expected) => Assert.AreEqual(expected, TalentArenaTeams.CanTeamUp(_team, _other));
+        private void TheyShouldTeamUp_(bool expected) => Assert.AreEqual(expected, TalentArenaTeams.CanTeamUp(_team, _other, new LevelRequirementService().TalentArenaLevelGap));
 
-        private void TheyShouldBeRivals_(bool expected) => Assert.AreEqual(expected, TalentArenaTeams.AreRivals(_team, _other));
+        private void TheyShouldBeRivals_(bool expected) => Assert.AreEqual(expected, TalentArenaTeams.AreRivals(_team, _other, new LevelRequirementService().TalentArenaLevelGap));
     }
 }

@@ -10,17 +10,27 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using NosCore.GameObject.Services.BroadcastService;
 
 namespace NosCore.GameObject.Services.MinilandService
 {
     public class Miniland : MinilandDto
     {
+        public const byte DefaultMaxVisitors = 10;
+
+        // The owner is not counted: the client only says how many people are allowed in.
+        public byte MaxVisitors { get; set; } = DefaultMaxVisitors;
+
         public Guid MapInstanceId { get; set; }
 
         public string? CharacterName { get; set; }
 
         // The world maps' doors into the miniland.
         public IReadOnlyList<PortalDto> Entrances { get; set; } = [];
+
+        public bool IsFull(ISessionRegistry sessionRegistry) =>
+            sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId).Count(s => s.Character.CharacterId != OwnerId) >= MaxVisitors;
 
         public MlInfoBrPacket GenerateMlinfobr()
         {
@@ -30,7 +40,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 Name = CharacterName,
                 MinilandMessage = MinilandMessage,
                 DailyVisitCount = DailyVisitCount,
-                Unknown2 = 10,
+                Unknown2 = MaxVisitors,
                 VisitCount = VisitCount
             };
         }
@@ -43,7 +53,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 DailyVisitCount = DailyVisitCount,
                 VisitCount = VisitCount,
                 Unknown2 = 100,
-                Unknown3 = 10,
+                Unknown3 = MaxVisitors,
                 MinilandPoint = MinilandPoint,
                 MinilandState = State,
                 MinilandWelcomeMessage = MinilandMessage ?? ((short)Game18NConstString.Welcome).ToString(),

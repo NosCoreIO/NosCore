@@ -27,6 +27,7 @@ using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -142,7 +143,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static async Task BefriendAsync(TestClient one, TestClient other)
         {
-            await one.SendAsync(new FinsPacket { Type = FinsPacketType.Accepted, CharacterId = other.CharacterId });
+            await one.SendAsync(new FinsPacket { Type = FinsPacketType.Requested, CharacterId = other.CharacterId });
             await other.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is FinsPacket { Type: FinsPacketType.Accepted } yes && yes.CharacterId == one.CharacterId,
                 "the friend request");
             var accepted = one.Mark();
@@ -220,6 +221,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AVisitorWalksBackOutThroughThePortal()
+        {
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
+            await BefriendAsync(alice, bob);
+            var visited = bob.Mark();
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectSinceAsync(visited, InTheMiniland(bob), "the miniland");
+            await bob.ExpectSinceAsync<GpPacket>(visited, p => p is { SourceX: 3, SourceY: 8, PortalType: PortalType.MapPortal, IsDisabled: false }, "the way out");
+            await Task.Delay(PortalRest);
+            await bob.WalkAsync(4, 8);
+            var left = bob.Mark();
+
+            await bob.SendAsync(new PreqPacket());
+
+            await bob.ExpectSinceAsync(left, BackInTown(bob), "the town he came from");
+        }
+
+        [TestMethod]
         public async Task AStrangerIsNotLetIntoAMiniland()
         {
             await using var alice = await Harness.EnterAsync(await OwnerAsync());
@@ -268,6 +288,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(SetState(MinilandState.Lock));
 
             await bob.ExpectSinceAsync(sentOut, BackInTown(bob), "the town he came from");
+        }
+
+        [TestMethod]
+        public async Task AVisitorFromAnotherMapIsSentBackToThatMap()
+        {
+            await using var alice = await Harness.EnterAsync(await OwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 20, 20);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var sentOut = bob.Mark();
+
+            await alice.SendAsync(SetState(MinilandState.Lock));
+
+            await bob.ExpectSinceAsync<AtPacket>(sentOut, p => p is { MapId: WorldData.Meadow, PositionX: 20, PositionY: 20 } && p.CharacterId == bob.CharacterId,
+                "the meadow he came from");
         }
 
         [TestMethod]
@@ -382,6 +419,32 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(FirstObjectIn(back, home) is { Slot: 0, InUse: true, MlObjSubPacket: { MapX: 10, MapY: 12, Width: 1, Height: 1 } },
                 "the bench where she stood it");
             Assert.AreEqual(MinilandState.Lock, back.Since<MlinfoPacket>(home).Last().MinilandState, "and the miniland is still locked");
+        }
+
+        [TestMethod]
+        public async Task TheRegularSaveKeepsWhatStandsInAMinilandWhileItsOwnerStaysOnline()
+        {
+            var owner = await OwnerAsync();
+            await Harness.GiveAsync(owner, WorldData.Bench, 1, pocket: NoscorePocketType.Miniland);
+            await using var alice = await Harness.EnterAsync(owner, ClockedChannel);
+            await GoHomeAsync(alice);
+            await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
+            await alice.SendAsync(StandTheBench);
+            await alice.ExpectAsync(BenchStood, "the bench where she stood it");
+
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, TimeSpan.FromMinutes(5));
+
+            MinilandObject? bench = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; bench == null && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                bench = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            Assert.IsTrue(bench is { MapX: 10, MapY: 12 }, "the bench stored where she stood it, with her still online");
         }
 
         [TestMethod]
@@ -627,6 +690,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task TheRegularSaveKeepsAVisitorsBoxWhileTheOwnerStaysOnline()
+        {
+            var owner = await QuarryOwnerAsync();
+            await using var alice = await Harness.EnterAsync(owner, ClockedChannel);
+            var visitor = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
+            await GiveProductionPointsAsync(visitor);
+            await using var bob = await Harness.EnterAsync(visitor, ClockedChannel);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var finished = await PlayAsync(bob, 1500);
+            await bob.ExpectSinceAsync<MloLvPacket>(finished, p => p.Level == 0, "the reward level reached");
+            var claimed = bob.Mark();
+            await bob.SendAsync(Minigame(MinigamePacketType.SelectGift, 0));
+            await bob.ExpectSinceAsync<MloRwPacket>(claimed, null, "his reward");
+
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, TimeSpan.FromMinutes(5));
+
+            MinilandObject? quarry = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; quarry?.Level1BoxAmount != 1 && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                quarry = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            Assert.IsTrue(quarry is { Level1BoxAmount: 1 }, "the box Bob left stored, with her still online");
+        }
+
+        [TestMethod]
         public async Task OnlyTheOwnerManagesAMinigame()
         {
             await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync());
@@ -663,6 +760,62 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 #pragma warning disable CS0618 // The owner's own words have no client text to send instead.
             await bob.ExpectSinceAsync<MsgPacket>(visited, p => p is { Type: MessageType.Default, Message: "Greetings" }, "the owner's new message");
 #pragma warning restore CS0618
+        }
+
+        [TestMethod]
+        public async Task OpeningALargeBatchOfBoxesGivesEveryItemTheyDrew()
+        {
+            const byte boxes = 200;
+            var owner = await QuarryOwnerAsync();
+            await using (var alice = await Harness.EnterAsync(owner))
+            {
+                await GoHomeAsync(alice);
+                await StandTheQuarryAsync(alice);
+            }
+
+            // The world saves what stands in the miniland once the owner has left.
+            MinilandObject? quarry = null;
+            await using var context = Harness.Database.CreateContext();
+            for (var tries = 0; quarry == null && tries < 100; tries++)
+            {
+                await Task.Delay(100);
+                context.ChangeTracker.Clear();
+                quarry = context.Set<MinilandObject>().SingleOrDefault(o => o.InventoryItemInstance != null
+                    && o.InventoryItemInstance.CharacterId == owner.CharacterId);
+            }
+
+            (quarry ?? throw new AssertFailedException("the quarry was saved")).Level1BoxAmount = boxes;
+            await context.SaveChangesAsync();
+
+            await using var back = await Harness.ComeBackAsync(owner);
+            await GoHomeAsync(back, 71);
+            var opened = back.Mark();
+
+            await back.SendAsync(Minigame(MinigamePacketType.OpenGiftBatch, 0));
+
+            var gifts = await back.ExpectSinceAsync<MloPmgPacket>(opened, null, "the opened boxes");
+            Assert.IsTrue(gifts.MloPmgSubPackets?.Any(gift => gift is { BoxVNum: WorldData.Seed, BoxAmount: boxes * WorldData.QuarrySeeds }) == true,
+                "every seed the boxes drew");
+            await back.ExpectSinceAsync<IvnPacket>(opened, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(item => item is { VNum: WorldData.Seed, RareAmount: boxes * WorldData.QuarrySeeds }) == true, "the seeds in her bag");
+        }
+
+        [TestMethod]
+        public async Task TheBusyPoseEndsWhenTheGameStops()
+        {
+            await using var alice = await Harness.EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await PlayAsync(alice, 1500);
+            var stopped = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.BroadcastEffect));
+
+            var poseEnded = new GuriPacket
+            {
+                Type = GuriPacketType.CharacterAnimation, Argument = (uint)VisualType.Player, EntityId = alice.CharacterId, Value = 0, SecondValue = 0
+            };
+            PacketAssert.AreEqual((GuriPacket)Wire.Deserialize(Wire.Serialize(poseEnded)), await alice.ExpectSinceAsync<GuriPacket>(stopped, p => p.Type == GuriPacketType.CharacterAnimation, "the pose ended"));
         }
     }
 }

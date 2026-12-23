@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ChangeSpecialistWings)]
-    public sealed class SpecialistWingsHandler(IInventoryService inventoryService, ISpecialistWingsService specialistWingsService)
+    public sealed class SpecialistWingsHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -60,7 +60,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             sp.ItemInstance.Design = (short)item.EffectValue;
             character.MorphDesign = (short)item.EffectValue;
-            await specialistWingsService.RefreshAsync(character);
             await character.UseUpOneAsync(inventoryService, itemInstance);
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
             await session.SendPacketAsync(character.GenerateStat());

@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.UpgradeItem;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.NpcWindow;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
@@ -36,12 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             return session.SendPacketAsync(new WopenPacket
             {
-                Type = (WindowType?)packet.Type switch
-                {
-                    WindowType.UpgradeItemProtected => WindowType.UpgradeItemProtected,
-                    WindowType.UpgradeItemGoldScroll => WindowType.UpgradeItemGoldScroll,
-                    _ => WindowType.UpgradeItem,
-                },
+                Type = WindowType.UpgradeItem,
             });
         }
     }

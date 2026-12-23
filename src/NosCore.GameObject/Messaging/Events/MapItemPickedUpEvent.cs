@@ -21,7 +21,8 @@ namespace NosCore.GameObject.Messaging.Events
         short VNum,
         short Amount,
         IItemInstance? ItemInstance,
-        GetPacket Packet) : IGameEvent, IPlayerEvent
+        GetPacket Packet,
+        bool ForQuest = false) : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => ClientSession.HasPlayerEntity ? ClientSession.Character : null;
 

@@ -8,17 +8,15 @@ using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Core.I18N;
-using NosCore.Shared.Enumerations;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -34,7 +32,7 @@ namespace NosCore.GameObject.Services.FriendService
         Task DeleteAsync(ClientSession session, long characterId);
     }
 
-    public class FriendRequestService(IFriendHub friendHttpClient, IChannelHub channelHttpClient,
+    public class FriendRequestService(IFriendHub friendHttpClient, IFriendListService friendList,
             IPubSubHub pubSubHub, ISessionRegistry sessionRegistry, IClock clock,
             IGameLanguageLocalizer gameLanguageLocalizer)
         : IFriendRequestService
@@ -61,11 +59,14 @@ namespace NosCore.GameObject.Services.FriendService
             await friendHttpClient.DeleteAsync(relation.CharacterRelationId);
             if (sessionRegistry.TryGetCharacter(s => s.VisualId == characterId, out var target))
             {
-                await target.SendPacketAsync(await target.GenerateFinitAsync(friendHttpClient, channelHttpClient, pubSubHub));
+                await friendList.RefreshAsync(target);
+            }
+            else
+            {
+                await pubSubHub.AnnounceAsync(new RelationsChangedData { CharacterId = characterId });
             }
 
-            await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient, channelHttpClient,
-                pubSubHub));
+            await friendList.RefreshAsync(session.Character);
         }
 
         public Task InviteAsync(ClientSession session, string characterName)
@@ -78,7 +79,7 @@ namespace NosCore.GameObject.Services.FriendService
             return RequestAsync(session, new FinsPacket
             {
                 CharacterId = target.VisualId,
-                Type = FinsPacketType.Accepted
+                Type = FinsPacketType.Requested
             });
         }
 
@@ -96,6 +97,11 @@ namespace NosCore.GameObject.Services.FriendService
             {
                 case LanguageKey.FRIENDLIST_FULL:
                     await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaxFriendReachedAdd));
+                    break;
+
+                // The one who asked filled their list before the answer came.
+                case LanguageKey.FRIENDLIST_FULL_FOR_TARGET:
+                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaxFriendReached));
                     break;
 
                 case LanguageKey.BLACKLIST_BLOCKED:
@@ -130,16 +136,18 @@ namespace NosCore.GameObject.Services.FriendService
 
                 case LanguageKey.FRIEND_ADDED:
                     // The refreshed list comes first, then the confirmation.
-                    await targetCharacter.SendPacketAsync(await targetCharacter.GenerateFinitAsync(friendHttpClient, channelHttpClient,
-                        pubSubHub));
+                    await friendList.RefreshAsync(targetCharacter);
                     await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
-                    await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient,
-                        channelHttpClient, pubSubHub));
+                    await friendList.RefreshAsync(session.Character);
                     await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
                     break;
 
                 case LanguageKey.FRIEND_REJECTED:
                     await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreBlocked));
+                    break;
+
+                // The other character left the world before the answer reached the friend service.
+                case LanguageKey.USER_NOT_CONNECTED:
                     break;
 
                 default:

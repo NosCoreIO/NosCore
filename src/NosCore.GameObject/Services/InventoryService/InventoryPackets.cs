@@ -39,7 +39,7 @@ public static class InventoryPackets
         Type = pocket.ToPocketType(),
         IvnSubPackets = inventory.Values.Where(i => i.Type == pocket)
             .OrderBy(i => i.Slot)
-            .Select(i => i.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), i.Slot))
+            .Select(i => i.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), i.Slot, i.CharacterId))
             .ToList()
     };
 
@@ -78,9 +78,9 @@ public static class InventoryPackets
                             SecondUpgrade = specialistInstance.SpStoneUpgrade
                         });
                     }
-                    else if (inv.ItemInstance is BoxInstance box)
+                    else if (inv.ItemInstance is BoxInstance or WearableInstance { Item.IsColored: false })
                     {
-                        inv0.IvnSubPackets.Add(box.GenerateIvnSubPacket(PocketType.Equipment, inv.Slot));
+                        inv0.IvnSubPackets.Add(inv.ItemInstance.GenerateIvnSubPacket(PocketType.Equipment, inv.Slot, inv.CharacterId));
                     }
                     else if (inv.ItemInstance is WearableInstance wearableInstance)
                     {
@@ -90,8 +90,7 @@ public static class InventoryPackets
                             VNum = inv.ItemInstance.ItemVNum,
                             IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = wearableInstance.Rare,
-                            UpgradeDesign = inv.ItemInstance.Item.IsColored ? wearableInstance.Design
-                                : wearableInstance.Upgrade
+                            UpgradeDesign = wearableInstance.Design
                         });
                     }
 

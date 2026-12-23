@@ -13,11 +13,11 @@ using Moq;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.QuestService;
-using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             new(NullLogger<NosCore.GameObject.Services.NpcDialogService.NpcRequestService>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleService>().Object,
+                GameEvents.Object, World.NpcDialogService,
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
                 World.Create<MinilandSignpostService>(),
                 shopOpening);
@@ -227,6 +227,40 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
         }
 
         [TestMethod]
+        public async Task TalkingToAMonsterRaisesThatItWasTalkedTo()
+        {
+            await new Spec("Talking to a monster raises that the character talked to it, for quests that name a map object")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldHaveBeenTalkedTo)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TalkingToADeadMonsterDoesNothing()
+        {
+            await new Spec("A dead monster waiting to respawn cannot be talked to")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .And(TheMonsterIsDead)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldNotHaveBeenTalkedTo)
+                .And(TheMonsterShouldNotAnswer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATalkWithAMonsterThatMeetsAQuestOpensNoTalk()
+        {
+            await new Spec("A talk with a monster that meets a quest's objectives answers with the quest and no talk")
+                .Given(AMonsterStandsBesideTheCharacter)
+                .And(TheCharacterHoldsAQuestWhoseInterimDialogWithTheNpcIs_, 6317)
+                .And(TalkingToTheNpcMeetsTheQuest)
+                .WhenAsync(TheCharacterTalksToTheMonster)
+                .Then(TheMonsterShouldNotAnswer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TalkingToAMonsterThatCarriesATalkAnswersWithIt()
         {
             await new Spec("Talking to a monster that carries a talk answers with that talk")
@@ -328,6 +362,24 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
             PacketAssert.AreEqual(new NpcReqPacket { Type = VisualType.Monster, TargetId = 200, Data = dialog },
                 _session.LastPackets.OfType<NpcReqPacket>().Single());
 
+        private void TheMonsterShouldNotAnswer() => Assert.IsFalse(_session.LastPackets.OfType<NpcReqPacket>().Any());
+
+        private void TheMonsterIsDead() => _session.Character.MapInstance.GetMonsterById(200).NotNull().IsAlive = false;
+
+        private void TheMonsterShouldNotHaveBeenTalkedTo() =>
+            Assert.IsFalse(GameEvents.Invocations
+                .Where(i => i.Method.Name == nameof(IGameEventDispatcher.RaiseAsync))
+                .Select(i => i.Arguments[0])
+                .OfType<NosCore.GameObject.Messaging.Events.NpcTalkedEvent>()
+                .Any());
+
+        private void TheMonsterShouldHaveBeenTalkedTo() =>
+            Assert.AreEqual(2, GameEvents.Invocations
+                .Where(i => i.Method.Name == nameof(IGameEventDispatcher.RaiseAsync))
+                .Select(i => i.Arguments[0])
+                .OfType<NosCore.GameObject.Messaging.Events.NpcTalkedEvent>()
+                .Single().Npc.NpcMonster.NpcMonsterVNum);
+
         private void NpcTalkedEventShouldBeRaised()
         {
             var published = GameEvents.Invocations
@@ -350,6 +402,19 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 .And(NoDialogShouldBeRecorded)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task RequestNpcOnAKilledNpcOpensNothing()
+        {
+            await new Spec("req_npc on an NPC that monsters killed opens no dialog")
+                .Given(NpcWithDialogExistsOnMap)
+                .And(TheNpcIsDead)
+                .WhenAsync(ExecutingRequestNpcPacketWithNpcType)
+                .Then(NoDialogShouldBeRecorded)
+                .ExecuteAsync();
+        }
+
+        private void TheNpcIsDead() => _session.Character.MapInstance.GetNpcById(100).NotNull().IsAlive = false;
 
         [TestMethod]
         public async Task RequestNpcNearbyRecordsTheDialog()
@@ -416,6 +481,49 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
         }
 
+        [TestMethod]
+        public void AShopWithItsOwnNameShowsIt()
+        {
+            var bundle = ShopNpcNamed("zts1782e", "Heroes of Fire");
+
+            Assert.AreEqual("Heroes of Fire", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        [TestMethod]
+        public void AShopWithoutItsOwnNameShowsItsDialogTitle()
+        {
+            var bundle = ShopNpcNamed(string.Empty, "Heroes of Fire");
+
+            Assert.AreEqual("Dialog title", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        [TestMethod]
+        public void AShopWhoseDialogTitleHasNoTextShowsItsNpcName()
+        {
+            var bundle = ShopNpcNamed(string.Empty, string.Empty, title: null);
+
+            Assert.AreEqual("Tailor", bundle.Shop.NotNull().Name[RegionType.EN]);
+        }
+
+        private NpcComponentBundle ShopNpcNamed(string key, string name, string? title = "Dialog title")
+        {
+            ShopOnlyNpcExistsOnMap();
+            var bundle = _session.Character.MapInstance.GetNpcById(100).NotNull();
+            var shop = new ShopDto { ShopId = 2, MapNpcId = 100, NameI18NKey = key };
+            if (key.Length > 0)
+            {
+                shop.Name[RegionType.EN] = name;
+            }
+            var talk = new NpcTalkDto { DialogId = 100, NameI18NKey = "zts1e" };
+            if (title != null)
+            {
+                talk.Name[RegionType.EN] = title;
+            }
+
+            bundle.InitializeShop(new List<ShopDto> { shop }, talk, new List<ShopItemDto>(), World.GenerateItemProvider());
+            return bundle;
+        }
+
         private void ShopOnlyNpcExistsOnMap()
         {
             var npc = new MapNpcDto
@@ -427,9 +535,11 @@ namespace NosCore.GameObject.Tests.Services.NpcDialogService
                 MapY = 1,
                 VNum = 1
             };
+            var kind = new NpcMonsterDto { NpcMonsterVNum = 1 };
+            kind.Name[RegionType.EN] = "Tailor";
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto> { npc },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { kind }));
             var bundle = _session.Character.MapInstance.GetNpcById(100).NotNull();
             bundle.InitializeShop(
                 new List<ShopDto> { new() { ShopId = 1, MapNpcId = 100, MenuType = 0, ShopType = 0 } },

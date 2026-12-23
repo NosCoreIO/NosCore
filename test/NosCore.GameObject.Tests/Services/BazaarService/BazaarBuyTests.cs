@@ -4,21 +4,19 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Packets.Interfaces;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
@@ -26,14 +24,11 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.Tests.Shared.BDD.Steps;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -41,14 +36,10 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     public class BazaarBuyTests
     {
         private TestWorld World;
-        private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
-        private Mock<IItemGenerationService> ItemProvider;
+        private BazaarDesk Trade;
+        private Mock<IBazaarListingService> Listings;
         private ClientSession Session;
-        private readonly Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao = new();
-        private readonly Mock<IPubSubHub> PubSubHub = new();
-        private readonly Mock<ISerializer> Serializer = new();
         private readonly List<IPacket> Serialized = new();
         private readonly List<PostedPacket> Posted = new();
 
@@ -57,25 +48,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            BazaarHttpClient = new Mock<IBazaarHub>();
+            BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
-            ItemProvider = new Mock<IItemGenerationService>();
-            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.InventoryService, World.WorldConfiguration,
-                BazaarHttpClient.Object, ItemInstanceDao.Object,
-                new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, PubSubHub.Object,
-                Serializer.Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(BazaarHttpClient.Object, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object));
-            Serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
+            Listings = World.Freeze<Mock<IBazaarListingService>>();
+            var serializer = World.Freeze<Mock<ISerializer>>();
+            Trade = World.Create<BazaarDesk>();
+            serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
                 .Callback<IEnumerable<IPacket>>(packets => Serialized.AddRange(packets))
                 .Returns("serialized");
-            PubSubHub.Setup(x => x.SendMessageAsync(It.IsAny<IMessage>()))
+            World.PubSubHub.Setup(x => x.SendMessageAsync(It.IsAny<IMessage>()))
                 .Callback<IMessage>(message => Posted.Add((PostedPacket)message))
                 .ReturnsAsync(true);
-            ItemInstanceDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<IItemInstanceDto?, bool>>>()))
-                .ReturnsAsync(new ItemInstanceDto { ItemVNum = 1012, Amount = 99 });
 
             BazaarHttpClient.Setup(b => b.GetBazaar(0, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink> { new BazaarLink
@@ -99,7 +84,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                     ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 99 }
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(1, null, null, null, null, null, null, null, null)).ReturnsAsync(new List<BazaarLink>());
-            BazaarHttpClient.Setup(b => b.BuyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(true);
         }
 
         [TestMethod]
@@ -134,6 +118,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Buying when inventory full should show no space")
                 .Given(InventoryIsFull)
+                .And(CharacterHasGold_, 5000L)
+                .And(TheListingSells)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(ShouldReceiveNotEnoughSpaceMessage)
                 .ExecuteAsync();
@@ -164,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Buying full package should succeed")
                 .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
+                .And(TheListingIsStillForSale)
                 .WhenAsync(BuyingFullPackage)
                 .Then(ShouldReceiveBoughtItemMessage)
                 .ExecuteAsync();
@@ -175,7 +161,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("A bazaar buy answers the bag line, the gold, the bought line, then rc_buy naming the slot, and no list")
                 .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
+                .And(TheListingIsStillForSale)
                 .And(TheFirstBagSlotIsTaken)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(TheBuyIsAnsweredInTheGamesOrder)
@@ -197,7 +183,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Buying item should succeed")
                 .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
+                .And(TheListingIsStillForSale)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(ShouldReceiveBoughtItemMessage)
                 .ExecuteAsync();
@@ -208,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("The seller, wherever they play, reads which item sold and how many")
                 .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
+                .And(TheListingIsStillForSale)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(TheSellerIsToldOfTheSale)
                 .ExecuteAsync();
@@ -280,6 +266,10 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             });
         }
 
+        private void TheListingSells() =>
+            Listings.Setup(b => b.SellAsync(0, It.IsAny<long>(), 1, 50))
+                .ReturnsAsync(World.GenerateItemProvider().Create(1012, 1));
+
         private void ShouldReceiveNotEnoughSpaceMessage()
         {
             var packet = (InfoiPacket?)Session.LastPackets.FirstOrDefault(s => s is InfoiPacket);
@@ -327,11 +317,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private void TheSellerIsToldNothing() => Assert.AreEqual(0, Posted.Count);
 
-        private void ItemProviderIsConfigured()
+        private void TheListingIsStillForSale()
         {
             var item = new Item { Type = NoscorePocketType.Main, VNum = 1012 };
-            ItemProvider.Setup(s => s.Convert(It.IsAny<IItemInstanceDto>()))
-                .Returns(new ItemInstance(item) { Amount = 1, Item = item });
+            var characterId = Session.Character.CharacterId;
+            Listings.Setup(s => s.SellAsync(It.IsAny<long>(), characterId, It.IsAny<short>(), 50))
+                .ReturnsAsync(() => new ItemInstance(item) { Id = Guid.NewGuid(), Amount = 1, Item = item });
         }
 
         private async Task BuyingFullPackage()
@@ -374,23 +365,43 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             var packet = (ModaliPacket?)Session.LastPackets.FirstOrDefault(s => s is ModaliPacket);
             Assert.IsTrue(packet?.Message == Game18NConstString.InsufficientGoldAvailable);
         }
-    
+
         [TestMethod]
         public async Task LosingTheRaceForAListingCostsNeitherGoldNorMakesAnItem()
         {
-            // The listing lives on the master server and every channel reads it, so two buyers
-            // can both pass the price and amount checks. Only one wins the claim.
-            Session.Character.Gold = 500;
-            ItemProviderIsConfigured();
-            BazaarHttpClient
-                .Setup(b => b.BuyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>(), It.IsAny<long>()))
-                .ReturnsAsync(false);
-
-            await Trade.BuyAsync(Session, new CBuyPacket { BazaarId = 0, Amount = 1, Price = 50 });
-
-            Assert.AreEqual(500, Session.Character.Gold, "the loser must keep their gold");
-            Assert.AreEqual(0, Session.Character.Inventory.Count, "the loser must not receive an item");
+            await new Spec("A buyer whose offer was sold to someone else in between keeps their gold and gets no item")
+                .Given(CharacterHasGold_, 500L)
+                .And(TheListingIsSoldToSomeoneElse)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(ShouldReceiveOfferUpdatedMessage)
+                .And(TheBuyerHasOnly_Gold, 500L)
+                .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APurchaseStandsWhenTheSellerCannotBeTold()
+        {
+            await new Spec("A purchase is answered as usual when the master is gone before the seller is told")
+                .Given(CharacterHasGold_, 500L)
+                .And(TheListingIsStillForSale)
+                .And(TheMasterStopsAnswering)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(TheBuyIsAnsweredInTheGamesOrder)
+                .ExecuteAsync();
+        }
+
+        private void TheMasterStopsAnswering() =>
+            World.PubSubHub.Setup(x => x.SendMessageAsync(It.IsAny<IMessage>()))
+                .ThrowsAsync(new MasterUnavailableException("SendMessage", new TimeoutException()));
+
+        private void TheListingIsSoldToSomeoneElse() =>
+            Listings.Setup(s => s.SellAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>()))
+                .ReturnsAsync((IItemInstance?)null);
+
+        private void TheBuyerHasOnly_Gold(long gold)
+        {
+            Assert.AreEqual(gold, Session.Character.Gold);
+            Assert.AreEqual(0, Session.Character.Inventory.Count);
+        }
     }
 }

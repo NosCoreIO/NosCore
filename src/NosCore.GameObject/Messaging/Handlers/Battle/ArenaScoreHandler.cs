@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is not PlayerComponentBundle victim || evt.Killer is not PlayerComponentBundle killer
+            if (evt.Victim is not PlayerComponentBundle victim || evt.Killer.ControllingPlayer(sessionRegistry) is not { } killer
                 || killer.CharacterId == victim.CharacterId)
             {
                 return;

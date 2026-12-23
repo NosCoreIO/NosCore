@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Services.ChatService
 
             if (friendlist.All(s => s.CharacterId != friendId))
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_IS_NOT_A_FRIEND]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_IS_NOT_A_FRIEND]);
                 return;
             }
 

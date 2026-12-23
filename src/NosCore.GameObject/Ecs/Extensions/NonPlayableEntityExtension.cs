@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = entity.VisualType,
                 VisualId = entity.VisualId,
-                VNum = entity.VNum == 0 ? string.Empty : entity.VNum.ToString(CultureInfo.InvariantCulture),
+                VNum = entity.VNum.ToString(CultureInfo.InvariantCulture),
                 PositionX = entity.PositionX,
                 PositionY = entity.PositionY,
                 Direction = entity.Direction,

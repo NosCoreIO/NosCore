@@ -6,5 +6,5 @@
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    public sealed record TickTimeSpacesMessage;
+    public sealed record TickTimeSpacesMessage : IRecurringMessage;
 }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Dto;
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .Execute();
         }
 
-        private void PointsAreRefreshed() => _earned = _miniland.RefreshDailyPoints(_now);
+        private void PointsAreRefreshed() => _earned = _miniland.RefreshDailyPoints(_now, new MinilandPointService());
 
         private void EarnedReputationShouldBe_(long reputation) => Assert.AreEqual(reputation, _earned);
 

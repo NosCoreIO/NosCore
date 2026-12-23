@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Core.Services.IdService;
@@ -45,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(monsters));
             Mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>());
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService());
         }
 
         private Task GiveAsync(short vnum, MateType type, byte level = 1) =>
@@ -59,7 +60,6 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var mate = Session.Character.Mates.Values.Single();
             Assert.AreEqual((PetVNum, MateType.Pet, true), ((short)mate.VNum, mate.MateType, mate.IsTeamMember));
             Assert.IsNotNull(mate.Entity);
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
         }
 
         [TestMethod]

@@ -10,14 +10,9 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.BCardEffects.Attack;
 
 [HandlesBCard(BCardEffect.SpecialisationBuffResistanceIncreaseDamageAgainst)]
-[HandlesBCard(BCardEffect.SpecialisationBuffResistanceReduceDamageAgainst)]
-public sealed class DamageAgainstRace : IBCardStatEffect
+[HandlesBCard(BCardEffect.SpecialisationBuffResistanceReduceDamageAgainst, Reduces = true)]
+public sealed class DamageAgainstRace : IBCardOwnHitEffect
 {
-    public static void Apply(in BCardStatContext context)
-    {
-        if (RaceAttack.FromBCard(context.Card) is { } raceAttack)
-        {
-            (context.Totals.RaceAttack ??= []).Add(raceAttack);
-        }
-    }
+    public static void Apply(in BCardStatContext context) =>
+        (context.Totals.RaceAttack ??= []).Add(RaceAttack.FromCard(context.Card.FirstData, context.Signed(context.Card.SecondData)));
 }

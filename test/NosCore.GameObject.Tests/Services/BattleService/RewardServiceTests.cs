@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -30,6 +31,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.GroupService;
@@ -80,6 +82,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _experience = new Mock<IExperienceProgressionService>();
             _catalog = new Mock<INpcCombatCatalog>();
             _catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
+            _catalog.Setup(c => c.GivesChampionExperience(It.IsAny<short>())).Returns(true);
             _catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             World.Inject(_catalog.Object);
@@ -120,7 +123,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
 
         [TestMethod]
-        public async Task ExperienceIsSharedByTheDamageEachPlayerDealt()
+        public async Task TheLastBlowEarnsTheWholeKillHoweverLittleOfTheDamageItWas()
         {
             var firstId = _first.Character.VisualId;
             var secondId = _second.Character.VisualId;
@@ -131,12 +134,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             }
 
             // Level 10 earns the low-level boost: twice the experience and three times the job experience.
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70));
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
         }
 
         [TestMethod]
@@ -150,15 +153,58 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 character.JobLevel = 25;
             }
 
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.CharacterId);
+            await _service.DistributeAsync(_monster, _second.Character, Damage(30, 70), _first.Character.CharacterId);
 
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
             _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 466, 210, 0, 0, It.IsAny<int>()), Times.Once);
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 666, 300, 0, 0, It.IsAny<int>()), Times.Once);
             PacketAssert.AreEqual(_second.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced),
                 _second.LastPackets.OfType<SayiPacket>().Single());
             Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ARaidMemberEarnsOnlyTheirOwnKillsAndTheFirstBlowRuleSilently()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            var team = new Group(GroupType.Team, World.SessionGroupFactory);
+            _first.Character.JoinGroup(team);
+            _second.Character.JoinGroup(team);
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(30, 70), _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 666, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            Assert.IsFalse(_second.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task WhenNoPlayersSideLandsTheLastBlowTheTopDamageDealerEarnsTheKill()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            await _service.DistributeAsync(_monster, null, Damage(30, 70));
+
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]
@@ -194,14 +240,123 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ABlockRepPenaltyKeepsTheKillsReputationFromItsAccountOnly()
+        public async Task APartyAStrangerBeatToTheFirstBlowSplitsAThirdAndOnlyTheFinisherIsTold()
         {
-            await new Spec("A BlockRep penalty keeps the kill's reputation from its account only")
+            var firstId = _first.Character.VisualId;
+            BothPlayersAreInAParty();
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(50, 50), _first.Character.CharacterId + 1000);
+
+            // A sixth of the kill, doubled for a low-level character.
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 333, 150, 0, 0, It.IsAny<int>()), Times.Once);
+            Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
+            Assert.AreEqual(1, _second.LastPackets.OfType<SayiPacket>()
+                .Count(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
+        }
+
+        [TestMethod]
+        public async Task SpecialistExperienceShrinksWithTheLevelGapLikeJobExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 30;
+            _first.Character.JobLevel = 25;
+            WearSpecialist(_first, spLevel: 30);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            // Twenty levels above the monster keeps a tenth: 100 job experience becomes 10, halved for the wearer.
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 100, 5, 0, 10, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TheMapsExperienceRateRaisesSpecialistAndHeroExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            _first.Character.HeroLevel = 1;
+            _monster.NpcMonster.HeroXp = 50;
+            _map.XpRate = 2;
+            WearSpecialist(_first, spLevel: 30);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 4000, 300, 100, 200, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task HeroExperienceShrinksWithTheLevelGap()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 30;
+            _first.Character.HeroLevel = 1;
+            _monster.NpcMonster.HeroXp = 50;
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 100, It.IsAny<long>(), 5, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ADeadPartyMemberEarnsNoExperience()
+        {
+            BothPlayersAreInAParty();
+            _second.Character.Hp = 0;
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            TheFirstPlayerShouldEarnExperience();
+            var secondId = _second.Character.VisualId;
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AMaxedSpecialistCardLeavesItsWearersJobExperienceWhole()
+        {
+            var firstId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            WearSpecialist(_first, spLevel: 99);
+
+            await _service.DistributeAsync(_monster, _first.Character,
+                new Dictionary<Entity, int> { [_first.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 100, It.IsAny<int>()), Times.Once);
+        }
+
+        private void WearSpecialist(ClientSession session, byte spLevel)
+        {
+            var card = World.InventoryService
+                .AddItemToPocket(session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), session.Character.CharacterId))
+                .NotNull().First();
+            card.Type = NoscorePocketType.Wear;
+            card.Slot = (byte)EquipmentType.Sp;
+            ((SpecialistInstance)card.ItemInstance).SpLevel = spLevel;
+            session.Character.Transform();
+        }
+
+        [TestMethod]
+        public async Task AMonsterKillGivesNoReputation()
+        {
+            await new Spec("A monster kill gives no reputation")
                 .Given(BothPlayersStartWith_Reputation, 1000L)
-                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
                 .WhenAsync(BothPlayersKillTheMonster)
-                .Then(TheFirstPlayerShouldHave_Reputation, 1000L)
-                .And(TheSecondPlayerShouldHaveMoreThan_Reputation, 1000L)
+                .Then(BothPlayersShouldHave_Reputation, 1000L)
                 .ExecuteAsync();
         }
 
@@ -210,21 +365,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await new Spec("A BlockExp penalty keeps the kill's experience from its account only")
                 .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockExp)
+                .And(BothPlayersAreInAParty)
                 .WhenAsync(BothPlayersKillTheMonster)
                 .Then(TheFirstPlayerShouldEarnNoExperience)
                 .And(TheSecondPlayerShouldEarnExperience)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ALiftedBlockRepPenaltyGivesTheKillsReputationAgain()
-        {
-            await new Spec("A lifted BlockRep penalty gives the kill's reputation again")
-                .Given(BothPlayersStartWith_Reputation, 1000L)
-                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
-                .AndAsync(TheFirstPlayers_PenaltyIsLifted, PenaltyType.BlockRep)
-                .WhenAsync(BothPlayersKillTheMonster)
-                .Then(TheFirstPlayerShouldHaveMoreThan_Reputation, 1000L)
                 .ExecuteAsync();
         }
 
@@ -238,19 +382,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<IPenaltyService>().GiveAsync(_first.Account.AccountId, penalty,
                 World.Clock.GetCurrentInstant().Plus(Duration.FromHours(1)), "test", "moderator");
 
-        private Task TheFirstPlayers_PenaltyIsLifted(PenaltyType penalty) =>
-            World.Create<IPenaltyService>().LiftAsync(_first.Account.AccountId, penalty);
-
         private Task BothPlayersKillTheMonster() => _service.DistributeAsync(_monster, _first.Character, Damage(50, 50));
 
-        private void TheFirstPlayerShouldHave_Reputation(long reputation) =>
+        private void BothPlayersShouldHave_Reputation(long reputation)
+        {
             Assert.AreEqual(reputation, _first.Character.Reputation);
-
-        private void TheFirstPlayerShouldHaveMoreThan_Reputation(long reputation) =>
-            Assert.IsTrue(_first.Character.Reputation > reputation);
-
-        private void TheSecondPlayerShouldHaveMoreThan_Reputation(long reputation) =>
-            Assert.IsTrue(_second.Character.Reputation > reputation);
+            Assert.AreEqual(reputation, _second.Character.Reputation);
+        }
 
         private void TheFirstPlayerShouldEarnNoExperience()
         {
@@ -308,7 +446,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 NoPartyExperienceWhileRidden = forbids,
             });
             _service = World.Create<RewardService>();
-            _first.Character.IsVehicled = true;
+            _first.Character.Mount();
             _first.Character.VehicleVNum = mountVNum;
         }
 
@@ -329,19 +467,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ANonPlayerInTheHitListEarnsNothing()
         {
-            var damage = Damage(50, 50);
+            var firstId = _first.Character.VisualId;
+            var damage = Damage(50, 10);
             damage[_monster.Entity] = 100;
 
-            await _service.DistributeAsync(_monster, _first.Character, damage);
+            await _service.DistributeAsync(_monster, null, damage);
 
-            _experience.Verify(e => e.AddExperienceAsync(
-                It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Exactly(2));
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Once);
+            _experience.VerifyNoOtherCalls();
         }
 
         [TestMethod]
         public async Task ADropWithACertainChanceLandsWhereTheMonsterFell()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -355,7 +495,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ADroppedWeaponLandsWithTheRarityItRolled()
         {
             _dropRarity.Setup(d => d.GetRarity(It.IsAny<double>())).Returns(-1);
-            MonsterDrops(1, chance: RewardService.DropChanceScale);
+            MonsterDrops(1, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -366,7 +506,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADroppedRingRollsNoRarity()
         {
-            MonsterDrops(RingVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(RingVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -378,7 +518,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             _catalog.Setup(c => c.GetMapDrops(_map.Map.MapId)).Returns(new List<DropDto>
             {
-                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MapTypeId = MapTypeType.Act1 },
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MapTypeId = MapTypeType.Act1 },
             });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -389,7 +529,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterOnlyAMapNpcFoughtLeavesNothingBehind()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, MapX = 5, MapY = 5, VNum = 2 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
             var soldier = _map.EnumerateNpcs().Single();
@@ -402,7 +542,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterAPlayerHelpedAMapNpcKillStillDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, MapX = 5, MapY = 5, VNum = 2 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
             var soldier = _map.EnumerateNpcs().Single();
@@ -427,7 +567,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ARollJustUnderTheDropChanceDrops()
         {
             MonsterDrops(DroppableVNum, chance: 2000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(1999);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(1999);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -438,7 +578,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AChanceAboveATenthIsNotACertainDrop()
         {
             MonsterDrops(DroppableVNum, chance: 14000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(20000);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(20000);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
@@ -449,11 +589,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ARollAtTheDropChanceDropsNothing()
         {
             MonsterDrops(DroppableVNum, chance: 2000);
-            World.Random.Setup(r => r.Next(0, RewardService.DropChanceScale)).Returns(2000);
+            World.Random.Setup(r => r.Next(0, ItemKillLoot.DropChanceScale)).Returns(2000);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        [DataRow(false, true, 4_999, 1)]
+        [DataRow(false, true, 5_000, 0)]
+        [DataRow(true, false, 4_999, 1)]
+        [DataRow(true, true, 299, 1)]
+        [DataRow(true, true, 300, 0)]
+        public async Task ALowLevelMonsterDropsGoldFarMoreOftenWhenItDoesNotChase(bool hostile, bool walks, int roll, int piles)
+        {
+            _monster.NpcMonster.IsHostile = hostile;
+            _monster.NpcMonster.CanWalk = walks;
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(roll);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(piles, _map.GetMapItemBundles().Count(i => i.VNum == GoldVNum));
+        }
+
+        [TestMethod]
+        public async Task AMonsterFarBelowTheKillerPaysGoldEvenMoreRarely()
+        {
+            _first.Character.Level = 20;
+            World.Random.Setup(r => r.Next(0, 10_000)).Returns(500);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
         }
 
         [TestMethod]
@@ -479,7 +647,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACertainDoubleDropChanceDropsTheItemTwice()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 11, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -490,7 +658,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACertainNoDropChanceDropsNothing()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -508,7 +676,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHitterOwnsTheDropAndTheGold()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
 
@@ -519,7 +687,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheTopDamageDealerOwnsTheDropWhenTheFirstHitterIsGone()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character,
                 new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, OfflineCharacterId);
@@ -530,7 +698,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHitterStillOnTheMapOwnsTheDropWithoutALaterHit()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character,
                 new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
@@ -541,7 +709,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheFirstHittersGearDecidesTheDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
@@ -552,7 +720,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task WithNoFirstHitterOnlyTheTopDamageDealersGearDecidesTheDrops()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
@@ -572,7 +740,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
             Assert.IsTrue(gold.Amount is >= 40 and <= 120, $"the base 40..120, got {gold.Amount}");
-            Assert.AreEqual(200, _service.GoldBonus(_first.Character, 100));
+            Assert.AreEqual(200, World.Create<LootBonusService>().GoldBonus(_first.Character, 100));
         }
 
         [TestMethod]
@@ -596,7 +764,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 }));
             _catalog.Setup(c => c.GetDrops(3)).Returns(new List<DropDto>
             {
-                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 3 },
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MonsterVNum = 3 },
             });
             return _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == 3);
         }
@@ -605,7 +773,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AKillLeavesAtMostFourItems()
         {
             _catalog.Setup(c => c.GetDrops(1)).Returns(Enumerable.Range(0, 6)
-                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 1 })
+                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = ItemKillLoot.DropChanceScale, MonsterVNum = 1 })
                 .ToList());
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
@@ -649,16 +817,71 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AKillOnlyAPetFoughtGivesItsOwnerTheExperience()
+        {
+            var ownerId = _first.Character.VisualId;
+            _first.Character.Level = 10;
+            _first.Character.JobLevel = 25;
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == ownerId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task APetsLastBlowEarnsItsOwnerTheExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            await _service.DistributeAsync(_monster, pet.Entity.NotNull(), new Dictionary<Entity, int>
+            {
+                [pet.Entity.NotNull().Entity] = 20, [_second.Character.Entity] = 80,
+            });
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task InGlacernonEveryAttackerGetsTheDropInTheirBag()
         {
             _map.IsAct4 = true;
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
             Assert.AreEqual(1, _first.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
             Assert.AreEqual(1, _second.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        public async Task InGlacernonEachAttackersWeaponRollsItsOwnRarity()
+        {
+            _map.IsAct4 = true;
+            _dropRarity.SetupSequence(d => d.GetRarity(It.IsAny<double>())).Returns(-1).Returns(5);
+            MonsterDrops(1, chance: ItemKillLoot.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
+
+            CollectionAssert.AreEquivalent(new short[] { -1, 5 }, new[] { _first, _second }
+                .Select(s => s.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance.Rare).ToArray());
         }
 
         [TestMethod]
@@ -708,13 +931,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 },
             });
 
-            Assert.AreEqual(-30, _service.GoldBonus(_first.Character, 100));
+            Assert.AreEqual(-30, World.Create<LootBonusService>().GoldBonus(_first.Character, 100));
         }
 
         [TestMethod]
         [DataRow(MapInstanceType.RaidInstance)]
         [DataRow(MapInstanceType.ArenaInstance)]
-        public async Task NoGoldDropsOutsideTheWorldAndTimeSpaces(MapInstanceType type)
+        [DataRow(MapInstanceType.TimeSpaceInstance)]
+        public async Task NoGoldDropsOutsideTheOpenWorld(MapInstanceType type)
         {
             _map.MapInstanceType = type;
 
@@ -724,9 +948,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnInstantCombatMonsterLeavesNothingBehind()
+        {
+            _map.MapInstanceType = MapInstanceType.InstantCombatInstance;
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(0, _map.MapItemCount);
+        }
+
+        [TestMethod]
         public async Task NothingIsRewardedWhenNobodyDamagedTheMonster()
         {
-            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            MonsterDrops(DroppableVNum, chance: ItemKillLoot.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int>());
 

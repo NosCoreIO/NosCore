@@ -1,6 +1,6 @@
 public class TimeSpace407 : TimeSpaceScript
 {
-    public TimeSpace407() : base(407, "Echekaruel Mysticaron")
+    public TimeSpace407() : base(407, LanguageKey.TIMESPACE_407_TITLE)
     {
         Levels(65, 99);
         Start(21, 14);

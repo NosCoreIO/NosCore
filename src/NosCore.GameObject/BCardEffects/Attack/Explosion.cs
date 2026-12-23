@@ -15,6 +15,6 @@ public sealed class Explosion : IBCardStatEffect
     public static void Apply(in BCardStatContext context)
     {
         context.Totals.ExplosionRadius = Math.Max(context.Totals.ExplosionRadius, (int)context.Card.FirstData);
-        context.Totals.ExplosionDamage += context.Card.SecondData;
+        context.Totals.ExplosionDamage += context.Second;
     }
 }

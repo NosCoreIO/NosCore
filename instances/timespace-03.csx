@@ -1,6 +1,6 @@
 public class TimeSpace3 : TimeSpaceScript
 {
-    public TimeSpace3() : base(3, "A Difficult Decision")
+    public TimeSpace3() : base(3, LanguageKey.TIMESPACE_3_TITLE)
     {
         Levels(10, 99);
         Start(11, 11);

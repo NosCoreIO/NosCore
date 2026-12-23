@@ -29,7 +29,7 @@ public sealed class DowsingRodHandler(IHiddenTimeSpaceService hiddenTimeSpaceSer
     public Task Handle(ItemUsedEvent evt)
     {
         var character = evt.ClientSession.Character;
-        if (!hiddenTimeSpaceService.HidesTimeSpace(character))
+        if (!hiddenTimeSpaceService.CanSearch(character, evt.InventoryItem.ItemInstance.Item))
         {
             return Task.CompletedTask;
         }

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Components;
@@ -11,8 +12,7 @@ public record struct PlayerStateComponent(
     ScriptDto? Script,
     bool IsChangingMapInstance,
     bool IsDisconnecting,
-    bool InShop,
-    bool CanFight,
+    OccupationState Occupation,
     Instant LastPortal,
     Instant LastSp,
     byte VehicleSpeed,
@@ -48,6 +48,6 @@ public record struct PlayerStateComponent(
     // A magic wind-up can be broken by a blow; the flag says one did.
     bool MagicWindUp = false,
     bool WindUpInterrupted = false,
-    // From an answer to the revive question (or its timeout) until the player stands again.
-    bool IsReviving = false
+    // How far a player who is not alive is on the way back; meaningless while they are.
+    LifeState DownState = LifeState.Fallen
 );

@@ -9,7 +9,7 @@ using NosCore.Data.Enumerations.Buff;
 namespace NosCore.GameObject.BCardEffects.Element;
 
 // Type 13, the defender's side of the elemental exchange. Not to be confused
-// with type 7, which is the attacker's element rate: these are read
+// with type 7, which is the attacker's elemental attack: these are read
 // in the elemental damage step as a percentage taken off the incoming elemental
 // damage.
 // Type 94 states the same resistances with a percent sign; a resistance is already a

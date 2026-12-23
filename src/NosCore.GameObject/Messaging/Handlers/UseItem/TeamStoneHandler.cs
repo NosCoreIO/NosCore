@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var team = character.Group;
             var mapInstance = character.MapInstance;
             if (team is not { Type: not GroupType.Group, RaidRun: null }
-                || team.Leader?.VisualId != character.CharacterId
+                || team.LeaderId != character.CharacterId
                 || !scriptedInstanceService.GenerateRaidGates(mapInstance.Map.MapId).Any())
             {
                 return;

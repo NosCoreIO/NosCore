@@ -5,23 +5,19 @@
 //
 
 using NosCore.Data.Enumerations.Buff;
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.GameObject.Ecs;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -39,7 +35,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private ClientSession _session;
         private Mock<IBuffService> _buffs;
-        private Mock<IVitalityService> _vitality;
         private BuffPotionHandler _handler;
         private InventoryItemInstance _potion;
 
@@ -50,7 +45,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session = await World.CreateSessionAsync();
             _buffs = World.Freeze<Mock<IBuffService>>();
             World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetItemBCards(AttackPotionVNum)).Returns(PotionBCards);
-            _vitality = World.Freeze<Mock<IVitalityService>>();
             _handler = World.Create<BuffPotionHandler>();
         }
 
@@ -76,16 +70,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), PotionBCards),
                 Times.Once);
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(AttackPotionVNum));
-        }
-
-        [TestMethod]
-        public async Task DrinkingAPotionRefreshesTheMaximumHpAndMp()
-        {
-            GivePotion(ItemEffectType.BuffPotions);
-
-            await UseAsync();
-
-            _vitality.Verify(v => v.RefreshAndNotifyAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
         }
 
         [TestMethod]

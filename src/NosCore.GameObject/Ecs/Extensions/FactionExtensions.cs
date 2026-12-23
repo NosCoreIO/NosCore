@@ -4,14 +4,21 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Threading.Tasks;
-using NosCore.Networking;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class FactionExtensions
 {
+    public static InFactionType ShownFaction(this IVisualEntity entity, FactionType faction) =>
+        entity.MapInstance is { IsAct4: true } ? faction switch
+        {
+            FactionType.Angel => InFactionType.Angel,
+            FactionType.Demon => InFactionType.Demon,
+            _ => InFactionType.None,
+        } : InFactionType.None;
+
     // A new Power of Protection starts its contribution points and battle history again.
     public static void SetFaction(this PlayerComponentBundle character, FactionType faction)
     {
@@ -29,16 +36,6 @@ public static class FactionExtensions
         character.Act4Dead = 0;
     }
 
-    public static async Task ChangeFactionAsync(this PlayerComponentBundle character, FactionType faction)
-    {
-        character.SetFaction(faction);
-        await character.SendPacketAsync(character.GenerateFaction());
-        if (character.MapInstance != null)
-        {
-            await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
-        }
-    }
-
     // A family member holds the family's Power of Protection. A family without one only takes it
     // away from those who just joined, so an older family does not strip its members on login.
     public static FactionType? FamilyFactionToFollow(this PlayerComponentBundle character, bool joined) =>
@@ -46,15 +43,4 @@ public static class FactionExtensions
             && (family.FamilyFaction != FactionType.Neutral || joined)
             ? family.FamilyFaction
             : null;
-
-    public static async Task FollowFamilyFactionAsync(this PlayerComponentBundle character, bool joined)
-    {
-        if (character.FamilyFactionToFollow(joined) is not { } faction)
-        {
-            return;
-        }
-
-        await character.ChangeFactionAsync(faction);
-        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, faction == FactionType.Neutral ? Game18NConstString.LostProtectionAsNeutralFamilly : Game18NConstString.ChangeIntoFamillyPower));
-    }
 }

@@ -1,39 +1,19 @@
 // The ship to Glacernon. Boarding opens 25 minutes before it sails; the passengers are warned as
 // the departure nears, and once it sails the service lands them in their side's citadel.
-public class Act4Ship : InstanceScript
+// The client knows the deck as map 149, drawn on grid 148.
+public class Act4Ship : ShipScript
 {
     private const short Captain = 540;
     private const short FabianFrost = 613;
-    private static readonly TimeSpan Sails = TimeSpan.FromMinutes(25);
-
-    private readonly int _deck;
+    private const short ShownDeck = 149;
 
     public Act4Ship()
+        : base(TimeSpan.FromMinutes(25))
     {
         Definition = InstanceDefinitionBuilder.Named(0, "act4-ship", "act4-ship")
-            .WithMapRoom(148, out _deck, Captain, FabianFrost)
+            .WithMapRoom(148, ShownDeck, out _, Captain, FabianFrost)
+            .BoardedOn(28, 22, 7, 13)
             .Build();
-    }
-
-    public override void OnFirstEnter(IInstanceRun run)
-    {
-        Warn(run, TimeSpan.FromMinutes(4), r => r.Message(Game18NConstString.ShipLeaveInMinutes, 4));
-        Warn(run, TimeSpan.FromMinutes(1), r => r.Message(Game18NConstString.ShipLeaveInOneMinute));
-        Warn(run, TimeSpan.FromSeconds(30), r => r.Message(Game18NConstString.ShipLeaveInThirtySeconds));
-        Warn(run, TimeSpan.FromSeconds(10), r => r.Message(Game18NConstString.ShipLeaveInTenSeconds));
-        run.At(Sails, r =>
-        {
-            r.Message(Game18NConstString.RaiseTheAnchor);
-            r.Succeed();
-        });
-    }
-
-    private static void Warn(IInstanceRun run, TimeSpan before, Action<IInstanceRun> warning)
-    {
-        if (Sails - before > run.Elapsed)
-        {
-            run.At(Sails - before, warning);
-        }
     }
 }
 

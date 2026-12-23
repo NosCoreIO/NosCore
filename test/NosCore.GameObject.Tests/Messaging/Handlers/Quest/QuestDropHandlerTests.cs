@@ -63,7 +63,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 Quest = new QuestModel
                 {
                     QuestId = 1600, QuestType = QuestType.Collect,
-                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 1600, FirstData = 1, SecondData = 1013, ThirdData = 1, FourthData = 10000 }],
+                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 1600, FirstData = 1, SecondData = 1013, ThirdData = 1, FourthData = 1000 }],
                 },
             });
 
@@ -71,6 +71,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
 
             var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1013);
             Assert.AreEqual(_first.Character.CharacterId, drop.OwnerId);
+            Assert.IsTrue(drop.GenerateDrop().IsQuest);
         }
 
         [TestMethod]

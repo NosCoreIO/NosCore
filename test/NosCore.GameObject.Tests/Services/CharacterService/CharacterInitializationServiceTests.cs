@@ -30,7 +30,6 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private ICharacterInitializationService Service;
         private IMinilandService MinilandService;
         private ClientSession Session;
-        private Mock<IFriendHub> FriendHttpClient;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -38,33 +37,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
 
-            FriendHttpClient = new Mock<IFriendHub>();
-            FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
-                .ReturnsAsync(new List<CharacterRelationStatus>());
-
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto
-            {
-                OwnerId = Session.Character.CharacterId
-            }).OrThrowAsync();
-
-            await World.SeedMinilandEntrancesAsync();
-
-            MinilandService = new GameObject.Services.MinilandService.MinilandService(
-                World.MapInstanceAccessorService,
-                FriendHttpClient.Object,
-                new List<MapDto>
-                {
-                    new NosCore.GameObject.Map.Map
-                    {
-                        MapId = 20001,
-                        NameI18NKey = "miniland",
-                        Data = new byte[] { }
-                    }
-                },
-                World.MinilandDao,
-                World.MinilandObjectDao,
-                World.PortalDao,
-                World.Create<MinilandRegistry>());
+            await World.SeedMinilandAsync(Session);
+            MinilandService = World.CreateMinilandService();
 
             Service = new CharacterInitializationService(MinilandService, World.MapInstanceGeneratorService);
         }

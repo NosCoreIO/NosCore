@@ -15,7 +15,12 @@ namespace NosCore.GameObject.Ecs.Extensions;
 public static class SummonExtensions
 {
     public static SummonerComponent? Summon(this IAliveEntity entity) =>
-        entity is MonsterComponentBundle monster ? monster.World.TryGetComponent<SummonerComponent>(monster.Entity) : null;
+        entity switch
+        {
+            MonsterComponentBundle monster => monster.World.TryGetComponent<SummonerComponent>(monster.Entity),
+            NpcComponentBundle npc => npc.World.TryGetComponent<SummonerComponent>(npc.Entity),
+            _ => null,
+        };
 
     public static bool IsSummoned(this IAliveEntity entity) => entity.Summon() != null;
 
@@ -32,14 +37,17 @@ public static class SummonExtensions
         entity.Summon() is { } summon ? summon.Summoner : entity.Entity;
 
     // Null once the summoner has left the summon's map.
-    public static IAliveEntity? Summoner(this MonsterComponentBundle monster)
+    public static IAliveEntity? Summoner(this MonsterComponentBundle monster) => Summoner(monster, monster.World);
+
+    public static IAliveEntity? Summoner(this NpcComponentBundle npc) => Summoner(npc, npc.World);
+
+    private static IAliveEntity? Summoner(IAliveEntity entity, MapWorld world)
     {
-        if (monster.Summon() is not { } summon || !monster.World.IsAlive(summon.Summoner))
+        if (entity.Summon() is not { } summon || !world.IsAlive(summon.Summoner))
         {
             return null;
         }
 
-        var world = monster.World;
         var handle = summon.Summoner;
         return world.TryGetComponent<EntityIdentityComponent>(handle)?.VisualType switch
         {
@@ -57,12 +65,17 @@ public static class SummonExtensions
         PlayerComponentBundle player => player.CharacterId,
         MateComponentBundle mate => mate.OwnerId,
         MonsterComponentBundle monster => monster.Summoner().ControllingCharacterId(),
+        NpcComponentBundle npc => npc.Summoner().ControllingCharacterId(),
         _ => null,
     };
 
     // Null when that character is not logged in.
     public static PlayerComponentBundle? ControllingPlayer(this IAliveEntity? entity, ISessionRegistry sessions) =>
         entity is PlayerComponentBundle player ? player : sessions.Character(entity.ControllingCharacterId());
+
+    // Null once the owner has left the mate's map.
+    public static PlayerComponentBundle? OwnerOnMap(this MateComponentBundle mate) =>
+        mate.World.IsAlive(mate.OwnerHandle) ? new PlayerComponentBundle(mate.OwnerHandle, mate.World) : null;
 
     public static PlayerComponentBundle? Owner(this MateComponentBundle mate, ISessionRegistry sessions) =>
         sessions.Character(mate.OwnerId);

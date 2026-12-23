@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
@@ -15,6 +16,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Map;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -44,7 +46,7 @@ namespace NosCore.GameObject.Services.MinilandService
             {
                 case MinilandEditType.Intro:
                     await session.SendPacketAsync(new MlintroPacket { Intro = packet.Introduction });
-                    miniland.MinilandMessage = packet.Introduction;
+                    miniland.MinilandMessage = packet.Introduction?.CutTo(StringExtensions.ColumnLength);
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandChanged));
                     break;
 
@@ -126,12 +128,8 @@ namespace NosCore.GameObject.Services.MinilandService
                 return null;
             }
 
-            var miniland = mapInstanceAccessorService.GetMapInstance(minilandInfo.MapInstanceId);
-            foreach (var obj in miniland?.MapDesignObjects.Values ?? Enumerable.Empty<MapDesignObject>())
-            {
-                // A position that fails to save keeps the one stored before.
-                _ = await minilandObjectsDao.TryInsertOrUpdateAsync(obj);
-            }
+            // A visitor can still earn the owner a box between the owner's save and this point.
+            _ = await minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(minilandInfo));
 
             if (minilandRegistry.Unregister(characterId, out var removedMiniland))
             {
@@ -140,6 +138,17 @@ namespace NosCore.GameObject.Services.MinilandService
 
             return null;
         }
+
+        public async Task SaveAsync(long characterId)
+        {
+            var miniland = GetMiniland(characterId);
+            await minilandDao.TryInsertOrUpdateAsync((MinilandDto)miniland).OrFailAsync("Miniland upsert");
+            await minilandObjectsDao.TryInsertOrUpdateAsync(PlacedObjects(miniland)).OrFailAsync("MinilandObject upsert");
+        }
+
+        private IEnumerable<MinilandObjectDto> PlacedObjects(Miniland miniland) =>
+            mapInstanceAccessorService.GetMapInstance(miniland.MapInstanceId)?.MapDesignObjects.Values.ToList()
+            ?? Enumerable.Empty<MapDesignObject>();
 
         public async Task<Miniland> InitializeAsync(PlayerComponentBundle player, IMapInstanceGeneratorService generator)
         {
@@ -272,7 +281,17 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             miniland.MapDesignObjects.TryAdd(minilandobject.Id, mapObject);
+            minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
         }
+
+        // A house that lets more people in than an empty miniland says how many where a warehouse says its slots.
+        private static byte VisitorsAllowed(MapInstance miniland) =>
+            (byte)miniland.MapDesignObjects.Values
+                .Select(s => s.InventoryItemInstance?.ItemInstance.Item)
+                .Where(s => s is { ItemType: ItemType.House, IsWarehouse: false })
+                .Select(s => s?.MinilandObjectPoint ?? 0)
+                .Append(Miniland.DefaultMaxVisitors)
+                .Max();
 
         public bool IsInstalled(long characterId, InventoryItemInstance item) =>
             item.Type == NoscorePocketType.Miniland
@@ -290,6 +309,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             // An object placed since the last save has no row yet, which the DAO reports like a failure.
             _ = await minilandObjectsDao.TryDeleteAsync(mapObject.MinilandObjectId);
+            minilandInfo.MaxVisitors = VisitorsAllowed(miniland);
             return mapObject;
         }
     }

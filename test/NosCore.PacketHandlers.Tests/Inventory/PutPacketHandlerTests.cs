@@ -18,6 +18,7 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.PacketHandlers.Tests.Inventory
 {
@@ -47,6 +48,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(Dropping_Items, 500)
                 .Then(InventoryShouldHaveOneItem)
                 .And(ItemAmountShouldBe_, 499)
+                .And(The_Of_ShouldBeRecorded, PlayerActionType.ItemDropped, 500)
                 .ExecuteAsync();
         }
 
@@ -58,6 +60,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(DroppingOneItem)
                 .Then(ShouldReceiveCantDropMessage)
                 .And(InventoryShouldNotBeEmpty)
+                .And(NothingShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -89,18 +92,6 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             await new Spec("Dropping out of bounds should fail")
                 .Given(CharacterIsOutOfBounds)
                 .And(CharacterHasDroppableItem)
-                .WhenAsync(DroppingOneItem)
-                .Then(ShouldReceiveCantDropMessage)
-                .And(InventoryShouldNotBeEmpty)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task DroppingWhileAPrivateShopIsOpenShouldFail()
-        {
-            await new Spec("Dropping while a private shop is open should fail")
-                .Given(CharacterHasDroppableItem)
-                .And(CharacterHasAPrivateShopOpen)
                 .WhenAsync(DroppingOneItem)
                 .Then(ShouldReceiveCantDropMessage)
                 .And(InventoryShouldNotBeEmpty)
@@ -148,8 +139,11 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void TheDropShouldShowOwner_(long owner) =>
             Assert.AreEqual(owner, Session.Character.MapInstance.LastPackets.OfType<DropPacket>().Single().OwnerId);
 
-        private void CharacterHasAPrivateShopOpen() =>
-            Session.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
+        private void The_Of_ShouldBeRecorded(PlayerActionType type, int amount) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Session.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == 1012 && r.Action.Amount == amount && r.Action.ItemInstanceId != null));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         private void CharacterHasStackOf_Items(int value)
         {

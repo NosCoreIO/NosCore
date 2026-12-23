@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,6 +31,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
+using NosCore.Algorithm.FairyUpgradeService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Algorithm.SpPerfectionService;
 using NosCore.Packets.Enumerations;
@@ -59,6 +61,13 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private const short SkillPointMaskVnum = 909;
         private const short SkillPointTitleVnum = 9302;
         private const short TitleVnum = 9301;
+        private const short OtherHatVnum = 910;
+
+        private static readonly List<CardDto> ShellCards =
+        [
+            new() { CardId = 189, WeaponShellOption = WeaponShellOptionType.MinorBleeding },
+            new() { CardId = 200, WeaponShellOption = WeaponShellOptionType.Freeze },
+        ];
 
         private static readonly List<ItemDto> Catalog = new()
         {
@@ -81,6 +90,11 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             {
                 VNum = HatVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
                 EquipmentSlot = EquipmentType.Hat, CloseDefence = 6, FireResistance = 12
+            },
+            new Item
+            {
+                VNum = OtherHatVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
+                EquipmentSlot = EquipmentType.Hat
             },
             new Item
             {
@@ -166,6 +180,24 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             }
         };
 
+        private static readonly List<EquipmentSetPieceDto> SetPieces = new()
+        {
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 1, EquipmentSetId = 1, ItemVNum = HatVnum },
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 2, EquipmentSetId = 1, ItemVNum = OtherHatVnum },
+            new EquipmentSetPieceDto { EquipmentSetPieceId = 3, EquipmentSetId = 1, ItemVNum = SkillPointMaskVnum },
+        };
+
+        private static readonly List<BCardDto> SetEffects = new()
+        {
+            new BCardDto
+            {
+                EquipmentSetId = 1,
+                Type = BCardEffect.ItemAttackIncreased.Type(),
+                SubType = BCardEffect.ItemAttackIncreased.SubType(),
+                FirstData = 5
+            },
+        };
+
         private EquipmentStatsService _service;
         private ClientSession _session;
         private IItemGenerationService _items;
@@ -176,8 +208,9 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _items = World.CreateItemGenerator(Catalog);
-            _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
-                new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService());
+            _service = new EquipmentStatsService(new CardCatalog(ShellCards, ItemEffects, new List<ItemDto>()),
+                new EquipmentSetCatalog([new EquipmentSetDto { EquipmentSetId = 1 }], SetPieces, SetEffects, Catalog),
+                new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades());
 
         }
 
@@ -209,6 +242,32 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .. wearable.EquipmentOptions ?? [],
                 new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = piece.Id, Level = 1, Type = type, Value = value },
             ];
+        }
+
+        private int SetBonuses() =>
+            (_service.Resolve(_session.Character).BCards ?? []).Count(b => b.Effect() == BCardEffect.ItemAttackIncreased);
+
+        [TestMethod]
+        [DataRow(HatVnum)]
+        [DataRow(OtherHatVnum)]
+        public void ASetCountsOnceEverySlotItCoversIsWorn(short hat)
+        {
+            Wear(EquipmentType.Hat, hat);
+            Assert.AreEqual(0, SetBonuses());
+
+            Wear(EquipmentType.Mask, SkillPointMaskVnum);
+            Assert.AreEqual(1, SetBonuses());
+        }
+
+        [TestMethod]
+        public void ASetStopsCountingWhenAPieceComesOff()
+        {
+            var hat = Wear(EquipmentType.Hat, HatVnum);
+            Wear(EquipmentType.Mask, SkillPointMaskVnum);
+
+            _session.Character.Inventory.Remove(hat.Id, out _);
+
+            Assert.AreEqual(0, SetBonuses());
         }
 
         [TestMethod]
@@ -444,7 +503,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWornSpecialistCardCountsForNothingUntilTransformed()
         {
             WearSpecialist();
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
 
             Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
         }
@@ -453,7 +512,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void TheSpecialistCardAddsItsStatsOnceTransformed()
         {
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -475,9 +534,36 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .Returns(new List<BuffInstance>());
             var provider = BattleStats.Provider(buffs.Object, _service);
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             Assert.AreEqual(17, provider.GetStats(_session.Character).ElementRateSp);
+        }
+
+        [TestMethod]
+        public void AWornFairysOptionsBecomeEffectsForItsOwner()
+        {
+            var fairy = Wear(EquipmentType.Fairy, FairyVnum);
+            AddOption(fairy, (byte)FairyOptionType.HpIncreased, 500);
+            AddOption(fairy, (byte)FairyOptionType.DebuffResistance, 5);
+            AddOption(fairy, (byte)FairyOptionType.PvpEnemyResistancesReduced, 8);
+
+            var stats = _service.Resolve(_session.Character);
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (BCardEffect.MaxHpmpMaximumHpIncreased, 500, 0), (BCardEffect.DebuffResistanceNeverBadEffectChance, 4, 5)
+            }, stats.BCards.NotNull().Select(b => (b.Effect(), (int)b.FirstData, (int)b.SecondData)).ToArray());
+            Assert.AreEqual((-8, -8), (stats.PvpShell.EnemyFireResistance, stats.PvpShell.EnemyDarkResistance));
+        }
+
+        [TestMethod]
+        public void AFairyBoundToSomeoneElseGivesNoneOfItsOptions()
+        {
+            var fairy = Wear(EquipmentType.Fairy, FairyVnum);
+            fairy.BoundCharacterId = 999;
+            AddOption(fairy, (byte)FairyOptionType.HpIncreased, 500);
+
+            Assert.AreEqual(0, _service.Resolve(_session.Character).BCards.NotNull().Count);
         }
 
         [TestMethod]
@@ -556,7 +642,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 .ToDictionary(b => b.Effect(), b => b.FirstData);
 
             Assert.AreEqual(80, effects[BCardEffect.AttackPowerAllAttacksIncreased]);
-            Assert.AreEqual(9, effects[BCardEffect.DamageDamageIncreased]);
+            Assert.AreEqual(9, effects[BCardEffect.IncreaseAllAttack]);
             Assert.AreEqual(4, effects[BCardEffect.CriticalInflictingIncreased]);
             Assert.AreEqual(60, effects[BCardEffect.ElementFireIncreased]);
             Assert.AreEqual(12, effects[BCardEffect.ItemIncreaseEarnedGold]);
@@ -668,7 +754,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
-        public void AWornArmoursNegativeEffectShellOptionsNameTheirCardGroups()
+        public void AWornArmoursNegativeEffectShellOptionsNameTheirDebuffFamily()
         {
             var armour = Wear(EquipmentType.Armor, ArmourVnum);
             AddOption(armour, ArmorShellOptionType.ReducedBleeding, 25);
@@ -677,13 +763,13 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             AddOption(armour, ArmorShellOptionType.ReducedBind, 10);
 
             var resistances = (_service.Resolve(_session.Character).DebuffFamilyResistances ?? Array.Empty<DebuffFamilyResistance>())
-                .Select(r => (string.Join(",", r.Groups), r.MaxLevel, r.Percent)).ToList();
+                .Select(r => (r.Family, r.MaxLevel, r.Percent)).ToList();
 
             CollectionAssert.AreEquivalent(new[]
             {
-                ("0,122", (byte)2, 25),
-                ("4,124", byte.MaxValue, 20),
-                ("125", (byte)2, 15),
+                (DebuffFamily.Bleeding, (byte)2, 25),
+                (DebuffFamily.Blackout, byte.MaxValue, 20),
+                (DebuffFamily.Freeze, (byte)2, 15),
             }, resistances);
         }
 
@@ -750,7 +836,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWeaponShellsSlOptionsRaiseTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
             var without = _service.Resolve(_session.Character);
             ((WearableInstance)weapon).EquipmentOptions = null;
@@ -771,7 +857,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWornPiecesSkillPointEffectsRaiseTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             card.SlDamage = 20;
             var without = _service.Resolve(_session.Character);
             Wear(EquipmentType.Mask, SkillPointMaskVnum);
@@ -791,7 +877,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AnActiveTitlesAllPointsEffectRaisesEveryPointOfTheTransformedCard()
         {
             var card = WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             card.SlDamage = 20;
             card.SlDefence = 20;
             var without = _service.Resolve(_session.Character);
@@ -877,7 +963,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             card.SlDefence = 10;
             card.SlElement = 1;
             card.SlHp = 10;
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -895,7 +981,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             card.SpDamage = 5;
             card.SpDefence = 3;
             card.SpHp = 2;
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var stats = _service.Resolve(_session.Character);
 
@@ -914,7 +1000,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         {
             var card = WearSpecialist();
             card.SlDamage = 10;
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
 
             Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
         }

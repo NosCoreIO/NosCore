@@ -78,6 +78,17 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task AParcelToldTwiceIsListedOnce()
+        {
+            await new Spec("A parcel the master tells of twice is listed and announced once")
+                .Given(CharacterIsRegistered)
+                .WhenAsync(HandlingMailDataWithItem)
+                .AndAsync(HandlingMailDataWithItem)
+                .Then(TheParcelShouldBeListedAndAnnouncedOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SenderCopyShouldNotAnnounceTheParcelAgain()
         {
             await new Spec("Sender copy should not announce the parcel again")
@@ -147,6 +158,12 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var sent = Session.LastPackets.ToList();
             PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.ParcelIsFull, 4, left), sent.OfType<InfoiPacket>().Single());
             Assert.IsTrue(sent.FindIndex(p => p is SayiPacket) < sent.FindIndex(p => p is InfoiPacket));
+        }
+
+        private void TheParcelShouldBeListedAndAnnouncedOnce()
+        {
+            Assert.AreEqual(1, Session.LastPackets.OfType<ParcelPacket>().Count());
+            Assert.AreEqual(1, Session.LastPackets.OfType<SayiPacket>().Count());
         }
 
         private void NoFullBoxLineShouldBeSent() =>

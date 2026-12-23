@@ -4,20 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Database.Mapping;
-using NosCore.Algorithm.BazaarFeeService;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
-using NosCore.Data.WebApi;
-using NosCore.Database.Entities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.ItemGenerationService;
-using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using System;
 using System.Collections.Generic;
@@ -28,60 +21,52 @@ namespace NosCore.Tests.Shared
     // A master-side bazaar on the test database, with real DAOs and transactions.
     public class BazaarTestMaster
     {
-        public BazaarTestMaster(Func<DbContext> context, IClock clock)
+        public BazaarTestMaster(IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<BazaarItemDto, long> bazaarItemDao,
+            IDao<CharacterDto, long> characterDao, IDaoTransactionScope transactionScope, IClock clock)
         {
-            ItemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            BazaarItemDao = new Dao<BazaarItem, BazaarItemDto, long>(
-                NullLogger<Dao<BazaarItem, BazaarItemDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            OperationDao = new Dao<BazaarOperation, BazaarOperationDto, Guid>(
-                NullLogger<Dao<BazaarOperation, BazaarOperationDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, DaoMock.Create<CharacterDto, long>().Object,
-                OperationDao);
-            Service = new BazaarService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao,
-                new DaoTransactionScope(context), clock, new ItemCatalog(new List<ItemDto>()),
-                new BazaarFeeService());
-            Hub = new BazaarHub(Service);
+            ItemInstanceDao = itemInstanceDao;
+            BazaarItemDao = bazaarItemDao;
+            Registry = new BazaarRegistry(bazaarItemDao, itemInstanceDao, characterDao);
+            Query = new BazaarQueryService(Registry, clock, new ItemCatalog(new List<ItemDto>()));
+            Service = new BazaarService(Registry, bazaarItemDao, itemInstanceDao, transactionScope, clock);
+            Hub = new BazaarHub(Query, Service);
+            _clock = clock;
         }
+
+        private readonly IClock _clock;
 
         public IDao<IItemInstanceDto?, Guid> ItemInstanceDao { get; }
 
         public IDao<BazaarItemDto, long> BazaarItemDao { get; }
 
-        public IDao<BazaarOperationDto, Guid> OperationDao { get; }
-
         public BazaarRegistry Registry { get; }
+
+        public BazaarQueryService Query { get; }
 
         public BazaarService Service { get; }
 
         public BazaarHub Hub { get; }
 
-        public Task<long> ListAsync(long sellerId, string sellerName, short vnum, short amount, long price,
-            bool isPackage = false, bool medal = false) =>
-            ListAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = vnum, Amount = amount }, sellerId,
-                sellerName, price, isPackage, medal);
+        public Task<long> ListAsync(long sellerId, short vnum, short amount, long price, bool isPackage = false, bool medal = false) =>
+            ListAsync(new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = vnum, Amount = amount }, sellerId, price, isPackage, medal);
 
-        public async Task<long> ListAsync(IItemInstanceDto instance, long sellerId, string sellerName, long price,
-            bool isPackage = false, bool medal = false)
+        public async Task<long> ListAsync(IItemInstanceDto instance, long sellerId, long price, bool isPackage = false, bool medal = false)
         {
-            var amount = instance.Amount;
             await ItemInstanceDao.TryInsertOrUpdateAsync(instance).OrThrowAsync();
-            var operationId = Guid.NewGuid();
-            await Hub.AddBazaarAsync(new BazaarRequest
+            var listing = new BazaarItemDto
             {
-                OperationId = operationId,
-                ItemInstanceId = instance.Id,
-                CharacterId = sellerId,
-                CharacterName = sellerName,
-                HasMedal = medal,
-                Price = price,
-                IsPackage = isPackage,
+                Amount = instance.Amount,
+                DateStart = _clock.GetCurrentInstant(),
                 Duration = 24,
-                Amount = amount
-            });
-            await Hub.SettleBazaarAsync(operationId);
-            var operation = (await OperationDao.FirstOrDefaultAsync(s => s.BazaarOperationId == operationId)).NotNull();
-            return operation.BazaarItemId;
+                IsPackage = isPackage,
+                MedalUsed = medal,
+                Price = price,
+                SellerId = sellerId,
+                ItemInstanceId = instance.Id
+            };
+            await BazaarItemDao.TryInsertOrUpdateAsync(listing).OrThrowAsync();
+            await Hub.RefreshBazaarAsync(listing.BazaarItemId);
+            return listing.BazaarItemId;
         }
     }
 }

@@ -7,19 +7,21 @@
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using JetBrains.Annotations;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Algorithm.EquipmentUpgradeService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class UpgradeItemOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class UpgradeItemOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EquipmentUpgradeOperationBase(inventoryService, random, equipmentUpgradeService, itemCatalog, announcements, familyLog)
+    : EquipmentUpgradeOperationBase(inventoryService, random, playerActionLog, equipmentUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItem;
 
@@ -27,23 +29,27 @@ public sealed class UpgradeItemOperation(IInventoryService inventoryService, IRa
 }
 
 [UsedImplicitly]
-public sealed class UpgradeItemProtectedOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class UpgradeItemProtectedOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EquipmentUpgradeOperationBase(inventoryService, random, equipmentUpgradeService, itemCatalog, announcements, familyLog)
+    : EquipmentUpgradeOperationBase(inventoryService, random, playerActionLog, equipmentUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemProtected;
+
+    public override NpcService? Service => NpcService.ProtectedEquipmentUpgrade;
 
     protected override bool IsProtected => true;
 }
 
 [UsedImplicitly]
-public sealed class UpgradeItemGoldScrollOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class UpgradeItemGoldScrollOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EquipmentUpgradeOperationBase(inventoryService, random, equipmentUpgradeService, itemCatalog, announcements, familyLog)
+    : EquipmentUpgradeOperationBase(inventoryService, random, playerActionLog, equipmentUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemGoldScroll;
+
+    public override NpcService? Service => NpcService.GoldScrollEquipmentUpgrade;
 
     protected override bool IsProtected => true;
 

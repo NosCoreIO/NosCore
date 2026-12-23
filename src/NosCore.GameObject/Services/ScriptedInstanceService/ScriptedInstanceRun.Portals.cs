@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task<bool> CarryRoomAsync(PlayerComponentBundle player)
         {
             var room = player.MapInstance;
-            if (RoomOf(room.MapInstanceId) == null || EndState != null
+            if (RoomOf(room.MapInstanceId) == null || IsOver
                 || room.Portals.FirstOrDefault(s => s.Type == PortalType.Raid
                     && s.DestinationMapInstanceId == room.MapInstanceId
                     && Math.Max(Math.Abs(s.SourceX - player.PositionX), Math.Abs(s.SourceY - player.PositionY)) <= 2) is not { } portal)

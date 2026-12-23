@@ -94,7 +94,11 @@ namespace NosCore.GameObject.Tests.Services.MailService
             _mails.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<MailDto>()))
                 .Returns<MailDto>(mail =>
                 {
-                    mail.MailId = Interlocked.Increment(ref _lastMailId);
+                    if (mail.MailId == 0)
+                    {
+                        mail.MailId = Interlocked.Increment(ref _lastMailId);
+                    }
+
                     return Task.FromResult<MailDto?>(mail);
                 });
         }
@@ -117,6 +121,21 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Given(AMailIsStored)
                 .WhenAsync(TheRegistryIsStartedAsync)
                 .Then(TheStoredMailShouldBeListed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AStoredMailKeepsItsNumber()
+        {
+            await new Spec("A stored mail keeps the number it was listed with, and one without a number gets the next")
+                .Given(AMail_IsStoredWithNumber_, 1L, null as short?)
+                .And(AMail_IsStoredWithNumber_, 2L, (short?)4)
+                .And(AMail_IsStoredWithNumber_, 3L, (short?)2)
+                .WhenAsync(TheRegistryIsStartedAsync)
+                .Then(Mail_HasNumber_, 1L, 5L)
+                .And(Mail_HasNumber_, 2L, 4L)
+                .And(Mail_HasNumber_, 3L, 2L)
+                .And(OnlyMail_IsSavedWithItsNumber, 1L)
                 .ExecuteAsync();
         }
 
@@ -160,6 +179,18 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .GeneratePost(MailBoxType.Received);
             Assert.AreEqual((short)pocket, parcel.ParcelAttachment.NotNull().ItemType);
         }
+
+        private void AMail_IsStoredWithNumber_(long mailId, short? number) =>
+            _storedMails.Add(new MailDto
+            {
+                MailId = mailId, ReceiverId = ReceiverId, SenderId = SenderId, Title = "Title", Message = "Message", BoxNumber = number
+            });
+
+        private void Mail_HasNumber_(long mailId, long number) =>
+            Assert.AreEqual(number, _registry.GetMails(ReceiverId, false).Values.Single(s => s.MailDto.MailId == mailId).MailId);
+
+        private void OnlyMail_IsSavedWithItsNumber(long mailId) =>
+            _mails.Verify(s => s.TryInsertOrUpdateAsync(It.Is<IEnumerable<MailDto>>(m => m.Single().MailId == mailId && m.Single().BoxNumber == 5)), Times.Once);
 
         private void AMailIsStored()
         {

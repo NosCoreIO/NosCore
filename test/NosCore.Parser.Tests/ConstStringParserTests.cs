@@ -56,7 +56,7 @@ namespace NosCore.Parser.Tests
         private Mock<ILogLanguageLocalizer<LogLanguageKey>> _logLanguageMock;
         private Mock<IDao<ReputationLevelDto, byte>> _reputationDaoMock;
         private List<ReputationLevelDto> _reputationSaved;
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
 
         [TestInitialize]
         public void Setup()
@@ -76,19 +76,10 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DignityLevelDto>>()))
                 .Callback<IEnumerable<DignityLevelDto>>(r => _dignitySaved.AddRange(r))
                 .ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private Task ImportAsync(IEnumerable<string>? reputation = null, IEnumerable<string>? dignity = null,
             IEnumerable<string>? ranks = null)

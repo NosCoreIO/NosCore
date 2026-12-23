@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Shared.Enumerations;
@@ -22,7 +23,8 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Ecs.Ticks;
 
 [MapTick(220)]
-public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMapTick
+public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+    IRandomProvider random) : IMapTick
 {
     private readonly RespawnSystem _system = new();
     private readonly List<Entity> _due = new();
@@ -40,14 +42,17 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 if (visualType == VisualType.Monster)
                 {
                     var monster = new MonsterComponentBundle(entity, world);
-                    monster.Respawn();
+                    // Only a walker scatters; one that never moves always comes back on the same cell.
+                    monster.Respawn(monster is { IsMoving: true, NpcMonster.Speed: > 0 }
+                        ? map.Map.RespawnCell(monster.FirstX, monster.FirstY, random)
+                        : (monster.FirstX, monster.FirstY));
                     await map.SendPacketAsync(monster.GenerateIn());
                 }
                 else if (visualType == VisualType.Npc)
                 {
                     var npc = new NpcComponentBundle(entity, world);
                     npc.Respawn();
-                    await map.SendPacketAsync(npc.GenerateIn());
+                    await map.SendPacketsAsync([npc.GenerateCancelTarget(), npc.GenerateIn()]);
                 }
             }
             catch (Exception e)

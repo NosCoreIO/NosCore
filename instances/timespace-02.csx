@@ -1,6 +1,6 @@
 public class TimeSpace2 : TimeSpaceScript
 {
-    public TimeSpace2() : base(2, "The Trap")
+    public TimeSpace2() : base(2, LanguageKey.TIMESPACE_2_TITLE)
     {
         Levels(8, 99);
         Start(11, 11);

@@ -3,6 +3,7 @@
 !Directory.Packages.props
 !NuGet.config
 !configuration/
+!instances/
 !src/
 !tools/
 **/bin/

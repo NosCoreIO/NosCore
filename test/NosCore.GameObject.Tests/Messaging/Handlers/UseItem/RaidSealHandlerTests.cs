@@ -30,14 +30,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private TestWorld World;
         private ClientSession _session;
         private InventoryItemInstance _seal;
-        private Mock<IRaidService> _raids;
+        private Mock<IRaidTeamService> _raids;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _raids = World.Freeze<Mock<IRaidService>>();
+            _raids = World.Freeze<Mock<IRaidTeamService>>();
             _seal = InventoryItemInstance.Create(new SealInstance(), _session.Character.CharacterId);
             _seal.Type = NoscorePocketType.Main;
             _session.Character.Inventory[_seal.ItemInstanceId] = _seal;

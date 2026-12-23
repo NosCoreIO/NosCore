@@ -44,16 +44,14 @@ namespace NosCore.GameObject.Services.LandOfDeathService
     public class LandOfDeathService(
         IScriptedInstanceService scriptedInstanceService,
         IMapChangeService mapChangeService,
-        ISessionRegistry sessionRegistry,
         IItemCatalog itemCatalog,
         IClock clock,
-        ILogger<LandOfDeathService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : ILandOfDeathService, ISingletonService
+        TimeProvider time) : ILandOfDeathService, ISingletonService
     {
         public const string Script = "land-of-death";
 
         // Until the first Flying Fire Devil has gone.
         public static readonly TimeSpan GateOpenFor = TimeSpan.FromMinutes(31);
-        public static readonly TimeSpan ReviveTimeout = TimeSpan.FromSeconds(30);
 
         private readonly ConcurrentDictionary<long, ScriptedInstanceRun> _lands = new();
         private readonly SemaphoreSlim _landLock = new(1, 1);
@@ -141,36 +139,12 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 ArgumentType = 2,
                 Game18NArguments = new Game18NArguments(2) { itemCatalog.GetMaterialVNum(MaterialType.Saver), 1 },
             });
-
-            var mapInstanceId = player.MapInstance?.MapInstanceId;
-            var askedAt = clock.GetCurrentInstant();
-            player.ReviveAskedAt = askedAt;
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(ReviveTimeout, time);
-                    if (player.ReviveAskedAt != askedAt || player.Hp > 0 || player.MapInstance?.MapInstanceId != mapInstanceId
-                        || sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session)
-                    {
-                        return;
-                    }
-
-                    await ReturnToEntranceAsync(session);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e, logLanguage[LogLanguageKey.LAND_OF_DEATH_REVIVE_FAILED], player.CharacterId);
-                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
-                }
-            });
         }
 
         public async Task ReturnToEntranceAsync(ClientSession session)
         {
             var player = session.Character;
-            await player.ReviveAsync(fully: false);
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToEntranceLandOfDeath));
         }
 
@@ -194,7 +168,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 }
 
                 var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.LodInstance,
-                    new LandHost(this, clock, _openedAt));
+                    new LandHost(this, clock, _openedAt, familyId));
                 if (run == null)
                 {
                     return null;
@@ -219,18 +193,19 @@ namespace NosCore.GameObject.Services.LandOfDeathService
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: false);
-            }
-
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OutOfLandOfDeath));
         }
 
-        private sealed class LandHost(LandOfDeathService service, IClock clock, Instant openedAt) : IInstanceRunHost
+        private sealed class LandHost(LandOfDeathService service, IClock clock, Instant openedAt, long familyId) : IInstanceRunHost
         {
             public string Name => Script;
+
+            public Task ClosedAsync(ScriptedInstanceRun run)
+            {
+                service._lands.TryRemove(new KeyValuePair<long, ScriptedInstanceRun>(familyId, run));
+                return Task.CompletedTask;
+            }
 
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - openedAt).ToTimeSpan();
 

@@ -1250,6 +1250,28 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheDestructionOfChrysosHallsCallTheirFollowersAsTheirMonstersFall()
+        {
+            await LoadAsync("timespace-76");
+            var farHall = Room(4606, 7, 6);
+            var northHall = Room(4609, 6, 3);
+            var before = _run.Calls.Count;
+
+            Fall(480, 2, 7);
+            Fall(479, 10, 8);
+            Fall(470, 10, 15);
+            Fall(484, 8, 11);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({farHall},480)",
+                $"summon({farHall},479,480)",
+                $"summon({northHall},484)",
+                $"summon({northHall},470)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task TheDestructionOfChrysosProtectsOnlyItsKoaren314()
         {
             await LoadAsync("timespace-76");
@@ -1611,6 +1633,62 @@ namespace NosCore.Instances.Tests
             _script.OnRoomCleared(_run, exitRoom);
 
             CollectionAssert.Contains(_run.Calls, $"unlockExit({exitRoom})");
+        }
+
+        [TestMethod]
+        public async Task TheTurnedProtectorsAppearOnceTheirTalkIsClosed()
+        {
+            await LoadAsync("timespace-81");
+            var turned = Room(217, 5, 8);
+
+            _script.OnRoomEntered(_run, turned);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({turned},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, turned, 9486);
+            CollectionAssert.Contains(_run.Calls, $"summon({turned},1045,2010,2010,2010)");
+        }
+
+        [TestMethod]
+        public async Task TheBrokenLeverOpensNothingAndTheTrapLeverRoomOpensTheWayNorth()
+        {
+            await LoadAsync("timespace-81");
+            var brokenLever = Room(218, 5, 6);
+            var trapLever = Room(217, 2, 4);
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, brokenLever, 1);
+            Assert.AreEqual(0, CallsSince(before).Count);
+
+            _script.OnRoomCleared(_run, trapLever);
+            CollectionAssert.Contains(CallsSince(before), $"unlock({brokenLever}->{Room(214, 5, 5)})");
+        }
+
+        [TestMethod]
+        public async Task TheSealRoomOpensOnlyWhenTheLastLeverRoomIsCleared()
+        {
+            await LoadAsync("timespace-81");
+            var eastPath = Room(215, 6, 3);
+            var sealRoom = Room(217, 7, 3);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, eastPath);
+            Assert.AreEqual(0, CallsSince(before).Count);
+
+            _script.OnRoomCleared(_run, Room(217, 5, 1));
+            CollectionAssert.Contains(CallsSince(before), $"unlock({eastPath}->{sealRoom})");
+        }
+
+        [TestMethod]
+        public async Task TheMonstersTheLastLeverBringsCallForHelpWhenOneOfThemFellsSomeone()
+        {
+            await LoadAsync("timespace-81");
+            var lastLever = Room(217, 5, 1);
+            _script.OnButtonUsed(_run, lastLever, 1);
+            var before = _run.Calls.Count;
+
+            _run.Summoned.Single(m => m.OnKill != null && m.At == new Spot(11, 19)).OnKill!(_run);
+
+            CollectionAssert.AreEqual(new[] { $"summon({lastLever},1042,1043)" }, CallsSince(before));
         }
 
         [TestMethod]

@@ -74,25 +74,37 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task AMonsterFarBelowTheOwnerGivesOneAgility()
+        public async Task AMonsterThirtySixLevelsBelowTheOwnerGivesTwoAgility()
         {
             var card = PartnerWearsACard(40);
+            _session.Character.Level = 46;
 
             await _service.AddAgilityAsync(_session.Character, 10);
 
-            Assert.AreEqual(41, card.Agility);
+            Assert.AreEqual(42, card.Agility);
         }
 
         [TestMethod]
-        public async Task AMonsterTooFarBelowTheOwnerGivesNoAgility()
+        public async Task AMonsterThirtySevenLevelsBelowTheOwnerGivesNoAgility()
         {
             var card = PartnerWearsACard(40);
-            _session.Character.Level = 40;
+            _session.Character.Level = 47;
 
             await _service.AddAgilityAsync(_session.Character, 10);
 
             Assert.AreEqual(40, card.Agility);
             Assert.IsFalse(_session.LastPackets.OfType<ScnPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AFallenPartnerGainsNoAgility()
+        {
+            var card = PartnerWearsACard(40);
+            _session.Character.Mates.Values.Single().RevivesAt = World.Clock.GetCurrentInstant();
+
+            await _service.AddAgilityAsync(_session.Character, 30);
+
+            Assert.AreEqual(40, card.Agility);
         }
 
         [TestMethod]
@@ -117,6 +129,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
         }
 
+        private Mate AddPartner()
+        {
+            var partner = TestMates.Partner(_session.Character.CharacterId);
+            partner.Level = 10;
+            _session.Character.Mates[partner.MateTransportId] = partner;
+            return partner;
+        }
+
         private Mate AddPet(bool isTeamMember = true, byte level = 10)
         {
             var pet = TestMates.Pet(_session.Character.CharacterId, isTeamMember, level);
@@ -125,14 +145,40 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task ATeamPetGainsTheExperience()
+        public async Task ATeamPetGainsASixteenthOfTheKillAndAPartnerThreeSixteenths()
         {
             var pet = AddPet();
+            var partner = AddPartner();
 
-            await _service.AddExperienceAsync(_session.Character, 5);
+            await _service.AddKillExperienceAsync(_session.Character, 400);
 
-            Assert.AreEqual(5, pet.Experience);
+            Assert.AreEqual(25, pet.Experience);
+            Assert.AreEqual(75, partner.Experience);
             Assert.AreEqual(10, pet.Level);
+        }
+
+        [TestMethod]
+        public async Task AGainSmallerThanTheBarCarriesTheRestOver()
+        {
+            var pet = AddPet();
+            pet.Experience = _curve.GetPetExperience(10) - 10;
+
+            await _service.AddExperienceAsync(_session.Character, pet, 25);
+
+            Assert.AreEqual(11, pet.Level);
+            Assert.AreEqual(15, pet.Experience);
+        }
+
+        [TestMethod]
+        public async Task AGainWorthAWholeBarReplacesWhatTheBarHeld()
+        {
+            var pet = AddPet();
+            pet.Experience = 100;
+
+            await _service.AddExperienceAsync(_session.Character, pet, _curve.GetPetExperience(10) + _curve.GetPetExperience(11) + 7);
+
+            Assert.AreEqual(12, pet.Level, "one gain can be worth several levels");
+            Assert.AreEqual(7, pet.Experience);
         }
 
         [TestMethod]
@@ -146,7 +192,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await buffs.ApplyStaticAsync(_session.Character, card, [], Duration.FromHours(1));
             var pet = AddPet();
 
-            await _service.AddExperienceAsync(_session.Character, 5);
+            await _service.AddKillExperienceAsync(_session.Character, 80);
 
             Assert.AreEqual(10, pet.Experience);
         }
@@ -156,7 +202,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = AddPet(isTeamMember: false);
 
-            await _service.AddExperienceAsync(_session.Character, 5);
+            await _service.AddKillExperienceAsync(_session.Character, 80);
 
             Assert.AreEqual(0, pet.Experience);
         }
@@ -168,7 +214,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             pet.Hp = 1;
             var bar = _curve.GetPetExperience(10);
 
-            await _service.AddExperienceAsync(_session.Character, bar + 3);
+            await _service.AddExperienceAsync(_session.Character, pet, bar + 3);
 
             Assert.AreEqual(11, pet.Level);
             Assert.AreEqual(3, pet.Experience);
@@ -179,11 +225,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task APartnerUsesThePartnerCurve()
         {
-            var partner = TestMates.Partner(_session.Character.CharacterId);
-            partner.Level = 10;
-            _session.Character.Mates[partner.MateTransportId] = partner;
+            var partner = AddPartner();
 
-            await _service.AddExperienceAsync(_session.Character, _curve.GetPetExperience(10));
+            await _service.AddExperienceAsync(_session.Character, partner, _curve.GetPetExperience(10));
 
             Assert.AreEqual(10, partner.Level, "a partner's bar is four times a pet's");
         }
@@ -193,7 +237,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = AddPet(level: 29);
 
-            await _service.AddExperienceAsync(_session.Character, _curve.GetPetExperience(29) * 3);
+            await _service.AddExperienceAsync(_session.Character, pet, _curve.GetPetExperience(29) * 3);
 
             Assert.AreEqual(29, pet.Level);
             Assert.AreEqual(_curve.GetPetExperience(29), pet.Experience, "the bar stays full until the owner levels");
@@ -204,7 +248,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = AddPet();
 
-            await _service.AddExperienceAsync(_session.Character, 5);
+            await _service.AddExperienceAsync(_session.Character, pet, 5);
 
             Assert.AreEqual(5, _session.LastPackets.OfType<ScpPacket>().Last().Experience);
             Assert.AreEqual(pet.MateTransportId, _session.LastPackets.OfType<ScpPacket>().Last().TransportId);
@@ -216,7 +260,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var pet = AddPet();
             pet.Hp = 1;
 
-            await _service.AddExperienceAsync(_session.Character, _curve.GetPetExperience(10));
+            await _service.AddExperienceAsync(_session.Character, pet, _curve.GetPetExperience(10));
 
             var bar = _session.LastPackets.OfType<PstPacket>().Last();
             Assert.AreEqual(pet.MateTransportId, bar.VisualId);

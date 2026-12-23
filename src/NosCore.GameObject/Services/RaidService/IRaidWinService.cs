@@ -1,0 +1,30 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Instances.Abstractions;
+
+namespace NosCore.GameObject.Services.RaidService
+{
+    public interface IRaidWinService
+    {
+        // The wins the character may still have in the raid today.
+        Task<byte> WinsLeftAsync(long characterId, short raidId, byte perDay);
+
+        // Counts a win of the raid and returns the wins the character has left today.
+        Task<byte> CountWinAsync(long characterId, short raidId, byte perDay);
+
+        // Tells each member out of wins for the day, and returns whether any was.
+        Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition);
+
+        Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition);
+
+        Task CountWinAsync(ClientSession winner, ScriptedInstanceDefinition definition);
+    }
+}

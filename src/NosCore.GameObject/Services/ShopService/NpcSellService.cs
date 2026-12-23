@@ -17,11 +17,13 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
     public class NpcSellService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService,
-            IMinilandService minilandService)
+            IMinilandService minilandService, IPlayerActionLogService playerActionLog)
         : INpcSellService
     {
         public async Task SellAsync(ClientSession session, NoscorePocketType pocket, short slot, short amount)
@@ -70,6 +72,8 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             session.Character.Gold += totalPrice;
+            playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.NpcShopSold, inv.ItemInstance, amount)
+                with { Gold = totalPrice });
 
             await session.SendPacketAsync(new SMemoiPacket
             {

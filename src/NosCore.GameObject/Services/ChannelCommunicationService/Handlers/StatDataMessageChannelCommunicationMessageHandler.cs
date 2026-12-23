@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 {
     public class StatDataMessageChannelCommunicationMessageHandler(ILogger<StatDataMessageChannelCommunicationMessageHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage, IOptions<WorldConfiguration> worldConfiguration, ISessionRegistry sessionRegistry,
-        ILevelService levelService, IClassChangeService classChangeService, IItemCatalog itemCatalog)
+        IExperienceProgressionService progression, IClassChangeService classChangeService, IItemCatalog itemCatalog)
         : ChannelCommunicationMessageHandler<StatData>
     {
         public override async Task Handle(StatData data)
@@ -41,13 +41,13 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             switch (data.ActionType)
             {
                 case UpdateStatActionType.UpdateLevel:
-                    await levelService.SetLevelAsync(character, (byte)data.Data);
+                    await progression.SetLevelAsync(character, (byte)data.Data);
                     break;
                 case UpdateStatActionType.UpdateJobLevel:
-                    await levelService.SetJobLevelAsync(character, (byte)data.Data);
+                    await progression.SetJobLevelAsync(character, (byte)data.Data);
                     break;
                 case UpdateStatActionType.UpdateHeroLevel:
-                    await levelService.SetHeroLevelAsync(character, (byte)data.Data);
+                    await progression.SetHeroLevelAsync(character, (byte)data.Data);
                     break;
                 case UpdateStatActionType.UpdateReputation:
                     await character.SetReputationAsync(data.Data);

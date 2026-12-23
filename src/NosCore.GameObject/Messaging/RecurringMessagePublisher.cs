@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging
     public sealed class RecurringMessagePublisher<TMessage>(
         IMessageBus bus,
         ILogger<RecurringMessagePublisher<TMessage>> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        TimeProvider time, TimeSpan interval) : BackgroundService where TMessage : new()
+        TimeProvider time, TimeSpan interval) : BackgroundService where TMessage : IRecurringMessage, new()
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Messaging
     public static class RecurringMessageRegistration
     {
         public static IServiceCollection AddRecurringMessage<TMessage>(this IServiceCollection services, TimeSpan interval)
-            where TMessage : new() =>
+            where TMessage : IRecurringMessage, new() =>
             services.AddHostedService(sp => ActivatorUtilities.CreateInstance<RecurringMessagePublisher<TMessage>>(sp, interval));
     }
 }

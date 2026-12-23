@@ -24,9 +24,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // Rows already stored on the cell of a captured NPC under another id are copies from an earlier
-    // import, or NPCs of another map that shares its grid (the soulstones once stacked on one cell of
-    // 2107), so they are removed with their shops, teleports and recipes; the NPC's own row is
+    // Map NPCs come from the capture, and from QuestNpcs where it has none, so a stored row neither yields is a copy an
+    // earlier import made and is removed with its shops, teleports and recipes; the NPC's own row is
     // brought in line with the capture.
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
         IDao<ShopDto, int> shopDao, IDao<ShopItemDto, int> shopItemDao, IDao<ShopSkillDto, int> shopSkillDao,
@@ -61,6 +60,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
+                var dialog = npc.Dialog == 0 ? QuestNpcs.MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
                 var npctest = new MapNpcDto
                 {
                     MapX = inPacket.PositionX,
@@ -72,7 +72,7 @@ namespace NosCore.Parser.Parsers
                     EffectDelay = 4750,
                     IsMoving = npcMonster.CanWalk && walking.Contains((map, inPacket.VisualId)),
                     Direction = inPacket.Direction ?? 0,
-                    Dialog = npcTalks.ContainsKey(npc.Dialog) ? npc.Dialog : null,
+                    Dialog = npcTalks.ContainsKey(dialog) ? dialog : null,
                     IsSitting = npc.IsSitting,
                     IsDisabled = false
                 };
@@ -85,11 +85,27 @@ namespace NosCore.Parser.Parsers
                 npcs.Add(npctest);
             }
 
-            var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
-            var cells = npcs.Select(s => (s.MapId, s.MapX, s.MapY)).ToHashSet();
-            await DeleteCopiesAsync(stored.Values
-                .Where(s => !ids.Contains(s.MapNpcId) && cells.Contains((s.MapId, s.MapX, s.MapY)))
-                .Select(s => s.MapNpcId).ToList());
+            var captured = npcs.Count > 0;
+            var shown = npcs.Select(s => (s.MapId, s.VNum)).ToHashSet();
+            npcs.AddRange(QuestNpcs.All
+                .Where(s => !shown.Contains((s.MapId, s.VNum)) && npcmonsterdb.ContainsKey(s.VNum))
+                .Select(s => new MapNpcDto
+                {
+                    MapNpcId = s.MapNpcId,
+                    MapId = s.MapId,
+                    VNum = s.VNum,
+                    MapX = s.X,
+                    MapY = s.Y,
+                    Dialog = npcTalks.ContainsKey(s.Dialog) ? s.Dialog : null,
+                    Effect = npcmonsterdb[s.VNum].EffectIdConstantly,
+                    EffectDelay = 4750,
+                }));
+
+            if (captured)
+            {
+                var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
+                await DeleteCopiesAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList());
+            }
 
             var changed = npcs.Where(s => !stored.TryGetValue(s.MapNpcId, out var row) || !Fields(row).Equals(Fields(s))).ToList();
             await mapNpcDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();

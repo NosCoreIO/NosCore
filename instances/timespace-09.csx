@@ -1,6 +1,6 @@
 public class TimeSpace9 : TimeSpaceScript
 {
-    public TimeSpace9() : base(9, "The Kovolt Riot")
+    public TimeSpace9() : base(9, LanguageKey.TIMESPACE_9_TITLE)
     {
         Levels(18, 99);
         Start(8, 8);

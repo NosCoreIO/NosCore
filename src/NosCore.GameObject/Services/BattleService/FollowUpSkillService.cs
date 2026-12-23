@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -74,9 +75,32 @@ public sealed class FollowUpSkillService(INpcCombatCatalog catalog, IRandomProvi
             player.FollowUpSkillVnum = followUp.SkillVNum;
             player.FollowUpExpiresAt = clock.GetCurrentInstant().Plus(Window);
             await player.SendPacketAsync(new MslotPacket { SkillCastId = followUp.SkillVNum, KeyId = KeyBind.SameKey });
-            await player.SendPacketsAsync(player.ShowSkillIconsAs((short)skill.CastId, followUp.CastId));
+            await player.SendPacketsAsync(player.ShowSkillIconsAs(KeyCastId(player, skill), followUp.CastId));
             return;
         }
+    }
+
+    // A follow-up has no key of its own: the one it offers shows on the key of the skill that opened the chain,
+    // found by walking back over the skills that offer each other. Two follow-ups can name each other.
+    private short KeyCastId(PlayerComponentBundle player, SkillInfo skill)
+    {
+        var walked = new HashSet<short> { skill.SkillVnum };
+        var left = new Queue<(short VNum, short CastId)>([(skill.SkillVnum, (short)skill.CastId)]);
+        while (left.TryDequeue(out var current))
+        {
+            var earlier = Offering(player, current.VNum).ToList();
+            if (earlier.Count == 0)
+            {
+                return current.CastId;
+            }
+
+            foreach (var offering in earlier.Where(s => walked.Add(s.SkillVNum)))
+            {
+                left.Enqueue((offering.SkillVNum, offering.CastId));
+            }
+        }
+
+        return (short)skill.CastId;
     }
 
     private static async Task WithdrawAsync(PlayerComponentBundle player)
@@ -94,7 +118,9 @@ public sealed class FollowUpSkillService(INpcCombatCatalog catalog, IRandomProvi
         player.FollowUpSkillVnum == skillVnum && player.FollowUpExpiresAt > clock.GetCurrentInstant();
 
     // A skill another of the player's skills names as its follow-up is only cast through that one.
-    private bool IsFollowUp(PlayerComponentBundle player, short skillVnum) =>
-        player.Skills.Values.Any(s => s.Skill != null && catalog.GetSkillBCards(s.Skill.SkillVNum)
+    private bool IsFollowUp(PlayerComponentBundle player, short skillVnum) => Offering(player, skillVnum).Any();
+
+    private IEnumerable<SkillDto> Offering(PlayerComponentBundle player, short skillVnum) =>
+        player.Skills.Values.Select(s => s.Skill).OfType<SkillDto>().Where(s => catalog.GetSkillBCards(s.SkillVNum)
             .Any(b => b.Effect() == BCardEffect.MeditationSkillCausingChance && b.SecondData == skillVnum));
 }

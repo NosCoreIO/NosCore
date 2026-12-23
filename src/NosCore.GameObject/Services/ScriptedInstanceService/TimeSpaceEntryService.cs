@@ -5,6 +5,7 @@
 //
 
 using NosCore.Algorithm.DignityService;
+using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
@@ -29,11 +30,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceEntryService(IInventoryService inventoryService, IScriptedInstanceService scriptedInstanceService,
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
-            ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog)
+            ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog,
+            IGameLanguageLocalizer gameLanguageLocalizer)
         : ITimeSpaceEntryService
     {
         private const int LoserModeClockScale = 2;
-        private const short LoserModeDignityCost = 10;
 
         // What the No of the join question sends back, so the window opens without asking again.
         private const long DeclinedToJoin = 1;
@@ -63,8 +64,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var highScore = entrance.Definition is { } shown
                 ? await timeSpaceRecordService.GetHighScoreAsync(shown.Id)
                 : null;
+            var title = entrance.Definition?.TitleKey is { } titleKey
+                ? gameLanguageLocalizer[titleKey, session.Account.Language].Value
+                : null;
             await session.SendPacketAsync(entrance.GenerateRbr(loserMode, completed,
-                !session.Character.HasClearedRequiredTimeSpaces(entrance), highScore));
+                !session.Character.HasClearedRequiredTimeSpaces(entrance), highScore, title));
         }
 
         public async Task AskRecordChallengeAsync(ClientSession session, ScriptedInstance entrance)
@@ -173,7 +177,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (loserMode)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RewardLimitedObserverMode));
-                await character.LoseDignityAsync(dignityService, LoserModeDignityCost);
+                await character.LoseDignityAsync(dignityService, dignityService.LoserModeCost);
             }
         }
 

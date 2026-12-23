@@ -24,7 +24,7 @@ namespace NosCore.Parser.Tests
     public class QuestRequirementParserTests
     {
         private TestWorld World;
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private IDao<QuestDto, short> _quests;
 
         private static string Quest(short questId, short requiredQuestId, short nextQuestId) =>
@@ -52,14 +52,12 @@ namespace NosCore.Parser.Tests
             World.Inject<IDao<QuestCardRewardDto, Guid>>(World.Create<Dao<QuestCardReward, QuestCardRewardDto, Guid>>());
             World.Inject<IDao<QuestRewardDto, short>>(World.Create<Dao<QuestReward, QuestRewardDto, short>>());
 
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             await File.WriteAllTextAsync(Path.Combine(_folder, "quest.dat"),
                 Quest(5970, 5969, 5972) + "\r\n#=======\r\n" + Quest(5972, 5970, -1));
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         [TestMethod]
         public async Task AQuestRequiringOneTheFileDoesNotHoldRequiresNothing()

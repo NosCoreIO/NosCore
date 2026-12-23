@@ -100,6 +100,17 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
+        public async Task AShopWithNothingForSaleStillOpensForItsOtherTabs()
+        {
+            await new Spec("Shopping at an NPC that only makes things opens an empty shop")
+                .Given(AShopNpcWithoutItemsStandsNextToTheCharacter)
+                .And(TheNpcsDialogIsOpen)
+                .WhenAsync(ShoppingFromTheShopNpc)
+                .Then(TheShopShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AShopInGlacernonChargesHalfAsMuchAgain()
         {
             await new Spec("A shop in Glacernon charges half as much again")
@@ -177,6 +188,8 @@ namespace NosCore.PacketHandlers.Tests.Shops
             shopItems[0] = new ShopItem { Slot = 0, Price = 100, ItemInstance = World.GenerateItemProvider().Create(1012, 1) };
             npc.Shop = new Shop { ShopItems = shopItems };
         }
+
+        private void AShopNpcWithoutItemsStandsNextToTheCharacter() => Session.WithNpcAt(100, 1, 1).Shop = new Shop();
 
         private void TheNpcsDialogIsOpen() => Session.WithWindowOpenedAt(100, NpcDialogWindow.Conversation);
 

@@ -86,6 +86,7 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         // ItemInstance rows go in first so the FK on InventoryItemInstance.ItemInstanceId resolves.
         await itemInstanceDao.TryInsertOrUpdateAsync(held.Select(s => s.ItemInstance).ToArray())
             .OrFailAsync("ItemInstance upsert");
+        await shellOptionService.StoreChangedAsync(held.Select(s => s.ItemInstance));
         await inventoryItemInstanceDao.TryInsertOrUpdateAsync(held.ToArray())
             .OrFailAsync("InventoryItemInstance upsert");
     }

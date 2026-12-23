@@ -4,30 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Collections.Generic;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Services.BattleService.Model;
 
-// Percentage points taken off the chance of a bad card of one of these groups landing, up to the
-// given card level.
-public readonly record struct DebuffFamilyResistance(IReadOnlyList<short> Groups, byte MaxLevel, int Percent)
+// Percentage points taken off the chance of a bad card of this family landing, up to the given card level.
+public readonly record struct DebuffFamilyResistance(DebuffFamily Family, byte MaxLevel, int Percent)
 {
-    public bool Covers(CardDto card)
-    {
-        if (card.Level > MaxLevel)
-        {
-            return false;
-        }
-
-        for (var i = 0; i < Groups.Count; i++)
-        {
-            if (Groups[i] == card.GroupId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public bool Covers(CardDto card) => card.DebuffFamily == Family && card.Level <= MaxLevel;
 }

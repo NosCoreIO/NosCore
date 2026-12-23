@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void ATransformedPlayerSeesTheSpecialistLevelInTheJobSlots()
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             var lev = Lev();
 

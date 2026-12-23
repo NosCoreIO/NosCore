@@ -1,6 +1,6 @@
 public class TimeSpace27 : TimeSpaceScript
 {
-    public TimeSpace27() : base(27, "Chasse aux monstres : 1er volet")
+    public TimeSpace27() : base(27, LanguageKey.TIMESPACE_27_TITLE)
     {
         Levels(37, 99);
         Start(11, 11);

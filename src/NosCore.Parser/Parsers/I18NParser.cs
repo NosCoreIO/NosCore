@@ -15,7 +15,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
@@ -34,15 +33,15 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertI18NAsync(string file, LogLanguageKey logLanguageKey)
         {
-            var listoftext = (await dao.LoadAllAsync()).ToDictionary(x => (x.Key, x.RegionType), x => x.Text);
+            var stored = (await dao.LoadAllAsync()).ToDictionary(x => (x.Key, x.RegionType));
 
             await Task.WhenAll(((RegionType[])Enum.GetValues(typeof(RegionType))).Select(async region =>
             {
-                var dtos = new Dictionary<string, TDto>();
+                var dtos = new List<TDto>();
+                var seen = new HashSet<string>();
                 try
                 {
-                    using var stream = new StreamReader(I18NTextFileName(file, region),
-                        Encoding.Default);
+                    using var stream = new StreamReader(I18NTextFileName(file, region), region.GetEncoding());
                     var lines = (await stream.ReadToEndAsync()).Split(
                         new[] { "\r\n", "\r", "\n" },
                         StringSplitOptions.None
@@ -50,18 +49,28 @@ namespace NosCore.Parser.Parsers
                     foreach (var line in lines)
                     {
                         var currentLine = line.Split('\t');
-                        if (currentLine.Length > 1 && !listoftext.ContainsKey((currentLine[0], region)) &&
-                            !dtos.ContainsKey(currentLine[0]))
+                        if (currentLine.Length <= 1 || !seen.Add(currentLine[0]))
                         {
-                            dtos.Add(currentLine[0], new TDto()
+                            continue;
+                        }
+
+                        var text = currentLine[1];
+                        if (!stored.TryGetValue((currentLine[0], region), out var row))
+                        {
+                            dtos.Add(new TDto()
                             {
                                 Key = currentLine[0],
                                 RegionType = region,
-                                Text = currentLine[1],
+                                Text = text,
                             });
                         }
+                        else if (row.Text != text)
+                        {
+                            row.Text = text;
+                            dtos.Add(row);
+                        }
                     }
-                    await dao.TryInsertOrUpdateAsync(dtos.Values).OrThrowAsync();
+                    await dao.TryInsertOrUpdateAsync(dtos).OrThrowAsync();
 
                     logger.LogInformation(
                         logLanguage[logLanguageKey],

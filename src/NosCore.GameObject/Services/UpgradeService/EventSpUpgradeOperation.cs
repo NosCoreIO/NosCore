@@ -18,18 +18,19 @@ using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // An event card is upgraded in a window its own scroll opens, and the scroll is the only thing
 // the attempt costs. The odds are the ones of a plain card upgrade.
 public abstract class EventSpUpgradeOperationBase(IInventoryService inventoryService,
-    IRandomProvider random,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog,
     IUpgradeAnnouncementService announcements,
     IFamilyLogService familyLog)
-    : SpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog), IItemOpenedUpgradeOperation
+    : SpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog), IItemOpenedUpgradeOperation
 {
     private short ScrollVNum => ItemCatalog.GetItemsWithEffect(ItemEffectType.EventSpUpgradeScroll)
         .FirstOrDefault(i => i.EffectValue == (int)Kind)?.VNum ?? 0;
@@ -58,28 +59,28 @@ public abstract class EventSpUpgradeOperationBase(IInventoryService inventorySer
 }
 
 [UsedImplicitly]
-public sealed class ChickenSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class ChickenSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EventSpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : EventSpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpChiken;
 }
 
 [UsedImplicitly]
-public sealed class PyjamaSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class PyjamaSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EventSpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : EventSpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPyjama;
 }
 
 [UsedImplicitly]
-public sealed class PirateSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class PirateSpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : EventSpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : EventSpUpgradeOperationBase(inventoryService, random, playerActionLog, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPirate;
 }

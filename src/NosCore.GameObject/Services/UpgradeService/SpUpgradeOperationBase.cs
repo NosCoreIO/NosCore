@@ -24,6 +24,7 @@ using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -32,12 +33,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // moons and gold are spent on every attempt; souls only on a success. A protection scroll is
 // spent on every attempt and turns a destroyed soul into a plain failure.
 public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
-    IRandomProvider random,
+    IRandomProvider random, IPlayerActionLogService playerActionLog,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog,
     IUpgradeAnnouncementService announcements,
     IFamilyLogService familyLog)
-    : SpecialistCardOperation(inventoryService, random)
+    : SpecialistCardOperation(inventoryService, random, playerActionLog)
 {
     // Every player is told of a card reaching this level or above.
     private const byte AnnouncedFrom = 15;
@@ -46,6 +47,8 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     private const byte FamilyLoggedFrom = 9;
 
     protected abstract bool IsProtected { get; }
+
+    protected override ShopContType? RepeatedAs => ShopContType.SpecialistUpgrade;
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.UpgradeSuccessful;
 
@@ -89,18 +92,18 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
         var upgrade = card.Upgrade;
         var materials = new List<MaterialCost>
         {
-            new(VNum(MaterialType.AngelsFeather), spUpgradeService.GetFeatherCost(upgrade)),
-            new(VNum(MaterialType.FullMoonCrystal), spUpgradeService.GetFullMoonCost(upgrade)),
+            MaterialCost.Of(ItemCatalog, MaterialType.AngelsFeather, spUpgradeService.GetFeatherCost(upgrade)),
+            MaterialCost.Of(ItemCatalog, MaterialType.FullMoonCrystal, spUpgradeService.GetFullMoonCost(upgrade)),
         };
-        AddIfNeeded(materials, VNum(Soul(card)), spUpgradeService.GetSoulCost(upgrade));
-        AddIfNeeded(materials, VNum(MaterialType.DragonGem), spUpgradeService.GetDragonGemCost(upgrade));
+        AddIfNeeded(materials, Soul(card), spUpgradeService.GetSoulCost(upgrade));
+        AddIfNeeded(materials, MaterialType.DragonGem, spUpgradeService.GetDragonGemCost(upgrade));
         if (card.Item.SpecialistUpgradeMaterial == SpecialistUpgradeMaterial.HeroSoulsAndShards)
         {
-            AddIfNeeded(materials, VNum(MaterialType.DimensiolithShard), spUpgradeService.GetShardCost(upgrade));
+            AddIfNeeded(materials, MaterialType.DimensiolithShard, spUpgradeService.GetShardCost(upgrade));
         }
         if (IsProtected)
         {
-            materials.Add(new MaterialCost(VNum(Scroll(upgrade)), 1));
+            materials.Add(MaterialCost.Of(ItemCatalog, Scroll(upgrade), 1));
         }
 
         return materials;
@@ -193,17 +196,17 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     {
         var upgrade = card.Upgrade;
         var inventory = session.Character.Inventory;
-        if (inventory.CountItem(VNum(MaterialType.AngelsFeather)) < spUpgradeService.GetFeatherCost(upgrade))
+        if (Count(inventory, MaterialType.AngelsFeather) < spUpgradeService.GetFeatherCost(upgrade))
         {
             return Game18NConstString.NotEnoughAngelFeathers;
         }
 
-        if (inventory.CountItem(VNum(MaterialType.FullMoonCrystal)) < spUpgradeService.GetFullMoonCost(upgrade))
+        if (Count(inventory, MaterialType.FullMoonCrystal) < spUpgradeService.GetFullMoonCost(upgrade))
         {
             return Game18NConstString.NotEnoughFullMoon;
         }
 
-        if (inventory.CountItem(VNum(Soul(card))) < spUpgradeService.GetSoulCost(upgrade))
+        if (Count(inventory, Soul(card)) < spUpgradeService.GetSoulCost(upgrade))
         {
             return Soul(card) switch
             {
@@ -214,15 +217,13 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
             };
         }
 
-        if (IsProtected && inventory.CountItem(VNum(Scroll(upgrade))) < 1)
+        if (IsProtected && Count(inventory, Scroll(upgrade)) < 1)
         {
             return Game18NConstString.NotEnoughIngredients;
         }
 
         return null;
     }
-
-    private short VNum(MaterialType material) => ItemCatalog.GetMaterialVNum(material);
 
     protected IItemCatalog ItemCatalog { get; } = itemCatalog;
 
@@ -257,13 +258,16 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
         };
     }
 
-    private static void AddIfNeeded(List<MaterialCost> materials, short vnum, short amount)
+    private void AddIfNeeded(List<MaterialCost> materials, MaterialType material, short amount)
     {
         if (amount > 0)
         {
-            materials.Add(new MaterialCost(vnum, amount, OnSuccessOnly: true));
+            materials.Add(MaterialCost.Of(ItemCatalog, material, amount, onSuccessOnly: true));
         }
     }
+
+    private int Count(Inventory inventory, MaterialType material) =>
+        inventory.CountItem(MaterialCost.Of(ItemCatalog, material, 0).IsMetBy);
 
     private static MaterialType Scroll(byte upgrade) =>
         upgrade < 10 ? MaterialType.LowerSpProtectionScroll : MaterialType.HigherSpProtectionScroll;

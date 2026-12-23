@@ -27,6 +27,10 @@ namespace NosCore.Database.Entities
 
         public byte MenuType { get; set; }
 
+        [MaxLength(255)]
+        [I18NString(typeof(I18NQuest))]
+        public string Name { get; set; } = string.Empty;
+
         [Key]
         public int ShopId { get; set; }
 

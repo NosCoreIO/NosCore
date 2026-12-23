@@ -117,7 +117,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task BefriendAsync(TestClient asker, TestClient asked)
         {
             var request = asked.Mark();
-            await asker.SendAsync(Request(FinsPacketType.Accepted, asked));
+            await asker.SendAsync(Request(FinsPacketType.Requested, asked));
             await asked.ExpectSinceAsync(request, Asked(asker), "the friend request");
             var hers = asker.Mark();
             var his = asked.Mark();
@@ -142,7 +142,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var asking = alice.Mark();
             var request = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             var asked = await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
             PacketAssert.AreEqual(new Dlgi2Packet
@@ -164,7 +164,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 32);
             await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 32);
             var request = bob.Mark();
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
             await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
             var hers = alice.Mark();
             var his = bob.Mark();
@@ -179,12 +179,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AskingSomeoneWhoAskedYouMakesYouFriends()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 36);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 36);
+            var request = bob.Mark();
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
+            await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
+            var hers = alice.Mark();
+            var his = bob.Mark();
+
+            await bob.SendAsync(Request(FinsPacketType.Requested, alice));
+
+            await alice.ExpectSinceAsync(hers, Told(Game18NConstString.Registered), "the notice to her");
+            await bob.ExpectSinceAsync(his, Told(Game18NConstString.Registered), "the notice to him");
+            Same(new[] { "first:Friend", "second:Friend" }, await RelationsAsync(alice.CharacterId, bob.CharacterId));
+        }
+
+        [TestMethod]
         public async Task ADeclinedRequestTellsTheOneWhoAskedAndStoresNothing()
         {
             await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 34);
             await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 34);
             var request = bob.Mark();
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
             await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
             var hers = alice.Mark();
             var his = bob.Mark();
@@ -294,12 +312,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 46);
             await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 46);
             var request = bob.Mark();
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
             await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
             var again = alice.Mark();
             var second = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             await alice.ExpectSinceAsync(again, Told(Game18NConstString.CannotSendInvite), "the notice to wait");
             Assert.IsTrue(await bob.NoneSinceAsync(second, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked twice");
@@ -314,7 +332,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var again = alice.Mark();
             var second = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             await alice.ExpectSinceAsync(again, Told(Game18NConstString.RegisteredAsFriend), "the notice");
             Assert.IsTrue(await bob.NoneSinceAsync(second, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked again");
@@ -329,7 +347,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var asking = alice.Mark();
             var request = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             await alice.ExpectSinceAsync<Infoi2Packet>(asking, p => p.Message == Game18NConstString.HAsFriendRequestBlocked && p.ArgumentType == 1
                 && Equals(p.Game18NArguments[0], NameOf(bob)), "the notice that he refuses requests");
@@ -360,7 +378,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var asking = alice.Mark();
             var request = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             await alice.ExpectSinceAsync(asking, Told(Game18NConstString.MaxFriendReachedAdd), "the notice that her list is full");
             Assert.IsTrue(await bob.NoneSinceAsync(request, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked");
@@ -537,14 +555,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var hers = alice.Mark();
             var his = bob.Mark();
 
-            await bob.SendAsync(Request(FinsPacketType.Accepted, alice));
+            await bob.SendAsync(Request(FinsPacketType.Requested, alice));
 
             await bob.ExpectSinceAsync(his, Told(Game18NConstString.AlreadyBlacklisted), "the refusal to him");
             Assert.IsTrue(await alice.NoneSinceAsync(hers, Asked(bob), TimeSpan.FromSeconds(1)), "she is not asked");
             hers = alice.Mark();
             his = bob.Mark();
 
-            await alice.SendAsync(Request(FinsPacketType.Accepted, bob));
+            await alice.SendAsync(Request(FinsPacketType.Requested, bob));
 
             await alice.ExpectSinceAsync(hers, Told(Game18NConstString.AlreadyBlacklisted), "the refusal to her");
             Assert.IsTrue(await bob.NoneSinceAsync(his, Asked(alice), TimeSpan.FromSeconds(1)), "he is not asked");

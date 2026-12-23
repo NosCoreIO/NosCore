@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Audit;
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.BankService;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,6 +15,7 @@ using NodaTime;
 using NodaTime.Testing;
 using NosCore.Core.Configuration;
 using NosCore.Dao;
+using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -24,12 +26,15 @@ using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
+using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
@@ -45,8 +50,6 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using DbEquipmentOption = NosCore.Database.Entities.EquipmentOption;
-using DbInventoryItemInstance = NosCore.Database.Entities.InventoryItemInstance;
-using DbItemInstance = NosCore.Database.Entities.ItemInstance;
 
 namespace NosCore.GameObject.Tests.Services.ExchangeService
 {
@@ -108,13 +111,14 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         private TradeService TradeWith(ITransferService transfer) =>
-            new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock), World.LogLanguageLocalizer,
-                World.SessionRegistry, transfer, Clock, World.Create<IBankService>());
+            new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock, World.SessionRegistry), World.LogLanguageLocalizer,
+                World.SessionRegistry, transfer, Clock, World.Create<IBankService>(), World.ActionLog.Object);
 
 
         private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
         {
-            var context = World.DbContextBuilder;
+            World.Inject<IDao<EquipmentOptionDto, Guid>>(new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(
+                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance));
             return new NosCore.GameObject.Services.TransferService.TransferService(World.InventoryService, 
                 Options.Create(new WorldConfiguration
                 {
@@ -126,10 +130,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                     MaxBankGoldAmount = 100_000_000_000
                 }),
                 NullLogger<NosCore.GameObject.Services.TransferService.TransferService>.Instance, World.LogLanguageLocalizer,
-                new DaoTransactionScope(context), World.CharacterDao, World.AccountDao,
-                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
-                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
-                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance));
+                World.Create<ISaveService>(), World.Create<GameObject.Services.ShellOptionService.ShellOptionService>());
         }
 
         [TestMethod]
@@ -221,6 +222,46 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task AcceptingSomeoneWhoStartedAnotherTradeSaysSo()
+        {
+            await RequesterAsksForATrade();
+            var other = await World.CreateSessionAsync();
+            Assert.IsTrue(Exchange.OpenExchange(Requester.Character, other.Character));
+
+            await TargetAccepts();
+
+            var told = Target.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.TradingWithSomeoneElse, told.Message);
+            CollectionAssert.AreEqual(new object[] { Requester.Character.Name }, told.Game18NArguments.ToArray());
+            Assert.IsFalse(Target.Character.InExchange);
+        }
+
+        [TestMethod]
+        public async Task AcceptingWhileAlreadyTradingSaysSo()
+        {
+            await RequesterAsksForATrade();
+            var other = await World.CreateSessionAsync();
+            Assert.IsTrue(Exchange.OpenExchange(Target.Character, other.Character));
+
+            await TargetAccepts();
+
+            Assert.AreEqual(Game18NConstString.AlreadyTrading, Target.LastPackets.OfType<InfoiPacket>().Single().Message);
+            Assert.IsFalse(Requester.Character.InExchange);
+        }
+
+        [TestMethod]
+        public async Task AcceptingSomeoneWhoOpenedAShopSaysSo()
+        {
+            await RequesterAsksForATrade();
+            Assert.IsTrue(Requester.Character.TryOpenShop(new Shop()));
+
+            await TargetAccepts();
+
+            Assert.AreEqual(Game18NConstString.CanNotTradeShopOwners, Target.LastPackets.OfType<InfoiPacket>().Single().Message);
+            Assert.IsFalse(Target.Character.InExchange);
+        }
+
+        [TestMethod]
         public async Task AnExpiredRequestCannotBeAccepted()
         {
             await new Spec("A request older than its lifetime can no longer be accepted")
@@ -297,6 +338,23 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task ASettledTradeRecordsWhatTheGiverGave()
+        {
+            await new Spec("A settled trade records each item, the gold and the bank gold the giver handed over")
+                .GivenAsync(ExchangeIsOpened)
+                .And(RequesterHoldsArmor)
+                .And(RequesterGoldIs_, 1_000L)
+                .And(RequesterBankGoldIs_, 5_000L)
+                .AndAsync(RequesterOffersArmorGoldAndBankUnits)
+                .WhenAsync(BothConfirm)
+                .Then(TheRequesterShouldBeRecordedGiving_, PlayerActionType.TradeItemGiven)
+                .And(TheRequesterShouldBeRecordedGiving_Of_, PlayerActionType.TradeGoldGiven, 1_000L)
+                .And(TheRequesterShouldBeRecordedGiving_Of_, PlayerActionType.TradeBankGoldGiven, 5_000L)
+                .And(TheTargetShouldBeRecordedGivingNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ANegativeGoldOfferIsRefused()
         {
             await new Spec("An exc_list with a negative gold amount is not stored")
@@ -328,6 +386,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .WhenAsync(BothConfirm)
                 .Then(RequesterBankGoldShouldBe_, 0L)
                 .And(TargetBankGoldShouldBe_, 0L)
+                .And(NothingShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -392,6 +451,31 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .And(ExchangeIsOpen)
                 .AndAsync(TheSettlementClosesTheTrade)
                 .And(RequesterReceivedNoFailure)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AConfirmationWaitingForThePartnersPacketLetsTheMapRunIt()
+        {
+            await new Spec("A confirmation waiting for a partner packet that needs the map lets the map run it")
+                .GivenAsync(ExchangeIsOpened)
+                .AndAsync(TargetConfirms)
+                .And(ATargetPacketHoldsItsLockAndWaitsForTheMap)
+                .WhenAsync(RequesterConfirmsInAHandlerOnTheMap)
+                .Then(TheTargetPacketShouldHaveRunBeforeTheHandlerEnded)
+                .And(RequesterWasToldTheTradeSucceeded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACancellationWaitingForThePartnersPacketLetsTheMapRunIt()
+        {
+            await new Spec("A cancellation waiting for a partner packet that needs the map lets the map run it")
+                .GivenAsync(ExchangeIsOpened)
+                .And(ATargetPacketHoldsItsLockAndWaitsForTheMap)
+                .WhenAsync(RequesterCancelsInAHandlerOnTheMap)
+                .Then(TheTargetPacketShouldHaveRunBeforeTheHandlerEnded)
+                .And(NoExchangeIsOpen)
                 .ExecuteAsync();
         }
 
@@ -543,6 +627,47 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             await _disconnect.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
+        private readonly TaskCompletionSource _handlerHoldsTheMap = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Task _targetPacket = Task.CompletedTask;
+        private bool _targetPacketRan;
+        private bool _targetPacketRanBeforeTheHandlerEnded;
+
+        private void ATargetPacketHoldsItsLockAndWaitsForTheMap()
+        {
+            var held = Target.PacketLock.AcquireAsync().AsTask();
+            Assert.IsTrue(held.IsCompleted);
+            _targetPacket = Task.Run(async () =>
+            {
+                using (await held)
+                {
+                    await _handlerHoldsTheMap.Task;
+                    await Requester.Character.MapInstance.Executor.RunAsync(() =>
+                    {
+                        _targetPacketRan = true;
+                        return Task.CompletedTask;
+                    });
+                }
+            });
+        }
+
+        private Task RequesterConfirmsInAHandlerOnTheMap() => InAHandlerOnTheMap(() => Requests.ConfirmAsync(Requester));
+
+        private Task RequesterCancelsInAHandlerOnTheMap() => InAHandlerOnTheMap(() => Exchange.CancelExchangeAsync(Requester));
+
+        private async Task InAHandlerOnTheMap(Func<Task> work)
+        {
+            await Requester.Character.MapInstance.Executor.RunHandlerAsync(async () =>
+            {
+                _handlerHoldsTheMap.SetResult();
+                await work();
+                _targetPacketRanBeforeTheHandlerEnded = _targetPacketRan;
+            });
+            await _targetPacket.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        private void TheTargetPacketShouldHaveRunBeforeTheHandlerEnded() =>
+            Assert.IsTrue(_targetPacketRanBeforeTheHandlerEnded);
+
         private void RequesterWasToldTheTradeSucceeded() =>
             Assert.IsTrue(Requester.LastPackets.OfType<ExcClosePacket>().Any(p => p.Type == ExchangeResultType.Success));
 
@@ -603,6 +728,23 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private void RequesterBankGoldIs_(long gold) => Requester.Character.BankGold = gold;
 
         private void RequesterGoldIs_(long gold) => Requester.Character.Gold = gold;
+
+        private Task RequesterOffersArmorGoldAndBankUnits() => Offers.OfferAsync(Requester, 1_000, 5,
+            new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Equipment, Amount = 1 } });
+
+        private void TheRequesterShouldBeRecordedGiving_(PlayerActionType type) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Requester.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == 1 && r.Action.Amount == 1 && r.Action.ItemInstanceId != null
+                && r.Action.OtherCharacterId == Target.Character.CharacterId));
+
+        private void TheRequesterShouldBeRecordedGiving_Of_(PlayerActionType type, long gold) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Requester.Character.CharacterId
+                && r.Action.Type == type && r.Action.Gold == gold && r.Action.OtherCharacterId == Target.Character.CharacterId));
+
+        private void TheTargetShouldBeRecordedGivingNothing() =>
+            Assert.AreEqual(0, World.RecordedActions().Count(r => r.CharacterId == Target.Character.CharacterId));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         private Task RequesterOffersBankUnits_(long units) => Offers.OfferAsync(Requester, 0, units, null);
 

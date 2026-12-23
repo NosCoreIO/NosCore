@@ -47,7 +47,6 @@
   "MAPTYPES_PARSED": "{0} Harita türü işlendi!",
   "MAP_DONT_EXIST": "Böyle bir harita yok!",
   "MASTER_SERVER_PING": "Ana Sunucu'ya ping gönder.",
-  "MASTER_SERVER_PING_FAILED": "Ping gönderme işlemi başarısız.",
   "MASTER_SERVER_RETRY": "Ana Sunucu'ya bağlanılamadı. {0} saniye içerisinde tekrar denenecek.",
   "MONSTERS_PARSED": "{0} Harita canavarları işlendi!",
   "NOT_IN_BLACKLIST": "Bu kullanıcı karalistende değil!",
@@ -182,5 +181,9 @@
   "TIMESPACE_BACK_HERE_SOON": "Sanırım yakında buraya geri döneceğim.",
   "HELP_COMMAND_HEADER": "-------------Komut yardımı-------------",
   "WARNING_GIVEN": "{0} uyarıldı. Bu hesaptaki uyarılar: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Hesabın moderatörlerden {0} uyarı aldı."
+  "WARNINGS_ON_ACCOUNT": "Hesabın moderatörlerden {0} uyarı aldı.",
+  "TIMESPACE_60_TITLE": "Acıların Labirenti",
+  "TIMESPACE_72_TITLE": "Erikiel'in Birliği",
+  "TIMESPACE_77_TITLE": "Seli Lusha",
+  "TIMESPACE_529_TITLE": "Basilisk'in Uzay Zamanı"
 }

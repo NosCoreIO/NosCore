@@ -189,7 +189,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void EveryMeteoriteShouldBe_FallingWith_(short vnum, short skill) =>
             Assert.IsTrue(Meteorites().All(m => m.VNum == vnum
-                && _map.EcsWorld.TryGetComponent<FallingMeteoriteComponent>(m.Entity)?.SkillVNum == skill));
+                && _map.EcsWorld.TryGetComponent<ExplosiveComponent>(m.Entity)?.SkillVNum == skill));
 
         private void TheMeteoriteShouldNotHaveStruck() =>
             _battle.Verify(b => b.StrikeAroundItselfAsync(It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never);

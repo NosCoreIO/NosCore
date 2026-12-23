@@ -1,6 +1,6 @@
 public class TimeSpace23 : TimeSpaceScript
 {
-    public TimeSpace23() : base(23, "The Kovolt Hero")
+    public TimeSpace23() : base(23, LanguageKey.TIMESPACE_23_TITLE)
     {
         Levels(33, 99);
         Start(9, 10);

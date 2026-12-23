@@ -1,6 +1,6 @@
 public class TimeSpace17 : TimeSpaceScript
 {
-    public TimeSpace17() : base(17, "Becoming a Warrior")
+    public TimeSpace17() : base(17, LanguageKey.TIMESPACE_17_TITLE)
     {
         Levels(27, 99);
         Start(7, 9);

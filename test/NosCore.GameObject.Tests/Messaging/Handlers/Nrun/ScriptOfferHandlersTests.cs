@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const long NpcId = 7142;
         private TestWorld World;
         private ClientSession Session;
-        private Mock<IQuestService> QuestService;
+        private Mock<IStoryScriptService> StoryScriptService;
         private readonly List<ScriptOfferDto> Offers =
         [
             new() { ScriptId = 12, NpcVNum = 394, RequiredScriptId = 11, LevelMinimum = 56, DialogId = 52 },
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            QuestService = World.Freeze<Mock<IQuestService>>();
+            StoryScriptService = World.Freeze<Mock<IStoryScriptService>>();
             World.Inject(Offers);
         }
 
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task PickingAChapterAsksBeforeStartingIt()
         {
-            QuestService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(true);
+            StoryScriptService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(true);
 
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, Npc(394), PickChapter(13));
 
@@ -90,18 +90,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 },
                 Question = Game18NConstString.CannotAbandonMainQuest,
             }, Session.LastPackets.OfType<QnaiPacket>().Single());
-            QuestService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
+            StoryScriptService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
         }
 
         [TestMethod]
         public async Task PickingAChapterTheCharacterCannotTakeAsksNothing()
         {
-            QuestService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(false);
+            StoryScriptService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(false);
 
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, Npc(394), PickChapter(13));
 
             Assert.IsFalse(Session.LastPackets.OfType<QnaiPacket>().Any());
-            QuestService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
+            StoryScriptService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
         }
 
         [TestMethod]
@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, Npc(394), yes);
 
-            QuestService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), 394, 13), Times.Once);
+            StoryScriptService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), 394, 13), Times.Once);
             Assert.IsFalse(Session.LastPackets.OfType<QnaiPacket>().Any());
         }
 
@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, null, PickChapter(13));
 
             Assert.IsFalse(Session.LastPackets.OfType<QnaiPacket>().Any());
-            QuestService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
+            StoryScriptService.Verify(q => q.TakeScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>(), It.IsAny<byte>()), Times.Never);
         }
 
         private static NrunPacket PickChapter(short scriptId) => new()

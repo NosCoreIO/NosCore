@@ -50,7 +50,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
             var mates = World.Freeze<Mock<NosCore.GameObject.Services.MateService.IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
             SelectPacketHandler = World.Create<SelectPacketHandler>();
@@ -103,6 +103,16 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
                 World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session));
+        }
+
+        [TestMethod]
+        public async Task SelectingTwiceLoadsTheCharacterOnce()
+        {
+            await new Spec("Selecting twice loads the character once")
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .Then(OnlyOkShouldBeSent)
+                .ExecuteAsync();
         }
 
         [TestMethod]

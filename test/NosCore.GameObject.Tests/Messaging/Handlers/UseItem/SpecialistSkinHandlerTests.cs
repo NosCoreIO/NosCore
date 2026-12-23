@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -146,7 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void CharacterIsTransformedAs_(short morph)
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             _session.Character.Morph = morph;
         }
 

@@ -4,12 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.SpeedService;
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -20,11 +17,8 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Algorithm.SpecialistPointService;
-using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -61,12 +55,12 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                     World.Create<NosCore.GameObject.Services.BattleService.BuffService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.ICardCatalog>().Object,
-                    new Mock<ISpecialistWingsService>().Object,
                     World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
-                    World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>()),
+                    World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                    World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
+                    World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock),
                 new SpecialistCardService(new SpecialistPointService()),
-                new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 TimeSpaces.Object,
                 World.WorldConfiguration);
@@ -361,10 +355,24 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
-        public async Task TransformingWhileInVehicleShouldFail()
+        public async Task ARiderCanTransform()
         {
-            await new Spec("Transforming while in vehicle should fail")
+            await new Spec("A rider gets the transformation bar")
                 .Given(CharacterIsInVehicle)
+                .And(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(CharacterHasLastSpSet)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldReceiveDelayPacket)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATransformedRiderCannotTransformBack()
+        {
+            await new Spec("A transformed rider gets off before transforming back")
+                .Given(CharacterIsTransformed)
+                .And(CharacterIsInVehicle)
                 .And(CharacterHasSpEquipped)
                 .WhenAsync(AttemptingToTransform)
                 .Then(ShouldBeRefusedInVehicle)
@@ -608,7 +616,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterIsInVehicle()
         {
-            Session.Character.IsVehicled = true;
+            Session.Character.Mount();
         }
 
         private void CharacterHasSpEquipped()
@@ -626,7 +634,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterIsTransformed()
         {
-            Session.Character.UseSp = true;
+            Session.Character.Transform();
         }
 
         private void CharacterHasSpPoints()

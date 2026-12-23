@@ -71,6 +71,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)4, (byte)0)]
+        [DataRow((byte)3, (byte)3)]
+        public void NullifyingTheShadowElementOnlySilencesShadowHits(byte element, byte expected)
+        {
+            var stats = StatsWith(element, Card(BCardEffect.NoCharacteristicValueDarkElementNullified, 0));
+
+            Assert.AreEqual(expected, ElementalDamage.HitElement(stats, new SkillInfo(0, 0, 0, 0, 0, 0, 0,
+                TargetHitType.SingleTargetHit, 1, 0, 0, element, 0, [])));
+        }
+
+        [TestMethod]
         public void AnElementalDamageChanceKeepsItsElement()
         {
             var stats = StatsWith(0,
@@ -215,6 +226,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Hit(Attacker with { DefenceIgnoredChance = [new ChanceDamage(100, 50)] }, armoured));
             Assert.AreEqual(Hit(Attacker, armoured),
                 Hit(Attacker with { DefenceIgnoredChance = [new ChanceDamage(10, 50)] }, armoured));
+        }
+
+        [TestMethod]
+        public void ASkillLetThroughByFuelIgnoresAShareOfTheDefence()
+        {
+            var armoured = Monster with { Defence = 500 };
+
+            Assert.AreEqual(Hit(Attacker, armoured) + 100,
+                World.Create<DamageCalculator>().Calculate(Attacker, armoured, Skill(0) with { DefenceIgnoredPercent = 20 }).Damage);
         }
 
         [TestMethod]

@@ -53,6 +53,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         private const short Trap = 2719;
+        private const short AimedX = 6;
+        private const short AimedY = 4;
 
         private static readonly NpcMonsterDto TrapData = new()
         {
@@ -69,6 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private TestWorld World;
         private ClientSession _session;
+        private ClientSession _opponent;
         private MapInstance _map;
         private Mate _partner;
         private MonsterComponentBundle _enemy;
@@ -258,13 +261,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ASkillDropsItsTrapOnTheCastersCell()
+        public async Task ASkillDropsItsTrapOnTheAimedCell()
         {
-            await new Spec("A skill carrying type 69 subtype 1 drops its monster on its caster's cell, on the caster's side")
+            await new Spec("A skill carrying type 69 subtype 1 drops its monster on the aimed cell, on the caster's side")
                 .Given(ThePlayerStandsAt_, (short)8, (short)9)
                 .And(TheChanceRollIs_, 99)
                 .WhenAsync(ThePlayerCastsTheTrapSkill)
-                .Then(ATrapShouldStandOnThePlayersCell)
+                .Then(ATrapShouldStandOnTheAimedCell)
                 .And(TheTrapShouldBeOnThePlayersSide)
                 .And(TheTrapShouldHaveThePlayersLevel)
                 .And(TheTrapShouldHaveAppearedToTheMap)
@@ -305,14 +308,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 {
                     Type = BCardType.CardType.FalconSkill, SubType = 11, FirstData = _trapChance, SecondData = Trap,
                 },
-            });
+            }, AimedX, AimedY);
 
         private List<MonsterComponentBundle> Traps() => _map.EnumerateMonsters().Where(m => m.VNum == Trap).ToList();
 
-        private void ATrapShouldStandOnThePlayersCell()
+        private void ATrapShouldStandOnTheAimedCell()
         {
             var trap = Traps().Single();
-            Assert.AreEqual((Player.PositionX, Player.PositionY), (trap.PositionX, trap.PositionY));
+            Assert.AreEqual((AimedX, AimedY), (trap.PositionX, trap.PositionY));
         }
 
         private void TheTrapShouldBeOnThePlayersSide()
@@ -354,6 +357,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMineNeverMisses()
+        {
+            await new Spec("A blow of the player's mine always hits")
+                .WhenAsync(ThePlayerCastsAMineSkill)
+                .Then(TheMinesShouldAlwaysHit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task AMineGoesForAnEnemyPlayer(bool hidden)
+        {
+            await new Spec("On a PvP map a mine strikes the enemy player beside it, not its owner, and leaves a hidden one alone")
+                .GivenAsync(AnEnemyPlayerStandsBesideThePlayer_, hidden)
+                .AndAsync(ThePlayerCastsAMineSkill)
+                .WhenAsync(AMineTakesItsTurn)
+                .Then(TheMineShouldHaveStruckTheEnemyPlayer_, !hidden)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ABombCardPlantsNoMine()
         {
             await new Spec("A skill carrying type 48 subtype 1, the bomb, plants no mine")
@@ -361,6 +386,43 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(_MinesShouldStandBesideThePlayer, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APartnersSummonSkillCallsAllies()
+        {
+            await new Spec("A partner's skill carrying type 26 subtype 2 calls its monster on the partner's side")
+                .WhenAsync(ThePartnerCastsASummonSkill)
+                .Then(TheSummonedShouldFightFor_, true)
+                .And(TheSummonedShouldBeThePartners)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonstersSummonSkillCallsMonsters()
+        {
+            await new Spec("A monster's skill carrying type 26 subtype 2 calls its monster on the monsters' side")
+                .WhenAsync(TheMonsterCastsASummonSkill)
+                .Then(TheSummonedShouldFightFor_, false)
+                .ExecuteAsync();
+        }
+
+        private static readonly BCardDto[] SummonSkill =
+        [
+            new() { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = MiniInferno },
+        ];
+
+        private Task ThePartnerCastsASummonSkill() => World.Create<ISummonService>().SummonAsync(Partner, SummonSkill);
+
+        private Task TheMonsterCastsASummonSkill() => World.Create<ISummonService>().SummonAsync(_enemy, SummonSkill);
+
+        private void TheSummonedShouldFightFor_(bool players)
+        {
+            var summoned = Allies().Single();
+            Assert.AreEqual(players, summoned.FightsForPlayers());
+            Assert.IsTrue(_map.LastPackets.OfType<InPacket>().Any(i => i.VisualId == summoned.VisualId));
+        }
+
+        private void TheSummonedShouldBeThePartners() => Assert.AreEqual(Partner.Entity, Allies().Single().Summoner()?.Entity);
 
         private Task ThePlayerCastsAMineSkill() => World.Create<ISummonService>().PlantMinesAsync(Player,
         [
@@ -371,6 +433,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [
             new BCardDto { Type = BCardType.CardType.SecondSpCard, SubType = 11, FirstData = 3, SecondData = FireMine },
         ]);
+
+        private async Task AnEnemyPlayerStandsBesideThePlayer_(bool hidden)
+        {
+            _enemy.IsAlive = false;
+            _map.IsPvp = true;
+            _opponent = await World.CreateSessionAsync();
+            var opponent = _opponent.Character;
+            opponent.MapInstance = _map;
+            opponent.PositionX = Player.PositionX;
+            opponent.PositionY = Player.PositionY;
+            opponent.Invisible = hidden;
+        }
+
+        private Task AMineTakesItsTurn() => Ai().TickAsync(Mines()[0]);
+
+        private void TheMineShouldHaveStruckTheEnemyPlayer_(bool struck)
+        {
+            var (owner, opponent) = (Player.VisualId, _opponent.Character.VisualId);
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(),
+                It.Is<IAliveEntity>(t => t.VisualType == VisualType.Player && t.VisualId == opponent),
+                It.IsAny<HitArguments>()), struck ? Times.Once : Times.Never);
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.Is<IAliveEntity>(t => t.VisualId == owner),
+                It.IsAny<HitArguments>()), Times.Never);
+        }
 
         private List<MonsterComponentBundle> Mines() =>
             _map.EnumerateMonsters().Where(m => m.VNum == FireMine).ToList();
@@ -384,6 +470,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(mines.TrueForAll(m => m.FightsForPlayers() && m.Summoner()?.Entity == Player.Entity));
             CollectionAssert.AreEquivalent(mines.Select(m => m.VisualId).ToList(),
                 _map.LastPackets.OfType<InPacket>().Where(i => i.VNum == FireMine.ToString()).Select(i => i.VisualId).ToList());
+        }
+
+        private void TheMinesShouldAlwaysHit()
+        {
+            var stats = World.UseReal<IBattleStatsProvider, BattleStatsProvider>().Create<IBattleStatsProvider>();
+            Assert.IsTrue(Mines().TrueForAll(m => stats.GetStats(m).GuaranteedHitChance == 100));
         }
 
         private void TheMinesShouldHaveThePlayersLevel() =>
@@ -453,14 +545,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             World.Freeze<Mock<ISkillResolver>>()
                 .Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>())).Returns(BasicAttack());
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            World.Freeze<Mock<IHitQueue>>()
-                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 1446, SuPacketHitMode.CriticalAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            World.EveryHitLands(damage: 1446, mode: SuPacketHitMode.CriticalAttack);
             return World.Create<GameObject.Services.BattleService.BattleService>()
                 .Hit(_ally, _enemy, new HitArguments { BasicAttack = true });
         }
@@ -506,15 +591,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void ThePlayerShouldNotBeAbleToAttackTheAlly() =>
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(Player, _ally));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(Player, _ally));
 
         private void TheAllyShouldNotBeAbleToAttackThePlayer() =>
-            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(_ally, Player));
+            Assert.IsFalse(GameObject.Services.BattleService.Hostility.CanAttack(_ally, Player));
 
         private void TheAllyAndTheMonsterShouldBeAbleToAttackEachOther()
         {
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_ally, _enemy));
-            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_enemy, _ally));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(_ally, _enemy));
+            Assert.IsTrue(GameObject.Services.BattleService.Hostility.CanAttack(_enemy, _ally));
         }
 
         private void TheAllyShouldHaveSwungAtTheMonster()

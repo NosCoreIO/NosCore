@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -368,7 +369,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void CharacterIsInShop()
         {
-            Session.Character.InShop = true;
+            Session.Character.Occupation = OccupationState.KeepingShop;
             Session.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
         }
@@ -377,14 +378,14 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             Session.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
-            TargetSession.Character.InShop = true;
+            TargetSession.Character.Occupation = OccupationState.KeepingShop;
         }
 
         private void TargetIsAlreadyInExchange()
         {
             Session.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
-            TargetSession.Character.Exchange = ExchangeData.Pair(TargetSession.Character.VisualId, 0).Initiator;
+            TargetSession.Character.Occupation = OccupationState.Trading;
         }
 
         private void TargetBlocksExchange()
@@ -423,9 +424,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             Session.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
-            var (own, partner) = ExchangeData.Pair(Session.Character.VisualId, TargetSession.Character.VisualId);
-            Session.Character.Exchange = own;
-            TargetSession.Character.Exchange = partner;
+            Assert.IsTrue(PlayerOccupation.TryStartTrade(Session.Character, TargetSession.Character));
             ExchangeService.Setup(x => x.CancelExchangeAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
         }
 

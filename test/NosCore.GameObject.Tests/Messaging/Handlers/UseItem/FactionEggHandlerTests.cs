@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Networking;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.Dto;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Services.FactionService;
 using NosCore.GameObject.Services.FamilyService;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.GameObject.Services.InventoryService;
@@ -59,6 +61,7 @@ public class FactionEggHandlerTests
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
         _pubSubHub = World.Freeze<Mock<IPubSubHub>>();
         World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+        World.UseReal<IFactionService, FactionService>();
         _handler = World.Create<FactionEggHandler>();
     }
 
@@ -95,7 +98,7 @@ public class FactionEggHandlerTests
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.AreEqual(target, _session.LastPackets.OfType<FsPacket>().Single().Faction);
         Assert.AreEqual(target == FactionType.Angel ? InFactionType.Angel : InFactionType.Demon,
-            _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull().Faction);
+            _session.Character.GenerateIn().InCharacterSubPacket.NotNull().Faction);
     }
 
     /// <summary>
@@ -171,14 +174,6 @@ public class FactionEggHandlerTests
     }
 
     [TestMethod]
-    public async Task TradingCharacterCannotUseEgg()
-    {
-        _session.Character.Exchange = ExchangeData.Pair(_session.Character.VisualId, 0).Initiator;
-        await UseAsync(1);
-        AssertUnchanged();
-    }
-
-    [TestMethod]
     public async Task JoiningFamilyAfterPromptPreventsChange()
     {
         await UseAsync(0);
@@ -196,6 +191,8 @@ public class FactionEggHandlerTests
         Assert.AreEqual(FactionType.Angel, _session.Character.Faction);
         Assert.AreEqual((short)0, _item.ItemInstance.Amount);
         Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(_item.Slot, _item.Type));
+        PacketAssert.AreEqual(new IvnPacket { Type = PocketType.Main, IvnSubPackets = [new IvnSubPacket { Slot = 0 }] },
+            _session.LastPackets.OfType<IvnPacket>().Single());
         await UseAsync(1);
         Assert.AreEqual(1, _session.LastPackets.OfType<FsPacket>().Count());
     }

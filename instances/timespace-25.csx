@@ -1,6 +1,6 @@
 public class TimeSpace25 : TimeSpaceScript
 {
-    public TimeSpace25() : base(25, "L'invincible Kenko")
+    public TimeSpace25() : base(25, LanguageKey.TIMESPACE_25_TITLE)
     {
         Levels(35, 99);
         Start(9, 11);

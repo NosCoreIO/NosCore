@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
@@ -488,11 +489,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ADisbandedFamilyIsGoneForEveryMember()
+        public async Task AFamilyWithMissionsUnderWayIsGoneForEveryMemberOnceDisbanded()
         {
             var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
             var family = await Harness.AddFamilyAsync(head, member);
+            await using (var seeding = Harness.Database.CreateContext())
+            {
+                var now = SystemClock.Instance.GetCurrentInstant();
+                seeding.Add(new FamilyQuestProgress { FamilyId = family.FamilyId, QuestId = WorldData.RaidMissionId, Progress = 1, ProgressedAt = now });
+                seeding.Add(new FamilyQuestContribution
+                {
+                    FamilyId = family.FamilyId, QuestId = WorldData.RaidMissionId, CharacterId = member.CharacterId, ContributedAt = now
+                });
+                await seeding.SaveChangesAsync();
+            }
+
             await using var alice = Harness.Client(head);
             await alice.EnterWorldAsync(head.Slot);
             await using var bob = Harness.Client(member);

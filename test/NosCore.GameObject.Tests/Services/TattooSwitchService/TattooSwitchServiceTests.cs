@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,9 +65,9 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task ACrystalMovesTheTattooToTheChosenLoaAtItsLevel()
         {
             await new Spec("A Loa Switch Crystal on a +4 bear tattoo gives a lion tattoo at +4 and is used up")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)4)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)4)
                 .And(TheCharacterHas_, Crystal)
-                .WhenAsync(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
+                .When(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
                 .Then(TheCharacterShouldWear_AtLevel_, AttackStance, (byte)4)
                 .And(TheCharacterShouldNotWear_, SpikyLeather)
                 .And(TheSwitchedMessageShouldName_, AttackStance.SkillVNum)
@@ -78,9 +79,9 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task AScrollGivesThePickedSkillOfTheSameLoa()
         {
             await new Spec("A Tattoo Switch Scroll gives the bear skill picked in its window, at the old level")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)2)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)2)
                 .And(TheCharacterHas_, Scroll)
-                .WhenAsync(Switching_To_, TattooChangeType.Skill, (short?)MalleablePelt.SkillVNum)
+                .When(Switching_To_, TattooChangeType.Skill, (short?)MalleablePelt.SkillVNum)
                 .Then(TheCharacterShouldWear_AtLevel_, MalleablePelt, (byte)2)
                 .And(_Left, Scroll, 0)
                 .ExecuteAsync();
@@ -90,9 +91,9 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task AScrollRefusesASkillOfAnotherLoa()
         {
             await new Spec("A Tattoo Switch Scroll cannot pick a lion skill for a bear tattoo")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)2)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)2)
                 .And(TheCharacterHas_, Scroll)
-                .WhenAsync(Switching_To_, TattooChangeType.Skill, (short?)LionClaws.SkillVNum)
+                .When(Switching_To_, TattooChangeType.Skill, (short?)LionClaws.SkillVNum)
                 .Then(TheCharacterShouldWear_AtLevel_, SpikyLeather, (byte)2)
                 .And(NothingShouldBeSent)
                 .And(_Left, Scroll, 1)
@@ -103,9 +104,9 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task ARandomScrollNeverGivesTheSameSkillBack()
         {
             await new Spec("The random scroll picks among the other bear skills only")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
                 .And(TheCharacterHas_, RandomScroll)
-                .WhenAsync(Switching_To_, TattooChangeType.RandomSkill, (short?)null)
+                .When(Switching_To_, TattooChangeType.RandomSkill, (short?)null)
                 .Then(TheCharacterShouldWear_AtLevel_, Cower, (byte)1)
                 .And(TheCharacterShouldNotWear_, SpikyLeather)
                 .And(_Left, RandomScroll, 0)
@@ -116,10 +117,10 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task ACrystalCannotGiveALoaAlreadyWorn()
         {
             await new Spec("With a lion tattoo already worn, the bear tattoo cannot move to the lion loa")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
-                .AndAsync(TheCharacterWears_AtLevel_, LionClaws, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
+                .And(TheCharacterWears_AtLevel_, LionClaws, (byte)0)
                 .And(TheCharacterHas_, Crystal)
-                .WhenAsync(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
+                .When(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
                 .Then(TheMessageShouldBe_, Game18NConstString.AlreadyHaveTatooType)
                 .And(TheCharacterShouldWear_AtLevel_, SpikyLeather, (byte)1)
                 .And(_Left, Crystal, 1)
@@ -130,10 +131,10 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task NothingSwitchesWhileASkillCoolsDown()
         {
             await new Spec("A character whose skill is cooling down keeps the tattoo and the crystal")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
                 .And(TheCharacterHas_, Crystal)
                 .And(ASkillIsCoolingDown)
-                .WhenAsync(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
+                .When(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
                 .Then(TheMessageShouldBe_, Game18NConstString.SkillNeedToBeOffToChangeTattoo)
                 .And(TheCharacterShouldWear_AtLevel_, SpikyLeather, (byte)1)
                 .And(_Left, Crystal, 1)
@@ -144,10 +145,10 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task NothingSwitchesWhileTransformed()
         {
             await new Spec("A character transformed into a specialist keeps the tattoo and the scroll")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
                 .And(TheCharacterHas_, RandomScroll)
                 .And(TheCharacterIsTransformed)
-                .WhenAsync(Switching_To_, TattooChangeType.RandomSkill, (short?)null)
+                .When(Switching_To_, TattooChangeType.RandomSkill, (short?)null)
                 .Then(TheMessageShouldBe_, Game18NConstString.CannotUseThisItemWhileTransformed)
                 .And(TheCharacterShouldWear_AtLevel_, SpikyLeather, (byte)1)
                 .And(_Left, RandomScroll, 1)
@@ -158,8 +159,8 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         public async Task NothingSwitchesWithoutTheItem()
         {
             await new Spec("Without the switch item nothing happens")
-                .GivenAsync(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
-                .WhenAsync(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
+                .Given(TheCharacterWears_AtLevel_, SpikyLeather, (byte)1)
+                .When(Switching_To_, TattooChangeType.Loa, (short?)LionCast)
                 .Then(NothingShouldBeSent)
                 .And(TheCharacterShouldWear_AtLevel_, SpikyLeather, (byte)1)
                 .ExecuteAsync();
@@ -171,12 +172,8 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         private static Item Switch(short vnum, ItemEffectType effect) =>
             new() { VNum = vnum, Type = NoscorePocketType.Main, Effect = effect };
 
-        private async Task TheCharacterWears_AtLevel_(SkillDto tattoo, byte level)
-        {
-            var skillService = World.Create<NosCore.GameObject.Services.SkillService.SkillService>();
-            await skillService.LearnTattooAsync(Session.Character, tattoo);
-            await skillService.SetTattooLevelAsync(Session.Character.Skills[tattoo.SkillVNum], level);
-        }
+        private void TheCharacterWears_AtLevel_(SkillDto tattoo, byte level) =>
+            World.Create<NosCore.GameObject.Services.SkillService.SkillService>().LearnTattoo(Session.Character, tattoo, level);
 
         private void TheCharacterHas_(Item item)
         {
@@ -186,10 +183,10 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
         private void ASkillIsCoolingDown() =>
             Session.Character.PendingResets[1] = World.Clock.GetCurrentInstant() + Duration.FromSeconds(5);
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
-        private async Task Switching_To_(TattooChangeType type, short? choice) =>
-            _result = await _service.SwitchAsync(Session.Character, type, SpikyLeather.SkillVNum, choice);
+        private void Switching_To_(TattooChangeType type, short? choice) =>
+            _result = _service.Switch(Session.Character, type, SpikyLeather.SkillVNum, choice);
 
         private void TheCharacterShouldWear_AtLevel_(SkillDto tattoo, byte level) =>
             Assert.AreEqual(level, Session.Character.Skills[tattoo.SkillVNum].Level);

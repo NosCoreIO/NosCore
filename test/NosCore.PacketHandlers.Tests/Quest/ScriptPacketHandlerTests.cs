@@ -24,14 +24,14 @@ namespace NosCore.PacketHandlers.Tests.Quest
         private TestWorld World;
         private ScriptPacketHandler Handler;
         private ClientSession Session;
-        private Mock<IQuestService> QuestService;
+        private Mock<IStoryScriptService> StoryScriptService;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            QuestService = World.Freeze<Mock<IQuestService>>();
+            StoryScriptService = World.Freeze<Mock<IStoryScriptService>>();
 
             Handler = World.Create<ScriptPacketHandler>();
         }
@@ -86,7 +86,7 @@ namespace NosCore.PacketHandlers.Tests.Quest
         private void QuestServiceShouldBeCalled()
         {
             var character = Session.Character;
-            QuestService.Verify(x => x.RunScriptAsync(
+            StoryScriptService.Verify(x => x.RunScriptAsync(
                 character,
                 It.IsAny<ScriptClientPacket>()), Times.Once);
         }

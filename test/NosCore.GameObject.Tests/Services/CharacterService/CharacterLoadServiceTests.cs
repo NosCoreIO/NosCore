@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -15,13 +16,23 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.MpService;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -39,19 +50,22 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             .Where(p => p.SetMethod?.IsPublic == true)
             .ToArray();
 
+        private const short StoryQuest = 900;
+
         private TestWorld World;
         private ClientSession Session;
         private CharacterDto Stored;
         private CharacterDto? Saved;
         private IDao<CharacterQuestDto, Guid> _quests;
         private IDao<CharacterQuestObjectiveDto, Guid> _objectives;
+        private Mock<IStaticBuffService> _staticBuffs;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
 
             World.Inject(Dao<Database.Entities.Title, TitleDto, Guid>());
             _quests = Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>();
@@ -61,11 +75,12 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World.Inject(Dao<Database.Entities.Respawn, RespawnDto, long>());
             World.Freeze<Mock<IMinilandService>>().Setup(s => s.GetMiniland(It.IsAny<long>()))
                 .Returns(new GameObject.Services.MinilandService.Miniland());
-            World.Freeze<Mock<IStaticBuffService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>()))
-                .ReturnsAsync(true);
+            _staticBuffs = World.Freeze<Mock<IStaticBuffService>>();
+            _staticBuffs.Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.SaveAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(true);
             var mates = World.Freeze<Mock<IMateService>>();
             mates.Setup(s => s.LoadAsync(It.IsAny<long>())).ReturnsAsync(new List<Mate>());
-            mates.Setup(s => s.SaveAsync(It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
+            mates.Setup(s => s.SaveAsync(It.IsAny<long>(), It.IsAny<IEnumerable<Mate>>())).ReturnsAsync(true);
         }
 
         [TestMethod]
@@ -76,6 +91,28 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(LoadingAndSavingIt)
                 .Then(TheStoredRowShouldBeUnchangedExceptFor_, Array.Empty<string>())
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AModeratorIsShownWithTheSupportTagInTheirOwnLanguage()
+        {
+            Session.Account.Authority = AuthorityType.Moderator;
+            Session.Account.Language = RegionType.FR;
+
+            var player = await LoadAsync();
+
+            // The test localizer answers with the key and the language.
+            Assert.AreEqual("[SUPPORTFR]", player.NamePrefix);
+            Assert.AreEqual($"[SUPPORTFR]{player.Name}", player.GenerateIn().Name);
+        }
+
+        [TestMethod]
+        public async Task APlayerIsShownWithoutATag()
+        {
+            var player = await LoadAsync();
+
+            Assert.AreEqual(string.Empty, player.NamePrefix);
+            Assert.AreEqual(player.Name, player.GenerateIn().Name);
         }
 
         [TestMethod]
@@ -95,6 +132,22 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Assert.AreEqual(3, quest.ObjectiveProgress[KillObjective]);
             Assert.AreEqual(7, quest.RolledAmounts[KillObjective]);
             Assert.AreEqual(1, quest.Quest.QuestObjectives.Count);
+        }
+
+        [TestMethod]
+        public async Task ALoadThatFailsHalfwayLeavesTheStoredCharacterAsItWas()
+        {
+            var questId = Guid.NewGuid();
+            await StoreQuestAsync(questId, 1000, completed: false);
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.LoadSkill(It.IsAny<PlayerComponentBundle>()))
+                .ThrowsAsync(new TimeoutException());
+            World.UseReal<GameObject.Services.SaveService.ISaveService, GameObject.Services.SaveService.SaveService>();
+
+            await Assert.ThrowsExactlyAsync<TimeoutException>(LoadAsync);
+            await World.Create<SaveDisconnectHandler>().HandleDisconnectAsync(Session);
+
+            Assert.IsFalse(Session.HasPlayerEntity);
+            Assert.IsNotNull(await _quests.FirstOrDefaultAsync(q => q.Id == questId));
         }
 
         [TestMethod]
@@ -134,11 +187,108 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task AStoryQuestComesBackInTheStorySlot()
+        {
+            var story = Guid.NewGuid();
+            var other = Guid.NewGuid();
+            await StoreQuestAsync(story, StoryQuest, completed: false);
+            await StoreQuestAsync(other, 1000, completed: false);
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(CharacterQuest.StorySlot, player.Quests[story].Slot);
+            Assert.AreEqual((byte)0, player.Quests[other].Slot);
+        }
+
+        [TestMethod]
         public async Task AQuestTheDataNoLongerHasStopsTheLoad()
         {
             await StoreQuestAsync(Guid.NewGuid(), 4242, completed: false);
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(LoadAsync);
+        }
+
+        [TestMethod]
+        public async Task HpAndMpThatAPassiveSkillAddsSurviveARelog()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            var training = new SkillDto { SkillVNum = PassiveSkillVNum, SkillType = 0 };
+            World.Freeze<Mock<ISkillService>>().Setup(s => s.LoadSkill(It.IsAny<PlayerComponentBundle>()))
+                .Callback<PlayerComponentBundle>(p => p.Skills[PassiveSkillVNum] =
+                    new CharacterSkill { SkillVNum = PassiveSkillVNum, Skill = training })
+                .Returns(Task.CompletedTask);
+            UseRealVitality(new List<BuffInstance>(), Bonus(b => b.SkillVNum = PassiveSkillVNum));
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(vitals, (player.Hp, player.Mp));
+            Assert.AreEqual(vitals, (player.MaxHp, player.MaxMp));
+        }
+
+        [TestMethod]
+        public async Task HpAndMpThatALastingBuffAddsSurviveARelog()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            var buffs = new List<BuffInstance>();
+            _staticBuffs.Setup(s => s.LoadAsync(It.IsAny<PlayerComponentBundle>()))
+                .Callback(() => buffs.Add(new BuffInstance(LastingCardId, BuffType.Good, null, Instant.MinValue,
+                    Instant.MaxValue, Bonus(b => b.CardId = LastingCardId), Static: true)))
+                .Returns(Task.CompletedTask);
+            UseRealVitality(buffs);
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual(vitals, (player.Hp, player.Mp));
+        }
+
+        [TestMethod]
+        public async Task HpAndMpAboveTheMaximumAreBroughtDownToIt()
+        {
+            var vitals = await StoreFullVitalsAsync(MaxHpAndMpBonus);
+            UseRealVitality(new List<BuffInstance>());
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual((vitals.Hp - MaxHpAndMpBonus, vitals.Mp - MaxHpAndMpBonus), (player.Hp, player.Mp));
+        }
+
+        private const int MaxHpAndMpBonus = 1000;
+        private const short PassiveSkillVNum = 21;
+        private const short LastingCardId = 121;
+
+        private static BCardDto[] Bonus(Action<BCardDto> source) =>
+        [
+            Line(BCardEffect.MaxHpmpMaximumHpIncreased, source),
+            Line(BCardEffect.MaxHpmpMaximumMpIncreased, source),
+        ];
+
+        private static BCardDto Line(BCardEffect effect, Action<BCardDto> source)
+        {
+            var line = new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = MaxHpAndMpBonus };
+            source(line);
+            return line;
+        }
+
+        // Saved at full HP and MP with the bonus counted in.
+        private async Task<(int Hp, int Mp)> StoreFullVitalsAsync(int bonus)
+        {
+            var row = await OwnRowAsync();
+            row.Hp = (int)new HpService().GetHp(row.Class, row.Level) + bonus;
+            row.Mp = (int)new MpService().GetMp(row.Class, row.Level) + bonus;
+            await World.CharacterDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
+            return (row.Hp, row.Mp);
+        }
+
+        private void UseRealVitality(List<BuffInstance> activeBuffs, params BCardDto[] skillBCards)
+        {
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(activeBuffs);
+            var equipment = new EquipmentStatsService(new CardCatalog([], [], []), new EquipmentSetCatalog([], [], [], []),
+                new GameObject.Services.SpecialistCardService.SpecialistCardService(
+                    new Algorithm.SpecialistPointService.SpecialistPointService()),
+                new Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades());
+            World.Inject<IVitalityService>(new VitalityService(new HpService(), new MpService(),
+                Effects.Lasting(equipment, new PassiveSkillService(new NpcCombatCatalog([], [], skillBCards.ToList(), [], []))), buffs.Object));
         }
 
         private static readonly Guid KillObjective = Guid.NewGuid();
@@ -159,11 +309,13 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
 
         private async Task<PlayerComponentBundle> LoadAsync()
         {
+            World.Inject(new List<ScriptDto> { new() { StepType = "quest", Argument1 = StoryQuest } });
             World.Inject<IQuestCatalog>(new QuestCatalog(
                 [
                     new QuestDto { QuestId = 1000 },
                     new QuestDto { QuestId = 1001 },
                     new QuestDto { QuestId = 1002 },
+                    new QuestDto { QuestId = StoryQuest },
                     new QuestDto { QuestId = 2000, IsSecondary = true },
                 ],
                 [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }]));

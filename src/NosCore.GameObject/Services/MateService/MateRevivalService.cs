@@ -26,12 +26,15 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateRevivalService(IInventoryService inventoryService,
         IItemCatalog itemCatalog,
+        IServicePriceCatalog prices,
         ISessionRegistry sessionRegistry,
         IClock clock,
         IPartnerSpecialistService partnerSpecialistService,
@@ -41,7 +44,6 @@ namespace NosCore.GameObject.Services.MateService
         IRandomProvider random,
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
-        public const short SeedsRequired = 5;
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
 
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
@@ -66,15 +68,20 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
-            if (owner.Inventory.CountItem(seedOfPower) < SeedsRequired)
+            if (prices.Find(ServicePriceType.MateRevival) is not { } price
+                || owner.Inventory.CountItem(seedOfPower) < price.SeedsOfPower)
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadNoMorePowerSeed);
                 return;
             }
 
-            await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, SeedsRequired));
-            mate.Hp = 0;
-            mate.RevivesAt = clock.GetCurrentInstant().Plus(ReviveDelay);
+            if (!mate.TryKnockOut(clock.GetCurrentInstant().Plus(ReviveDelay)))
+            {
+                await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
+                return;
+            }
+
+            await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());
@@ -126,14 +133,12 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task ReviveAsync(PlayerComponentBundle owner, Mate mate, MapInstance mapInstance)
         {
-            mate.RevivesAt = null;
-            mate.Refill();
-            if (!mate.IsTeamMember || mate.Entity != null || owner.IsVehicled)
+            if (!mate.TryRecover() || owner.IsVehicled)
             {
                 return;
             }
 
-            var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
+            var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
             await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
             await owner.SendPacketAsync(mate.GenerateCond());
             await owner.SendPacketAsync(mate.GeneratePst());
@@ -164,7 +169,7 @@ namespace NosCore.GameObject.Services.MateService
             mate.Hp = Math.Max(1, mate.MaxHp * item.EffectValue / 100);
             if (mate.IsTeamMember)
             {
-                var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
+                var (x, y) = MatePlacement.Beside(owner, mapInstance.Map, mate);
                 await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
@@ -180,11 +185,11 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
         {
-            mate.IsTeamMember = false;
+            mate.TryGoHome();
             mate.Refill();
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPartyPanelAsync();
         }
     }
 }

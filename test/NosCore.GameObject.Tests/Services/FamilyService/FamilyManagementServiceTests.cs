@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 new() { CharacterId = DeputyId, Name = DeputyName },
                 new() { CharacterId = MemberId, Name = "Member" }
             });
-            _familyService.Setup(s => s.FindCharacterAsync(DeputyName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), DeputyName))
                 .ReturnsAsync(new CharacterDto { CharacterId = DeputyId, Name = DeputyName });
             _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
                 .ReturnsAsync(true);
@@ -256,9 +256,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task TheMemberListShowsTheLevelOfAMemberPlayingHereRatherThanTheSavedOne()
         {
             await new Spec("A member playing on this channel is listed with the level it has now")
-                .Given(TheSessionLevelledUpSinceItWasSaved)
+                .Given(TheSessionLevelledUpAndChangedClassSinceItWasSaved)
                 .WhenAsync(TheSessionAsksForTheMemberList)
-                .Then(TheMemberListShouldShowTheSessionsCurrentLevels)
+                .Then(TheMemberListShouldShowTheSessionsCurrentLevelsAndClass)
                 .ExecuteAsync();
         }
 
@@ -816,18 +816,20 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.IsFalse(members.Single(s => s.CharacterId == MemberId).IsConnected);
         }
 
-        private void TheSessionLevelledUpSinceItWasSaved()
+        private void TheSessionLevelledUpAndChangedClassSinceItWasSaved()
         {
             _session.Character.Level = 55;
             _session.Character.HeroLevel = 3;
+            _session.Character.Class = CharacterClassType.Swordsman;
         }
 
-        private void TheMemberListShouldShowTheSessionsCurrentLevels()
+        private void TheMemberListShouldShowTheSessionsCurrentLevelsAndClass()
         {
             var member = _session.LastPackets.OfType<GmbrPacket>().Single().Members.NotNull()
                 .Single(s => s.NotNull().CharacterId == _sessionId).NotNull();
             Assert.AreEqual((byte)55, member.Level);
             Assert.AreEqual((byte)3, member.HeroLevel);
+            Assert.AreEqual(CharacterClassType.Swordsman, member.Class);
         }
 
         private void TheFamilyWindowShouldBeSent()

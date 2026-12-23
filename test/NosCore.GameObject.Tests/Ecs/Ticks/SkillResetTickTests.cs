@@ -105,9 +105,22 @@ namespace NosCore.GameObject.Tests.Ecs.Ticks
             Assert.IsFalse(pet.Entity.NotNull().PendingResets.ContainsKey(1), "the reset is still claimed");
         }
 
-        private async Task<Mate> PetOutAsync()
+        [TestMethod]
+        public async Task APartnersSkillSlotIsResetOnItsOwnersPartnerBar()
         {
-            var mate = TestMates.Pet(Session.Character.CharacterId);
+            var partner = await MateOutAsync(TestMates.Partner(Session.Character.CharacterId));
+            partner.Entity.NotNull().PendingResets[2] = Now;
+
+            await Tick.TickAsync(Session.Character.MapInstance, Now);
+
+            PacketAssert.AreEqual(new PsrPacket { Type = 2 }, Session.LastPackets.OfType<PsrPacket>().Single());
+            Assert.IsFalse(Session.LastPackets.OfType<PetsrPacket>().Any(), "a partner's slot is not on the pet's bar");
+        }
+
+        private Task<Mate> PetOutAsync() => MateOutAsync(TestMates.Pet(Session.Character.CharacterId));
+
+        private async Task<Mate> MateOutAsync(Mate mate)
+        {
             Session.Character.Mates[mate.MateTransportId] = mate;
             await mate.SpawnAsync(Session.Character, Session.Character.MapInstance, 5, 5, World.Create<PartnerSkillCatalog>());
             return mate;

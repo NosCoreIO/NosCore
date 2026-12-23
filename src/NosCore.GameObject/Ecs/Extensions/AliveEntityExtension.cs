@@ -319,21 +319,24 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static PairyPacket GeneratePairy(this IAliveEntity aliveEntity, WearableInstance? fairy)
+        public static PairyPacket GeneratePairy(this PlayerComponentBundle player)
         {
-            var isBuffed = fairy != null && aliveEntity.HasFairyElementBuff();
+            var look = player.Look;
             return new PairyPacket
             {
-                VisualType = aliveEntity.VisualType,
-                VisualId = aliveEntity.VisualId,
-                FairyMoveType = fairy == null ? 0 : 4,
-                Element = fairy?.Item?.Element ?? 0,
-                ElementRate = (fairy?.ElementRate ?? 0) + (fairy?.Item?.ElementRate ?? 0),
-                Morph = (fairy?.Item?.Morph ?? 0) + (isBuffed ? 5 : 0)
+                VisualType = VisualType.Player,
+                VisualId = player.VisualId,
+                FairyMoveType = look.FairyMoveType,
+                Element = look.FairyElement,
+                ElementRate = look.FairyElementRate,
+                Morph = look.FairyMorph
             };
         }
 
         // A buff that raises the worn fairy's element shows the fairy in its boosted look.
+        public static int FairyMorph(this IAliveEntity aliveEntity, WearableInstance? fairy) =>
+            fairy == null ? 0 : fairy.Item.Morph + (aliveEntity.HasFairyElementBuff() ? 5 : 0);
+
         public static bool HasFairyElementBuff(this IAliveEntity aliveEntity)
         {
             var buffs = aliveEntity is PlayerComponentBundle ? aliveEntity.BuffState() : null;
@@ -397,17 +400,17 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         public static CModePacket GenerateCMode(this IAliveEntity aliveEntity)
         {
-            var isPlayer = aliveEntity.VisualType == VisualType.Player;
+            var look = (aliveEntity as PlayerComponentBundle?)?.Look;
             return new CModePacket
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Morph = aliveEntity is PlayerComponentBundle { InMonsterForm: true } player ? player.MonsterMorph : aliveEntity.Morph,
-                MorphUpgrade = aliveEntity.MorphUpgrade,
-                MorphDesign = aliveEntity.MorphDesign,
-                MorphBonus = isPlayer ? aliveEntity.MorphBonus : null,
-                Size = isPlayer ? aliveEntity.Size : null,
-                MorphSkin = isPlayer ? (short)0 : null
+                Morph = look?.Morph ?? aliveEntity.Morph,
+                MorphUpgrade = look?.MorphUpgrade ?? aliveEntity.MorphUpgrade,
+                MorphDesign = look?.MorphDesign ?? aliveEntity.MorphDesign,
+                MorphBonus = look == null ? null : aliveEntity.MorphBonus,
+                Size = look?.Size,
+                MorphSkin = look?.WingSkinMorph
             };
         }
 
@@ -453,22 +456,22 @@ namespace NosCore.GameObject.Ecs.Extensions
             return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateTp()) ?? Task.CompletedTask;
         }
 
-        public static GuriForcedMovePacket GenerateForcedMove(this IAliveEntity aliveEntity, ForcedMoveKind kind) => new()
+        public static GuriForcedMovePacket GenerateForcedMove(this IAliveEntity aliveEntity, byte speed, short? chargeSpeed = null) => new()
         {
             VisualType = aliveEntity.VisualType,
             VisualId = aliveEntity.VisualId,
             X = aliveEntity.PositionX,
             Y = aliveEntity.PositionY,
-            Unknown6 = kind == ForcedMoveKind.Pull ? (byte)4 : (byte)2,
-            Unknown8 = kind == ForcedMoveKind.Charge ? (short)11 : null,
+            Unknown6 = speed,
+            Unknown8 = chargeSpeed,
             IsPlayer = aliveEntity.VisualType == VisualType.Player,
         };
 
-        public static Task ForceMoveAsync(this IAliveEntity aliveEntity, short x, short y, ForcedMoveKind kind)
+        public static Task ForceMoveAsync(this IAliveEntity aliveEntity, short x, short y, byte speed, short? chargeSpeed = null)
         {
             aliveEntity.PositionX = x;
             aliveEntity.PositionY = y;
-            return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateForcedMove(kind)) ?? Task.CompletedTask;
+            return aliveEntity.MapInstance?.SendPacketAsync(aliveEntity.GenerateForcedMove(speed, chargeSpeed)) ?? Task.CompletedTask;
         }
 
         public static EffectPacket GenerateEff(this IAliveEntity aliveEntity, int effectid)

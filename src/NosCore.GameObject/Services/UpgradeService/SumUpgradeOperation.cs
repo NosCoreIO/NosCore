@@ -24,15 +24,16 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // Combines two boots or two gloves: on success the source gains the target's upgrade plus one
 // and both resistances; on failure both are lost. Gold and sand are spent either way.
 [UsedImplicitly]
-public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         IItemCatalog itemCatalog, ISumService sumService)
-    : UpgradeOperation(inventoryService, random)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.SumResistance;
 
@@ -80,7 +81,7 @@ public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRan
             Source: source,
             Target: target,
             GoldCost: sumService.GetPrice((byte)level),
-            MaterialCosts: new[] { new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.RiverSand), (short)sumService.GetSandCost((byte)level)) },
+            MaterialCosts: new[] { MaterialCost.Of(itemCatalog, MaterialType.RiverSand, (short)sumService.GetSandCost((byte)level)) },
             ExtraData: level);
     }
 

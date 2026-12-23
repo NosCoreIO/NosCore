@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -15,6 +16,8 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -76,14 +79,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AFalconSkillHideHidesItsBearerToo()
+        [DataRow(BCardEffect.FalconSkillHide)]
+        [DataRow(BCardEffect.FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked)]
+        public async Task TheOtherHidingEffectsHideTheirBearerToo(BCardEffect effect)
         {
             await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = HideCardId, Duration = 50 },
-                new List<BCardDto> { new() { Type = BCardEffect.FalconSkillHide.Type(), SubType = BCardEffect.FalconSkillHide.SubType() } },
+                new List<BCardDto> { new() { Type = effect.Type(), SubType = effect.SubType() } },
                 _session.Character);
             await _handler.Handle(new HiddenChangedEvent(_session.Character));
 
             Assert.IsTrue(_session.Character.Invisible);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SpecialActionsHide, false)]
+        [DataRow(BCardEffect.FalconSkillHide, true)]
+        [DataRow(BCardEffect.FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked, true)]
+        public async Task BeingStruckOnlyEndsTheHideEffect(BCardEffect effect, bool staysHidden)
+        {
+            await HideAsync(effect);
+
+            await _buffs.RevealStruckAsync(_session.Character);
+
+            Assert.AreEqual(staysHidden, _buffs.IsHidden(_session.Character));
+            Assert.AreEqual(staysHidden ? 0 : 1, LinesRead(Game18NConstString.HidingCancelAfterBeingAttacked));
+        }
+
+        [TestMethod]
+        public async Task AttackingFromHidingTellsTheAttackerItEnded()
+        {
+            await HideAsync();
+
+            await _buffs.RevealAttackerAsync(_session.Character);
+            await _buffs.RevealAttackerAsync(_session.Character);
+
+            Assert.IsFalse(_buffs.IsHidden(_session.Character));
+            Assert.AreEqual(1, LinesRead(Game18NConstString.HidingCancelAfterAttacking));
         }
 
         [TestMethod]
@@ -115,10 +146,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_buffs.HasBuff(_session.Character, OtherCardId));
         }
 
-        private async Task HideAsync()
+        private int LinesRead(Game18NConstString line) =>
+            _session.LastPackets.OfType<SayiPacket>().Count(p => p.Type == SayColorType.Yellow && p.Message == line);
+
+        private async Task HideAsync(BCardEffect effect = BCardEffect.SpecialActionsHide)
         {
             await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = HideCardId, Duration = 50 },
-                new List<BCardDto> { new() { Type = BCardEffect.SpecialActionsHide.Type(), SubType = BCardEffect.SpecialActionsHide.SubType() } },
+                new List<BCardDto> { new() { Type = effect.Type(), SubType = effect.SubType() } },
                 _session.Character);
             await _handler.Handle(new HiddenChangedEvent(_session.Character));
         }

@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -14,5 +15,7 @@ public interface IBlacklistCacheService
 {
     Task<IReadOnlyList<CharacterRelationStatus>> GetBlacklistedAsync(long characterId);
 
-    void Invalidate(long characterId);
+    // Reads the character's blacklist from the master and keeps it on the character for as long as
+    // it is online here, so the checks made for every line said near it stay on this server.
+    Task<IReadOnlyList<CharacterRelationStatus>> RefreshAsync(PlayerComponentBundle character);
 }

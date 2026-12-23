@@ -8,15 +8,14 @@ using NosCore.GameObject.Services.AuthService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.WebApi.Authentication;
 using NosCore.Shared.Authentication;
-using NosCore.Shared.Configuration;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -25,16 +24,15 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
-using TwoFactorAuthNet;
 
 namespace NosCore.WebApi.Controllers
 {
     [ApiController]
     [Route("api/v1/auth/thin")]
     [Route("api/[controller]")]
-    public class AuthController(IOptions<WebApiConfiguration> apiConfiguration, IDao<AccountDto, long> accountDao,
+    public class AuthController(JwtSigning signing, IDao<AccountDto, long> accountDao,
             ILogger<AuthController> logger, IHasher hasher, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IAuthHub authHub)
+            IAuthHub authHub, IClock clock)
         : Controller
     {
         [AllowAnonymous]
@@ -50,13 +48,15 @@ namespace NosCore.WebApi.Controllers
             }
 
             var account = await accountDao.FirstOrDefaultAsync(s => s.Name == session.Identity);
-            if (account == null || !account.MatchesPassword(hasher, session.Password))
+            var address = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+            if (account == null
+                || !await authHub.RedeemPasswordAsync(account.Name, address, account.MatchesPassword(hasher, session.Password)))
             {
                 return BadRequest(logLanguage[LogLanguageKey.AUTH_INCORRECT]);
             }
 
-            var tfa = new TwoFactorAuth();
-            if (!string.IsNullOrEmpty(account.MfaSecret) && !tfa.VerifyCode(account.MfaSecret, session.Mfa))
+            if (!string.IsNullOrEmpty(account.MfaSecret)
+                && !await authHub.RedeemMfaCodeAsync(account.Name, MfaCode.SliceOf(account.MfaSecret, session.Mfa, clock.GetCurrentInstant())))
             {
                 return BadRequest(logLanguage[LogLanguageKey.MFA_INCORRECT]);
             }
@@ -81,7 +81,7 @@ namespace NosCore.WebApi.Controllers
                 Subject = claims,
                 Issuer = JwtSigning.Issuer,
                 Audience = JwtSigning.Audience,
-                SigningCredentials = new SigningCredentials(JwtSigning.Key(hasher, apiConfiguration.Value), SecurityAlgorithms.HmacSha256Signature)
+                SigningCredentials = new SigningCredentials(signing.Key, SecurityAlgorithms.HmacSha256Signature)
             });
             logger.LogInformation(logLanguage[LogLanguageKey.AUTH_API_SUCCESS],
                 session.Identity, platformGameAccountId, session.Locale);

@@ -28,6 +28,7 @@ public class TimeSpace9 : TimeSpaceScript
         Levels(18, 99);
         Start(8, 8);
         Requires(1012, 1);
+        RequiresCleared(6);
         Lives(4);
         Clock(TimeSpan.FromSeconds(500));
         Objective(ObjectiveKind.KillMonster, 109, 1);
@@ -72,10 +73,14 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | Call | Meaning |
 |---|---|
 | `Levels(min, max)`, `Start(x, y)`, `Requires(vnum, n)`, `Lives(n)` | Who may enter, where they land (each entry draws its own walkable cell within 4 of the start cell, so give the centre of the area), the stone's price, deaths the party can afford |
+| `RequiresCleared(id)` | Only a player who has finished that other time-space may enter |
 | `Solo()` | Entered alone: a player still in a group is told so and stays outside |
 | `Clock(length)` | The run's clock, started as the first player enters |
 | `Objective(kind, vnum, n)` | A goal in the mission window; the exit stays shut until every one is met |
+| `KillAllMonsters()` | Adds "kill every monster" to the mission window, ticked by the step `CompleteKillAll()` |
+| `ProtectNpc(announcesFall)` | Shows "protect the NPC" in the mission window. With `announcesFall`, its fall shows the failed-mission line before the score |
 | `Reward`, `Draw`, `Special` | The reward chest |
+| `RecordCost(gold)` | Lets a player pay that much gold at the entrance to try for the time-space's record |
 | `GoldPerKill(n)`, `Reputation(n)` | The chest's gold for each monster the run killed (it may carry a fraction, the total being rounded down), also shown on the score, and the reputation it pays |
 | `Room(map, x, y)` | A room, at its place on the mission map |
 | `After(elapsed, step)` | A step that long after the run started |
@@ -99,6 +104,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `KeysAnywhere(vnum, n)` | That many keys, each on its own walkable cell picked anew for each run, such as a choice between two keys |
 | `KeyAt(at, vnum)` | A key on a fixed cell |
 | `ClearedAfter(kills, vnum)` | The room counts as cleared once that many of its monsters of that vnum fall |
+| `ClearedAfterTargets(kills)` | The room counts as cleared once that many of its `Target()` monsters fall |
 | `Exit(at, locked)` | The way out, at most one per room, with `OnReached(step)`; reaching it wins the run, or with `WinsAfterDialog(id)` opens that talk and wins once it is closed |
 | `OnEnter(step)` | The first time anyone enters |
 | `OnCleared(step)` | When its last monster falls |
@@ -117,12 +123,24 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `At(x, y)` | A fixed cell |
 | `Anywhere()` | A walkable cell picked on each spawn, away from the doors |
 | `Around(x, y, radius)` | A walkable cell picked on each spawn, within radius of the cell |
+| `Near(vnum, radius)` | Within radius of where the living monster of that kind stands as it spawns |
+| `OnAPlayer(radius)` | Within radius of a player of the room still on their feet, picked on each spawn |
+| `AtOneOf(cells…)` | One of those cells, picked on each spawn |
 | `Count(n)` | That many copies, each placed on its own, so two may share a cell |
+| `CountOneOf(a, b, …)` | One of those counts, picked on each spawn |
+| `Target()` | One of those a `ClearedAfterTargets` locker counts |
+| `SummonsWithin(radius)` | How far from itself the monsters its own skills bring in may appear |
 | `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog, until the room's own `Dialog(dialog)` is closed |
+| `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
+| `OnFirstHit(step)` | Once, on the first hit it survives |
+| `OnFirstKill(step)` | Once, as it first fells a player, one of their mates or an NPC |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
+| `Boss()` | Shows its HP bar to the players in its room |
+| `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
+| `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
@@ -160,6 +178,19 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
+| `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
+| `Every(interval, round, from, spread)` | From this event on, a round every interval for the rest of the run, the first one `from` from now (one interval by default); with a `spread`, each gap is drawn within that much either side of the interval; a round's own `After` steps count from that round, and a round written `(r, n) =>` is told its number from 0 |
+| `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
+| `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
+| `TeleportRandomPlayers(count, to, says)` | Moves that many players of the room, picked at random, alone to the cell, each saying the line |
+| `SayAs(vnum, line)` | Every living monster of that kind in the room speaks the line |
+| `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
+| `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
+| `squad.OnRouted(step)` | Each time every monster of a call has fallen |
+| `TeamPortal(at, arrival)` | A raid portal inside the room: whoever steps on it brings everyone in the room, with their team mates, to the arrival cell |
+| `Throw(around, spread, piles…)` | Throws the piles up to spread cells around that cell |
+| `Cast(vnum, skill)` | Every living monster of that kind casts that skill on its next move |
+| `Leap(vnum, skill)`, `MarkLanding(vnum, effect)`, `Land(vnum)` | A monster leaves the ground winding the skill up and cannot be hit, the cell it will come down on is shown, then it lands there and the skill strikes |
 | `In(room)` | The same verbs, acting in another room |
 | `ClockScale` | How many times longer the run's clock is: 2 in Loser Mode, for a line that names the time added |
 
@@ -208,34 +239,33 @@ The four Glacernon boss raids (`act4-<raid>`) share one timeline, so they derive
 instead: the constructor passes the rooms, start cell, boss door, boss and reward, and the script only
 supplies its entrance monsters, where the boss door lands players and each wave of guards.
 
-From `instances/raid-ginseng.csx`:
+A seal raid described room by room derives from `BossRaidScript`, which takes its id, title and boss. It is
+declared like a time-space, with `Teams(min, max)`, `HelperReward(vnum, amount)`, `AlsoStart(x, y)` (another start cell the members are dealt
+between), `WinsPerDay(n)`, `HudValue(n)`, `InAct6()`, `Loot(spread, piles…)` and
+`Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used; `QuietGate` opens it
+without the door line) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
+so each round lands somewhere new. From `instances/raid-draco.csx`:
 
 ```csharp
-public GinsengRaid()
+lair.OnEnter(fight =>
 {
-    Definition = InstanceDefinitionBuilder.Named(1, "raid-ginseng", "raid-ginseng")
-        .WithBoss(Ginseng)
-        .ForLevels(40, 59)
-        .ForTeams(5, 15)
-        .Requiring(1128, 1)
-        .StartingAt(23, 179)
-        .WithRoom(2521, out _field, 0, 1)
-        .WithRoom(2522, out _farm, 0, 0)
-        .WithReward(4685, 1)
-        .WithHelperReward(2320, 1)
-        .WithReputation(1200)
-        .Build();
-}
-
-public override void OnFirstEnter(IInstanceRun run)
-{
-    run.StartClock(TimeSpan.FromHours(2));
-    run.SpawnPortal(_field, new Spot(31, 13), _farm, new Spot(31, 57));
-    run.SetTargetLocker(_field, MonsterGoal);
-    run.SetMonsterLocker(_farm, 1, Ginseng);
-    // ...
-}
+    var guards = fight.Squad(Monster(FlameGiant).Anywhere().Count(10), Monster(LavaSpirit).Anywhere().Count(10));
+    fight.Every(LeapEvery, from: FirstLeap, round: leap => leap
+        .Leap(LordDraco, Leap)
+        .After(TimeSpan.FromSeconds(2), e => e.Spawn(Monster(Fireball).Anywhere().Count(20)))
+        .After(TimeSpan.FromSeconds(4), e => e.Call(guards))
+        .After(TimeSpan.FromSeconds(7), e => e.MarkLanding(LordDraco, LandingMark))
+        .After(TimeSpan.FromSeconds(8.65), e => e.Land(LordDraco).Cast(LordDraco, AfterLanding)));
+});
 ```
+
+`RequiresWornAmulet(vnum, refusal)` turns away a member not wearing the amulet. Every seal raid derives from
+`BossRaidScript`.
+
+The Moritius ships (`moritius-ship-mukrash`, `moritius-ship-saint-maria`) derive from `MoritiusShipScript`,
+which counts the crossing down every ten seconds. The other ships (`act4-ship`, `act5-ship`) derive from `ShipScript`, which takes the time the ship sails and gives
+the departure warnings.
 
 ### Who starts a script
 
@@ -245,6 +275,7 @@ public override void OnFirstEnter(IInstanceRun run)
 | `raid-*` | A raid gate; `RaidGateScripts` in the parser names the script each gate runs, by the gate's map and cell |
 | `act4-<raid>` | `Act4RaidService`, for each family of the side whose raid opened, through the gate on Glacernon's raid map |
 | `act4-ship`, `act5-ship` | The ship services, on their departure schedule |
+| `moritius-ship-*` | `MoritiusShipService`, for each passenger as they board |
 | `instant-combat`, `ice-breaker`, `land-of-death`, `talent-arena`, `rainbow-battle`, `sheep-farm`, `bushi-king-defence` | Their event service, at the times listed under `Events` in `configuration/world.yml`, or a GM's `$Event` |
 
 The `Events` list is per channel. An event starts at the times of day in `At`, or every `Every`
@@ -259,6 +290,7 @@ from midnight shifted by `Offset`, and announces itself with a countdown first.
 | `Requiring(vnum, n)`, `RequiringCleared(timeSpaceId)` | What entering costs or needs |
 | `RequiringWornAmulet(vnum, refusal)` | An amulet every member must wear to take part, and the line a player without it is shown |
 | `StartingAt(x, y)`, `AlsoStartingAt(x, y)` | Where the players land in the first room; a raid deals its members in joining order between the start cells |
+| `BoardedOn(x, y, width, height)` | The part of a ship's deck its passengers board on |
 | `WithBoss(vnum)` | The monster a raid team's call for members names the raid by |
 | `WithRaidHudValue(value)` | The last number of the raid's `raidbf` and `raidmbf` banners |
 | `InAct6(raidfPackets)` | An Act 6 raid, which closes its members' team window before moving them in |
@@ -286,7 +318,8 @@ and `OnTimeout`.
 | Members | For |
 |---|---|
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
-| `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
+| `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
+| `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
 | `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
 | `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
 | `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc`, `RandomCell` | Levers, switches, fixed NPCs and the walkable cells to put them on |
@@ -301,8 +334,16 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 |---|---|
 | `IsBoss` | Shows its HP bar to the team |
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
-| `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
+| `SummonSpread` | How far from itself the monsters its own skills bring in may appear |
 | `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
+| `OrderedSkills` | Skills of its own the monster never picks by itself: it casts one only when `Cast` or `Leap` names it |
+| `Sounds` | By skill, a `SkillSounds(atCast, atBlow)`: the sounds played around the monster as that skill's cast begins and as its blow lands |
+
+A leap is three steps the script times itself. `Leap(room, vnum, skill)` has the monster wind the skill
+up at whoever it is fighting; from then on it does nothing, cannot be hit and is dropped as a target.
+`MarkLanding(room, vnum, effect)` settles the landing on the cell that player stands on at that moment
+and shows it with a ground effect. `Land(room, vnum)` puts the monster there and has the skill strike
+around it. `Cast(room, vnum, skill)` only asks for a skill on the monster's next move.
 
 `Say(room, vnum, line)` has every living monster of that vnum in the room speak a line, and
 `TeleportRandomPlayers` takes a line each player it moves says over their own head.

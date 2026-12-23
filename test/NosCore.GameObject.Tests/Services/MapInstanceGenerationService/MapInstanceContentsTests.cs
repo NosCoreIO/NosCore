@@ -18,8 +18,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
 {
@@ -42,10 +40,9 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                     NameI18NKey = "testMap",
                     Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 },
                 },
-                Guid.NewGuid(), false, MapInstanceType.NormalInstance, World.MapItemProvider.NotNull(),
+                Guid.NewGuid(), false, MapInstanceType.NormalInstance,
                 NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
-                World.SessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                World.SessionGroupFactory, World.SessionRegistry);
             map.LoadMonsters(
                 new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1 }, new() { MapMonsterId = 2, VNum = 1 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10 } }));

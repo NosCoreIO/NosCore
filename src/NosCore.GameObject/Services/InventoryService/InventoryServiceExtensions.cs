@@ -35,11 +35,15 @@ namespace NosCore.GameObject.Services.InventoryService
         // Takes the amount from as many stacks as it needs, never from what is worn, and returns
         // the refresh for every stack it touched.
         public static List<IvnPacket> RemoveItemAmountByVNum(this IInventoryService inventoryService, InventoryHolder holder,
-            int vNum, int amount)
+            int vNum, int amount) =>
+            inventoryService.RemoveItemAmount(holder, item => item.ItemVNum == vNum, amount);
+
+        public static List<IvnPacket> RemoveItemAmount(this IInventoryService inventoryService, InventoryHolder holder,
+            Func<IItemInstance, bool> matches, int amount)
         {
             var packets = new List<IvnPacket>();
             var stacks = holder.Inventory.Values
-                .Where(s => s.Type != NoscorePocketType.Wear && s.ItemInstance?.ItemVNum == vNum)
+                .Where(s => !s.Type.IsWorn() && s.ItemInstance is { } item && matches(item))
                 .OrderBy(s => s.Type).ThenBy(s => s.Slot)
                 .ToList();
             foreach (var stack in stacks)

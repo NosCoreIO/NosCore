@@ -39,7 +39,7 @@ namespace NosCore.Parser.Tests
             "END";
 
         private TestWorld World;
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private IDao<QuestObjectiveDto, Guid> _objectives;
         private IDao<QuestQuestRewardDto, Guid> _questRewards;
 
@@ -58,13 +58,11 @@ namespace NosCore.Parser.Tests
             World.Inject<IDao<QuestRewardDto, short>>(rewards);
             await rewards.TryInsertOrUpdateAsync(new[] { new QuestRewardDto { QuestRewardId = 4 }, new QuestRewardDto { QuestRewardId = 6 } }).OrThrowAsync();
 
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             await File.WriteAllTextAsync(Path.Combine(_folder, "quest.dat"), QuestFile);
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         private Task ImportAsync() => World.Create<QuestParser>().ImportQuestsAsync(_folder);
 

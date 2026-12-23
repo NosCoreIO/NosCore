@@ -28,7 +28,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 mate.LastAttack = clock.GetCurrentInstant();
             }
 
-            if (evt.Killed || evt.Target is not PlayerComponentBundle target || !target.IsSitting)
+            // Closing the shop is what stands its owner up.
+            if (evt.Killed || evt.Target is not PlayerComponentBundle target || !target.IsSitting || target.InShop)
             {
                 return Task.CompletedTask;
             }

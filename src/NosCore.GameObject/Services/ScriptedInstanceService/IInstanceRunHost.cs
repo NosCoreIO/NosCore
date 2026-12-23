@@ -37,6 +37,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task EndedAsync(ScriptedInstanceRun run, EndStateType state);
 
+        // The run's rooms are gone, whether or not it ever ended; whatever the host keeps for it can go too.
+        Task ClosedAsync(ScriptedInstanceRun run) => Task.CompletedTask;
+
         Task ReturnAsync(ClientSession session);
 
         // How long the players stay after any ending but a timeout before they are sent back.
@@ -59,6 +62,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // Every tick from the start, including after the run has ended while its players wait to be sent back.
         Task HudTickAsync(ScriptedInstanceRun run) => Task.CompletedTask;
+
+        // A player has gone from the run while it is under way, by any way out or by disconnecting.
+        Task PlayerLeftAsync(ScriptedInstanceRun run, long characterId) => Task.CompletedTask;
 
         // A player has come into a room of the run, after what the room shows on arrival.
         Task ArrivedAsync(ScriptedInstanceRun run, ClientSession session, int room) => Task.CompletedTask;

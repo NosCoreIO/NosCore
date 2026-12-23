@@ -13,10 +13,14 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -97,6 +101,122 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void APlayersSummonHasThePlayersFriendsForAllies()
+        {
+            var summon = SummonedByTheCaster();
+
+            var allies = _resolver.ResolveAlliesAround(summon, _map, 10);
+
+            CollectionAssert.Contains(allies.Select(a => a.VisualId).ToArray(), _bystander.Character.VisualId);
+        }
+
+        [TestMethod]
+        public void APlayersSummonLeavesThePlayersEnemiesOutOfItsAllies()
+        {
+            _map.IsPvp = true;
+            var summon = SummonedByTheCaster();
+
+            var allies = _resolver.ResolveAlliesAround(summon, _map, 10);
+
+            Assert.IsFalse(allies.Any(a => a.VisualType == VisualType.Player && a.VisualId == _bystander.Character.VisualId));
+            CollectionAssert.Contains(allies.Select(a => a.VisualId).ToArray(), _caster.Character.VisualId);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void APlayersSummonStrikesThePlayersItsOwnerFights(bool pvp)
+        {
+            _map.IsPvp = pvp;
+            var summon = SummonedByTheCaster();
+
+            var struck = _resolver.ResolveAround(summon, _map, 10);
+
+            CollectionAssert.AreEqual(pvp ? new[] { _bystander.Character.VisualId } : [],
+                struck.Where(e => e.VisualType == VisualType.Player).Select(e => e.VisualId).ToArray());
+            Assert.IsFalse(Hostility.CanAttack(summon, _caster.Character));
+            Assert.IsTrue(Hostility.IsPvp(summon, _bystander.Character));
+        }
+
+        [TestMethod]
+        public async Task APetsAlliesLeaveItsOwnersEnemiesOut()
+        {
+            _map.IsPvp = true;
+            var pet = await PetOfAsync(_caster, 1, 1);
+
+            var allies = _resolver.ResolveAlliesAround(pet, _map, 10);
+
+            CollectionAssert.AreEquivalent(new[] { _caster.Character.VisualId }, allies.Select(a => a.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task APetsGroupSkillLeavesItsOwnersEnemiesAndTheirMatesOut()
+        {
+            _map.IsPvp = true;
+            var pet = await PetOfAsync(_caster, 1, 1);
+            await PetOfAsync(_bystander, 2, 2);
+
+            var helped = _resolver.ResolveSupported(pet, pet, _map, GroupSkill());
+
+            CollectionAssert.AreEqual(
+                new[] { (VisualType.Npc, pet.VisualId), (VisualType.Player, _caster.Character.VisualId) },
+                helped.Select(e => (e.VisualType, e.VisualId)).ToArray());
+        }
+
+        [TestMethod]
+        public async Task APetMayNotSupportItsOwnersEnemy()
+        {
+            var pet = await PetOfAsync(_caster, 1, 1);
+            Assert.IsTrue(_resolver.CanSupport(pet, _bystander.Character));
+
+            _map.IsPvp = true;
+
+            Assert.IsFalse(_resolver.CanSupport(pet, _bystander.Character));
+        }
+
+        [TestMethod]
+        public void AnEnemyStaysOneWhileTheHelperCannotFight()
+        {
+            _map.IsPvp = true;
+            _caster.Character.NoAttack = true;
+
+            Assert.IsFalse(_resolver.CanSupport(_caster.Character, _bystander.Character));
+            Assert.AreEqual(1, _resolver.ResolveSupported(_caster.Character, _caster.Character, _map, GroupSkill()).Count);
+        }
+
+        [TestMethod]
+        public void MonstersOfDifferentFactionsDoNotShareTheirCards()
+        {
+            var monsters = SpawnMonsters((5, 5), (5, 6), (5, 7)).ToArray();
+            monsters[0].Faction = FactionType.Angel;
+            monsters[1].Faction = FactionType.Angel;
+            monsters[2].Faction = FactionType.Demon;
+
+            var allies = _resolver.ResolveAlliesAround(monsters[0], _map, 3);
+
+            Assert.IsTrue(allies.Any(a => a.VisualId == monsters[1].VisualId));
+            Assert.IsFalse(allies.Any(a => a.VisualId == monsters[2].VisualId));
+        }
+
+        private static SkillInfo GroupSkill() =>
+            AreaSkill() with { TargetType = SkillReach.SelfSkill, HitType = TargetHitType.SingleAoeTargetHit, TargetRange = 10 };
+
+        private async Task<MateComponentBundle> PetOfAsync(ClientSession owner, short x, short y)
+        {
+            var pet = TestMates.Pet(owner.Character.CharacterId);
+            owner.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(owner.Character, _map, x, y, World.Create<PartnerSkillCatalog>());
+            return pet.Entity.NotNull();
+        }
+
+        private MonsterComponentBundle SummonedByTheCaster()
+        {
+            var summon = SpawnMonsters((1, 1))[0];
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(_caster.Character.Entity, true, null));
+            return summon;
+        }
+
+        [TestMethod]
         public void CellsAroundTheCasterReachTowardsTheTarget()
         {
             var monsters = SpawnMonsters((0, 5), (0, 1), (0, 6));
@@ -142,6 +262,58 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEquivalent(
                 new[] { _bystander.Character.VisualId },
                 targets.Where(t => t.VisualType == VisualType.Player).Select(t => t.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task AMonstersAreaSkillHitsThePetsAndPartnersInTheArea()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            var pet = TestMates.Pet(_bystander.Character.CharacterId);
+            _bystander.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_bystander.Character, _map, 6, 6, World.Create<PartnerSkillCatalog>());
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
+
+            Assert.IsTrue(targets.Any(t => t is MateComponentBundle));
+        }
+
+        [TestMethod]
+        public void AMonstersAreaSkillHitsTheNpcsInTheArea()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, VNum = 2, MapX = 4, MapY = 4 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, AreaSkill());
+
+            Assert.IsTrue(targets.Any(t => t.VisualType == VisualType.Npc && t.VisualId == 300));
+        }
+
+        [TestMethod]
+        public void APlayersAreaSkillNeverHitsAnNpc()
+        {
+            var monsters = SpawnMonsters((5, 5));
+            _map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 300, MapId = 0, VNum = 2, MapX = 5, MapY = 6 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            var targets = _resolver.Resolve(_caster.Character, monsters[0], AreaSkill());
+
+            Assert.IsFalse(targets.Any(t => t.VisualType == VisualType.Npc));
+        }
+
+        [TestMethod]
+        public void AMonstersAreaSkillSparesItselfAndTheMonstersAroundIt()
+        {
+            var monsters = SpawnMonsters((5, 5), (5, 6), (6, 5));
+            var aroundCaster = AreaSkill() with { TargetType = 1 };
+
+            var targets = _resolver.Resolve(monsters[0], _bystander.Character, aroundCaster);
+
+            CollectionAssert.AreEquivalent(
+                new[] { (VisualType.Player, _bystander.Character.VisualId) },
+                targets.Select(t => (t.VisualType, t.VisualId)).ToArray());
         }
 
         [TestMethod]

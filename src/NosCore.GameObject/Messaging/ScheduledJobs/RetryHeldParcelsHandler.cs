@@ -6,14 +6,14 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MailService;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
     [UsedImplicitly]
-    public sealed class RetryHeldParcelsHandler(IParcelRecoveryService parcelRecovery)
+    public sealed class RetryHeldParcelsHandler(IParcelPostService parcelPost)
     {
         [UsedImplicitly]
-        public Task Handle(RetryHeldParcelsMessage _) => parcelRecovery.RetryAsync();
+        public Task Handle(RetryHeldParcelsMessage _) => parcelPost.RetryAsync();
     }
 }

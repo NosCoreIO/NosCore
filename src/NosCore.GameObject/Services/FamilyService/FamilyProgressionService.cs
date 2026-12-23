@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 await familyLogService.AddAsync(familyId, FamilyLogType.FamilyLevelUp, gain.FamilyLevel);
             }
 
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
+            await pubSubHub.AnnounceAsync(new FamilyChangedData
             {
                 FamilyId = familyId,
                 ReachedFamilyLevel = gain.LeveledUp ? gain.FamilyLevel : null,

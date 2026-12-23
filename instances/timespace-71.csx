@@ -1,6 +1,6 @@
 public class TimeSpace71 : TimeSpaceScript
 {
-    public TimeSpace71() : base(71, "Le chien noir")
+    public TimeSpace71() : base(71, LanguageKey.TIMESPACE_71_TITLE)
     {
         Levels(73, 99);
         Start(16, 16);
