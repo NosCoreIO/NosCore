@@ -465,6 +465,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheHitsOnAPlayerSentHomeByTheirFallAreForgotten()
+        {
+            _first.Character.HitList[_monster.Entity] = 5;
+            _first.Character.FirstHitCharacterId = OfflineCharacterId;
+            var mapTheyFellOn = new MapExecutor();
+
+            await mapTheyFellOn.RunHandlerAsync(() => _service.DistributeAsync(_first.Character, _monster, new Dictionary<Entity, int>()));
+
+            Assert.AreEqual(0, _first.Character.HitList.Count);
+            Assert.IsNull(_first.Character.FirstHitCharacterId);
+        }
+
+        [TestMethod]
         public async Task ANonPlayerInTheHitListEarnsNothing()
         {
             var firstId = _first.Character.VisualId;
