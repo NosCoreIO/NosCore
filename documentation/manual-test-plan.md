@@ -1378,6 +1378,10 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       and do not join
 - [ ] With a two-player team that both wear the stone, have the member take it off, then start the
       raid at the gate: it does not start and the member is told the line
+- [ ] Put the stone on: a line in the chat says how many times you can still take part in the "Glacerus the
+      Ice Cold" raid today, 5 before any win; joining a team and entering the raid show it again
+- [ ] Win it: the line says 4. After a member's fifth win of the day the gate refuses the team and that member reads
+      the yellow daily-limit line
 
 ### Dropping out of a raid while down
 
@@ -2485,8 +2489,8 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 
 ### Gold from kills
 
-Gold falls on about one open-map kill in twenty, so hunt a pack, or set the first two checks up with a local build
-whose `GoldKillLoot.ChancePercent` is 100.
+Check how often gold falls with a normal build. To check the amounts, a local build whose
+`GoldKillLoot.ChancePercent` is 100 drops it on every kill at your level.
 
 - [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your
       level drops gold about one kill in twenty, 4 to 12 per monster level
@@ -7497,9 +7501,9 @@ his `MaxHp` to see the end, keep it to see his leaps.
       he fell on, and every member still inside gets a Raid Box of Lord Draco (9871), a Draco's Claw
       (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the gate 30
       seconds later
-- [ ] A uses the seal and B joins: each reads, in the chat, a red line saying Lord Draco can be won 5 more
+- [ ] A uses the seal and B joins: B reads, in the chat, a yellow line saying Lord Draco can be won 5 more
       times today
-- [ ] On entering the cave every member reads that line again;
+- [ ] On entering the cave every member reads that line;
       after the win it says 4. After a member's fifth win of the day, starting again from the gate is
       refused with the yellow line that the raid's daily limit is reached
 - [ ] Over two runs, the fireballs and the summons land on different cells each leap and each run

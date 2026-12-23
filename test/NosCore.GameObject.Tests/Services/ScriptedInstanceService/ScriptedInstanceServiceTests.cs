@@ -112,6 +112,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARaidIsFoundByTheAmuletItAsksFor()
+        {
+            var definition = InstanceDefinitionBuilder.Named(17, "raid", "raid")
+                .RequiringWornAmulet(4504, Game18NConstString.GlacerusAmuletNeeded).Build();
+            var loader = new Mock<IInstanceScriptLoader>();
+            loader.Setup(l => l.LoadAsync("raid")).ReturnsAsync(Mock.Of<IInstanceScript>(i => i.Definition == definition));
+            var service = Create([new ScriptedInstanceDto { ScriptedInstanceId = 7, MapId = 1, Type = ScriptedInstanceType.Raid, Script = "raid" }],
+                [], new Mock<IMapInstanceGeneratorService>(), loader);
+
+            Assert.AreEqual(7, (await service.GetRaidByAmuletAsync(4504)).NotNull().ScriptedInstanceId);
+            Assert.IsNull(await service.GetRaidByAmuletAsync(4503));
+        }
+
+        [TestMethod]
         public void TheMarkerCarriesTheRowKeyTheClientWillSendBack()
         {
             var packet = Build(TimeSpace(42, 1, 10, 20, levelMinimum: 55)).GenerateWp(1, BelowEveryLevel, NoneCleared).Single();

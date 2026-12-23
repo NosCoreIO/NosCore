@@ -950,6 +950,17 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(reputation, (await LoadAsync(name)).Definition.Reputation);
 
         [TestMethod]
+        [DataRow("raid-draco", null)]
+        [DataRow("raid-glacerus", Game18NConstString.GlacerusIceCold)]
+        public async Task TheElementRaidsAreWonFiveTimesADay(string name, Game18NConstString? named)
+        {
+            var definition = (await LoadAsync(name)).Definition;
+
+            Assert.AreEqual(5, definition.WinsPerDay);
+            Assert.AreEqual(named, definition.RaidName);
+        }
+
+        [TestMethod]
         public async Task EveryoneWhoBeatsGlacerusGetsAPieceOfHisMane()
         {
             var mane = (await LoadAsync("raid-glacerus")).Definition.SpecialItems.Single();

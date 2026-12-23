@@ -726,16 +726,6 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
-        public async Task OpeningATeamTellsTheLeaderTheirWinsLeft()
-        {
-            await new Spec("Opening a team for a raid limited per day tells the leader how many wins they have left")
-                .Given(TheRaidAllows_WinsADay, WinsPerDay)
-                .WhenAsync(ATeamOf_Async, 1)
-                .Then(Player_WasToldTheyHave_WinsLeft, 0, WinsPerDay)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task JoiningATeamTellsTheJoinerTheirWinsLeft()
         {
             await new Spec("Joining a team for a raid limited per day tells the joiner how many wins they have left today")
@@ -2733,7 +2723,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 VisualType = VisualType.Player,
                 VisualId = _players[player].Character.CharacterId,
-                Type = SayColorType.Red,
+                Type = SayColorType.Yellow,
                 Message = Game18NConstString.DailyEntriesLimitInfo,
                 ArgumentType = 8,
                 Game18NArguments = { Boss, left }

@@ -6,6 +6,7 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Instances.Abstractions;
 
@@ -22,7 +23,7 @@ namespace NosCore.GameObject.Services.RaidService
         // Tells each member out of wins for the day, and returns whether any was.
         Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition);
 
-        Task TellWinsLeftAsync(ClientSession member, ScriptedInstanceDefinition definition);
+        Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition);
 
         Task CountWinAsync(ClientSession winner, ScriptedInstanceDefinition definition);
     }

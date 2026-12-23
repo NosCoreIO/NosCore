@@ -13,6 +13,7 @@ using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Instances.Abstractions;
@@ -26,8 +27,8 @@ namespace NosCore.GameObject.Services.RaidService
     public class RaidWinService(IDao<RaidWinDto, Guid> raidWinDao, IClock clock, ILogger<RaidWinService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IRaidWinService
     {
-        // The daily limit lines name the raid by its boss.
         private const byte RaidByBoss = 8;
+        private const byte RaidByText = 16;
 
         public async Task<byte> WinsLeftAsync(long characterId, short raidId, byte perDay) =>
             Left(await FindAsync(characterId, raidId), clock.GetCurrentInstant(), perDay);
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Services.RaidService
 
         public async Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition)
         {
-            if (definition is not { WinsPerDay: > 0, BossVNum: { } boss })
+            if (definition.WinsPerDay == 0)
             {
                 return false;
             }
@@ -61,20 +62,19 @@ namespace NosCore.GameObject.Services.RaidService
                 if (await WinsLeftAsync(member.Character.CharacterId, definition.Id, definition.WinsPerDay) == 0)
                 {
                     refused = true;
-                    await member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
-                        Game18NConstString.RaidEntriesLimitReached, RaidByBoss, boss, 0));
+                    await SendLimitLineAsync(member.Character, Game18NConstString.RaidEntriesLimitReached, definition, 0);
                 }
             }
 
             return refused;
         }
 
-        public async Task TellWinsLeftAsync(ClientSession member, ScriptedInstanceDefinition definition)
+        public async Task TellWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition)
         {
             if (definition is { WinsPerDay: > 0 })
             {
                 await SendWinsLeftAsync(member, definition,
-                    await WinsLeftAsync(member.Character.CharacterId, definition.Id, definition.WinsPerDay));
+                    await WinsLeftAsync(member.CharacterId, definition.Id, definition.WinsPerDay));
             }
         }
 
@@ -82,16 +82,21 @@ namespace NosCore.GameObject.Services.RaidService
         {
             if (definition is { WinsPerDay: > 0 })
             {
-                await SendWinsLeftAsync(winner, definition,
+                await SendWinsLeftAsync(winner.Character, definition,
                     await CountWinAsync(winner.Character.CharacterId, definition.Id, definition.WinsPerDay));
             }
         }
 
-        private static Task SendWinsLeftAsync(ClientSession member, ScriptedInstanceDefinition definition, byte left) =>
-            definition.BossVNum is { } boss
-                ? member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Red,
-                    Game18NConstString.DailyEntriesLimitInfo, RaidByBoss, boss, left))
-                : Task.CompletedTask;
+        private static Task SendWinsLeftAsync(PlayerComponentBundle member, ScriptedInstanceDefinition definition, byte left) =>
+            SendLimitLineAsync(member, Game18NConstString.DailyEntriesLimitInfo, definition, left);
+
+        private static Task SendLimitLineAsync(PlayerComponentBundle member, Game18NConstString line,
+            ScriptedInstanceDefinition definition, byte left) => definition switch
+            {
+                { RaidName: { } name } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByText, (short)name, left)),
+                { BossVNum: { } boss } => member.SendPacketAsync(member.GenerateSayi(SayColorType.Yellow, line, RaidByBoss, boss, left)),
+                _ => Task.CompletedTask
+            };
 
         private Task<RaidWinDto?> FindAsync(long characterId, short raidId) =>
             raidWinDao.Where(w => w.CharacterId == characterId && w.RaidId == raidId).FirstOrDefaultAsync();

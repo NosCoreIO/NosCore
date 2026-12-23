@@ -107,7 +107,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ATeamForARaidLimitedPerDayTellsEachMemberTheirWinsLeft()
+        public async Task JoiningATeamForARaidLimitedPerDayTellsTheWinsLeft()
         {
             var leaderPlayer = await Harness.AddPlayerAsync("Lead", WorldData.JellyEntrance, WorldData.RaidGateX,
                 WorldData.RaidGateY + 1, c => c.Level = WorldData.DracoLevel);
@@ -116,10 +116,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync(await Harness.AddPlayerAsync("Bob", WorldData.JellyEntrance, 22,
                 WorldData.RaidGateY + 1, c => c.Level = WorldData.DracoLevel));
 
-            var opened = leader.Mark();
             await OpenTeamAsync(leader);
-            PacketAssert.AreEqual(WinsLeft(leader.CharacterId), await leader.ExpectSinceAsync<SayiPacket>(opened,
-                p => p.Message == Game18NConstString.DailyEntriesLimitInfo, "the leader told their wins left"));
 
             var joined = bob.Mark();
             await JoinAsync(leader, bob);
@@ -131,7 +128,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             VisualType = VisualType.Player,
             VisualId = reader,
-            Type = SayColorType.Red,
+            Type = SayColorType.Yellow,
             Message = Game18NConstString.DailyEntriesLimitInfo,
             ArgumentType = 8,
             Game18NArguments = { WorldData.LordDraco, WorldData.DracoWinsPerDay }

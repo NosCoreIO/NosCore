@@ -144,11 +144,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return entrance.Logic != null;
         }
 
-        public async Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum)
+        public Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum) =>
+            FindRaidAsync(raid => raid.RequiredItems.Any(s => s.VNum == sealVNum));
+
+        public Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum) =>
+            FindRaidAsync(raid => raid.RequiredWorn?.VNum == amuletVNum);
+
+        private async Task<ScriptedInstance?> FindRaidAsync(Func<ScriptedInstanceDefinition, bool> matches)
         {
             foreach (var entrance in _byMap.Values.SelectMany(s => s).Where(s => s.Type == ScriptedInstanceType.Raid))
             {
-                if (await LoadAsync(entrance) && entrance.Definition?.RequiredItems.Any(s => s.VNum == sealVNum) == true)
+                if (await LoadAsync(entrance) && entrance.Definition is { } raid && matches(raid))
                 {
                     return entrance;
                 }
