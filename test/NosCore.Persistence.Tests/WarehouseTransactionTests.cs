@@ -147,6 +147,15 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        public async Task AMemberTakingPartOfAStackAsAnotherTakesItAllIsOnlyARefusalForOneOfThem()
+        {
+            await new Spec("One member taking a whole stack while another takes a part of it: the slower one is refused")
+                .WhenAsync(OneMemberTakesTheStackAsTheOtherTakesAPartOfIt)
+                .ThenAsync(TheBagsAndTheWarehouseHoldWhatTheyBrought)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(Weapon)]
         [DataRow(FairyBead)]
         public async Task AWithdrawnItemKeepsItsOptions(short vnum)
@@ -210,6 +219,18 @@ namespace NosCore.Persistence.Tests
             }
 
             Assert.AreEqual(0, await StoredInWarehouseAsync(), "every item was taken out in the end");
+        }
+
+        private async Task OneMemberTakesTheStackAsTheOtherTakesAPartOfIt()
+        {
+            for (var round = 0; round < Rounds; round++)
+            {
+                var member = First.Character.Inventory.CountItem(Vnum) > Deposited ? First : Second;
+                await DepositAsync(member, Deposited);
+                await Task.WhenAll(Task.Run(() => WithdrawAsync(First, Deposited)), Task.Run(() => WithdrawAsync(Second, 1)));
+                await WithdrawAsync(member, Deposited);
+                await WithdrawAsync(member, Deposited - 1);
+            }
         }
 
         private async Task TheWarehouseHolds_WithAnOption(short vnum)
