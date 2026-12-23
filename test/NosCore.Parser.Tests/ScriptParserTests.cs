@@ -61,10 +61,11 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task ARunStepWithAKnownDestinationIsStoredWithIt()
         {
-            await ImportAsync("script 1\r\n474\trun 200\r\n500\trun 9\r\n510\ttalk 200\r\n");
+            await ImportAsync("script 1\r\n474\trun 200\r\n480\trun 12\r\n500\trun 9\r\n510\ttalk 200\r\n");
 
             var stored = _scripts.LoadAll().ToDictionary(s => s.ScriptStepId);
             Assert.AreEqual(((short?)1, (short?)81, (short?)33), (stored[474].TeleportMapId, stored[474].TeleportX, stored[474].TeleportY));
+            Assert.AreEqual(((short?)20001, (short?)5, (short?)8), (stored[480].TeleportMapId, stored[480].TeleportX, stored[480].TeleportY));
             Assert.IsNull(stored[500].TeleportMapId);
             Assert.IsNull(stored[510].TeleportMapId);
         }

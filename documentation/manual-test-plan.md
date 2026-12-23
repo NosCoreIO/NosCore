@@ -191,6 +191,8 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
+      your pet beside you, before the talk about the Miniland starts
 - [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
       on about five seconds later, not ten, and sitting down or walking to an object answers all along
 - [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
