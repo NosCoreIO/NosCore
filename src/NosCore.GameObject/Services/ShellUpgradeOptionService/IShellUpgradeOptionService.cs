@@ -30,5 +30,7 @@ public interface IShellUpgradeOptionService
 
     SuSucPacket GenerateSuSuc(WearableInstance gear, OptionWindowState state = OptionWindowState.Current);
 
+    ZiSucPacket GenerateZiSuc(WearableInstance gear, OptionWindowState state = OptionWindowState.Current);
+
     ScComplPacket GenerateScCompl(WearableInstance gear, EquipmentOptionDto option, Game18NConstString message);
 }

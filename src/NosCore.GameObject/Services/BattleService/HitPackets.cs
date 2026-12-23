@@ -106,9 +106,9 @@ public static class HitPackets
         var attackerClass = origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer;
         if (DamageCalculator.KindOf(skill, attackerClass) == AttackKind.Ranged)
         {
-            return SuPacketHitMode.MissAoe;
+            return SuPacketHitMode.RangedMiss;
         }
 
-        return inArea ? SuPacketHitMode.ReflectionAoeMiss : SuPacketHitMode.Miss;
+        return inArea ? SuPacketHitMode.MeleeMissAoe : SuPacketHitMode.Miss;
     }
 }

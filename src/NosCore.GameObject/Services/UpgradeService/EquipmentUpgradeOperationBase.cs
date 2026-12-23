@@ -53,6 +53,10 @@ public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryS
 
     protected abstract bool IsProtected { get; }
 
+    public override MaterialType? WindowScroll => IsProtected ? ProtectionScroll : null;
+
+    protected override ShopContType? RepeatedAs => ShopContType.EquipmentUpgrade;
+
     protected virtual MaterialType ProtectionScroll => MaterialType.EquipmentProtectionScroll;
 
     protected virtual int GoldAndCellaDivisor => 1;

@@ -209,6 +209,7 @@ public sealed class ItemInfoService(
             Price = item.Price,
             TradeRestriction = TradeRestriction(costume),
             RemainingHours = RemainingHours(costume),
+            AppearanceVNum = costume.AppearanceVNum ?? 0,
         };
     }
 
@@ -231,6 +232,7 @@ public sealed class ItemInfoService(
             Price = item.Price,
             TradeRestriction = TradeRestriction(costume),
             RemainingHours = RemainingHours(costume),
+            AppearanceVNum = costume.AppearanceVNum ?? 0,
         };
     }
 

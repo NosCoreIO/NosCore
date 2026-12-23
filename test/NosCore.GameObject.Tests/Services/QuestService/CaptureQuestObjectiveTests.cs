@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task TamingAPetOfTheStarRatingCountsForATamingQuest()
         {
             await new Spec("Taming a pet of the star rating a taming quest asks for counts and keeps the pet")
-                .Given(CharacterHasQuest_Needing_Of_, UnnamedQuestTypes.TamePets, 2, OneStar)
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
                 .WhenAsync(Taming_With_, ChickenVNum, 1)
                 .Then(ObjectiveShouldBeAt_, 1)
                 .And(QuestShouldBeOpen)
@@ -268,7 +268,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task TamingTheLastPetCompletesATamingQuest()
         {
             await new Spec("Taming the last pet completes a taming quest")
-                .Given(CharacterHasQuest_Needing_Of_, UnnamedQuestTypes.TamePets, 1, TwoStars)
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 1, TwoStars)
                 .WhenAsync(Taming_With_, MothVNum, 2)
                 .Then(QuestShouldBeComplete)
                 .And(CharacterShouldHave_PetsOf_, 1, MothVNum)
@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task ATamingQuestIgnoresAnotherStarRating()
         {
             await new Spec("A taming quest ignores a pet of another star rating")
-                .Given(CharacterHasQuest_Needing_Of_, UnnamedQuestTypes.TamePets, 2, OneStar)
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
                 .WhenAsync(Taming_With_, MothVNum, 2)
                 .Then(ObjectiveShouldBeAt_, 0)
                 .And(CharacterShouldHave_PetsOf_, 1, MothVNum)
@@ -290,7 +290,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task AnOrdinaryCaptureDoesNotCountForATamingQuest()
         {
             await new Spec("Only a Pet Trainer's taming counts for a taming quest, not the capture skill")
-                .Given(CharacterHasQuest_Needing_Of_, UnnamedQuestTypes.TamePets, 2, OneStar)
+                .Given(CharacterHasQuest_Needing_Of_, QuestType.TamePets, 2, OneStar)
                 .WhenAsync(Capturing_, ChickenVNum)
                 .Then(ObjectiveShouldBeAt_, 0)
                 .ExecuteAsync();

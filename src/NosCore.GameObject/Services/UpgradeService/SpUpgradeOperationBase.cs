@@ -48,6 +48,8 @@ public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
 
     protected abstract bool IsProtected { get; }
 
+    protected override ShopContType? RepeatedAs => ShopContType.SpecialistUpgrade;
+
     protected override Game18NConstString SuccessMessage => Game18NConstString.UpgradeSuccessful;
 
     protected override Game18NConstString FailureMessage => IsProtected

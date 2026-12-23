@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.TimesSpace => true,
             Packets.Enumerations.QuestType.CollectMapEntity => true,
             Packets.Enumerations.QuestType.FlowerQuest => true,
-            UnnamedQuestTypes.TamePets => true,
+            Packets.Enumerations.QuestType.TamePets => true,
             _ => false
         };
 

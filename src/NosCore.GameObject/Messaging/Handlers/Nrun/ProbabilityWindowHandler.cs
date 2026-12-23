@@ -12,6 +12,8 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -59,8 +61,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             return session.SendPacketAsync(new WopenPacket
             {
                 Type = (WindowType)type,
+                Argument = ScrollArgument(character, type),
             });
         }
+
+        // The place of the window's scroll in the main pocket, from 1; 0 for a window without one.
+        private short ScrollArgument(PlayerComponentBundle character, short type) =>
+            operations.FirstOrDefault(o => (short)o.Kind == type)?.WindowScroll is { } scroll
+            && character.Inventory.GetAll().Where(i => i.Type == NoscorePocketType.Main && i.ItemInstance.Item.Material == scroll)
+                .MinBy(i => i.Slot) is { } carried
+                ? (short)(carried.Slot + 1)
+                : (short)0;
 
         private NpcDialogWindow? DialogWindowFor(byte shopType, short type)
         {

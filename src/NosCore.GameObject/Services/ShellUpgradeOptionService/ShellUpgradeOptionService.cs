@@ -75,6 +75,19 @@ public sealed class ShellUpgradeOptionService(IShellUpgradeService shellUpgradeS
         };
     }
 
+    public ZiSucPacket GenerateZiSuc(WearableInstance gear, OptionWindowState state = OptionWindowState.Current)
+    {
+        var options = Describe(gear);
+        return new ZiSucPacket
+        {
+            State = state,
+            IsArmor = IsArmor(gear),
+            Level = gear.ShellLevel(),
+            OptionCount = (byte)options.Count,
+            Options = options.Count > 0 ? options : null,
+        };
+    }
+
     public ScComplPacket GenerateScCompl(WearableInstance gear, EquipmentOptionDto option, Game18NConstString message) => new()
     {
         OptionLevel = option.Level,

@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Services.EntityInfoService
     //                                                   (static catalog lookup, not map-scoped)
     //   req_info 13 <slot>                         -> pa_suc with the options of that fairy
     //   req_info 14 <slot>                         -> su_suc with the shell of that gear
+    //   req_info 15 <slot>                         -> zi_suc with the shell options of that gear
     //   req_info 6 <visualType> <visualId>          -> e_info for the LIVE entity on the
     //                                                   current map. TargetVNum is the
     //                                                   VisualType discriminator (1/2/3/…)
@@ -101,6 +102,19 @@ namespace NosCore.GameObject.Services.EntityInfoService
                             ?.ItemInstance is WearableInstance { EquipmentOptions.Count: > 0 } gear)
                     {
                         await session.SendPacketAsync(shellUpgradeOptions.GenerateSuSuc(gear));
+                    }
+
+                    return;
+
+                case ReqInfoType.BetOptions:
+                    if (targetVNum is >= 0 and <= short.MaxValue
+                        && session.Character.Inventory.LoadBySlotAndType((short)targetVNum, NoscorePocketType.Equipment)
+                            ?.ItemInstance is WearableInstance
+                        {
+                            Item.EquipmentSlot: EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon or EquipmentType.Armor
+                        } bet)
+                    {
+                        await session.SendPacketAsync(shellUpgradeOptions.GenerateZiSuc(bet));
                     }
 
                     return;

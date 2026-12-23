@@ -15,6 +15,10 @@ using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -43,6 +47,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             protectedUpgrade.SetupGet(o => o.Kind).Returns(UpgradePacketType.UpgradeItemProtected);
             protectedUpgrade.SetupGet(o => o.Window).Returns(NpcDialogWindow.Upgrade);
             protectedUpgrade.SetupGet(o => o.Service).Returns(NpcService.ProtectedEquipmentUpgrade);
+            protectedUpgrade.SetupGet(o => o.WindowScroll).Returns(MaterialType.EquipmentProtectionScroll);
             _handler = new ProbabilityWindowHandler(new[] { spUpgrade.Object, protectedUpgrade.Object },
                 World.NpcDialogService, World.NpcServiceCatalog);
         }
@@ -125,6 +130,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.AreEqual((WindowType)UpgradePacketType.UpgradeItemProtected, _session.LastPackets.OfType<WopenPacket>().Single().Type);
             Assert.AreEqual(TestWorld.ProtectionScrollShopType,
                 World.NpcDialogService.FindOpenShopType(_session.Character, NpcDialogWindow.Upgrade));
+        }
+
+        [TestMethod]
+        public async Task AScrollWindowNamesThePlaceOfItsScroll()
+        {
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.ShopMenu, TestWorld.ProtectionScrollShopType);
+            _session.Character.Hold(new ItemInstance(new Item
+            {
+                VNum = 1218, Type = NoscorePocketType.Main, Material = MaterialType.EquipmentProtectionScroll
+            }), NoscorePocketType.Main, 4);
+
+            await _handler.HandleAsync(_session, _session.Character,
+                new NrunPacket { Runner = NrunRunnerType.ProbabilityUIs, Type = (short)UpgradePacketType.UpgradeItemProtected });
+
+            Assert.AreEqual((short)5, _session.LastPackets.OfType<WopenPacket>().Single().Argument);
         }
 
         [TestMethod]

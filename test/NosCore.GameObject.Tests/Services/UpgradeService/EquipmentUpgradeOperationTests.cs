@@ -436,7 +436,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CellonAndGemInInventoryNoScroll)
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(ProtectedUpgradeIsExecuted)
-                .Then(SingleRejectionPacketShouldBeReturned)
+                .Then(TheMissingIngredientsShouldBeReported)
                 .ExecuteAsync();
         }
 
@@ -676,7 +676,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
-        private void SingleRejectionPacketShouldBeReturned() => Assert.AreEqual(1, _result?.Count ?? 0);
+        private void TheMissingIngredientsShouldBeReported()
+        {
+            Assert.IsTrue(_result.OfType<InfoiPacket>().Any());
+            Assert.IsTrue(_result.OfType<ShopEndPacket>().Any());
+        }
 
         private void TwoRejectionPacketsShouldBeReturned() => Assert.AreEqual(2, _result?.Count ?? 0);
 
