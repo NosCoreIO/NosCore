@@ -34,6 +34,7 @@ public sealed partial record QuestWorld(
     [
         BCardEffect.SummonsSummonUponDeath, BCardEffect.SummonsSummonUponDeathChance, BCardEffect.SummonsSummons,
         BCardEffect.SummonsSummonningChance, BCardEffect.SummonMonsterOnDefence, BCardEffect.SummonTwoMonstersOnDefence,
+        BCardEffect.CountSummon, BCardEffect.CountSummonChance, BCardEffect.SummonSkillCallAdd, BCardEffect.SummonSkillCallSecondAdd,
     ];
 
     public static async Task<QuestWorld> LoadAsync(NosCoreContext database, string instancesFolder)
@@ -53,11 +54,16 @@ public sealed partial record QuestWorld(
             .Where(o => o.Quest.QuestType == QuestType.Collect || o.Quest.QuestType == QuestType.CollectInRaid || o.Quest.QuestType == QuestType.CollectInTs)
             .Select(o => o.SecondData ?? 0).ToListAsync();
 
+        var rewards = await database.Set<QuestReward>()
+            .Where(r => r.RewardType == QuestRewardType.EtcMainItem || r.RewardType == QuestRewardType.WearItem
+                || r.RewardType == QuestRewardType.ClassItem || r.RewardType == QuestRewardType.ConsecutiveItem)
+            .Select(r => new { r.Data, r.SecondData, r.ThirdData, r.FourthData }).ToListAsync();
+
         return new QuestWorld(
             Creatures:
             [
                 .. placed, .. inScripts,
-                .. waves.Where(giver => placed.Contains(giver.NpcMonsterVNum)).Select(giver => giver.SpawnMobOrColor),
+                .. waves.Where(giver => placed.Contains(giver.NpcMonsterVNum) || inScripts.Contains(giver.NpcMonsterVNum)).Select(giver => giver.SpawnMobOrColor),
                 .. summonLines.Where(card => Summons.Contains(card.Effect())).Select(card => card.SecondData),
                 .. await database.Set<InstantCombatMonster>().Select(m => (int)m.NpcMonsterVNum).ToListAsync(),
                 .. await database.Set<ItemSummon>().Select(s => (int)s.NpcMonsterVNum).ToListAsync(),
@@ -69,7 +75,7 @@ public sealed partial record QuestWorld(
                 .. await database.Set<Drop>().Select(d => (int)d.VNum).ToListAsync(),
                 .. await database.Set<ShopItem>().Select(s => (int)s.ItemVNum).ToListAsync(),
                 .. await database.Set<RollGeneratedItem>().Select(r => (int)r.ItemGeneratedVNum).ToListAsync(),
-                .. await database.Set<QuestReward>().Select(r => r.Data).ToListAsync(),
+                .. rewards.SelectMany(r => new[] { r.Data, r.SecondData ?? 0, r.ThirdData ?? 0, r.FourthData ?? 0 }),
                 .. await database.Set<ScriptRunReward>().Select(r => (int)(r.ItemVNum ?? 0)).ToListAsync(),
                 .. await database.Set<MinigameReward>().Select(r => (int)r.ItemVNum).ToListAsync(),
                 .. await database.Set<NpcExchange>().Select(e => (int)e.ItemVNum).ToListAsync(),
@@ -91,9 +97,12 @@ public sealed partial record QuestWorld(
             .GroupBy(t => t.Key).ToDictionary(t => t.Key, t => t.First().Text);
         var quests = await database.Set<Quest>().Include(q => q.QuestObjective).AsNoTracking().ToListAsync();
 
+        var unlocks = quests.Where(q => q.RequiredQuestId != null).ToLookup(q => q.RequiredQuestId, q => q.QuestId);
+
         return quests.OrderBy(q => q.QuestId).Select(q => new CheckedQuest(q.QuestId, titles.GetValueOrDefault(q.Title, q.Title), q.QuestType,
             q.LevelMin,
-            [.. new[] { q.NextQuestId, q.SwordsmanNextQuestId, q.ArcherNextQuestId, q.MageNextQuestId, q.MartialArtistNextQuestId }.OfType<short>()],
+            [.. new[] { q.NextQuestId, q.SwordsmanNextQuestId, q.ArcherNextQuestId, q.MageNextQuestId, q.MartialArtistNextQuestId }.OfType<short>()
+                .Union(unlocks[q.QuestId])],
             q.QuestObjective.OrderBy(o => o.Position).Select(o => new QuestObjectiveDto
             {
                 FirstData = o.FirstData, SecondData = o.SecondData, ThirdData = o.ThirdData, FourthData = o.FourthData

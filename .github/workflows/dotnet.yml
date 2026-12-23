@@ -173,7 +173,7 @@ jobs:
           done <<< "$files"
           if [ "$everything" = false ]; then
             # "dependency dependent" for every project folder a project file includes something from.
-            edges=$(grep -oE 'Include="[^"]*"' src/*/*.csproj test/*/*.csproj \
+            edges=$(grep -oE 'Include="[^"]*"' src/*/*.csproj test/*/*.csproj tools/*/*.csproj \
               | awk -F: '{ split($1, path, "/"); s = $2; while (match(s, /NosCore[A-Za-z.]*\\/)) { print substr(s, RSTART, RLENGTH - 1), path[2]; s = substr(s, RSTART + RLENGTH) } }')
             affected=$(grep . <<< "$changed" | sort -u)
             while :; do

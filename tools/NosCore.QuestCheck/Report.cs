@@ -18,7 +18,8 @@ public static class Report
         # Quests that cannot be finished
 
         Written by NosCore.QuestCheck from an imported database and the scripts in `instances`. Each row is one missing thing
-        and the quests that ask for it. "Held up" counts the quests that only follow one of those.
+        and the quests that ask for it. "Held up" counts the quests that come somewhere after one of those, even when another
+        road leads to them.
         """;
 
     private static readonly (Missing Kind, string Title)[] Sections =
