@@ -1403,6 +1403,19 @@ As an Archer wearing Fire Cannoneer (911), stand among a few monsters, transform
 - [ ] Cast Bomber a third time: a new bomb is planted
 - [ ] A bomb you leave alone collapses by itself about five seconds after it appeared, hurting nobody
 
+### Dark Clones — BCard type 80 subtype 1
+
+As a Mage wearing 4491, transform, stand a few cells from a group of monsters and cast Super Abracadabra
+(1138) on one of them. The database needs the parser run again first.
+
+- [ ] The skill itself does no damage; three or four Dark Clones (2112 to 2115), all different, appear
+      within two cells of you
+- [ ] About a second later each casts one area spell at your target and collapses
+- [ ] A clone whose target is already dead goes for another monster near it; one that finds none
+      collapses by itself after about five seconds
+- [ ] Monsters the clones kill count as yours
+- [ ] Not verifiable yet: why one of the four sometimes stays away; here three or four are equally likely
+
 ### A player's summon in PvP — BCard type 26 subtype 21
 
 In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast

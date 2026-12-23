@@ -197,6 +197,7 @@ namespace NosCore.GameObject.Services.BattleService
             await PullTogetherAsync(origin, target, skill);
             await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill, target);
+            await summonService.SummonClonesAsync(origin, target, skill.SkillVnum, skill.BCards);
             return true;
         }
 
