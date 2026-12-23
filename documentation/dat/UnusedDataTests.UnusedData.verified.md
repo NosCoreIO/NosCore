@@ -170,7 +170,7 @@ Columns of the imported tables no server code reads, other than to copy the row.
 | NpcMonster | BasicHitChance, CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, DontDrainHpAfterSeconds, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, RangeThreshold, RegenerateHpOverTime, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
 | NpcMonsterSkill | Force |
 | Quest | AutoFinish, Desc, SpecialData, StartDialogId, Title |
-| QuestReward | Design, Rarity, Upgrade |
+| QuestReward | Design, Upgrade |
 | ReputationLevel | MaxReputation |
 | RespawnMapType | Name |
 | Script | Argument2, Argument3, StringArgument |
