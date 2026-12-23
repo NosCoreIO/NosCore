@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.BazaarService
     }
 
     // A seller collecting what a listing earned, and what is left of it once it sold out, expired or is withdrawn.
-    public class BazaarClaimService(IBagTransferService bag, IInventoryService inventoryService, IOptions<WorldConfiguration> configuration,
+    public class BazaarClaimService(IBagTransferService bag, IOptions<WorldConfiguration> configuration,
             IBazaarHub bazaarHub, IBazaarListingService listings, IBazaarFeeService bazaarFeeService, IBazaarListService bazaarList,
             IPlayerActionLogService playerActionLog)
         : IBazaarClaimService
@@ -45,16 +45,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
-            // Sales can still land until the claim, so the checks assume the best case for gold
-            // and the worst case for space.
-            if ((bz.ItemInstance.Amount > 0) &&
-                !inventoryService.CanAddItem(session.Character, bz.ItemInstance.ItemVNum))
-            {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
-                await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
-                return;
-            }
-
+            // Sales can still land until the claim, so the check assumes all of it sells.
             var maxGold = configuration.Value.MaxGoldAmount;
             if (session.Character.Gold + Payout(bz.BazaarItem, bz.BazaarItem.Amount) > maxGold)
             {
@@ -74,6 +65,11 @@ namespace NosCore.GameObject.Services.BazaarService
             await bazaarList.RefreshAsync(claimPacket.BazaarId);
             if (state != BagTransferState.Stored || collected == null)
             {
+                if (state == BagTransferState.NoRoom)
+                {
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
+                }
+
                 await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
                 return;
             }

@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.BazaarService
         Task BuyAsync(ClientSession session, CBuyPacket purchase);
     }
 
-    public class BazaarPurchaseService(IBagTransferService bag, IInventoryService inventoryService, IBazaarHub bazaarHub,
+    public class BazaarPurchaseService(IBagTransferService bag, IBazaarHub bazaarHub,
             IBazaarListingService listings, ILogger<BazaarPurchaseService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPubSubHub pubSubHub, ISerializer packetSerializer,
             IBazaarListService bazaarList, IPlayerActionLogService playerActionLog)
@@ -62,12 +62,6 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             var price = bz.BazaarItem.Price * purchase.Amount;
-            if (!inventoryService.CanAddItem(session.Character, bz.ItemInstance.ItemVNum))
-            {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
-                return;
-            }
-
             if (session.Character.Gold < price)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.InsufficientGoldAvailable));

@@ -198,7 +198,7 @@ namespace NosCore.GameObject.Services.ShopService
                         owner, new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [live] = amount }));
                     if (changes == null)
                     {
-                        if (!inventoryService.CanAddItem(buyer, live.ItemInstance.ItemVNum))
+                        if (inventoryService.GetFreeSlot(buyer, live.Type) == null)
                         {
                             failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
                         }

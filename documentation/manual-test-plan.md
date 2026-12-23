@@ -4563,6 +4563,8 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Open the NosBazaar at its NPC, walk away and search, list or buy: nothing happens; with a medal,
       the NosBazaar skill opens a working NosBazaar away from any NPC
 - [ ] Sit down and open the NosBazaar with a medal: the character stands up
+- [ ] Fill the Main tab, with one stack that is not full, and list part of that stack: withdrawing it,
+      or buying the same item from another player, fills the stack without an empty slot
 - [ ] Open an upgrade window (equipment upgrade, specialist upgrade, cellon) at its NPC and upgrade:
       it works; walk away first: nothing is consumed
 - [ ] Open a private shop on one character, stand next to it with another and buy: it works

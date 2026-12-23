@@ -172,6 +172,30 @@ namespace NosCore.Persistence.Tests
         }
 
         [TestMethod]
+        public async Task ABuyThatFitsOnAHeldStackNeedsNoEmptySlot()
+        {
+            await new Spec("A buy that fits on a stack already in the bag needs no empty slot")
+                .GivenAsync(TheSellerLists_Potions, Listed)
+                .And(TheBagOf_OnlyHasRoomFor_Potions, Buyer, (short)3)
+                .WhenAsync(_Buys_, Buyer, (short)3)
+                .ThenAsync(TheStoredListingHolds_, 7)
+                .And(EveryStackOf_IsFull, Buyer)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UnsoldItemsThatFitOnAHeldStackNeedNoEmptySlot()
+        {
+            await new Spec("Unsold items that fit on a stack already in the bag need no empty slot")
+                .GivenAsync(TheSellerLists_Potions, Listed)
+                .And(TheBagOf_OnlyHasRoomFor_Potions, Seller, Listed)
+                .WhenAsync(TheSellerCollects)
+                .ThenAsync(NothingIsListed)
+                .And(EveryStackOf_IsFull, Seller)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BuyersAndTheSellerActingAtOnceNeverLoseOrDoubleAnything()
         {
             await new Spec("Two buyers and the seller acting on one listing at the same moment lose and double nothing")
@@ -282,7 +306,7 @@ namespace NosCore.Persistence.Tests
             var transfer = await World.Create<BagTransferService>().PutInAsync(Buyer, async () =>
             {
                 var bought = await World.Create<BazaarListingService>().SellAsync(ListingId, Buyer.Character.CharacterId, 3, Price);
-                while (World.InventoryService.CanAddItem(Buyer.Character, Potion))
+                while (World.InventoryService.GetFreeSlot(Buyer.Character, NoscorePocketType.Main) != null)
                 {
                     World.InventoryService.AddItemToPocket(Buyer.Character, InventoryItemInstance.Create(
                         World.GenerateItemProvider().Create(Potion, World.WorldConfiguration.Value.MaxItemAmount), Buyer.Character.CharacterId));
@@ -294,6 +318,20 @@ namespace NosCore.Persistence.Tests
             Assert.AreEqual(BagTransferState.NoRoom, transfer.State);
             Assert.AreEqual(Purse, Buyer.Character.Gold);
         }
+
+        private void TheBagOf_OnlyHasRoomFor_Potions(ClientSession session, short room)
+        {
+            while (World.InventoryService.GetFreeSlot(session.Character, NoscorePocketType.Main) != null)
+            {
+                World.InventoryService.AddItemToPocket(session.Character, InventoryItemInstance.Create(
+                    World.GenerateItemProvider().Create(Potion, World.WorldConfiguration.Value.MaxItemAmount), session.Character.CharacterId));
+            }
+
+            session.Character.Inventory.Values.First().ItemInstance.Amount -= room;
+        }
+
+        private void EveryStackOf_IsFull(ClientSession session) =>
+            Assert.IsTrue(session.Character.Inventory.Values.All(i => i.ItemInstance.Amount == World.WorldConfiguration.Value.MaxItemAmount));
 
         private async Task TwoBuyersAndTheSellerKeepActingAtOnce()
         {

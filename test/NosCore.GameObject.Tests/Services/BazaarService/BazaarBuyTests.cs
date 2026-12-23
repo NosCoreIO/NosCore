@@ -117,6 +117,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Buying when inventory full should show no space")
                 .Given(InventoryIsFull)
+                .And(CharacterHasGold_, 5000L)
+                .And(TheListingSells)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(ShouldReceiveNotEnoughSpaceMessage)
                 .ExecuteAsync();
@@ -262,6 +264,10 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 BazaarId = 0, Price = 50, Amount = 1, VNum = 1012
             });
         }
+
+        private void TheListingSells() =>
+            Listings.Setup(b => b.SellAsync(0, It.IsAny<long>(), 1, 50))
+                .ReturnsAsync(World.GenerateItemProvider().Create(1012, 1));
 
         private void ShouldReceiveNotEnoughSpaceMessage()
         {
