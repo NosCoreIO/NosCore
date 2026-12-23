@@ -490,6 +490,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var back = team.Leader.Mark();
             await Harness.Stack.AdvanceClockAsync(0, SentBack);
             await BackOutsideAsync(team.Leader, back);
+            // The fallen leader is sent back first and stood up next; a seal used in between is refused.
+            await team.Leader.ExpectSinceAsync<RevivePacket>(back, p => p.VisualId == team.Leader.CharacterId, "the leader back on their feet");
 
             var sealed_ = team.Leader.Mark();
             await team.Leader.SendAsync(new UseItemPacket
