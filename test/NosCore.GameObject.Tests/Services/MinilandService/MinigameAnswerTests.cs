@@ -5,27 +5,21 @@
 //
 
 using Microsoft.EntityFrameworkCore;
-using NosCore.Dao;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
-using NosCore.Data.WebApi;
 using Moq;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -36,7 +30,6 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.Data.Enumerations.Miniland;
-using NosCore.GameObject.Services.UpgradeService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -583,7 +576,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .WhenAsync(SelectingGift_, 1)
                 .Then(RewardSlotShouldBeShown)
                 .And(ReceivedItemMessageShouldSay_, 2)
-                .And(NothingShouldGoToTheParcelBox)
+                .AndAsync(NothingShouldGoToTheParcelBoxAsync)
                 .ExecuteAsync();
         }
 
@@ -753,17 +746,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>()
                 .Any(p => p.IvnSubPackets?.Any(s => s?.VNum == 1269) == true));
 
-        private void NothingShouldGoToTheParcelBox() =>
-            _mailHub.Verify(s => s.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+        private async Task NothingShouldGoToTheParcelBoxAsync() => Assert.AreEqual(0, (await World.MailDao.LoadAllAsync()).Count);
 
         private async Task TheRewardShouldGoToTheParcelBoxAsync()
         {
             var characterId = _session.Character.CharacterId;
-            var mail = _mailHub.Invocations
-                .Where(i => i.Method.Name == nameof(IMailHub.SendMailAsync))
-                .Select(i => i.Arguments[0]).OfType<MailRequest>()
-                .Single(r => r.Mail.ReceiverId == characterId);
-            Assert.IsTrue(await IsStoredAsync(mail.Mail.ItemInstanceId, 1269, 2));
+            var mail = (await World.MailDao.LoadAllAsync()).Single(m => m.ReceiverId == characterId);
+            Assert.IsTrue(await IsStoredAsync(mail.ItemInstanceId, 1269, 2));
         }
 
         private async Task<bool> IsStoredAsync(Guid? itemInstanceId, short vnum, short amount) =>

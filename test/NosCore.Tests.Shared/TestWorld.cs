@@ -272,6 +272,7 @@ namespace NosCore.Tests.Shared
                     .Select(t => (GameObject.Services.EventService.IScheduledEvent)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
+            Fixture.UseReal<GameObject.Services.MailService.IParcelPostService, GameObject.Services.MailService.ParcelPostService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarRegisterService, GameObject.Services.BazaarService.BazaarRegisterService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarPurchaseService, GameObject.Services.BazaarService.BazaarPurchaseService>();

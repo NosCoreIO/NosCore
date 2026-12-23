@@ -20,13 +20,13 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var parcelRecoveryService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.InventoryService.IParcelRecoveryService>(serviceScope.ServiceProvider);
+            var parcelPostService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.MailService.IParcelPostService>(serviceScope.ServiceProvider);
             // The actual message body
             var retryHeldParcelsMessage = (NosCore.GameObject.Messaging.ScheduledJobs.RetryHeldParcelsMessage)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.Messaging.ScheduledJobs.RetryHeldParcelsHandler");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.Messaging.ScheduledJobs.RetryHeldParcelsHandler");
-            var retryHeldParcelsHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RetryHeldParcelsHandler(parcelRecoveryService);
+            var retryHeldParcelsHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RetryHeldParcelsHandler(parcelPostService);
             
             // The actual message execution
             await retryHeldParcelsHandler.Handle(retryHeldParcelsMessage).ConfigureAwait(false);

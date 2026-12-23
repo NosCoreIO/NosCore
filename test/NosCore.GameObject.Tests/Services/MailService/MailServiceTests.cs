@@ -4,21 +4,19 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using Json.More;
 using Json.Patch;
 using Json.Pointer;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Tests.Shared;
 using SpecLight;
-using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -80,15 +78,38 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         [TestMethod]
-        public async Task AParcelBoxNumberGivenToAnotherMailKeepsThatMail()
+        public void AParcelBoxNumberGivenToAnotherMailKeepsThatMail()
         {
             ParcelRegistry.Setup(s => s.GetMail(CharacterId, false, 1))
                 .Returns(new MailData { MailId = 1, MailDto = new MailDto { MailId = 7 } });
 
-            Assert.IsFalse(await Service.DeleteStoredMailAsync(1, CharacterId, false, storedMailId: 6));
+            Assert.IsFalse(Service.StopShowingMail(1, CharacterId, storedMailId: 6));
 
             ParcelRegistry.Verify(s => s.RemoveMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>(), out It.Ref<MailData?>.IsAny),
                 Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AMailStoredByAChannelIsShownOnce()
+        {
+            var mail = await StoredMailAsync(isSenderCopy: false);
+            var box = new ConcurrentDictionary<long, MailData>();
+            ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(box);
+            ParcelRegistry.Setup(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()))
+                .Returns((long _, bool _, MailData shown) =>
+                {
+                    shown.MailDto.BoxNumber = 4;
+                    return box.TryAdd(4, shown);
+                });
+            World.Freeze<Mock<IPubSubHub>>().Setup(s => s.GetSubscribersAsync()).ReturnsAsync([]);
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync([]);
+
+            Assert.IsTrue(await Service.ShowStoredMailAsync(mail.MailId));
+            Assert.IsTrue(await Service.ShowStoredMailAsync(mail.MailId));
+
+            Assert.AreEqual(mail.MailId, box.Single().Value.MailDto.MailId);
+            ParcelRegistry.Verify(s => s.TryAddMail(ReceiverId, false, It.IsAny<MailData>()), Times.Once);
+            Assert.AreEqual((short)4, (await World.MailDao.FirstOrDefaultAsync(s => s.MailId == mail.MailId))?.BoxNumber);
         }
 
         [TestMethod]

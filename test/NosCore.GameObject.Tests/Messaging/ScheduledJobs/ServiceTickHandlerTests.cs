@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.MailService;
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -67,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             var timeSpaces = World.Freeze<Mock<IScriptedInstanceService>>();
             var maintenance = World.Freeze<Mock<IMaintenanceService>>();
             var factionWar = World.Freeze<Mock<IFactionWarService>>();
-            var parcels = World.Freeze<Mock<IParcelRecoveryService>>();
+            var parcels = World.Freeze<Mock<IParcelPostService>>();
 
             await World.Create<TickTimeSpacesHandler>().Handle(new TickTimeSpacesMessage());
             await World.Create<TickMaintenanceHandler>().Handle(new TickMaintenanceMessage());

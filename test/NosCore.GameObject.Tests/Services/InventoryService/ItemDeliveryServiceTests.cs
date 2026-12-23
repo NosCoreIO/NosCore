@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -17,17 +18,16 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Interfaces;
 using NosCore.Data.Enumerations;
-using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.InterChannelCommunication.Messages;
-using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.InventoryService
@@ -38,8 +38,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private TestWorld World;
         private ClientSession _session;
         private Mock<IMailHub> _mail;
-        private Mock<ILogger<ItemDeliveryService>> _logger;
-        private MailRequest? _sent;
+        private Mock<ILogger<ParcelPostService>> _logger;
+        private IParcelPostService _post;
         private ItemDeliveryService _delivery;
 
         [TestInitialize]
@@ -48,11 +48,17 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _mail = World.Freeze<Mock<IMailHub>>();
-            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>()))
-                .Callback<MailRequest>(r => _sent = r).ReturnsAsync(true);
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(true);
             _mail.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
-            _logger = World.Freeze<Mock<ILogger<ItemDeliveryService>>>();
-            _delivery = World.Create<ItemDeliveryService>();
+            _logger = World.Freeze<Mock<ILogger<ParcelPostService>>>();
+            _delivery = Delivery();
+        }
+
+        private ItemDeliveryService Delivery()
+        {
+            _post = World.Create<ParcelPostService>();
+            World.Inject(_post);
+            return World.Create<ItemDeliveryService>();
         }
 
         [TestMethod]
@@ -88,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         [TestMethod]
         public async Task AFailedParcelSendKeepsTheItemAndLogsIt()
         {
-            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>())).ReturnsAsync(false);
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);
             var source = ConsumedFromAFullBag(1012, 1);
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
@@ -100,7 +106,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         [TestMethod]
         public async Task AParcelSendThatThrowsKeepsTheItemAndLogsIt()
         {
-            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>())).ThrowsAsync(new TimeoutException());
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ThrowsAsync(new TimeoutException());
             var source = ConsumedFromAFullBag(1012, 1);
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
@@ -155,12 +161,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
             items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>())).ReturnsAsync((IItemInstanceDto?)null);
-            var delivery = World.Create<ItemDeliveryService>();
+            var delivery = Delivery();
             var source = ConsumedFromAFullBag(1012, 1);
 
             await delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
-            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
             _logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((state, _) => $"{state}".Contains("PARCEL_NOT_STORED")),
                 It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
@@ -171,34 +177,27 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
             items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>())).ReturnsAsync((IItemInstanceDto?)null);
-            var held = Held();
-            var delivery = World.Create<ItemDeliveryService>();
+            var delivery = Delivery();
             var source = ConsumedFromAFullBag(1012, 1);
 
             await delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
-            var parcel = held.Single();
+            var parcel = _post.Held.Single();
             Assert.AreEqual((short)1012, parcel.Parcel.ItemVNum);
             Assert.AreEqual((short)1, parcel.Parcel.Amount);
             Assert.AreEqual(_session.Character.CharacterId, parcel.CharacterId);
-            Assert.AreEqual(parcel.Parcel.Id, parcel.Mail?.Mail.ItemInstanceId);
+            Assert.AreEqual(parcel.Parcel.Id, parcel.Mail.ItemInstanceId);
         }
 
         [TestMethod]
-        public async Task AParcelWhoseMailMayHaveGoneOutIsHeldWithoutItsMail()
+        public async Task AStoredParcelTheMasterDidNotAnswerForIsHeldToBeShown()
         {
-            var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
-            var writes = 0;
-            items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
-                .Returns((IItemInstanceDto? i) => Task.FromResult(++writes == 1 ? i : null));
-            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>())).ThrowsAsync(new TimeoutException());
-            var held = Held();
-            var delivery = World.Create<ItemDeliveryService>();
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ThrowsAsync(new TimeoutException());
             var source = ConsumedFromAFullBag(1012, 1);
 
-            await delivery.ReturnConsumedAsync(_session.Character, source, 1);
+            await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
 
-            Assert.IsNull(held.Single().Mail);
+            Assert.AreEqual((await World.MailDao.LoadAllAsync()).Single().MailId, _post.Held.Single().StoredMailId);
         }
 
         [TestMethod]
@@ -207,8 +206,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var options = World.Freeze<Mock<IDao<EquipmentOptionDto, Guid>>>();
             options.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<EquipmentOptionDto, bool>>>()))
                 .Throws(new TimeoutException());
-            var held = Held();
-            var delivery = World.Create<ItemDeliveryService>();
+            var delivery = Delivery();
             var inventory = _session.Character.Inventory;
             while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
@@ -217,11 +215,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             await delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1, 1));
 
-            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
-            var parcel = held.Single();
+            _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
+            var parcel = _post.Held.Single();
             Assert.AreEqual((short)1, parcel.Parcel.ItemVNum);
-            Assert.IsNull(parcel.Options);
-            Assert.IsNotNull(parcel.Mail);
+            Assert.IsNull(((WearableInstance)parcel.Parcel).EquipmentOptions);
         }
 
         [TestMethod]
@@ -243,7 +240,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         [TestMethod]
         public async Task ARewardWhoseParcelIsRefusedIsKeptAndLogged()
         {
-            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>())).ReturnsAsync(false);
+            _mail.Setup(m => m.ShowStoredMailAsync(It.IsAny<long>())).ReturnsAsync(false);
             FillMain();
 
             await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
@@ -263,7 +260,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             Assert.AreEqual(DeliveryResult.Refused, landed);
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
-            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
             Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace),
                 _session.LastPackets.OfType<SayiPacket>().Single());
@@ -318,7 +315,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             Assert.AreEqual(DeliveryResult.Refused, result);
             Assert.AreEqual(0, await KeptAsync(1012));
-            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            _mail.Verify(m => m.ShowStoredMailAsync(It.IsAny<long>()), Times.Never);
             PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward),
                 _session.LastPackets.OfType<InfoiPacket>().Single());
         }
@@ -383,13 +380,6 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 Enumerable.Range(0, parcels).Select(_ => new MailData { ItemInstance = new ItemInstanceDto() }).ToList());
         }
 
-        private List<HeldParcel> Held()
-        {
-            var held = new List<HeldParcel>();
-            World.Freeze<Mock<IParcelRecoveryService>>().Setup(r => r.Hold(It.IsAny<HeldParcel>())).Callback<HeldParcel>(held.Add);
-            return held;
-        }
-
         private InventoryItemInstance ConsumedFromAFullBag(short vnum, short amount)
         {
             var source = Holds(vnum, amount);
@@ -409,7 +399,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private async Task<IItemInstanceDto> ParcelAsync()
         {
-            var id = _sent?.Mail.ItemInstanceId.NotNull();
+            var id = (await World.MailDao.LoadAllAsync()).Single().ItemInstanceId;
             return (await World.ItemInstanceDao.FirstOrDefaultAsync(i => i.Id == id)).NotNull();
         }
 

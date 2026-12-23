@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: DeleteStoredMailRequestHandler533178593
+    // START: ShowStoredMailRequestHandler998729727
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class DeleteStoredMailRequestHandler533178593 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class ShowStoredMailRequestHandler998729727 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
 
-        public DeleteStoredMailRequestHandler533178593(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
+        public ShowStoredMailRequestHandler998729727(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
         {
             _serviceScopeFactory = serviceScopeFactory;
         }
@@ -22,13 +22,13 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var mailHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.MailHub>(serviceScope.ServiceProvider);
             // The actual message body
-            var deleteStoredMailRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.DeleteStoredMailRequest)context.Envelope.Message;
+            var showStoredMailRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.ShowStoredMailRequest)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.MailHubReceiver");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.MailHubReceiver");
             
             // The actual message execution
-            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.MailHubReceiver.Handle(deleteStoredMailRequest, mailHub).ConfigureAwait(false);
+            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.MailHub.MailHubReceiver.Handle(showStoredMailRequest, mailHub).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message
@@ -36,7 +36,7 @@ namespace Internal.Generated.WolverineHandlers
         }
     }
 
-    // END: DeleteStoredMailRequestHandler533178593
+    // END: ShowStoredMailRequestHandler998729727
     
     
 }

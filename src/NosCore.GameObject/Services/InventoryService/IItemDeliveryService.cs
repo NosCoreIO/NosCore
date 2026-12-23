@@ -25,8 +25,5 @@ namespace NosCore.GameObject.Services.InventoryService
         // Gives back an amount taken with TryConsume, refreshing its old slot and wherever it went;
         // when the inventory has no room it goes to the parcel box.
         Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount);
-
-        // Sends an amount of the item to the player's parcel box as a copy of its own, whatever room the bag has.
-        Task ReturnToParcelBoxAsync(PlayerComponentBundle player, IItemInstance item, short amount);
     }
 }
