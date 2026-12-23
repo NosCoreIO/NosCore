@@ -15,6 +15,7 @@ using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -66,6 +67,17 @@ public sealed class AttackBehaviour(
             return BehaviourOutcome.PassOn(target);
         }
 
+        if (skill.SkillVnum == BasicAttackKey && NeverStrikes(entity))
+        {
+            // The turn is spent all the same, so its skills are not rolled again at every tick.
+            if (ready && entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity) is { } cooldowns)
+            {
+                Stamp(entity, cooldowns, basic, basic, clock.GetCurrentInstant());
+            }
+
+            return BehaviourOutcome.PassOn(target);
+        }
+
         if (ordered != null)
         {
             entity.ForgetOrder();
@@ -74,6 +86,11 @@ public sealed class AttackBehaviour(
         await AttackAsync(entity, target, skill, basic, ordered != null);
         return BehaviourOutcome.Driven;
     }
+
+    // A rooted plant of readiness 0, such as a Pii Pod, takes blows without returning any. In a raid it does strike.
+    private static bool NeverStrikes(INonPlayableEntity entity) =>
+        entity.NpcMonster is { BasicHitChance: 0, CanWalk: false, Race: (byte)MonsterRace.LowLevel, RaceType: (byte)MonsterRaceType.Plant }
+        && entity.MapInstance?.MapInstanceType != MapInstanceType.RaidInstance;
 
     // The skill a script or a wolf's owner told the entity to cast on its next move, whatever its chance or its cooldown.
     private ChosenSkill? Ordered(INonPlayableEntity entity) =>
@@ -212,7 +229,7 @@ public sealed class AttackBehaviour(
             {
                 continue;
             }
-            if (KeptForTargetsOutOfBlowReach(sk, dto, basic, distance))
+            if (!NeverStrikes(entity) && KeptForTargetsOutOfBlowReach(sk, dto, basic, distance))
             {
                 continue;
             }
@@ -239,7 +256,7 @@ public sealed class AttackBehaviour(
     private const short UsualCastChance = 50;
 
     // A monster of the highest readiness strikes the moment its cooldown ends. The others often stand
-    // still for a second or more first. No trace shows one of readiness 0, so those do not wait.
+    // still for a second or more first. No trace shows how long one of readiness 0 waits, so those do not.
     private Duration PauseBeforeNextBlow(INonPlayableEntity entity)
     {
         var readiness = entity.NpcMonster.BasicHitChance;

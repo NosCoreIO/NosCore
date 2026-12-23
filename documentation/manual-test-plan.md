@@ -440,6 +440,8 @@ same damage means only one of the two is being read.
       often it waits one second longer, now and then two or more
 - [ ] A Flame Butterfly (371) strikes at an even pace, without those waits
 - [ ] Stand right beside a Seedle (31): it only strikes. Step three or four cells away: it uses its long-range skill
+- [ ] Attack a Hard Pii Pod (47) in NosVille Meadows with the basic attack until it breaks: it never strikes back,
+      and only the Piis that come out of it do
 
 ### A hostile monster noticing a player
 
