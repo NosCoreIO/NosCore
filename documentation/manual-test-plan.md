@@ -2299,8 +2299,12 @@ points, and a second character standing next to them.
       Spirit of Sacrifice
 - [ ] The other character's client shows Spirit of Sacrifice on your portrait when it clicks you
 - [ ] After 30 seconds Spirit of Sacrifice leaves your buff bar
-- [ ] Not verifiable yet: the blows being taken for the target, and the circle ending when the
-      target leaves its area; nothing reads the circle's damage transfer yet
+- [ ] Cast it on your own pet and let a monster hit the pet: a damage number shows on you for three
+      quarters of the blow and one on the pet for the rest, both HP bars drop by those amounts, and
+      a missed blow shows nothing on you. After 30 seconds the pet takes whole blows again
+- [ ] Cast it on yourself: a monster's blow lands on you once and in full
+- [ ] Not verifiable yet: how far the target may walk before the sharing stops, and a protector whose
+      HP is lower than the share (left at 1 HP)
 
 ### Combo attacks
 

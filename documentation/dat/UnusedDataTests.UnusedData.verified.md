@@ -116,7 +116,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 65 | 31 | FireCannoneerRangeBuffTeleportToFishingSpot | If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location. | 1 card |
 | 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |
-| 67 | 11 | DamageConvertingSkillTransferInflictedDamage | Reduces %s%% of the damage that another player within range receives. Instead you take %s%% of that player's damage. | 1 card |
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |
 | 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
