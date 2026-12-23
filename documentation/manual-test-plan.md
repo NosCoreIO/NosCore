@@ -7896,7 +7896,7 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 
 ### Sheep Farm
 
-Run `$Event SheepFarm` as a GM to skip the countdown, or wait for a quarter past an odd hour (the
+Run `$Event SheepFarm` as a GM to skip the countdown, or wait for 01:15, 04:15, 07:15 and so on, every third hour (the
 countdown starts five minutes before; from then until the raid is over `$Event SheepFarm` answers
 that the event is already running). Use at least two characters standing on a world map, one of
 them on a specialist card. The map (2009) and the sheep (monster 9) come from a parse.
@@ -7935,8 +7935,8 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
 
 ### Bushi King Defence
 
-Run `$Event BushiKingDefence` as a GM to skip the countdown, or wait for a quarter past an even hour.
-Use at least two characters standing on a world map, one of them on a specialist card; with two, one
+Run `$Event BushiKingDefence` as a GM to skip the countdown, or wait for 00:15, 03:15, 06:15 and so
+on, every third hour. Use at least two characters standing on a world map, one of them on a specialist card; with two, one
 lands on each side. The map (9307), the kings (monster 839), the soldiers (2200 to 2208), their drops
 (items 5952 to 5956) and card 386 come from a parse.
 
@@ -7978,6 +7978,44 @@ lands on each side. The map (9307), the kings (monster 839), the soldiers (2200 
 - [ ] Not verifiable yet: what happens after five minutes with both kings
       standing (here the king with more HP left wins), what the skill button does with nothing
       selected, and how a client tells the two sides' players apart
+
+### Dodge Meteor
+
+Run `$Event DodgeMeteor` as a GM to skip the countdown, or wait for 02:15, 05:15, 08:15 and so on,
+every third hour. Use at least two characters standing on a world map, one of them on a specialist
+card. The map (2004), the meteors (monsters 2116 and 2117), their skills (1264 and 1265), card 635 and
+item 5947 come from a parse.
+
+- [ ] At the slot "You can now register for the Dodge Meteor raid" shows and the question "Do you
+      want to join the Dodge Meteor raid?" opens; a character inside a time-space is not asked
+- [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it,
+      says the registration was withdrawn, and that character stays where it is
+- [ ] With one character only, the wait ends with "Not enough players registered" and nobody moves
+- [ ] With two or more, each stands on a cell of its own on the raid's map, off its specialist card,
+      in the raid's look to itself and to the others
+- [ ] "In 30 second(s) The Dodge Meteor raid starts soon" shows in yellow in the chat five seconds
+      after the arrival, then 10, 5, 3, 2 and 1
+- [ ] 37 seconds after the arrival the first meteors appear all over the map, and more every two
+      seconds: 12 of one kind and 4 of the other in the first round
+- [ ] Each meteor plays its cast 0.3 to 1.6 seconds after it appears, not all of a wave together; the
+      heavy kind goes off 1.3 seconds after its cast and the other 2.85 seconds after, and both are gone
+      at once
+- [ ] A character within four cells of a meteor going off loses half of its full HP to the common
+      kind and four fifths to the heavy kind; one five cells away loses nothing
+- [ ] A normal skill does nothing and says "Can't be used here"
+- [ ] A character with no HP left lies in its own look; three seconds later it reads "The Dodge
+      Meteor raid was not completed", receives ten of item 5947 and stands where it came from with
+      full HP, while the raid goes on for the others
+- [ ] A minute into the round the meteors stop and "The meteor comes again 10 seconds later" shows
+      in the chat and in the middle of the screen; ten seconds later they fall again, 4 more of the
+      common kind and 2 more of the heavy kind in each wave
+- [ ] A second after the second round is called over 15 of item 5947 lie on the floor, and 20 after
+      the third; walking over one and picking it up puts it in the bag
+- [ ] Move `dodge-meteor.csx` out of `instances/` and run `$Event DodgeMeteor`: no question appears
+      and the world server logs no error
+- [ ] Not verifiable yet: what a character still standing at the end receives and when the raid ends
+      for them (here after four rounds, with "successfully completed" and the same ten of item 5947),
+      how few players call the raid off, and whether the reward grows with the time survived
 
 ### Land of Death
 

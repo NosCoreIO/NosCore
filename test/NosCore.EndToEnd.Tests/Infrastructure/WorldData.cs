@@ -493,6 +493,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short BushiKing = 839;
         public const short BlueSoldier = 2200;
 
+        // The Dodge Meteor raid is played on the Instant Combat's map; its two meteors.
+        public const short MeteorField = InstantCombatArena;
+        public const short Meteor = 2116;
+        public const short HeavyMeteor = 2117;
+
         // Sells a family its warehouse, to families of the second level and above only.
         public const short FamilyManagerX = 76;
         public const short FamilyManagerY = 108;
@@ -1367,6 +1372,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedInstantCombatAsync(context);
             await SeedSheepFarmAsync(context);
             await SeedBushiKingDefenceAsync(context);
+            await SeedDodgeMeteorAsync(context);
             await SeedSampleTimeSpaceAsync(context);
             await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
@@ -1489,6 +1495,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 ItemVNum = InstantCombatPrize, Amount = InstantCombatPrizeAmount
             });
 
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedDodgeMeteorAsync(NosCoreContext context)
+        {
+            context.Add(new NpcMonster { NpcMonsterVNum = Meteor, Name = "meteor", Level = 1, MaxHp = 1000, NoticeRange = 0 });
+            context.Add(new NpcMonster { NpcMonsterVNum = HeavyMeteor, Name = "heavy meteor", Level = 1, MaxHp = 1000, NoticeRange = 0 });
             await context.SaveChangesAsync();
         }
 

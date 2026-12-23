@@ -564,6 +564,20 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ADodgeMeteorWaitsThirtyFiveSecondsAndLeavesItsEndToTheWorld()
+        {
+            var script = await LoadAsync("dodge-meteor");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            CollectionAssert.AreEqual(new[] { "countdown(1,35s)" }, run.Calls.ToArray());
+            Assert.AreEqual(0, run.Scheduled.Count);
+            Assert.AreEqual(0, run.Summoned.Count);
+            Assert.AreEqual(2004, script.Definition.Rooms.Single().VNum);
+        }
+
+        [TestMethod]
         [DataRow(10, 8 + 60 * 4)]
         [DataRow(11, 8 + 60 * 8)]
         public async Task ASheepFarmOfMoreThanTenPlayersGetsTwiceTheFlocks(int players, int sheep)

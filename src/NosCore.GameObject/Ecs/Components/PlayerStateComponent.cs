@@ -31,6 +31,8 @@ public record struct PlayerStateComponent(
     SheepFarmHunter? SheepFarm = null,
     // Set while the player is in a Bushi King Defence raid.
     BushiKingDefender? BushiKing = null,
+    // Set while the player is in a Dodge Meteor raid.
+    MeteorDodger? DodgeMeteor = null,
     string? Biography = null,
     // Failed attempts per time-space since login.
     ImmutableDictionary<short, short>? TimeSpaceFailures = null,

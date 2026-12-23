@@ -68,6 +68,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             CollectionAssert.AreEquivalent(new[]
             {
                 typeof(BushiKingJoinPacket), typeof(BushiKingQuestionPacket), typeof(SidedMonsterInPacket),
+                typeof(DodgeMeteorJoinPacket), typeof(DodgeMeteorQuestionPacket),
             }, PacketTypes.LocalVariants());
 
         [TestMethod]

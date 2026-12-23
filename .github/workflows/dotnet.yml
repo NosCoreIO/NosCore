@@ -90,6 +90,7 @@ env:
     GeneratedHandlersTests.TheHandlersInAServerProjectAreTheOnesItGenerates 25
     SheepFarmTests.APlayerWhoSaysYesIsTakenToTheFarmAndCatchesASheepThere 40
     BushiKingDefenceTests.TwoPlayersLandOnASideEachAndStrikeTheOthersSoldiers 50
+    DodgeMeteorTests.TwoPlayersAreTakenToTheMapWhereMeteorsFallAndBurst 45
   E2E_DEFAULT_SECONDS: 3
   # Each time-space of the nightly sweep, on average.
   E2E_SWEEP_SECONDS: 110

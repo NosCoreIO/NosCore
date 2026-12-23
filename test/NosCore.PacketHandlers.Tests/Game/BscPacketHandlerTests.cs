@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BushiKingDefenceService;
+using NosCore.GameObject.Services.DodgeMeteorService;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.GameObject.Services.TalentArenaService;
@@ -29,6 +30,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private Mock<IRainbowBattleService> RainbowBattle;
         private Mock<ISheepFarmService> SheepFarm;
         private Mock<IBushiKingDefenceService> BushiKing;
+        private Mock<IDodgeMeteorService> DodgeMeteor;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -39,6 +41,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             RainbowBattle = World.Freeze<Mock<IRainbowBattleService>>();
             SheepFarm = World.Freeze<Mock<ISheepFarmService>>();
             BushiKing = World.Freeze<Mock<IBushiKingDefenceService>>();
+            DodgeMeteor = World.Freeze<Mock<IDodgeMeteorService>>();
         }
 
         [TestMethod]
@@ -109,6 +112,16 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task CancellingTheDodgeMeteorWithdrawsTheSignUp()
+        {
+            await new Spec("Cancelling the Dodge Meteor raid withdraws the sign-up")
+                .WhenAsync(Cancelling_WithOption_, BscPacketType.DodgeMeteor, (byte?)null)
+                .Then(TheDodgeMeteorIsCancelled)
+                .And(TheSheepFarmIsNotCancelled)
+                .ExecuteAsync();
+        }
+
         private Task Cancelling_WithOption_(BscPacketType type, byte? option) =>
             World.Create<BscPacketHandler>().ExecuteAsync(new BscPacket { Type = type, Option = option }, Session);
 
@@ -123,6 +136,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheSheepFarmIsCancelled() => SheepFarm.Verify(s => s.CancelAsync(Session), Times.Once);
 
         private void TheBushiKingDefenceIsCancelled() => BushiKing.Verify(s => s.CancelAsync(Session), Times.Once);
+
+        private void TheDodgeMeteorIsCancelled() => DodgeMeteor.Verify(s => s.CancelAsync(Session), Times.Once);
 
         private void TheSheepFarmIsNotCancelled() =>
             SheepFarm.Verify(s => s.CancelAsync(It.IsAny<ClientSession>()), Times.Never);
