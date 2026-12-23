@@ -983,11 +983,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             // Sane defaults that produce a hit at parity under the cubic dodge curve
             // (multiplier ≈ 1 → 23% dodge). Per test overrides with `with { ... }`.
             public static CombatStats Default() => new(
-                Level: 10, HeroLevel: 0, Class: CharacterClassType.Adventurer, Morale: 10,
+                Level: 10, Class: CharacterClassType.Adventurer, Morale: 10,
                 MinHit: 10, MaxHit: 10, HitRate: 50, CriticalChance: 0, CriticalRate: 0, MeleeUpgrade: 0,
                 MinDistance: 10, MaxDistance: 10, DistanceRate: 50, DistanceCriticalChance: 0, DistanceCriticalRate: 0, RangedUpgrade: 0,
                 Element: 0, ElementRate: 0, ElementRateSp: 0,
-                Defence: 10, DefenceRate: 10, DistanceDefence: 10, DistanceDefenceRate: 10, MagicDefence: 10,
+                Defence: 10, DistanceDefence: 10, MagicDefence: 10,
                 DefenceDodge: 50, DistanceDefenceDodge: 50, DefenceUpgrade: 0,
                 FireResistance: 0, WaterResistance: 0, LightResistance: 0, DarkResistance: 0);
         }

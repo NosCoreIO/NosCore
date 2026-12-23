@@ -1,0 +1,155 @@
+# Damage formula
+
+Generated from the code by `DamageFormulaPageTests`. The steps run from top to bottom, each on what the one
+before it left. `skill.` marks what the skill brings; the rest are stats of either fighter. A hit that a step
+makes miss stops there. What happens to the damage afterwards (marks, PvP, caps, shields) is in `HitQueue`.
+
+## A player's hit
+
+| | Step | What it does | Reads |
+|---|---|---|---|
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 2 | PvpShells | Between players, applies both shells to the attack, defence, dodge and resistances. | Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, GuaranteedHitChance, PvpDodgePercent, IsPlayer, ChanceDamage, PvpShell |
+| 3 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
+| 4 | PvpShellDodge | Between players, the armour shell's chance to dodge. It works on magic too. | IsPlayer, PvpShell |
+| 5 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
+| 6 | Dodge | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
+| 7 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
+| 8 | PlayerAttackRoll | Rolls the weapon and the rest of the attack apart. A critical hit rolls the upper half of the weapon's range. |  |
+| 9 | WeaponUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the attacker's weapon or the target's armour. | DefenceUpgrade |
+| 10 | AttackBonuses | Adds the weapon, a flat 15, the skill's own attack and the attack against the target's race. | RaceAttack, SkillAttack, Race, RaceType |
+| 11 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
+| 12 | SkillAttackPercent | Raises the attack by what the caster's bar paid for. | skill.AttackPercent |
+| 13 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
+| 14 | DefenceTakenOff | Takes the defence off the damage. |  |
+| 15 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
+| 16 | FairySurge | Adds the points whose chance rolls to the worn fairy's element, for this hit. | ElementRate, FairyElementChance |
+| 17 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, skill.Element |
+| 18 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
+| 19 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
+| 20 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
+| 21 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
+| 22 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
+| 23 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | Level, ChanceDamageTaken, LowLevelDamageTaken, DamageTakenPercent |
+| 24 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
+| 25 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
+| 26 | OnyxDragonCall | Rolls whether an Onyx Dragon strikes again. | OnyxDragonChance |
+| 27 | MonsterLevelProtection | A monster takes off the flat amount its level gives, and the blow still does 1 to 5 at least. | Level, IsMonster |
+| 28 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
+| 29 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
+| 30 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+
+## A monster's, NPC's or NosMate's hit
+
+| | Step | What it does | Reads |
+|---|---|---|---|
+| 1 | SkillOwnEffects | Adds what the skill carries for its own hit to the attacker's stats. | Level, Element, Buffs, SkillBonuses, skill.SkillVnum, skill.BCards, skill.ChargeBCards |
+| 2 | WeaponAndDefence | Picks the attack (melee, ranged or magic) and the defence it meets from the skill's type. | Class, MinHit, MaxHit, HitRate, CriticalChance, CriticalRate, MeleeUpgrade, MinDistance, MaxDistance, DistanceRate, DistanceCriticalChance, DistanceCriticalRate, RangedUpgrade, Defence, DistanceDefence, MagicDefence, DefenceDodge, DistanceDefenceDodge, WeaponMinHit, WeaponMaxHit, WeaponMinDistance, WeaponMaxDistance, MinMagic, MaxMagic, skill.Type, skill.UsesSecondaryWeapon |
+| 3 | IgnoredDefence | Takes the ignored percentage off the defence. | DefenceIgnoredChance, skill.DefenceIgnoredPercent |
+| 4 | Dodge | Melee and ranged skills can miss: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge. | GuaranteedHitChance, GuaranteedDodgeChance, CannotDodge, skill.Type |
+| 5 | MonsterAttackRoll | Rolls the attack and adds the skill's own attack. | SkillAttack |
+| 6 | AttackSurge | Raises the attack by each percentage whose chance rolls. | AttackPowerChance |
+| 7 | AttackBecomesDamage | The damage starts as the attack. What changes the attack later on only reaches the elemental share. |  |
+| 8 | LevelDifference | Adds the attacker's level and morale and takes off the target's. | Level, Morale, IgnoresEnemyMorale |
+| 9 | MonsterUpgradeLead | Whichever side is ahead on upgrades gets the bonus: the monster's attack and damage, or the target's defence. | DefenceUpgrade |
+| 10 | DefenceTakenOff | Takes the defence off the damage. |  |
+| 11 | Distance | A ranged hit at close range keeps 70%, then the percentage per cell of distance applies. | NoCloseRangePenalty, TargetDistance, DamagePerCellPercent |
+| 12 | ElementShare | Works out the elemental share from the attack, so the target's defence and level never cut it. | Element, ElementRate, ElementRateSp, FireResistance, WaterResistance, LightResistance, DarkResistance, EnemyFireResistance, EnemyWaterResistance, EnemyLightResistance, EnemyDarkResistance, IsPlayer, IsTransformed, ElementPercent, ElementalAttack, ElementNullified, skill.Element |
+| 13 | CriticalRoll | Rolls whether the hit is critical and how much it adds. Magic never is. | CriticalDamageReceived, CriticalReceivedChance, RaceCritical, Race, RaceType, CriticalChanceOverride, CriticalReceivedChanceOverride, CriticalDamageReceivedChance, CriticalFromSkills, skill.SkillVnum |
+| 14 | CriticalBonus | Adds the critical bonus. The elemental share is not part of it. |  |
+| 15 | ElementAdded | Adds the elemental share to whatever is left of the damage. |  |
+| 16 | DamageDealtPercent | Adds every percentage that always applies, in one sum: all hits, bosses, monsters, Sealed Vessels, races and targets low on HP. | Race, RaceType, IsMapBoss, RaceDamage, MapBossDamagePercent, IsSealedVesselMonster, SealedVesselDamagePercent, IsMonster, MonsterDamagePercent, DamageDealtPercent, MonsterDamageTakenReducedPercent, HpPercent, LowHpTargetDamage |
+| 17 | DamageDealtChances | Adds the attacker's percentages whose chance rolls, in one sum. | Level, ChanceDamage, IsMonster |
+| 18 | DamageTakenPercent | Adds the target's percentages of damage taken, sure ones and rolled ones, in one sum. | Level, ChanceDamageTaken, LowLevelDamageTaken, DamageTakenPercent |
+| 19 | FinalCriticalPercent | On a critical hit, adds what both sides change in its final damage. | FinalCriticalDamagePercent, FinalCriticalDamageTakenPercent |
+| 20 | WeakestBlow | A landed blow under 5 does 1 to 5 instead. |  |
+| 21 | MonsterLevelDamage | Against a player, adds the flat amount the monster's level gives, critical or not. | Level, IsPlayer |
+| 22 | HiddenAttackerPercent | Changes the damage of an attack made from hiding by what the target has against it, down to 1. | HiddenAttackerDamageTakenPercent, skill.FromHiding |
+| 23 | PinpointPercent | Raises a pinpoint attack on a target with pierced armour. | Buffs, skill.BCards |
+| 24 | FlatDamage | Adds the damage nothing scales: ambush, stored damage, hidden targets and the cards the target bears. | Buffs, IsHidden, HiddenTargetDamage, skill.BCards, skill.AmbushDamage, skill.StoredDamage |
+
+## Which step a card effect joins
+
+| Stat | Steps | Card effects |
+|---|---|---|
+| Morale | LevelDifference | MoraleMoraleIncreased, MoraleMoraleDecreased |
+| MinHit, MaxHit | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerMeleeAttacksIncreased, AttackPowerMeleeAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackMeleeAttackIncreased, MultAttackMeleeAttackDecreased, ItemAttackIncreased, IncreaseAllAttack, DecreaseAllAttack, IncreaseMeleeAttack, DecreaseMeleeAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints |
+| HitRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetMeleeHitRateIncreased, TargetMeleeHitRateDecreased, IncreaseHitRate, DecreaseHitRate, IncreaseConcentration, DecreaseConcentration, HitRateIncreasedPercent |
+| CriticalChance, DistanceCriticalChance | WeaponAndDefence | CriticalInflictingIncreased, CriticalInflictingReduced, FrozenDebuffCriticalChanceByHeatPoints |
+| CriticalRate, DistanceCriticalRate | WeaponAndDefence | CriticalDamageIncreased, CriticalDamageIncreasedInflictingReduced |
+| MeleeUpgrade, RangedUpgrade | WeaponAndDefence | AttackPowerAttackLevelIncreased, AttackPowerAttackLevelDecreased |
+| MinDistance, MaxDistance | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerRangedAttacksIncreased, AttackPowerRangedAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackRangedAttackIncreased, MultAttackRangedAttackDecreased, ItemAttackIncreased, IncreaseAllAttack, DecreaseAllAttack, IncreaseRangedAttack, DecreaseRangedAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints |
+| DistanceRate | WeaponAndDefence | TargetAllHitRateIncreased, TargetAllHitRateDecreased, TargetRangedHitRateIncreased, TargetRangedHitRateDecreased, IncreaseHitRate, DecreaseHitRate, IncreaseConcentration, DecreaseConcentration, HitRateIncreasedPercent |
+| ElementRate | FairySurge, ElementShare | IncreaseFairyElement, DecreaseFairyElement |
+| Defence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceMeleeDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceMeleeIncreased, DefenceMeleeDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelMeleeDefenceIncreased, CalculatingLevelMeleeDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceMeleeDefenceIncreased, MultDefenceMeleeDefenceDecreased, ItemDefenceIncreased |
+| DistanceDefence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceRangedDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceRangedIncreased, DefenceRangedDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelRangedDefenceIncreased, CalculatingLevelRangedDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceRangedDefenceIncreased, MultDefenceRangedDefenceDecreased, ItemDefenceIncreased |
+| MagicDefence | PvpShells, WeaponAndDefence | SpecialDefenceAllDefenceNullified, SpecialDefenceMagicDefenceNullified, DefenceAllIncreased, DefenceAllDecreased, DefenceMagicalIncreased, DefenceMagicalDecreased, DodgeAndDefencePercentDefenceIncreased, DodgeAndDefencePercentDefenceReduced, CalculatingLevelMagicDefenceIncreased, CalculatingLevelMagicDefenceReduced, MultDefenceAllDefenceIncreased, MultDefenceAllDefenceDecreased, MultDefenceMagicalDefenceIncreased, MultDefenceMagicalDefenceDecreased, ItemDefenceIncreased |
+| DefenceDodge | PvpShells, WeaponAndDefence | DodgeAndDefencePercentDodgeIncreased, DodgeAndDefencePercentDodgeDecreased, DodgeAndDefencePercentDodgingMeleeIncreased, DodgeAndDefencePercentDodgingMeleeDecreased, IncreaseDodge, DecreaseDodge, DodgeIncreasedPercent |
+| DistanceDefenceDodge | PvpShells, WeaponAndDefence | DodgeAndDefencePercentDodgeIncreased, DodgeAndDefencePercentDodgeDecreased, DodgeAndDefencePercentDodgingRangedIncreased, DodgeAndDefencePercentDodgingRangedDecreased, IncreaseDodge, DecreaseDodge, DodgeIncreasedPercent |
+| DefenceUpgrade | WeaponUpgradeLead, MonsterUpgradeLead | DefenceDefenceLevelIncreased, DefenceDefenceLevelDecreased |
+| FireResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceFireIncreased, ElementResistanceFireDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseFireRes, ElementResistancePercentageDecreaseFireRes |
+| WaterResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceWaterIncreased, ElementResistanceWaterDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseWaterRes, ElementResistancePercentageDecreaseWaterRes |
+| LightResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceLightIncreased, ElementResistanceLightDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseLightRes, ElementResistancePercentageDecreaseLightRes |
+| DarkResistance | PvpShells, ElementShare | ElementResistanceAllIncreased, ElementResistanceAllDecreased, ElementResistanceDarkIncreased, ElementResistanceDarkDecreased, ElementResistancePercentageIncreaseAllElementsRes, ElementResistancePercentageDecreaseAllElementsRes, ElementResistancePercentageIncreaseDarkRes, ElementResistancePercentageDecreaseDarkRes |
+| EnemyFireResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceFireIncreased, EnemyElementResistanceFireDecreased |
+| EnemyWaterResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceWaterIncreased, EnemyElementResistanceWaterDecreased |
+| EnemyLightResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceLightIncreased, EnemyElementResistanceLightDecreased |
+| EnemyDarkResistance | PvpShells, ElementShare | EnemyElementResistanceAllIncreased, EnemyElementResistanceAllDecreased, EnemyElementResistanceDarkIncreased, EnemyElementResistanceDarkDecreased |
+| GuaranteedHitChance | PvpShells, Dodge | GuarantedDodgeRangedAttackAttackHitChance, GuarantedDodgeRangedAttackAttackHitChanceNegated |
+| GuaranteedDodgeChance | Dodge | GuarantedDodgeRangedAttackAlwaysDodgePropability, GuarantedDodgeRangedAttackAlwaysDodgePropabilityNegated, IncreaseDodgeByMissingHp, DecreaseDodgeByMissingHp |
+| CriticalDamageReceived | CriticalRoll | CriticalDamageFromCriticalIncreased, CriticalDamageFromCriticalDecreased |
+| CriticalReceivedChance | CriticalRoll | CriticalReceivingIncreased, CriticalReceivingDecreased |
+| PvpDodgePercent | PvpShells | PvpDodgeIncreased, PvpDodgeReduced |
+| ChanceDamage | PvpShells, DamageDealtChances | CriticalDamageIncreasingPropability, CriticalDamageReducingPropability, IncreaseDamageDecreasingPropability, IncreaseDamageVsHigherLevelMonster, DecreaseDamageVsHigherLevelMonster, FireAttackDamageIncreasedChance, FireAttackDamageReducedChance, AllElementalDamageIncreasedChance, AllElementalDamageReducedChance, FireDamageIncreasedChance, FireDamageReducedChance, WaterDamageIncreasedChance, WaterDamageReducedChance, LightDamageIncreasedChance, LightDamageReducedChance, ShadowDamageIncreasedChance, ShadowDamageReducedChance, LionLoaDamageChance, EagleLoaDamageChance, SnakeLoaDamageChance, BearLoaDamageChance |
+| ChanceDamageTaken | DamageTakenPercent | DamageTakenChanceAllIncreased, DamageTakenChanceAllDecreased, DamageTakenChanceMeleeIncreased, DamageTakenChanceMeleeDecreased, DamageTakenChanceRangedIncreased, DamageTakenChanceRangedDecreased, DamageTakenChanceMagicalIncreased, DamageTakenChanceMagicalDecreased, DamageMeleeIncreased, DamageMeleeDecreased, DamageRangedIncreased, DamageRangedDecreased, DamageMagicalIncreased, DamageMagicalDecreased, FireDamageTakenIncreasedChance, FireDamageTakenReducedChance, WaterDamageTakenIncreasedChance, WaterDamageTakenReducedChance, LightDamageTakenIncreasedChance, LightDamageTakenReducedChance, ShadowDamageTakenIncreasedChance, ShadowDamageTakenReducedChance |
+| LowLevelDamageTaken | DamageTakenPercent | AbsorptionAllAttackIncreased, AbsorptionAllAttackDecreased, AbsorptionMeleeAttackIncreased, AbsorptionMeleeAttacklDecreased, AbsorptionRangedAttackIncreased, AbsorptionRangedAttackDecreased, AbsorptionMagicalAttackIncreased, AbsorptionMagicalAttacksDecreased |
+| RaceAttack | AttackBonuses | SpecialisationBuffResistanceIncreaseDamageAgainst, SpecialisationBuffResistanceReduceDamageAgainst |
+| RaceCritical | CriticalRoll | SpecialisationBuffResistanceIncreaseCriticalAgainst, SpecialisationBuffResistanceReduceCriticalAgainst |
+| RaceDamage | DamageDealtPercent | HugeSnowmanHighLevelDragonDamageIncreased, LeonaPassiveSkillIncreaseDamageAgainst, IncreaseDamageToLowLevelPlant, DecreaseDamageToLowLevelPlant, IncreaseDamageToLowLevelAnimal, DecreaseDamageToLowLevelAnimal, IncreaseDamageToLowLevelMonster, DecreaseDamageToLowLevelMonster, IncreaseDamageToKovolt, DecreaseDamageToKovolt, IncreaseDamageToCatsie, DecreaseDamageToCatsie, IncreaseDamageToLowLevelSpirit, DecreaseDamageToLowLevelSpirit, IncreaseDamageToAngel, DecreaseDamageToAngel, IncreaseDamageToDemon, DecreaseDamageToDemon, IncreaseDamageToLowLevelUndead, DecreaseDamageToLowLevelUndead |
+| SealedVesselDamagePercent | DamageDealtPercent | IncreaseDamageVsSealed, IncreaseDamageVsSealedAndGlacernonMonsters, IncreaseDamageToSealed, AttackInSealedVesselsAndGlacernon, AttackReducedInSealedVesselsAndGlacernon |
+| MinMagic, MaxMagic | WeaponAndDefence | AttackPowerAllAttacksIncreased, AttackPowerAllAttacksDecreased, AttackPowerMagicalAttacksIncreased, AttackPowerMagicalAttacksDecreased, MultAttackAllAttackIncreased, MultAttackAllAttackDecreased, MultAttackMagicalAttackIncreased, MultAttackMagicalAttackDecreased, ItemAttackIncreased, IncreaseAllAttack, DecreaseAllAttack, IncreaseMagicAttack, DecreaseMagicAttack, IncreaseAttackByMagicRes, HeatPointsAttackByHeatPoints |
+| OnyxDragonChance | OnyxDragonCall | StealBuffChanceSummonOnyxDragon |
+| FinalCriticalDamagePercent | FinalCriticalPercent | CountFinalCriticalDamageIncreased, CountCriticalDamageReduced |
+| FinalCriticalDamageTakenPercent | FinalCriticalPercent | CountCriticalDamageTakenIncreased, CountCriticalDamageTakenReduced |
+| IgnoresEnemyMorale | LevelDifference | MoraleIgnoreEnemyMorale |
+| CannotDodge | Dodge | SpecialDefenceNoDefence |
+| NoCloseRangePenalty | Distance | GuarantedDodgeRangedAttackNoPenalty |
+| DamagePerCellPercent | Distance | HideBarrelSkillDamageByDistanceIncreased |
+| CriticalChanceOverride | CriticalRoll | SpecialCriticalAlwaysInflict, SpecialCriticalNeverInflict, SpecialCriticalInflictingChancePercent |
+| CriticalReceivedChanceOverride | CriticalRoll | SpecialCriticalAlwaysReceives, SpecialCriticalNeverReceives, SpecialCriticalReceivingChancePercent |
+| ElementPercent | ElementShare | ElementPercentageIncreaseFireElement, ElementPercentageDecreaseFireElement, ElementPercentageIncreaseWaterElement, ElementPercentageDecreaseWaterElement, ElementPercentageIncreaseLightElement, ElementPercentageDecreaseLightElement, ElementPercentageIncreaseShadowElement, ElementPercentageDecreaseShadowElement, ElementPercentageIncreaseAllElements, ElementPercentageDecreaseAllElements |
+| ElementalAttack | ElementShare | ElementFireIncreased, ElementFireDecreased, ElementWaterIncreased, ElementWaterDecreased, ElementLightIncreased, ElementLightDecreased, ElementDarkIncreased, ElementDarkDecreased, ElementAllIncreased, ElementAllDecreased, IncreaseDamageFireIncreased, IncreaseDamageFireDecreased, IncreaseDamageWaterIncreased, IncreaseDamageWaterDecreased, IncreaseDamageLightIncreased, IncreaseDamageLightDecreased, IncreaseDamageDarkIncreased, IncreaseDamageDarkDecreased |
+| ElementNullified | ElementShare | NoCharacteristicValueDarkElementNullified |
+| MonsterDamagePercent | DamageDealtPercent | TargetDamageToMonstersIncreased, IncreaseDamageToMonsters, DecreaseDamageToMonsters |
+| DamageDealtPercent | DamageDealtPercent | MultAttackDamageDealtIncreasedByMissingHp, FuelPointsSpentForDamageNegated |
+| DamageTakenPercent | DamageTakenPercent | DamageDamageIncreased, DamageDamageDecreased, MultAttackDamageTakenReducedByMissingHp |
+| DefenceIgnoredChance | IgnoredDefence | StealBuffIgnoreDefenceChance |
+| CriticalDamageReceivedChance | CriticalRoll | StealBuffReduceCriticalReceivedChance |
+| IsHidden | FlatDamage | SpecialActionsHide, FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked, FalconSkillHide |
+| HiddenTargetDamage | FlatDamage | IncreaseDamageVsHidden |
+| HiddenAttackerDamageTakenPercent | HiddenAttackerPercent | IncreaseDamageFromHidden, DecreaseDamageFromHidden |
+| SkillBonuses | SkillOwnEffects | AbsorptionAndPowerSkillDamageIncreasedSkill, AbsorptionAndPowerSkillDamageDecreasedSkill, AbsorptionAndPowerSkillCriticalIncreasedSkill, AbsorptionAndPowerSkillCriticalDecreasedSkill |
+| CriticalFromSkills | CriticalRoll | LordHatusNamedEffectCriticalChance |
+| FairyElementChance | FairySurge | IncreaseFairyElementOnAttack, DecreaseFairyElementOnAttack |
+| AttackPowerChance | AttackSurge | IncreaseDamageIncreasingPropability |
+| LowHpTargetDamage | DamageDealtPercent | DamageIncreasedOnLowHpTarget |
+
+## Card effects used outside the formula
+
+| Stat | Card effects |
+|---|---|
+| PvpAttackPercent | LeonaPassiveSkillAttackIncreasedInPvp, LeonaPassiveSkillAttackDecreasedInPvp |
+| PvpDefencePercent | LeonaPassiveSkillDefenceIncreasedInPvp, LeonaPassiveSkillDefenceDecreasedInPvp |
+| AngelDamagePercent | IncreaseDamageVsAngelPlayers |
+| DemonDamagePercent | IncreaseDamageVsDemonPlayers |
+| ForcedMovementResistance | AbsorbedSpiritResistForcedMovement |
+| SurroundingDamageChance, SurroundingDamageRadius | SpecialDamageAndExplosionsSurroundingDamage |
+| ExplosionRadius, ExplosionDamage | SpecialDamageAndExplosionsExplosionCauses |
+| AmbushDamage | LightAndShadowAdditionalDamageWhenHidden |
+| MaxHpPercentPerHit | RecoveryAndDamagePercentDecreaseSelfHp |
+| SecondBasicAttackChance, SecondBasicAttackPercent | TeamArenaBuffSecondBasicAttackChance |
+| SummonedStrikes | LordCalvinasSummonDragonChance, LordCalvinasSummonFireDragonChance, LordCalvinasSummonIceDragonChance, LordCalvinasSummonMoonlightDragonChance, SeSpecialistSummonLightDragonChance, HeroSummonAndSyncHeroSummonChanceOnAttackSkill |
+| CannotDie | NoDefeatAndNoDamageDecreaseHpNoDeath |
+| KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption |
+| CannotKill | NoDefeatAndNoDamageDecreaseHpNoKill |
+| DamageCap | LordHatusDamageCap |

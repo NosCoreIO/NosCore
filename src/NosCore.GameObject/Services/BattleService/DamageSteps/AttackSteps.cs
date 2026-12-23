@@ -1,0 +1,108 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.ComponentModel;
+using NosCore.Algorithm.UpgradeBonusService;
+using NosCore.GameObject.Services.BattleService.Model;
+
+namespace NosCore.GameObject.Services.BattleService.DamageSteps;
+
+[Description("Rolls the weapon and the rest of the attack apart. A critical hit rolls the upper half of the weapon's range.")]
+public sealed class PlayerAttackRoll(IRandomProvider random) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var profile = roll.Profile;
+        var lowestWeapon = roll.CriticalBonus == null ? profile.MainWeaponMin : (profile.MainWeaponMin + profile.MainWeaponMax + 1) / 2;
+        roll.Weapon = profile.MainWeaponMax <= lowestWeapon ? Math.Max(0, lowestWeapon) : random.Next(lowestWeapon, profile.MainWeaponMax + 1);
+
+        // Signed: an attack debuff can take the rest below zero, and it must still count.
+        var min = profile.MainMinDmg - profile.MainWeaponMin;
+        var max = profile.MainMaxDmg - profile.MainWeaponMax;
+        roll.Attack = max <= min ? min : random.Next(min, max + 1);
+        if (profile.Kind == AttackKind.Magical)
+        {
+            // Magic bounds can be narrower than the weapon's own range, so the two rolls together
+            // must not leave them.
+            roll.Attack = Math.Clamp(roll.Weapon + roll.Attack, profile.MainMinDmg, Math.Max(profile.MainMinDmg, profile.MainMaxDmg)) - roll.Weapon;
+        }
+    }
+}
+
+[Description("Whichever side is ahead on upgrades gets the bonus: the attacker's weapon or the target's armour.")]
+public sealed class WeaponUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var lead = roll.Profile.MainUpgrade - roll.Defender.DefenceUpgrade;
+        if (lead < 0)
+        {
+            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterDefence * upgradeBonus.GetUpgradeBonus(-lead));
+        }
+        else if (lead > 0)
+        {
+            roll.Weapon += (int)(roll.Weapon * upgradeBonus.GetUpgradeBonus(lead));
+        }
+    }
+}
+
+[Description("Adds the weapon, a flat 15, the skill's own attack and the attack against the target's race.")]
+public sealed class AttackBonuses : IDamageStep
+{
+    private const int PlayerFlatAttack = 15;
+
+    public void Apply(DamageRoll roll) =>
+        roll.Attack += roll.Weapon + PlayerFlatAttack + roll.Attacker.SkillAttack.Of(roll.Profile.Kind)
+            + DamageModifiers.RaceAttackBonus(roll.Attacker, roll.Defender);
+}
+
+[Description("Rolls the attack and adds the skill's own attack.")]
+public sealed class MonsterAttackRoll(IRandomProvider random) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var (min, max) = (roll.Profile.MainMinDmg, roll.Profile.MainMaxDmg);
+        roll.Attack = (max <= min ? Math.Max(0, min) : random.Next(min, max + 1)) + roll.Attacker.SkillAttack.Of(roll.Profile.Kind);
+    }
+}
+
+[Description("Raises the attack by each percentage whose chance rolls.")]
+public sealed class AttackSurge(IRandomProvider random) : IDamageStep
+{
+    public void Apply(DamageRoll roll) =>
+        roll.Attack += (int)((long)roll.Attack * random.RollPercent(roll.Attacker.AttackPowerChance, 0, int.MaxValue) / 100);
+}
+
+[Description("Raises the attack by what the caster's bar paid for.")]
+public sealed class SkillAttackPercent : IDamageStep
+{
+    public void Apply(DamageRoll roll) => roll.Attack = roll.Attack * (100 + roll.Skill.AttackPercent) / 100;
+}
+
+[Description("The damage starts as the attack. What changes the attack later on only reaches the elemental share.")]
+public sealed class AttackBecomesDamage : IDamageStep
+{
+    public void Apply(DamageRoll roll) => roll.Damage = roll.Attack;
+}
+
+[Description("Whichever side is ahead on upgrades gets the bonus: the monster's attack and damage, or the target's defence.")]
+public sealed class MonsterUpgradeLead(IUpgradeBonusService upgradeBonus) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        var lead = roll.Profile.MainUpgrade - roll.Defender.DefenceUpgrade;
+        if (lead < 0)
+        {
+            roll.Profile.MonsterDefence += (int)(roll.Profile.MonsterDefence * upgradeBonus.GetUpgradeBonus(-lead));
+        }
+        else if (lead > 0)
+        {
+            roll.Damage += (int)(roll.Damage * upgradeBonus.GetUpgradeBonus(lead));
+            roll.Attack += (int)(roll.Attack * upgradeBonus.GetUpgradeBonus(lead));
+        }
+    }
+}

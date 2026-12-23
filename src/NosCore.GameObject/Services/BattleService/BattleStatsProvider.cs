@@ -110,22 +110,21 @@ public sealed class BattleStatsProvider(
 
     private CombatStats ResolveBaseStats(IAliveEntity entity) => entity switch
     {
-        MateComponentBundle mate => FromMate(mate.Mate, entity.Level, entity.HeroLevel),
-        MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
+        MateComponentBundle mate => FromMate(mate.Mate, entity.Level),
+        MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level) with
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
             HitsToKill = monster.NpcMonster.HitsToKill,
             // None of the 270 or so blows of planted bombs and mines in the packet traces misses.
             GuaranteedHitChance = monster.Summon() is { FightsForPlayers: true } ? 100 : 0,
         },
-        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level, entity.HeroLevel),
+        INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level),
         PlayerComponentBundle character => FromCharacter(character),
         _ => default,
     };
 
-    private static CombatStats FromMonster(NpcMonsterDto mob, byte level, byte heroLevel) => new(
+    private static CombatStats FromMonster(NpcMonsterDto mob, byte level) => new(
         Level: level,
-        HeroLevel: heroLevel,
         Class: CharacterClassType.Adventurer, // monsters use skill.Type directly; class is unused for mobs
         Morale: level,
         MinHit: mob.DamageMinimum,
@@ -144,9 +143,7 @@ public sealed class BattleStatsProvider(
         ElementRate: mob.ElementRate,
         ElementRateSp: 0,
         Defence: mob.CloseDefence,
-        DefenceRate: mob.DefenceDodge,
         DistanceDefence: mob.DistanceDefence,
-        DistanceDefenceRate: mob.DistanceDefenceDodge,
         MagicDefence: mob.MagicDefence,
         DefenceDodge: mob.DefenceDodge,
         DistanceDefenceDodge: mob.DistanceDefenceDodge,
@@ -160,9 +157,9 @@ public sealed class BattleStatsProvider(
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
         IsMonster: true);
 
-    private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel)
+    private static CombatStats FromMate(MateService.Mate mate, byte level)
     {
-        var stats = FromMonster(mate.NpcMonster, level, heroLevel) with
+        var stats = FromMonster(mate.NpcMonster, level) with
         {
             IsMonster = false,
             MinHit = mate.DamageMinimum,
@@ -172,9 +169,7 @@ public sealed class BattleStatsProvider(
             MaxDistance = mate.DamageMaximum,
             DistanceRate = mate.Concentrate,
             Defence = mate.CloseDefence,
-            DefenceRate = mate.Dodge,
             DistanceDefence = mate.DistanceDefence,
-            DistanceDefenceRate = mate.Dodge,
             MagicDefence = mate.MagicDefence,
             DefenceDodge = mate.Dodge,
             DistanceDefenceDodge = mate.Dodge,
@@ -207,7 +202,6 @@ public sealed class BattleStatsProvider(
 
         return new CombatStats(
             Level: level,
-            HeroLevel: character.HeroLevel,
             Class: cls,
             IsPlayer: true,
             IsTransformed: character.UseSp,
@@ -229,9 +223,7 @@ public sealed class BattleStatsProvider(
             ElementRate: combat.ElementRate,
             ElementRateSp: 0,
             Defence: combat.Defence > 0 ? combat.Defence : baseDefence,
-            DefenceRate: combat.DefenceRate,
             DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : baseDistanceDefence,
-            DistanceDefenceRate: combat.DistanceDefenceRate,
             MagicDefence: combat.MagicDefence > 0 ? combat.MagicDefence : baseMagicDefence,
             DefenceDodge: combat.DefenceRate > 0 ? combat.DefenceRate : baseDodge,
             DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : baseDistanceDodge,
