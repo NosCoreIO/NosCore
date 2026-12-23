@@ -33,6 +33,9 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     private const int ReagentsPerCast = 1;
     private const int MaximumCooldownDecrease = 80;
 
+    // The client counts a cooldown from its own press, so the next one arrives a little before it ends here.
+    private static readonly Duration EarlyPress = Duration.FromMilliseconds(300);
+
     public CharacterSkill? FindLearned(PlayerComponentBundle character, long castId) =>
         SkillResolver.FindLearned(character, castId);
 
@@ -40,7 +43,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     {
         mpCost = 0;
         var now = clock.GetCurrentInstant();
-        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, skill)) >= now)
+        if (skill.Skill == null || ReadyAt(character, skill) is { } readyAt && readyAt - EarlyPress >= now)
         {
             return SkillCastRefusal.OnCooldown;
         }
@@ -87,7 +90,8 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public async Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost)
     {
         var now = clock.GetCurrentInstant();
-        skill.LastUse = now;
+        // An early press is made up for in the next cooldown, so it never quickens the attacks.
+        skill.LastUse = ReadyAt(character, skill) is { } readyAt && readyAt > now ? readyAt : now;
         character.LastSkillUse = now;
         skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
         var forgiven = skill.IsCooldownForgiven;
@@ -138,8 +142,11 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     public bool IsAnySkillCoolingDown(PlayerComponentBundle character)
     {
         var now = clock.GetCurrentInstant();
-        return character.Skills.Values.Any(s => s.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, s)) > now);
+        return character.Skills.Values.Any(s => ReadyAt(character, s) > now);
     }
+
+    private Instant? ReadyAt(PlayerComponentBundle character, CharacterSkill skill) =>
+        skill.LastUse?.Plus(CooldownOf(character, skill));
 
     public bool IsCasting(PlayerComponentBundle character) => character.CastEndsAt > clock.GetCurrentInstant();
 

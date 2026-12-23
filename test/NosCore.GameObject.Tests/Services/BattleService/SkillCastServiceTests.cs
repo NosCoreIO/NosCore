@@ -85,6 +85,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(9600, SkillCastRefusal.OnCooldown)]
+        [DataRow(9750, SkillCastRefusal.None)]
+        public async Task ASkillPressedJustBeforeItsCooldownEndsIsCast(int milliseconds, SkillCastRefusal expected)
+        {
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+
+            World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
+
+            Assert.AreEqual(expected, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
+        public async Task PressingEarlyEveryTimeDoesNotQuickenTheAttacks()
+        {
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+            World.Clock.Advance(Duration.FromMilliseconds(9750));
+            await _service.SpendAsync(_session.Character, skill, 0);
+
+            World.Clock.Advance(Duration.FromMilliseconds(9750));
+
+            Assert.AreEqual(SkillCastRefusal.OnCooldown, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
         public async Task ACooldownKeepsTheLengthItHadWhenTheSkillWasCast()
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 50 });
