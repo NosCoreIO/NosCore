@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             if (evt.Captor is not PlayerComponentBundle character) return;
             if (evt.Victim is not INonPlayableEntity npc || npc.NpcMonster is null) return;
 
-            await questService.OnMonsterCapturedAsync(character, npc.NpcMonster);
+            await questService.OnMonsterCapturedAsync(character, npc.NpcMonster, evt.Tamed);
         }
     }
 }

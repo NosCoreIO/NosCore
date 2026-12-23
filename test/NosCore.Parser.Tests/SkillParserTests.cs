@@ -180,6 +180,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)1791, (short)2672, DisplayName = "Advanced Tame")]
+        [DataRow((short)1787, (short)0, DisplayName = "Tame")]
+        public async Task OnlyAdvancedTameSpendsALure(short skillVNum, short expected)
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: skillVNum, skillType: 1));
+
+            Assert.AreEqual(expected, skill.ItemVNum);
+        }
+
+        [TestMethod]
         public async Task ABuffSkillGetsTheCardThatFollowsEnlightenment()
         {
             await ParseOneAsync(CreateSkillData(skillVNum: 1609, skillType: 1));

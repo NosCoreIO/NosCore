@@ -80,7 +80,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 82 | 11 | AngerSkillAttackInRangeNotLocation | Attacks all enemies in visual range. Except at a certain location. | 2 skills |
 | 113 | 12 | SquadAndGravitySquadDefenceIncreased | Your squads' defence is increased (%s + level x %s). | 2 cards |
 | 113 | 21 | SquadAndGravityMateBuffChance | Your NosMates have a %s%% chance to receive %s. | 2 cards |
-| 123 | 11 | TameStarPetChance | Tames %s-star pets with a %s%% chance. | 2 skills |
 | 123 | 21 | DebuffEndsAfterPlayerHits | This debuff disappears when you get hit %sx by other players. | 2 cards |
 | 123 | 31 | UserHpRecovered | %s%% of the user's HP are recovered. | 2 cards |
 | 129 | 21 | NezarunRaidDamageIncreased | Increases damage to all monsters in the Nezarun and Crusher Nezarun raids by %s%%. | 2 cards |

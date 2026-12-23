@@ -459,6 +459,9 @@ same damage means only one of the two is being read.
 - [ ] After a re-parse, fight in Heaven's Gate, Hell's Gate, the ruins behind them and Celestial Lagoon:
       about one kill in twenty leaves the diary the quests of that side ask for (5880, 5881, 5866 or 5872),
       and gems (2446) fall now and then
+- [ ] After a re-parse, kill Crazed and Brainwashed Crusaders (2566, 2567) on Ancelloan's Will: Prayer Notes
+      (5864) and Rosary Beads (5865) fall now and then, about one kill in twenty each, and quest 6113
+      takes ten of each
 - [ ] Beat Glacerus: every raider gets one Glacerus' Mane (2523) besides the box, and 2 400 reputation;
       Grenigas, Zenas and Erenia pay 2 700
 
@@ -4100,6 +4103,12 @@ under half health first.
 - [ ] Capture from further away than the skill's range is refused and catches nothing
 - [ ] Capture a monster at full health: the character plays the capture cast, the refusal shows,
       the mana is spent and the Capture slot shows its 15 s cooldown
+- [ ] As a Pet Trainer, whip a 1-star monster (a Chicken, 333) below half health and use Tame: "Taming
+      successful." shows and the pet joins you. On a 2-star monster (a Moth, 398) Tame says "Monsters cannot
+      be tamed with this skill."; Advanced Tame catches it and spends one Lure (2672), and without a Lure
+      it is refused
+- [ ] With quest 7100 open, each 1-star pet you Tame moves its count (1/10); a capture with skill 209 or a
+      2-star pet does not
 - [ ] Capture another player's pet: nothing is spent and the slot stays ready
 - [ ] In Glacernon, a raid, an arena or an event map, capture a catchable monster: "Cannot capture in
       this area." shows and nothing is caught; in a time-space the capture works as on open maps
