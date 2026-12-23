@@ -87,6 +87,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)200, (short)13, (byte)2)]
+        [DataRow((short)202, (short)2, (byte)2)]
+        [DataRow((short)206, (short)71, (byte)0)]
+        public async Task QuestPrizeParser_GivesTheFirstUniformAndStickTheirRarity(short prizeId, short vnum, byte rarity)
+        {
+            WriteFile(Entry(prizeId, (short)QuestRewardType.WearItem, $"{vnum}\t-1\t-1\t-1\t-1"));
+            var parser = new QuestPrizeParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestPrizesAsync(_tempFolder);
+
+            Assert.AreEqual((vnum, rarity), ((short)_saved.Single().Data, _saved.Single().Rarity));
+        }
+
+        [TestMethod]
         public async Task QuestPrizeParser_ExpRewardParsesAmountAndData()
         {
             WriteFile(Entry(200, (short)QuestRewardType.Experience, "10\t50\t-1\t-1\t-1"));

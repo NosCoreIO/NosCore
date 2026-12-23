@@ -387,6 +387,16 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AWearableArrivesWithThePrizesRarity()
+        {
+            Prize(new QuestRewardDto { RewardType = QuestRewardType.WearItem, Data = 1, Amount = 1, Rarity = 2 });
+
+            await GiveAsync();
+
+            Assert.AreEqual(2, Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance.Rare);
+        }
+
+        [TestMethod]
         public async Task QuestGoldPrintsOnlyTheRewardLine()
         {
             Prize(new QuestRewardDto { RewardType = QuestRewardType.Gold, Amount = 2500 });
