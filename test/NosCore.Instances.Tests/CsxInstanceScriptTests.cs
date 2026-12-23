@@ -1506,7 +1506,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheChickenKingJumpsLayingEggsAroundWhereHeLandsWhileChicksDropOnPlayers()
+        public async Task TheChickenKingJumpsWhileChicksDropOnPlayers()
         {
             var script = await LoadAsync("raid-chicken-king");
             var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5), PlayerCell = new Spot(10, 10) };
@@ -1522,8 +1522,7 @@ namespace NosCore.Instances.Tests
 
             Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 416));
             StringAssert.StartsWith(run.Calls.Single(c => c.StartsWith("jump(")), "jump(2,388,");
-            CollectionAssert.Contains(new[] { 4, 7, 10 }, run.Summoned.Count(m => m.VNum == 390));
-            Assert.IsTrue(run.Summoned.Where(m => m.VNum == 390).All(m => m.Hatches == new Hatching(TimeSpan.FromSeconds(7), 383)));
+            Assert.IsFalse(run.Summoned.Any(m => m.VNum == 390), "his landing skills lay the eggs");
             var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
             reinforcement.Step(run);
             CollectionAssert.Contains(run.Calls, "message(2,EnemiesReinforcements)");

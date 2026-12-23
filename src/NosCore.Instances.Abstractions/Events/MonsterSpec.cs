@@ -20,8 +20,6 @@ namespace NosCore.Instances.Abstractions
 
         private bool IsTarget { get; init; }
 
-        private Hatching? Hatching { get; init; }
-
         private bool IsBonus { get; init; }
 
         private short Dialog { get; init; }
@@ -31,6 +29,8 @@ namespace NosCore.Instances.Abstractions
         private bool IsBoss { get; init; }
 
         private IReadOnlyList<short>? HeldSkills { get; init; }
+
+        private short? SummonSpread { get; init; }
 
         private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
 
@@ -102,11 +102,15 @@ namespace NosCore.Instances.Abstractions
 
         public IMonster Target() => this with { IsTarget = true };
 
-        public IMonster Hatches(TimeSpan after, short into) => this with { Hatching = new Hatching(after, into) };
-
         public IMonster Bonus() => this with { IsBonus = true };
 
         public IMonster Boss() => this with { IsBoss = true };
+
+        public IMonster SummonsWithin(short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { SummonSpread = radius };
+        }
 
         public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };
 
@@ -157,8 +161,8 @@ namespace NosCore.Instances.Abstractions
             for (var copy = 0; copy < copies; copy++)
             {
                 yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget, Hatches: Hatching,
-                    Says: Line);
+                    OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget,
+                    Says: Line, SummonSpread: SummonSpread);
             }
         }
 

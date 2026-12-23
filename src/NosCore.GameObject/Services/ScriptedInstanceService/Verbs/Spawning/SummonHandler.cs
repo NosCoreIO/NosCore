@@ -43,6 +43,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 monster.IsObjective = isObjective;
                 monster.HeldSkills = spawn.OrderedSkills;
                 monster.SkillSounds = spawn.Sounds;
+                monster.SummonSpread = spawn.SummonSpread;
                 if (spawn.Dialog != 0)
                 {
                     monster.Dialog = spawn.Dialog;
@@ -52,11 +53,6 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 {
                     monster.HitStep = spawn.OnHit;
                     monster.HpThresholds = spawn.OnHpBelow ?? [];
-                }
-
-                if (spawn.Hatches is { } hatching)
-                {
-                    Hatch(run, mapInstance, monster, hatching);
                 }
 
                 var markAwaited = run.TakeAwaitedMark(verb.Room);
@@ -80,28 +76,5 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                 return mapInstance.SendPacketsAsync(appearing);
             });
         }
-    }
-
-    private static void Hatch(ScriptedInstanceRun run, MapInstance mapInstance, MonsterComponentBundle monster,
-        Hatching hatching)
-    {
-        if (run.MonsterOrLog(hatching.Into) is not { } into)
-        {
-            return;
-        }
-
-        var isObjective = run.RoomOf(mapInstance.MapInstanceId) is { } room && run.IsObjective(room, hatching.Into);
-
-        run.Later(Duration.FromTimeSpan(hatching.After), () => run.OnRoomLater(mapInstance, async () =>
-        {
-            if (!monster.IsAlive)
-            {
-                return;
-            }
-
-            run.Aggro.Clear(monster);
-            run.MonstersSummoned++;
-            await monster.TransformAsync(mapInstance, into, isObjective);
-        }));
     }
 }

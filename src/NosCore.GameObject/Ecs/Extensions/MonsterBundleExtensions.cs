@@ -47,14 +47,13 @@ public static class MonsterBundleExtensions
 
     // The monster gives way on its cell to one of another kind, which keeps what the script asked of it.
     public static async Task TransformAsync(this MonsterComponentBundle monster, MapInstance map,
-        NpcMonsterDto into, bool isObjective = false)
+        NpcMonsterDto into)
     {
         monster.IsAlive = false;
         await map.SendPacketAsync(monster.GenerateOut());
         var transformed = map.SummonMonster(into, monster.PositionX, monster.PositionY, monster.IsHostile);
         transformed.DeathStep = monster.DeathStep;
         transformed.IsTarget = monster.IsTarget;
-        transformed.IsObjective = isObjective;
         await map.SendPacketAsync(transformed.GenerateIn());
     }
 
