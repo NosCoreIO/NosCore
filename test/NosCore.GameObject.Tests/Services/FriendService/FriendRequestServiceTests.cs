@@ -331,7 +331,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
 
         private async Task TheServiceReceivesAFriendRequestAsync() =>
             _result = await CreateFriendService().AddFriendAsync(Session.Character.CharacterId,
-                TargetSession.Character.CharacterId, FinsPacketType.Accepted);
+                TargetSession.Character.CharacterId, FinsPacketType.Requested);
 
         private Task TheTargetBlacklistedTheSenderAsync() => TheTargetBlacklistsAsync(Session.Character.CharacterId);
 
@@ -369,7 +369,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             FriendRequests.RequestAsync(Session, new FinsPacket
             {
                 CharacterId = TargetSession.Character.CharacterId,
-                Type = FinsPacketType.Accepted
+                Type = FinsPacketType.Requested
             });
 
         private void TheCooldownPasses() => World.Clock.Advance(Duration.FromSeconds(6));
@@ -410,7 +410,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             var finsPacket = new FinsPacket
             {
                 CharacterId = TargetSession.Character.CharacterId,
-                Type = FinsPacketType.Accepted
+                Type = FinsPacketType.Requested
             };
             var friend = CreateFriendService();
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
