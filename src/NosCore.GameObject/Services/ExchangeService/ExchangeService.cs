@@ -149,18 +149,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                     dictionary);
             }
 
-            var targetFirstItem = targetInfo.ExchangeItems.Keys.FirstOrDefault();
-            var exchangeFirstItem = exchangeInfo.ExchangeItems.Keys.FirstOrDefault();
-
-            var targetEnoughPlace = targetFirstItem == null || inventoryService.EnoughPlace(session.Character,
-                targetInfo.ExchangeItems.Keys.Select(s => s.ItemInstance).ToList(),
-                targetFirstItem.Type);
-
-            var exchangeEnoughPlace = exchangeFirstItem == null || inventoryService.EnoughPlace(targetSession,
-                exchangeInfo.ExchangeItems.Keys.Select(s => s.ItemInstance).ToList(),
-                exchangeFirstItem.Type);
-
-            if (targetEnoughPlace && exchangeEnoughPlace)
+            if (HasRoomForOffer(session.Character, targetInfo) && HasRoomForOffer(targetSession, exchangeInfo))
             {
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Success, null);
             }
@@ -172,6 +161,9 @@ namespace NosCore.GameObject.Services.ExchangeService
                 dictionary);
 
         }
+
+        private bool HasRoomForOffer(PlayerComponentBundle receiver, ExchangeData offer) =>
+            inventoryService.HasRoomFor(receiver, offer.ExchangeItems.Select(o => (o.Key.ItemInstance, o.Value)));
 
         public ClaimedExchange? ConfirmExchange(PlayerComponentBundle player)
         {

@@ -265,14 +265,6 @@ namespace NosCore.GameObject.Services.InventoryService
             }
         }
 
-        public bool EnoughPlace(InventoryHolder holder, List<IItemInstance> itemInstances, NoscorePocketType type)
-        {
-            lock (holder.Inventory.Gate)
-            {
-                return SlotsNeeded(holder, itemInstances, type) <= GetMaxSlots(holder, type) - holder.Inventory.CountItemInAnPocket(type);
-            }
-        }
-
         public InventoryItemInstance? RemoveItemAmountFromInventory(InventoryHolder holder, short amount, Guid id)
         {
             lock (holder.Inventory.Gate)
@@ -300,20 +292,23 @@ namespace NosCore.GameObject.Services.InventoryService
 
         public bool HasRoomFor(InventoryHolder holder, IItemInstance itemInstance) => HasRoomFor(holder, [itemInstance]);
 
-        public bool HasRoomFor(InventoryHolder holder, IReadOnlyCollection<IItemInstance> itemInstances)
+        public bool HasRoomFor(InventoryHolder holder, IReadOnlyCollection<IItemInstance> itemInstances) =>
+            HasRoomFor(holder, itemInstances.Select(i => (i, i.Amount)));
+
+        public bool HasRoomFor(InventoryHolder holder, IEnumerable<(IItemInstance Item, short Amount)> parts)
         {
             lock (holder.Inventory.Gate)
             {
-                return itemInstances.GroupBy(i => i.Item.Type).All(pocket =>
+                return parts.GroupBy(p => p.Item.Item.Type).All(pocket =>
                     SlotsNeeded(holder, pocket, pocket.Key) <= GetMaxSlots(holder, pocket.Key) - holder.Inventory.CountItemInAnPocket(pocket.Key));
             }
         }
 
-        private int SlotsNeeded(InventoryHolder holder, IEnumerable<IItemInstance> itemInstances, NoscorePocketType type) =>
+        private int SlotsNeeded(InventoryHolder holder, IEnumerable<(IItemInstance Item, short Amount)> parts, NoscorePocketType type) =>
             type is NoscorePocketType.Etc or NoscorePocketType.Main
-                ? itemInstances.GroupBy(i => (i.ItemVNum, i.IsLimited))
-                    .Sum(g => SlotsToStack(holder, g.Key.ItemVNum, g.Key.IsLimited, g.Sum(i => i.Amount)))
-                : itemInstances.Count();
+                ? parts.GroupBy(p => (p.Item.ItemVNum, p.Item.IsLimited))
+                    .Sum(g => SlotsToStack(holder, g.Key.ItemVNum, g.Key.IsLimited, g.Sum(p => p.Amount)))
+                : parts.Count();
 
         private int SlotsToStack(InventoryHolder holder, short vnum, bool isLimited, int amount)
         {

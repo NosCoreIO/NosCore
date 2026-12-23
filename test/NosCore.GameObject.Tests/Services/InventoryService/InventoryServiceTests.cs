@@ -156,8 +156,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var limited = ItemProvider.Create(1013, 1);
             limited.IsLimited = true;
 
-            Assert.IsTrue(Service.EnoughPlace(Holder, [ItemProvider.Create(1013, 1)], NoscorePocketType.Main));
-            Assert.IsFalse(Service.EnoughPlace(Holder, [limited], NoscorePocketType.Main));
+            Assert.IsTrue(Service.HasRoomFor(Holder, [ItemProvider.Create(1013, 1)]));
+            Assert.IsFalse(Service.HasRoomFor(Holder, [limited]));
         }
 
         [TestMethod]
@@ -166,8 +166,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             OneFreeMainSlotLeft();
             Service.AddItemToPocket(Holder, InventoryItemInstance.Create(ItemProvider.Create(1013, 998), 0));
 
-            Assert.IsTrue(Service.EnoughPlace(Holder, [ItemProvider.Create(1013, 1)], NoscorePocketType.Main));
-            Assert.IsFalse(Service.EnoughPlace(Holder, [ItemProvider.Create(1013, 2)], NoscorePocketType.Main));
+            Assert.IsTrue(Service.HasRoomFor(Holder, [ItemProvider.Create(1013, 1)]));
+            Assert.IsFalse(Service.HasRoomFor(Holder, [ItemProvider.Create(1013, 2)]));
         }
 
         [TestMethod]
@@ -179,8 +179,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var limited = ItemProvider.Create(1013, 1);
             limited.IsLimited = true;
 
-            Assert.IsTrue(Service.EnoughPlace(Holder, [ItemProvider.Create(1013, 999), limited], NoscorePocketType.Main));
-            Assert.IsFalse(Service.EnoughPlace(Holder, [ItemProvider.Create(1013, 999), ItemProvider.Create(1013, 1), limited], NoscorePocketType.Main));
+            Assert.IsTrue(Service.HasRoomFor(Holder, [ItemProvider.Create(1013, 999), limited]));
+            Assert.IsFalse(Service.HasRoomFor(Holder, [ItemProvider.Create(1013, 999), ItemProvider.Create(1013, 1), limited]));
         }
 
         [TestMethod]
@@ -194,8 +194,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var limited = ItemProvider.Create(1, 1);
             limited.IsLimited = true;
 
-            Assert.IsTrue(Service.EnoughPlace(Holder, [ItemProvider.Create(1, 1), limited], NoscorePocketType.Equipment));
-            Assert.IsFalse(Service.EnoughPlace(Holder, [ItemProvider.Create(1, 1), limited, ItemProvider.Create(1, 1)], NoscorePocketType.Equipment));
+            Assert.IsTrue(Service.HasRoomFor(Holder, [ItemProvider.Create(1, 1), limited]));
+            Assert.IsFalse(Service.HasRoomFor(Holder, [ItemProvider.Create(1, 1), limited, ItemProvider.Create(1, 1)]));
         }
 
         [TestMethod]

@@ -14,7 +14,6 @@ namespace NosCore.GameObject.Services.InventoryService
     public interface IInventoryService
     {
         int GetMaxSlots(InventoryHolder holder, NoscorePocketType pocket);
-        bool EnoughPlace(InventoryHolder holder, List<IItemInstance> itemInstances, NoscorePocketType type);
 
         List<InventoryItemInstance>? AddItemToPocket(InventoryHolder holder, InventoryItemInstance newItem);
         List<InventoryItemInstance>? AddItemToPocket(InventoryHolder holder, InventoryItemInstance newItem, NoscorePocketType? type);
@@ -27,6 +26,8 @@ namespace NosCore.GameObject.Services.InventoryService
 
         bool HasRoomFor(InventoryHolder holder, IItemInstance itemInstance);
         bool HasRoomFor(InventoryHolder holder, IReadOnlyCollection<IItemInstance> itemInstances);
+        // For parts of stacks, which need less room than the stacks they come from.
+        bool HasRoomFor(InventoryHolder holder, IEnumerable<(IItemInstance Item, short Amount)> parts);
         InventoryItemInstance? DeleteFromTypeAndSlot(InventoryHolder holder, NoscorePocketType type, short slot);
         short? GetFreeSlot(InventoryHolder holder, NoscorePocketType type);
 
