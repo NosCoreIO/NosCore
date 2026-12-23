@@ -38,14 +38,12 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             var character = evt.Character;
             character.ClearTimeSpaceFailures();
             var completed = character.CompletedTimeSpaces ?? ImmutableHashSet<short>.Empty;
-            if (completed.Contains(evt.InstanceId))
-            {
-                await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear: false));
-                return;
-            }
-
+            var firstClear = !completed.Contains(evt.InstanceId);
             character.CompletedTimeSpaces = completed.Add(evt.InstanceId);
-            await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear: true));
+            if (dignityService.CanGainDignity(character.Level))
+            {
+                await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear));
+            }
         }
     }
 }

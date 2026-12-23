@@ -3967,11 +3967,14 @@ Have a pet with a skill of its own (an Otter, 683) and a partner in the team, an
 
 ### Dignity restored by quests and time-spaces
 
-Lower dignity first by dying a few times.
+Use a character of level 11 or more, and lower dignity first by dying a few times.
+
+- [ ] Create a character: dignity reads 0 and no quest, time-space clear or failed time-space changes it
+      up to level 9. The first two quests completed at level 11 each say "Dignity increased: +50"
 
 - [ ] Gain a level from monster kills alone: dignity does not move
 - [ ] Complete a quest (one that finishes on its last kill, and one handed in to an NPC):
-      dignity jumps to 100 in the reputation window with no chat line about it
+      dignity rises by 50 and the chat says "Dignity increased: +50". Above 50, it stops at 100 with no line
 - [ ] Clear a time-space the character has never cleared, outside any quest: the chat says
       "Dignity increased: +100" (in the same colour as a loss) and the window shows 100 more
 - [ ] Clear it again: "Dignity increased: +50"; from 80, the line says +20 and dignity stops at 100
@@ -6711,7 +6714,7 @@ dropping their `MaxHp` makes the run quick.
       just before Mission Clear; the gold and reputation are in the Character window before the
       chest is opened, and opening the chest shows only the reward window with its items
 - [ ] At level 5 to 10, clear the Time-Space Stone of level 5: "Reputation increased: +50". Clear it again at
-      level 5: "+10". Clear it again at a level that costs points: no reputation line
+      level 5: "+10". Clear it again at a level that costs 68 points or more: no reputation line
 - [ ] At the same moment the banner at the top reads "[1 Level ] Time-Space Stone complete",
       with the stone's minimum level and no raw placeholder
 - [ ] Press Draw Item within two minutes: the items appear in the window and in the bag, and you stay in the room

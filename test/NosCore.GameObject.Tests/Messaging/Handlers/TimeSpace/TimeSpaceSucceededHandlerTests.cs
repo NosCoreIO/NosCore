@@ -37,6 +37,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _session.Character.Level = 11;
             _handler = World.Create<TimeSpaceSucceededHandler>();
         }
 
@@ -104,6 +105,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         }
 
         [TestMethod]
+        public async Task ANewCharacterGainsNoDignityFromAClear()
+        {
+            await new Spec("Below level 11 a cleared time-space is recorded but leaves dignity where it was")
+                .Given(TheCharacterIsLevel_, (byte)10)
+                .And(TheCharacterHas_Dignity, (short)0)
+                .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
+                .Then(TheCharacterShouldHave_Dignity, (short)0)
+                .And(TheBarShouldNotMove)
+                .And(TheCharacterShouldHaveCompleted_, new short[] { 6 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARepeatClearGivesBackFiftyDignity()
         {
             await new Spec("Clearing a time-space already cleared gives back 50 dignity")
@@ -158,6 +172,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
             var quests = handlers.IndexOf(typeof(OnScriptedInstanceSucceededHandler));
             Assert.IsTrue(quests >= 0 && quests < handlers.IndexOf(typeof(TimeSpaceSucceededHandler)));
         }
+
+        private void TheCharacterIsLevel_(byte level) => _session.Character.Level = level;
+
+        private void TheBarShouldNotMove() => Assert.IsFalse(_session.LastPackets.OfType<FdPacket>().Any());
 
         private void TheCharacterHas_Dignity(short dignity) => _session.Character.Dignity = dignity;
 
