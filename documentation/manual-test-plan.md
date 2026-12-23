@@ -8064,6 +8064,13 @@ A level 80 character with quests 5000-5005 done talks to Harbour Guard Tom (NPC 
   window moves straight on to "Conversation with Hamid" (quest 5006), instead of a 0/0 quest that never ends
 - [ ] The button is gone when the dialog is opened again, and talking to Hamid (NPC 1085) hands 5006 in
 
+### Map objects with several items
+
+- [ ] With quest 6709 open, harvest a weapon crate on Olorun Farm (object 3063) until each kind has come out:
+  a Broken Orc Weapon counts for the quest and stays out of the bag, an Intact Orc Weapon goes to the bag and
+  counts nothing. A harvest can give both, one, or "Attempt failed"
+- [ ] With quest 6710 open (deliver 20 Broken Orc Weapons), the broken ones go to the bag
+
 ### Quests with nothing to do
 
 - [ ] A level 90 character with quest 6707 open talks to its NPC (3087): "Quest complete!" shows and the

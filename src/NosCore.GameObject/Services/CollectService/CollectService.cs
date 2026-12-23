@@ -10,8 +10,6 @@ using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BroadcastService;
@@ -29,7 +27,7 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 namespace NosCore.GameObject.Services.CollectService;
 
 public sealed class CollectService(IInventoryService inventoryService, INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
-    IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
+    IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
     : ICollectService
 {
     // Objects whose harvest time is 0 (raid seals and obelisks, which drop nothing) keep the bar they had before.
@@ -87,26 +85,28 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
             return false;
         }
 
-        var drop = catalog.GetDrops(mapObject.NpcMonsterVNum).FirstOrDefault();
-        if (drop is { DropChance: > 0 } && random.Next(0, ItemKillLoot.DropChanceScale) >= drop.DropChance)
+        // Every listed item has its own chance, so one harvest can give several of them.
+        var drops = catalog.GetDrops(mapObject.NpcMonsterVNum);
+        var found = drops.Where(d => d.DropChance <= 0 || random.Next(0, ItemKillLoot.DropChanceScale) < d.DropChance).ToList();
+        if (found.Count == 0 && drops.Count > 0)
         {
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AttemptFailed));
             return false;
         }
 
-        var forQuest = drop != null && questService.TakesQuestItem(character, drop.VNum, QuestItemSource.Harvest, mapObject.NpcMonsterVNum);
-        if (drop != null && !forQuest)
+        var taken = 0;
+        foreach (var drop in found)
         {
-            var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
-            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
-                    character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount))
-                != DeliveryResult.Inventory)
+            if (await questService.CountQuestItemAsync(character, drop.VNum, 1, QuestItemSource.Harvest, mapObject.NpcMonsterVNum)
+                || await GiveAsync(character, drop))
             {
-                return false;
+                taken++;
             }
+        }
 
-            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
-                2, drop.VNum.ToString(), amount));
+        if (taken == 0 && found.Count > 0)
+        {
+            return false;
         }
 
         if (mapObject.VNumRequired > 0 && mapObject.AmountRequired > 0)
@@ -115,7 +115,21 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
         }
 
         // The object stays on the map, so it can be harvested again straight away.
-        await gameEvents.RaiseAsync(new MapEntityCollectedEvent(character, npc));
+        return true;
+    }
+
+    private async Task<bool> GiveAsync(PlayerComponentBundle character, DropDto drop)
+    {
+        var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
+        if (await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
+                character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount))
+            != DeliveryResult.Inventory)
+        {
+            return false;
+        }
+
+        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
+            2, drop.VNum.ToString(), amount));
         return true;
     }
 }
