@@ -5541,6 +5541,7 @@ warehouse (3005) placed in the miniland; `mates.sh` adds a pet and a partner out
       as before
 - [ ] Two characters of one account each have a warehouse in their Miniland: what the first stores is there when
       the second opens its own. The partner backpack stays each character's own
+- [ ] With a Small Warehouse installed and an Extra Large Warehouse only in the bag, the window shows 14 slots
 - [ ] Install an Extra Large Warehouse (30 Days) (3112), stop the servers and set the item's `ItemDeleteTime` two
       minutes ahead. Back in the Miniland, within a minute of that time the warehouse disappears with "Item <name>
       has expired and disappeared", and what it stored is there again in the next warehouse installed
