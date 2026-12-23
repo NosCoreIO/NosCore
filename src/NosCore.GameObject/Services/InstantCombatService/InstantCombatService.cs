@@ -81,10 +81,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
         private IInstanceScript? _script;
         private List<byte> _brackets = [];
 
-        private ActivityLobby<ClientSession, InstantCombatRoom>? _lobby;
+        private ActivityLobby<long, InstantCombatRoom>? _lobby;
 
-        private ActivityLobby<ClientSession, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<ClientSession, InstantCombatRoom>(new Activity(this), time));
+        private ActivityLobby<long, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<long, InstantCombatRoom>(new Activity(this), time));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 return;
             }
 
-            Lobby.TrySignUp(session.Character.CharacterId, session);
+            Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId);
         }
 
         public bool IsSignedUp(ClientSession session) => session.HasPlayerEntity && Lobby.IsSignedUp(session.Character.CharacterId);
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     .Select(chunk => new InstantCombatRoom(g.Key, chunk)));
         }
 
-        private sealed class Activity(InstantCombatService service) : ILobbyActivity<ClientSession, InstantCombatRoom>
+        private sealed class Activity(InstantCombatService service) : ILobbyActivity<long, InstantCombatRoom>
         {
             public TimeSpan SignUpTime => InstantCombatService.SignUpTime;
 
@@ -125,10 +125,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
             public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
 
-            public Task WhileOpenAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt) =>
+            public Task WhileOpenAsync(ActivityLobby<long, InstantCombatRoom> lobby, DateTimeOffset closesAt) =>
                 service.RemindAsync(lobby, closesAt);
 
-            public Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+            public Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants) =>
                 service.MatchAsync(entrants);
 
             public Task<bool> LaunchAsync(InstantCombatRoom room) => service.LaunchAsync(room);
@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         }
 
         // Reminders at 7, 14 and 21 s: none comes less than 7 s before the sign-up closes.
-        private async Task RemindAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt)
+        private async Task RemindAsync(ActivityLobby<long, InstantCombatRoom> lobby, DateTimeOffset closesAt)
         {
             for (var reminder = closesAt - SignUpTime + SignUpReminder; reminder + SignUpReminder <= closesAt; reminder += SignUpReminder)
             {
@@ -185,10 +185,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
         }
 
-        private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
-            var signedUp = players.Where(entrants.Contains).ToList();
+            var signedUp = players.Where(s => entrants.Contains(s.Character.CharacterId)).ToList();
             foreach (var session in players.Except(signedUp))
             {
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
@@ -271,7 +271,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public async Task ReturnAsync(ClientSession session)
         {
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await mapChangeService.ChangeMapAsync(session, session.Character.MapId, session.Character.MapX,
+            await mapChangeService.BringBackAsync(session, session.Character.MapId, session.Character.MapX,
                 session.Character.MapY);
         }
 

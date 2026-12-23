@@ -309,13 +309,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
-        public async Task AnArenaFallIsNotSentHomeByTheTimeout()
+        public async Task AnUnansweredArenaFallGoesToTheSavePoint()
         {
-            await new Spec("An arena fall keeps its own revive question, which no timeout answers")
+            await new Spec("An arena fall left unanswered is timed like any other")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .And(TheCharacterIsInAnArena)
                 .WhenAsync(PlayerDiesKilledByOtherPlayer)
-                .Then(TheUnansweredReviveShouldBeTimed_, 0)
+                .Then(TheUnansweredReviveShouldBeTimed_, 1)
                 .ExecuteAsync();
         }
 

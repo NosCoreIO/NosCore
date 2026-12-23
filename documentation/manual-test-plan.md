@@ -574,7 +574,8 @@ same damage means only one of the two is being read.
 - [ ] Die while a trade window is open with another character, and let the 30 seconds pass: when
       you arrive at the save point both trade windows close
 - [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
-- [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
+- [ ] Die in an arena and leave the paid-revive question unanswered: about 30 seconds after the
+      death you wake up at your save point, and the question closes
 - [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
       enough Seed of Power) is sent and you wake up at your save point. The map change clears the
       centre line before it can be read, so check the packet log. Once you arrive the chat says
@@ -7750,6 +7751,9 @@ countdown starts at :55). Use two characters on a base map.
       gives nothing more
 - [ ] The fight's timing comes from `instances/instant-combat.csx`: changing a wave's time there
       and restarting the world server moves that wave
+- [ ] Say yes, disconnect and come back before the sign-up closes: the character is still taken to the
+      room
+- [ ] Fall in the last two seconds: the character is back where they signed up, alive with 1 HP and 1 MP
 - [ ] Leaving the room as its last player closes it; a new Instant Combat still starts afterwards
 
 ### Icebreaker
@@ -7827,7 +7831,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 - [ ] Clicking a frozen teammate fills a 3-second bar, then "X freed Y from the ice." shows and the
       teammate moves again; left alone, they thaw after 20 seconds back at their base
 - [ ] The team window's leave button asks for confirmation; confirming sends the character back where
-      they came from with the team window closed, and the battle goes on for the others
+      they came from with the team window closed, and the battle goes on for the others, whose team
+      window no longer lists them; a teammate who disconnects goes off the list the same way
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
       "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
       read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
@@ -7924,7 +7929,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
-      who left the match map while staying online counts one more surrendered
+      who left the match map or disconnected during the match counts one more surrendered
+- [ ] Disconnect during a match, come back at once and register again: the second match plays out normally
+      when the first one ends meanwhile
 - [ ] Ten seconds later (or after Close) everyone is back where they registered, the HUD is gone,
       and players can be hit only where they could before
 - [ ] The match runs from `instances/talent-arena.csx`: setting its preparation to 30 seconds and

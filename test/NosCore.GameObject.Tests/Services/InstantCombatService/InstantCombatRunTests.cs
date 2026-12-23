@@ -213,6 +213,41 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
+        public async Task APlayerDownWhenTheTimeRunsOutGoesBackOnTheirFeet()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            _fighter.Character.Hp = 0;
+            _fighter.Character.IsAlive = false;
+
+            await EndAsync(EndStateType.Fail);
+
+            Assert.IsTrue(_fighter.Character.IsAlive);
+            Assert.AreEqual(1, _fighter.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task APlayerBackFromADisconnectionBeforeTheSignUpClosesStillTakesPart()
+        {
+            var service = World.Create<InstantCombat>();
+            Assert.IsTrue(service.TryStart(false));
+            await Eventually.TrueAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+            service.SignUp(_fighter);
+            var characterId = _fighter.Character.CharacterId;
+
+            World.SessionRegistry.Unregister(_fighter.ConnectedChannel.Id);
+            var back = await World.CreateSessionAsync();
+            back.Character.CharacterId = characterId;
+            back.Character.Level = 10;
+            for (var i = 0; i < 200 && service.IsRunning; i++)
+            {
+                World.Clock.AdvanceSeconds(30);
+                await Task.Delay(10);
+            }
+
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(back, _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AnyOtherEndChangesNothing()
         {
             await RunTheSignUpAsync(World.Create<InstantCombat>());

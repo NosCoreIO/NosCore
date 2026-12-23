@@ -222,6 +222,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     GiveWinAgainst(fighter);
                 }
 
+                if (Session(fighter.CharacterId)?.Character is { TalentArenaTeam: not null } leaver)
+                {
+                    Surrender(leaver);
+                }
+
                 fighter.TryFire(FighterTrigger.Leave);
             }
 
@@ -382,20 +387,19 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     await RewardAsync(player, gift.VNum, gift.Amount);
                 }
             });
+        }
 
-            foreach (var fighter in _fighters.Where(f => f.State == FighterState.Left))
+        // Counted as the fighter goes: a player who disconnects is saved right after, and one who comes back
+        // may already be fighting another match when this one ends.
+        public void Surrender(PlayerComponentBundle player)
+        {
+            if (kind == ArenaKind.Talents && _fighters.Find(f => f.CharacterId == player.CharacterId) is { IsOut: false })
             {
-                if (Session(fighter.CharacterId) is { } session)
-                {
-                    if (kind == ArenaKind.Talents)
-                    {
-                        session.Character.TalentSurrender++;
-                    }
-
-                    session.Character.TalentArenaTeam = null;
-                    session.Character.InTalentArenaRing = false;
-                }
+                player.TalentSurrender++;
             }
+
+            player.TalentArenaTeam = null;
+            player.InTalentArenaRing = false;
         }
 
         public async Task ReturnAsync(ClientSession session)

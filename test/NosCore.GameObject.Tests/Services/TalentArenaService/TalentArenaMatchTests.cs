@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -206,6 +207,28 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .AndAsync(TheFirstOf_LeavesAsync, ArenaTeamType.Zenas)
                 .WhenAsync(TheMatchEndsAsync)
                 .Then(TheFirstOf_ShouldHaveSurrendered, ArenaTeamType.Zenas)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFighterWhoDisconnectsHasSurrenderedBeforeBeingSaved()
+        {
+            await new Spec("A fighter who disconnects during the match has the surrender counted by the time they are saved")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .WhenAsync(TheFirstOf_DisconnectsAsync, ArenaTeamType.Zenas)
+                .Then(TheFirstOf_ShouldHaveSurrendered, ArenaTeamType.Zenas)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFighterWhoLeftKeepsTheTeamOfTheirNextMatch()
+        {
+            await new Spec("The end of a match a fighter left leaves them in the match they have joined since")
+                .GivenAsync(TheMatchIsMadeAsync)
+                .AndAsync(TheFirstOf_LeavesAsync, ArenaTeamType.Zenas)
+                .And(TheLeaverIsFightingAnotherMatch)
+                .WhenAsync(TheMatchEndsAsync)
+                .Then(TheLeaverShouldStillBeFighting)
                 .ExecuteAsync();
         }
 
@@ -728,6 +751,27 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private ClientSession? _leaver;
+
+        private Task TheFirstOf_DisconnectsAsync(ArenaTeamType team)
+        {
+            _leaver = FirstOf(team);
+            return World.Create<TalentArenaDisconnectHandler>().HandleDisconnectAsync(_leaver);
+        }
+
+        private void TheLeaverIsFightingAnotherMatch()
+        {
+            var leaver = _leaver.NotNull().Character;
+            leaver.TalentArenaTeam = ArenaTeamType.Erenia;
+            leaver.InTalentArenaRing = true;
+        }
+
+        private void TheLeaverShouldStillBeFighting()
+        {
+            var leaver = _leaver.NotNull().Character;
+            Assert.AreEqual(ArenaTeamType.Erenia, leaver.TalentArenaTeam);
+            Assert.IsTrue(leaver.InTalentArenaRing);
+            Assert.AreEqual(1, leaver.TalentSurrender);
+        }
 
         private Task TheFirstOf_IsSentBackAsync(ArenaTeamType team)
         {
