@@ -87,6 +87,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _families = World.Freeze<Mock<IFamilyContributionService>>();
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
+            World.Inject(new Lazy<ITimeSpaceRewardService>(World.Create<TimeSpaceRewardService>));
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
             delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
                 .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
@@ -114,6 +115,40 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(TheChestShouldShowWhatWasWon)
                 .And(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
                 .And(NoGoldShouldComeWithTheChest)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUndrawnRewardIsHandedOverOnTheWayOut()
+        {
+            await new Spec("Winners have two minutes to draw their reward; one still undrawn is given as they are sent home")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .WhenAsync(_SecondsPass, 119)
+                .Then(TheChestShouldNotOpen)
+                .AndAsync(_SecondsPass, 1)
+                .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
+                .And(TheChestShouldShowWhatWasWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADrawnRewardIsNotGivenAgainOnTheWayOut()
+        {
+            await new Spec("A player who has drawn their reward gets nothing more as they are sent home")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .AndAsync(ThePlayerOpensTheChest)
+                .WhenAsync(_SecondsPass, 120)
+                .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALostTimeSpaceGivesNothingOnTheWayOut()
+        {
+            await new Spec("Players sent home from a lost time-space get nothing of its reward")
+                .GivenAsync(TheTimeSpaceWasLost)
+                .WhenAsync(_SecondsPass, 120)
+                .Then(TheChestShouldNotOpen)
                 .ExecuteAsync();
         }
 
@@ -215,6 +250,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(Special, rbr.SpecialRewards?[0]?.ItemId);
             Assert.AreEqual(Bonus, rbr.BonusRewards?[0]?.ItemId);
             Assert.AreEqual((short?)2, rbr.BonusRewards?[0]?.Quantity);
+        }
+
+        private async Task _SecondsPass(int seconds)
+        {
+            World.Clock.AdvanceSeconds(seconds);
+            await _run.TickAsync();
         }
 
         private Task TheTimeSpaceWasWon() => EndAsync(wins: true);

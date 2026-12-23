@@ -29,6 +29,7 @@ using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
+using NodaTime;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         ILowLevelBoostService lowLevelBoostService, ILevelRequirementService levelRequirementService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
         ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
-        IActProgressService actProgressService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IActProgressService actProgressService, Lazy<ITimeSpaceRewardService> chest, IClock clock, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
         private const int DeathEffect = 4269;
@@ -53,7 +54,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private static readonly EventPacket ClearTimeSpaceWindows = new() { Type = EventPacketType.ClearTimeSpaceUI };
 
+        // The last fall offers no question: the player stands up with 1 HP while the finished run waits.
+        private static readonly Duration LastRevivalDelay = Duration.FromSeconds(30);
+
+        private static EffObPacket DeathMark => new() { IsVisible = false, EffectId = DeathEffect };
+
         private int _livesLost;
+
+        private Instant? _standsUpAt;
 
         public ScriptedInstance Entrance => entrance;
 
@@ -70,6 +78,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool ShowsScore => true;
 
+        public TimeSpan ReturnDelay => TimeSpan.FromSeconds(120);
+
         public int KillPoints(byte monsterLevel, byte killerLevel, int chain) =>
             timeSpaceScoreService.GetKillPoints(monsterLevel, killerLevel, chain);
 
@@ -84,6 +94,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 foreach (var character in participants)
                 {
                     await character.SendPacketAsync(new ScoreFailedPacket { EndState = state });
+                }
+
+                if (state == EndStateType.LivesExhausted)
+                {
+                    _standsUpAt = clock.GetCurrentInstant() + LastRevivalDelay;
+                    foreach (var fallen in participants.Where(c => !c.IsAlive))
+                    {
+                        await fallen.SendPacketAsync(DeathMark);
+                    }
                 }
 
                 await RaiseFailedAsync(participants);
@@ -229,8 +248,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
+        public async Task HudTickAsync(ScriptedInstanceRun run)
+        {
+            if (_standsUpAt is not { } due || clock.GetCurrentInstant() < due)
+            {
+                return;
+            }
+
+            _standsUpAt = null;
+            foreach (var character in Participants(run).Where(c => !c.IsAlive))
+            {
+                await character.ReviveInPlaceAsync(percent: 0);
+            }
+        }
+
+        // A reward the player has not drawn yet is handed over on the way out.
         public async Task ReturnAsync(ClientSession session)
         {
+            await RewardStepAsync(session.Character, _ => chest.Value.OpenChestAsync(session));
             await session.SendPacketAsync(ClearTimeSpaceWindows);
             await mapChangeService.Value.BringBackAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
         }
@@ -261,7 +296,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await run.ResetScoreAsync(player);
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouCanBeRevivedMoreTime,
                 4, (entrance.Definition?.Lives ?? 0) - _livesLost));
-            await player.SendPacketAsync(new EffObPacket { IsVisible = false, EffectId = DeathEffect });
+            await player.SendPacketAsync(DeathMark);
             run.SendLater(RevivalQuestionDelay, () => AskToContinueAsync(run, player));
         }
 
