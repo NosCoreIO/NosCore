@@ -50,8 +50,9 @@ public static class PlayerOccupation
 
     public static void EndTrade(this PlayerComponentBundle player)
     {
-        player.Exchange = null;
         Of(player).TryFire(OccupationTrigger.EndTrade);
+        // Last, because a leaving player's entity can be cleared as soon as its trade is gone.
+        player.Exchange = null;
     }
 
     public static bool TryOpenShop(this PlayerComponentBundle player, Shop shop)

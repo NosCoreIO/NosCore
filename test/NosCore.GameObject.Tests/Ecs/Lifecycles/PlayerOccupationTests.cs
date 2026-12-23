@@ -68,6 +68,28 @@ namespace NosCore.GameObject.Tests.Ecs.Lifecycles
         }
 
         [TestMethod]
+        public async Task APlayerIsFreeByTheTimeItsTradeIsGone()
+        {
+            for (var round = 0; round < 2000; round++)
+            {
+                Assert.IsTrue(PlayerOccupation.TryStartTrade(_player, _other));
+                var watcher = Task.Run(() =>
+                {
+                    while (_player.Exchange != null)
+                    {
+                    }
+
+                    return _player.Occupation;
+                });
+
+                _player.EndTrade();
+                _other.EndTrade();
+
+                Assert.AreEqual(OccupationState.Free, await watcher);
+            }
+        }
+
+        [TestMethod]
         public void ATraderOpensNoShop()
         {
             Assert.IsTrue(PlayerOccupation.TryStartTrade(_player, _other));
