@@ -8524,6 +8524,9 @@ Give yourself the quest through its script, or by walking the quest line that le
       Start Game: "You cannot be rewarded because you don't have enough production points. Start
       game anyway?" appears
 - [ ] Confirm: the minigame that was opened starts; Cancel: nothing happens
+- [ ] Basic, good and great production objects need level 30, 40 and 50 and 5 001, 25 001 and 85 001
+      reputation. Below that the object can still be placed and opened, but Start Game answers with a red
+      chat line naming the level or the reputation needed, and no game starts
 - [ ] A visitor standing next to a placed minigame in someone else's miniland sees the blue arrow;
       clicking it and Open opens the minigame window, as it does for the owner
 - [ ] Play a game to the end: the reward level matches the score, and choosing a reward gives one
