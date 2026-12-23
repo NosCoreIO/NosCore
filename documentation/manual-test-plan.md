@@ -6708,8 +6708,11 @@ dropping their `MaxHp` makes the run quick.
       chest is opened, and opening the chest shows only the reward window with its items
 - [ ] At the same moment the banner at the top reads "[1 Level ] Time-Space Stone complete",
       with the stone's minimum level and no raw placeholder
-- [ ] About ten seconds later you are back beside the stone on the open world, and the clock
-      is gone
+- [ ] Press Draw Item within two minutes: the items appear in the window and in the bag, and you stay in the room
+- [ ] Two minutes after Mission Clear you are back beside the stone on the open world, and the clock is gone. Win
+      again without pressing Draw Item: the reward window shows its items as you are sent back, and they are in the bag
+- [ ] Lose the last life: no question comes, you stand up with 1 HP after 30 seconds, and go back to the stone two
+      minutes after the score
 - [ ] Let the clock run out instead: the score says "Failed because time ran out.", the chat
       says "Dignity reduced: -N" where N is your level up to 50, and you stay in the room for two minutes before being sent
       back to the stone

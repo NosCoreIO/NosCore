@@ -442,6 +442,25 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayerOutOfLivesStandsUpAndWaitsForTheWayHome()
+        {
+            await new Spec("After the last life the player stands up with 1 HP and 1 MP at thirty seconds, unasked, and goes home at two minutes")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)1)
+                .AndAsync(TheRunHasStarted)
+                .AndAsync(ThePlayerDies)
+                .WhenAsync(_SecondsPass, 29)
+                .Then(ThePlayerShouldBeDead)
+                .And(TheDeathEffectShouldShow)
+                .AndAsync(_SecondsPass, 1)
+                .Then(ThePlayerShouldHaveOneHpAndOneMp)
+                .And(ThePlayerShouldNotYetBeAsked)
+                .And(ThePlayerShouldNotBeSentBack)
+                .AndAsync(_SecondsPass, 90)
+                .Then(ThePlayerShouldBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFailedRunCostsTheLevelInDignity()
         {
             await new Spec("A player whose time-space failed, by time or by lives, loses their level in dignity and is told so")
@@ -632,6 +651,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private void ThePlayerShouldNotYetBeAsked() => Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+
+        private void TheDeathEffectShouldShow() =>
+            PacketAssert.AreEqual(new EffObPacket { IsVisible = false, EffectId = 4269 }, _session.LastPackets.OfType<EffObPacket>().Single());
+
+        private void ThePlayerShouldHaveOneHpAndOneMp()
+        {
+            Assert.AreEqual(1, _session.Character.Hp);
+            Assert.AreEqual(1, _session.Character.Mp);
+        }
+
+        private void ThePlayerShouldBeDead() => Assert.IsFalse(_session.Character.IsAlive);
 
         private void ThePlayerShouldStillBeDown()
         {
