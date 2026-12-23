@@ -265,6 +265,8 @@ namespace NosCore.Parser.Parsers
                 list.Add(comb);
             }
 
+            AddFollowUps(Convert.ToInt16(chunks["VNUM"][0][2]), list);
+
             if (list.Count == 0 && chunks["TYPE"][0][2] == "0"
                 && CourseEffects.TryGetValue(Convert.ToInt16(chunks["TYPE"][0][3]), out var courseCards))
             {
@@ -279,6 +281,29 @@ namespace NosCore.Parser.Parsers
             }
 
             return list;
+        }
+
+        private static void AddFollowUps(short skillVNum, List<BCardDto> list)
+        {
+            foreach (var followUp in SkillFollowUps.BySkillVNum.GetValueOrDefault(skillVNum, []))
+            {
+                var line = list.Find(b => b.Effect() == followUp.Effect);
+                if (line == null)
+                {
+                    line = new BCardDto
+                    {
+                        SkillVNum = skillVNum,
+                        Type = followUp.Effect.Type(),
+                        SubType = followUp.Effect.SubType(),
+                        AppliesToCaster = true,
+                    };
+                    list.Add(line);
+                }
+
+                line.FirstData = followUp.FirstData;
+                line.SecondData = followUp.SecondData;
+                line.ThirdData = followUp.ThirdData;
+            }
         }
 
         // CELL holds thirty cells at most; a longer pattern continues in the unused tail of

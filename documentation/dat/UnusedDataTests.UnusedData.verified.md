@@ -117,7 +117,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 65 | 42 | FireCannoneerRangeBuffStoresDamageNegated | Stores %s%% of the damage caused by this skill (max. %s per target). | 1 skill |
 | 66 | 11 | VulcanoElementBuffSkillsIncreased | The fiery skills of the volcano are increased by %s. | 1 card |
 | 67 | 11 | DamageConvertingSkillTransferInflictedDamage | Reduces %s%% of the damage that another player within range receives. Instead you take %s%% of that player's damage. | 1 card |
-| 72 | 21 | FearSkillTimesUsed | If it is used %s times, %s is produced. Can increase to maximum level 2. | 1 skill |
 | 74 | 11 | FrozenDebuffMovementLocked | Lost all body control. Other players can liberate you from the eternal ice. | 1 card |
 | 74 | 21 |  |  | 1 skill |
 | 76 | 51 | FairyXpIncreaseFullnessChanged | Fullness points will be increased by %s or reduced by %s. | 1 item |
@@ -126,10 +125,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 79 | 21 | ArenaCameraCallParticipant2Negated | Call Participant Number 2 | 1 skill |
 | 79 | 31 | ArenaCameraCallParticipant3 | Call Participant Number 3 | 1 skill |
 | 79 | 41 | ArenaCameraSwitchView | Switch from own view to fighting participant. | 1 skill |
-| 81 | 11 | AbsorbedSpiritApplyEffectIfPresent | There is a probability of %s%% that %s will be applied if an absorbed spirit is present. | 1 skill |
-| 81 | 12 | AbsorbedSpiritApplyEffectIfNotPresent | There is a probability of %s%% that %s will be applied if no absorbed spirit is present. | 1 skill |
-| 81 | 41 | AbsorbedSpiritTriggersWhenActive | If %s is already active, %s is triggered. | 1 skill |
-| 81 | 42 | AbsorbedSpiritTriggersWhenActiveNegated | If %s is already active, %s is triggered. | 1 skill |
 | 82 | 21 | AngerSkillReduceEnemyHpChance | Reduces the opponent's HP by %s%% with a probability of %s%%. | 1 card |
 | 83 | 11 | MeteoriteTeleportSummonInVisualRange | Summons a Thorn Bush in visual range. | 1 skill |
 | 83 | 21 | MeteoriteTeleportTransformTarget | Transforms the target. | 1 skill |
@@ -142,11 +137,9 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 89 | 12 | HaetaeStance | Transform and assume the Haetae Stance with which you can carry out attacks using the power of the beast. | 1 skill |
 | 89 | 51 | MagicalArrowChance | Provides a %s%% chance of firing a magical arrow when you use magic or ranged attack skills. | 1 card |
 | 89 | 52 | MagicalArrowOnAnyAttackChance | Provides a %s%% chance of firing a magical arrow when you use attack skills. | 1 item |
-| 91 | 21 | BuffSkillBooster | Use a buff skill while Enlightenment is active to receive additional effects. | 1 card |
 | 91 | 31 | AllowFullMoonSkill | Allows you to use Full Moon skills. | 1 card |
 | 91 | 41 | AllowLotusPowerSkill | Allows you to use Lotus Flower skills. | 1 card |
 | 92 | 21 | OpportunityToAttackChance | After using an attack skill, there is a chance of receiving another Opportunity to Attack. | 1 card |
-| 92 | 41 | TriggerBoundByFullMoonLight | If the effect Bound by Moonlight is active on your opponent, you will trigger Bound by the Full Moon's Light. | 1 skill |
 | 96 | 51 | RareFishChance | The probability of catching a rare fish is increased by %s%%. | 1 card |
 | 97 | 22 | UltimatePointsOnBlockedAttack | If you are attacked while blocking, you earn %s ultimate points. | 1 card |
 | 97 | 31 | AllowUltimateSkills | You can use ultimate skills. | 1 card |

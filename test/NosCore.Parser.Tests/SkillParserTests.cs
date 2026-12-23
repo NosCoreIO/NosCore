@@ -169,6 +169,26 @@ namespace NosCore.Parser.Tests
             return _savedSkills;
         }
 
+        // Lunar Eclipse's own line says which effect follows but leaves both cards out.
+        [TestMethod]
+        public async Task ALineThatNamesNoCardGetsItsCards()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1614, skillType: 1, firstBasic: "0\t92\t3\t0\t0\t4"));
+
+            var line = _savedBCards.Single(b => b.Effect() == BCardEffect.TriggerBoundByFullMoonLight);
+            Assert.AreEqual((699, 700, false), (line.FirstData, line.SecondData, line.AppliesToCaster));
+        }
+
+        [TestMethod]
+        public async Task ABuffSkillGetsTheCardThatFollowsEnlightenment()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1609, skillType: 1));
+
+            var line = _savedBCards.Single();
+            Assert.AreEqual(BCardEffect.BuffSkillBooster, line.Effect());
+            Assert.AreEqual((689, 704, true), (line.FirstData, line.SecondData, line.AppliesToCaster));
+        }
+
         // Every specialist skill line reads LEVEL 0. Locking them all behind an unreachable level
         // left a transformed character with no skill at all, not even its basic attack.
         [TestMethod]

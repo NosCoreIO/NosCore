@@ -1174,6 +1174,21 @@ The client draws no bar for it; the cards tell where it stands.
 - [ ] Put Merling Curse (920) on a monster: it takes 20% more damage. On a player it changes nothing yet
 - [ ] Put Laurena's Mighty Curse (1440) on yourself: no blow of yours does more than 20 000 damage
 
+### Cards that follow a card already held — BCard types 81/11, 81/12, 81/41, 81/42, 91/21, 92/41 and 72/21
+
+- [ ] As a Mystic Arts specialist (4485), `$Buff 689` (Enlightenment), then Moonlight Absorption within 5 seconds: Bathed in
+      Moonlight comes with it. With Gathering Petals it is Bed of Lotus Flowers. Without Enlightenment neither comes
+- [ ] Bind a monster with Bound by Moonlight, then cast Lunar Eclipse on it: Bound by the Full Moon's Light replaces the
+      first binding. On a monster that is not bound only the Mark of the Moon lands
+- [ ] Under Opportunity to Attack (703): Lunar Eclipse lands the Mark of the Full Moon, Bound by Moonlight lands Bound by
+      the Full Moon's Light, and Crescent Moon Dance gives you Crescent Moonshade
+- [ ] As a Grim Reaper (4493), cast Time Twister: Spiritual Release. With Spirit Absorption (596) held it is Strong
+      Spiritual Release and the spirit is gone
+- [ ] As a gravity specialist (8523), cast Anti-Gravitational Reflection in Gravitational Equilibrium (1469): the
+      Reactive Anti-Gravitation Field comes instead of the plain one
+- [ ] As the archer specialist of skills 1114 to 1127, cast Rotating Arrow until its second level lands: Ambush - Preparation 1.
+      The next second level turns it into Preparation 2, which later ones only renew
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile
