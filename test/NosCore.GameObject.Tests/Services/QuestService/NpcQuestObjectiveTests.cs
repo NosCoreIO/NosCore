@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private ClientSession Session;
         private OnNpcTalkedHandler TalkedHandler;
         private QuestDialogHandler DialogHandler;
-        private OnMapEntityCollectedHandler CollectedHandler;
+        private IQuestService QuestService;
         private CharacterQuest TrackedQuest;
 
         [TestInitialize]
@@ -60,10 +60,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.Create<Dialog2QuestHandler>(),
                 World.Create<NpcButtonQuestHandler>(),
                 World.Create<InspectQuestHandler>(),
-                World.Create<CollectMapEntityQuestHandler>(),
                 World.Create<TransmitGoldQuestHandler>(),
             };
-            var questService = new GameObject.Services.QuestService.QuestService(
+            QuestService = new GameObject.Services.QuestService.QuestService(
                 new List<ScriptDto>(),
                 new GameObject.Services.QuestService.QuestCatalog(new List<QuestDto>(), new List<QuestObjectiveDto>()),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance,
@@ -73,9 +72,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new Mock<IGameEventDispatcher>().Object,
                 new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
-            TalkedHandler = new OnNpcTalkedHandler(questService, handlers);
-            DialogHandler = new QuestDialogHandler(questService, handlers);
-            CollectedHandler = new OnMapEntityCollectedHandler(questService, handlers);
+            TalkedHandler = new OnNpcTalkedHandler(QuestService, handlers);
+            DialogHandler = new QuestDialogHandler(QuestService, handlers);
         }
 
         [TestMethod]
@@ -385,7 +383,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             TalkedHandler.Handle(new NpcTalkedEvent(Session.Character, Npc(vnum)));
 
         private Task Collecting_(short vnum) =>
-            CollectedHandler.Handle(new MapEntityCollectedEvent(Session.Character, Npc(vnum)));
+            QuestService.CountQuestItemAsync(Session.Character, 1752, 1, QuestItemSource.Harvest, vnum);
 
         private Task PressingTheQuestButtonAt_For_(short vnum, short questId) =>
             DialogHandler.HandleAsync(Session, Npc(vnum), new NrunPacket

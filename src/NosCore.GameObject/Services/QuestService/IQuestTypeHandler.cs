@@ -28,10 +28,8 @@ public interface IQuestTypeHandler
 
     Task<bool> OnQuestDialogAnsweredAsync(PlayerComponentBundle character, NpcMonsterDto npc, CharacterQuest quest) => Task.FromResult(false);
 
-    // The capture and collect hooks return true once every objective of the quest is met.
+    // The two hooks below return true once every objective of the quest is met.
     Task<bool> OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob, CharacterQuest quest) => Task.FromResult(false);
-
-    Task<bool> OnMapEntityCollectedAsync(PlayerComponentBundle character, NpcMonsterDto mapObject, CharacterQuest quest) => Task.FromResult(false);
 
     Task<bool> OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character, CharacterQuest quest) => Task.FromResult(false);
 

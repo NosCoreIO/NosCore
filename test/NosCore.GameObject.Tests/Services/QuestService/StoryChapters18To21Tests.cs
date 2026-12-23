@@ -78,7 +78,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.Create<TimeSpaceQuestHandler>(),
                 World.Create<CollectQuestHandler>(),
                 World.Create<CollectInTsQuestHandler>(),
-                World.Create<CollectMapEntityQuestHandler>(),
                 World.Create<ProductQuestHandler>(),
                 World.Create<TransmitGoldQuestHandler>(),
             ];
@@ -352,11 +351,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private async Task Harvesting_(short objectVNum)
         {
             Session.LastPackets.Clear();
-            if (await Handler(QuestType.CollectMapEntity).OnMapEntityCollectedAsync(Session.Character,
-                    new NpcMonsterDto { NpcMonsterVNum = objectVNum }, TrackedQuest))
-            {
-                await Service.CompleteQuestAsync(Session.Character, TrackedQuest);
-            }
+            await Service.CountQuestItemAsync(Session.Character, 1265, 1, QuestItemSource.Harvest, objectVNum);
         }
 
         private async Task Harvesting_Times(short objectVNum, int times)
