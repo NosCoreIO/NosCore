@@ -32,6 +32,7 @@ public sealed class CardStatTotals
     public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
     public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
     public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
+    public bool ShadowNullified;
     public int MonsterDamage, MonsterDamageTakenReduced, SealedVesselDamage;
     public int FairyElement, DamagePerCell, SecondBasicAttackChance, SecondBasicAttackPercent;
     public int HeroChance, HeroChanceIncrease, HeroDamagePercent, HeroAttackPercent;

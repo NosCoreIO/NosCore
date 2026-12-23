@@ -92,7 +92,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 30 | 51 | SpecialEffects2BefriendMonsters | Certain monster groups mistake you as a friend. | 1 item |
 | 31 | 11 | CalculatingLevelCalculatedAttackLevel | Calculated Attack Level 0 | 1 card |
 | 41 | 51 | ModeOccuringChance | With a probability of %s%% %s occurs. | 1 monster |
-| 42 | 51 | NoCharacteristicValueDarkElementNullified | The shadow element is nullified. | 1 card |
 | 47 | 11 | QuestSummonMonsterBased | Summons monsters based on the rules. | 1 skill |
 | 50 | 11 | HugeSnowmanSnowStorm | A snowstorm. All standing users suffer damage of up to 99%. | 1 skill |
 | 50 | 21 | HugeSnowmanEarthQuake | An earthquake. All lying players suffer damage of up to 99%. | 1 skill |
@@ -137,7 +136,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 96 | 51 | RareFishChance | The probability of catching a rare fish is increased by %s%%. | 1 card |
 | 97 | 22 | UltimatePointsOnBlockedAttack | If you are attacked while blocking, you earn %s ultimate points. | 1 card |
 | 97 | 31 | AllowUltimateSkills | You can use ultimate skills. | 1 card |
-| 101 | 21 | IncreaseDamageToSealed | Damage to monsters from Sealed Vessels is increased by %s%%. | 1 item |
 | 110 | 21 | BeastKingTarget | The Beast King has chosen you as the target of his bite attack. | 1 card |
 | 111 | 41 | MateSynergyMateAttackOnMonsterKillChance | If you defeat a monster, there is a %s%% chance of your NosMates' attack power increasing by %s%%. | 1 card |
 | 111 | 42 | MateSynergyMateDefenceOnMonsterKillChance | If you defeat a monster, there is a %s%% chance that all the defences of your NosMates will increase by %s%%. | 1 card |

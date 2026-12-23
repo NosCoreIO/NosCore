@@ -366,6 +366,7 @@ public sealed class BattleStatsProvider(
             RaceCritical = totals.RaceCritical ?? stats.RaceCritical,
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
+            ElementNullified = totals.ShadowNullified && stats.Element == (byte)ElementType.Dark,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             SealedVesselDamagePercent = stats.SealedVesselDamagePercent + totals.SealedVesselDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,

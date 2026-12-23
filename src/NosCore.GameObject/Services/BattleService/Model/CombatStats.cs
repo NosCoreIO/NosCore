@@ -166,6 +166,8 @@ public readonly record struct CombatStats(
     int ElementPercent = 0,
     // Types 7 and 8: points added to the elemental share of a hit, of this entity's own element.
     int ElementalAttack = 0,
+    // Type 42: this entity's hits carry no element.
+    bool ElementNullified = false,
     // Set on monsters only: unlike Race, a NosMate does not carry it.
     bool IsMonster = false,
     // Type 4 subtype 51 and type 96 subtype 3: percent added to hits on monsters.

@@ -71,6 +71,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)4, (byte)0)]
+        [DataRow((byte)3, (byte)3)]
+        public void NullifyingTheShadowElementOnlySilencesShadowHits(byte element, byte expected)
+        {
+            var stats = StatsWith(element, Card(BCardEffect.NoCharacteristicValueDarkElementNullified, 0));
+
+            Assert.AreEqual(expected, ElementalDamage.HitElement(stats, new SkillInfo(0, 0, 0, 0, 0, 0, 0,
+                TargetHitType.SingleTargetHit, 1, 0, 0, element, 0, [])));
+        }
+
+        [TestMethod]
         public void AnElementalDamageChanceKeepsItsElement()
         {
             var stats = StatsWith(0,
