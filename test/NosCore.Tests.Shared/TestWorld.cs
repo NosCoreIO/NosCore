@@ -32,6 +32,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.MapSpotService;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.Data.WebApi;
 using NosCore.Database;
 using NosCore.Database.Entities;
@@ -202,6 +203,8 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<TeamBlessingMemberDto>());
             Fixture.Inject(MapSpots);
             Fixture.UseReal<IMapSpotCatalog, MapSpotCatalog>();
+            Fixture.Inject(ServicePrices);
+            Fixture.UseReal<IServicePriceCatalog, ServicePriceCatalog>();
             Fixture.Inject(ShopTypeServices);
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
@@ -613,17 +616,29 @@ namespace NosCore.Tests.Shared
 
         public List<MapSpotDto> MapSpots { get; } =
         [
-            new() { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = 130, MapX = 10, MapY = 36 },
-            new() { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = 131, MapX = 10, MapY = 36 },
+            new() { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = 130, MapX = 10, MapY = 36, Size = 5 },
+            new() { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = 131, MapX = 10, MapY = 36, Size = 5 },
             new() { MapSpotType = MapSpotType.Act4RaidGate, MapId = 134, MapX = 139, MapY = 99 },
             new() { MapSpotType = MapSpotType.Act4RaidReturn, MapId = 134, MapX = 139, MapY = 100 },
             new() { MapSpotType = MapSpotType.Act4GuardianAngel, MapId = 132, MapX = 114, MapY = 92 },
             new() { MapSpotType = MapSpotType.Act4GuardianDemon, MapId = 133, MapX = 20, MapY = 95 },
-            new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47 },
+            new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47, Size = 3 },
             new() { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = 2631, MapX = 7, MapY = 46 },
+            new() { MapSpotType = MapSpotType.MinilandArrival, MapId = MinilandMapId, MapX = 5, MapY = 8 },
         ];
 
         public MapSpotDto Spot(MapSpotType type) => MapSpots.Single(s => s.MapSpotType == type);
+
+        public List<ServicePriceDto> ServicePrices { get; } =
+        [
+            new() { ServicePriceType = ServicePriceType.FamilyCreation, Gold = 200000 },
+            new() { ServicePriceType = ServicePriceType.Act4Ship, Gold = 50000 },
+            new() { ServicePriceType = ServicePriceType.IndividualArenaEntry, Gold = 500 },
+            new() { ServicePriceType = ServicePriceType.FamilyArenaEntry, Gold = 1000 },
+            new() { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 },
+            new() { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 },
+            new() { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 },
+        ];
 
         public GroupLootService GroupLootService => Create<GroupLootService>();
 
@@ -816,6 +831,7 @@ namespace NosCore.Tests.Shared
             MapId = mapId,
             NameI18NKey = name,
             ShopAllowed = shopAllowed,
+            AllowsSignposts = mapId == ShopMapId,
             Data = new byte[]
             {
                 8, 0, 8, 0,

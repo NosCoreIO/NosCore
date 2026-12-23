@@ -53,28 +53,18 @@ public static class ArmorShellOptions
         };
     }
 
-    // Bleeding is card group 0 (monster skills) and 122 (the weapon shells' bleedings), blackout 4
-    // and 124, freeze 125; the group level runs from the slight form to the deadly one. The options
-    // that stop at a named form stop at its level: Minor Bleeding 1, Bleeding 2, Blackout and
-    // Freeze 2.
-    private static readonly short[] BleedingGroups = [0, 122];
-    private static readonly short[] BlackoutGroups = [4, 124];
-    private static readonly short[] FreezeGroups = [125];
-
-    private static DebuffFamilyResistance? DebuffResistance(EquipmentOptionDto option)
+    // The card level runs from the slight form to the deadly one. The options that stop at a named
+    // form stop at its level: Minor Bleeding 1, Bleeding, Blackout and Freeze 2.
+    private static DebuffFamilyResistance? DebuffResistance(EquipmentOptionDto option) => option.ArmorShell() switch
     {
-        (short[] Groups, byte MaxLevel)? family = option.ArmorShell() switch
-        {
-            ArmorShellOptionType.ReducedMinorBleeding => (BleedingGroups, 1),
-            ArmorShellOptionType.ReducedBleeding => (BleedingGroups, 2),
-            ArmorShellOptionType.ReducedAllBleeding => (BleedingGroups, byte.MaxValue),
-            ArmorShellOptionType.ReducedBlackout => (BlackoutGroups, 2),
-            ArmorShellOptionType.ReducedAllBlackouts => (BlackoutGroups, byte.MaxValue),
-            ArmorShellOptionType.ReducedFreeze => (FreezeGroups, 2),
-            _ => null,
-        };
-        return family is { } f ? new DebuffFamilyResistance(f.Groups, f.MaxLevel, option.Value) : null;
-    }
+        ArmorShellOptionType.ReducedMinorBleeding => new(DebuffFamily.Bleeding, 1, option.Value),
+        ArmorShellOptionType.ReducedBleeding => new(DebuffFamily.Bleeding, 2, option.Value),
+        ArmorShellOptionType.ReducedAllBleeding => new(DebuffFamily.Bleeding, byte.MaxValue, option.Value),
+        ArmorShellOptionType.ReducedBlackout => new(DebuffFamily.Blackout, 2, option.Value),
+        ArmorShellOptionType.ReducedAllBlackouts => new(DebuffFamily.Blackout, byte.MaxValue, option.Value),
+        ArmorShellOptionType.ReducedFreeze => new(DebuffFamily.Freeze, 2, option.Value),
+        _ => null,
+    };
 
     private static BCardDto? Card(EquipmentOptionDto option) => EquipmentOptions.Card(option, option.ArmorShell() switch
     {

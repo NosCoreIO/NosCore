@@ -16,6 +16,8 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Services.ServicePriceService;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -24,12 +26,13 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.ArenaService
 {
     public sealed class ArenaEntryService(IMapChangeService mapChangeService, IMapInstanceRegistry mapInstanceRegistry,
-        INpcTalkButtonCatalog npcTalkButtons, INpcDialogService npcDialogService, IClock clock, IRandomProvider random)
+        INpcTalkButtonCatalog npcTalkButtons, INpcDialogService npcDialogService, IClock clock, IRandomProvider random,
+        IServicePriceCatalog prices)
         : IArenaEntryService, ISingletonService
     {
         public async Task AskAsync(ClientSession session, NpcComponentBundle npc, short type)
         {
-            if (!await CanEnterAsync(session, npc, type))
+            if (!await CanEnterAsync(session, npc, type) || EntryCost(type) is not { } cost)
             {
                 return;
             }
@@ -40,7 +43,7 @@ namespace NosCore.GameObject.Services.ArenaService
                 YesPacket = new ArenaPacket { Type = type, Confirmed = true },
                 Question = Game18NConstString.GoldRequiredToEnterQuestion,
                 ArgumentType = 4,
-                Game18NArguments = { Arena.EntryCost(type) }
+                Game18NArguments = { cost }
             });
         }
 
@@ -48,13 +51,12 @@ namespace NosCore.GameObject.Services.ArenaService
         {
             var character = session.Character;
             var npc = npcDialogService.FindOpenNpc(character, NpcDialogWindow.ArenaEntryQuestion);
-            if (npc is not { } asker || !await CanEnterAsync(session, asker, type))
+            if (npc is not { } asker || !await CanEnterAsync(session, asker, type) || EntryCost(type) is not { } cost)
             {
                 return;
             }
 
             npcDialogService.Open(character, asker, NpcDialogWindow.Conversation);
-            var cost = Arena.EntryCost(type);
             if (!await character.CanPayAsync(cost, character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGoldForReward)))
             {
                 return;
@@ -90,6 +92,13 @@ namespace NosCore.GameObject.Services.ArenaService
 
             return true;
         }
+
+        private long? EntryCost(short type) => Arena.ArenaForType(type) switch
+        {
+            ArenaType.Individual => prices.Find(ServicePriceType.IndividualArenaEntry)?.Gold,
+            ArenaType.Family => prices.Find(ServicePriceType.FamilyArenaEntry)?.Gold,
+            _ => null,
+        };
 
         private MapInstance? FindArena(short type)
         {

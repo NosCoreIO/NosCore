@@ -15,6 +15,7 @@ namespace NosCore.Data.Enumerations.Map
         Act4GuardianAngel = 4,
         Act4GuardianDemon = 5,
         Act5ShipLanding = 6,
-        MoritiusShipLanding = 7
+        MoritiusShipLanding = 7,
+        MinilandArrival = 8
     }
 }

@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infrastructure;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -30,6 +31,7 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
     private readonly HashSet<(short CardId, ItemEffectType Effect)> _grants;
     private readonly HashSet<short> _wornCards;
     private readonly IReadOnlyDictionary<CardTrigger, CardDto> _triggered;
+    private readonly IReadOnlyDictionary<WeaponShellOptionType, CardDto> _weaponShellCards;
     private readonly IReadOnlyDictionary<int, short> _wingCardByDesign;
     private readonly IReadOnlyDictionary<(RuneType Power, byte Level), CardDto> _runePowers;
 
@@ -68,6 +70,11 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
             .GroupBy(c => c.Trigger)
             .ToDictionary(g => g.Key, g => g.First());
 
+        _weaponShellCards = _cards.Values
+            .Where(c => c.WeaponShellOption.HasValue)
+            .GroupBy(c => c.WeaponShellOption.GetValueOrDefault())
+            .ToDictionary(g => g.Key, g => g.First());
+
         _runePowers = _cards.Values
             .Where(c => c is { RunePower: not null, RunePowerLevel: not null })
             .GroupBy(c => (c.RunePower.GetValueOrDefault(), c.RunePowerLevel.GetValueOrDefault()))
@@ -104,6 +111,8 @@ public sealed class CardCatalog : ICardCatalog, ISingletonService
         _wingCardByDesign.TryGetValue(design, out var cardId) ? GetCard(cardId) : null;
 
     public CardDto? GetTriggeredCard(CardTrigger trigger) => _triggered.GetValueOrDefault(trigger);
+
+    public CardDto? GetWeaponShellCard(WeaponShellOptionType option) => _weaponShellCards.GetValueOrDefault(option);
 
     public CardDto? GetRunePowerCard(RuneType power, byte runeLevel) => _runePowers.GetValueOrDefault((power, runeLevel));
 

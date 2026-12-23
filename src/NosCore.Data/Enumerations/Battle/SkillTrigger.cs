@@ -6,10 +6,11 @@
 
 namespace NosCore.Data.Enumerations.Battle
 {
-    // Skills the server casts on its own when a situation arises, rather than from the skill bar.
+    // Skills the server casts on its own when a situation arises, or follows with a rule of their own.
     public enum SkillTrigger : byte
     {
         None = 0,
-        HuntingFalconAttack = 1
+        HuntingFalconAttack = 1,
+        Meditation = 2
     }
 }

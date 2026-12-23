@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -29,18 +30,17 @@ public interface IMeditationService
 public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastService skillCastService, IClock clock)
     : IMeditationService, ISingletonService
 {
-    private const short Meditation = 1096;
     private const long StartCooldownMark = -10;
 
     public async Task FollowCastAsync(PlayerComponentBundle player, SkillInfo skill)
     {
-        if (!player.Skills.ContainsKey(Meditation))
+        if (player.Skills.Values.FirstOrDefault(s => s.Skill?.Trigger == SkillTrigger.Meditation) is not { } meditation)
         {
             return;
         }
 
-        var spirits = Spirits(player);
-        if (skill.SkillVnum == Meditation)
+        var spirits = Spirits(player, meditation.SkillVNum);
+        if (skill.SkillVnum == meditation.SkillVNum)
         {
             for (var i = 0; i < spirits.Count; i++)
             {
@@ -61,9 +61,9 @@ public sealed class MeditationService(INpcCombatCatalog catalog, ISkillCastServi
         }
     }
 
-    private List<CharacterSkill> Spirits(PlayerComponentBundle player)
+    private List<CharacterSkill> Spirits(PlayerComponentBundle player, short meditation)
     {
-        var ended = catalog.GetSkillBCards(Meditation).Where(b => b.Effect() == BCardEffect.BuffChanceRemoving)
+        var ended = catalog.GetSkillBCards(meditation).Where(b => b.Effect() == BCardEffect.BuffChanceRemoving)
             .Select(b => b.SecondData).ToHashSet();
         return player.Skills.Values
             .Where(s => s.Skill != null && catalog.GetSkillBCards(s.SkillVNum)

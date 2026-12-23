@@ -43,6 +43,7 @@ namespace NosCore.Parser.Parsers
         private static readonly HashSet<short> AdventurerSkills = [200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210];
 
         private const short HuntingFalconAttack = 1249;
+        private const short Meditation = 1096;
 
         // After CELL's thirty triples: 1 centres the cells on the target instead of the caster.
         private const int CellAnchorField = 94;
@@ -224,7 +225,12 @@ namespace NosCore.Parser.Parsers
             {
                 skill.ItemVNum = SkillReagents.BySkillVNum.GetValueOrDefault(skill.SkillVNum, skill.ItemVNum);
                 skill.IsAdventurerSkill = AdventurerSkills.Contains(skill.SkillVNum);
-                skill.Trigger = skill.SkillVNum == HuntingFalconAttack ? SkillTrigger.HuntingFalconAttack : SkillTrigger.None;
+                skill.Trigger = skill.SkillVNum switch
+                {
+                    HuntingFalconAttack => SkillTrigger.HuntingFalconAttack,
+                    Meditation => SkillTrigger.Meditation,
+                    _ => SkillTrigger.None,
+                };
             }
 
             await skillDao.TryInsertOrUpdateAsync(skills).OrThrowAsync();

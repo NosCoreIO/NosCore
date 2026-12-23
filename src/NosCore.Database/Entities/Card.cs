@@ -10,6 +10,7 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.Database.Entities
 {
@@ -50,6 +51,11 @@ namespace NosCore.Database.Entities
         public CardKind Kind { get; set; }
 
         public short GroupId { get; set; }
+
+        public DebuffFamily DebuffFamily { get; set; }
+
+        // The weapon shell option that has a chance of putting this card on what the weapon hits.
+        public WeaponShellOptionType? WeaponShellOption { get; set; }
 
         public CardTrigger Trigger { get; set; }
 

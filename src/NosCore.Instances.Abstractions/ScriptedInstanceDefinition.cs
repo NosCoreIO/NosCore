@@ -23,6 +23,9 @@ namespace NosCore.Instances.Abstractions
     // The area a side starts in, and comes back to, between two opposite corners.
     public record SideBase(Spot From, Spot To);
 
+    // The part of a ship's first room its passengers board on.
+    public record DeckArea(short X, short Y, short Width, short Height);
+
     public enum ObjectiveKind
     {
         KillMonster,
@@ -80,6 +83,8 @@ namespace NosCore.Instances.Abstractions
 
         public Spot StartOf(int member) =>
             member % (MoreStarts.Count + 1) is var start and > 0 ? MoreStarts[start - 1] : new Spot(StartX, StartY);
+
+        public DeckArea? Deck { get; init; }
 
         public IReadOnlyList<InstanceGift> RequiredItems { get; init; } = [];
 

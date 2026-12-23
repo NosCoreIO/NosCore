@@ -140,7 +140,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns((Func<ClientSession, bool>? predicate) => predicate == null ? sessions : sessions.Where(predicate));
             var management = new FamilyManagementService(_familyService, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
-                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService());
+                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>());
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
                 management, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
 

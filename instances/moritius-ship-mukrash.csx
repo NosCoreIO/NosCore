@@ -10,6 +10,7 @@ public class Mukrash : MoritiusShipScript
     {
         Definition = InstanceDefinitionBuilder.Named(0, "moritius-ship-mukrash", "moritius-ship-mukrash")
             .WithMapRoom(2629, out _, Propga, OrcTownsman, OrcTownswoman)
+            .BoardedOn(6, 22)
             .Build();
     }
 }

@@ -62,7 +62,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Skills[vnum] = new CharacterSkill
             {
                 SkillVNum = vnum,
-                Skill = new SkillDto { SkillVNum = vnum, CastId = castId, SkillType = 1, Cooldown = 200 },
+                Skill = new SkillDto { SkillVNum = vnum, CastId = castId, SkillType = 1, Cooldown = 200,
+                    Trigger = vnum == Meditation ? SkillTrigger.Meditation : SkillTrigger.None },
             };
             World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(vnum)).Returns(cards);
         }

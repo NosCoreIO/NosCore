@@ -40,9 +40,9 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task EveryAct4SpotIsWrittenOnItsMap()
+        public async Task EverySpotIsWrittenOnItsMap()
         {
-            _maps.AddRange(new short[] { 130, 131, 132, 133, 134, 170, 2631 }.Select(id => new MapDto { MapId = id }));
+            _maps.AddRange(new short[] { 130, 131, 132, 133, 134, 170, 2631, 20001 }.Select(id => new MapDto { MapId = id }));
 
             await _parser.InsertMapSpotsAsync();
 
@@ -53,6 +53,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual((short)99, gate.MapY);
             var landing = _saved.Single(s => s.MapSpotType == MapSpotType.Act4ShipLandingDemon);
             Assert.AreEqual((short)131, landing.MapId);
+            Assert.AreEqual((short)5, landing.Size);
         }
 
         [TestMethod]

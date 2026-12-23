@@ -49,7 +49,7 @@ public class MinilandSignpostServiceTests
         _service = World.Create<MinilandSignpostService>();
         _owner = await World.CreateSessionAsync();
         _visitor = await World.CreateSessionAsync();
-        _nosVille = World.GetBaseMap(MinilandSignpostService.NosVilleMapId);
+        _nosVille = World.GetBaseMap(TestWorld.ShopMapId);
         _owner.Character.MapInstance = _nosVille;
         _miniland = new Miniland { OwnerId = _owner.Character.CharacterId, MapInstanceId = World.MinilandId, State = MinilandState.Open };
         minilands.Register(_owner.Character.CharacterId, _miniland);

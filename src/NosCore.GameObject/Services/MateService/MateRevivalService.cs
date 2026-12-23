@@ -26,12 +26,15 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateRevivalService(IInventoryService inventoryService,
         IItemCatalog itemCatalog,
+        IServicePriceCatalog prices,
         ISessionRegistry sessionRegistry,
         IClock clock,
         IPartnerSpecialistService partnerSpecialistService,
@@ -41,7 +44,6 @@ namespace NosCore.GameObject.Services.MateService
         IRandomProvider random,
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
-        public const short SeedsRequired = 5;
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
 
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
@@ -66,7 +68,8 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
-            if (owner.Inventory.CountItem(seedOfPower) < SeedsRequired)
+            if (prices.Find(ServicePriceType.MateRevival) is not { } price
+                || owner.Inventory.CountItem(seedOfPower) < price.SeedsOfPower)
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadNoMorePowerSeed);
                 return;
@@ -78,7 +81,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, SeedsRequired));
+            await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());

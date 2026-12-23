@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.Act5ShipService
         {
             World = await TestWorld.CreateAsync();
             var script = new Mock<IInstanceScript>();
-            script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition());
+            script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition { Deck = new DeckArea(22, 34, 3, 1) });
             _scriptedInstances = World.Freeze<Mock<IScriptedInstanceService>>();
             _scriptedInstances.Setup(s => s.LoadScriptAsync(Act5Ship.Script)).ReturnsAsync(script.Object);
             _scriptedInstances.Setup(s => s.InstantiateAsync(script.Object, MapInstanceType.NormalInstance, It.IsAny<IInstanceRunHost>()))

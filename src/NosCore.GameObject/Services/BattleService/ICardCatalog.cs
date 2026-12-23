@@ -9,6 +9,7 @@ using NosCore.Algorithm.RuneCarvingService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -42,6 +43,9 @@ public interface ICardCatalog
 
     /// <summary>The Card the server applies when that situation arises, or null if none.</summary>
     CardDto? GetTriggeredCard(CardTrigger trigger);
+
+    /// <summary>The Card a weapon shell option can put on what the weapon hits, or null if it inflicts none.</summary>
+    CardDto? GetWeaponShellCard(WeaponShellOptionType option);
 
     /// <summary>The Card a rune power puts on its target at that level of the rune, or null if none.</summary>
     CardDto? GetRunePowerCard(RuneType power, byte runeLevel);

@@ -16,18 +16,13 @@ namespace NosCore.GameObject.Services.ArenaService
 {
     public static class Arena
     {
-        public const long EntryFee = 500;
-
-        // The n_run type picks the arena: 0 is the individual arena, 1 the Family Arena, which
-        // costs twice as much to enter.
+        // The n_run type picks the arena: 0 is the individual arena, 1 the Family Arena.
         public static ArenaType? ArenaForType(short type) => type switch
         {
             0 => ArenaType.Individual,
             1 => ArenaType.Family,
             _ => null,
         };
-
-        public static long EntryCost(short type) => EntryFee * (1 + type);
 
         public static (short X, short Y)? RandomFightingCell(Map.Map map, IRandomProvider random)
         {

@@ -670,6 +670,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(OpenMap(Town, 200, 200));
             context.Add(OpenMap(Meadow, 100, 100));
             context.Add(OpenMap(MinilandMap, 40, 40, NosCore.Packets.Enumerations.MapType.Miniland));
+            context.Add(new MapSpot { MapSpotType = MapSpotType.MinilandArrival, MapId = MinilandMap, MapX = 5, MapY = 8, Size = 1 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.FamilyCreation, Gold = 200000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.Act4Ship, Gold = 50000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.IndividualArenaEntry, Gold = 500 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.FamilyArenaEntry, Gold = 1000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 });
             context.Add(new Portal
             {
                 SourceMapId = Town, SourceX = 90, SourceY = 116,
@@ -1596,8 +1604,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapTypeMap { MapId = AngelCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = DemonCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = Battlefield, MapTypeId = MapTypeType.Act4 });
-            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36 });
-            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36 });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36, Size = 5 });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36, Size = 5 });
             context.Add(new MapNpc
             {
                 MapNpcId = Shipmaster, MapId = Town, MapX = ShipmasterX, MapY = ShipmasterY, VNum = ShipmasterVNum, Dialog = ShipmasterDialog
@@ -1615,7 +1623,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcTalk { DialogId = MerchantDialog, Name = "merchant" });
             context.Add(new NpcMonster { NpcMonsterVNum = MerchantVNum, Name = "merchant", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
-            context.Add(new MapSpot { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = PortMoritius, MapX = MoritiusLandingX, MapY = MoritiusLandingY });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = PortMoritius, MapX = MoritiusLandingX, MapY = MoritiusLandingY, Size = 1 });
             context.Add(new MapNpc
             {
                 MapNpcId = Merchant, MapId = Town, MapX = MerchantX, MapY = MerchantY, VNum = MerchantVNum, Dialog = MerchantDialog

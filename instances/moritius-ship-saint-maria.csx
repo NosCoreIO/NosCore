@@ -6,6 +6,7 @@ public class SaintMaria : MoritiusShipScript
     {
         Definition = InstanceDefinitionBuilder.Named(0, "moritius-ship-saint-maria", "moritius-ship-saint-maria")
             .WithMapRoom(2650, out _)
+            .BoardedOn(6, 22)
             .Build();
     }
 }

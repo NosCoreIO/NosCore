@@ -63,6 +63,12 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private const short TitleVnum = 9301;
         private const short OtherHatVnum = 910;
 
+        private static readonly List<CardDto> ShellCards =
+        [
+            new() { CardId = 189, WeaponShellOption = WeaponShellOptionType.MinorBleeding },
+            new() { CardId = 200, WeaponShellOption = WeaponShellOptionType.Freeze },
+        ];
+
         private static readonly List<ItemDto> Catalog = new()
         {
             new Item
@@ -202,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _items = World.CreateItemGenerator(Catalog);
-            _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
+            _service = new EquipmentStatsService(new CardCatalog(ShellCards, ItemEffects, new List<ItemDto>()),
                 new EquipmentSetCatalog([new EquipmentSetDto { EquipmentSetId = 1 }], SetPieces, SetEffects, Catalog),
                 new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades());
 
@@ -748,7 +754,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
-        public void AWornArmoursNegativeEffectShellOptionsNameTheirCardGroups()
+        public void AWornArmoursNegativeEffectShellOptionsNameTheirDebuffFamily()
         {
             var armour = Wear(EquipmentType.Armor, ArmourVnum);
             AddOption(armour, ArmorShellOptionType.ReducedBleeding, 25);
@@ -757,13 +763,13 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             AddOption(armour, ArmorShellOptionType.ReducedBind, 10);
 
             var resistances = (_service.Resolve(_session.Character).DebuffFamilyResistances ?? Array.Empty<DebuffFamilyResistance>())
-                .Select(r => (string.Join(",", r.Groups), r.MaxLevel, r.Percent)).ToList();
+                .Select(r => (r.Family, r.MaxLevel, r.Percent)).ToList();
 
             CollectionAssert.AreEquivalent(new[]
             {
-                ("0,122", (byte)2, 25),
-                ("4,124", byte.MaxValue, 20),
-                ("125", (byte)2, 15),
+                (DebuffFamily.Bleeding, (byte)2, 25),
+                (DebuffFamily.Blackout, byte.MaxValue, 20),
+                (DebuffFamily.Freeze, (byte)2, 15),
             }, resistances);
         }
 

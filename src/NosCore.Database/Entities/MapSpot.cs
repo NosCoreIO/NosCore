@@ -25,5 +25,8 @@ namespace NosCore.Database.Entities
         public short MapX { get; set; }
 
         public short MapY { get; set; }
+
+        // The side of the square, from that cell, players are spread over.
+        public short Size { get; set; }
     }
 }

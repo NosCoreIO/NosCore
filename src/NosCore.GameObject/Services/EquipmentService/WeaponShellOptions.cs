@@ -10,6 +10,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Shared.Enumerations;
@@ -20,11 +21,11 @@ namespace NosCore.GameObject.Services.EquipmentService;
 public static class WeaponShellOptions
 {
     public static EquipmentStats Add(EquipmentStats stats, IReadOnlyCollection<EquipmentOptionDto> options,
-        List<BCardDto> bcards, List<RaceDamage> raceDamage)
+        List<BCardDto> bcards, List<RaceDamage> raceDamage, ICardCatalog cards)
     {
         bcards.AddRange(options.Select(Card).OfType<BCardDto>());
         raceDamage.AddRange(options.SelectMany(RaceDamage));
-        bcards.AddRange(options.Select(HitCard).OfType<BCardDto>());
+        bcards.AddRange(options.Select(option => HitCard(option, cards)).OfType<BCardDto>());
         return stats with
         {
             MpConsumptionDecrease = stats.MpConsumptionDecrease
@@ -39,7 +40,7 @@ public static class WeaponShellOptions
     }
 
     // The SL options raise the specialist card and the race options go to RaceDamage instead.
-    // The debuff options carry a card as well as a chance, so WeaponShellHitCard builds them.
+    // The debuff options carry a card as well as a chance, so HitCard builds them.
     private static BCardDto? Card(EquipmentOptionDto option) => EquipmentOptions.Card(option, option.WeaponShell() switch
     {
         WeaponShellOptionType.EnhancedDamage => BCardEffect.AttackPowerAllAttacksIncreased,
@@ -115,28 +116,14 @@ public static class WeaponShellOptions
         };
     }
 
-    // The equipment family of each debuff: Minor Bleeding, Bleeding and Heavy Bleeding are cards
-    // 189 to 191, Blackout and Deadly Blackout 196 and 197, Freeze 200.
-    private static BCardDto? HitCard(EquipmentOptionDto option)
-    {
-        short? card = option.WeaponShell() switch
-        {
-            WeaponShellOptionType.MinorBleeding => 189,
-            WeaponShellOptionType.Bleeding => 190,
-            WeaponShellOptionType.HeavyBleeding => 191,
-            WeaponShellOptionType.Blackout => 196,
-            WeaponShellOptionType.DeadlyBlackout => 197,
-            WeaponShellOptionType.Freeze => 200,
-            _ => null,
-        };
-        return card is { } id
+    private static BCardDto? HitCard(EquipmentOptionDto option, ICardCatalog cards) =>
+        option.WeaponShell() is { } type && cards.GetWeaponShellCard(type) is { } card
             ? new BCardDto
             {
                 Type = BCardEffect.ChanceCausingXBuffOnEnemyOnAttack.Type(),
                 SubType = BCardEffect.ChanceCausingXBuffOnEnemyOnAttack.SubType(),
                 FirstData = option.Value,
-                SecondData = id,
+                SecondData = card.CardId,
             }
             : null;
-    }
 }

@@ -64,7 +64,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             var management = new FamilyManagementService(_familyService.Object, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
-                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService());
+                new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>());
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService.Object,
                 management, World.Create<BattleStatsProvider>(),
                 World.Create<GameObject.Services.FactionService.FactionService>());

@@ -31,6 +31,7 @@ namespace NosCore.Parser.Parsers
         // One line names every map from startMapId to endMapId.
 
         private readonly ILogger<MapParser> _logger = loggerFactory.CreateLogger<MapParser>();
+        private const short NosVille = 1;
         private readonly string _fileMapIdDat = $"{Path.DirectorySeparatorChar}MapIDData.dat";
         private readonly string _folderMap = $"{Path.DirectorySeparatorChar}map";
 
@@ -72,6 +73,7 @@ namespace NosCore.Parser.Parsers
                 MapId = short.Parse(file.Name),
                 Data = File.ReadAllBytes(file.FullName),
                 ShopAllowed = short.Parse(file.Name) == 147,
+                AllowsSignposts = short.Parse(file.Name) == NosVille,
                 Arena = MapArenas.ByMapId.GetValueOrDefault(short.Parse(file.Name), ArenaType.None)
             }).ToList();
 

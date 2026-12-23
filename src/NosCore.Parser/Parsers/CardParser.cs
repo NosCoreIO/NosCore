@@ -87,6 +87,8 @@ namespace NosCore.Parser.Parsers
         {
             card.Duration = CardDurations.ByCardId.GetValueOrDefault(card.CardId, card.Duration);
             card.Trigger = CardTriggers.ByCardId.GetValueOrDefault(card.CardId, card.Trigger);
+            card.DebuffFamily = CardDebuffFamilies.ByGroupId.GetValueOrDefault(card.GroupId, DebuffFamily.None);
+            card.WeaponShellOption = WeaponShellCards.ByCardId.TryGetValue(card.CardId, out var option) ? option : null;
             if (RunePowerCards.ByCardId.TryGetValue(card.CardId, out var rune))
             {
                 card.RunePower = rune.Power;
