@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Services.MateService
 
         public async Task AddAgilityAsync(PlayerComponentBundle owner, byte monsterLevel)
         {
-            if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.IsTeamMember) is not { } partner
+            if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.State == MateState.WithOwner) is not { } partner
                 || partner.Specialist(owner.Inventory) is not { } card
                 || card.Agility >= partnerAgilityService.MaxAgility)
             {
