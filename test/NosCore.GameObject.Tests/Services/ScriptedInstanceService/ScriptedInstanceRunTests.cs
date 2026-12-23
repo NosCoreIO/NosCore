@@ -897,14 +897,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var release = new TaskCompletionSource();
             var holder = _second.Executor.RunAsync(() => release.Task);
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
             release.SetResult();
             await holder;
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Fail },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
-            Assert.IsFalse(_first.LastPackets.OfType<ScorePacket>().Any());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
+            Assert.IsFalse(player.LastPackets.OfType<ScorePacket>().Any());
         }
 
         [TestMethod]
@@ -919,12 +920,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 }
             });
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
-            Assert.IsFalse(_first.LastPackets.OfType<ScorePacket>().Any());
+            Assert.IsFalse(player.LastPackets.OfType<ScorePacket>().Any());
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Fail },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
         }
 
         [TestMethod]
@@ -932,9 +934,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var run = Run(new Script { Enter = _ => throw new InvalidOperationException() });
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
 
-            Assert.IsTrue(_first.LastPackets.OfType<ScoreFailedPacket>().Any(s => s.EndState == EndStateType.Fail));
+            Assert.IsTrue(player.LastPackets.OfType<ScoreFailedPacket>().Any(s => s.EndState == EndStateType.Fail));
         }
 
         [TestMethod]
@@ -3250,15 +3253,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         public async Task AClockRunningOutSeenFromARoomsWorkStillEndsTheRunAsATimeoutAsync()
         {
             var run = Run(new Script { Enter = r => r.StartClock(TimeSpan.FromMinutes(1)) });
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
             World.Clock.AdvanceSeconds(60);
 
             await _first.Executor.RunAsync(run.TickAsync);
 
-            Assert.IsTrue(await EventuallyAsync(() => _first.LastPackets.OfType<ScoreFailedPacket>().Any()));
+            Assert.IsTrue(await EventuallyAsync(() => player.LastPackets.OfType<ScoreFailedPacket>().Any()));
             Assert.AreEqual(EndStateType.Timeout, run.EndState);
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AFailureReachesAPlayerWalkingBetweenTwoRoomsAsync()
+        {
+            var run = Run(new Script { Enter = r => r.StartClock(TimeSpan.FromMinutes(1)) });
+            var player = await PlayerInRoomAsync(_second);
+            await run.StartAsync();
+            Assert.AreEqual(0, _second.Sessions.Count, "the player is on their way, on no room's channel yet");
+
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout },
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
         }
 
         [TestMethod]

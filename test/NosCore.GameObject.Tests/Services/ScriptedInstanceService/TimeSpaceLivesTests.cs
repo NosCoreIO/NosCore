@@ -672,8 +672,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheFailedScoreShouldShow_(EndStateType state)
         {
-            var broadcast = _roomSessions.Invocations.SelectMany(call => call.Arguments.OfType<IPacket[]>()).SelectMany(packets => packets);
-            PacketAssert.AreEqual(new ScoreFailedPacket { EndState = state }, broadcast.OfType<ScoreFailedPacket>().Single());
+            PacketAssert.AreEqual(new ScoreFailedPacket { EndState = state }, _session.LastPackets.OfType<ScoreFailedPacket>().Single());
         }
 
         private void EachPlayerShouldHave_FailedAttempt(int count)
