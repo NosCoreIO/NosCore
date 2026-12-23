@@ -289,10 +289,17 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            var team = member.Character.Group;
-            if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
+            try
             {
-                await LeftRunAsync(team, member.Character.CharacterId);
+                var team = member.Character.Group;
+                if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
+                {
+                    await LeftRunAsync(team, member.Player.SelectedCharacterId);
+                }
+            }
+            catch (InvalidOperationException) when (!member.HasPlayerEntity)
+            {
+                await DropGoneAsync(member);
             }
         }
 
@@ -396,16 +403,17 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task<bool> RemoveAsync(ClientSession member, Group team, Game18NConstString told, bool online)
         {
             var character = member.Character;
+            var (characterId, name) = (character.CharacterId, character.Name);
             var removed = await OffMapAsync(async () =>
             {
                 using (await Group.MembershipLock.AcquireAsync())
                 {
-                    if (!ReferenceEquals(character.Group, team) || !team.IsMember(character.CharacterId))
+                    if (!ReferenceEquals(character.Group, team) || !team.IsMember(characterId))
                     {
                         return ((ScriptedInstanceRun? Run, bool WasLeader)?)null;
                     }
 
-                    var wasLeader = team.LeaderId == character.CharacterId;
+                    var wasLeader = team.LeaderId == characterId;
                     var run = team.RaidRun;
                     character.LeaveGroup(sessionGroupFactory);
                     if (wasLeader)
@@ -435,19 +443,19 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (told == Game18NConstString.PlayerKickedFromTeam)
             {
-                await teamBroadcast.ChatAsync(team, character.CharacterId, told, character.Name);
+                await teamBroadcast.ChatAsync(team, characterId, told, name);
             }
             else if (told != Game18NConstString.PlayerHasLeftTeam)
             {
-                await teamBroadcast.TellAsync(team, character.CharacterId, told, character.Name);
+                await teamBroadcast.TellAsync(team, characterId, told, name);
             }
             else if (run != null)
             {
-                await teamBroadcast.TellAsync(team, character.CharacterId, Game18NConstString.PlayerLeftTeam2, character.Name);
+                await teamBroadcast.TellAsync(team, characterId, Game18NConstString.PlayerLeftTeam2, name);
             }
             else
             {
-                await teamBroadcast.ChatAsync(team, character.CharacterId, told, character.Name);
+                await teamBroadcast.ChatAsync(team, characterId, told, name);
             }
 
             if (wasLeader)

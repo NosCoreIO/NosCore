@@ -10,6 +10,8 @@ using NosCore.GameObject.Services.BroadcastService;
 using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
+using NosCore.GameObject.Networking.ClientSession;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
@@ -141,6 +143,45 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
                 .When(UnregisteringSession)
                 .Then(CharacterShouldBeAssociated)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoHasJustLeftDoesNotHideTheOthers()
+        {
+            await new Spec("Looking players up by their character skips one whose character has just gone")
+                .GivenAsync(TwoPlayersOfWhomTheFirstHasJustLeft)
+                .Then(OnlyTheSecondPlayerIsFound)
+                .ExecuteAsync();
+        }
+
+        private readonly List<ClientSession> Players = [];
+
+        private async Task TwoPlayersOfWhomTheFirstHasJustLeft()
+        {
+            var world = await TestWorld.CreateAsync();
+            foreach (var channelId in new[] { TestChannelId, TestChannelId2 })
+            {
+                var session = await world.CreateSessionAsync();
+                Players.Add(session);
+                Registry.Register(new SessionInfo
+                {
+                    ChannelId = channelId,
+                    SessionId = Players.Count,
+                    Sender = session,
+                    AccountName = channelId,
+                    Disconnect = () => Task.CompletedTask
+                });
+            }
+
+            var gone = Players[0].Character;
+            gone.World.DestroyEntity(gone.Entity);
+        }
+
+        private void OnlyTheSecondPlayerIsFound()
+        {
+            Assert.AreSame(Players[1], Registry.GetSessions(s => s.Character.Level > 0).Single());
+            Assert.AreSame(Players[1], Registry.GetSession(s => s.Character.Level > 0));
+            Assert.AreEqual(Players[1].Character.CharacterId, Registry.GetCharacters(c => c.Level > 0).Single().CharacterId);
         }
 
         private void TheCharacterIsBackOnTheSecondSession() =>
