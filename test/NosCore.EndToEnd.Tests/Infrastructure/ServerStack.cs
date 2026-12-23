@@ -49,7 +49,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private ServerProcess? _login;
 
         // One world server per channel, on one master and one login server.
-        private const string WorldServer = "NosCore.WorldServer";
+        public const string WorldServer = "NosCore.WorldServer";
         private const string MasterServer = "NosCore.MasterServer";
         private const string LoginServer = "NosCore.LoginServer";
         private const int RecentLines = 200;
