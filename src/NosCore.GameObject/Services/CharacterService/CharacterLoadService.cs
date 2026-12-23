@@ -110,9 +110,18 @@ namespace NosCore.GameObject.Services.CharacterService
             var player = session.Character;
             group.JoinGroup(player);
 
-            foreach (var part in _parts)
+            try
             {
-                await part.LoadAsync(player);
+                foreach (var part in _parts)
+                {
+                    await part.LoadAsync(player);
+                }
+            }
+            catch
+            {
+                // Left on the session, the half-loaded character would be saved on disconnect and lose what was not read yet.
+                await session.ClearPlayerEntityAsync();
+                throw;
             }
 
             // Skills, lasting buffs and the family each raise the maximum, so the saved HP and MP are
