@@ -13,15 +13,19 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.TransformationService;
@@ -42,6 +46,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private ClientSession _session;
         private Mock<ITransformationService> _transformationService;
         private VehicleHandler _handler;
+        private List<BuffInstance> _buffs;
         private InventoryItemInstance _vehicle;
         private Mock<IDao<RollGeneratedItemDto, short>> _rolls;
         private Mock<IRandomProvider> _random;
@@ -67,6 +72,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World.ItemList.Add(Carpet);
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(0, 2)).Returns(1);
+            _buffs = [];
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(() => _buffs);
             _handler = World.Create<VehicleHandler>();
 
             var item = new Item
@@ -91,6 +98,37 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(TheCharacterShouldNotHaveMounted)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow((byte)0)]
+        [DataRow((byte)2)]
+        public async Task ABadEffectKeepsThePlayerOffTheirMount(byte mode)
+        {
+            if (mode == 2)
+            {
+                await UsingTheVehicleWithMode_(0);
+                _SecondsPass(3);
+            }
+
+            Holding(BuffType.Bad);
+
+            await UsingTheVehicleWithMode_(mode);
+
+            Assert.AreEqual(Game18NConstString.CantTrasformBadEffect, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            TheCharacterShouldNotHaveMounted();
+        }
+
+        [TestMethod]
+        public async Task AGoodEffectDoesNotStopTheMount()
+        {
+            Holding(BuffType.Good);
+
+            await UsingTheVehicleWithMode_(0);
+
+            ABarShouldHaveBeenSent();
+        }
+
+        private void Holding(BuffType type) => _buffs.Add(new BuffInstance(1, type, null, Instant.MinValue, Instant.MaxValue, []));
 
         [TestMethod]
         [DataRow((byte)0)]
