@@ -180,7 +180,8 @@ namespace NosCore.GameObject.Services.ExperienceService
                 }
             }
 
-            var characterLeveledUp = leveledUp || jobLeveledUp || heroLeveledUp || spLeveledUp;
+            var shownToEveryone = leveledUp || heroLeveledUp;
+            var characterLeveledUp = shownToEveryone || jobLeveledUp || spLeveledUp;
 
             if (!characterLeveledUp && !fairyLeveledUp)
             {
@@ -198,9 +199,9 @@ namespace NosCore.GameObject.Services.ExperienceService
                 player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
 
-                // Everyone on the map sees a character level up; the other level kinds are not known to be shown.
+                // The job and specialist kinds are not known to be shown to others.
                 var levelUp = new LevelUpPacket { CharacterId = player.CharacterId };
-                if (leveledUp)
+                if (shownToEveryone)
                 {
                     await mapInstance.SendPacketAsync(levelUp);
                 }
@@ -216,13 +217,23 @@ namespace NosCore.GameObject.Services.ExperienceService
                 if (leveledUp)
                 {
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
+                }
+
+                if (heroLeveledUp)
+                {
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
+                }
+
+                if (shownToEveryone)
+                {
                     await mapInstance.SendPacketAsync(player.GenerateEff(6));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
-                    if (player.Family is { } family)
-                    {
-                        await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
-                            player.HasFamilyExperienceBooster);
-                    }
+                }
+
+                if (leveledUp && player.Family is { } family)
+                {
+                    await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
+                        player.HasFamilyExperienceBooster);
                 }
 
                 if (jobLeveledUp)
@@ -241,12 +252,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await skillService.LearnClassSkillsAsync(player, announce: true);
                 }
 
-                if (heroLeveledUp)
-                {
-                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
-                }
-
-                if ((leveledUp || heroLeveledUp) && player.Family is { } memberFamily)
+                if (shownToEveryone && player.Family is { } memberFamily)
                 {
                     await pubSubHub.SendMessageAsync(new FamilyMemberLevelData
                     {
@@ -280,23 +286,9 @@ namespace NosCore.GameObject.Services.ExperienceService
             await player.SendPacketAsync(levelService.GenerateLev(player));
 
             // Last, so that nothing the panel does can keep the level-up's own steps from running.
-            if (leveledUp)
+            if (shownToEveryone)
             {
-                await RefreshGroupPanelsAsync(player);
-            }
-        }
-
-        // The group panel lists each member's level, so every member is sent the panel again.
-        private async Task RefreshGroupPanelsAsync(PlayerComponentBundle player)
-        {
-            if (player.Group is not { Count: > 1 } group)
-            {
-                return;
-            }
-
-            foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
-            {
-                await member.SendPacketAsync(member.GeneratePinit());
+                await player.RefreshGroupPanelsAsync();
             }
         }
     }

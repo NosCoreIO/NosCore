@@ -9,6 +9,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Groups;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.GroupService;
 
@@ -27,5 +28,19 @@ public static class GroupPackets
             .Select(s => (PinitSubPacket?)s.GenerateSubPinit()));
 
         return new PinitPacket { GroupSize = entries.Count, PinitSubPackets = entries };
+    }
+
+    // The group panel lists each member's level and champion level, so every member is sent the panel again.
+    public static async Task RefreshGroupPanelsAsync(this PlayerComponentBundle player)
+    {
+        if (player.Group is not { Count: > 1 } group)
+        {
+            return;
+        }
+
+        foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
+        {
+            await member.SendPacketAsync(member.GeneratePinit());
+        }
     }
 }
