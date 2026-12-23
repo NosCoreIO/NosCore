@@ -268,8 +268,7 @@ public sealed class PlayerRevivalService(IInventoryService inventoryService,
                 }
 
                 await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-                await player.ReviveAsync(fully: false);
-                await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+                await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
             }
             catch (Exception e)
             {

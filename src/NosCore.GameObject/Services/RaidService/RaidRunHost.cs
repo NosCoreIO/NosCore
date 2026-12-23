@@ -167,12 +167,7 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task SendHomeAsync(ClientSession session)
         {
             var player = session.Character;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: false);
-            }
-
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the

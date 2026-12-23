@@ -231,13 +231,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task ReturnAsync(ClientSession session)
         {
-            if (!session.Character.IsAlive)
-            {
-                await session.Character.ReviveAsync(fully: false);
-            }
-
             await session.SendPacketAsync(ClearTimeSpaceWindows);
-            await mapChangeService.Value.ChangeMapAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
+            await mapChangeService.Value.BringBackAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
         }
 
         // Lives are shared by the whole run, and the death that uses the last one fails it. False then.

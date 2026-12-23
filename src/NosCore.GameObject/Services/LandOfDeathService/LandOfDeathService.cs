@@ -144,8 +144,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
         public async Task ReturnToEntranceAsync(ClientSession session)
         {
             var player = session.Character;
-            await player.ReviveAsync(fully: false);
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToEntranceLandOfDeath));
         }
 
@@ -194,12 +193,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: false);
-            }
-
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
             await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OutOfLandOfDeath));
         }
 

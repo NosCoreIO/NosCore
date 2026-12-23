@@ -206,18 +206,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: false);
-            }
-
             if (mapSpots.Find(MapSpotType.Act4RaidReturn) is { } spot)
             {
-                await mapChangeService.ChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY);
+                await mapChangeService.BringBackAsync(session, spot.MapId, spot.MapX, spot.MapY);
                 return;
             }
 
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, Act4RaidType raid, Instant openedAt,
