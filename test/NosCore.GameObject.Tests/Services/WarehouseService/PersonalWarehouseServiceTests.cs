@@ -5,6 +5,7 @@
 //
 
 using Microsoft.EntityFrameworkCore;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -51,6 +52,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private readonly List<(Guid Id, WarehouseType Type, short Slot, Guid ItemInstanceId)> _stored = new();
         private readonly Mock<ILogger<WarehouseTransferService>> _log = new();
         private ItemDeliveryService? _delivery;
+        private readonly Mock<IMinilandService> _miniland = new();
         private Action? _duringDeposit;
         private bool _refuseDeposits;
         private bool _insertThrows;
@@ -200,14 +202,27 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             World.Inject(_items);
             World.Inject(_saves.Object);
             World.Inject(_log.Object);
-            return new PersonalWarehouseService(World.Create<WarehouseTransferService>(), warehouse.Object);
+            return new PersonalWarehouseService(World.Create<WarehouseTransferService>(), warehouse.Object, _miniland.Object);
         }
 
-        private void OwnsAMinilandWarehouse()
+        private void OwnsAMinilandWarehouse(bool installed = true)
         {
             var warehouse = InventoryItemInstance.Create(_items.Create(3001, 1), _session.Character.CharacterId);
             warehouse.Type = NoscorePocketType.Miniland;
             _session.Character.Inventory[warehouse.Id] = warehouse;
+            _miniland.Setup(s => s.IsInstalled(It.IsAny<long>(), warehouse)).Returns(installed);
+        }
+
+        [TestMethod]
+        [DataRow(true, 21)]
+        [DataRow(false, 0)]
+        public async Task OnlyAnInstalledWarehouseHasSlots(bool installed, int slots)
+        {
+            OwnsAMinilandWarehouse(installed);
+
+            await Service().OpenAsync(_session, WarehouseType.Warehouse);
+
+            Assert.AreEqual((byte)slots, _session.LastPackets.OfType<StashAllPacket>().Single().WarehouseSize);
         }
 
         private void HasThePartnerBackpack() =>

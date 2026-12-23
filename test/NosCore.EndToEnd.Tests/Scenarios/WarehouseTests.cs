@@ -79,6 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             if (chest)
             {
                 await Harness.GiveAsync(player, WorldData.Chest, 1, pocket: NoscorePocketType.Miniland);
+                await Harness.InstallAsync(player, WorldData.Chest, 31, 3);
             }
 
             await using (var context = Harness.Database.CreateContext())
