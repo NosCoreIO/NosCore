@@ -57,7 +57,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await EnterAsync(alicePlayer);
             await using var bob = await EnterAsync(bobPlayer);
             var request = bob.Mark();
-            await alice.SendAsync(new FinsPacket { Type = FinsPacketType.Accepted, CharacterId = bob.CharacterId });
+            await alice.SendAsync(new FinsPacket { Type = FinsPacketType.Requested, CharacterId = bob.CharacterId });
             await bob.ExpectSinceAsync<Dlgi2Packet>(request, p => p.Question == Game18NConstString.AskBecomeFriend, "the friend request");
             var hers = alice.Mark();
 
@@ -65,6 +65,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync<FinitPacket>(hers, p => FriendsIn(p).Any(f => f?.CharacterId == bob.CharacterId && f.IsOnline),
                 "Bob online in her list");
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoWhispersFromAnotherChannelCanBeBlacklistedByName()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Town, 80, 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Town, 81, 116);
+            await using var bob = await EnterAsync(bobPlayer, channel: 1);
+            await using var alice = await EnterAsync(alicePlayer);
+            var blocking = alice.Mark();
+
+            await alice.SendAsync(new BlPacket { CharacterName = bobPlayer.Name });
+
+            await alice.ExpectSinceAsync<BlinitPacket>(blocking, p => p.SubPackets?.Any(b => b?.RelatedCharacterId == bob.CharacterId) == true,
+                "Bob on her blacklist");
         }
 
         [TestMethod]

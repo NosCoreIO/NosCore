@@ -15,12 +15,14 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 using NosCore.Data.Enumerations.I18N;
@@ -60,6 +62,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                         ChannelId = 1, ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
+            World.UseReal<GameObject.Services.SubscriberCacheService.ISubscriberCacheService, GameObject.Services.SubscriberCacheService.SubscriberCacheService>();
             BlacklistRequests = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistRequestService>();
         }
 
@@ -73,6 +76,48 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task SomeoneOnAnotherChannelCanBeBlacklistedByName()
+        {
+            await new Spec("Someone on another channel can be blacklisted by name")
+                .Given(SomeonePlaysOnAnotherChannel)
+                .WhenAsync(BlacklistingByName_, "Elsewhere")
+                .Then(TheBlacklistShouldBeAskedToAdd_, 4242L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANameNobodyPlaysUnderIsUnknown()
+        {
+            await new Spec("A name nobody plays under is unknown")
+                .Given(SomeonePlaysOnAnotherChannel)
+                .WhenAsync(BlacklistingByName_, "Nobody")
+                .Then(TheNameShouldBeUnknown)
+                .ExecuteAsync();
+        }
+
+        private void SomeonePlaysOnAnotherChannel() =>
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync())
+                .ReturnsAsync(new List<Subscriber>
+                {
+                    new Subscriber { ChannelId = 2, ConnectedCharacter = new Character { Id = 4242, Name = "Elsewhere" } }
+                });
+
+        private Task BlacklistingByName_(string name) => BlacklistRequests.BlacklistAsync(Session, name);
+
+        private void TheBlacklistShouldBeAskedToAdd_(long characterId)
+        {
+            var asker = Session.Character.CharacterId;
+            World.BlacklistHub.Verify(s => s.AddBlacklistAsync(It.Is<BlacklistRequest>(r =>
+                r.CharacterId == asker && r.BlInsPacket.CharacterId == characterId)), Times.Once);
+        }
+
+        private void TheNameShouldBeUnknown()
+        {
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.UnknownCharacter }, Session.LastPackets.OfType<InfoiPacket>().Single());
+            World.BlacklistHub.Verify(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>()), Times.Never);
+        }
+
         private ClientSession TargetSession;
 
         private async Task TargetPlayerIsOnline()
@@ -82,7 +127,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .ReturnsAsync(new List<Subscriber>(){
                     new Subscriber
                     {
-                        ChannelId = 1, ConnectedCharacter = new Character { Id = TargetSession.Character.CharacterId }
+                        ChannelId = 1, ConnectedCharacter = new Character { Id = TargetSession.Character.CharacterId, Name = TargetSession.Character.Name }
                     },
                     new Subscriber
                     {
