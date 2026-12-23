@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.Networking;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -18,6 +19,10 @@ namespace NosCore.GameObject.Services.BattleService;
 // with its type 81 subtype 2 chance.
 public static class SkillMovement
 {
+    private const int MovedEffect = 212;
+    private const byte PushSpeed = 2;
+    private const byte GatherSpeed = 4;
+
     /// <summary>
     /// Type 40, "Special Actions". Three of its subtypes are used by the game's skills, and all
     /// three move somebody:
@@ -25,6 +30,8 @@ public static class SkillMovement
     ///     11: Push your opponent back %s fields.          49 declarations
     ///     21: Draws enemies to %s fields away from you.    64
     ///     31: Charge at enemies within %s fields.          21
+    ///
+    /// The second value of a push or a pull is how fast it slides; a third value of 1 hides its effect.
     /// </summary>
     /// <remarks>
     /// SUBTYPE 21 IS A PULL, not a taunt. The value is a distance - 0 to 4 across the file, and
@@ -51,14 +58,16 @@ public static class SkillMovement
             {
                 // The target slides backwards along the line joining it to whoever struck.
                 case BCardEffect.SpecialActionsPushBack when CanBeMoved(target) && !random.RollsPercent(resistance):
+                    await ShowMovedAsync(target, bCard);
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, fields),
-                        away: true, stopAt: 0, ForcedMoveKind.Push);
+                        away: true, stopAt: 0, SlideSpeed(bCard));
                     break;
 
                 // The target is drawn in until it is `fields` away from the caster.
                 case BCardEffect.SpecialActionsDrawEnemies when CanBeMoved(target) && !random.RollsPercent(resistance):
+                    await ShowMovedAsync(target, bCard);
                     await SlideAsync(target, origin.PositionX, origin.PositionY, int.MaxValue,
-                        away: false, stopAt: fields, ForcedMoveKind.Pull);
+                        away: false, stopAt: fields, SlideSpeed(bCard));
                     break;
 
                 // Type 75: a chance (first) of moving `second` fields, the caster back from the
@@ -67,15 +76,16 @@ public static class SkillMovement
                 case BCardEffect.JumpBackPushJumpBackChance or BCardEffect.JumpBackPushMoveBackChanceNegated
                     when movesCaster && random.RollsPercent(bCard.FirstData):
                     await SlideAsync(origin, target.PositionX, target.PositionY, Math.Max(1, (int)bCard.SecondData),
-                        away: true, stopAt: 0, ForcedMoveKind.Push);
+                        away: true, stopAt: 0, PushSpeed);
                     break;
 
                 case BCardEffect.JumpBackPushPushBackChance or BCardEffect.JumpBackPushPushBackChanceNegated
                         or BCardEffect.KnockBackOnAttackChance
                     when (isPvp || bCard.Effect() == BCardEffect.JumpBackPushPushBackChance)
                         && CanBeMoved(target) && random.RollsPercent(bCard.FirstData) && !random.RollsPercent(resistance):
+                    await ShowMovedAsync(target, bCard);
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, (int)bCard.SecondData),
-                        away: true, stopAt: 0, ForcedMoveKind.Push);
+                        away: true, stopAt: 0, PushSpeed);
                     break;
             }
         }
@@ -96,14 +106,22 @@ public static class SkillMovement
             var (x, y) = ForcedMovement.Destination(origin.PositionX, origin.PositionY, target.PositionX, target.PositionY,
                 Math.Max(1, (int)bCard.FirstData), Math.Sign(target.PositionX - origin.PositionX),
                 Math.Sign(target.PositionY - origin.PositionY), stopAt: 1, map.IsWalkable);
-            await origin.ForceMoveAsync(x, y, ForcedMoveKind.Charge, (short)bCard.SecondData);
+            await origin.ForceMoveAsync(x, y, PushSpeed, (short)bCard.SecondData);
         }
     }
 
     public static Task PullToAsync(IRandomProvider random, IAliveEntity target, short x, short y, int resistance) =>
         CanBeMoved(target) && !random.RollsPercent(resistance)
-            ? SlideAsync(target, x, y, int.MaxValue, away: false, stopAt: 0, ForcedMoveKind.Pull)
+            ? SlideAsync(target, x, y, int.MaxValue, away: false, stopAt: 0, GatherSpeed)
             : Task.CompletedTask;
+
+    private static byte SlideSpeed(BCardDto bCard) => bCard.SecondData > 0 ? (byte)bCard.SecondData : PushSpeed;
+
+    // Shown even when the target already stands where it would end up.
+    private static Task ShowMovedAsync(IAliveEntity target, BCardDto bCard) =>
+        bCard.ThirdData == 1
+            ? Task.CompletedTask
+            : target.MapInstance?.SendPacketAsync(target.GenerateEff(MovedEffect)) ?? Task.CompletedTask;
 
     // A caster's own jump back or charge still moves it; only being pushed or pulled is refused.
     private static bool CanBeMoved(IAliveEntity target) =>
@@ -115,7 +133,7 @@ public static class SkillMovement
     /// closing nearer than <paramref name="stopAt" /> cells.
     /// </summary>
     private static async Task SlideAsync(IAliveEntity entity, short towardsX, short towardsY,
-        int steps, bool away, int stopAt, ForcedMoveKind kind)
+        int steps, bool away, int stopAt, byte speed)
     {
         var map = entity.MapInstance?.Map;
         if (map == null)
@@ -148,6 +166,6 @@ public static class SkillMovement
 
         // The client has to be told, or it goes on drawing the entity where it was and the two
         // sides stop agreeing about who is within reach of what.
-        await entity.ForceMoveAsync(x, y, kind);
+        await entity.ForceMoveAsync(x, y, speed);
     }
 }

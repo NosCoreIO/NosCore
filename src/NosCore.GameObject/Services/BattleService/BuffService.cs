@@ -105,6 +105,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 BuffLevel = level,
             });
 
+            if (card.EffectId > 0)
+            {
+                await target.MapInstance.SendPacketAsync(target.GenerateEff(card.EffectId));
+            }
+
             // Ending the effect first starts it over on a card applied again.
             if (card.HasLastingEffect)
             {
