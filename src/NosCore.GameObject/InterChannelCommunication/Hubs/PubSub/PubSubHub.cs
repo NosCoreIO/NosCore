@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Shared.Enumerations;
@@ -16,7 +17,7 @@ using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 {
-    public class PubSubHub(MasterClientList masterClientList, IMessageBus bus, MessagingConfiguration messaging)
+    public class PubSubHub(MasterClientList masterClientList, IMessageBus bus, MessagingConfiguration messaging, IClock clock)
         : IPubSubHub
     {
         public Task<bool> SendMessageAsync(IMessage message) => SendMessagesAsync([message]);
@@ -29,6 +30,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         }
 
         public Task<bool> SubscribeAsync(Subscriber subscriber) =>
+            throw new InvalidOperationException("The master server is not a channel");
+
+        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
             throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> UnsubscribeAsync(long id) =>
@@ -49,11 +53,17 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return true;
         }
 
-        public bool Subscribe(string channelKey, Subscriber subscriber)
+        public bool Subscribe(string channelKey, Subscriber subscriber, bool isReclaim = false)
         {
             if (subscriber.Name == null
                 || !masterClientList.ConnectedAccounts.TryGetValue(channelKey, out var accounts)
                 || !masterClientList.Channels.TryGetValue(channelKey, out var channel))
+            {
+                return false;
+            }
+
+            // An account no channel has claimed yet may still be playing on one that is finding its way back.
+            if (!isReclaim && !masterClientList.AccountClaims.ContainsKey(subscriber.Name) && ChannelsAreReturning())
             {
                 return false;
             }
@@ -80,6 +90,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
 
             return true;
         }
+
+        private bool ChannelsAreReturning() =>
+            masterClientList.StartedAt is { } startedAt
+            && clock.GetCurrentInstant() - startedAt < ChannelHub.ChannelHub.ReturnWindow;
 
         public bool Unsubscribe(string channelKey, long id)
         {
@@ -108,7 +122,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             new(await hub.DisconnectAccountAsync(request.AccountName));
 
         public static Reply<bool> Handle(SubscribeRequest request, PubSubHub hub) =>
-            new(hub.Subscribe(request.ChannelKey, request.Subscriber));
+            new(hub.Subscribe(request.ChannelKey, request.Subscriber, request.IsReclaim));
 
         public static Reply<bool> Handle(UnsubscribeRequest request, PubSubHub hub) =>
             new(hub.Unsubscribe(request.ChannelKey, request.Id));

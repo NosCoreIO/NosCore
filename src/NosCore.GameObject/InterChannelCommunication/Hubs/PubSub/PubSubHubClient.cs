@@ -24,6 +24,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
         public Task<bool> SubscribeAsync(Subscriber subscriber) =>
             master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber));
 
+        public Task<bool> ReclaimAsync(Subscriber subscriber) =>
+            master.RequestAsync<bool>(new SubscribeRequest(node.QueueName, subscriber, true));
+
         public Task<bool> UnsubscribeAsync(long id) =>
             master.RequestAsync<bool>(new UnsubscribeRequest(node.QueueName, id));
 
