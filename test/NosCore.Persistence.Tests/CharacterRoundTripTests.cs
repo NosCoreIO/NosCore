@@ -53,8 +53,8 @@ namespace NosCore.Persistence.Tests
         [
             typeof(Entities.BazaarItem), typeof(Entities.CharacterActPart),
             typeof(Entities.CharacterRelation),
-            typeof(Entities.FamilyCharacter), typeof(Entities.Mail), typeof(Entities.MallDelivery), typeof(Entities.RaidHelp),
-            typeof(Entities.RaidWin), typeof(Entities.TimeSpaceRecord), typeof(Entities.Warehouse),
+            typeof(Entities.FamilyCharacter), typeof(Entities.FamilyWait), typeof(Entities.Mail), typeof(Entities.MallDelivery),
+            typeof(Entities.RaidHelp), typeof(Entities.RaidWin), typeof(Entities.TimeSpaceRecord), typeof(Entities.Warehouse),
         ];
 
         private readonly Dictionary<string, object?> _before = [];
