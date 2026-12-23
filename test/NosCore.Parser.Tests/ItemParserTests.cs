@@ -544,6 +544,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)3117, (byte)30, ReputationType.GreenSoldier)]
+        [DataRow((short)3121, (byte)40, ReputationType.GreenExpert)]
+        [DataRow((short)3128, (byte)50, ReputationType.GreenLeader)]
+        [DataRow((short)3130, (byte)30, ReputationType.GreenSoldier)]
+        [DataRow((short)3131, (byte)30, ReputationType.GreenSoldier)]
+        public async Task ItemParser_SetsWhatAMinigameAsksOfAPlayer(short vnum, byte level, ReputationType reputation)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 3, indexSubType: 2, equipmentSlot: 0,
+                data: "3000\t0\t2\t0\t0\t0\t2114\t2\t2\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual((level, reputation), (_savedItems.Single().LevelMinimum, (ReputationType)_savedItems.Single().ReputationMinimum));
+        }
+
+        [TestMethod]
         [DataRow((short)3120, 9, 30, ReputationType.GreenSoldier)]
         [DataRow((short)3121, 1, 40, ReputationType.GreenExpert)]
         [DataRow((short)3128, 11, 50, ReputationType.GreenLeader)]
