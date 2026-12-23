@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -21,7 +22,7 @@ public interface ISpecialistGaugeService
 
     // What the skill is worth with the caster's bar as it is: the lines the bar pays for or allows stay, the
     // others go. Tokens are only spent while a token enhancement card is active, which ends with it.
-    Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill);
+    Task<SkillInfo> PrepareStrikeAsync(IAliveEntity caster, SkillInfo skill, IAliveEntity? helped = null);
 
     // High Heating or the step above it.
     bool IsHighlyHeated(PlayerComponentBundle character);
@@ -34,6 +35,9 @@ public interface ISpecialistGaugeService
 
     // Points below zero empty the bar. The character holds the card of the step the bar stands at. Only gravity has second points.
     Task FillAsync(PlayerComponentBundle character, int points, int secondPoints = 0);
+
+    // Holy energy runs out while its holder casts nothing, and at once when they die.
+    Task DrainAsync(PlayerComponentBundle character, Instant now);
 
     // The bar starts over once the card of its last tier has run out.
     Task EndTierAsync(PlayerComponentBundle character, short cardId);

@@ -13,6 +13,7 @@ namespace NosCore.Data.Enumerations.Character
         Gravity = 3,
         Fuel = 4,
         Sharpness = 5,
+        HolyEnergy = 7,
         MineralTokens = 8,
         ExplosiveChargeTokens = 9,
         PyrosphereTokens = 10,

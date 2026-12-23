@@ -19,6 +19,7 @@ namespace NosCore.Parser.Parsers
         public static readonly IReadOnlyDictionary<short, (SpecialistGaugeType Type, short Maximum, GaugeTier[] Tiers)> All =
             new Dictionary<short, (SpecialistGaugeType, short, GaugeTier[])>
             {
+                [906] = (SpecialistGaugeType.HolyEnergy, 100, [new(20, 4022), new(51, 4023), new(81, 4024)]),
                 [8521] = (SpecialistGaugeType.Sharpness, 300, [new(61, 1460), new(180, 1461), new(300, 1462)]),
                 [8522] = (SpecialistGaugeType.Heat, 100, [new(20, 1463), new(40, 1464), new(70, 1465), new(100, 1466)]),
                 [8523] = (SpecialistGaugeType.Gravity, 100,
