@@ -15,5 +15,6 @@ public sealed class HeroChance : IBCardStatEffect
     {
         context.Totals.HeroChance += context.First;
         context.Totals.HeroDamagePercent += context.Second;
+        context.Totals.HeroCardId = context.Buff?.CardId ?? 0;
     }
 }

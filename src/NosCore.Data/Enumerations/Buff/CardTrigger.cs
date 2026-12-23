@@ -13,6 +13,7 @@ namespace NosCore.Data.Enumerations.Buff
         SpouseInGroup = 1,
         ArenaRevival = 2,
         LowLevelCharacter = 3,
-        MissionEnded = 4
+        MissionEnded = 4,
+        LowChampionLevelCharacter = 5
     }
 }

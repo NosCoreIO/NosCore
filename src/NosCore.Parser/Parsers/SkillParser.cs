@@ -44,6 +44,7 @@ namespace NosCore.Parser.Parsers
 
         private const short HuntingFalconAttack = 1249;
         private const short Meditation = 1096;
+        private const short GrowthShield = 896;
 
         // After CELL's thirty triples: 1 centres the cells on the target instead of the caster.
         private const int CellAnchorField = 94;
@@ -225,6 +226,7 @@ namespace NosCore.Parser.Parsers
             {
                 skill.ItemVNum = SkillReagents.BySkillVNum.GetValueOrDefault(skill.SkillVNum, skill.ItemVNum);
                 skill.IsAdventurerSkill = AdventurerSkills.Contains(skill.SkillVNum);
+                skill.HoldsPose = skill.SkillVNum == GrowthShield;
                 skill.Trigger = skill.SkillVNum switch
                 {
                     HuntingFalconAttack => SkillTrigger.HuntingFalconAttack,

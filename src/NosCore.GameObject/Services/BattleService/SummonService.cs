@@ -46,6 +46,9 @@ public interface ISummonService
     // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the given cell that fights on the caster's side.
     Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards, short x, short y);
 
+    // The hero a synchronisation card calls up beside its bearer: it only strikes when told to, and its HP run out in seconds.
+    Task<MonsterComponentBundle?> CallHeroAsync(IAliveEntity caster, short npcMonsterVNum);
+
     // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
     Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
 
@@ -94,7 +97,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
             => random.RollsPercent(card.FirstData) ? 1 : 0,
         _ => 0,
-    }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : Spread);
+    }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : source.FightsForPlayers() ? AllySpread : Spread);
 
     public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
         ? Task.CompletedTask
@@ -217,6 +220,32 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             }
         });
     }
+
+    private const int HeroNearest = 2;
+    private const int HeroFarthest = 4;
+    private const byte HeroDirection = 2;
+
+    public Task<MonsterComponentBundle?> CallHeroAsync(IAliveEntity caster, short npcMonsterVNum) =>
+        caster.OnMapAsync<MonsterComponentBundle?>(async () =>
+        {
+            if (caster.MapInstance is not { } map || npcMonsters.GetNpcMonster(npcMonsterVNum) is not { } hero)
+            {
+                return null;
+            }
+
+            var (x, y) = (caster.PositionX, caster.PositionY);
+            for (var attempt = 0; attempt < CellAttempts; attempt++)
+            {
+                var cell = ((short)(caster.PositionX + Offset(HeroNearest, HeroFarthest)), (short)(caster.PositionY + Offset(HeroNearest, HeroFarthest)));
+                if (map.Map.IsWalkable(cell.Item1, cell.Item2))
+                {
+                    (x, y) = cell;
+                    break;
+                }
+            }
+
+            return await SpawnAllyAsync(map, caster, hero, x, y, fights: false, HeroDirection);
+        });
 
     public Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards)
     {
@@ -475,14 +504,18 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         return null;
     }
 
-    private int Offset(int spread) => random.Next(1, spread + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
+    private int Offset(int spread) => Offset(1, spread);
 
-    private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
+    private int Offset(int nearest, int farthest) => random.Next(nearest, farthest + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
+
+    private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y,
+        bool fights = true, byte direction = 0)
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
-        // Some of those that explode on an enemy are peaceful in their own data, and would never look for one.
-        monster.IsHostile |= npcMonster.DisappearAfterHitting;
+        // Some of those that explode on an enemy or wear away are peaceful in their own data, and would never look for one.
+        monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster.LosesHpOverTime);
+        monster.Direction = direction;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
             npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
         await map.SendPacketAsync(monster.GenerateIn());

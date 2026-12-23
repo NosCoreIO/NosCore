@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223113227_MinigameBoxes";
+    public override string LastMigrationId => "20261223123246_HeroesMiniaturesAndPoses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,7 +33,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "buff_type", new[] { "good", "neutral", "bad" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_class_type", new[] { "adventurer", "swordsman", "archer", "mage", "martial_artist" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_relation_type", new[] { "friend", "hidden_spouse", "spouse", "blocked" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_state", new[] { "active", "inactive" });
@@ -350,6 +350,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("Kind")
                     .HasColumnType("smallint");
 
+                b.Property<byte?>("LastChampionLevel")
+                    .HasColumnType("smallint");
+
                 b.Property<byte>("Level")
                     .HasColumnType("smallint");
 
@@ -365,6 +368,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<byte?>("RunePowerLevel")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("SummonedHeroVNum")
                     .HasColumnType("smallint");
 
                 b.Property<short>("TimeoutBuff")
@@ -2824,9 +2830,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<short>("DodgeBonus")
                     .HasColumnType("smallint");
 
-                b.Property<bool>("DontDrainHpAfterSeconds")
-                    .HasColumnType("boolean");
-
                 b.Property<short>("EffectIdConstantly")
                     .HasColumnType("smallint");
 
@@ -2898,6 +2901,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<byte>("Limiter")
                     .HasColumnType("smallint");
+
+                b.Property<bool>("LosesHpOverTime")
+                    .HasColumnType("boolean");
 
                 b.Property<short>("MagicDefence")
                     .HasColumnType("smallint");
@@ -4016,6 +4022,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<byte>("HitType")
                     .HasColumnType("smallint");
+
+                b.Property<bool>("HoldsPose")
+                    .HasColumnType("boolean");
 
                 b.Property<bool>("IsAdventurerSkill")
                     .HasColumnType("boolean");

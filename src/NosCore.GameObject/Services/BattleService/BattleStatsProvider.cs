@@ -328,7 +328,8 @@ public sealed class BattleStatsProvider(
             AmbushDamage = stats.AmbushDamage + totals.Ambush,
             SecondBasicAttackChance = stats.SecondBasicAttackChance + totals.SecondBasicAttackChance,
             SecondBasicAttackPercent = Math.Max(stats.SecondBasicAttackPercent, totals.SecondBasicAttackPercent),
-            SummonedStrikes = SummonedStrikes(totals),
+            DragonStrikes = totals.DragonStrikes,
+            HeroStrike = Hero(totals),
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
             FinalCriticalDamagePercent = stats.FinalCriticalDamagePercent + totals.FinalCrit,
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
@@ -390,10 +391,10 @@ public sealed class BattleStatsProvider(
         };
     }
 
-    private static List<SummonedStrike>? SummonedStrikes(CardStatTotals totals) => totals.HeroChance == 0
-        ? totals.SummonedStrikes
-        : [.. totals.SummonedStrikes ?? [], new SummonedStrike(totals.HeroChance + totals.HeroChanceIncrease,
-            ByPercent(totals.HeroDamagePercent, totals.HeroAttackPercent), SkillsOnly: true)];
+    private static HeroStrike? Hero(CardStatTotals totals) => totals.HeroChance == 0
+        ? null
+        : new HeroStrike(totals.HeroChance + totals.HeroChanceIncrease,
+            ByPercent(totals.HeroDamagePercent, totals.HeroAttackPercent), totals.HeroCardId);
 
     // A whole factor, the way types 34 and 35 state it: the negative half divides rather
     // than subtracting, and zero is not a factor.

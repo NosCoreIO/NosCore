@@ -307,6 +307,12 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)896, true)]
+        [DataRow((short)244, false)]
+        public async Task GrowthShieldHoldsItsPose(short vnum, bool holds) =>
+            Assert.AreEqual(holds, (await ParseOneAsync(CreateSkillData(skillVNum: vnum, cells: Line(3)))).HoldsPose);
+
+        [TestMethod]
         public async Task CellsAreAroundTheCasterByDefault()
         {
             var skill = await ParseOneAsync(CreateSkillData(skillVNum: 244, cells: Line(3)));

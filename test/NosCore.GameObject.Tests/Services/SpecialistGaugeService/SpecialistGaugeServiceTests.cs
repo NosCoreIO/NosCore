@@ -575,7 +575,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         private void ADragonShouldComeAt_WithAShareOf_(int chance, int share)
         {
             World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            Assert.AreEqual(new SummonedStrike(chance, share), World.Create<BattleStatsProvider>().GetStats(Session.Character).SummonedStrikes?.Single());
+            Assert.AreEqual(new DragonStrike(chance, share), World.Create<BattleStatsProvider>().GetStats(Session.Character).DragonStrikes?.Single());
         }
 
         [TestMethod]
@@ -684,7 +684,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
         {
             World.Freeze<Mock<IEquipmentStatsService>>().Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             var stats = World.Create<BattleStatsProvider>().GetStats(Session.Character);
-            Assert.AreEqual(new SummonedStrike(chance, share, SkillsOnly: true), stats.SummonedStrikes?.Single());
+            Assert.AreEqual(new HeroStrike(chance, share, Blessing), stats.HeroStrike);
         }
 
         private async Task TheBlessingShouldAdd_PercentAsync(int percent)
