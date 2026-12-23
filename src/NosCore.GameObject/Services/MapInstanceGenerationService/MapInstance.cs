@@ -335,12 +335,12 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             }
         }
 
-        public MonsterComponentBundle SummonMonster(NpcMonsterDto npcMonster, short x, short y, bool isHostile)
+        public MonsterComponentBundle SummonMonster(NpcMonsterDto npcMonster, short x, short y, bool isHostile, byte direction = 0)
         {
             lock (_summonLock)
             {
                 var id = _monsters.IsEmpty ? 1 : _monsters.Keys.Max() + 1;
-                var entity = EcsWorld.CreateMonster(id, npcMonster, this, x, y, 0, x, y,
+                var entity = EcsWorld.CreateMonster(id, npcMonster, this, x, y, direction, x, y,
                     npcMonster.CanWalk, isHostile, false);
                 var monster = new MonsterComponentBundle(entity, EcsWorld);
                 _monsters[id] = monster;

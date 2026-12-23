@@ -31,6 +31,7 @@ using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -54,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private TestWorld World;
         private const long Scorer = 1000001;
         private const short Grunt = 58;
+        private const short Sheep = 9;
         private const short Boss = 59;
         private const short Villager = 60;
         private const short LevelSixMonster = 54;
@@ -155,6 +157,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 },
+                    new NpcMonsterDto { NpcMonsterVNum = Sheep, Level = 7, MaxHp = 285, MaxMp = 45, CanCatch = true, BaseStarRating = 1, CanWalk = true },
                     new NpcMonsterDto { NpcMonsterVNum = LevelSixMonster, MaxHp = 10, IsHostile = true, Level = 6 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelNineMonster, MaxHp = 10, IsHostile = true, Level = 9 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelTenMonster, MaxHp = 10, IsHostile = true, Level = 10 },
@@ -527,6 +530,62 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var flags = _first.EnumerateMonsters().OrderBy(s => s.PositionX)
                 .Select(s => s.GenerateIn().InNonPlayerSubPacket.NotNull().IsRaidTarget).ToArray();
             CollectionAssert.AreEqual(new[] { true, false }, flags);
+        }
+
+        [TestMethod]
+        public async Task AMonsterAppearsFacingWhereItsSpawnSaysWithItsEffectAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Direction: 2, Effect: SpawnEffectType.NoEffect),
+                    new MonsterSpawn(Grunt, new Spot(2, 1)))
+            });
+
+            await run.StartAsync();
+
+            var appearing = _first.LastPackets.OfType<InPacket>().OrderBy(p => p.PositionX)
+                .Select(p => ((int?)p.Direction, p.InNonPlayerSubPacket.NotNull().SpawnEffect)).ToArray();
+            CollectionAssert.AreEqual(new (int?, SpawnEffectType)[] { (2, SpawnEffectType.NoEffect), (0, SpawnEffectType.Summon) }, appearing);
+        }
+
+        [TestMethod]
+        public async Task ASheepAppearsAsThePacketTraceOfTheSheepFarmShowsItAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Sheep, new Spot(22, 32), IsHostile: false, Direction: 2, Effect: SpawnEffectType.NoEffect))
+            });
+
+            await run.StartAsync();
+
+            var sheep = _first.EnumerateMonsters().Single();
+            PacketAssert.AreEqual(new InPacket
+            {
+                VisualType = VisualType.Monster,
+                VNum = "9",
+                VisualId = sheep.VisualId,
+                PositionX = 22,
+                PositionY = 32,
+                Direction = 2,
+                InNonPlayerSubPacket = new InNonPlayerSubPacket
+                {
+                    InAliveSubPacket = new InAliveSubPacket { Hp = 100, Mp = 100 },
+                    SpawnEffect = SpawnEffectType.NoEffect,
+                    Unknow7 = 1,
+                },
+            }, _first.LastPackets.OfType<InPacket>().Single());
+            PacketAssert.AreEqual(new StPacket
+            {
+                Type = VisualType.Monster,
+                VisualId = sheep.VisualId,
+                Level = 7,
+                HpPercentage = 100,
+                MpPercentage = 100,
+                CurrentHp = 285,
+                CurrentMp = 45,
+                MaxHp = 285,
+                MaxMp = 45,
+            }, sheep.GenerateStatInfo());
         }
 
         [TestMethod]

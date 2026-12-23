@@ -68,6 +68,11 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
+            if (await RefusedHereAsync(clientSession, packet.CastId))
+            {
+                return;
+            }
+
             if (clientSession.Character.IsSitting)
             {
                 await clientSession.Character.RestAsync();
@@ -278,6 +283,11 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
+            if (await RefusedHereAsync(clientSession, packet.CastId))
+            {
+                return;
+            }
+
             if (character.IsSitting)
             {
                 await character.RestAsync();
@@ -341,6 +351,18 @@ namespace NosCore.GameObject.Services.BattleService
         private static Task NoAmmoAsync(PlayerComponentBundle character)
         {
             return character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoAmmo));
+        }
+
+        private static async Task<bool> RefusedHereAsync(ClientSession session, long castId)
+        {
+            if (session.Character.MapInstance?.Kind.AllowsSkills != false)
+            {
+                return false;
+            }
+
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotBeUsedHere));
+            await CancelAsync(session, castId, CancelPacketType.CancelCast);
+            return true;
         }
 
         private static Task CancelAsync(ClientSession session, long castId, CancelPacketType type)

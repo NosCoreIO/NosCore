@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RainbowBattleService;
+using NosCore.GameObject.Services.SheepFarmService;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.PacketHandlers.Game;
 using NosCore.Packets.Enumerations;
@@ -25,6 +26,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private ClientSession Session;
         private Mock<ITalentArenaService> TalentArena;
         private Mock<IRainbowBattleService> RainbowBattle;
+        private Mock<ISheepFarmService> SheepFarm;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -33,6 +35,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             Session = await World.CreateSessionAsync();
             TalentArena = World.Freeze<Mock<ITalentArenaService>>();
             RainbowBattle = World.Freeze<Mock<IRainbowBattleService>>();
+            SheepFarm = World.Freeze<Mock<ISheepFarmService>>();
         }
 
         [TestMethod]
@@ -76,8 +79,19 @@ namespace NosCore.PacketHandlers.Tests.Game
         public async Task CancellingAMinigameWithNoQueueDoesNothing()
         {
             await new Spec("Cancelling a minigame with no queue does nothing")
-                .WhenAsync(Cancelling_WithOption_, BscPacketType.SheepFarm, (byte?)null)
+                .WhenAsync(Cancelling_WithOption_, BscPacketType.DodgeMeteor, (byte?)null)
                 .Then(TheTalentArenaIsNotCancelled)
+                .And(RainbowBattleIsNotCancelled)
+                .And(TheSheepFarmIsNotCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CancellingTheSheepFarmWithdrawsTheSignUp()
+        {
+            await new Spec("Cancelling the sheep farm raid withdraws the sign-up")
+                .WhenAsync(Cancelling_WithOption_, BscPacketType.SheepFarm, (byte?)null)
+                .Then(TheSheepFarmIsCancelled)
                 .And(RainbowBattleIsNotCancelled)
                 .ExecuteAsync();
         }
@@ -92,6 +106,11 @@ namespace NosCore.PacketHandlers.Tests.Game
             TalentArena.Verify(s => s.CancelAsync(It.IsAny<ClientSession>(), It.IsAny<bool>()), Times.Never);
 
         private void RainbowBattleIsCancelled() => RainbowBattle.Verify(s => s.CancelAsync(Session), Times.Once);
+
+        private void TheSheepFarmIsCancelled() => SheepFarm.Verify(s => s.CancelAsync(Session), Times.Once);
+
+        private void TheSheepFarmIsNotCancelled() =>
+            SheepFarm.Verify(s => s.CancelAsync(It.IsAny<ClientSession>()), Times.Never);
 
         private void RainbowBattleIsNotCancelled() =>
             RainbowBattle.Verify(s => s.CancelAsync(It.IsAny<ClientSession>()), Times.Never);

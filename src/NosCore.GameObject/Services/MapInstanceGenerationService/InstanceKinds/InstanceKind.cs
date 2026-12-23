@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         {
             new OpenWorldKind(), new NormalInstanceKind(), new LandOfDeathKind(), new TimeSpaceKind(),
             new RaidKind(), new FamilyRaidKind(), new TalentArenaKind(), new Act4RaidKind(), new IceBreakerKind(),
-            new RainbowBattleKind(), new ArenaKind(), new InstantCombatKind(),
+            new RainbowBattleKind(), new ArenaKind(), new InstantCombatKind(), new SheepFarmKind(),
         }.ToFrozenDictionary(kind => kind.Type);
 
         public static InstanceKind Of(MapInstanceType type) => Kinds[type];
@@ -53,6 +53,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 
         // Whether a scripted run here counts each player's damage to its monsters.
         public virtual bool CountsRunDamage => false;
+
+        // Whether the players may use their skills here.
+        public virtual bool AllowsSkills => true;
 
         // The map type the client is told, when the kind overrides the map's own.
         public virtual MapType? ShownMapType => null;

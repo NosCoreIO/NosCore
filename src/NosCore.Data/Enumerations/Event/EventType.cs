@@ -14,6 +14,7 @@ namespace NosCore.Data.Enumerations.Event
         TalentArena,
         Act4Ship,
         RainbowBattle,
-        MasterArena
+        MasterArena,
+        SheepFarm
     }
 }

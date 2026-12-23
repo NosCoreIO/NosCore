@@ -28,11 +28,13 @@ namespace NosCore.Instances.Abstractions
     // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
     // Its OrderedSkills are those it never casts of its own accord, only when Cast or Leap says so. Sounds are played
     // around it by skill, whoever decided the cast. SummonSpread is how far from it the monsters its skills bring in appear.
+    // It faces Direction and appears with Effect.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
         IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, bool IsTarget = false,
         Game18NConstString? Says = null, IReadOnlyList<short>? OrderedSkills = null,
-        IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null, short? SummonSpread = null);
+        IReadOnlyDictionary<short, SkillSounds>? Sounds = null, Action<IInstanceRun>? OnKill = null, short? SummonSpread = null,
+        byte Direction = 0, SpawnEffectType Effect = SpawnEffectType.Summon);
 
     // The sounds a monster's skill comes with: one as the cast begins, one as its blow lands.
     public readonly record struct SkillSounds(int? AtCast = null, int? AtBlow = null);

@@ -7864,6 +7864,45 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 - [ ] Move `rainbow-battle.csx` out of `instances/` and run `$Event RainbowBattle`: no sign-up
       appears and the world server logs no error
 
+### Sheep Farm
+
+Run `$Event SheepFarm` as a GM to skip the countdown, or wait for a quarter past any hour (the
+countdown starts five minutes before; from then until the raid is over `$Event SheepFarm` answers
+that the event is already running). Use at least two characters standing on a world map, one of
+them on a specialist card. The map (2009) and the sheep (monster 9) come from a parse.
+
+- [ ] At the slot the question "Do you want to join the Sheep Farm raid?" opens; a character inside a
+      time-space is not asked
+- [ ] Answering yes opens the wait window with about 29 seconds on it; its cancel button closes it,
+      says the registration was withdrawn, and that character stays where it is
+- [ ] When the wait is over every character that said yes stands on the farm on a cell of its own,
+      looking like a sheep to itself and to the others, off its specialist card and with no buff left;
+      the ranking window is open and empty
+- [ ] "In 30 second(s) The Sheep Farm raid starts soon" shows in yellow in the chat, then 10, 5, 3, 2
+      and 1; 40 seconds after the arrival the line shows in red and in the middle of the screen
+- [ ] A few sheep walk about during the wait and four more appear every five seconds once the
+      catching is open; they wander and never attack
+- [ ] A click on a sheep selects it, as on any monster, instead of walking the character there
+- [ ] When the catching opens a catch button (key Y) shows beside the character; it goes for the ten
+      seconds after a catch and comes back
+- [ ] Not verifiable yet: that the catch button on a selected sheep is what sends the catch
+- [ ] A skill used on a sheep or on a player does nothing and says "Can't be used here"
+- [ ] Clicking a sheep from three cells or more says it is too far away; from two cells or less the
+      character plays its catch, the sheep falls and the ranking shows 5 points and one sheep more
+- [ ] For ten seconds after a catch nothing more can be caught, then the cursor works again
+- [ ] Clicking another player within two cells fells them: they lose 20 points (the score can go
+      below zero), the striker gains 20 and one kill, and both lines of the ranking change for everyone
+- [ ] The fallen character reads that it revives in 20 seconds, cannot be struck again meanwhile, and
+      20 seconds later stands on another cell with full HP, still a sheep, under Odin's Blessing
+- [ ] Five minutes after the catching opened the final ranking shows; closing it (Escape) sends the
+      character back where it came from in its own look, and one that does nothing is sent back
+      30 seconds later
+- [ ] Stop the world server, move `sheep-farm.csx` out of `instances/`, start it again and run
+      `$Event SheepFarm`: no question appears and the world server logs no error
+- [ ] Not verifiable yet: what the best ranked players receive, how many players a farm takes before
+      a second one opens and whether too few call it off, whether members of one group can strike
+      each other, and the grey screen a fallen player's client is sent (`eff_ob`)
+
 ### Land of Death
 
 Run `$Event LandOfDeath` as a GM, or wait for 14:00 or 19:00 server time. It lasts an hour. Use a

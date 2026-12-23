@@ -82,6 +82,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASkillUsedOnTheSheepFarmIsRefused()
+        {
+            await new Spec("On the Sheep Farm a skill is refused with a line saying it cannot be used here")
+                .Given(CharacterIsOnMap)
+                .And(TheMapIsASheepFarm)
+                .WhenAsync(UsingSkillOnATargetThatIsGone, VisualType.Player)
+                .Then(TheSkillShouldBeRefusedHere)
+                .ExecuteAsync();
+        }
+
+        private void TheMapIsASheepFarm() =>
+            Session.Character.MapInstance.MapInstanceType = NosCore.Data.Enumerations.Map.MapInstanceType.SheepFarmInstance;
+
+        private void TheSkillShouldBeRefusedHere()
+        {
+            Assert.IsTrue(Session.LastPackets.OfType<NosCore.Packets.ServerPackets.UI.MsgiPacket>()
+                .Any(p => p.Message == Game18NConstString.CanNotBeUsedHere));
+            Assert.AreEqual(CancelPacketType.CancelCast, Session.LastPackets.OfType<CancelPacket>().Single().Type);
+        }
+
+        [TestMethod]
         [DataRow(VisualType.Player)]
         [DataRow(VisualType.Npc)]
         [DataRow(VisualType.Monster)]

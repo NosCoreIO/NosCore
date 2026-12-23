@@ -22,6 +22,7 @@ namespace NosCore.Data.Enumerations.Map
         IceBreakerInstance,
         RainbowBattleInstance,
         ArenaInstance,
-        InstantCombatInstance
+        InstantCombatInstance,
+        SheepFarmInstance
     }
 }

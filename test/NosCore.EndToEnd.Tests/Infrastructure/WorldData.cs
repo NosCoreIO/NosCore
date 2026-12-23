@@ -483,6 +483,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short InstantCombatPrize = 9600;
         public const short InstantCombatPrizeAmount = 2;
 
+        // The Sheep Farm raid's map and its sheep, which stand where they appear: the raid's monster is the one
+        // this seed already has as the family manager.
+        public const short SheepFarm = 2009;
+        public const short Sheep = 9;
+
         // Sells a family its warehouse, to families of the second level and above only.
         public const short FamilyManagerX = 76;
         public const short FamilyManagerY = 108;
@@ -1355,6 +1360,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedArenaAsync(context);
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
+            await SeedSheepFarmAsync(context);
             await SeedSampleTimeSpaceAsync(context);
             await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
@@ -1477,6 +1483,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 ItemVNum = InstantCombatPrize, Amount = InstantCombatPrizeAmount
             });
 
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedSheepFarmAsync(NosCoreContext context)
+        {
+            context.Add(OpenMap(SheepFarm, 75, 75));
             await context.SaveChangesAsync();
         }
 

@@ -36,7 +36,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
             var isObjective = run.IsObjective(verb.Room, spawn.VNum);
             run.OnRoomLater(mapInstance, () =>
             {
-                var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
+                var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile, spawn.Direction);
                 monster.DeathStep = spawn.OnDeath;
                 monster.KillStep = spawn.OnKill;
                 monster.IsTarget = spawn.IsTarget;
@@ -61,7 +61,7 @@ public sealed class SummonHandler : IScriptVerbHandler<SummonVerb>
                     ScriptedInstanceRun.Mark(monster);
                 }
 
-                List<IPacket> appearing = [monster.GenerateIn()];
+                List<IPacket> appearing = [monster.GenerateIn(spawn.Effect)];
                 if (spawn.IsBoss)
                 {
                     run.BossAppeared(mapInstance, monster, spawn.VNum);
