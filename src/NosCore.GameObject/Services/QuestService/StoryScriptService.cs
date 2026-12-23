@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Services.QuestService
     public class StoryScriptService(List<ScriptDto> scripts, List<ScriptOfferDto> scriptOffers,
             IOptions<WorldConfiguration> worldConfiguration, IQuestCatalog questCatalog, ILogger<StoryScriptService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IQuestService questService,
-            IScriptRunRewardService scriptRunRewardService, TimeProvider time)
+            IScriptRunRewardService scriptRunRewardService)
         : IStoryScriptService
     {
         public Task RunScriptAsync(PlayerComponentBundle character) => RunScriptAsync(character, null);
@@ -220,7 +220,8 @@ namespace NosCore.GameObject.Services.QuestService
                 "q_complete" => await questService.ValidateQuestAsync(character, script.Argument1 ?? 0),
                 "quest" => await questService.AddStoryQuestAsync(character, type, script.Argument1 ?? 0),
                 "q_pay" => await questService.PayQuestAsync(character, script.Argument1 ?? 0),
-                "time" => await TimeAsync(script.Argument1 ?? 0),
+                // The client waits out the seconds before it answers.
+                "time" => true,
                 "targetoff" => await TargetOffPacketAsync(script.Argument1 ?? 0, character),
                 "web" => true,
                 "talk" => true,
@@ -231,12 +232,6 @@ namespace NosCore.GameObject.Services.QuestService
                 "run" => true,
                 _ => false,
             };
-        }
-
-        private async Task<bool> TimeAsync(short delay)
-        {
-            await Task.Delay(TimeSpan.FromSeconds(delay), time);
-            return true;
         }
 
         private async Task<bool> TargetOffPacketAsync(short questId, PlayerComponentBundle character)
