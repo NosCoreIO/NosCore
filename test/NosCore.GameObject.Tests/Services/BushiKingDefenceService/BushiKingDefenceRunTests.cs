@@ -170,6 +170,16 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         }
 
         [TestMethod]
+        public async Task PlayersWhoFallWhileTheFirstIsTakenInStayOut()
+        {
+            await new Spec("Players who fall after the sign-up closed but before their turn to be moved are left where they are")
+                .Given(WhoeverIsNotMovedFirstFalls)
+                .WhenAsync(TheRaidBeginsAsync)
+                .Then(OnlyOnePlayerShouldBeInTheRaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OnePlayerIsTooFew()
         {
             await new Spec("With a single player signed up the raid is called off: they are told so, the wait closes and nobody moves")
@@ -753,6 +763,24 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             await EveryPlayerSignsUpAsync();
             await TheSignUpClosesOnARaidAsync();
         }
+
+        private void WhoeverIsNotMovedFirstFalls() =>
+            _mapChange.Setup(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+                .Callback((ClientSession moved, Guid _, int? _, int? _) =>
+                {
+                    foreach (var other in _players.Where(player => player != moved))
+                    {
+                        other.Character.Update(static (ref HealthComponent health) =>
+                        {
+                            health.Hp = 0;
+                            health.IsAlive = false;
+                        });
+                    }
+                })
+                .Returns(Task.CompletedTask);
+
+        private void OnlyOnePlayerShouldBeInTheRaid() =>
+            Assert.IsTrue(_players.Single(player => player.Character.BushiKing != null).Character.IsAlive);
 
         private void Player_IsTransformed(int player) => Assert.IsTrue(_players[player].Character.Transform());
 

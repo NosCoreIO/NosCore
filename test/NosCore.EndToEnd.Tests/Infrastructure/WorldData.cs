@@ -488,6 +488,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SheepFarm = 2009;
         public const short Sheep = 9;
 
+        // The Bushi King Defence raid's field, its king and its soldiers.
+        public const short BushiField = 9307;
+        public const short BushiKing = 839;
+        public const short BlueSoldier = 2200;
+
         // Sells a family its warehouse, to families of the second level and above only.
         public const short FamilyManagerX = 76;
         public const short FamilyManagerY = 108;
@@ -1361,6 +1366,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
             await SeedSheepFarmAsync(context);
+            await SeedBushiKingDefenceAsync(context);
             await SeedSampleTimeSpaceAsync(context);
             await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
@@ -1482,6 +1488,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 InstantCombatDropId = NextId<InstantCombatDrop>(context, d => d.InstantCombatDropId), LevelMinimum = 1, Wave = 0,
                 ItemVNum = InstantCombatPrize, Amount = InstantCombatPrizeAmount
             });
+
+            await context.SaveChangesAsync();
+        }
+
+        // A soldier has twice what one strike takes from it.
+        private static async Task SeedBushiKingDefenceAsync(NosCoreContext context)
+        {
+            context.Add(OpenMap(BushiField, 75, 75));
+            context.Add(new NpcMonster { NpcMonsterVNum = BushiKing, Name = "bushi king", Level = 1, MaxHp = 193262, NoticeRange = 0 });
+            foreach (var soldier in new short[] { BlueSoldier, 2201, 2202, 2203 })
+            {
+                context.Add(new NpcMonster { NpcMonsterVNum = soldier, Name = "soldier" + soldier, Level = 1, MaxHp = 384, Speed = 8, NoticeRange = 0 });
+            }
 
             await context.SaveChangesAsync();
         }
