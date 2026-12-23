@@ -110,6 +110,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(standingWithout, standingWith);
         }
 
+        [TestMethod]
+        [DataRow(true, false, 50)]
+        [DataRow(false, false, 15)]
+        [DataRow(false, true, 25)]
+        public async Task ARecoverySkillCountsOnlyInPartWhileStanding(bool sitting, bool naturalHealing, int expected)
+        {
+            var recovery = new BCardDto
+            {
+                Type = BCardEffect.RecoveryHpRecoveryIncreased.Type(),
+                SubType = BCardEffect.RecoveryHpRecoveryIncreased.SubType(),
+                FirstData = 20,
+            };
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
+            {
+                new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, [recovery]),
+            });
+            if (naturalHealing)
+            {
+                Session.Character.Skills[60] = new CharacterSkill
+                {
+                    SkillVNum = 60, Skill = new SkillDto { SkillVNum = 60, SkillType = 0, CastId = 10 },
+                };
+            }
+
+            Assert.AreEqual(1 + expected, await HpAfterOneTickAsync(sitting, resting: 0));
+        }
+
         private async Task<int> HpAfterOneTickAsync(bool sitting, int resting)
         {
             Equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>()))

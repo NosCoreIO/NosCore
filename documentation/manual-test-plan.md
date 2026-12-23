@@ -2909,7 +2909,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and log back in: both bars are still full, not short by the bonus
 - [ ] As an Adventurer knowing a few courses, change class (`$ChangeClass 1`): Skill Info >
       Training still lists them and their HP/MP bonus stays, without a relog
-- [ ] The HP and MP recovery courses make the bars refill faster while standing
+- [ ] The HP and MP recovery courses make the bars refill faster while standing, by the same part of their
+      points as of the class rate: a level 8 adventurer with the beginner HP course regains 25 HP every two
+      seconds standing and 50 sitting. The beginner Natural Healing course raises that part by 20 points
 - [ ] With champion level 0, double-click a [Beginner] PvP Damage Boost book: "You cannot
       learn that yet" and the book stays
 - [ ] At champion level 10, double-click it: "You've learned a new skill", the book is used up,
@@ -4314,8 +4316,9 @@ partner out plus one of each at home, one of them above your level.
 - [ ] With a pet in the team, kill a monster that gives experience, then reopen the pet's page
       in the character window: its experience went up. A kill that fills the bar plays the
       level-up effect on the pet, and the page shows the next level with HP and MP refilled
-- [ ] After such a kill a pet's bar went up by a sixteenth of what the monster is worth to you
-      before your own bonuses, and a partner's by three sixteenths
+- [ ] With a living pet in the team a kill is worth a tenth more, with a partner a quarter more; the pet's
+      bar then takes 5% of it and the partner's 15%, before your own bonuses, and the rest is yours. Job
+      experience is the same with or without them. A knocked out mate adds nothing, and its part is lost
 - [ ] Use a pet or partner level-up item: the level goes up by one and the experience bar is empty
 - [ ] A pet one level below you keeps a full bar instead of levelling; a kill that levels you up
       levels the pet on that same kill

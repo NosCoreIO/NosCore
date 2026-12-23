@@ -145,16 +145,30 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task ATeamPetGainsASixteenthOfTheKillAndAPartnerThreeSixteenths()
+        public async Task ATeamPetAndPartnerGainTheirPartsOfTheKill()
         {
             var pet = AddPet();
             var partner = AddPartner();
 
-            await _service.AddKillExperienceAsync(_session.Character, 400);
+            await _service.AddKillExperienceAsync(_session.Character, new KillExperienceSplit(400, 25, 75));
 
             Assert.AreEqual(25, pet.Experience);
             Assert.AreEqual(75, partner.Experience);
             Assert.AreEqual(10, pet.Level);
+        }
+
+        [TestMethod]
+        public async Task AKnockedOutMatesShareIsTakenAndLost()
+        {
+            var pet = AddPet();
+            var partner = AddPartner();
+            pet.RevivesAt = partner.RevivesAt = World.Clock.GetCurrentInstant() + Duration.FromMinutes(3);
+
+            var split = _service.SplitKillExperience(_session.Character, 1000);
+            await _service.AddKillExperienceAsync(_session.Character, split);
+
+            Assert.AreEqual(new KillExperienceSplit(800, 0, 0), split);
+            Assert.AreEqual((0L, 0L), (pet.Experience, partner.Experience));
         }
 
         [TestMethod]
@@ -192,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await buffs.ApplyStaticAsync(_session.Character, card, [], Duration.FromHours(1));
             var pet = AddPet();
 
-            await _service.AddKillExperienceAsync(_session.Character, 80);
+            await _service.AddKillExperienceAsync(_session.Character, new KillExperienceSplit(95, 5, 0));
 
             Assert.AreEqual(10, pet.Experience);
         }
@@ -202,7 +216,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = AddPet(isTeamMember: false);
 
-            await _service.AddKillExperienceAsync(_session.Character, 80);
+            await _service.AddKillExperienceAsync(_session.Character, new KillExperienceSplit(95, 5, 0));
 
             Assert.AreEqual(0, pet.Experience);
         }

@@ -138,10 +138,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         killer.Act4Kill++;
         victim.Act4Dead++;
         victim.Act4Points = Math.Max(0, victim.Act4Points - war.PointsLostPerDeath);
-        if (war.GivesPoints(killer.Level, victim.Level))
-        {
-            killer.Act4Points += war.PointsPerKill;
-        }
+        killer.Act4Points += war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel);
 
         var killerName = killer.Name;
         var victimName = victim.Name;

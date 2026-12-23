@@ -248,7 +248,7 @@ namespace NosCore.Parser.Parsers
                 .Doc("HP/MP", 2, "monsterMaxHpBonus", "Additive HP bonus on top of the level-derived baseline.")
                 .Doc("HP/MP", 3, "monsterMaxMpBonus", "Additive MP bonus on top of the level-derived baseline.")
                 .Doc("EXP", 2, "monsterXpBonus", "Signed XP added to the level-based award (level × 60, × 70 from level 19), floored at 0.")
-                .Doc("EXP", 3, "monsterJobXpBonus", "Signed job XP added to the base 105, floored at 0.")
+                .Doc("EXP", 3, "monsterJobXpBonus", "Signed job XP added to the base (120 up to level 60, 105 above), floored at 0.")
                 .Doc("SETTING", 2, "iconID", "Target-info avatar index (NSip).")
                 .Doc("SETTING", 3, "spawnMobOrColor", "When hostility>20000, the vnum of the mob this NPC spawns; otherwise a color.")
                 .Doc("SETTING", 4, "amountOrItem", "Required item vnum (tame/interact) or spawn count.")
@@ -332,7 +332,8 @@ namespace NosCore.Parser.Parsers
 
         private int ImportJxp(Dictionary<string, string[][]> chunk)
         {
-            return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + 105);
+            var perKill = Level(chunk) <= 60 ? 120 : 105;
+            return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + perKill);
         }
 
         private int ImportXp(Dictionary<string, string[][]> chunk)
