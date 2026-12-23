@@ -96,6 +96,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task AFallenPartnerGainsNoAgility()
+        {
+            var card = PartnerWearsACard(40);
+            _session.Character.Mates.Values.Single().RevivesAt = World.Clock.GetCurrentInstant();
+
+            await _service.AddAgilityAsync(_session.Character, 30);
+
+            Assert.AreEqual(40, card.Agility);
+        }
+
+        [TestMethod]
         public async Task AgilityStopsAtFullAndTheOwnerIsTold()
         {
             var card = PartnerWearsACard(99);
