@@ -6,6 +6,8 @@
 
 using NosCore.Algorithm.FairyUpgradeService;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using NosCore.Data.Dto;
 using NosCore.Shared.Enumerations;
 
@@ -23,6 +25,12 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
             Position = option.Position,
             IsLocked = option.IsLocked,
         };
+
+        public static void ChangeOptions(this IItemWithOptions piece, IEnumerable<EquipmentOptionDto> options)
+        {
+            piece.EquipmentOptions = options.ToList();
+            piece.HasChangedOptions = true;
+        }
 
         // One column holds the option of a fairy, a cellon, a weapon shell or an armour shell; the item it sits on says which.
         public static FairyOptionType Fairy(this EquipmentOptionDto option) => (FairyOptionType)option.Type;

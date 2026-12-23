@@ -305,20 +305,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         }
 
         // Options are stored against one instance id, so a copy under a new id needs rows of its own.
-        private async Task<bool> CopyOptionsAsync(Guid fromItemInstanceId, IItemInstance copy)
-        {
-            if (copy is not IItemWithOptions wearable)
-            {
-                return true;
-            }
-
-            if (!await shellOptionService.CopyAsync(fromItemInstanceId, copy.Id))
-            {
-                return false;
-            }
-
-            await shellOptionService.ReloadAsync(wearable);
-            return true;
-        }
+        private async Task<bool> CopyOptionsAsync(Guid fromItemInstanceId, IItemInstance copy) =>
+            copy is not IItemWithOptions wearable || await shellOptionService.CopyAsync(fromItemInstanceId, wearable);
     }
 }

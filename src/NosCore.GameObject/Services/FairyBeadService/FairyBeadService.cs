@@ -47,7 +47,7 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         bead.Upgrade = fairy.Upgrade;
         bead.IsOvercharged = fairy.IsOvercharged;
         bead.IsRestored = fairy.IsRestored;
-        bead.EquipmentOptions = CopyOptions(fairy, bead);
+        CopyOptions(fairy, bead);
         var remaining = inventoryService.RemoveItemAmountFromInventory(character, 1, fairyItem.ItemInstanceId);
         return new FairyStored(fairyItem, remaining, beadItem);
     }
@@ -60,10 +60,10 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         fairy.Upgrade = bead.Upgrade;
         fairy.IsOvercharged = bead.IsOvercharged;
         fairy.IsRestored = bead.IsRestored;
-        fairy.EquipmentOptions = CopyOptions(bead, fairy);
+        CopyOptions(bead, fairy);
         return fairy;
     }
 
-    private static List<EquipmentOptionDto> CopyOptions(IItemWithOptions from, IItemWithOptions to) =>
-        (from.EquipmentOptions ?? []).Select(o => o.CopyFor(to.Id)).ToList();
+    private static void CopyOptions(IItemWithOptions from, IItemWithOptions to) =>
+        to.ChangeOptions((from.EquipmentOptions ?? []).Select(o => o.CopyFor(to.Id)));
 }

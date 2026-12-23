@@ -3150,8 +3150,8 @@ takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707
       plus signs and every later enchantment leaves it alone. A second lock on the same fairy is refused
 - [ ] Double-click a Fairy Effect Selection Scroll (13253): the enchantment window opens with a tick on each effect
       that will change; untick one and enchant: that one stays as it was
-- [ ] A Fairy Restoration Set (9994) shows the newest effect and takes it away with one level, once per fairy; a
-      Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
+- [ ] A Fairy Restoration Set (9994) shows the newest effect and takes it away with one level, once until the
+      next successful upgrade; a Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
 - [ ] Wear the fairy: an HP effect raises the maximum HP by its value, and taking the fairy off takes it back
 - [ ] Store the upgraded fairy in a Fairy Bead: the bead's info lists the level and the effects, and taking it
       out gives them back. The fairy itself cannot be traded, the bead can

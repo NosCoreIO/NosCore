@@ -14,7 +14,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FairyOptionService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -22,7 +21,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 namespace NosCore.PacketHandlers.Upgrades
 {
     // Locks the option picked in the list a Fairy Effect Lock opened.
-    public sealed class PrfixPacketHandler(IInventoryService inventoryService, IShellOptionService shellOptionService)
+    public sealed class PrfixPacketHandler(IInventoryService inventoryService)
         : PacketHandler<PrfixPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PrfixPacket packet, ClientSession session)
@@ -41,7 +40,7 @@ namespace NosCore.PacketHandlers.Upgrades
             var kept = options.Select(o => o.CopyFor(fairy.Id)).ToList();
             kept[packet.OptionIndex].IsLocked = true;
             await character.UseUpOneAsync(inventoryService, effectLock);
-            await shellOptionService.ReplaceAsync(fairy, kept);
+            fairy.ChangeOptions(kept);
             fairy.RolledOptions = null;
             await session.SendPacketAsync(new PaCompl2Packet
             {

@@ -21,7 +21,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.PlayerActionLogService;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -31,7 +30,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 public abstract class FairyUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random,
         IPlayerActionLogService playerActionLog, IFairyUpgradeService fairyUpgradeService,
-        IFairyOptionService fairyOptionService, IShellOptionService shellOptionService, IItemCatalog itemCatalog)
+        IFairyOptionService fairyOptionService, IItemCatalog itemCatalog)
     : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     private const byte ItemArgument = 2;
@@ -108,14 +107,11 @@ public abstract class FairyUpgradeOperationBase(IInventoryService inventoryServi
             : UpgradeOutcome.Fixed;
     }
 
-    protected override Task StoreOutcomeAsync(UpgradeContext ctx, UpgradeOutcome outcome) =>
-        outcome == UpgradeOutcome.Success && ctx.Source.ItemInstance is WearableInstance fairy
-            ? shellOptionService.ReplaceAsync(fairy, fairyOptionService.RollNext(fairy))
-            : Task.CompletedTask;
-
     protected override void ApplySuccess(UpgradeContext ctx)
     {
         var fairy = (WearableInstance)ctx.Source.ItemInstance;
+        fairy.ChangeOptions(fairyOptionService.RollNext(fairy));
+        fairy.RolledOptions = null;
         fairy.Upgrade++;
         fairy.IsRestored = false;
         fairy.BoundCharacterId = ctx.Source.CharacterId;

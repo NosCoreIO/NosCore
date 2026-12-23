@@ -36,6 +36,8 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
 
         public List<EquipmentOptionDto>? EquipmentOptions { get; set; }
 
+        public bool HasChangedOptions { get; set; }
+
         // What an enchantment rolled, until the player says which set the fairy keeps.
         public List<EquipmentOptionDto>? RolledOptions { get; set; }
         public object Clone()

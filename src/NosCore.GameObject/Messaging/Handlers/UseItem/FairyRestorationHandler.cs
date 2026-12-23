@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FairyOptionService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -24,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // Takes a fairy back one level together with the option that level added, once per upgrade.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.FairyRestoration)]
-    public sealed class FairyRestorationHandler(IInventoryService inventoryService, IShellOptionService shellOptionService,
+    public sealed class FairyRestorationHandler(IInventoryService inventoryService,
         IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
@@ -71,7 +70,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             // The lock goes with it.
             var left = fairy.OptionsNewestFirst().Skip(1).Select(o => o.CopyFor(fairy.Id)).ToList();
             left.ForEach(o => o.IsLocked = false);
-            await shellOptionService.ReplaceAsync(fairy, left);
+            fairy.ChangeOptions(left);
             fairy.RolledOptions = null;
             fairy.Upgrade--;
             fairy.IsOvercharged = false;

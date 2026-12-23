@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FairyOptionService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -24,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // The Fairy Reset Hammer: the level, the options, the lock and the overcharge all go.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.FairyReset)]
-    public sealed class FairyResetHandler(IInventoryService inventoryService, IShellOptionService shellOptionService,
+    public sealed class FairyResetHandler(IInventoryService inventoryService,
         IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
@@ -53,7 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await shellOptionService.ReplaceAsync(fairy, []);
+            fairy.ChangeOptions([]);
             fairy.RolledOptions = null;
             fairy.Upgrade = 0;
             fairy.IsOvercharged = false;

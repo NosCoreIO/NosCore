@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                     Options.RemoveAll(o => keys.Contains(o.Id));
                     return Task.FromResult<IEnumerable<EquipmentOptionDto>?>(removed);
                 });
-            Service = new GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), Random.Object, dao.Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object);
+            Service = new GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), Random.Object, dao.Object);
         }
 
         public static InventoryItemInstance Shell(ClientSession session, short slot, byte subType, ShellType type, short rare, byte level) =>

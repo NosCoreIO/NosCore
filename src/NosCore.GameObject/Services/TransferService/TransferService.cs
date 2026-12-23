@@ -60,13 +60,11 @@ namespace NosCore.GameObject.Services.TransferService
                 return null;
             }
 
-            var wearableIds = sides.SelectMany(s => s.Offer.Items.Keys)
-                .Where(i => i.ItemInstance is IItemWithOptions)
-                .Select(i => i.ItemInstanceId)
-                .ToHashSet();
+            var pieces = sides.SelectMany(s => s.Offer.Items.Keys).Select(i => i.ItemInstance).OfType<IItemWithOptions>().ToList();
+            var wearableIds = pieces.Select(p => p.Id).ToHashSet();
             var stored = (await equipmentOptionDao.Where(o => wearableIds.Contains(o.WearableInstanceId)).ToListAsync())
                 .ToLookup(o => o.WearableInstanceId);
-            var options = wearableIds.ToDictionary(id => id, id => stored[id].ToList());
+            var options = pieces.ToDictionary(p => p.Id, p => p.HasChangedOptions ? p.EquipmentOptions ?? [] : stored[p.Id].ToList());
 
             var changes = new Changes();
             try

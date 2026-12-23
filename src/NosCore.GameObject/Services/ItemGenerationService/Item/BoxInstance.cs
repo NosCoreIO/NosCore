@@ -25,6 +25,8 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         // Those of the fairy it holds.
         public List<EquipmentOptionDto>? EquipmentOptions { get; set; }
 
+        public bool HasChangedOptions { get; set; }
+
         public object Clone()
         {
             return (BoxInstance)MemberwiseClone();

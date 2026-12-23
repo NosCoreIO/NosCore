@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ASuccessAddsALevelAndAnOptionAndBindsTheFairy()
         {
             _bench.WithFairy(0).WithMaterials().Rolling(0.64, 0, 0.5, 0);
+            _bench.Fairy.RolledOptions = [];
 
             await UpgradeAsync<FairyUpgradeOperation>();
 
@@ -40,7 +41,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var option = _bench.Fairy.EquipmentOptions.NotNull().Single();
             Assert.AreEqual(((byte)1, (byte)FairyOptionType.HpIncreased, (byte)FairyOptionRank.C, 400),
                 (option.Position, option.Type, option.Level, option.Value));
-            Assert.AreEqual(1, _bench.World.EquipmentOptionDao.LoadAll().Count());
+            Assert.IsTrue(_bench.Fairy.HasChangedOptions);
+            Assert.IsNull(_bench.Fairy.RolledOptions);
             PacketAssert.AreEqual(new PaComplPacket
             {
                 OptionLevel = 2, OptionType = 1, OptionValue = 400, Message = Game18NConstString.PercentageHasLeveledUp,

@@ -114,17 +114,6 @@ public class BazaarListingService(IDao<BazaarItemDto, long> bazaarItemDao, IDao<
             return false;
         }
 
-        if (copy is not IItemWithOptions wearable)
-        {
-            return true;
-        }
-
-        if (!await shellOptionService.CopyAsync(from, copy.Id))
-        {
-            return false;
-        }
-
-        await shellOptionService.ReloadAsync(wearable);
-        return true;
+        return copy is not IItemWithOptions wearable || await shellOptionService.CopyAsync(from, wearable);
     }
 }

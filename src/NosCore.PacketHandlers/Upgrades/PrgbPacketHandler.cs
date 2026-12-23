@@ -14,7 +14,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FairyOptionService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -22,7 +21,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 namespace NosCore.PacketHandlers.Upgrades
 {
     // Which of the two sets an enchantment showed the fairy keeps.
-    public sealed class PrgbPacketHandler(IShellOptionService shellOptionService) : PacketHandler<PrgbPacket>, IWorldPacketHandler
+    public sealed class PrgbPacketHandler : PacketHandler<PrgbPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PrgbPacket packet, ClientSession session)
         {
@@ -39,7 +38,7 @@ namespace NosCore.PacketHandlers.Upgrades
                 return;
             }
 
-            await shellOptionService.ReplaceAsync(fairy, rolled);
+            fairy.ChangeOptions(rolled.Select(o => o.CopyFor(fairy.Id)));
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ChangedFairyOptionEffects));
             await session.SendPacketAsync(fairy.GeneratePaSuc());
         }

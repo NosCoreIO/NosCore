@@ -23,6 +23,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.SaveService;
@@ -35,6 +37,11 @@ namespace NosCore.Persistence.Tests
     [TestClass]
     public class CharacterSaveTests
     {
+        private const byte FirstLevel = 1;
+        private const byte SecondLevel = 2;
+        private const int FirstValue = 40;
+        private const int SecondValue = 90;
+
         private PostgresDatabase _database;
         private TestWorld World;
         private ClientSession Session;
@@ -56,6 +63,7 @@ namespace NosCore.Persistence.Tests
             World.Inject(Dao<Entities.CharacterQuest, CharacterQuestDto, Guid>());
             World.Inject(Dao<Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>());
             World.Inject(Dao<Entities.Respawn, RespawnDto, long>());
+            World.UseReal<IShellOptionService, ShellOptionService>();
             var minilandId = Guid.NewGuid();
             World.Freeze<Mock<IMinilandService>>().Setup(s => s.GetMiniland(It.IsAny<long>()))
                 .Returns(() => new Miniland { MinilandId = minilandId, OwnerId = CharacterId });
@@ -139,6 +147,49 @@ namespace NosCore.Persistence.Tests
                 .AndAsync(TheStoredGoldIsTheOldOne)
                 .AndAsync(TheStackIsStillStored)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChangedOptionsReplaceTheStoredOnesWithTheirItem()
+        {
+            await new Spec("The new options of an item are stored in place of the old ones, together with its level")
+                .Given(TheCharacterHoldsAnUpgradedSwordAndAStack)
+                .And(TheSwordReaches_WithAnOptionOf_, FirstLevel, FirstValue)
+                .AndAsync(TheCharacterIsSaved)
+                .When(TheSwordReaches_WithAnOptionOf_, SecondLevel, SecondValue)
+                .AndAsync(SavingTheCharacter)
+                .Then(TheSaveSucceeds)
+                .AndAsync(TheStoredSwordIs_WithOnlyAnOptionOf_, SecondLevel, SecondValue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChangedOptionsOfARefusedSaveAreNotStored()
+        {
+            await new Spec("When the save is refused, the stored item keeps both its old level and its old options")
+                .Given(TheCharacterHoldsAnUpgradedSwordAndAStack)
+                .And(TheSwordReaches_WithAnOptionOf_, FirstLevel, FirstValue)
+                .AndAsync(TheCharacterIsSaved)
+                .When(TheSwordReaches_WithAnOptionOf_, SecondLevel, SecondValue)
+                .And(TheCharacterGainsARespawnOfAnUnknownType)
+                .AndAsync(SavingTheCharacter)
+                .Then(TheSaveFails)
+                .AndAsync(TheStoredSwordIs_WithOnlyAnOptionOf_, FirstLevel, FirstValue)
+                .ExecuteAsync();
+        }
+
+        private void TheSwordReaches_WithAnOptionOf_(byte level, int value)
+        {
+            var sword = (WearableInstance)Sword.ItemInstance;
+            sword.Upgrade = level;
+            sword.ChangeOptions([new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = sword.Id, Level = 1, Type = 3, Value = value }]);
+        }
+
+        private async Task TheStoredSwordIs_WithOnlyAnOptionOf_(byte level, int value)
+        {
+            await using var context = _database.CreateContext();
+            Assert.AreEqual(level, (await context.Set<Entities.ItemInstance>().SingleAsync(i => i.Id == Sword.ItemInstanceId)).Upgrade);
+            Assert.AreEqual(value, (await context.Set<Entities.EquipmentOption>().SingleAsync()).Value);
         }
 
         private void TheCharacterHoldsAnUpgradedSwordAndAStack()

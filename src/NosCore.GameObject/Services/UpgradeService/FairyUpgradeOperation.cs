@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.PlayerActionLogService;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -32,8 +31,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 [UsedImplicitly]
 public sealed class FairyUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
         IPlayerActionLogService playerActionLog, IFairyUpgradeService fairyUpgradeService,
-        IFairyOptionService fairyOptionService, IShellOptionService shellOptionService, IItemCatalog itemCatalog)
-    : FairyUpgradeOperationBase(inventoryService, random, playerActionLog, fairyUpgradeService, fairyOptionService, shellOptionService, itemCatalog)
+        IFairyOptionService fairyOptionService, IItemCatalog itemCatalog)
+    : FairyUpgradeOperationBase(inventoryService, random, playerActionLog, fairyUpgradeService, fairyOptionService, itemCatalog)
 {
     public override NpcService? Service => NpcService.FairyUpgrade;
 
@@ -43,8 +42,8 @@ public sealed class FairyUpgradeOperation(IInventoryService inventoryService, IR
 [UsedImplicitly]
 public sealed class ProtectedFairyUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
         IPlayerActionLogService playerActionLog, IFairyUpgradeService fairyUpgradeService,
-        IFairyOptionService fairyOptionService, IShellOptionService shellOptionService, IItemCatalog itemCatalog)
-    : FairyUpgradeOperationBase(inventoryService, random, playerActionLog, fairyUpgradeService, fairyOptionService, shellOptionService, itemCatalog), IItemOpenedUpgradeOperation
+        IFairyOptionService fairyOptionService, IItemCatalog itemCatalog)
+    : FairyUpgradeOperationBase(inventoryService, random, playerActionLog, fairyUpgradeService, fairyOptionService, itemCatalog), IItemOpenedUpgradeOperation
 {
     public override NpcDialogWindow Window => NpcDialogWindow.UpgradeScroll;
 
