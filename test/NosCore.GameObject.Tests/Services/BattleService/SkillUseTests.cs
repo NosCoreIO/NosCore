@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
@@ -103,6 +104,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(UsingSkillOnExistingPlayer)
                 .Then(BattleServiceShouldBeCalled)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ASkillReachesANosMateOnTheSameMap(bool own)
+        {
+            var owner = (own ? Session : TargetSession).Character;
+            var pet = TestMates.Pet(owner.CharacterId);
+            owner.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(owner, owner.MapInstance, owner.PositionX, owner.PositionY, World.Create<PartnerSkillCatalog>());
+
+            await Skills.UseAsync(Session, new UseSkillPacket
+            {
+                CastId = 1,
+                TargetVisualType = VisualType.Npc,
+                TargetId = pet.MateTransportId,
+            });
+
+            BattleService.Verify(x => x.Hit(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(),
+                It.Is<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(e => e.VisualId == pet.MateTransportId),
+                It.IsAny<HitArguments>()), Times.Once);
         }
 
         [TestMethod]

@@ -2302,6 +2302,7 @@ points, and a second character standing next to them.
 - [ ] Cast it on your own pet and let a monster hit the pet: a damage number shows on you for three
       quarters of the blow and one on the pet for the rest, both HP bars drop by those amounts, and
       a missed blow shows nothing on you. After 30 seconds the pet takes whole blows again
+- [ ] The cast on your own pet or partner goes off: its card 531 shows on the pet and MP drops by 400
 - [ ] Cast it on yourself: a monster's blow lands on you once and in full
 - [ ] Not verifiable yet: how far the target may walk before the sharing stops, and a protector whose
       HP is lower than the share (left at 1 HP)

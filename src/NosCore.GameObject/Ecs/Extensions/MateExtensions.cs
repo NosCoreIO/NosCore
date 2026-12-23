@@ -67,15 +67,19 @@ namespace NosCore.GameObject.Ecs.Extensions
                 VisualType.Player => sessionRegistry.GetClientSessionOnMap(map.MapInstanceId, targetId) is { HasPlayerEntity: true } session
                     ? session.Character
                     : null,
-                VisualType.Npc => sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
-                    .Where(s => s.HasPlayerEntity)
-                    .SelectMany(s => s.Character.Mates.Values)
-                    .Select(m => m.Entity)
-                    .OfType<IAliveEntity>()
-                    .FirstOrDefault(e => e.VisualId == targetId && ReferenceEquals(e.MapInstance, map)),
+                VisualType.Npc => sessionRegistry.FindMate(map, targetId),
                 _ => null
             };
         }
+
+        // Mates are drawn as NPCs but live on their owner rather than in the map's NPC list.
+        public static IAliveEntity? FindMate(this ISessionRegistry sessionRegistry, MapInstance map, long visualId) =>
+            sessionRegistry.GetClientSessionsByMapInstance(map.MapInstanceId)
+                .Where(s => s.HasPlayerEntity)
+                .SelectMany(s => s.Character.Mates.Values)
+                .Select(m => m.Entity)
+                .OfType<IAliveEntity>()
+                .FirstOrDefault(e => e.VisualId == visualId && ReferenceEquals(e.MapInstance, map));
 
         public static ScpPacket GenerateScp(this Mate mate)
         {

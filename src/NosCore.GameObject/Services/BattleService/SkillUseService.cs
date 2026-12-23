@@ -244,7 +244,8 @@ namespace NosCore.GameObject.Services.BattleService
         private IAliveEntity? FindTarget(VisualType visualType, long visualId, ClientSession clientSession) => visualType switch
         {
             VisualType.Player => sessionRegistry.TryGetCharacter(s => s.VisualId == visualId, out var player) ? player : null,
-            VisualType.Npc => clientSession.Character.MapInstance.FindNpc(s => s.VisualId == visualId),
+            VisualType.Npc => clientSession.Character.MapInstance.FindNpc(s => s.VisualId == visualId)
+                ?? sessionRegistry.FindMate(clientSession.Character.MapInstance, visualId),
             VisualType.Monster => clientSession.Character.MapInstance.FindMonster(s => s.VisualId == visualId),
             _ => null,
         };
