@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
@@ -371,6 +372,54 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ADashLandsOnTheReportedCellWithinItsRange()
+        {
+            await new Spec("A dash takes its caster to a cell further than a walk step but within the skill's range")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)7)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)2)
+                .And(TargetIsAt_, (short)6)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
+                .Then(TheCastShouldLandAt_, (short?)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADashOutOfItsRangeLeavesItsCasterInPlace()
+        {
+            await new Spec("A dash reporting a cell out of the skill's range does not move its caster")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)4)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)20)
+                .And(TargetIsAt_, (short)4)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)6)
+                .Then(TheCastShouldLandAt_, (short?)null)
+                .And(CharacterShouldBeAt_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADashIsMeasuredFromWhereItStarts()
+        {
+            await new Spec("A dash can't bring its target into reach by reporting a cell next to it")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillIsADashWithRange_, (byte)4)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)20)
+                .And(TargetIsAt_, (short)8)
+                .WhenAsync(UsingSkillOnExistingPlayerReportingCell_, (short)5)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
+                .And(CharacterShouldBeAt_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReportedCellBeyondOneStepIsIgnored()
         {
             await new Spec("A reported cell further than one walk step is ignored, so the cast stays out of reach")
@@ -520,9 +569,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsRefused()
+        public async Task ACasterCentredSkillNamingATargetOutsideItsAreaIsStillCast()
         {
-            await new Spec("A skill centred on the caster is refused when the target it names stands outside its area")
+            await new Spec("A skill cast around the caster goes off whatever far target the client has selected")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)15, (short)1)
@@ -531,9 +580,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
                 .And(TargetIsAt_, (short)10)
                 .WhenAsync(UsingSkillOnExistingPlayer)
-                .Then(TheAutoAttackShouldBeStopped)
-                .And(BattleServiceShouldNotBeCalled)
-                .And(CharacterMpShouldBe_, 50)
+                .Then(BattleServiceShouldBeCalled)
                 .ExecuteAsync();
         }
 
@@ -647,6 +694,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             TargetSession.Character.PositionX = x;
             TargetSession.Character.PositionY = 0;
+        }
+
+        private void SkillIsADashWithRange_(byte range)
+        {
+            Assert.IsNotNull(_learnedSkill.Skill);
+            _learnedSkill.Skill.Type = SkillInfo.DashType;
+            _learnedSkill.Skill.Range = range;
+        }
+
+        private void TheCastShouldLandAt_(short? x)
+        {
+            (short X, short Y)? cell = x is { } column ? (column, (short)0) : null;
+            BattleService.Verify(s => s.Hit(It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
+                It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), It.Is<HitArguments>(a => a.LandingCell.Equals(cell))), Times.Once);
         }
 
         private void CharacterShouldBeAt_(short x)

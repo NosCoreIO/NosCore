@@ -26,4 +26,7 @@ public record HitArguments()
     public SpPartnerRank PartnerSkillRank { get; set; }
 
     public IReadOnlyList<IAliveEntity>? ListedTargets { get; set; }
+
+    // Where a dash puts its caster down once it goes off.
+    public (short X, short Y)? LandingCell { get; set; }
 }

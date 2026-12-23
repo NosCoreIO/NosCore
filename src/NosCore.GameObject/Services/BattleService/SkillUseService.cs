@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs;
@@ -95,7 +96,9 @@ namespace NosCore.GameObject.Services.BattleService
             // be used to step the character around.
             var character = clientSession.Character;
             var (previousX, previousY) = (character.PositionX, character.PositionY);
-            var moved = AcceptReportedPosition(character, packet);
+            var learned = skillCastService.FindLearned(character, packet.CastId)?.Skill;
+            var dashes = learned?.Type == SkillInfo.DashType;
+            var moved = !dashes && AcceptReportedPosition(character, packet);
 
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal, out var itemVNum))
             {
@@ -108,6 +111,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 SkillId = packet.CastId,
                 ListedTargets = ListedTargetsInReach(clientSession, packet.CastId, target, listed),
+                LandingCell = dashes ? LandingCell(character, learned, packet) : null,
             });
 
             // A cast BattleService refuses spends neither mana nor cooldown, so the player can
@@ -128,6 +132,23 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
             }
+        }
+
+        // The cell a dash reports is the one it ends on. It has to be one the skill reaches from where
+        // the caster stands, or the caster stays put.
+        private (short X, short Y)? LandingCell(PlayerComponentBundle character, SkillDto? skill, UseSkillPacket packet)
+        {
+            if (skill == null || packet is not { MapX: { } x, MapY: { } y })
+            {
+                return null;
+            }
+
+            var map = character.MapInstance.Map;
+            var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y));
+            return SkillReach.IsTargetInReach(skill.Range, distance, rangeBonus: SkillReach.RangeBonus(buffService, character))
+                && map.IsWalkable(x, y) && map.HasLineOfSight(character.PositionX, character.PositionY, x, y)
+                    ? (x, y)
+                    : null;
         }
 
         // The reported cell is only taken when the character could have walked there since its
@@ -166,7 +187,10 @@ namespace NosCore.GameObject.Services.BattleService
             itemVNum = skill.Skill.ItemVNum;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (target.PositionX, target.PositionY));
             var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
-            if (!SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
+            // A skill cast on oneself still names whatever the client has selected, however far that stands.
+            var onSelf = skill.Skill.TargetType == SkillReach.SelfSkill
+                || (target.VisualType == VisualType.Player && target.VisualId == character.VisualId);
+            if (!onSelf && !SkillReach.IsInReach(skill.Skill.TargetType, skill.Skill.Range,
                     SkillReach.AreaOf(buffService, character, skill.Skill.Kind, skill.Skill.TargetRange), distance, targetArea,
                     SkillReach.RangeBonus(buffService, character)))
             {
@@ -174,7 +198,6 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             // The client walks closer instead of casting while the line to its target is blocked.
-            var onSelf = target.VisualType == VisualType.Player && target.VisualId == character.VisualId;
             if (!onSelf && !character.MapInstance.Map.HasLineOfSight(character.PositionX, character.PositionY,
                     target.PositionX, target.PositionY))
             {

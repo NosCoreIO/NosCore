@@ -87,13 +87,13 @@ namespace NosCore.GameObject.Services.BattleService
                     return false;
                 }
 
-                return await CastOnSelfOrAllyAsync(origin, target, supportSkill, arguments.SkillId);
+                return await CastOnSelfOrAllyAsync(origin, target, supportSkill, arguments);
             }
 
             if (origin is MonsterComponentBundle or NpcComponentBundle && Hostility.CanCast(origin) && !IsStunned(origin)
                 && Resolve(origin, arguments) is { SupportsItsSide: true } ownSkill)
             {
-                return await CastOnSelfOrAllyAsync(origin, target, ownSkill, arguments.SkillId);
+                return await CastOnSelfOrAllyAsync(origin, target, ownSkill, arguments);
             }
 
             if (!Hostility.CanAttack(origin, target) || IsStunned(origin))
@@ -142,6 +142,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            Land(origin, arguments);
             await TeleportRandomlyAsync(origin, skill);
 
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
@@ -430,8 +431,17 @@ namespace NosCore.GameObject.Services.BattleService
 
         // A skill aimed at the caster or a friendly player: a buff for them, a buff for everyone
         // around, or a blow to every enemy around the caster, by its hit type.
-        private async Task<bool> CastOnSelfOrAllyAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, long castId)
+        private static void Land(IAliveEntity origin, HitArguments arguments)
         {
+            if (arguments.LandingCell is { } cell)
+            {
+                (origin.PositionX, origin.PositionY) = cell;
+            }
+        }
+
+        private async Task<bool> CastOnSelfOrAllyAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitArguments arguments)
+        {
+            var castId = arguments.SkillId;
             var mapInstance = origin.MapInstance;
             var storedSkill = skill;
             var isReturn = savedLocations.IsReturn(origin, skill);
@@ -471,9 +481,11 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            Land(origin, arguments);
             skill = await specialistGauges.PrepareStrikeAsync(origin, skill);
             await TeleportRandomlyAsync(origin, skill);
 
+            var line = HitPresentation.StrikeOn(origin, skill);
             await mapInstance.SendPacketAsync(new SuPacket
             {
                 VisualType = origin.VisualType,
@@ -484,6 +496,8 @@ namespace NosCore.GameObject.Services.BattleService
                 SkillCooldown = skill.Cooldown,
                 AttackAnimation = skill.AttackAnimation,
                 SkillEffect = skill.Effect,
+                PositionX = line.X,
+                PositionY = line.Y,
                 TargetIsAlive = true,
                 HpPercentage = recipient.MaxHp > 0 ? (byte)(recipient.Hp * 100 / recipient.MaxHp) : (byte)0,
                 Damage = 0,
