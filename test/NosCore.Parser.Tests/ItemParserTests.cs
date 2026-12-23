@@ -547,7 +547,8 @@ namespace NosCore.Parser.Tests
         [DataRow((short)3120, 9, 30, ReputationType.GreenSoldier)]
         [DataRow((short)3121, 1, 40, ReputationType.GreenExpert)]
         [DataRow((short)3128, 11, 50, ReputationType.GreenLeader)]
-        [DataRow((short)3130, 0, 0, (ReputationType)0)]
+        [DataRow((short)3130, 0, 30, ReputationType.GreenSoldier)]
+        [DataRow((short)3131, 0, 30, ReputationType.GreenSoldier)]
         public async Task ItemParser_SetsWhatAPlayerNeedsToPlayAMinigame(short vnum, int slot, int level, ReputationType reputation)
         {
             CreateTestFile(CreateItemData(vnum: vnum, indexType: 3, indexSubType: 2, equipmentSlot: slot,
