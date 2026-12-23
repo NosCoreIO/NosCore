@@ -449,6 +449,7 @@ public sealed class BattleStatsProvider(
             CriticalChanceOverride = totals.CritInflictedOverride,
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
             NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
+            CannotKill = stats.CannotKill || totals.CannotKill,
             ElementalAttack = stats.ElementalAttack + totals.ElementalAttack(stats.Element),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,

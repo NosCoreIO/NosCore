@@ -4107,6 +4107,9 @@ under half health first.
       successful." shows and the pet joins you. On a 2-star monster (a Moth, 398) Tame says "Monsters cannot
       be tamed with this skill."; Advanced Tame catches it and spends one Lure (2672), and without a Lure
       it is refused
+- [ ] Put on the Pet Trainer card (8569) with a shadow fairy worn: the transformation works; with a fire fairy it
+      is refused
+- [ ] Whip a Chicken as a high level Pet Trainer, several times: it stays at 1 HP and never dies
 - [ ] With quest 7100 open, each 1-star pet you Tame moves its count (1/10); a capture with skill 209 or a
       2-star pet does not
 - [ ] Capture another player's pet: nothing is spent and the slot stays ready

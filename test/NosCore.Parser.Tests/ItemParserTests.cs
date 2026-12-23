@@ -470,6 +470,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ThePetTrainerCardIsOfTheShadowAlone()
+        {
+            CreateTestFile(CreateItemData(vnum: 8569, indexType: 8, indexSubType: 4, equipmentSlot: 12,
+                data: "1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t48\t10\t10\t10\t10\t0\t80\t23"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedItems.Single();
+            Assert.AreEqual(ElementType.Dark, card.Element);
+            Assert.AreEqual(ElementType.Neutral, card.SecondaryElement);
+        }
+
+        [TestMethod]
         [DataRow(2, MaterialType.SmallRubyOfCompletion)]
         [DataRow(14, MaterialType.SmallSapphireOfCompletion)]
         [DataRow(25, MaterialType.ObsidianOfCompletion)]

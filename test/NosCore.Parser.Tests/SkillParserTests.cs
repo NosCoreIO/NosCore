@@ -180,6 +180,14 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ThePetTrainersWhipCannotKill()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 1786, skillType: 1));
+
+            Assert.AreEqual(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, _savedBCards.Single().Effect());
+        }
+
+        [TestMethod]
         [DataRow((short)1791, (short)2672, DisplayName = "Advanced Tame")]
         [DataRow((short)1787, (short)0, DisplayName = "Tame")]
         public async Task OnlyAdvancedTameSpendsALure(short skillVNum, short expected)
