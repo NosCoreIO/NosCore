@@ -6,6 +6,8 @@
 
 using System;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.BCardEffects.Pulse;
 
@@ -13,6 +15,7 @@ namespace NosCore.GameObject.BCardEffects.Pulse;
 public sealed class TeamArenaMpRestore : IBCardPulseEffect
 {
     public static void Apply(in BCardPulseContext context)
-        => context.Totals.MpGainFixed += context.Times
-            * Math.Max((long)context.Totals.Bearer.MaxMp * context.Card.FirstData / 100, context.Card.SecondData);
+        => context.Totals.MpGainFixed += context.Times * Amount(context.Card, context.Totals.Bearer);
+
+    public static long Amount(BCardDto card, IAliveEntity bearer) => Math.Max((long)bearer.MaxMp * card.FirstData / 100, card.SecondData);
 }
