@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.FamilyService
                     changed.CharacterIds.Add(session.Character.CharacterId);
                 }
 
-                await pubSubHub.SendMessageAsync(changed);
+                await pubSubHub.AnnounceAsync(changed);
             }
 
             return result;
@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Services.FamilyService
         // The master refused what this session's copy of the family allowed, so the copy is behind:
         // every session holding one reloads it and shows the ranks as they are stored.
         private Task ReloadAsync(ClientSession session, Family family) =>
-            pubSubHub.SendMessageAsync(new FamilyChangedData
+            pubSubHub.AnnounceAsync(new FamilyChangedData
             {
                 FamilyId = family.FamilyId,
                 CharacterIds = { session.Character.CharacterId }
@@ -198,7 +198,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             var changed = new FamilyChangedData { FamilyId = familyId.Value };
             changed.CharacterIds.AddRange(founders.Select(s => s.CharacterId));
-            await pubSubHub.SendMessageAsync(changed);
+            await pubSubHub.AnnounceAsync(changed);
         }
 
         public async Task OfferDisbandAsync(ClientSession session)
@@ -232,7 +232,7 @@ namespace NosCore.GameObject.Services.FamilyService
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyDisbanded));
             var changed = new FamilyChangedData { FamilyId = family.FamilyId };
             changed.CharacterIds.AddRange(family.Members.Select(s => s.CharacterId));
-            await pubSubHub.SendMessageAsync(changed);
+            await pubSubHub.AnnounceAsync(changed);
         }
 
         private async Task<Family?> GetDisbandableFamilyAsync(ClientSession session)
@@ -310,7 +310,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             family.FamilyMessage = notice;
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 
         public async Task SetDailyMessageAsync(ClientSession session, string? message)
@@ -366,7 +366,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             membership.Rank = rank;
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId, TitledCharacterId = membership.CharacterId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId, TitledCharacterId = membership.CharacterId });
         }
 
         public async Task SetHeadGenderAsync(ClientSession session, GenderType gender)
@@ -391,7 +391,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             family.FamilyHeadGender = gender;
 
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 }
 }

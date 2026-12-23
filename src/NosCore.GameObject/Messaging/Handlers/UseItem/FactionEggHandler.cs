@@ -83,7 +83,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
         if (character.Family is { } family
             && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
         {
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
             return;
         }
 

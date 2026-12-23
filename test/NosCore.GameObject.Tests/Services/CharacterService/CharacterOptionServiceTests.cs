@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
@@ -339,6 +340,26 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private void FamilyRequestsShouldBeBlocked() => Assert.IsTrue(Session.Character.FamilyRequestBlocked);
 
         private void ExchangeIsBlocked() => Session.Character.ExchangeBlocked = true;
+
+        [TestMethod]
+        public async Task ABlockTheMasterNeverHeardOfIsNotKept()
+        {
+            await new Spec("Blocking whispers while the master does not answer leaves whispers allowed")
+                .Given(MasterServerDoesNotAnswer)
+                .WhenAsync(BlockingWhispersIsRefused)
+                .Then(WhispersShouldBeAllowed)
+                .And(NothingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private void MasterServerDoesNotAnswer() =>
+            PubSubHub.Setup(x => x.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ThrowsAsync(new MasterUnavailableException("Subscribe", new TimeoutException()));
+
+        private Task BlockingWhispersIsRefused() =>
+            Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SettingOption_To_(GopPacketType.WhisperBlocked, false));
+
+        private void WhispersShouldBeAllowed() => Assert.IsFalse(Session.Character.WhisperBlocked);
 
         private void MasterServerRejectsUpdates() =>
             PubSubHub.Setup(x => x.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
