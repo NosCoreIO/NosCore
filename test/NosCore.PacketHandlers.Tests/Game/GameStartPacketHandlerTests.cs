@@ -334,6 +334,25 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task GameStartShouldCarryOnWhenTheStoryFailsToResume()
+        {
+            await new Spec("Game start should log a story that fails to resume and carry on")
+                .Given(CharacterIsReadyToStart)
+                .And(ResumingTheStoryFails)
+                .WhenAsync(ExecutingGameStart)
+                .Then(GameStartedShouldBeTrue)
+                .And(AnErrorShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        private void ResumingTheStoryFails()
+        {
+            Session.Character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 10, StepType = "talk" };
+            StoryScriptService.Setup(s => s.ResumeAsync(It.IsAny<PlayerComponentBundle>()))
+                .ThrowsAsync(new InvalidOperationException("reward not delivered"));
+        }
+
+        [TestMethod]
         public async Task GameStartWhenAlreadyStartedShouldDoNothing()
         {
             await new Spec("Game start when already started should do nothing")

@@ -23,21 +23,21 @@ public sealed class QuestScriptStep(IStoryScriptService storyScriptService, ILog
     public async Task SendAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.CurrentScriptId == null)
+        try
         {
-            try
+            if (character.CurrentScriptId == null)
             {
                 await storyScriptService.RunScriptAsync(character);
             }
-            catch (Exception ex)
+            else
             {
-                logger.LogError(ex, logLanguage[LogLanguageKey.FIRST_QUEST_SCRIPT_FAILED], character.CharacterId);
-                NosCoreMetrics.RecordFailure(FailureBoundary.Script);
+                await storyScriptService.ResumeAsync(character);
             }
         }
-        else
+        catch (Exception ex)
         {
-            await storyScriptService.ResumeAsync(character);
+            logger.LogError(ex, logLanguage[LogLanguageKey.FIRST_QUEST_SCRIPT_FAILED], character.CharacterId);
+            NosCoreMetrics.RecordFailure(FailureBoundary.Script);
         }
     }
 }
