@@ -643,6 +643,7 @@ namespace NosCore.Data.Enumerations.I18N
         TIMESPACE_77_TITLE,
         TIMESPACE_78_TITLE,
         TIMESPACE_80_TITLE,
+        TIMESPACE_81_TITLE,
         TIMESPACE_404_TITLE,
         TIMESPACE_405_TITLE,
         TIMESPACE_406_TITLE,

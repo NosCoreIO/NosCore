@@ -21,7 +21,18 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
     public sealed class TimeSpaceProgressHandler(IScriptedInstanceService scriptedInstanceService)
     {
         [UsedImplicitly]
-        public Task Handle(EntityDiedEvent evt)
+        public async Task Handle(EntityDiedEvent evt)
+        {
+            await VictimFellAsync(evt);
+            if (evt.Victim is not MonsterComponentBundle
+                && evt.Killer is MonsterComponentBundle { KillStep: { } killStep, MapInstance: { } map }
+                && scriptedInstanceService.GetRun(map.MapInstanceId) is { } run)
+            {
+                await run.RunStepAsync(map.MapInstanceId, killStep);
+            }
+        }
+
+        private Task VictimFellAsync(EntityDiedEvent evt)
         {
             if (evt.Victim is NpcComponentBundle { MapInstance: { } npcMap } npc)
             {
@@ -56,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             }
             else if (deathStep != null)
             {
-                await run.NpcFellAsync(mapInstanceId, deathStep);
+                await run.RunStepAsync(mapInstanceId, deathStep);
             }
         }
 

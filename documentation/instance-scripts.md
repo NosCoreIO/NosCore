@@ -136,6 +136,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnDeath(step)` | When this monster falls |
 | `OnHit(step)` | On each hit it survives |
 | `OnFirstHit(step)` | Once, on the first hit it survives |
+| `OnFirstKill(step)` | Once, as it first fells a player, one of their mates or an NPC |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
 | `Boss()` | Shows its HP bar to the players in its room |
 | `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |

@@ -157,6 +157,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void AMonsterCallsForHelpOnlyOnItsFirstKill()
+        {
+            new Spec("A monster's first-kill steps run once, however many it fells")
+                .Given(TheSecondRoomHoldsAGruntWhoseFirstKillBringsTheBoss)
+                .And(TheRunStarts)
+                .When(Monster_FellsSomeone, 0)
+                .And(Monster_FellsSomeone, 0)
+                .Then(TheBossShouldBeCalledOnce)
+                .Execute();
+        }
+
+        [TestMethod]
         public void HpThresholdsAreHandedOverFromTheHighest()
         {
             new Spec("A monster's HP thresholds reach the run highest first, each with its own step")
@@ -849,6 +861,9 @@ namespace NosCore.Instances.Tests
         private void TheSecondRoomHoldsAGruntWhoseDeathBringsTheBoss() =>
             _second.Spawn(Declared.Mob(Grunt).At(1, 1).OnDeath(r => r.Spawn(Declared.Mob(Boss).At(5, 5))));
 
+        private void TheSecondRoomHoldsAGruntWhoseFirstKillBringsTheBoss() =>
+            _second.Spawn(Declared.Mob(Grunt).At(1, 1).OnFirstKill(r => r.Spawn(Declared.Mob(Boss).At(5, 5))));
+
         private void TheFirstRoomHoldsAGruntThatCallsForHelpWhenHit() =>
             _first.Spawn(Declared.Mob(Grunt).At(1, 1).OnHit(r => r.Say(Game18NConstString.EnemiesReinforcements)));
 
@@ -977,6 +992,10 @@ namespace NosCore.Instances.Tests
         }
 
         private void Monster_Falls(int index) => _run.Summoned[index].OnDeath?.Invoke(_run);
+
+        private void TheBossShouldBeCalledOnce() => Assert.AreEqual(1, _run.Summoned.Count(m => m.VNum == Boss));
+
+        private void Monster_FellsSomeone(int index) => _run.Summoned[index].OnKill?.Invoke(_run);
 
         private void Monster_IsHit(int index) => _run.Summoned[index].OnHit?.Invoke(_run);
 

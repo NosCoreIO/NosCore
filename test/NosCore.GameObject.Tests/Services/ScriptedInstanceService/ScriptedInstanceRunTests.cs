@@ -2056,7 +2056,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
             var deathStep = _first.EnumerateNpcs().Single().DeathStep ?? throw new AssertFailedException("No death step.");
 
-            await run.NpcFellAsync(_first.MapInstanceId, deathStep);
+            await run.RunStepAsync(_first.MapInstanceId, deathStep);
 
             Assert.AreEqual((short)7, _first.EnumerateMonsters().Single().PositionX);
             Assert.AreEqual(1, run.MonstersAlive(1));
@@ -2363,6 +2363,41 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isBonus: true, marked.DeathStep, killerLevel: 1, scorer: Scorer);
 
             Assert.AreEqual(3, _first.EnumerateMonsters().Single(m => m.IsAlive && m.IsBonus).PositionX);
+        }
+
+        [TestMethod]
+        public async Task AMonstersKillStepRunsWhenItFellsAPlayerAsync()
+        {
+            var run = await StartWithAGruntCallingHelpOnAKillAsync();
+            var grunt = _first.EnumerateMonsters().Single();
+
+            await World.Create<TimeSpaceProgressHandler>()
+                .Handle(new EntityDiedEvent((await PlayerInFirstRoomAsync()).Character, grunt));
+
+            Assert.AreEqual(2, run.MonstersAlive(1));
+        }
+
+        [TestMethod]
+        public async Task AMonsterFallingToAnotherRunsNoKillStepAsync()
+        {
+            var run = await StartWithAGruntCallingHelpOnAKillAsync();
+            var grunt = _first.EnumerateMonsters().Single();
+
+            await World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(grunt, grunt));
+
+            Assert.AreEqual(0, run.MonstersAlive(1));
+        }
+
+        private async Task<ScriptedInstanceRun> StartWithAGruntCallingHelpOnAKillAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1),
+                    OnKill: k => k.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1)))))
+            });
+            await run.StartAsync();
+            World.Freeze<Mock<IScriptedInstanceService>>().Setup(s => s.GetRun(_first.MapInstanceId)).Returns(run);
+            return run;
         }
 
         [TestMethod]
