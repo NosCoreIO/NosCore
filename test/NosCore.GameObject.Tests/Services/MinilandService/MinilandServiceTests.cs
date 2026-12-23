@@ -235,7 +235,8 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 World.MinilandDao,
                 World.MinilandObjectDao,
                 World.PortalDao,
-                registry);
+                registry,
+                World.Clock);
         }
 
         private void RequestingMinilandPortals()

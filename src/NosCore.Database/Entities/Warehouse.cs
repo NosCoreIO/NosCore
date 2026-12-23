@@ -21,6 +21,13 @@ namespace NosCore.Database.Entities
 
         public long? CharacterId { get; set; }
 
+        // The miniland warehouse is shared by the characters an account has on one server.
+        public virtual Account? Account { get; set; }
+
+        public long? AccountId { get; set; }
+
+        public byte? ServerId { get; set; }
+
         public virtual Family? Family { get; set; }
 
         public long? FamilyId { get; set; }

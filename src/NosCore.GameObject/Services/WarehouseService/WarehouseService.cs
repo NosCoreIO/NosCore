@@ -12,6 +12,7 @@ using NosCore.Core.Concurrency;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.WebApi;
 using NosCore.Data.Enumerations;
@@ -30,6 +31,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         IDao<WarehouseItemDto, Guid> warehouseItemDao,
         IDao<WarehouseDto, Guid> warehouseDao,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+        IDao<CharacterDto, long> characterDao,
         IDaoTransactionScope transactionScope,
         IItemCatalog itemCatalog,
         IFamilyUpgradeService familyUpgradeService)
@@ -94,19 +96,89 @@ namespace NosCore.GameObject.Services.WarehouseService
             })
             .ToList();
 
-        // A family warehouse belongs to the family, every other one to a character.
-        private static Expression<Func<WarehouseDto, bool>> OwnedBy(long? ownerId, WarehouseType warehouseType)
+        // A family warehouse belongs to the family, the miniland one to the account of the character named, and a
+        // partner backpack to the character.
+        private async Task<WarehouseDto?> OwnedByAsync(long? ownerId, WarehouseType warehouseType)
         {
-            var characterId = warehouseType == WarehouseType.FamilyWareHouse ? null : ownerId;
-            var familyId = warehouseType == WarehouseType.FamilyWareHouse ? ownerId : null;
-            return s => s.Type == warehouseType && s.CharacterId == characterId && s.FamilyId == familyId;
+            switch (warehouseType)
+            {
+                case WarehouseType.FamilyWareHouse:
+                    return new WarehouseDto { Type = warehouseType, FamilyId = ownerId };
+                case WarehouseType.Warehouse:
+                    var character = await characterDao.FirstOrDefaultAsync(s => s.CharacterId == ownerId);
+                    return character == null
+                        ? null
+                        : new WarehouseDto { Type = warehouseType, AccountId = character.AccountId, ServerId = character.ServerId };
+                default:
+                    return new WarehouseDto { Type = warehouseType, CharacterId = ownerId };
+            }
+        }
+
+        private static Expression<Func<WarehouseDto, bool>> SameOwner(WarehouseDto owner)
+        {
+            var (type, characterId, familyId, accountId, serverId) =
+                (owner.Type, owner.CharacterId, owner.FamilyId, owner.AccountId, owner.ServerId);
+            return s => s.Type == type && s.CharacterId == characterId && s.FamilyId == familyId
+                && s.AccountId == accountId && s.ServerId == serverId;
+        }
+
+        public Task<bool> ShareAsync(long characterId, int size) => ChangeAsync(async () =>
+        {
+            if (await OwnedByAsync(characterId, WarehouseType.Warehouse) is not { } owner)
+            {
+                return false;
+            }
+
+            var characterIds = await characterDao.Where(s => s.AccountId == owner.AccountId && s.ServerId == owner.ServerId
+                    && s.State == CharacterState.Active)
+                .Select(s => (long?)s.CharacterId).ToListAsync();
+            var separate = await warehouseDao.Where(s => s.Type == WarehouseType.Warehouse && characterIds.Contains(s.CharacterId))
+                .ToListAsync();
+            foreach (var warehouse in separate.OrderBy(s => s.CharacterId != characterId))
+            {
+                if (!await MergeIntoSharedAsync(warehouse, owner, size))
+                {
+                    return false;
+                }
+            }
+
+            return separate.Count > 0;
+        });
+
+        private async Task<bool> MergeIntoSharedAsync(WarehouseDto own, WarehouseDto owner, int size)
+        {
+            var shared = await warehouseDao.FirstOrDefaultAsync(SameOwner(owner));
+            if (shared == null)
+            {
+                (own.CharacterId, own.AccountId, own.ServerId) = (null, owner.AccountId, owner.ServerId);
+                return await warehouseDao.TryInsertOrUpdateAsync(own) != null;
+            }
+
+            var taken = (await warehouseItemDao.Where(s => s.WarehouseId == shared.Id).ToListAsync()).Select(s => s.Slot).ToHashSet();
+            var stored = (await warehouseItemDao.Where(s => s.WarehouseId == own.Id).ToListAsync()).OrderBy(s => s.Slot).ToList();
+            var free = Enumerable.Range(0, size).Select(slot => (short)slot).Where(slot => !taken.Contains(slot)).ToList();
+            foreach (var (item, slot) in stored.Zip(free))
+            {
+                (item.WarehouseId, item.Slot) = (shared.Id, slot);
+                if (await warehouseItemDao.TryInsertOrUpdateAsync(item) == null)
+                {
+                    return false;
+                }
+            }
+
+            return stored.Count > free.Count || await warehouseDao.TryDeleteAsync(own.Id) != null;
         }
 
         private async Task<List<(WarehouseItemDto Item, IItemInstanceDto Instance)>> LoadItemsAsync(long? ownerId,
             WarehouseType warehouseType, byte? slot)
         {
             var result = new List<(WarehouseItemDto, IItemInstanceDto)>();
-            var warehouseIds = await warehouseDao.Where(OwnedBy(ownerId, warehouseType)).Select(w => w.Id).ToListAsync();
+            if (await OwnedByAsync(ownerId, warehouseType) is not { } owner)
+            {
+                return result;
+            }
+
+            var warehouseIds = await warehouseDao.Where(SameOwner(owner)).Select(w => w.Id).ToListAsync();
             if (warehouseIds == null || warehouseIds.Count == 0)
             {
                 return result;
@@ -213,7 +285,12 @@ namespace NosCore.GameObject.Services.WarehouseService
                 }
             }
 
-            var existingWarehouse = await warehouseDao.FirstOrDefaultAsync(OwnedBy(ownerId, warehouseType));
+            if (await OwnedByAsync(ownerId, warehouseType) is not { } owner)
+            {
+                return false;
+            }
+
+            var existingWarehouse = await warehouseDao.FirstOrDefaultAsync(SameOwner(owner));
 
             WarehouseDto warehouse;
             if (existingWarehouse != null)
@@ -222,13 +299,8 @@ namespace NosCore.GameObject.Services.WarehouseService
             }
             else
             {
-                warehouse = new WarehouseDto
-                {
-                    CharacterId = warehouseType == WarehouseType.FamilyWareHouse ? null : ownerId,
-                    Id = Guid.NewGuid(),
-                    FamilyId = warehouseType == WarehouseType.FamilyWareHouse ? ownerId : null,
-                    Type = warehouseType,
-                };
+                warehouse = owner;
+                warehouse.Id = Guid.NewGuid();
                 if (await warehouseDao.TryInsertOrUpdateAsync(warehouse) is not { } saved)
                 {
                     return false;

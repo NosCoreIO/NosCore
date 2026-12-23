@@ -13,13 +13,15 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ExpiredItemService(IClock clock,
+    public class ExpiredItemService(IClock clock, IMinilandService minilandService, IMapInstanceAccessorService mapInstanceAccessorService,
         IPlayerRefreshService playerRefresh, IGameEventDispatcher gameEvents) : IExpiredItemService
     {
         private const byte ItemArgument = 2;
@@ -38,6 +40,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var worn = false;
             foreach (var item in expired)
             {
+                await TakeOffTheMinilandAsync(player, item);
                 player.Inventory.DeleteById(item.ItemInstanceId);
                 if (item.Type == NoscorePocketType.Wear)
                 {
@@ -62,6 +65,19 @@ namespace NosCore.GameObject.Services.InventoryService
             player.RefreshWornEffect();
             await playerRefresh.ShowAsync(player, PlayerChange.WornGear);
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(player));
+        }
+
+        private async Task TakeOffTheMinilandAsync(PlayerComponentBundle player, InventoryItemInstance item)
+        {
+            if (item.Type != NoscorePocketType.Miniland
+                || await minilandService.RemoveMinilandObjectAsync(player.CharacterId, item) is not { } placed
+                || mapInstanceAccessorService.GetMapInstance(minilandService.GetMiniland(player.CharacterId).MapInstanceId) is not { } miniland)
+            {
+                return;
+            }
+
+            await miniland.SendPacketAsync(placed.GenerateEffect(true));
+            await miniland.SendPacketAsync(placed.GenerateMapDesignObject(true));
         }
 
         private async Task RefreshWornSlotAsync(PlayerComponentBundle player, EquipmentType slot)

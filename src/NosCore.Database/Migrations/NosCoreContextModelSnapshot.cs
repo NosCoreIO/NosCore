@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223102811_ServicePricesAndCardFamilies";
+    public override string LastMigrationId => "20261223113708_SharedMinilandWarehouse";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -4371,11 +4371,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<long?>("AccountId")
+                    .HasColumnType("bigint");
+
                 b.Property<long?>("CharacterId")
                     .HasColumnType("bigint");
 
                 b.Property<long?>("FamilyId")
                     .HasColumnType("bigint");
+
+                b.Property<byte?>("ServerId")
+                    .HasColumnType("smallint");
 
                 b.Property<byte>("Type")
                     .HasColumnType("smallint");
@@ -4386,6 +4392,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.HasIndex("FamilyId", "Type")
+                    .IsUnique();
+
+                b.HasIndex("AccountId", "ServerId", "Type")
                     .IsUnique();
 
                 b.ToTable("Warehouse");
@@ -5790,6 +5799,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("NosCore.Database.Entities.Warehouse", b =>
             {
+                b.HasOne("NosCore.Database.Entities.Account", "Account")
+                    .WithMany("Warehouses")
+                    .HasForeignKey("AccountId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("NosCore.Database.Entities.Character", "Character")
                     .WithMany("Warehouses")
                     .HasForeignKey("CharacterId")
@@ -5799,6 +5813,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .WithMany("Warehouses")
                     .HasForeignKey("FamilyId")
                     .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Account");
 
                 b.Navigation("Character");
 
@@ -5829,6 +5845,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
 
                 b.Navigation("PenaltyLog");
+
+                b.Navigation("Warehouses");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.Act", b =>
