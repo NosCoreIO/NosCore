@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.Algorithm.DignityService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -15,7 +16,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // Runs after the mates' share, as the kill's dignity always came last. A monster kill earns no reputation.
     [UsedImplicitly]
     [GameEventOrder(1)]
-    public sealed class KillDignityHandler
+    public sealed class KillDignityHandler(IDignityService dignityService)
     {
         [UsedImplicitly]
         public async Task Handle(MonsterKillCreditedEvent evt)
@@ -28,9 +29,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
         // A kill earns half a point of dignity, so every second one moves the bar. Which chat line, if any, tells the
         // player is not known yet (#4979), so none is sent.
-        private static async Task AwardDignityAsync(PlayerComponentBundle player, byte monsterLevel)
+        private async Task AwardDignityAsync(PlayerComponentBundle player, byte monsterLevel)
         {
-            if (player.Level <= 20 || player.Level >= monsterLevel || player.Dignity >= 100)
+            if (player.Dignity >= 100 || !dignityService.GivesDignity(player.Level, monsterLevel))
             {
                 return;
             }

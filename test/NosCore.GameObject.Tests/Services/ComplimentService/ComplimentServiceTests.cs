@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
@@ -41,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.ComplimentService
             Session.Character.Level = 31;
             InitialCompliment = Target.Character.Compliment;
             Service = new GameObject.Services.ComplimentService.ComplimentService(World.Clock,
-                World.SessionRegistry, MapTypeMaps);
+                World.SessionRegistry, MapTypeMaps, new LevelRequirementService());
         }
 
         [TestMethod]

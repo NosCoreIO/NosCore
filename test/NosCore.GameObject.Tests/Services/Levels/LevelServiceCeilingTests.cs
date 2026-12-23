@@ -40,13 +40,15 @@ namespace NosCore.GameObject.Tests.Services.Levels
         }
 
         [TestMethod]
-        public async Task AJobLevelPastTheTableStopsAtTheMaximumJobLevel()
+        [DataRow(CharacterClassType.Adventurer)]
+        [DataRow(CharacterClassType.Swordsman)]
+        public async Task AJobLevelPastTheTableStopsAtTheMaximumJobLevel(CharacterClassType characterClass)
         {
-            _session.Character.Class = CharacterClassType.Swordsman;
+            _session.Character.Class = characterClass;
 
             await _levelService.SetJobLevelAsync(_session.Character, byte.MaxValue);
 
-            Assert.AreEqual(new JobExperience().MaxLevel, _session.Character.JobLevel);
+            Assert.AreEqual(new JobExperience().GetMaxLevel(characterClass), _session.Character.JobLevel);
         }
 
         [TestMethod]

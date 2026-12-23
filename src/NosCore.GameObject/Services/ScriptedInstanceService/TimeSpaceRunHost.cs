@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.TimeSpaceExperienceService;
 using NosCore.Algorithm.TimeSpacePenaltyService;
@@ -39,16 +40,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public sealed class TimeSpaceRunHost(IInventoryService inventoryService, ScriptedInstance entrance, Lazy<IMapChangeService> mapChangeService,
         IGameEventDispatcher gameEvents, ITimeSpacePenaltyService timeSpacePenaltyService,
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
-        ILowLevelBoostService lowLevelBoostService,
+        ILowLevelBoostService lowLevelBoostService, ILevelRequirementService levelRequirementService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
         ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
         IActProgressService actProgressService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
-        // Every time-space revival in the packet traces names 568 for a level 14-19 character and 569 for a
-        // level 76 one; the level where one gives way to the other is not shown, so it follows the map's 20.
-        private const byte HighestLevelForTheLowLevelRevival = 20;
-
         private const int DeathEffect = 4269;
 
         // Checked on the one-second tick, so the question comes 2 to 3 s after the death.
@@ -267,14 +264,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // Both answers carry the same revival: the run brings the player back where they fell.
-        private static Task AskToContinueAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
+        // Traces show one question at levels 14 to 19 and the other at 76; that they part where the open world does is assumed.
+        private Task AskToContinueAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
             !run.IsDown(player.CharacterId)
                 ? Task.CompletedTask
                 : player.SendPacketAsync(new DlgiPacket
                 {
                     YesPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
                     NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
-                    Question = player.Level <= HighestLevelForTheLowLevelRevival
+                    Question = levelRequirementService.RevivesForFree(player.Level)
                         ? Game18NConstString.MissionContinueLessThanLevel10
                         : Game18NConstString.MissionContinueHalfHpMp,
                 });

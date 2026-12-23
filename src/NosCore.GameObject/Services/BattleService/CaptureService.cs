@@ -8,6 +8,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
@@ -34,13 +35,9 @@ namespace NosCore.GameObject.Services.BattleService
 {
     public sealed class CaptureService(IDao<MateDto, long> mateDao, IMateService mateService,
         IGameEventDispatcher gameEvents, IClock clock, IRandomProvider random, IHeuristic distanceCalculator,
-        IPartnerSkillCatalog partnerSkillCatalog) : ICaptureService
+        IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService) : ICaptureService
     {
         private const int CaptureHpThresholdPercent = 50;
-        private const int LowLevelCaptureRate = 90;
-        private const int DefaultCaptureRate = 50;
-        private const int LowLevelCutoff = 20;
-        private const byte MateStartLevelOffset = 15;
         private const short NewPetLoyalty = 3000;
         private const int CaughtEffect = 197;
         private const short CaughtAnimation = 15;
@@ -122,8 +119,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            var rate = owner.Level < LowLevelCutoff ? LowLevelCaptureRate : DefaultCaptureRate;
-            if (random.Next(0, 100) >= rate)
+            if (random.Next(0, 100) >= captureRateService.GetCaptureRate(owner.Level))
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureFailed));
                 await monster.MapInstance.SendPacketAsync(Animation(owner, monster, hpPercent, EscapedAnimation));
@@ -155,7 +151,7 @@ namespace NosCore.GameObject.Services.BattleService
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonster.NpcMonsterVNum,
                 MateType = MateType.Pet,
-                Level = (byte)Math.Max(1, monster.NpcMonster.Level - MateStartLevelOffset),
+                Level = captureRateService.GetPetLevel(monster.NpcMonster.Level),
                 Loyalty = NewPetLoyalty,
                 Experience = 0,
                 Hp = monster.NpcMonster.MaxHp,

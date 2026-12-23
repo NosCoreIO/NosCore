@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Data.Enumerations.Map;
 using System.Linq;
 using System.Threading.Tasks;
@@ -82,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _service = new CaptureService(World.MateDao, _mateService,
                 new Mock<IGameEventDispatcher>().Object, World.Clock, _random.Object,
                 World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
 
             map.LastPackets.Clear();
             _session.LastPackets.Clear();
@@ -190,7 +191,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
             service = new CaptureService(dao.Object, _mateService, new Mock<IGameEventDispatcher>().Object,
                 World.Clock, _random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 
@@ -328,7 +329,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Callback(() => sentWhenRaised = _session.LastPackets.Count)
                 .Returns(Task.CompletedTask);
             var service = new CaptureService(World.MateDao, _mateService, events.Object, World.Clock, _random.Object,
-                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 

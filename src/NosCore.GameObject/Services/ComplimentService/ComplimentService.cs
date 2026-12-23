@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -23,10 +24,10 @@ public interface IComplimentService
     Task<ComplimentResult> ComplimentAsync(PlayerComponentBundle character, long targetCharacterId);
 }
 
-public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegistry, List<MapTypeMapDto> mapTypeMaps)
+public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegistry, List<MapTypeMapDto> mapTypeMaps,
+    ILevelRequirementService levelRequirementService)
     : IComplimentService
 {
-    private const byte MinimumLevel = 31;
     private static readonly Duration DelayAfterConnection = Duration.FromMinutes(60);
 
     public async Task<ComplimentResult> ComplimentAsync(PlayerComponentBundle character, long targetCharacterId)
@@ -44,7 +45,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             return ComplimentOutcome.InGlacernon;
         }
 
-        if (character.Level < MinimumLevel)
+        if (character.Level < levelRequirementService.ComplimentLevel)
         {
             return ComplimentOutcome.LevelTooLow;
         }

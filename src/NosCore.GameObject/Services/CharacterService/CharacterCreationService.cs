@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Services.CharacterService
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
-            ICharacterListService characterList)
+            ICharacterListService characterList, ILevelRequirementService levelRequirementService)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
@@ -160,10 +161,11 @@ namespace NosCore.GameObject.Services.CharacterService
 
                 if (!_worldConfiguration.AllClassAvailableOnCreate)
                 {
-                    var hasLevel80 = await characterDao.FirstOrDefaultAsync(s =>
-                        (s.Level >= 80) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
+                    var requiredLevel = levelRequirementService.MartialArtistAccountLevel;
+                    var experiencedCharacter = await characterDao.FirstOrDefaultAsync(s =>
+                        (s.Level >= requiredLevel) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
                         (s.State == CharacterState.Active));
-                    if (hasLevel80 == null)
+                    if (experiencedCharacter == null)
                     {
                         return;
                     }

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Algorithm.MateStatService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
@@ -153,11 +154,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var trainer = await ATrainerIsOutAsync();
             TheRollIs(0);
-            _pet.Attack = MateTrainingService.MaxTrainingLevel;
+            _pet.Attack = new MateStatService().MaxTrainingLevel;
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
-            Assert.AreEqual(MateTrainingService.MaxTrainingLevel, _pet.Attack);
+            Assert.AreEqual(new MateStatService().MaxTrainingLevel, _pet.Attack);
         }
 
         [TestMethod]

@@ -52,8 +52,6 @@ public sealed class KillExperienceService(
     private const int PartyBonusDamagePercent = 11;
     // By how many members did their part of the damage.
     private static readonly double[] PartyBonus = [1, 1, 1.5, 2.1];
-    // From this level on, a monster's job experience does not shrink with the level gap.
-    private const byte FullJobExperienceMonsterLevel = 70;
 
     // Whoever lands the last blow earns the whole kill, however little of the damage was theirs, and
     // shares it by level with their party. The members of a raid team each earn only their own kills.
@@ -127,7 +125,7 @@ public sealed class KillExperienceService(
         }
 
         var levelXp = bonus.ApplyToExperience((long)(killXp * lowLevelBoostService.GetExperienceBoost(player.Level)));
-        var jobLevelGapPenalty = mob.Level >= FullJobExperienceMonsterLevel ? 1 : levelGapPenalty;
+        var jobLevelGapPenalty = levelPenaltyService.GetJobExperiencePenalty(player.Level, mob.Level);
         var baseJobXp = mob.JobXp * share * jobLevelGapPenalty * rate;
         var jobXp = bonus.ApplyToJobExperience((long)(baseJobXp * lowLevelBoostService.GetJobExperienceBoost(player.Level)));
         var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share * levelGapPenalty * rate));
@@ -145,11 +143,8 @@ public sealed class KillExperienceService(
             }
         }
 
-        // Fairy XP is a flat per-kill grant gated on the mob being within ±15 levels
-        // of the player. Out-of-bracket kills grant nothing,
-        // so early-game farming doesn't power-level fairies on low-level mobs.
         var fairyXp = 0;
-        if (Math.Abs(player.Level - mob.Level) <= 15)
+        if (levelPenaltyService.GivesFairyExperience(player.Level, mob.Level))
         {
             fairyXp = bonus.ApplyToFairyExperience(FairyXpRate);
         }

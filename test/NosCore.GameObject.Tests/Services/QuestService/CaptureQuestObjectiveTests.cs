@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Dto;
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
             Captures = new CaptureService(World.MateDao, mateService, GameEvents.Object,
                 World.Clock, random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService());
         }
 
         [TestMethod]

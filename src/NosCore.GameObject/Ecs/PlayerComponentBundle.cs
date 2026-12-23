@@ -86,8 +86,6 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
 
-    public const byte AdventurerMaxJobLevel = 20;
-    public const byte ClassChangeMinimumLevel = 15;
 
     public LifeState Life => IsAlive ? LifeState.Alive : DownState;
 
@@ -174,9 +172,6 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
             return hat?.ItemInstance.Item.IsColored == true ? (HairColorType)hat.ItemInstance.Design : HairColor;
         }
     }
-
-    public bool HasClassChangeLevels =>
-        Level >= ClassChangeMinimumLevel && JobLevel >= AdventurerMaxJobLevel;
 
     public ClPacket GenerateInvisible() => new()
     {
