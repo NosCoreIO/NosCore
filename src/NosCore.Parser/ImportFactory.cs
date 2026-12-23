@@ -30,11 +30,12 @@ namespace NosCore.Parser
             (LogLanguageKey.PARSE_PORTALS, [typeof(PortalParser)]),
             (LogLanguageKey.PARSE_TIMESPACES, [typeof(ScriptedInstanceParser)]),
             (LogLanguageKey.PARSE_I18N, [typeof(I18NTextParser), typeof(ConstStringParser)]),
-            (LogLanguageKey.PARSE_ITEMS, [typeof(ItemParser), typeof(MinigameParser), typeof(BoxContentParser), typeof(MountScrollParser),
+            (LogLanguageKey.PARSE_ITEMS, [typeof(ItemParser), typeof(EquipmentSetParser), typeof(MinigameParser), typeof(BoxContentParser), typeof(MountScrollParser),
                 typeof(RefinerParser), typeof(NpcExchangeParser), typeof(UpgradeCostParser), typeof(SpeedBoostParser),
-                typeof(PartnerSpecialistNameParser), typeof(PetTrainerBeadParser), typeof(MountMapSpeedParser), typeof(HairStyleDyeParser)]),
+                typeof(PartnerSpecialistNameParser), typeof(PetTrainerBeadParser), typeof(MountMapSpeedParser), typeof(HairStyleDyeParser),
+                typeof(ServicePriceParser)]),
             (LogLanguageKey.PARSE_SKILLS, [typeof(SkillParser)]),
-            (LogLanguageKey.PARSE_CARDS, [typeof(CardParser)]),
+            (LogLanguageKey.PARSE_CARDS, [typeof(CardParser), typeof(SpecialistGaugeParser)]),
             (LogLanguageKey.PARSE_NPCMONSTERS, [typeof(NpcMonsterParser), typeof(ChatterLineParser), typeof(ItemSummonParser),
                 typeof(SkillSummonParser), typeof(ItemTargetMonsterParser), typeof(CostumeMorphParser), typeof(TeamBlessingParser)]),
             (LogLanguageKey.PARSE_DROPS, [typeof(DropParser), typeof(InstantCombatParser)]),
@@ -73,6 +74,12 @@ namespace NosCore.Parser
             }
 
             var packets = await packetTrace.ReadAsync(filePacket);
+            var mapFolder = $"{_input.Folder}{Path.DirectorySeparatorChar}map";
+            if (Directory.Exists(mapFolder))
+            {
+                UnmarkedMapChanges.Drop(packets, UnmarkedMapChanges.ReadGrids(mapFolder));
+            }
+
             CaptureSessions.MergeRepeatedEntities(packets);
             _input = _input with { Packets = packets };
         }

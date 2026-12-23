@@ -5,8 +5,8 @@
 //
 
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
@@ -19,26 +19,36 @@ public class MapDisconnectHandler : ISessionDisconnectHandler
 
     public async Task HandleDisconnectAsync(ClientSession session)
     {
-        if (!session.HasSelectedCharacter)
+        if (!session.HasSelectedCharacter || !session.TryGetCharacter(out var character))
         {
             return;
         }
 
-        // A character whose entity is already gone reads back a default component, with no map.
-        MapInstance? current = session.Character.MapInstance;
-        if (session.Channel != null)
+        try
         {
-            current?.Sessions.Remove(session.Channel);
-        }
-
-        if (session.HasPlayerEntity)
-        {
-            var mapInstance = session.Character.MapInstance;
-            await mapInstance.SendPacketAsync(session.Character.GenerateOut());
-            foreach (var mate in session.Character.Mates.Values)
+            if (character.MapInstance is not { } map)
             {
-                await mate.DespawnAsync(mapInstance);
+                return;
             }
+
+            // A player arriving on the map reads everyone's pets there, so they are taken off it as the map's own work.
+            await map.Executor.RunAsync(async () =>
+            {
+                if (session.Channel != null)
+                {
+                    map.Sessions.Remove(session.Channel);
+                }
+
+                await map.SendPacketAsync(character.GenerateOut());
+                foreach (var mate in character.Mates.Values)
+                {
+                    await mate.DespawnAsync(map);
+                }
+            });
+        }
+        // The last player out of an instance closes its map, and the entities on it go with it.
+        catch (InvalidOperationException) when (!session.HasPlayerEntity)
+        {
         }
     }
 }

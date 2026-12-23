@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await handler.HandleAsync(_session, null, new NrunPacket { Runner = NrunRunnerType.GoToShipGlacernon });
 
             Assert.IsTrue(handler.Handles(NrunRunnerType.GoToShipGlacernon));
-            Assert.IsTrue(handler.RequiresNpc);
+            Assert.AreEqual(NrunOrigin.DialogLine, handler.Origin);
             _ship.Verify(s => s.BoardAsync(_session), Times.Once);
             _ship.Verify(s => s.DisembarkAsync(It.IsAny<ClientSession>()), Times.Never);
         }
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await handler.HandleAsync(_session, null, new NrunPacket { Runner = NrunRunnerType.CancelShipTravelGlacernon });
 
             Assert.IsTrue(handler.Handles(NrunRunnerType.CancelShipTravelGlacernon));
-            Assert.IsTrue(handler.RequiresNpc);
+            Assert.AreEqual(NrunOrigin.DialogLine, handler.Origin);
             _ship.Verify(s => s.DisembarkAsync(_session), Times.Once);
             _ship.Verify(s => s.BoardAsync(It.IsAny<ClientSession>()), Times.Never);
         }

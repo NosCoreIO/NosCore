@@ -118,13 +118,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class TalkingGruntScript : TimeSpaceScript
         {
-            public TalkingGruntScript() : base(1, "timespace") =>
+            public TalkingGruntScript() : base(1, LanguageKey.TIMESPACE_1_TITLE) =>
                 Room(2004, 0, 0).Spawn(Monster(Grunt).At(1, 1).Talk(6028));
         }
 
         private sealed class LobbyScript : TimeSpaceScript
         {
-            public LobbyScript() : base(1, "timespace")
+            public LobbyScript() : base(1, LanguageKey.TIMESPACE_1_TITLE)
             {
                 Clock(TimeSpan.FromSeconds(300));
                 OnStart(r => r.Say(LanguageKey.TIMESPACE_LOBBY));
@@ -589,59 +589,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AMonsterLeftAliveHatchesIntoAnotherAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
-            });
-            await run.StartAsync();
-
-            World.Clock.AdvanceSeconds(6);
-            await run.TickAsync();
-            CollectionAssert.AreEqual(new[] { Grunt }, AliveIn(_first));
-
-            World.Clock.AdvanceSeconds(1);
-            await run.TickAsync();
-            CollectionAssert.AreEqual(new[] { Villager }, AliveIn(_first));
-            Assert.AreEqual((short)1, _first.EnumerateMonsters().Single(s => s.IsAlive).PositionX);
-        }
-
-        [TestMethod]
-        public async Task AMonsterKilledInTimeDoesNotHatchAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
-            });
-            await run.StartAsync();
-            _first.EnumerateMonsters().Single().IsAlive = false;
-
-            World.Clock.AdvanceSeconds(7);
-            await run.TickAsync();
-
-            Assert.AreEqual(0, AliveIn(_first).Length);
-        }
-
-        [TestMethod]
-        public async Task AHatchedTargetIsStillATargetAsync()
-        {
-            var run = Run(new Script
-            {
-                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager), IsTarget: true))
-            });
-            await run.StartAsync();
-
-            World.Clock.AdvanceSeconds(7);
-            await run.TickAsync();
-
-            Assert.IsTrue(_first.EnumerateMonsters().Single(s => s.IsAlive).IsTarget);
-        }
-
-        private static short[] AliveIn(MapInstance room) =>
-            room.EnumerateMonsters().Where(s => s.IsAlive).Select(s => s.VNum).ToArray();
-
-        [TestMethod]
         public async Task EachRoomCountsItsOwnKillsBeforeTheScriptHearsOfThemAsync()
         {
             var counted = new List<int>();
@@ -956,14 +903,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var release = new TaskCompletionSource();
             var holder = _second.Executor.RunAsync(() => release.Task);
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
             release.SetResult();
             await holder;
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Fail },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
-            Assert.IsFalse(_first.LastPackets.OfType<ScorePacket>().Any());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
+            Assert.IsFalse(player.LastPackets.OfType<ScorePacket>().Any());
         }
 
         [TestMethod]
@@ -978,12 +926,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 }
             });
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
-            Assert.IsFalse(_first.LastPackets.OfType<ScorePacket>().Any());
+            Assert.IsFalse(player.LastPackets.OfType<ScorePacket>().Any());
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Fail },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
         }
 
         [TestMethod]
@@ -991,9 +940,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var run = Run(new Script { Enter = _ => throw new InvalidOperationException() });
 
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
 
-            Assert.IsTrue(_first.LastPackets.OfType<ScoreFailedPacket>().Any(s => s.EndState == EndStateType.Fail));
+            Assert.IsTrue(player.LastPackets.OfType<ScoreFailedPacket>().Any(s => s.EndState == EndStateType.Fail));
         }
 
         [TestMethod]
@@ -1806,6 +1756,48 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             }
         }
 
+        private sealed class FirstOneGoneHost : IInstanceRunHost
+        {
+            public List<long> Returned { get; } = [];
+
+            public string Name => "first one gone";
+
+            public TimeSpan ReturnDelay => TimeSpan.Zero;
+
+            private bool _gone;
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session)
+            {
+                if (!_gone)
+                {
+                    _gone = true;
+                    session.ClearPlayerEntity();
+                }
+
+                Returned.Add(session.Character.CharacterId);
+                return Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task APlayerLeavingAsTheyAreSentHomeLeavesNobodyBehindAsync()
+        {
+            var host = new FirstOneGoneHost();
+            _host = host;
+            var run = Run(new Script { Enter = r => r.Succeed() });
+            var player = await PlayerInFirstRoomAsync();
+            await PlayerInFirstRoomAsync();
+            await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.StartAsync();
+
+            await run.TickAsync();
+
+            Assert.AreEqual(2, host.Returned.Count);
+        }
+
         [TestMethod]
         public async Task TheHostSetsHowLongThePlayersStayAfterTheEndingAsync()
         {
@@ -1895,6 +1887,82 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var joined = player.LastPackets.OfType<CtlPacket>().Single();
             Assert.AreEqual(escort.VisualId, joined.PetId);
             Assert.AreEqual(player.Character.CharacterId, escort.GenerateIn().InNonPlayerSubPacket?.Owner);
+        }
+
+        [TestMethod]
+        public async Task AnEscortWhoseLeaderLeftJoinsTheNextPlayerWhoComesNearAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            });
+            var leader = await PlayerInFirstRoomAsync();
+            var other = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(leader, _first.MapInstanceId);
+            _first.EnumerateNpcs().Single().LeaderId = leader.Character.CharacterId;
+            leader.Character.PositionX = 30;
+            World.SessionRegistry.Unregister(leader.ConnectedChannel.Id);
+            other.Character.PositionX = 1;
+            other.Character.PositionY = 1;
+
+            run.PlayerLeft(leader.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.AreEqual(other.Character.CharacterId, _first.EnumerateNpcs().Single().LeaderId);
+            Assert.AreEqual(1, other.LastPackets.OfType<CtlPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task AnEscortKeepsItsLeaderWhenSomeoneElseLeavesAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            });
+            var leader = await PlayerInFirstRoomAsync();
+            var other = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(leader, _first.MapInstanceId);
+            _first.EnumerateNpcs().Single().LeaderId = leader.Character.CharacterId;
+
+            run.PlayerLeft(other.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.AreEqual(leader.Character.CharacterId, _first.EnumerateNpcs().Single().LeaderId);
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerWhoLeftCanFallAgainOnceBackAsync()
+        {
+            var run = Run(new Script());
+            var player = await PlayerInFirstRoomAsync();
+            await run.PlayerDownAsync(player.Character);
+
+            run.PlayerLeft(player.Character.CharacterId);
+            await run.TickAsync();
+
+            Assert.IsFalse(run.IsDown(player.Character.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task TheClockRunsAgainOnceThePlayerHoldingATalkOpenLeavesAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartClock(TimeSpan.FromSeconds(60));
+                    r.Dialog(1, 7);
+                }
+            });
+            var talking = await PlayerInFirstRoomAsync();
+            await run.StartAsync();
+
+            run.PlayerLeft(talking.Character.CharacterId);
+            await run.TickAsync();
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            Assert.AreEqual(EndStateType.Timeout, run.EndState);
         }
 
         [TestMethod]
@@ -1997,7 +2065,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
             var deathStep = _first.EnumerateNpcs().Single().DeathStep ?? throw new AssertFailedException("No death step.");
 
-            await run.NpcFellAsync(_first.MapInstanceId, deathStep);
+            await run.RunStepAsync(_first.MapInstanceId, deathStep);
 
             Assert.AreEqual((short)7, _first.EnumerateMonsters().Single().PositionX);
             Assert.AreEqual(1, run.MonstersAlive(1));
@@ -2307,6 +2375,41 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AMonstersKillStepRunsWhenItFellsAPlayerAsync()
+        {
+            var run = await StartWithAGruntCallingHelpOnAKillAsync();
+            var grunt = _first.EnumerateMonsters().Single();
+
+            await World.Create<TimeSpaceProgressHandler>()
+                .Handle(new EntityDiedEvent((await PlayerInFirstRoomAsync()).Character, grunt));
+
+            Assert.AreEqual(2, run.MonstersAlive(1));
+        }
+
+        [TestMethod]
+        public async Task AMonsterFallingToAnotherRunsNoKillStepAsync()
+        {
+            var run = await StartWithAGruntCallingHelpOnAKillAsync();
+            var grunt = _first.EnumerateMonsters().Single();
+
+            await World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(grunt, grunt));
+
+            Assert.AreEqual(0, run.MonstersAlive(1));
+        }
+
+        private async Task<ScriptedInstanceRun> StartWithAGruntCallingHelpOnAKillAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1),
+                    OnKill: k => k.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 1)))))
+            });
+            await run.StartAsync();
+            World.Freeze<Mock<IScriptedInstanceService>>().Setup(s => s.GetRun(_first.MapInstanceId)).Returns(run);
+            return run;
+        }
+
+        [TestMethod]
         public async Task TheKillersLevelIsTakenAtTheKillAsync()
         {
             var session = await PlayerInFirstRoomAsync();
@@ -2382,6 +2485,40 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(0, run.ScoreOf(Scorer));
             Assert.IsFalse(session.LastPackets.OfType<RnscPacket>().Any());
             Assert.IsFalse(_first.LastPackets.OfType<RnscPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheMonsterAKillObjectiveCountsIsMarkedAsync()
+        {
+            var run = Run(new Script(0, new InstanceObjective(ObjectiveKind.KillMonster, LevelTenMonster, 1))
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(LevelTenMonster, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)))
+            });
+
+            await run.StartAsync();
+
+            var monsters = _first.EnumerateMonsters().OrderBy(s => s.PositionX).ToList();
+            Assert.IsTrue(monsters[0].IsObjective);
+            Assert.IsFalse(monsters[1].IsObjective);
+        }
+
+        [TestMethod]
+        public async Task TheMonsterARoomWaitsForIsMarkedAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.SetMonsterLocker(1, 1, Grunt);
+                    r.Summon(1, new MonsterSpawn(LevelTenMonster, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)));
+                }
+            });
+
+            await run.StartAsync();
+
+            var monsters = _first.EnumerateMonsters().OrderBy(s => s.PositionX).ToList();
+            Assert.IsFalse(monsters[0].IsObjective);
+            Assert.IsTrue(monsters[1].IsObjective);
         }
 
         [TestMethod]
@@ -3122,15 +3259,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         public async Task AClockRunningOutSeenFromARoomsWorkStillEndsTheRunAsATimeoutAsync()
         {
             var run = Run(new Script { Enter = r => r.StartClock(TimeSpan.FromMinutes(1)) });
+            var player = await PlayerInFirstRoomAsync();
             await run.StartAsync();
             World.Clock.AdvanceSeconds(60);
 
             await _first.Executor.RunAsync(run.TickAsync);
 
-            Assert.IsTrue(await EventuallyAsync(() => _first.LastPackets.OfType<ScoreFailedPacket>().Any()));
+            Assert.IsTrue(await EventuallyAsync(() => player.LastPackets.OfType<ScoreFailedPacket>().Any()));
             Assert.AreEqual(EndStateType.Timeout, run.EndState);
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout },
-                _first.LastPackets.OfType<ScoreFailedPacket>().Single());
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AFailureReachesAPlayerWalkingBetweenTwoRoomsAsync()
+        {
+            var run = Run(new Script { Enter = r => r.StartClock(TimeSpan.FromMinutes(1)) });
+            var player = await PlayerInRoomAsync(_second);
+            await run.StartAsync();
+            Assert.AreEqual(0, _second.Sessions.Count, "the player is on their way, on no room's channel yet");
+
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout },
+                player.LastPackets.OfType<ScoreFailedPacket>().Single());
         }
 
         [TestMethod]

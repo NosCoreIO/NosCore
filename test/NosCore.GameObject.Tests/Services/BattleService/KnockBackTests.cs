@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -55,15 +56,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(() => Roll);
         }
 
-        private static BCardDto Card(BCardEffect effect, short first, short second) =>
-            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second };
+        private static BCardDto Card(BCardEffect effect, short first, short second, short third = 0) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, ThirdData = third };
 
-        private Task HitWithAsync(params BCardDto[] bCards) =>
+        private Task HitWithAsync(params BCardDto[] bCards) => HitWithAsync(true, bCards);
+
+        private Task HitWithAsync(bool primary, params BCardDto[] bCards) =>
             World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: Attacker.Character,
                 Target: Target.Character,
                 Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, bCards),
-                IsPrimaryTarget: true,
+                IsPrimaryTarget: primary,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
                 Cancellation: CancellationToken.None));
 
@@ -101,21 +104,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Target.Character.PositionX = 8;
 
-            await HitWithAsync(Card(BCardEffect.SpecialActionsDrawEnemies, 1, 0));
+            await HitWithAsync(Card(BCardEffect.SpecialActionsDrawEnemies, 1, 8));
 
             Assert.AreEqual(5, Target.Character.PositionX);
-            TheMapShouldSeeTheSlide(Target.Character, 4, null);
+            TheMapShouldSeeTheSlide(Target.Character, 8, null);
         }
 
         [TestMethod]
-        public async Task AChargeSlidesTheAttackerUpToTheTarget()
+        [DataRow(BCardEffect.SpecialActionsPushBack, (short)1, (short)2)]
+        [DataRow(BCardEffect.SpecialActionsDrawEnemies, (short)1, (short)4)]
+        [DataRow(BCardEffect.JumpBackPushPushBackChance, (short)100, (short)2)]
+        public async Task AMovedTargetShowsTheEffectEvenWhereItCannotMove(BCardEffect effect, short first, short second)
         {
+            await HitWithAsync(Card(effect, first, second));
+
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Player, VisualEntityId = Target.Character.VisualId, Id = 212 },
+                Target.Character.MapInstance.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SpecialActionsDrawEnemies, (short)1, (short)2, (short)1)]
+        [DataRow(BCardEffect.JumpBackPushJumpBackChance, (short)100, (short)2, (short)0)]
+        public async Task AQuietPullOrTheCastersOwnJumpShowsNoEffect(BCardEffect effect, short first, short second, short third)
+        {
+            await HitWithAsync(Card(effect, first, second, third));
+
+            Assert.IsFalse(Target.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any());
+        }
+
+        [TestMethod]
+        [DataRow(0, 5)]
+        [DataRow(30, 5)]
+        [DataRow(100, 8)]
+        public async Task EnemiesPulledTogetherEndUpOnTheSameCell(int resistance, int x)
+        {
+            Roll = 40;
             Target.Character.PositionX = 8;
 
-            await HitWithAsync(Card(BCardEffect.SpecialActionsCharge, 5, 0));
+            await SkillMovement.PullToAsync(World.Random.Object, Target.Character, 5, 5, resistance);
 
-            Assert.AreEqual(7, Attacker.Character.PositionX);
-            TheMapShouldSeeTheSlide(Attacker.Character, 2, 11);
+            Assert.AreEqual(x, Target.Character.PositionX);
         }
 
         [TestMethod]
@@ -168,7 +196,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Origin: Attacker.Character,
                 Target: monster,
                 Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0,
-                    new[] { Card(BCardEffect.SpecialActionsPushBack, 1, 0) }),
+                    new[] { Card(BCardEffect.SpecialActionsPushBack, 1, 2) }),
                 IsPrimaryTarget: true,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
                 Cancellation: CancellationToken.None));
@@ -217,6 +245,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HitWithAsync(Card(BCardEffect.JumpBackPushPushBackChanceNegated, 100, 1));
 
             Assert.AreEqual(6, Target.Character.PositionX);
+        }
+
+        [TestMethod]
+        public async Task AJumpBackMovesTheAttackerOnlyOffItsMainTarget()
+        {
+            await HitWithAsync(false, Card(BCardEffect.JumpBackPushMoveBackChanceNegated, 100, 2));
+
+            Assert.AreEqual(4, Attacker.Character.PositionX);
+        }
+
+        [TestMethod]
+        public async Task APullStillDrawsInATargetBesideTheMainOne()
+        {
+            Target.Character.PositionX = 8;
+
+            await HitWithAsync(false, Card(BCardEffect.SpecialActionsDrawEnemies, 1, 0));
+
+            Assert.AreEqual(5, Target.Character.PositionX);
         }
 
         [TestMethod]

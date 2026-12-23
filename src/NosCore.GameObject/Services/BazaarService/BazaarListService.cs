@@ -4,11 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Shared.I18N;
+using System;
 using NodaTime;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
@@ -24,9 +27,13 @@ namespace NosCore.GameObject.Services.BazaarService
         Task SearchAsync(ClientSession session, CBListPacket packet);
 
         Task SendOwnListingsAsync(ClientSession session, CSListPacket packet);
+
+        // Has the master show a listing this channel changed, or found changed.
+        Task RefreshAsync(long bazaarItemId);
     }
 
-    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock, IBazaarListingInfoService listingInfoService)
+    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock, IBazaarListingInfoService listingInfoService,
+            ILogger<BazaarListService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IBazaarListService
     {
         // The client shows three pages of ten rows per request and drops anything past that.
@@ -75,53 +82,60 @@ namespace NosCore.GameObject.Services.BazaarService
 
         public async Task SendOwnListingsAsync(ClientSession session, CSListPacket packet)
         {
-            var list = new List<RcsListPacket.RcsListElementPacket?>();
-            var bzlist = await bazaarHttpClient.GetBazaar(-1, packet.Index, 50, 0, 0, 0, 0, 0,
+            var owned = await bazaarHttpClient.GetBazaar(-1, null, null, null, null, null, null, null,
                 session.Character.CharacterId);
-            var infos = await listingInfoService.GenerateInfosAsync(bzlist);
-
-            foreach (var bz in bzlist)
-            {
-                var soldedAmount = bz.BazaarItem.Amount - bz.ItemInstance.Amount;
-                int amount = bz.BazaarItem.Amount;
-                var isNosbazar = bz.BazaarItem.MedalUsed;
-                var price = bz.BazaarItem.Price;
-                var minutesLeft = (long)(bz.BazaarItem.ExpiresAt() - clock.GetCurrentInstant()).TotalMinutes;
-                var status = minutesLeft >= 0 ? soldedAmount < amount ? BazaarStatusType.OnSale
-                    : BazaarStatusType.Solded : BazaarStatusType.DelayExpired;
-                if (status == BazaarStatusType.DelayExpired)
-                {
-                    minutesLeft = (long)(bz.BazaarItem.DeletedAt() - clock.GetCurrentInstant()).TotalMinutes;
-                }
-
-                if ((packet.Filter == BazaarStatusType.Default) || (packet.Filter == status))
-                {
-                    list.Add(new RcsListPacket.RcsListElementPacket
-                    {
-                        AuctionId = bz.BazaarItem.BazaarItemId,
-                        OwnerId = bz.BazaarItem.SellerId,
-                        ItemId = bz.ItemInstance.ItemVNum,
-                        SoldAmount = soldedAmount,
-                        Amount = amount,
-                        IsPackage = bz.BazaarItem.IsPackage,
-                        Status = status,
-                        Price = price,
-                        MinutesLeft = minutesLeft,
-                        IsSellerUsingMedal = isNosbazar,
-                        Unknown = 0,
-                        Rarity = bz.ItemInstance.Rare,
-                        Upgrade = bz.ItemInstance.Upgrade,
-                        EInfo = infos.GetValueOrDefault(bz.ItemInstance.Id)
-                    });
-                }
-            }
+            var now = clock.GetCurrentInstant();
+            var page = owned
+                .Select(link => (Link: link, Status: StatusOf(link, now)))
+                .Where(s => packet.Filter == BazaarStatusType.Default || packet.Filter == s.Status)
+                .OrderBy(s => s.Link.BazaarItem.BazaarItemId)
+                .Skip(packet.Index * PageSize)
+                .Take(PageSize)
+                .ToList();
+            var infos = await listingInfoService.GenerateInfosAsync(page.Select(s => s.Link).ToList());
 
             await session.SendPacketAsync(new RcsListPacket
             {
                 PageNumber = packet.Index,
                 Filter = packet.Filter,
-                Items = list
+                Items = page.Select(s => new RcsListPacket.RcsListElementPacket
+                {
+                    AuctionId = s.Link.BazaarItem.BazaarItemId,
+                    OwnerId = s.Link.BazaarItem.SellerId,
+                    ItemId = s.Link.ItemInstance.ItemVNum,
+                    SoldAmount = s.Link.BazaarItem.Amount - s.Link.ItemInstance.Amount,
+                    Amount = s.Link.BazaarItem.Amount,
+                    IsPackage = s.Link.BazaarItem.IsPackage,
+                    Status = s.Status,
+                    Price = s.Link.BazaarItem.Price,
+                    MinutesLeft = MinutesUntil(s.Status == BazaarStatusType.DelayExpired
+                        ? s.Link.BazaarItem.DeletedAt() : s.Link.BazaarItem.ExpiresAt(), now),
+                    IsSellerUsingMedal = s.Link.BazaarItem.MedalUsed,
+                    Unknown = 0,
+                    Rarity = s.Link.ItemInstance.Rare,
+                    Upgrade = s.Link.ItemInstance.Upgrade,
+                    EInfo = infos.GetValueOrDefault(s.Link.ItemInstance.Id)
+                }).ToList<RcsListPacket.RcsListElementPacket?>()
             });
         }
+
+        public async Task RefreshAsync(long bazaarItemId)
+        {
+            try
+            {
+                await bazaarHttpClient.RefreshBazaarAsync(bazaarItemId);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e, logLanguage[LogLanguageKey.BAZAAR_LISTING_NOT_REFRESHED], bazaarItemId);
+            }
+        }
+
+        private static BazaarStatusType StatusOf(BazaarLink link, Instant now) =>
+            MinutesUntil(link.BazaarItem.ExpiresAt(), now) < 0 ? BazaarStatusType.DelayExpired
+            : link.ItemInstance.Amount > 0 ? BazaarStatusType.OnSale
+            : BazaarStatusType.Solded;
+
+        private static long MinutesUntil(Instant instant, Instant now) => (long)(instant - now).TotalMinutes;
     }
 }

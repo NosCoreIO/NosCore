@@ -1,6 +1,6 @@
 public class TimeSpace33 : TimeSpaceScript
 {
-    public TimeSpace33() : base(33, "La rencontre")
+    public TimeSpace33() : base(33, LanguageKey.TIMESPACE_33_TITLE)
     {
         Levels(43, 99);
         Start(10, 7);

@@ -4,17 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.EquipmentService;
 using Microsoft.Extensions.Options;
 using NodaTime;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.SkillPointService;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
@@ -28,7 +24,6 @@ using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -37,9 +32,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using NosCore.Data.Enumerations.Items;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Threading.Tasks;
-using NosCore.Packets.ServerPackets.Entities;
 
 namespace NosCore.GameObject.Services.TransformationService
 {
@@ -50,10 +43,11 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IBattleStatsProvider battleStatsProvider,
             BattleService.IBuffService buffService,
             BattleService.ICardCatalog cardCatalog,
-            ISpecialistWingsService specialistWingsService,
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
-            MateService.IPartnerSkillCatalog partnerSkillCatalog)
+            MateService.IPartnerSkillCatalog partnerSkillCatalog,
+            SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
+            BattleService.ISunWolfService sunWolves, TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -61,10 +55,13 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task RemoveSpAsync(ClientSession session)
         {
             var character = session.Character;
-            character.UseSp = false;
-            character.Morph = 0;
-            character.MorphUpgrade = 0;
-            character.MorphDesign = 0;
+            character.TransformBack();
+            if (!character.IsVehicled)
+            {
+                character.Morph = 0;
+                character.MorphUpgrade = 0;
+                character.MorphDesign = 0;
+            }
 
             // The side effect lasts ten seconds past the moment the card's slowest skill could be cast again.
             var now = clock.GetCurrentInstant();
@@ -80,7 +77,6 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
             await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
             await buffService.LiftAllAsync(character);
-            await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
             vitalityService.Refresh(character);
 
@@ -98,20 +94,28 @@ namespace NosCore.GameObject.Services.TransformationService
             });
             await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
             await skillService.UnloadSpecialistSkillsAsync(character);
+            await sunWolves.DismissAsync(character);
+            await specialistGaugeService.ResetAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
             await session.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateStat());
 
-            var sideEffectGone = character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone);
+            _ = EndCooldownAsync(session, character.LastSp, spCooldown);
+        }
 
-            async Task CoolDown()
+        private async Task EndCooldownAsync(ClientSession session, Instant removedAt, short seconds)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), time);
+            var character = session.Character;
+            // Wearing or removing the card again since then started a cooldown of its own.
+            if (character.LastSp != removedAt)
             {
-                await session.SendPacketAsync(sideEffectGone);
-                await session.SendPacketAsync(new SdPacket { Cooldown = 0 });
+                return;
             }
 
-            Observable.Timer(TimeSpan.FromMilliseconds(spCooldown * 1000)).Select(_ => CoolDown()).Subscribe();
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone));
+            await session.SendPacketAsync(new SdPacket { Cooldown = 0 });
         }
 
         public async Task ChangeSpAsync(ClientSession session)
@@ -130,9 +134,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 return;
             }
 
-            var inventory = character.Inventory;
-            if (inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance is
-                    WearableInstance fairy
+            if (character.WornFairy is { } fairy
                 && (sp.Item.Element != 0) && (fairy.Item.Element != sp.Item.Element)
                 && (fairy.Item.Element != sp.Item.SecondaryElement))
             {
@@ -140,16 +142,18 @@ namespace NosCore.GameObject.Services.TransformationService
                 return;
             }
 
-            character = session.Character;
+            if (character.IsVehicled)
+            {
+                await RemoveVehicleAsync(session);
+            }
+
             await buffService.ClearAsync(character);
             character.LastSp = clock.GetCurrentInstant();
-            character.UseSp = true;
-            character.MonsterMorph = 0;
+            character.Transform();
             character.Morph = sp.ShownMorph;
             character.MorphUpgrade = (byte)sp.Upgrade;
             character.MorphDesign = (byte)sp.Design;
 
-            await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
             vitalityService.Refresh(character);
 
@@ -158,9 +162,11 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await mapInstance.SendPacketAsync(character.GenerateCMode());
             await skillService.LoadSpecialistSkillsAsync(character, sp.Item.Morph, sp.SpLevel);
+            await specialistGaugeService.ResetAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(levelService.GenerateLev(character));
             await mapInstance.SendPacketAsync(character.GenerateEq());
+            await sunWolves.CallAsync(character);
             await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));
             await mapInstance.SendPacketAsync(new GuriPacket
@@ -176,8 +182,7 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task ChangeVehicleAsync(ClientSession session, ItemDto vehicle, ItemDto look)
         {
             var character = session.Character;
-            character.IsVehicled = true;
-            character.MonsterMorph = 0;
+            character.Mount();
             character.VehicleSpeed = vehicle.Speed;
             character.VehicleVNum = vehicle.VNum;
             if (cardCatalog.GetItemCard(vehicle.VNum) is { } ridingCard)
@@ -216,7 +221,11 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task ChangeMonsterFormAsync(ClientSession session, int morph)
         {
             var character = session.Character;
-            character.MonsterMorph = morph;
+            if (!character.TakeMonsterForm(morph))
+            {
+                return;
+            }
+
             character.MorphUpgrade = 0;
             character.MorphDesign = 0;
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
@@ -225,7 +234,7 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task RemoveMonsterFormAsync(ClientSession session)
         {
             var character = session.Character;
-            character.MonsterMorph = 0;
+            character.LeaveMonsterForm();
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
         }
 
@@ -262,7 +271,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 }
             }
 
-            character.IsVehicled = false;
+            character.Dismount();
             character.VehicleSpeed = 0;
             character.VehicleVNum = 0;
             foreach (var boost in buffService.GetActiveBuffs(character)
@@ -279,21 +288,15 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(condPacket);
             await mapInstance.SendPacketAsync(cModePacket);
 
-            var team = character.Mates.Values.Where(m => m.IsTeamMember && m.RevivesAt == null && m.Entity == null).ToList();
+            var team = character.Mates.Values.Where(m => m.State == MateState.WithOwner && m.Entity == null).ToList();
             foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, team))
             {
                 await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             }
 
             // Without a fresh party list the client keeps the returned mates marked as away.
-            await session.SendPacketAsync(character.GeneratePinit());
-            if (character.Group is { IsEmpty: false } group)
-            {
-                await session.SendPacketsAsync(group.GeneratePst());
-            }
-
+            await character.SendPartyPanelAsync();
             await session.SendPacketsAsync(team.Select(m => m.GenerateCond()));
-            await session.SendPacketsAsync(team.Select(m => m.GeneratePst()));
         }
     }
 }

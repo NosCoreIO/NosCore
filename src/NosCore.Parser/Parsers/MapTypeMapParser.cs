@@ -81,7 +81,7 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.Act52;
                     objectset = true;
                 }
-                else if (((i > 228) && (i < 233)) || ((i > 232) && (i < 238)))
+                else if (((i > 228) && (i < 238)) || i is 2600 or 2601 or 2603 or 2604)
                 {
                     mapTypeId = MapTypeType.Act61;
                     objectset = true;
@@ -158,6 +158,12 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.CleftOfDarkness;
                     objectset = true;
                 }
+                else if (((i > 2629) && (i < 2639)) || ((i > 2639) && (i < 2642)))
+                {
+                    // Act 7: the field maps of Moritius. Its harbours, ships and villages have no monsters to loot.
+                    mapTypeId = MapTypeType.Act7;
+                    objectset = true;
+                }
                 else if ((i > 2643) && (i < 2649))
                 {
                     // "Celestial Spire" floors 1-5
@@ -190,12 +196,12 @@ namespace NosCore.Parser.Parsers
                     Add(i, mapTypeId);
                 }
 
-                // Heaven's Gate and Hell's Gate are Act 6.1 maps whose monsters also drop their side's loot.
-                if (i is > 228 and < 233)
+                // Heaven's Gate and Hell's Gate, with the ruins behind them, are Act 6.1 maps whose monsters also drop their side's loot.
+                if (i is > 228 and < 233 or 2600 or 2601)
                 {
                     Add(i, MapTypeType.Act61A);
                 }
-                else if (i is > 232 and < 237)
+                else if (i is > 232 and < 237 or 2603 or 2604)
                 {
                     Add(i, MapTypeType.Act61D);
                 }

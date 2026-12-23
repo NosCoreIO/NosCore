@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Services.UpgradeService
 {
@@ -68,9 +69,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Callback((long familyId, FamilyLogType type, object[] arguments) =>
                     _familyEntries.Add(new object[] { familyId, type }.Concat(arguments).ToArray()))
                 .Returns(Task.CompletedTask);
-            _unprotected = new UpgradeItemOperation(World.InventoryService, _random.Object,
+            _unprotected = new UpgradeItemOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
-            _protected = new UpgradeItemProtectedOperation(World.InventoryService, _random.Object,
+            _protected = new UpgradeItemProtectedOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
         }
 
@@ -89,6 +90,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(SmallGemRemainingShouldBe_, (short)9)
                 .And(GoldShouldBe_, 99_500L)
                 .And(PaymentSendsNoChatLine)
+                .And(TheUpgradeIsRecordedAs_, PlayerActionType.UpgradeSucceeded)
                 .ExecuteAsync();
         }
 
@@ -189,6 +191,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(NextRollWillBe_, 0.50)
                 .WhenAsync(UnprotectedUpgradeIsExecuted)
                 .Then(SourceSlotShouldBeEmpty)
+                .And(TheUpgradeIsRecordedAs_, PlayerActionType.UpgradeFailed)
                 .ExecuteAsync();
         }
 
@@ -433,7 +436,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CellonAndGemInInventoryNoScroll)
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(ProtectedUpgradeIsExecuted)
-                .Then(SingleRejectionPacketShouldBeReturned)
+                .Then(TheMissingIngredientsShouldBeReported)
                 .ExecuteAsync();
         }
 
@@ -514,28 +517,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task NothingIsUpgradedDuringATrade()
-        {
-            await new Spec("An upgrade sent while a trade is open is ignored and nothing is charged")
-                .Given(WearableAtUpgrade_, (byte)0)
-                .And(MaterialsInInventory)
-                .And(CharacterHasGold_, 100_000L)
-                .And(NextRollWillSucceed)
-                .And(TheCharacterIsTrading)
-                .WhenAsync(UnprotectedUpgradeIsExecuted)
-                .Then(WearableUpgradeShouldBe_, (byte)0)
-                .And(CellonRemainingShouldBe_, (short)1000)
-                .And(GoldShouldBe_, 100_000L)
-                .ExecuteAsync();
-        }
-
         // --- Givens ---
 
         private void FairyAtUpgrade_(byte upgrade) => PlaceWearable(upgrade, 0, EquipmentType.Fairy);
-
-        private void TheCharacterIsTrading() =>
-            _session.Character.Exchange = ExchangeData.Pair(_session.Character.VisualId, _session.Character.VisualId + 1).Initiator;
 
         private void PityGaugeIs_(short gauge) => ((WearableInstance)_wearable.ItemInstance).PityGauge = gauge;
 
@@ -692,8 +676,19 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
-        private void SingleRejectionPacketShouldBeReturned() => Assert.AreEqual(1, _result?.Count ?? 0);
+        private void TheMissingIngredientsShouldBeReported()
+        {
+            Assert.IsTrue(_result.OfType<InfoiPacket>().Any());
+            Assert.IsTrue(_result.OfType<ShopEndPacket>().Any());
+        }
 
         private void TwoRejectionPacketsShouldBeReturned() => Assert.AreEqual(2, _result?.Count ?? 0);
+
+        private void TheUpgradeIsRecordedAs_(PlayerActionType type)
+        {
+            var recorded = World.RecordedActions().Single().Action;
+            Assert.AreEqual(type, recorded.Type);
+            Assert.AreEqual(UpgradePacketType.UpgradeItem, recorded.UpgradeKind);
+        }
     }
 }

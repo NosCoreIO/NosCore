@@ -6,15 +6,15 @@
 
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
     }
 
     public class NpcRequestService(ILogger<NpcRequestService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
-            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IRainbowBattleService rainbowBattleService,
+            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService,
             IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening)
         : INpcRequestService
     {
@@ -46,13 +46,6 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     if (sessionRegistry.TryGetCharacter(s => s.VisualId == requestNpcPacket.TargetId, out var player)
                         && npcDialogService.IsWithinReach(character, player))
                     {
-                        // No trace shows whether the client reaches a frozen teammate through npc_req.
-                        if (character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
-                        {
-                            await rainbowBattleService.StartRescueAsync(character, player);
-                            return;
-                        }
-
                         npcDialogService.Open(character, player, NpcDialogWindow.Shop);
                         await player.AnswerRequestAsync(clientSession);
                         return;
@@ -60,10 +53,9 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     break;
                 case VisualType.Npc:
                     var npc = character.MapInstance.FindNpc(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (npc is { } found && npcDialogService.IsWithinReach(character, found))
+                    if (npc is { IsAlive: true } found && npcDialogService.IsWithinReach(character, found))
                     {
-                        if (found.NpcMonster is { CanCollect: true }
-                            || character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
+                        if (found.NpcMonster is { CanCollect: true })
                         {
                             await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
                             return;
@@ -76,11 +68,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         }
 
                         npcDialogService.Open(character, found, NpcDialogWindow.Conversation);
-                        var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
-                        var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
-                        await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
-                        // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
-                        if (open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore)
+                        if (await TalkMovedAQuestAsync(character, found))
                         {
                             return;
                         }
@@ -91,8 +79,14 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     break;
                 case VisualType.Monster:
                     var monster = character.MapInstance.FindMonster(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (monster is { } target && npcDialogService.IsWithinReach(character, target))
+                    if (monster is { IsAlive: true } target && npcDialogService.IsWithinReach(character, target))
                     {
+                        // A map object such as the Broken Red Plate is a monster that a quest names as its NPC.
+                        if (await TalkMovedAQuestAsync(character, target))
+                        {
+                            return;
+                        }
+
                         await clientSession.SendPacketAsync(new NpcReqPacket
                         {
                             Type = VisualType.Monster,
@@ -103,11 +97,20 @@ namespace NosCore.GameObject.Services.NpcDialogService
                     }
                     break;
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], requestNpcPacket.Type);
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], requestNpcPacket.Type);
                     return;
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
+            logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
+        }
+
+        // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
+        private async Task<bool> TalkMovedAQuestAsync(PlayerComponentBundle character, INonPlayableEntity entity)
+        {
+            var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
+            var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
+            await gameEvents.RaiseAsync(new NpcTalkedEvent(character, entity));
+            return open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore;
         }
     }
 }

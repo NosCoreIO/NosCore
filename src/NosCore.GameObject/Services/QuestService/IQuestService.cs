@@ -6,8 +6,6 @@
 
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 
@@ -15,12 +13,10 @@ namespace NosCore.GameObject.Services.QuestService
 {
     public interface IQuestService
     {
-        Task RunScriptAsync(PlayerComponentBundle character);
-        Task RunScriptAsync(PlayerComponentBundle character, ScriptClientPacket? packet);
         Task OnMonsterKilledAsync(PlayerComponentBundle character, NpcMonsterDto mob);
 
         // Kept apart from OnMonsterKilledAsync so a capture never credits a hunt or kill objective.
-        Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob);
+        Task OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob, bool tamed = false);
 
         Task OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character);
 
@@ -33,22 +29,21 @@ namespace NosCore.GameObject.Services.QuestService
         // call this once they have decided a quest is done.
         Task CompleteQuestAsync(PlayerComponentBundle character, CharacterQuest quest);
 
-        // Validates or achieves the script step the character is currently on.
-        Task RunCurrentScriptStepAsync(PlayerComponentBundle character, QuestActionType type);
+        // Pays out the quest in that quest window slot whose objectives are met. False when no such quest waits there.
+        Task<bool> ClaimQuestAsync(PlayerComponentBundle character, int slot);
 
-        // Pays out the quest in that quest window slot whose objectives are met, or validates the current
-        // script step when no such quest waits there.
-        Task ClaimQuestAsync(PlayerComponentBundle character, int slot);
+        // Pays out the held quest once its objectives are met; true when it is already paid.
+        Task<bool> PayQuestAsync(PlayerComponentBundle character, short questId);
 
-        // Whether the NPC offers this story chapter to a character of this level on the chapter before it.
-        bool CanTakeScriptOffer(PlayerComponentBundle character, short npcVNum, byte scriptId);
+        // Whether the held quest's objectives are met.
+        Task<bool> ValidateQuestAsync(PlayerComponentBundle character, short questId);
 
-        // Starts the story chapter an NPC offers once the character has the level and has finished the chapter before it.
-        Task<bool> TakeScriptOfferAsync(PlayerComponentBundle character, short npcVNum, byte scriptId);
+        // As AddQuestAsync, but a quest the story hands out again may be taken once more after it was completed.
+        Task<bool> AddStoryQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId);
 
         // Completes the held quest the client says it achieved (qt 1, a go-to quest's place reached) once its
-        // handler agrees; a quest the character does not hold falls back to the current script step.
-        Task AchieveQuestAsync(PlayerComponentBundle character, short questId);
+        // handler agrees. False when the character does not hold the quest.
+        Task<bool> AchieveQuestAsync(PlayerComponentBundle character, short questId);
 
         // qt 3 names the quest window slot, as qt 4 does.
         Task GiveUpQuestAsync(PlayerComponentBundle character, int slot);

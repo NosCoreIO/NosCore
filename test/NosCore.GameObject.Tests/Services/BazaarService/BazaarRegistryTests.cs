@@ -4,16 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Networking.ClientSession;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.Services.BazaarService;
+using NosCore.Dao;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -22,218 +18,129 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     [TestClass]
     public class BazaarRegistryTests
     {
-        private IBazaarRegistry Registry;
-        private Mock<IDao<BazaarItemDto, long>> MockBazaarItemDao;
-        private Mock<IDao<IItemInstanceDto?, Guid>> MockItemInstanceDao;
-        private Mock<IDao<CharacterDto, long>> MockCharacterDao;
+        private const short Potion = 1012;
 
-        private BazaarLink? ResultLink;
-        private IEnumerable<BazaarLink> ResultLinks;
-        private bool UnregisterResult;
-        private int CountResult;
-
-        private const long TestBazaarItemId = 1;
-        private const long TestBazaarItemId2 = 2;
-        private const long TestSellerId = 100;
-        private const long TestSellerId2 = 200;
-        private const string TestSellerName = "TestSeller";
-        private const string TestSellerName2 = "TestSeller2";
+        private TestWorld World;
+        private BazaarTestMaster Master;
+        private ClientSession Seller;
+        private ClientSession OtherSeller;
+        private long ListingId;
 
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
-            MockBazaarItemDao = DaoMock.Create<BazaarItemDto, long>();
-            MockItemInstanceDao = DaoMock.Create<IItemInstanceDto?, Guid>();
-            MockCharacterDao = DaoMock.Create<CharacterDto, long>();
-
-            MockBazaarItemDao.Setup(d => d.LoadAllAsync()).ReturnsAsync(new List<BazaarItemDto>());
-            MockItemInstanceDao.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<IItemInstanceDto?, bool>>>()))
-                .Returns((new List<IItemInstanceDto?>()).AsAsyncQueryable());
-            MockCharacterDao.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<CharacterDto, bool>>>()))
-                .Returns((new List<CharacterDto>()).AsAsyncQueryable());
-
-            Registry = new BazaarRegistry(MockBazaarItemDao.Object, MockItemInstanceDao.Object, MockCharacterDao.Object,
-                DaoMock.Create<BazaarOperationDto, Guid>().Object);
+            World = await TestWorld.CreateAsync();
+            Master = World.Create<BazaarTestMaster>();
+            Seller = await World.CreateSessionAsync();
+            OtherSeller = await World.CreateSessionAsync();
         }
 
         [TestMethod]
-        public async Task RegisterShouldAddBazaarLink()
+        public async Task ListingsAreReadAtStartWithTheirSellersName()
         {
-            await new Spec("Register should add bazaar link")
-                .Given(ABazaarLinkIsCreated)
-                .When(RegisteringTheBazaarLink)
-                .Then(BazaarLinkShouldBeRetrievable)
+            await new Spec("Stored listings are read when the master starts, each with its seller's name")
+                .GivenAsync(AListingOf_, (short)10)
+                .And(TheMasterHasJustStarted)
+                .WhenAsync(TheListingsAreRead)
+                .Then(TheListingShows_Items, (short)10)
+                .And(TheListingShowsTheSellersName)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task GetByIdShouldReturnNullForUnknownId()
+        public async Task ARefreshShowsWhatIsStoredNow()
         {
-            await new Spec("GetById should return null for unknown id")
-                .When(GettingBazaarLinkByUnknownId)
-                .Then(ResultShouldBeNull)
+            await new Spec("A refresh shows what is stored now")
+                .GivenAsync(AListingOf_, (short)10)
+                .AndAsync(TheStoredAmountBecomes_, (short)7)
+                .WhenAsync(TheListingIsRefreshed)
+                .Then(TheListingShows_Items, (short)7)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task UnregisterShouldRemoveBazaarLink()
+        public async Task AListingNoLongerStoredStopsShowing()
         {
-            await new Spec("Unregister should remove bazaar link")
-                .Given(ABazaarLinkIsRegistered)
-                .When(UnregisteringTheBazaarLink)
-                .Then(UnregisterShouldSucceed)
-                .And(BazaarLinkShouldNotExist)
+            await new Spec("A listing that is no longer stored stops showing once refreshed")
+                .GivenAsync(AListingOf_, (short)10)
+                .AndAsync(TheListingIsRemovedFromTheDatabase)
+                .WhenAsync(TheListingIsRefreshed)
+                .Then(NoListingShows)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task GetBySellerIdShouldFilterCorrectly()
+        public async Task EachSellerHasTheirOwnListings()
         {
-            await new Spec("GetBySellerId should filter correctly")
-                .Given(MultipleBazaarLinksAreRegistered)
-                .When(GettingBazaarLinksBySellerId)
-                .Then(OnlyLinksForSellerShouldBeReturned)
+            await new Spec("A seller's listings leave out those of others")
+                .GivenAsync(AListingOf_, (short)10)
+                .WhenAsync(AnotherSellerLists)
+                .Then(TheSellerHasOnlyTheirOwn)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task CountBySellerIdShouldReturnCorrectCount()
+        public async Task ChangesTheMasterWasNotToldOfAreFound()
         {
-            await new Spec("CountBySellerId should return correct count")
-                .Given(MultipleBazaarLinksAreRegistered)
-                .When(CountingBazaarLinksBySellerId)
-                .Then(CountShouldBeCorrect)
+            await new Spec("A new, a changed and a removed listing the master was not told of are all put right")
+                .GivenAsync(AListingOf_, (short)10)
+                .AndAsync(TheListingChangesUnannounced)
+                .AndAsync(AnotherIsAddedUnannouncedAndAThirdRemoved)
+                .WhenAsync(TheMasterLooksForMissedChanges)
+                .Then(TheListingShows_Items, (short)7)
+                .And(TheShownListingsAreTheStoredOnes)
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task UpdateShouldReplaceExistingLink()
+        private async Task AListingOf_(short amount) => ListingId = await Master.ListAsync(Seller.Character.CharacterId, Potion, amount, 50);
+
+        private Task AnotherSellerLists() => Master.ListAsync(OtherSeller.Character.CharacterId, Potion, 1, 50);
+
+        private void TheMasterHasJustStarted() => Master = World.Create<BazaarTestMaster>();
+
+        private Task TheListingsAreRead() => Master.Registry.LoadAsync();
+
+        private async Task TheStoredAmountBecomes_(short amount)
         {
-            await new Spec("Update should replace existing link")
-                .Given(ABazaarLinkIsRegistered)
-                .When(UpdatingTheBazaarLink)
-                .Then(BazaarLinkShouldBeUpdated)
-                .ExecuteAsync();
+            var item = (await Master.ItemInstanceDao.FirstOrDefaultAsync(s => s.ItemVNum == Potion)).NotNull();
+            item.Amount = amount;
+            await Master.ItemInstanceDao.TryInsertOrUpdateAsync(item).OrThrowAsync();
         }
 
-        private BazaarLink TestBazaarLink;
-        private BazaarLink UpdatedBazaarLink;
-
-        private void ABazaarLinkIsCreated()
+        private async Task TheListingChangesUnannounced()
         {
-            TestBazaarLink = CreateBazaarLink(TestBazaarItemId, TestSellerId, TestSellerName);
+            await TheStoredAmountBecomes_(7);
+            var listing = (await Master.BazaarItemDao.FirstOrDefaultAsync(s => s.BazaarItemId == ListingId)).NotNull();
+            listing.Revision++;
+            await Master.BazaarItemDao.TryInsertOrUpdateAsync(listing).OrThrowAsync();
         }
 
-        private void ABazaarLinkIsRegistered()
+        private async Task AnotherIsAddedUnannouncedAndAThirdRemoved()
         {
-            ABazaarLinkIsCreated();
-            Registry.Register(TestBazaarItemId, TestBazaarLink);
+            var removed = await Master.ListAsync(Seller.Character.CharacterId, Potion, 1, 50);
+            await Master.BazaarItemDao.TryDeleteAsync(removed).OrThrowAsync();
+            await World.Create<BazaarTestMaster>().ListAsync(Seller.Character.CharacterId, Potion, 2, 50);
         }
 
-        private void MultipleBazaarLinksAreRegistered()
-        {
-            var link1 = CreateBazaarLink(TestBazaarItemId, TestSellerId, TestSellerName);
-            var link2 = CreateBazaarLink(TestBazaarItemId2, TestSellerId, TestSellerName);
-            var link3 = CreateBazaarLink(3, TestSellerId2, TestSellerName2);
+        private async Task TheListingIsRemovedFromTheDatabase() => await Master.BazaarItemDao.TryDeleteAsync(ListingId).OrThrowAsync();
 
-            Registry.Register(TestBazaarItemId, link1);
-            Registry.Register(TestBazaarItemId2, link2);
-            Registry.Register(3, link3);
-        }
+        private Task TheListingIsRefreshed() => Master.Hub.RefreshBazaarAsync(ListingId);
 
-        private void RegisteringTheBazaarLink()
-        {
-            Registry.Register(TestBazaarItemId, TestBazaarLink);
-        }
+        private Task TheMasterLooksForMissedChanges() => Master.Service.RefreshMissedAsync();
 
-        private void GettingBazaarLinkByUnknownId()
-        {
-            ResultLink = Registry.GetById(9999);
-        }
+        private void TheListingShows_Items(short amount) =>
+            Assert.AreEqual(amount, Master.Registry.GetById(ListingId)?.ItemInstance.Amount);
 
-        private void UnregisteringTheBazaarLink()
-        {
-            UnregisterResult = Registry.Unregister(TestBazaarItemId);
-        }
+        private void TheListingShowsTheSellersName() =>
+            Assert.AreEqual(Seller.Character.Name, Master.Registry.GetById(ListingId)?.SellerName);
 
-        private void GettingBazaarLinksBySellerId()
-        {
-            ResultLinks = Registry.GetBySellerId(TestSellerId);
-        }
+        private void NoListingShows() => Assert.AreEqual(0, Master.Registry.GetAll().Count());
 
-        private void CountingBazaarLinksBySellerId()
-        {
-            CountResult = Registry.CountBySellerId(TestSellerId);
-        }
+        private void TheSellerHasOnlyTheirOwn() =>
+            Assert.AreEqual(ListingId, Master.Registry.GetBySellerId(Seller.Character.CharacterId).Single().BazaarItem.BazaarItemId);
 
-        private void UpdatingTheBazaarLink()
-        {
-            UpdatedBazaarLink = CreateBazaarLink(TestBazaarItemId, TestSellerId, "UpdatedSellerName");
-            Registry.Update(TestBazaarItemId, UpdatedBazaarLink);
-        }
-
-        private void BazaarLinkShouldBeRetrievable()
-        {
-            var result = Registry.GetById(TestBazaarItemId);
-            Assert.IsNotNull(result);
-            Assert.AreEqual(TestSellerName, result.SellerName);
-        }
-
-        private void ResultShouldBeNull()
-        {
-            Assert.IsNull(ResultLink);
-        }
-
-        private void UnregisterShouldSucceed()
-        {
-            Assert.IsTrue(UnregisterResult);
-        }
-
-        private void BazaarLinkShouldNotExist()
-        {
-            var result = Registry.GetById(TestBazaarItemId);
-            Assert.IsNull(result);
-        }
-
-        private void OnlyLinksForSellerShouldBeReturned()
-        {
-            Assert.IsNotNull(ResultLinks);
-            var linksList = ResultLinks.ToList();
-            Assert.AreEqual(2, linksList.Count);
-            Assert.IsTrue(linksList.All(l => l.BazaarItem?.SellerId == TestSellerId));
-        }
-
-        private void CountShouldBeCorrect()
-        {
-            Assert.AreEqual(2, CountResult);
-        }
-
-        private void BazaarLinkShouldBeUpdated()
-        {
-            var result = Registry.GetById(TestBazaarItemId);
-            Assert.IsNotNull(result);
-            Assert.AreEqual("UpdatedSellerName", result.SellerName);
-        }
-
-        private static BazaarLink CreateBazaarLink(long bazaarItemId, long sellerId, string sellerName)
-        {
-            return new BazaarLink
-            {
-                BazaarItem = new BazaarItemDto
-                {
-                    BazaarItemId = bazaarItemId,
-                    SellerId = sellerId,
-                    ItemInstanceId = Guid.NewGuid(),
-                    Amount = 1,
-                    Price = 100
-                },
-                ItemInstance = new ItemInstanceDto
-                {
-                    Id = Guid.NewGuid(),
-                    Amount = 1
-                },
-                SellerName = sellerName
-            };
-        }
+        private void TheShownListingsAreTheStoredOnes() => CollectionAssert.AreEquivalent(
+            Master.BazaarItemDao.LoadAll().Select(s => s.BazaarItemId).ToList(),
+            Master.Registry.GetAll().Select(s => s.BazaarItem.BazaarItemId).ToList());
     }
 }

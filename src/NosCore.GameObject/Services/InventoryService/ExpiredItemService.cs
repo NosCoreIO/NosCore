@@ -12,17 +12,15 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ExpiredItemService(IClock clock, IVitalityService vitalityService,
-        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IExpiredItemService
+    public class ExpiredItemService(IClock clock,
+        IPlayerRefreshService playerRefresh, IGameEventDispatcher gameEvents) : IExpiredItemService
     {
         private const byte ItemArgument = 2;
 
@@ -62,10 +60,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
 
             player.RefreshWornEffect();
-            await player.MapInstance.SendPacketAsync(player.GenerateEq());
-            await player.SendPacketAsync(player.GenerateEquipment());
-            await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
-            await vitalityService.RefreshAndNotifyAsync(player);
+            await playerRefresh.ShowAsync(player, PlayerChange.WornGear);
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(player));
         }
 
@@ -77,7 +72,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     await player.MapInstance.SendPacketAsync(player.GenerateMinipet());
                     break;
                 case EquipmentType.Fairy:
-                    await player.MapInstance.SendPacketAsync(player.GeneratePairy(null));
+                    await player.MapInstance.SendPacketAsync(player.GeneratePairy());
                     break;
             }
         }

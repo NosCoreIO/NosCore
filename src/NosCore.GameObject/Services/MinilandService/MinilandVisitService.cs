@@ -6,12 +6,14 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -24,12 +26,9 @@ using NosCore.GameObject.Services.InventoryService;
 namespace NosCore.GameObject.Services.MinilandService;
 
 public class MinilandVisitService(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMinilandService minilandService,
-        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
+        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IMapSpotCatalog mapSpots, IClock clock)
     : IMinilandVisitService
 {
-    private const short ArrivalX = 5;
-    private const short ArrivalY = 8;
-
     public async Task InviteAsync(ClientSession owner, string characterName)
     {
         if (string.IsNullOrWhiteSpace(characterName))
@@ -48,6 +47,12 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         if (miniland.State == MinilandState.Lock)
         {
             await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotInviteInLockedMiniland));
+            return;
+        }
+
+        if (miniland.IsFull(sessionRegistry))
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotInviteInFullMiniland));
             return;
         }
 
@@ -133,9 +138,15 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
                 return;
             }
 
-            if (invitations.TryRemove(character.CharacterId, out _))
+            if (invitedTo.IsFull(sessionRegistry))
             {
-                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, ArrivalX, ArrivalY);
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+                return;
+            }
+
+            if (mapSpots.Find(MapSpotType.MinilandArrival) is { } invitedArrival && invitations.TryRemove(character.CharacterId, out _))
+            {
+                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, invitedArrival.MapX, invitedArrival.MapY);
             }
 
             return;
@@ -156,12 +167,21 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         var mayEnter = miniland.State == MinilandState.Open
             || (miniland.State == MinilandState.Private
                 && friendList.Any(f => f.RelationType != CharacterRelationType.Blocked && f.CharacterId == owner.VisualId));
-        if (mayEnter)
+        if (!mayEnter)
         {
-            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, ArrivalX, ArrivalY);
+            await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
             return;
         }
 
-        await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
+        if (miniland.IsFull(sessionRegistry))
+        {
+            await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+            return;
+        }
+
+        if (mapSpots.Find(MapSpotType.MinilandArrival) is { } arrival)
+        {
+            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, arrival.MapX, arrival.MapY);
+        }
     }
 }

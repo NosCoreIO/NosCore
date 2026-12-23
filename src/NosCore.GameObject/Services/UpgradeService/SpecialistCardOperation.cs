@@ -15,13 +15,14 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // An operation on the specialist card in the slot the packet names: refused with a message
 // while the card cannot take it, and refreshing only that card afterwards.
-public abstract class SpecialistCardOperation(IInventoryService inventoryService, IRandomProvider random)
-    : UpgradeOperation(inventoryService, random)
+public abstract class SpecialistCardOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog)
+    : UpgradeOperation(inventoryService, random, playerActionLog)
 {
     public const sbyte DestroyedSoulRare = -2;
 

@@ -22,8 +22,8 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
-using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject(new List<SkillDto>
             {
                 new() { SkillVNum = AttackSkill, CastId = 0, SkillType = 5, UpgradeType = SkillSet, Range = 12, TargetRange = 3, Cooldown = 60, MpCost = 4 },
-                new() { SkillVNum = CostlySkill, CastId = 1, SkillType = 5, UpgradeType = SkillSet, Range = 12, Cooldown = 300, MpCost = 50 },
+                new() { SkillVNum = CostlySkill, CastId = 1, SkillType = 5, UpgradeType = SkillSet, Range = 12, Cooldown = 600, MpCost = 50 },
                 new() { SkillVNum = SkillOnItself, CastId = 2, SkillType = 5, UpgradeType = SkillSet, TargetType = 1, Cooldown = 300, MpCost = 3 }
             });
             _items = World.CreateItemGenerator(new List<ItemDto>
@@ -181,6 +181,21 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ASkillStillCoolingDownIsShownWhenThePartnerTransformsAgain()
+        {
+            await new Spec("A partner that transforms again shows how far along the cooldown of its skill is")
+                .GivenAsync(APartnerWearingItsCardIsOut)
+                .AndAsync(ThePartnerIsTransformed)
+                .And(ThePartnerHas_Mp, 100)
+                .AndAsync(TheOwnerCastsSlot_OnMonster_, 1, NearMonsterId)
+                .AndAsync(ThePartnerTurnsBack)
+                .And(_SecondsPass, 35)
+                .WhenAsync(ThePartnerIsTransformed)
+                .Then(OnlySlot_ShouldShowACooldownOf_Reached_, 1, 600, 400)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ASkillCentredOnThePartnerIsCastOnThePartnerItself()
         {
             await new Spec("A skill centred on the partner names the partner as its target, is cast on it and spends its mana")
@@ -243,7 +258,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+            await new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private async Task ThePartnerIsTransformed()
@@ -255,6 +270,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void _SecondsPass(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
+
+        private void ThePartnerHas_Mp(int mp) => _partner.Entity.NotNull().Mp = mp;
+
+        private Task ThePartnerTurnsBack() => _specialists.UntransformAsync(_session.Character, _partner);
+
+        private void OnlySlot_ShouldShowACooldownOf_Reached_(int slot, int cooldown, int elapsed) =>
+            PacketAssert.AreEqual(new PsrPacket { Type = -10, SkillSlot = (byte)slot, Maximum = (short)cooldown, Value = (short)elapsed },
+                _session.LastPackets.OfType<PsrPacket>().Single());
 
         private Task TheOwnerCastsSlot_OnMonster_(int slot, int monsterId) =>
             _specialists.CastAsync(_session.Character, _partner.MateTransportId, slot,

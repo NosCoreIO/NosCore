@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
@@ -14,7 +15,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // A shell dropped on a weapon or armour copies its options onto it and binds it.
     [UsedImplicitly]
     [OnItemType(ItemType.Shell)]
-    public sealed class ShellHandler(IInventoryService inventoryService, IShellOptionService shellOptionService, IRandomProvider random,
+    public sealed class ShellHandler(IInventoryService inventoryService, IRandomProvider random,
         IBattleStatsProvider battleStatsProvider)
     {
         private const byte WeaponShell = 0;
@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var shellOptions = await shellOptionService.LoadAsync(shell.Id);
+            var shellOptions = shell.EquipmentOptions ?? [];
             var message = shellOptions.Count == 0 ? Game18NConstString.CantInsertUnidentifiedShells
                 : equipment.Item.ItemType != (shell.Item.ItemSubType == WeaponShell ? ItemType.Weapon : ItemType.Armor)
                     ? Game18NConstString.IncorrectEquipmentAndOptionType
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var replacing = (await shellOptionService.LoadAsync(equipment.Id)).Count > 0;
+            var replacing = equipment.EquipmentOptions is { Count: > 0 };
             if (packet.Mode == 0)
             {
                 await session.SendPacketAsync(new QnaiPacket
@@ -88,16 +88,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (replacing && random.NextDouble() >= ReplaceChance)
             {
                 await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-                await shellOptionService.ClearAsync(shell.Id);
                 await SendAsync(evt, Game18NConstString.ShellBroken);
                 return;
             }
 
-            await shellOptionService.MoveAsync(shell.Id, equipment.Id);
+            equipment.ChangeOptions(shellOptions.Select(o => o.CopyFor(equipment.Id)));
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-            await shellOptionService.ReloadAsync(equipment);
             equipment.BoundCharacterId = character.CharacterId;
             equipment.ShellRarity = (byte)shell.Rare;
+            equipment.ResetShellUpgrades();
             await SendAsync(evt, replacing ? Game18NConstString.OptionChanged : Game18NConstString.OptionHasBeenAdded);
             if (targetType.ToNoscorePocketType() == NoscorePocketType.Wear)
             {

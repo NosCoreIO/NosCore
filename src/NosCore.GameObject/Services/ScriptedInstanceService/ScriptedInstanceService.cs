@@ -69,6 +69,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly IGameEventDispatcher _gameEvents;
         private readonly ITimeSpaceRunHostProvider _timeSpaceRunHosts;
 
+        private static readonly Duration EmptyRunLifetime = Duration.FromMinutes(5);
+
         private readonly ConcurrentDictionary<Guid, ScriptedInstanceRun> _runsByRoom = new();
         private readonly Dictionary<short, MapDto> _mapsByVNum;
         private readonly INpcMonsterCatalog _npcMonsters;
@@ -142,11 +144,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return entrance.Logic != null;
         }
 
-        public async Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum)
+        public Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum) =>
+            FindRaidAsync(raid => raid.RequiredItems.Any(s => s.VNum == sealVNum));
+
+        public Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum) =>
+            FindRaidAsync(raid => raid.RequiredWorn?.VNum == amuletVNum);
+
+        private async Task<ScriptedInstance?> FindRaidAsync(Func<ScriptedInstanceDefinition, bool> matches)
         {
             foreach (var entrance in _byMap.Values.SelectMany(s => s).Where(s => s.Type == ScriptedInstanceType.Raid))
             {
-                if (await LoadAsync(entrance) && entrance.Definition?.RequiredItems.Any(s => s.VNum == sealVNum) == true)
+                if (await LoadAsync(entrance) && entrance.Definition is { } raid && matches(raid))
                 {
                     return entrance;
                 }
@@ -235,7 +243,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
                 if (room.KeepsMapMonsters)
                 {
-                    mapInstance.LoadMonsters(await _mapMonsters.Where(m => m.MapId == room.VNum).ToListAsync(), _npcMonsters);
+                    mapInstance.LoadMonsters(await _mapMonsters.Where(m => m.MapId == room.InhabitedMapId).ToListAsync(), _npcMonsters);
                 }
 
                 if (room.MapNpcs.Count > 0)
@@ -263,7 +271,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The map's data often lists the same NPC several times over, so one per spot is kept.
         private async Task LoadMapNpcsAsync(MapInstance mapInstance, InstanceRoom room)
         {
-            var npcs = (await _mapNpcs.Where(n => n.MapId == room.VNum).ToListAsync())
+            var npcs = (await _mapNpcs.Where(n => n.MapId == room.InhabitedMapId).ToListAsync())
                 .Where(n => room.MapNpcs.Contains(n.VNum))
                 .GroupBy(n => (n.VNum, n.MapX, n.MapY))
                 .Select(g => g.OrderBy(n => n.MapNpcId).First())
@@ -273,10 +281,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task TickAsync()
         {
+            var now = _clock.GetCurrentInstant();
             foreach (var run in _runsByRoom.Values.Distinct().ToList())
             {
                 try
                 {
+                    if (await ClosedForBeingEmptyAsync(run, now))
+                    {
+                        continue;
+                    }
+
                     await run.TickAsync();
                 }
                 catch (Exception exception)
@@ -291,6 +305,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return _runsByRoom.TryGetValue(mapInstanceId, out var run) ? run : null;
         }
+
+        public bool AreInOneRun(Guid mapInstanceId, Guid otherMapInstanceId) =>
+            GetRun(mapInstanceId) is { } run && GetRun(otherMapInstanceId) == run;
 
         public short? TimeSpaceOf(Guid mapInstanceId) => GetRun(mapInstanceId)?.Host.TimeSpaceId;
 
@@ -337,14 +354,28 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ? run
                 : null;
 
+        // The last player out closes a run, so a run still open with nobody inside was never reached
+        // or was emptied some other way; left alone it would keep its rooms for the life of the server.
+        private async Task<bool> ClosedForBeingEmptyAsync(ScriptedInstanceRun run, Instant now)
+        {
+            if (!IsEmpty(run))
+            {
+                run.EmptySince = null;
+                return false;
+            }
+
+            run.EmptySince ??= now;
+            return now - run.EmptySince >= EmptyRunLifetime && await DisposeIfEmptyAsync(run);
+        }
+
+        private bool IsEmpty(ScriptedInstanceRun run) =>
+            run.Rooms.Values.All(id => !(_mapInstanceRegistry.GetById(id)?.Sessions.Count > 0));
+
         public async Task<bool> DisposeIfEmptyAsync(ScriptedInstanceRun run)
         {
-            foreach (var id in run.Rooms.Values)
+            if (!IsEmpty(run))
             {
-                if (_mapInstanceRegistry.GetById(id)?.Sessions.Count > 0)
-                {
-                    return false;
-                }
+                return false;
             }
 
             // Removing a room sends anyone who walked in since the count above back out, so
@@ -355,6 +386,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             await RemoveRoomsAsync(run.Rooms.Values);
+            await run.Host.ClosedAsync(run);
             return true;
         }
 

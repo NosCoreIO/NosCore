@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using NosCore.Database.Entities;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Event;
@@ -50,7 +52,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan PickUpLock = TimeSpan.FromSeconds(1);
         private const int MaxPickUpTries = 3;
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
+        // Past the room's red clock, so that what it runs at its end has run when the wait is over.
+        private static readonly TimeSpan PastTheRedClock = TimeSpan.FromMilliseconds(100);
+        private static readonly TimeSpan RedClockStopWait = TimeSpan.FromSeconds(30);
         private const int RetraceAfter = 6;
+        // A skill with a cast time has its ct sent as soon as its use is handled.
+        private static readonly TimeSpan CastAnnounced = TimeSpan.FromSeconds(1);
+        private TimeSpan? _castTime;
+        private int _uncast;
 
         private short _map;
         private (short X, short Y) _position;
@@ -78,6 +87,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private TimeSpan _lastHit = TimeSpan.MinValue;
         private TimeSpan _lastDoor = TimeSpan.MinValue;
         private TimeSpan _lockWaitedFor = TimeSpan.MinValue;
+        private TimeSpan? _redClockEnds;
+        private TimeSpan? _runClockEnds;
 
         private Task AdvanceAsync(string what, TimeSpan by)
         {
@@ -108,6 +119,38 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
         }
 
+        // The server holds a hit back for its skill's cast time, announced by a ct, and every later packet of the
+        // client waits behind it, so the cast is waited out on the channel's clock instead. A hit the server refuses
+        // has no ct; waiting for one no longer than the cast lasts costs no more than the cast would have.
+        private async Task WaitOutCastAsync(int sent)
+        {
+            if (_castTime == TimeSpan.Zero)
+            {
+                return;
+            }
+
+            var cast = await client.WaitSinceAsync<CtPacket>(sent, p => p.VisualType == VisualType.Player && p.VisualId == client.CharacterId,
+                _castTime ?? CastAnnounced);
+            if (cast == null)
+            {
+                if (_castTime == null && ++_uncast >= 3)
+                {
+                    _castTime = TimeSpan.Zero;
+                }
+
+                return;
+            }
+
+            if (_castTime == null)
+            {
+                await using var context = Harness.Database.CreateContext();
+                var tenths = await context.Set<Skill>().AsNoTracking().Where(s => s.SkillVNum == cast.SkillId).Select(s => s.CastTime).SingleAsync();
+                _castTime = TimeSpan.FromMilliseconds(tenths * 100);
+            }
+
+            await AdvanceAsync("casting", _castTime.Value);
+        }
+
         // Moves the clock only as far as it takes for that much time to have passed since the mark.
         private Task WaitOutAsync(string what, TimeSpan since, TimeSpan needed) =>
             since == TimeSpan.MinValue || _elapsed - since >= needed ? Task.CompletedTask : AdvanceAsync(what, needed - (_elapsed - since));
@@ -126,18 +169,32 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 await Task.Delay(1000);
             }
 
+            Stopwatch? caughtUp = null;
             for (var waited = 0; _map != home; waited++)
             {
-                if (waited > 30)
+                if (await AnswerAsync())
+                {
+                    continue;
+                }
+
+                if (waited <= 30)
+                {
+                    await AdvanceAsync("timing out", TimeSpan.FromSeconds(30));
+                    await SettleAsync();
+                    continue;
+                }
+
+                // The world ticks on its own time, and these steps come faster than it handles them, so once the
+                // clock is well past the end it gets real time to catch up.
+                caughtUp ??= Stopwatch.StartNew();
+                if (caughtUp.Elapsed > TimeSpan.FromSeconds(20))
                 {
                     throw new TimeoutException("The run did not time out: " + Describe());
                 }
 
-                if (!await AnswerAsync())
-                {
-                    await AdvanceAsync("timing out", TimeSpan.FromSeconds(30));
-                    await SettleAsync();
-                }
+                await AdvanceAsync("timing out", TimeSpan.FromSeconds(1));
+                await Task.Delay(250);
+                await SettleAsync();
             }
 
             _end = null;
@@ -230,7 +287,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     {
                         await WaitOutAsync("hits", _lastHit, HitPause);
                         _lastHit = _elapsed;
+                        var casting = client.Mark();
                         await client.SendAsync(new UseSkillPacket { CastId = 0, TargetVisualType = VisualType.Monster, TargetId = monster.VisualId });
+                        await WaitOutCastAsync(casting);
                         await SettleAsync();
                     }
 
@@ -318,7 +377,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     // An objective met while waiting, such as a talk a room clock brings, lets the exit through.
                     exitRefused = 0;
                     _log.Add("waiting");
-                    await AdvanceAsync("waiting", IdlePause);
+                    // A player watching the room's red clock moves on when it runs out, not at their next look.
+                    if (_redClockEnds is { } ends && ends - _elapsed < IdlePause)
+                    {
+                        // From what was last read, so a stop that came in since is not missed.
+                        var ticking = _read;
+                        if (ends + PastTheRedClock > _elapsed)
+                        {
+                            await AdvanceAsync("waiting", ends + PastTheRedClock - _elapsed);
+                        }
+
+                        // The world runs out the clock on its own time, not in answer to a packet, and time moved on
+                        // before it has would come off the run's own clock.
+                        var looked = Stopwatch.StartNew();
+                        while (looked.Elapsed < RedClockStopWait
+                            && !client.Since<EventPacket>(ticking).Any(e => e.Type == EventPacketType.RedTimer && e.State == EventTimerState.Stopped))
+                        {
+                            await Task.Delay(50);
+                        }
+                    }
+                    else
+                    {
+                        await AdvanceAsync("waiting", IdlePause);
+                    }
+
                     await SettleAsync();
                     continue;
                 }
@@ -431,6 +513,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                             _room = (at.MapId, 0);
                         }
 
+                        _redClockEnds = null;
                         _monsters.Clear();
                         _unreachable.Clear();
                         _retried.Clear();
@@ -456,6 +539,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         walker.PositionX = moved.MapX;
                         walker.PositionY = moved.MapY;
                         break;
+                    case TpPacket tp when tp.VisualType == VisualType.Monster && _monsters.TryGetValue(tp.VisualId, out var jumper):
+                        jumper.PositionX = tp.X;
+                        jumper.PositionY = tp.Y;
+                        _unreachable.Remove(tp.VisualId);
+                        break;
                     case OutPacket gone when gone.VisualType == VisualType.Monster:
                         _monsters.Remove(gone.VisualId);
                         break;
@@ -468,6 +556,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         break;
                     case SuPacket hit when hit.TargetVisualType == VisualType.Monster && !hit.TargetIsAlive:
                         _monsters.Remove(hit.TargetId);
+                        break;
+                    // Logged when it moves by more than a second, so a run out of time shows where its time went.
+                    case EventPacket { Type: EventPacketType.TSTimer, State: EventTimerState.Running, Parameter: { } left }:
+                        var ends = _elapsed + TimeSpan.FromMilliseconds(left * 100);
+                        if (_runClockEnds is not { } known || (ends - known).Duration() > TimeSpan.FromSeconds(1))
+                        {
+                            _log.Add($"run clock {left / 10}s");
+                        }
+
+                        _runClockEnds = ends;
+                        break;
+                    case EventPacket { Type: EventPacketType.RedTimer } red:
+                        _redClockEnds = red.State != EventTimerState.Stopped && red.Parameter is { } deciseconds
+                            ? _elapsed + TimeSpan.FromMilliseconds(deciseconds * 100)
+                            : null;
                         break;
                     case DropPacket drop:
                         _drops[drop.VisualId] = drop;

@@ -26,10 +26,12 @@ using NosCore.Database.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using System;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace NosCore.WebApi
@@ -38,30 +40,35 @@ namespace NosCore.WebApi
     {
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunAsync(), false);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunOrGenerateHandlersAsync(args), false);
         }
 
         private static WebApplication BuildApp(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             builder.Services.AddRazorPages();
             builder.Services.AddHealthChecks()
                 .AddDbContextCheck<NosCoreContext>("database");
             builder.Services.AddNosCoreTelemetry("NosCore.WebApi", includeAspNetCore: true);
+            builder.Services.AddSystemClock();
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
+            builder.Host.UseNosCoreLogging("NosCore.WebApi");
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
-            DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
             builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(loginConfiguration.Port));
-            builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
+            builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(ApiConfiguration.MasterCommunication))).ValidateDataAnnotations();
+            builder.Services.AddRequestLimit(conf);
             builder.Services.AddI18NLogs();
             builder.Services.AddTranslations();
 
+            builder.Services.AddSingleton<JwtSigning>();
             builder.Services.ConfigureOptions<Authentication.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
             builder.Services.AddAuthorization();
@@ -78,6 +85,7 @@ namespace NosCore.WebApi
                     // otherwise codes stored here never reach the LoginServer
                     // process that has to validate them.
                     containerBuilder.RegisterType<AuthHubClient>().AsImplementedInterfaces();
+                    containerBuilder.RegisterType<PlayerActionLogSearch>().AsImplementedInterfaces();
                     containerBuilder.RegisterModule(new PersistenceModule { LoadsStaticList = static _ => false });
 
                     containerBuilder.RegisterHasher();
@@ -94,6 +102,7 @@ namespace NosCore.WebApi
             app.UseStaticFiles();
 
             app.UseRouting();
+            app.UseRateLimiter();
 
             app.UseAuthentication();
             app.UseAuthorization();

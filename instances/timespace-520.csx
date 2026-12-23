@@ -1,6 +1,6 @@
 public class TimeSpace520 : TimeSpaceScript
 {
-    public TimeSpace520() : base(520, "Dust King's Bone")
+    public TimeSpace520() : base(520, LanguageKey.TIMESPACE_520_TITLE)
     {
         Levels(36, 99);
         Start(11, 11);

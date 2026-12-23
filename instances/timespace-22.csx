@@ -1,6 +1,6 @@
 public class TimeSpace22 : TimeSpaceScript
 {
-    public TimeSpace22() : base(22, "A New Companion")
+    public TimeSpace22() : base(22, LanguageKey.TIMESPACE_22_TITLE)
     {
         Levels(32, 99);
         Start(9, 10);

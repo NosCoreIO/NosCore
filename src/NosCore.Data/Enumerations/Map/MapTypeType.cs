@@ -37,6 +37,7 @@ namespace NosCore.Data.Enumerations.Map
         CelestialSpire = 26,
         Act8 = 27,
         Act9 = 28,
-        Act10 = 29
+        Act10 = 29,
+        Act7 = 30
     }
 }

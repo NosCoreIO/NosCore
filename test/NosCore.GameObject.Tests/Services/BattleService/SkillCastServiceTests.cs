@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Mp = 1000;
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _buffs = World.Create<BuffService>();
-            _service = new SkillCastService(World.InventoryService, World.Clock, _gear.Object, _buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()));
+            _service = new SkillCastService(World.InventoryService, World.Clock, Effects.Lasting(_gear.Object), Effects.Held(_buffs, _gear.Object), _buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>()), World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(), new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object);
         }
 
         [TestMethod]
@@ -82,6 +82,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Clock.Advance(Duration.FromSeconds(6));
 
             Assert.AreEqual(SkillCastRefusal.None, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
+        [DataRow(9600, SkillCastRefusal.OnCooldown)]
+        [DataRow(9750, SkillCastRefusal.None)]
+        public async Task ASkillPressedJustBeforeItsCooldownEndsIsCast(int milliseconds, SkillCastRefusal expected)
+        {
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+
+            World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
+
+            Assert.AreEqual(expected, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
+        public async Task PressingEarlyEveryTimeDoesNotQuickenTheAttacks()
+        {
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+            World.Clock.Advance(Duration.FromMilliseconds(9750));
+            await _service.SpendAsync(_session.Character, skill, 0);
+
+            World.Clock.Advance(Duration.FromMilliseconds(9750));
+
+            Assert.AreEqual(SkillCastRefusal.OnCooldown, _service.Check(_session.Character, skill, out _));
         }
 
         [TestMethod]

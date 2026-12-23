@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -73,6 +74,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheMedal)
                 .Then(BankVipCountShouldBe_, 1)
                 .And(MedalCountShouldBe_, 1)
+                .And(TheAlreadyActiveMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -92,6 +94,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private Task UsingTheMedal() =>
             _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));
+
+        private void TheAlreadyActiveMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseTwice },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void CharacterShouldNotHaveBankVip() => BankVipCountShouldBe_(0);
 

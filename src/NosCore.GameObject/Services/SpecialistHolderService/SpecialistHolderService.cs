@@ -59,11 +59,6 @@ public sealed class SpecialistHolderService(IInventoryService inventoryService, 
 
     public SpecialistStoreResult StoreFromEquipment(PlayerComponentBundle character, short cardSlot, short holderSlot)
     {
-        if (character.InExchangeOrShop)
-        {
-            return SpecialistStoreOutcome.Ignored;
-        }
-
         var cardItem = character.Inventory.LoadBySlotAndType(cardSlot, NoscorePocketType.Equipment);
         var holderItem = character.Inventory.LoadBySlotAndType(holderSlot, NoscorePocketType.Equipment);
         if (cardItem?.ItemInstance is not SpecialistInstance card

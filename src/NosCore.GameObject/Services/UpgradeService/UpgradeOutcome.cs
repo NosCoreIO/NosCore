@@ -22,5 +22,8 @@ public enum UpgradeOutcome
     Failure,
     Fixed,
     ProtectedSave,
+
+    // A failure that takes the gold and the scroll but leaves the materials.
+    MaterialsSpared,
     Destroyed,
 }

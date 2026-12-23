@@ -10,6 +10,9 @@ namespace NosCore.GameObject.Services.BattleService
 
         public Duration? CommittedCooldown { get; set; }
 
+        // Whoever this cast hit gave it back at once.
+        public bool IsCooldownForgiven { get; set; }
+
         public required SkillDto Skill { get; set; }
     }
 }

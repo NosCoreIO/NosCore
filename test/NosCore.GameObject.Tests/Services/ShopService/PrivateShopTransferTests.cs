@@ -7,9 +7,11 @@
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.DignityService;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -17,9 +19,11 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShopService;
+using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
 using Moq;
 using NosCore.Algorithm.ShellService;
@@ -27,7 +31,6 @@ using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.UpgradeService;
 using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.Tests.Shared;
@@ -58,8 +61,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private readonly Dictionary<short, Guid> _ownerInstances = new();
         private Exception _buyFailure;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
-        private IDao<IItemInstanceDto?, Guid> _itemInstanceDao;
-        private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
         private Guid _weaponId;
 
         [TestInitialize]
@@ -90,10 +91,6 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
-            _itemInstanceDao = new Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog,
-                World.DbContextBuilder, EntityMapper.Instance);
-            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
 
             _buyer.Character.Gold = 10_000;
             _secondBuyer.Character.Gold = 10_000;
@@ -161,16 +158,16 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             await new Spec("Buying equipment keeps its options")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
                 .WhenAsync(TheBuyerBuysTheWeapon)
-                .ThenAsync(TheBuyersWeaponShouldHaveAnOptionOfValue_Async, 7)
+                .Then(TheBuyersWeaponShouldHaveAnOptionOfValue_, 7)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task BuyingEquipmentWhoseOptionsCannotBeCopiedIsRefused()
+        public async Task ASaleThatCannotBeWrittenIsRefused()
         {
-            await new Spec("Buying equipment whose options cannot be copied is refused")
+            await new Spec("A sale that cannot be written for both characters is refused")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
-                .WhenAsync(TheBuyerBuysTheWeaponButItsOptionsCannotBeCopied)
+                .WhenAsync(TheBuyerBuysTheWeaponButTheSaleCannotBeWritten)
                 .Then(TheBuyerShouldHave_Gold, 10_000L)
                 .And(TheOwnerShouldHave_Gold, 0L)
                 .And(TheOwnerShouldStillHoldTheWeapon)
@@ -181,7 +178,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         [TestMethod]
         public async Task AWeaponTheOwnerGivesUpWhileItsSaleIsWrittenIsNotSoldAsWell()
         {
-            await new Spec("A weapon the owner gives up while its sale is written is not sold as well")
+            await new Spec("A weapon the owner gives up while the buyer waits for the owner is not sold as well")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
                 .WhenAsync(TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp)
                 .Then(TheBuyerShouldHoldNoWeapon)
@@ -302,6 +299,33 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         [TestMethod]
+        public async Task AskingForMoreThanIsLeftShowsWhatIsLeft()
+        {
+            await new Spec("A buyer whose list is older than the last sale is told, and shown what is left")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .AndAsync(AnotherBuyerBuys_FromShopSlot_, (short)2, (short)1)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldBeTold_, Game18NConstString.RemainingItemInsuficiant)
+                .And(TheBuyerShouldSee_LeftOnSlot_, (short)1, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AskingForWhatIsSoldOutShowsWhatIsLeft()
+        {
+            await new Spec("A buyer asking for something sold meanwhile is told so, and shown what is left")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .AndAsync(AnotherBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldBeTold_, Game18NConstString.ItemAlreadySold)
+                .And(TheBuyerShouldSee_LeftOnSlot_, (short)1, (short)0)
+                .And(TheBuyerShouldNoLongerSeeSlot_, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TwoBuyersRacingForTheSameStackOnlyOneGetsIt()
         {
             await new Spec("Two buyers racing for the same stack only one gets it")
@@ -348,28 +372,33 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
         }
 
-        private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.InventoryService, World.WorldConfiguration, _items,
-            World.Create<DignityService>(), options ?? _options, _itemInstanceDao, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
-            World.Random.Object);
-
-        private Task TheBuyerBuysTheWeapon() =>
-            Purchases(_options).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
-
-        private Task TheBuyerBuysTheWeaponButItsOptionsCannotBeCopied()
+        private ShopPurchaseService Purchases()
         {
-            var options = new Mock<IShellOptionService>();
-            options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>())).ReturnsAsync(false);
-            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+            World.Inject<IItemGenerationService>(_items);
+            return World.Create<ShopPurchaseService>();
         }
 
-        private Task TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp()
+        private Task TheBuyerBuysTheWeapon() =>
+            Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+
+        private Task TheBuyerBuysTheWeaponButTheSaleCannotBeWritten()
         {
-            var options = new Mock<IShellOptionService>();
-            options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
-                .Callback(() => Assert.IsTrue(_owner.Character.Inventory.TryConsume(
-                    _owner.Character.Inventory[_weaponId], 1)))
-                .ReturnsAsync(true);
-            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+            World.Freeze<Mock<ITransferService>>().Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(),
+                    It.IsAny<TransferOffer>(), It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
+                .ReturnsAsync((List<KeyValuePair<long, IvnPacket>>?)null);
+            return Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+        }
+
+        private async Task TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp()
+        {
+            Task purchase;
+            using (await _owner.PacketLock.AcquireAsync())
+            {
+                purchase = Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
+                Assert.IsTrue(_owner.Character.Inventory.TryConsume(_owner.Character.Inventory[_weaponId], 1));
+            }
+
+            await purchase;
         }
 
         private void TheOwnerShouldStillHoldTheWeapon() =>
@@ -378,11 +407,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private void TheBuyerShouldHoldNoWeapon() =>
             Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == WeaponVNum));
 
-        private async Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value)
+        private void TheBuyersWeaponShouldHaveAnOptionOfValue_(int value)
         {
             var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
             Assert.AreNotEqual(_weaponId, weapon.ItemInstanceId);
-            Assert.AreEqual(value, (await _options.LoadAsync(weapon.ItemInstanceId)).Single().Value);
+            Assert.AreEqual(value, ((IItemWithOptions)weapon.ItemInstance).EquipmentOptions.NotNull().Single().Value);
         }
 
         private Task TheOwnerOpensTheShop() =>
@@ -405,6 +434,22 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 _buyFailure = e;
             }
         }
+
+        private Task AnotherBuyerBuys_FromShopSlot_(short amount, short slot) =>
+            Purchases().BuyAsync(_secondBuyer.Character, _owner.Character.Shop.NotNull(), slot, amount);
+
+        private void TheBuyerShouldBeTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(new SMemoiPacket { Type = SMemoType.FailPlayer, Message = message },
+                _buyer.LastPackets.OfType<SMemoiPacket>().Single());
+
+        private void TheBuyerShouldSee_LeftOnSlot_(short amount, short slot)
+        {
+            var shown = _buyer.LastPackets.OfType<NInvPacket>().Single().Items.NotNull();
+            Assert.AreEqual(amount, shown.Single(i => i?.Slot == slot).NotNull().RareAmount);
+        }
+
+        private void TheBuyerShouldNoLongerSeeSlot_(short slot) =>
+            Assert.IsFalse(_buyer.LastPackets.OfType<NInvPacket>().Single().Items.NotNull().Any(i => i?.Slot == slot));
 
         private void TheBuyerHas_Gold(long gold) => _buyer.Character.Gold = gold;
 

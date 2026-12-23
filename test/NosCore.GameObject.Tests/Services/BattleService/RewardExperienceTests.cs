@@ -4,9 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BattleService.KillRewards;
+using NosCore.GameObject.Messaging.Events;
+using System;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NodaTime;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.MateService;
@@ -56,6 +61,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private readonly Dictionary<long, (long Xp, long JobXp)> _awarded = new();
         private readonly Dictionary<long, long> _heroAwarded = new();
         private readonly Dictionary<long, long> _spAwarded = new();
+        private bool _givesChampionExperience = true;
+        private readonly TaskCompletionSource<PartyKillExperienceElsewhereEvent> _handed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -83,11 +90,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
+            catalog.Setup(c => c.GivesChampionExperience(It.IsAny<short>())).Returns(() => _givesChampionExperience);
             catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _buffs = World.Create<BuffService>();
             World.Inject(catalog.Object);
             World.Inject(progression.Object);
             World.UseReal<IGroupLootService, GroupLootService>();
+            World.UseReal<IMateStatsService, MateStatsService>();
             World.UseReal<IMateProgressionService, MateProgressionService>();
             World.Inject<IBuffService>(_buffs);
             World.HandleKillCreditsInline();
@@ -146,6 +155,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheOwnersExperienceBonusStaysOutOfThePetsShare()
+        {
+            _session.Character.Level = 30;
+            WearBCards(new BCardDto { Type = BCardType.CardType.Item, SubType = 11, FirstData = 100 });
+            var pet = TestMates.Pet(_session.Character.CharacterId, level: 10);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(2000L, _awarded[_session.Character.CharacterId].Item1);
+            Assert.AreEqual(1000 / 16, pet.Experience);
+        }
+
+        [TestMethod]
         public async Task WornGearWithAnExperienceBonusRaisesTheExperience()
         {
             _session.Character.Level = 30;
@@ -183,31 +206,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AFameBonusRaisesTheReputationEarned()
+        [DataRow((byte)20, 100L)]
+        [DataRow((byte)0, 200L)]
+        public async Task ChampionExperienceShrinksWithTheChampionLevelGap(byte monsterHeroLevel, long expected)
         {
             _session.Character.Level = 30;
             _session.Character.JobLevel = 30;
-            var before = _session.Character.Reputation;
-            WearBCards(new BCardDto { Type = BCardType.CardType.FameAndHeroXp, SubType = 11, FirstData = 20 });
+            _session.Character.HeroLevel = 27;
+            _monster.NpcMonster.HeroLevel = monsterHeroLevel;
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual(before + 12, _session.Character.Reputation);
+            Assert.AreEqual(expected, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]
-        public async Task AKillThatRaisesTheReputationIconShowsItToTheOthers()
+        public async Task AMapWithoutChampionExperienceGivesOnlyTheOtherKinds()
         {
+            _givesChampionExperience = false;
             _session.Character.Level = 30;
             _session.Character.JobLevel = 30;
-            _session.Character.Reputation = 45;
-            _session.Character.MapInstance.LastPackets.Clear();
 
             await KillAsync((_session, 100));
 
-            var shown = _session.Character.MapInstance.LastPackets.OfType<InPacket>()
-                .Single(packet => packet.VisualId == _session.Character.VisualId);
-            Assert.AreEqual((short)_session.Character.ShownIcon, shown.InCharacterSubPacket.NotNull().ReputIco);
+            Assert.AreEqual(0L, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AnExperienceBonusMultipliesTheHeroExperienceBonus()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            WearBCards(new BCardDto { Type = BCardType.CardType.Item, SubType = 11, FirstData = 10 },
+                new BCardDto { Type = BCardType.CardType.FameAndHeroXp, SubType = 21, FirstData = 50 });
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(330L, _heroAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1100L, 110L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]
@@ -277,15 +315,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AHeroLevelCharacterKeepsTheWholeJobExperience()
+        [DataRow((byte)69, (byte)0, 10L)]
+        [DataRow((byte)69, (byte)1, 10L)]
+        [DataRow((byte)70, (byte)0, 100L)]
+        [DataRow((byte)70, (byte)1, 100L)]
+        public async Task AMonsterOfLevelSeventyOrMoreKeepsItsWholeJobExperience(byte monsterLevel, byte heroLevel, long jobExperience)
         {
-            _session.Character.Level = 40;
+            _monster.NpcMonster.Level = monsterLevel;
+            _session.Character.Level = 90;
             _session.Character.JobLevel = 40;
-            _session.Character.HeroLevel = 1;
+            _session.Character.HeroLevel = heroLevel;
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual((100L, 100L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual((100L, jobExperience), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]
@@ -298,10 +341,71 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             other.Character.Level = 33;
             other.Character.JobLevel = 33;
 
-            await KillAsync((_session, 60), (other, 40));
+            await KillAsync((_session, 90), (other, 10));
 
             Assert.AreEqual((476L, 47L), _awarded[_session.Character.CharacterId]);
             Assert.AreEqual((523L, 52L), _awarded[other.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        [DataRow(89, 11, 0, 500L, 50L)]
+        [DataRow(33, 33, 34, 700L, 70L)]
+        [DataRow(90, 10, 0, 333L, 33L)]
+        [DataRow(50, 0, 50, 500L, 50L)]
+        public async Task MembersWhoEachDealATenthOfTheHpAndMoreRaiseThePartysExperience(int first, int second, int third,
+            long experience, long jobExperience)
+        {
+            var sessions = new[] { _session, await World.CreateSessionAsync(), await World.CreateSessionAsync() };
+            JoinGroup(sessions);
+            foreach (var member in sessions)
+            {
+                member.Character.Level = 30;
+                member.Character.JobLevel = 30;
+            }
+
+            await KillAsync((sessions[0], first), (sessions[1], second), (sessions[2], third));
+
+            foreach (var member in sessions)
+            {
+                Assert.AreEqual((experience, jobExperience), _awarded[member.Character.CharacterId]);
+            }
+        }
+
+        [TestMethod]
+        public async Task AMemberInAnotherRoomOfTheTimeSpaceEarnsTheirShare()
+        {
+            var elsewhere = await CreateMemberElsewhereAsync(sameTimeSpace: true);
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((500L, 50L), _awarded[_session.Character.CharacterId]);
+            var handed = await _handed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.AreEqual((elsewhere.Character.CharacterId, 0.5, true), (handed.Character.CharacterId, handed.Share, handed.LandedFirst));
+            await World.Create<KillExperienceService>().AwardMemberAsync(handed.Character, handed.Mob, handed.Share, handed.LandedFirst);
+            Assert.AreEqual((500L, 50L), _awarded[elsewhere.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AFallenMemberInAnotherRoomOfTheTimeSpaceTakesTheirShareButEarnsNothing()
+        {
+            var elsewhere = await CreateMemberElsewhereAsync(sameTimeSpace: true);
+            elsewhere.Character.Hp = 0;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((500L, 50L), _awarded[_session.Character.CharacterId]);
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => _handed.Task.WaitAsync(TimeSpan.FromMilliseconds(200)));
+        }
+
+        [TestMethod]
+        public async Task AMemberOutsideTheTimeSpaceNeitherCountsNorEarns()
+        {
+            await CreateMemberElsewhereAsync(sameTimeSpace: false);
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+            await Assert.ThrowsExactlyAsync<TimeoutException>(() => _handed.Task.WaitAsync(TimeSpan.FromMilliseconds(200)));
         }
 
         [TestMethod]
@@ -331,7 +435,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             sp.Setup(s => s.GetJobExperienceDivisor(It.IsAny<byte>())).Returns(4);
             _service = World.Create<RewardService>();
             WearSpecialist();
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
 
             await KillAsync((_session, 100));
 
@@ -396,6 +500,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 member.Character.JoinGroup(group);
             }
+        }
+
+        private async Task<ClientSession> CreateMemberElsewhereAsync(bool sameTimeSpace)
+        {
+            var member = await World.CreateSessionAsync();
+            JoinGroup(_session, member);
+            foreach (var character in new[] { _session.Character, member.Character })
+            {
+                character.Level = 30;
+                character.JobLevel = 30;
+            }
+
+            var here = _session.Character.MapInstanceId;
+            var other = World.GetBaseMap(TestWorld.ShopMapId).MapInstanceId;
+            await World.MapChangeService.ChangeMapInstanceAsync(member, other, 1, 1);
+            World.Freeze<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.AreInOneRun(here, other)).Returns(sameTimeSpace);
+            World.Inject(new InlineGameEvents<PartyKillExperienceElsewhereEvent>(handed =>
+            {
+                _handed.TrySetResult(handed);
+                return Task.CompletedTask;
+            }).Object);
+            World.UseReal<IKillExperienceService, KillExperienceService>();
+            _service = World.Create<RewardService>();
+            return member;
         }
 
         private void WearBCards(params BCardDto[] bCards)

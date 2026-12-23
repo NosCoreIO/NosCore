@@ -20,7 +20,7 @@ namespace NosCore.Database.Entities
             RecipeItem = new HashSet<RecipeItem>();
         }
 
-        public byte Amount { get; set; }
+        public short Amount { get; set; }
 
         // Traded in the NPC's exchange window rather than made in its production window.
         public bool IsExchange { get; set; }

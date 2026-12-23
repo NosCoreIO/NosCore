@@ -71,9 +71,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         private ClientSession Session;
         private Mock<IMapChangeService> MapChangeService;
         private Mock<IChannelService> ChannelService;
-        private Mock<ISkillService> SkillService;
         private Mock<IBuffService> BuffService;
-        private Mock<IQuestService> QuestService;
+        private Mock<IStoryScriptService> StoryScriptService;
         private Mock<IRespawnService> RespawnService;
         private Mock<ILogger<QuestScriptStep>> Logger;
         private Mock<IMinilandRegistry> Minilands;
@@ -89,9 +88,9 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             MapChangeService = World.Freeze<Mock<IMapChangeService>>();
             ChannelService = World.Freeze<Mock<IChannelService>>();
-            SkillService = World.Freeze<Mock<ISkillService>>();
+            World.Freeze<Mock<ISkillService>>();
             BuffService = World.Freeze<Mock<IBuffService>>();
-            QuestService = World.Freeze<Mock<IQuestService>>();
+            StoryScriptService = World.Freeze<Mock<IStoryScriptService>>();
             RespawnService = World.Freeze<Mock<IRespawnService>>();
             Logger = World.Freeze<Mock<ILogger<QuestScriptStep>>>();
             Minilands = World.Freeze<Mock<IMinilandRegistry>>();
@@ -214,8 +213,8 @@ namespace NosCore.PacketHandlers.Tests.Game
             Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
                 .ReturnsAsync(new List<MailData>
                 {
-                    new() { MailId = 1, MailDto = new MailDto { ReceiverId = character.CharacterId, ItemInstanceId = Guid.NewGuid() } },
-                    new() { MailId = 2, MailDto = new MailDto { ReceiverId = character.CharacterId } },
+                    new() { MailId = 1, MailDto = new MailDto { MailId = 1, ReceiverId = character.CharacterId, ItemInstanceId = Guid.NewGuid() } },
+                    new() { MailId = 2, MailDto = new MailDto { MailId = 2, ReceiverId = character.CharacterId } },
                 });
         }
 
@@ -263,7 +262,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void QuestScriptShouldNotRun()
         {
-            QuestService.Verify(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
+            StoryScriptService.Verify(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()), Times.Never);
         }
 
         [TestMethod]
@@ -405,16 +404,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
-        public async Task GameStartShouldLoadSkills()
-        {
-            await new Spec("Game start should load skills")
-                .Given(CharacterIsReadyToStart)
-                .WhenAsync(ExecutingGameStart)
-                .Then(SkillServiceShouldBeCalled)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task GameStartSendsOneSkillListWithTheClassAttacksInOrder()
         {
             await new Spec("Game start sends one skill list with the class attacks in order")
@@ -459,6 +448,27 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ACharacterStoredDeadInGlacernonComesBackAtItsCitadel()
+        {
+            await new Spec("A character stored dead in Glacernon enters the world where its side revives, not at its save point")
+                .Given(CharacterIsReadyToStart)
+                .And(CharacterHasZeroHp)
+                .And(TheSavePointIsMap_At_, (short)1, (short)79, (short)116)
+                .And(TheAngelsReviveAtMap_At_, (short)130, (short)39, (short)42)
+                .WhenAsync(ExecutingGameStart)
+                .Then(TheCharacterShouldBeAliveWithOneHpAndMp)
+                .And(TheCharacterShouldEnterMap_At_, (short)130, (short)39, (short)42)
+                .ExecuteAsync();
+        }
+
+        private void TheAngelsReviveAtMap_At_(short mapId, short x, short y)
+        {
+            RespawnService.Setup(s => s.ResolveRevivalMapTypeId(It.IsAny<PlayerComponentBundle>())).Returns(RespawnType.Act4Angel);
+            RespawnService.Setup(s => s.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), RespawnType.Act4Angel))
+                .Returns((mapId, x, y));
+        }
+
         private void TheSavePointIsMap_At_(short mapId, short x, short y) =>
             RespawnService.Setup(s => s.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), It.IsAny<RespawnType?>()))
                 .Returns((mapId, x, y));
@@ -477,11 +487,11 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void TheQuestScriptIsStillRunning()
         {
             ScriptRun = new TaskCompletionSource();
-            QuestService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>())).Returns(ScriptRun.Task);
+            StoryScriptService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>())).Returns(ScriptRun.Task);
         }
 
         private void TheQuestScriptFails() =>
-            QuestService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()))
+            StoryScriptService.Setup(s => s.RunScriptAsync(It.IsAny<PlayerComponentBundle>()))
                 .ThrowsAsync(new InvalidOperationException("script data missing"));
 
         private void StartingTheGame() => GameStart = Handler.ExecuteAsync(new GameStartPacket(), Session);
@@ -497,7 +507,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         private async Task GameStartShouldFinishAsync()
         {
             await GameStart.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.IsTrue(Session.GameStarted);
+            Assert.IsTrue(Session.IsInGame);
         }
 
         private void AnErrorShouldBeLogged() =>
@@ -511,18 +521,16 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void GameAlreadyStarted()
         {
-            Session.GameStarted = true;
+            Session.Life.TryFire(SessionTrigger.StartGame);
         }
 
         private void NoCharacterSelected()
         {
-            Session.GameStarted = false;
-            Session.HasSelectedCharacter = false;
+            Session = World.SignInAgain(Session);
         }
 
         private void CharacterIsReadyToStart()
         {
-            Session.GameStarted = false;
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
         }
 
@@ -631,12 +639,12 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void GameStartedShouldBeFalse()
         {
-            Assert.IsFalse(Session.GameStarted);
+            Assert.IsFalse(Session.IsInGame);
         }
 
         private void GameStartedShouldBeTrue()
         {
-            Assert.IsTrue(Session.GameStarted);
+            Assert.IsTrue(Session.IsInGame);
         }
 
         private void MapChangeShouldNotBeCalled()
@@ -647,11 +655,6 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void MapChangeShouldBeCalled()
         {
             MapChangeService.Verify(x => x.ChangeMapAsync(It.IsAny<ClientSession>()), Times.Once);
-        }
-
-        private void SkillServiceShouldBeCalled()
-        {
-            SkillService.Verify(x => x.LoadSkill(It.IsAny<PlayerComponentBundle>()), Times.Once);
         }
     }
 }

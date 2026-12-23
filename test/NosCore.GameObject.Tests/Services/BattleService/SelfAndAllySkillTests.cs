@@ -9,16 +9,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -28,7 +25,6 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -47,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ITargetResolver> _targetResolver;
         private Mock<IHitQueue> _hitQueue;
         private Mock<IBuffService> _buffService;
+        private Mock<ICastDelayService> _castDelay;
         private readonly Mock<IRandomProvider> _random = new();
         private GameObject.Services.BattleService.BattleService _service;
         private readonly List<IAliveEntity> _hitEntities = new();
@@ -66,34 +63,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _ally.Character.PositionX = 12;
             _ally.Character.PositionY = 10;
 
-            _skillResolver = new Mock<ISkillResolver>();
-            _targetResolver = new Mock<ITargetResolver>();
-            _hitQueue = new Mock<IHitQueue>();
+            _skillResolver = World.Freeze<Mock<ISkillResolver>>();
+            _targetResolver = World.Freeze<Mock<ITargetResolver>>().WithRealSupport(World);
+            _hitQueue = World.Freeze<Mock<IHitQueue>>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Callback<HitRequest>(r => _hitEntities.Add(r.Target))
                 .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            _buffService = new Mock<IBuffService>();
-            _buffService.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(Array.Empty<BuffInstance>());
-            _service = new GameObject.Services.BattleService.BattleService(
-                _skillResolver.Object,
-                _targetResolver.Object,
-                _hitQueue.Object,
-                new Mock<IGameEventDispatcher>().Object,
-                World.SessionRegistry,
-                World.Clock,
-                new Mock<ICaptureService>().Object,
-                new Mock<ICastDelayService>().Object,
-                _buffService.Object,
-                new SkillCastService(World.InventoryService, World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, _buffService.Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
-                new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
-                new Mock<ISummonService>().Object,
-                new Mock<IFollowUpSkillService>().Object,
-                new Mock<IOnyxDragonService>().Object,
-                new SavedLocationService(_buffService.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>()),
-                new Mock<IBattleStatsProvider>().Object,
-                new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object,
-                _random.Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
+            _buffService = World.Freeze<Mock<IBuffService>>();
+            _castDelay = World.Freeze<Mock<ICastDelayService>>();
+            World.Inject(_random.Object);
+            World.UseReal<ISkillCastService, SkillCastService>()
+                .UseReal<ISavedLocationService, SavedLocationService>();
+            _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
         [TestMethod]
@@ -188,6 +169,54 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnAllyBuffIsRefusedOnAMonsterThatCannotBeStruck()
+        {
+            await new Spec("A monster out of reach of blows, such as one in the middle of a leap, is still no ally")
+                .Given(AMonsterAt_, (short)12, (short)12)
+                .And(TheMonsterCannotBeStruck)
+                .And(TheSkillTargets_WithHitType_, (byte)2, TargetHitType.SingleTargetHit)
+                .WhenAsync(TheCasterCastsItOnTheMonsterAsync)
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReachMonsters_, Array.Empty<int>())
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyBuffIsRefusedOnAPlayerWhoLeavesDuringTheCast()
+        {
+            await new Spec("A friend who left the map before the cast ended gets nothing")
+                .Given(TheAllySkillTakesTimeToCast)
+                .And(TheAllyLeavesTheMapDuringTheCast)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReach_, Array.Empty<string>())
+                .ExecuteAsync();
+        }
+
+        private void TheAllySkillTakesTimeToCast()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: SkillReach.AllySkill,
+                Element: 0, MpCost: 0, BCards: Cards, CastTime: 1));
+        }
+
+        private void TheAllyLeavesTheMapDuringTheCast() =>
+            _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
+                .Callback(() => _ally.Character.MapInstance = World.GetBaseMap(1))
+                .Returns(Task.CompletedTask);
+
+        private void TheMonsterCannotBeStruck()
+        {
+            var monster = _monsters[0];
+            monster.NoAttack = true;
+        }
+
+        private async Task TheCasterCastsItOnTheMonsterAsync() =>
+            _accepted = await _service.Hit(_caster.Character, _monsters[0], new HitArguments { SkillId = 1 });
+
+        [TestMethod]
         public async Task AnAllyBuffLandsOnTheChosenPlayer()
         {
             await new Spec("A skill cast on a friendly player gives that player its cards")
@@ -203,6 +232,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             await new Spec("A skill meant for a friendly player is refused on a monster")
                 .Given(TheSkillTargets_WithHitType_, (byte)2, TargetHitType.SingleTargetHit)
+                .WhenAsync(TheCasterCastsItOn_, "monster")
+                .Then(TheCastShouldBeAccepted_, false)
+                .And(TheCardsShouldReach_, Array.Empty<string>())
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillLandsOnTheChosenPlayer()
+        {
+            await new Spec("A support skill aimed at a selected character, such as Healing, gives a friendly player its cards")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(TheCardsShouldReach_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillChangesTheChosenPlayersBars()
+        {
+            await new Spec("Healing aimed at a friendly player restores that player's HP, not the caster's")
+                .Given(TheTargetedSupportSkill)
+                .WhenAsync(TheCasterCastsItOn_, "ally")
+                .Then(TheSkillsBarsShouldChangeFor_, new[] { "ally" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATargetedSupportSkillCannotBeCastOnAMonster()
+        {
+            await new Spec("A support skill aimed at a selected character is refused on a monster")
+                .Given(TheTargetedSupportSkill)
                 .WhenAsync(TheCasterCastsItOn_, "monster")
                 .Then(TheCastShouldBeAccepted_, false)
                 .And(TheCardsShouldReach_, Array.Empty<string>())
@@ -381,6 +442,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task APetsGroupBuffLandsOnThePetOnce()
+        {
+            await new Spec("A NosMate's skill buffing everyone around lands once on the NosMate and once on each friend in range")
+                .GivenAsync(ThePetOfTheCasterHasAGroupSkill)
+                .WhenAsync(ThePetCastsItOnItself)
+                .Then(TheCardsShouldReach_, new[] { "caster's pet", "caster", "ally" })
+                .And(TheSkillShouldBeShownLandingOn_, new[] { "caster", "ally" })
+                .ExecuteAsync();
+        }
+
+        private async Task ThePetOfTheCasterHasAGroupSkill()
+        {
+            await ThePetOfTheCasterHasATeamSkill();
+            IAliveEntity caster = _pet;
+            _skillResolver.Setup(r => r.Resolve(caster, It.IsAny<long>())).Returns(new SkillInfo(
+                SkillVnum: 754, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleAoeTargetHit, Range: 0, TargetRange: 30, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: Cards));
+        }
+
         private async Task ThePetOfTheCasterHasATeamSkill()
         {
             var pet = TestMates.Pet(_caster.Character.CharacterId);
@@ -498,6 +580,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(TheSkillTeleportsWithinARadiusOf_, 5)
                 .WhenAsync(TheCasterCastsItOn_, "caster")
                 .Then(TheCasterShouldStandAt_, (short)5, (short)7)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuickForwardTeleportJumpsItsFieldsTheWayTheCasterFaces()
+        {
+            await new Spec("Type 83 subtype 3 moves the caster its fields in the direction it faces")
+                .Given(TheCasterStandsAt_Facing_, (short)0, (short)7, (byte)1)
+                .And(TheSkillTeleports_FieldsForward, 4)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCasterShouldStandAt_, (short)4, (short)7)
                 .ExecuteAsync();
         }
 
@@ -733,6 +826,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 }));
         }
 
+        private void TheSkillTeleports_FieldsForward(int fields)
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 1194, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.MeteoriteTeleportTeleportForward.Type(),
+                        SubType = BCardEffect.MeteoriteTeleportTeleportForward.SubType(),
+                        FirstData = fields,
+                    },
+                }));
+        }
+
         private void TheCasterShouldStandAt_(short x, short y)
         {
             Assert.AreEqual(x, _caster.Character.PositionX);
@@ -746,6 +856,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 0, TargetRange: 4, TargetType: targetType,
                 Element: 0, MpCost: 0, BCards: Cards));
+        }
+
+        private void TheTargetedSupportSkill()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 867, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 2, HitType: TargetHitType.SingleTargetHit, Range: 10, TargetRange: 0, TargetType: 0,
+                Element: 0, MpCost: 0, BCards: Cards, Kind: SkillKind.Support));
         }
 
         private void TheSkillAroundTheCasterCarriesAnAmbushOf_(int damage)
@@ -820,6 +939,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
                 .ToList();
             CollectionAssert.AreEquivalent(expected, reached);
+        }
+
+        private void TheSkillsBarsShouldChangeFor_(string[] who)
+        {
+            var reached = _buffService.Invocations
+                .Where(i => i.Method.Name == nameof(IBuffService.ChangeBarsBySkillAsync) && i.Arguments[3] is false)
+                .Select(i => i.Arguments[0] is IAliveEntity entity ? entity.VisualId : -1)
+                .ToList();
+            CollectionAssert.AreEquivalent(who.Select(VisualIdOf).ToList(), reached);
         }
 
         private void NothingShouldBeHit() => Assert.AreEqual(0, _hitEntities.Count);

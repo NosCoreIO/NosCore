@@ -12,7 +12,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 [HandlesBCard(BCardEffect.ElementWaterDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseDamageWaterIncreased)]
 [HandlesBCard(BCardEffect.IncreaseDamageWaterDecreased, Reduces = true)]
-public sealed class WaterElementPoints : IBCardStatEffect
+public sealed class WaterElementPoints : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ElementWater += context.Value;
 }

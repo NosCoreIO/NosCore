@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task<ScriptedInstance?> GetRaidBySealAsync(short sealVNum);
 
+        Task<ScriptedInstance?> GetRaidByAmuletAsync(short amuletVNum);
+
         Task<ScriptedInstanceRun?> InstantiateAsync(ScriptedInstance entrance);
 
         Task<IInstanceScript?> LoadScriptAsync(string script);
@@ -41,6 +43,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IInstanceRunHost host);
 
         ScriptedInstanceRun? GetRun(Guid mapInstanceId);
+
+        bool AreInOneRun(Guid mapInstanceId, Guid otherMapInstanceId);
 
         // The client's id of the time-space whose room this is; null outside a time-space.
         short? TimeSpaceOf(Guid mapInstanceId);

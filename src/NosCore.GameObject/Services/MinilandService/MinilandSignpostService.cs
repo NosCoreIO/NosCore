@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -14,29 +15,27 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
-using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MinilandService;
 
-public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInstanceAccessorService,
-    IMinilandRegistry minilandRegistry, IMapChangeService mapChangeService, IFriendHub friendHub, IClock clock)
+public sealed class MinilandSignpostService(IMapInstanceRegistry mapInstanceRegistry,
+    IMinilandRegistry minilandRegistry, IMapChangeService mapChangeService, IFriendHub friendHub, IClock clock,
+    IMapSpotCatalog mapSpots, ISessionRegistry sessionRegistry)
     : IMinilandSignpostService
 {
-    // The client refuses signposts outside NosVille. It also has a line limiting them to villages, which no
-    // map data marks, so only NosVille takes them here.
-    public const short NosVilleMapId = 1;
-
     // Every signpost in the packet traces shows this dialog and faces this way.
     private const short Dialog = 10000;
     private const byte Direction = 2;
 
     public bool AllowsSignposts(MapInstance map) =>
-        map is { Kind.IsOpenWorld: true, Map.MapId: NosVilleMapId };
+        map is { Kind.IsOpenWorld: true, Map.AllowsSignposts: true };
 
     public Duration? TimeLeft(long ownerId)
     {
@@ -78,9 +77,19 @@ public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInsta
                     await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandIsPrivate));
                     return true;
             }
+
+            if (miniland.IsFull(sessionRegistry))
+            {
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandFull));
+                return true;
+            }
         }
 
-        await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, 5, 8);
+        if (mapSpots.Find(MapSpotType.MinilandArrival) is { } arrival)
+        {
+            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, arrival.MapX, arrival.MapY);
+        }
+
         return true;
     }
 
@@ -95,8 +104,9 @@ public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInsta
     private NpcComponentBundle? FindSignpost(long ownerId)
     {
         var now = clock.GetCurrentInstant();
-        return mapInstanceAccessorService.GetBaseMapById(NosVilleMapId)?
-            .FindNpc(npc => npc.SignpostOwnerId == ownerId && npc.SignpostExpiresAt > now);
+        return mapInstanceRegistry.GetAll().Where(AllowsSignposts)
+            .Select(map => map.FindNpc(npc => npc.SignpostOwnerId == ownerId && npc.SignpostExpiresAt > now))
+            .FirstOrDefault(npc => npc != null);
     }
 
     private async Task<bool> IsFriendAsync(long ownerId, long visitorId) =>

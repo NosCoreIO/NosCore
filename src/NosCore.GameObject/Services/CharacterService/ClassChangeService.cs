@@ -17,14 +17,13 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -32,9 +31,9 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public sealed class ClassChangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILevelService levelService,
+    public sealed class ClassChangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, IPlayerRefreshService playerRefresh,
         IItemGenerationService itemProvider, ISkillService skillService, IVitalityService vitalityService,
-        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IClassChangeService
+        IGameEventDispatcher gameEvents, IPartnerSkillCatalog partnerSkills) : IClassChangeService
     {
         public async Task ChangeClassAsync(ClientSession session, CharacterClassType classType)
         {
@@ -54,7 +53,6 @@ namespace NosCore.GameObject.Services.CharacterService
             character.JobLevel = 1;
             character.JobLevelXp = 0;
             await session.SendPacketAsync(new NpInfoPacket());
-            await session.SendPacketAsync(new PclearPacket());
 
             if (classType == CharacterClassType.Adventurer)
             {
@@ -80,11 +78,6 @@ namespace NosCore.GameObject.Services.CharacterService
                 character.Skills.TryRemove(classSkill, out _);
             }
 
-            // Emptying the list is not enough - the rows behind it survive, and the next login loads
-            // them straight back on top of the new class's. LearnClassSkillsAsync then grants what
-            // the job level allows, and the change has just put that back to 1, so it starts from
-            // the first skill.
-            await skillService.ForgetUnlearnableSkillsAsync(character);
             await skillService.LearnClassSkillsAsync(character);
 
             var itemsToAdd = worldConfiguration.Value.BasicEquipments.TryGetValue(classType.ToString(), out var byOrigin)
@@ -106,22 +99,17 @@ namespace NosCore.GameObject.Services.CharacterService
 
             character = session.Character;
             var titPacket = character.GenerateTit();
-            var statPacket = character.GenerateStat();
-            var eqPacket = character.GenerateEq();
             var effPacket8 = character.GenerateEff(8);
-            var levPacket = levelService.GenerateLev(character);
             var cmodePacket = character.GenerateCMode();
             var msgiPacket = I18NPackets.Msgi(MessageType.Default, Game18NConstString.ClassChanged);
 
             await session.SendPacketAsync(titPacket);
-            await session.SendPacketAsync(statPacket);
-            await mapInstance.SendPacketAsync(eqPacket);
+            await playerRefresh.ShowAsync(character, PlayerChange.Class);
             await mapInstance.SendPacketAsync(effPacket8);
-            await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(character));
-            await session.SendPacketAsync(levPacket);
             await session.SendPacketAsync(cmodePacket);
             await session.SendPacketAsync(msgiPacket);
+            await session.SendPacketsAsync(character.GenerateMateRoster(partnerSkills));
 
             character = session.Character;
             character.QuicklistEntries = new List<QuicklistEntryDto>
@@ -139,13 +127,10 @@ namespace NosCore.GameObject.Services.CharacterService
             };
 
             character = session.Character;
-            var channelId = session.ConnectedChannel.Id;
-            var inPacket = character.GenerateIn("");
             var pidxPacket = group.GeneratePidx(character);
             var effPacket6 = character.GenerateEff(6);
             var effPacket198 = character.GenerateEff(198);
 
-            await mapInstance.SendPacketAsync(inPacket, new EveryoneBut(channelId));
             await mapInstance.SendPacketAsync(pidxPacket);
             await mapInstance.SendPacketAsync(effPacket6);
             await mapInstance.SendPacketAsync(effPacket198);

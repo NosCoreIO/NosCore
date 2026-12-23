@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Dao;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -121,25 +120,10 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
                 .WhenAsync(DroppingTheShellWithMode_, (short)1)
                 .Then(TheEquipmentShouldHave_Options, 1)
+                .And(TheNewOptionsAreItsOwnAndWaitForTheNextSave)
                 .And(TheEquipmentShouldBeBoundWithShellRarity_, (byte)5)
                 .And(TheShellShouldBeGone)
                 .And(Message_ShouldBeSent, Game18NConstString.OptionHasBeenAdded)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AShellWhoseOptionsCannotBeStoredIsKept()
-        {
-            await new Spec("When the shell's options cannot be stored the shell stays in the bag and both keep their options")
-                .Given(AWeaponShellOfRarity_, (short)5)
-                .And(TheShellIsIdentified)
-                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
-                .And(TheEquipmentHasTwoOptions)
-                .And(OptionWritesFail)
-                .WhenAsync(ConfirmingTheShellFailsToStore)
-                .Then(TheShellShouldHave_Options, 1)
-                .And(TheEquipmentShouldHave_Options, 2)
-                .And(TheShellShouldStillBeInTheBag)
                 .ExecuteAsync();
         }
 
@@ -424,14 +408,14 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private void AWeaponShellOfRarity_(short rare) =>
             _shell = ShellTestBench.Shell(_session, 2, 0, ShellType.Full, rare, 60);
 
-        private void TheShellIsIdentified() => _bench.GiveOptions(_shell, (1, 1, 50));
+        private void TheShellIsIdentified() => ShellTestBench.GiveOptions(_shell, (1, 1, 50));
 
         private void A_OfRarity_AndLevel_(ItemType type, short rare, byte level) =>
             _equipment = ShellTestBench.Equipment(_session, 0, type, rare, level);
 
         private void TheEquipmentIsWorn() => _equipment.Type = NoscorePocketType.Wear;
 
-        private void TheEquipmentHasTwoOptions() => _bench.GiveOptions(_equipment, (1, 3, 2), (2, 9, 5));
+        private void TheEquipmentHasTwoOptions() => ShellTestBench.GiveOptions(_equipment, (1, 3, 2), (2, 9, 5));
 
         private void _PearlsInTheInventory(short amount) =>
             _consumable = ShellTestBench.Consumable(_session, 0, ShellTestBench.PearlVNum, ItemEffectType.ShellIdentification, amount);
@@ -477,9 +461,15 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             Assert.IsTrue(_session.LastPackets.OfType<ServerGuriPacket>()
                 .Any(g => g.Type == GuriPacketType.PerfumAndIdentification && g.Argument == 0));
 
-        private void TheShellShouldHave_Options(int count) => Assert.AreEqual(count, _bench.OptionsOf(_shell).Count);
+        private void TheShellShouldHave_Options(int count) => Assert.AreEqual(count, ShellTestBench.OptionsOf(_shell).Count);
 
-        private void TheEquipmentShouldHave_Options(int count) => Assert.AreEqual(count, _bench.OptionsOf(_equipment).Count);
+        private void TheEquipmentShouldHave_Options(int count) => Assert.AreEqual(count, ShellTestBench.OptionsOf(_equipment).Count);
+
+        private void TheNewOptionsAreItsOwnAndWaitForTheNextSave()
+        {
+            Assert.IsTrue(((WearableInstance)_equipment.ItemInstance).HasChangedOptions);
+            Assert.IsTrue(ShellTestBench.OptionsOf(_equipment).All(o => o.WearableInstanceId == _equipment.ItemInstanceId));
+        }
 
         private void PearlsLeftShouldBe_(int count) =>
             Assert.AreEqual(count, _session.Character.Inventory.CountItem(ShellTestBench.PearlVNum));
@@ -493,11 +483,6 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             Assert.AreEqual(_session.Character.CharacterId, equipment.BoundCharacterId);
             Assert.AreEqual(rarity, equipment.ShellRarity);
         }
-
-        private void OptionWritesFail() => _bench.WritesFail = true;
-
-        private Task ConfirmingTheShellFailsToStore() =>
-            Assert.ThrowsExactlyAsync<DaoWriteFailedException>(() => DroppingTheShellWithMode_(1));
 
         private void TheShellShouldStillBeInTheBag() =>
             Assert.IsTrue(_session.Character.Inventory.ContainsKey(_shell.ItemInstanceId));

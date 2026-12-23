@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private MapInstance _room;
         private ScriptedInstanceRun _run;
         private readonly Mock<ISessionGroup> _roomSessions = new();
+        private readonly List<IPacket> _shownBeforeTheScore = [];
 
         private sealed class Script : InstanceScript
         {
@@ -399,9 +400,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheRunShouldNotBeToldTheMissionFailed()
         {
-            var shown = PacketsShownToTheRun().ToList();
-            Assert.IsTrue(shown.OfType<ScoreFailedPacket>().Any());
-            Assert.IsFalse(shown.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.QuickMissionFailed));
+            Assert.IsTrue(_session.LastPackets.OfType<ScoreFailedPacket>().Any());
+            Assert.IsFalse(PacketsShownToTheRun().OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.QuickMissionFailed));
         }
 
         private Task ThePlayerEntersAgain()
@@ -428,10 +428,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheRunShouldBeToldTheMissionFailedBeforeItsScore()
         {
-            var shown = PacketsShownToTheRun().ToList();
-            var failed = shown.FindIndex(p => p is MsgiPacket { Type: MessageType.Notification, Message: Game18NConstString.QuickMissionFailed });
-            var score = shown.FindIndex(p => p is ScoreFailedPacket { EndState: EndStateType.Fail });
-            Assert.IsTrue(failed >= 0 && failed < score);
+            Assert.IsTrue(_shownBeforeTheScore.Any(p => p is MsgiPacket { Type: MessageType.Notification, Message: Game18NConstString.QuickMissionFailed }));
+            Assert.IsTrue(_session.LastPackets.Any(p => p is ScoreFailedPacket { EndState: EndStateType.Fail }));
         }
 
         private void ATimeSpaceWith_LivesAndAnExit(byte lives) =>
@@ -460,6 +458,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             _room = World.CreateTimeSpaceRoom();
             _room.Sessions = _roomSessions.Object;
+            _roomSessions.Setup(g => g.Broadcast(It.IsAny<IPacket[]>())).Returns(Task.CompletedTask).Callback<IPacket[]>(packets =>
+            {
+                if (!_session.LastPackets.OfType<ScoreFailedPacket>().Any())
+                {
+                    _shownBeforeTheScore.AddRange(packets);
+                }
+            });
             var script = new Script(definition, withExit)
             {
                 WonByPickUp = wonByPickUp, SummonsBob = summonsBob, KillsAllInTheFirstRoom = killsAllInTheFirstRoom,

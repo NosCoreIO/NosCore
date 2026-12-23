@@ -18,14 +18,12 @@
     <PackageReference Include="NosCore.Algorithm" />
     <PackageReference Include="NosCore.Networking" />
     <PackageReference Include="NosCore.PathFinder" />
-    <PackageReference Include="Polly" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
-    <PackageReference Include="System.Reactive" />
-    <PackageReference Include="TwoFactorAuth.Net" />
+    <PackageReference Include="Otp.NET" />
+    <PackageReference Include="Stateless" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.RabbitMQ" />
-    <PackageReference Include="WolverineFx.RuntimeCompilation" />
   </ItemGroup>
 
   <ItemGroup>

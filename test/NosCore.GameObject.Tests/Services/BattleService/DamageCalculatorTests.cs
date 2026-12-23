@@ -4,9 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ElementService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.DodgeChanceService;
 using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.MonsterMissChanceService;
 using NosCore.Algorithm.UpgradeBonusService;
 using System;
 using System.Collections.Generic;
@@ -46,6 +48,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         // The dodge formula peaks around multiplier=5 with ~80% dodge chance. With
         // attacker HitRate 0 and defender Dodge 100 → multiplier = 100 / 1 = 100 → clamp 5
         // → chance ≈ 79.6%. Forcing RNG to 0 (roll below chance) produces a miss.
+        private static BCardDto ElementLine(BCardEffect effect, int points) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = points };
+
         [TestMethod]
         public void MissWhenDodgeRollLanding()
         {
@@ -57,6 +62,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(SuPacketHitMode.Miss, result.HitMode);
             Assert.AreEqual(0, result.Damage);
+        }
+
+        [TestMethod]
+        [DataRow(false, (byte)50, 0.20, false)]
+        [DataRow(false, (byte)60, 0.20, true)]
+        [DataRow(false, (byte)80, 0.50, true)]
+        [DataRow(true, (byte)80, 0.50, false)]
+        public void OnlyAMonstersMissChanceGrowsWithTheTargetsLevel(bool attackerIsPlayer, byte targetLevel, double roll, bool misses)
+        {
+            var attacker = StatsBuilder.Default() with { IsPlayer = attackerIsPlayer, Level = 50, HitRate = 100, MinHit = 100, MaxHit = 100 };
+            var target = StatsBuilder.Default() with { Level = targetLevel, DefenceDodge = 100 };
+
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { roll, 1.0 }).Object).Calculate(attacker, target, MeleeSkill);
+
+            Assert.AreEqual(misses, result.HitMode == SuPacketHitMode.Miss);
         }
 
         [TestMethod]
@@ -353,7 +373,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static DamageCalculator Calculator(params double[] rolls) =>
-            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            new(Rng(doubles: rolls, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService());
 
         [TestMethod]
         public void ADefendersChanceToTakeLessDamageCutsTheHitWhenItsRollSucceeds()
@@ -461,11 +481,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(44, 0)]
+        [DataRow(45, 45)]
+        [DataRow(55, 110)]
+        [DataRow(70, 350)]
+        [DataRow(90, 450)]
+        public void AMonsterFromLevel45OnTakesAFlatAmountOffAPlayersHit(int level, int less)
+        {
+            var archer = Player(CharacterClassType.Archer, level, attack: 1000);
+            var target = Chicken() with { Level = level, Morale = level };
+
+            Assert.AreEqual(Hit(archer, target, MeleeSkill) - less, Hit(archer, target with { IsMonster = true }, MeleeSkill));
+        }
+
+        [TestMethod]
+        public void AWeakHitOnAHighLevelMonsterStillScratchesIt()
+        {
+            var archer = Player(CharacterClassType.Archer, 90, attack: 100);
+
+            Assert.IsTrue(Hit(archer, Chicken() with { Level = 90, Morale = 90, IsMonster = true }, MeleeSkill) is >= 1 and <= 5);
+        }
+
+        [TestMethod]
         public void AnAmbushAddsItsDamageToALandedBlow()
         {
             var swordsman = Player(CharacterClassType.Swordsman, 10, attack: 26);
 
             Assert.AreEqual(332, Hit(swordsman, Chicken(), MeleeSkill with { AmbushDamage = 300 }));
+        }
+
+        [TestMethod]
+        public void StoredDamageIsAddedToALandedBlow()
+        {
+            var swordsman = Player(CharacterClassType.Swordsman, 10, attack: 26);
+
+            Assert.AreEqual(1032, Hit(swordsman, Chicken(), MeleeSkill with { StoredDamage = 1000 }));
         }
 
         [TestMethod]
@@ -506,7 +556,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, SealedVesselDamagePercent = 20 };
             Func<CombatStats, int> hit = defender =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService(), new MonsterMissChanceService(), new ElementService())
                     .Calculate(attacker, defender, MeleeSkill).Damage;
 
             var full = hit(StatsBuilder.Default() with { IsMonster = true });
@@ -579,6 +629,61 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(0, 0, 0, 0)]
+        [DataRow(0, 200, 0, 400)]
+        [DataRow(0, 0, 20, 40)]
+        [DataRow(50, 200, 20, 640)]
+        public void ElementPointsAreAddedToTheElementalShare(int rate, int gearPoints, int skillPoints, int expected)
+        {
+            var monster = StatsBuilder.Default() with
+            {
+                HitRate = 100, MinHit = 100, MaxHit = 100, Element = 1, ElementRate = rate, ElementalAttack = gearPoints,
+            };
+            var skill = MeleeSkill with { Element = 1, BCards = [ElementLine(BCardEffect.ElementFireIncreased, skillPoints), ElementLine(BCardEffect.ElementWaterIncreased, 999)] };
+            var water = StatsBuilder.Default() with { Element = 2 };
+            DamageResult Hit(CombatStats attacker, SkillInfo with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object).Calculate(attacker, water, with);
+
+            // ((100 + 100) x rate + points) x 2 against water.
+            Assert.AreEqual(expected, Hit(monster, skill).Damage - Hit(monster, skill with { Element = 0 }).Damage);
+        }
+
+        [TestMethod]
+        [DataRow(true, false, 1, 400)]
+        [DataRow(true, false, 0, 0)]
+        [DataRow(true, true, 1, 0)]
+        [DataRow(false, false, 1, 0)]
+        public void ANeutralSkillCarriesTheFairysElementWithoutItsRate(bool isPlayer, bool isTransformed, int fairyElement, int expected)
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                IsPlayer = isPlayer, IsTransformed = isTransformed, HitRate = 100, MinHit = 100, MaxHit = 100,
+                Element = (byte)fairyElement, ElementRate = 85, ElementalAttack = 200,
+            };
+            var water = StatsBuilder.Default() with { Element = 2 };
+            int Hit(CombatStats with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object).Calculate(with, water, MeleeSkill).Damage;
+
+            Assert.AreEqual(expected, Hit(attacker) - Hit(attacker with { Element = 0 }));
+            Assert.AreEqual(Hit(attacker), Hit(attacker with { ElementRate = 0 }));
+        }
+
+        [TestMethod]
+        [DataRow(true, 0, 260)]
+        [DataRow(false, 0, 0)]
+        [DataRow(true, 2, 0)]
+        public void AMonstersNeutralSkillCarriesItsElementAndRate(bool isMonster, int skillElement, int expected)
+        {
+            var attacker = StatsBuilder.Default() with { IsMonster = isMonster, HitRate = 1000, MinHit = 100, MaxHit = 100, Element = 1, ElementRate = 100 };
+            int Hit(CombatStats with) =>
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
+                    .Calculate(with, StatsBuilder.Default(), MeleeSkill with { Element = (byte)skillElement }).Damage;
+
+            // (100 + 100) x 100% x 1.3 against a neutral target.
+            Assert.AreEqual(expected, Hit(attacker) - Hit(attacker with { Element = 0 }));
+        }
+
+        [TestMethod]
         public void AnArmouredPlayerStillTakesAMonstersElementalShare()
         {
             var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };
@@ -587,8 +692,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             var hit = calc.Calculate(monster, player, MeleeSkill with { Element = 4 });
 
-            // (100 + 100) x 50% x 90% x 3 against the opposite element; the armour soaks the rest.
-            Assert.AreEqual(270, hit.Damage);
+            // (100 + 30 of morale - 10 of level + 100) x 50% x 90% x 3 against the opposite element; the armour
+            // soaks the rest.
+            Assert.AreEqual(297, hit.Damage);
+        }
+
+        [TestMethod]
+        [DataRow((byte)20, 195)]
+        [DataRow((byte)50, 175)]
+        [DataRow((byte)80, 156)]
+        public void AMonstersElementalShareShrinksAsItsTargetsLevelGrows(byte playerLevel, int expected)
+        {
+            var monster = StatsBuilder.Default() with { HitRate = 1000, MinHit = 200, MaxHit = 200, Level = 20, Morale = 20, Element = 1, ElementRate = 50 };
+            var player = StatsBuilder.Default() with { IsPlayer = true, Level = playerLevel, Morale = playerLevel, Defence = 1000 };
+
+            var hit = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object).Calculate(monster, player, MeleeSkill with { Element = 1 });
+
+            Assert.AreEqual(expected, hit.Damage);
         }
 
         [TestMethod]
@@ -652,6 +772,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(97, Hit(Player(CharacterClassType.Mage, 10, attack: 26), Chicken(), basicMagic));
             Assert.AreEqual(32, Hit(Player(CharacterClassType.Swordsman, 10, attack: 26), Chicken(),
                 MeleeSkill with { BCards = basicMagic.BCards }));
+        }
+
+        // A level 90 monster's "melee attack +20 a level" adds 1800 to the hit, and a magic bonus nothing.
+        [TestMethod]
+        [DataRow(21, 1800)]
+        [DataRow(41, 0)]
+        public void AMonstersSkillAddsItsAttackBonus(int subType, int added)
+        {
+            var monster = StatsBuilder.Default() with { Level = 90, Morale = 90, HitRate = 999, MinHit = 700, MaxHit = 700 };
+            var skill = MeleeSkill with
+            {
+                BCards = [new BCardDto { Type = BCardType.CardType.AttackPower, SubType = (byte)subType, FirstData = 20, IsLevelScaled = true }],
+            };
+
+            Assert.AreEqual(Hit(monster, Chicken(), MeleeSkill) + added, Hit(monster, Chicken(), skill));
         }
 
         // Charge Power's "melee attack +250" on a naked level 10 swordsman's basic attack: 26 + 15 + 250 - 18 + 9.
@@ -725,6 +860,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(Hit(archer, Chicken(), MeleeSkill) < 100);
         }
 
+        [TestMethod]
+        [DataRow(CharacterClassType.Swordsman, false, AttackKind.Melee)]
+        [DataRow(CharacterClassType.Swordsman, true, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.Archer, false, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.Archer, true, AttackKind.Melee)]
+        [DataRow(CharacterClassType.Mage, false, AttackKind.Magical)]
+        [DataRow(CharacterClassType.Mage, true, AttackKind.Ranged)]
+        [DataRow(CharacterClassType.MartialArtist, false, AttackKind.Melee)]
+        [DataRow(CharacterClassType.MartialArtist, true, AttackKind.Ranged)]
+        public void ASkillThatFollowsTheClassUsesTheWeaponItIsFiredWith(CharacterClassType attackerClass, bool secondary,
+            AttackKind kind)
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                IsPlayer = true, Class = attackerClass, HitRate = 999, DistanceRate = 999,
+                MinHit = 100, MaxHit = 100, MinDistance = 500, MaxDistance = 500,
+            };
+            var skill = MeleeSkill with { Type = 5, UsesSecondaryWeapon = secondary };
+
+            Assert.AreEqual(kind, DamageCalculator.KindOf(skill, attackerClass));
+            Assert.AreEqual(secondary, Hit(attacker, Chicken(), skill) > 400);
+        }
+
+        // The attack is 77 with the flat 15, so half more adds 38 whatever the target's defence.
+        [TestMethod]
+        [DataRow(18)]
+        [DataRow(60)]
+        public void AnAttackPowerSurgeRaisesTheAttackBeforeTheDefence(int defence)
+        {
+            var swordsman = Player(CharacterClassType.Swordsman, 30, attack: 62);
+            var target = Chicken() with { Defence = defence };
+
+            Assert.AreEqual(Hit(swordsman, target, MeleeSkill) + 38,
+                Hit(swordsman with { AttackPowerChance = [new ChanceDamage(100, 50)] }, target, MeleeSkill));
+        }
+
         // A 70% critical adds 70% of attack less defence, 159, and not of the 29 level gap.
         [TestMethod]
         public void ACriticalHitLeavesTheLevelGapOutOfItsBonus()
@@ -735,6 +906,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
 
             Assert.AreEqual(299, Hit(attacker, Chicken(), MeleeSkill, roll: 0.5));
+        }
+
+        // The lowest roll of a 100 to 1100 weapon is 600 on a critical: (600 + 62 + 15 - 18) x 1.7 + 29.
+        [TestMethod]
+        public void ACriticalHitRollsTheUpperHalfOfTheWeapon()
+        {
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.NextDouble()).Returns(0.5);
+            random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int _) => min);
+            var attacker = Player(CharacterClassType.Swordsman, 30, attack: 62) with
+            {
+                MinHit = 162, MaxHit = 1162, WeaponMinHit = 100, WeaponMaxHit = 1100, CriticalRate = 70,
+            };
+
+            int LowestHit(int criticalChance) => TestDamageCalculator.With(random.Object)
+                .Calculate(attacker with { CriticalChance = criticalChance }, Chicken(), MeleeSkill).Damage;
+
+            Assert.AreEqual(188, LowestHit(criticalChance: 0));
+            Assert.AreEqual(1149, LowestHit(criticalChance: 100));
         }
 
         private static readonly SkillInfo RangedSkill = MeleeSkill with { Type = 1 };
@@ -765,6 +955,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void ARangedHitTwoCellsAwayKeepsItsDamage()
         {
             Assert.AreEqual(Hit(Archer(), Chicken(), RangedSkill), Hit(Archer() with { TargetDistance = 2 }, Chicken(), RangedSkill));
+        }
+
+        [TestMethod]
+        public void AClassSkillFiredWithTheBowAtCloseRangeLosesDamage()
+        {
+            var classSkill = MeleeSkill with { Type = 5 };
+
+            Assert.AreEqual(Hit(Archer() with { TargetDistance = 1 }, Chicken(), RangedSkill),
+                Hit(Archer() with { TargetDistance = 1 }, Chicken(), classSkill));
+        }
+
+        [TestMethod]
+        [DataRow(CharacterClassType.Swordsman)]
+        [DataRow(CharacterClassType.Mage)]
+        public void AClassSkillFiredWithTheSecondaryWeaponAtCloseRangeLosesDamage(CharacterClassType attackerClass)
+        {
+            var shooter = Player(attackerClass, 30, attack: 0) with { MinDistance = 300, MaxDistance = 300, DistanceRate = 999 };
+            var classSkill = MeleeSkill with { Type = 5, UsesSecondaryWeapon = true };
+            var far = Hit(shooter with { TargetDistance = 2 }, Chicken(), classSkill);
+            var gap = 30 - 1;
+
+            Assert.AreEqual((int)Math.Ceiling((far - gap) * 0.7) + gap, Hit(shooter with { TargetDistance = 1 }, Chicken(), classSkill));
         }
 
         [TestMethod]
@@ -818,11 +1030,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             // Sane defaults that produce a hit at parity under the cubic dodge curve
             // (multiplier ≈ 1 → 23% dodge). Per test overrides with `with { ... }`.
             public static CombatStats Default() => new(
-                Level: 10, HeroLevel: 0, Class: CharacterClassType.Adventurer, Morale: 10,
+                Level: 10, Class: CharacterClassType.Adventurer, Morale: 10,
                 MinHit: 10, MaxHit: 10, HitRate: 50, CriticalChance: 0, CriticalRate: 0, MeleeUpgrade: 0,
                 MinDistance: 10, MaxDistance: 10, DistanceRate: 50, DistanceCriticalChance: 0, DistanceCriticalRate: 0, RangedUpgrade: 0,
                 Element: 0, ElementRate: 0, ElementRateSp: 0,
-                Defence: 10, DefenceRate: 10, DistanceDefence: 10, DistanceDefenceRate: 10, MagicDefence: 10,
+                Defence: 10, DistanceDefence: 10, MagicDefence: 10,
                 DefenceDodge: 50, DistanceDefenceDodge: 50, DefenceUpgrade: 0,
                 FireResistance: 0, WaterResistance: 0, LightResistance: 0, DarkResistance: 0);
         }

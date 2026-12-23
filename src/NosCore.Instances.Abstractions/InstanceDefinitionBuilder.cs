@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
 
@@ -27,12 +28,14 @@ namespace NosCore.Instances.Abstractions
         private short _id;
         private string? _label;
         private string? _title;
+        private LanguageKey? _titleKey;
         private byte _levelMinimum;
         private byte _levelMaximum;
         private byte _teamSizeMinimum;
         private byte _teamSizeMaximum;
         private short _startX;
         private short _startY;
+        private DeckArea? _deck;
         private long _gold;
         private decimal _goldPerKill;
         private long? _recordCost;
@@ -47,10 +50,17 @@ namespace NosCore.Instances.Abstractions
         private bool _announcesProtectedNpcFall;
         private bool _usesRaidfPackets;
         private WornRequirement? _requiredWorn;
+        private byte _winsPerDay;
+        private Game18NConstString? _raidName;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
             return new InstanceDefinitionBuilder { _id = id, _label = label, _title = title };
+        }
+
+        public static InstanceDefinitionBuilder Named(short id, LanguageKey title)
+        {
+            return new InstanceDefinitionBuilder { _id = id, _label = title.ToString(), _titleKey = title };
         }
 
         public InstanceDefinitionBuilder ForLevels(byte minimum, byte maximum)
@@ -71,6 +81,12 @@ namespace NosCore.Instances.Abstractions
         {
             _startX = x;
             _startY = y;
+            return this;
+        }
+
+        public InstanceDefinitionBuilder BoardedOn(short x, short y, short width = 1, short height = 1)
+        {
+            _deck = new DeckArea(x, y, width, height);
             return this;
         }
 
@@ -170,6 +186,14 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // Each character may win the raid this many times a day; a lost or abandoned run uses none.
+        public InstanceDefinitionBuilder LimitedToWinsPerDay(byte wins, Game18NConstString? named = null)
+        {
+            _winsPerDay = wins;
+            _raidName = named;
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithBoss(short vNum)
         {
             _bossVNum = vNum;
@@ -264,16 +288,20 @@ namespace NosCore.Instances.Abstractions
                 Id = _id,
                 Label = _label,
                 Title = _title,
+                TitleKey = _titleKey,
                 LevelMinimum = _levelMinimum,
                 LevelMaximum = _levelMaximum,
                 TeamSizeMinimum = _teamSizeMinimum,
                 TeamSizeMaximum = _teamSizeMaximum,
                 StartX = _startX,
                 StartY = _startY,
+                Deck = _deck,
                 MoreStarts = [.. _moreStarts],
                 RequiredItems = [.. _required],
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
                 RequiredWorn = _requiredWorn,
+                WinsPerDay = _winsPerDay,
+                RaidName = _raidName,
                 GiftItems = [.. _gifts],
                 ConsolationItems = [.. _consolations],
                 HelperItems = [.. _helperGifts],

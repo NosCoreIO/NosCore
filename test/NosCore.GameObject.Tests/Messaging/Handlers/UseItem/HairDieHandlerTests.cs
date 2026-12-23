@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -47,19 +48,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await new Spec("Item with an unrelated Effect is a no-op (no color change, item preserved)")
                 .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.Teleport, 0)
                 .And(CharacterHairColorIs_, HairColorType.Black)
-                .WhenAsync(UsingTheItem)
-                .Then(HairColorShouldBe_, HairColorType.Black)
-                .And(ItemStackCountShouldBe_, (short)1)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task VehicledCharacterCannotApplyDye()
-        {
-            await new Spec("Vehicled character returns early without applying the dye")
-                .Given(ItemInInventoryWithEffect_Value_, ItemEffectType.ApplyHairDie, 5)
-                .And(CharacterHairColorIs_, HairColorType.Black)
-                .And(CharacterIsVehicled)
                 .WhenAsync(UsingTheItem)
                 .Then(HairColorShouldBe_, HairColorType.Black)
                 .And(ItemStackCountShouldBe_, (short)1)
@@ -133,8 +121,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void CharacterHairColorIs_(HairColorType color) => _session.Character.HairColor = color;
         private void CharacterHairStyleIs_(HairStyleType style) => _session.Character.HairStyle = style;
-        private void CharacterIsVehicled() => _session.Character.IsVehicled = true;
-
         private async Task UsingTheItem()
         {
             await _handler.HandleRoutedAsync(ItemUse.By(_session, _item, mode: 1));

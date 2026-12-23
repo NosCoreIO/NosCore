@@ -14,8 +14,15 @@ namespace NosCore.GameObject.Ecs.Systems;
 
 public class AmbientEffectSystem
 {
+    // Pulsed every five seconds by a monster a time-space waits for, beside any other effect it plays.
+    public const short ObjectiveMarkEffect = 824;
+    private static readonly Duration ObjectiveMarkDelay = Duration.FromMilliseconds(5000);
+
     private readonly QueryDescription _effectQuery = new QueryDescription()
         .WithAll<EntityIdentityComponent, EffectComponent, HealthComponent>();
+
+    private readonly QueryDescription _objectiveQuery = new QueryDescription()
+        .WithAll<EntityIdentityComponent, ObjectiveMarkComponent, HealthComponent>();
 
     public void TakeDue(MapWorld world, Instant now, List<EffectPacket> due)
     {
@@ -29,6 +36,16 @@ public class AmbientEffectSystem
 
             effect = effect with { LastPlayed = now };
             due.Add(new EffectPacket { EffectType = identity.VisualType, VisualEntityId = identity.VisualId, Id = effect.Effect });
+        }));
+        world.Exclusive(w => w.Query(in _objectiveQuery, (Entity entity, ref EntityIdentityComponent identity, ref ObjectiveMarkComponent mark, ref HealthComponent health) =>
+        {
+            if (!mark.IsObjective || !health.IsAlive || now - mark.ObjectiveMarkPlayed < ObjectiveMarkDelay)
+            {
+                return;
+            }
+
+            mark = mark with { ObjectiveMarkPlayed = now };
+            due.Add(new EffectPacket { EffectType = identity.VisualType, VisualEntityId = identity.VisualId, Id = ObjectiveMarkEffect });
         }));
     }
 }

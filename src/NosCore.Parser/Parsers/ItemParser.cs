@@ -84,7 +84,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Flag2, "FLAG", 0, 12, "FLAG bit 11 (set on mounts + raid items + partner equipment)")
                 .Field(x => x.Flag1, "FLAG", 0, 11, "Set on Mysterious Box (1098) only")
                 .Field(x => x.Flag9, "FLAG", 0, 10, "FLAG bit 9 (appears on beads, medals, raid seals)")
-                .Field(x => x.IsWarehouse, "FLAG", 0, 9, "Miniland object that works as a warehouse")
+                .Field(x => x.IsWarehouse, chunk => chunk["FLAG"][0][8] == "1" && chunk["FLAG"][0][9] == "1",
+                    source: "FLAG[6] + FLAG[7]", description: "Miniland object that opens a warehouse; the Tree House sets FLAG[7] alone")
                 .Field(x => x.IsMinilandActionable, "FLAG", 0, 8, "Miniland-actionable object")
                 .Field(x => x.IsTradable, "FLAG", 0, 7, s => s == "0", "Inverted: 1 = no trading. Gates the trade window, private shops and the family warehouse; the client itself refuses such an item in the trade and private shop windows")
                 .Field(x => x.IsDroppable, "FLAG", 0, 6, s => s == "0", "Inverted: 1 = cannot be put down on the ground")
@@ -102,13 +103,13 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.HiddenTimeSpaceMapId, chunk => ImportHiddenTimeSpaceMapId(chunk),
                     source: "DATA[5] on hidden time-space stones", description: "Map whose energy field the stone rises on")
                 .Field(x => x.FireResistance, chunk => ImportResistance(chunk, ElementType.Fire),
-                    source: "DATA[7] or DATA[15]", description: "Fire resistance; SP uses DATA[15], others DATA[7]")
+                    source: "DATA[7] or DATA[15]", description: "Fire resistance; DATA[7] on fashion pieces, DATA[15] on specialist cards")
                 .Field(x => x.DarkResistance, chunk => ImportResistance(chunk, ElementType.Dark),
-                    source: "DATA[11] or DATA[18]", description: "Dark resistance; SP uses DATA[18]")
+                    source: "DATA[11] or DATA[18]", description: "Dark resistance; DATA[11] on fashion pieces, DATA[18] on specialist cards")
                 .Field(x => x.LightResistance, chunk => ImportResistance(chunk, ElementType.Light),
-                    source: "DATA[9] or DATA[17]", description: "Light resistance; SP uses DATA[17]")
+                    source: "DATA[9] or DATA[17]", description: "Light resistance; DATA[9] on fashion pieces, DATA[17] on specialist cards")
                 .Field(x => x.WaterResistance, chunk => ImportResistance(chunk, ElementType.Water),
-                    source: "DATA[8] or DATA[16]", description: "Water resistance; SP uses DATA[16]")
+                    source: "DATA[8] or DATA[16]", description: "Water resistance; DATA[8] on fashion pieces, DATA[16] on specialist cards")
                 .Field(x => x.Hp, chunk => ImportHp(chunk), source: "DATA[varies]", description: "Hp bonus on equip")
                 .Field(x => x.Mp, chunk => ImportMp(chunk), source: "DATA[varies]", description: "Mp bonus on equip")
                 .Field(x => x.RestoresAllHp, chunk => FullRestorePotions.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var bar) && bar.Hp,
@@ -175,9 +176,9 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.AmmunitionVNum, chunk => ImportAmmunition(chunk),
                     source: "WeaponAmmunition", description: "Box a weapon reloads its ammo from")
                 .Field(x => x.CriticalRate, chunk => ImportCriticalRate(chunk),
-                    source: "DATA[varies]", description: "Critical hit chance")
+                    source: "DATA[7] (weapon)", description: "Extra damage of a critical hit, in percent")
                 .Field(x => x.CriticalLuckRate, chunk => ImportCriticalLuckRate(chunk),
-                    source: "DATA[varies]", description: "Critical luck multiplier")
+                    source: "DATA[6] (weapon)", description: "Critical hit chance, in percent")
                 .Field(x => x.HitRate, chunk => ImportHitRate(chunk),
                     source: "DATA[varies]", description: "Hit rate")
                 .Field(x => x.DamageMaximum, chunk => ImportDamageMaximum(chunk),
@@ -203,6 +204,13 @@ namespace NosCore.Parser.Parsers
         {
             var parser = BuildParser(folder).Build(loggerFactory, logLanguage);
             var items = (await parser.GetDtosAsync()).GroupBy(p => p.VNum).Select(g => g.First()).ToList();
+            var familyManagerItems = FamilyManagerItems.Read(folder + _itemCardDto);
+            foreach (var item in items.Where(s => familyManagerItems.Contains(s.VNum)))
+            {
+                item.Effect = ItemEffectType.NoEffect;
+                item.EffectValue = 0;
+            }
+
             foreach (var item in items)
             {
                 if (item.ItemType != ItemType.Specialist || item.Element != ElementType.Neutral)
@@ -322,6 +330,7 @@ namespace NosCore.Parser.Parsers
                         + (first < 0 ? 1 : 0)),
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided,
+                    IsSecondLevelScaled = EffectValue.IsSecondLevelScaled(int.Parse(chunk["BUFF"][0][4 + 5 * i])),
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(chunk["BUFF"][0][4 + 5 * i]) / 4),
                     ThirdData = (short)(int.Parse(chunk["BUFF"][0][6 + 5 * i]) / 4)
@@ -334,8 +343,15 @@ namespace NosCore.Parser.Parsers
 
         private ItemRow Row(Dictionary<string, string[][]> chunk) => _rows.GetValue(chunk, c => new ItemRow(c));
 
-        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk) =>
-            Convert.ToByte(Row(chunk).Column(l => l.LevelMinimum));
+        // On a box the column is the level of the NosMate a bead releases; other boxes keep something else there
+        // (hours on the Magic Speed Boosters).
+        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk)
+        {
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Box && (BoxItemEffectType)row.Effect != BoxItemEffectType.NosMateBead
+                ? (byte)0
+                : Convert.ToByte(row.Column(l => l.LevelMinimum));
+        }
 
         private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk)
         {
@@ -383,14 +399,17 @@ namespace NosCore.Parser.Parsers
         private short ImportHp(Dictionary<string, string[][]> chunk)
         {
             var row = Row(chunk);
-            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 1) : row.Column(l => l.Hp));
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 1) : IsCookedDish(row) ? "0" : row.Column(l => l.Hp));
         }
 
         private short ImportMp(Dictionary<string, string[][]> chunk)
         {
             var row = Row(chunk);
-            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 2) : row.Column(l => l.Mp));
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 2) : IsCookedDish(row) ? "0" : row.Column(l => l.Mp));
         }
+
+        // A cooked dish names its kind in DATA[10] and keeps recipe values, not HP and MP, in the columns before it.
+        private static bool IsCookedDish(ItemRow row) => row.ItemType == ItemType.Food && row.Data[10] != "0";
 
         // Event foods read 220 then a kind: 1 restores HP, 2 MP, 3 both. Each restores the 1500 its description names.
         private static string EventFoodRestore(ItemRow row, int kind) =>
@@ -526,13 +545,12 @@ namespace NosCore.Parser.Parsers
         private short ImportResistance(Dictionary<string, string[][]> chunk, ElementType element)
         {
             var row = Row(chunk);
-            var sp = row.EquipmentType == EquipmentType.Sp;
             return Convert.ToInt16(element switch
             {
-                ElementType.Fire => row.Data[sp ? 15 : 7],
-                ElementType.Light => row.Data[sp ? 17 : 9],
-                ElementType.Water => row.Data[sp ? 16 : 8],
-                ElementType.Dark => row.Data[sp ? 18 : 11],
+                ElementType.Fire => row.Column(l => l.FireResistance),
+                ElementType.Water => row.Column(l => l.WaterResistance),
+                ElementType.Light => row.Column(l => l.LightResistance),
+                ElementType.Dark => row.Column(l => l.DarkResistance),
                 _ => "0"
             });
         }
@@ -587,6 +605,10 @@ namespace NosCore.Parser.Parsers
             public int? ReputationMinimum { get; init; }
             public int? MaxCellonLvl { get; init; }
             public int? MaxCellon { get; init; }
+            public int? FireResistance { get; init; }
+            public int? WaterResistance { get; init; }
+            public int? LightResistance { get; init; }
+            public int? DarkResistance { get; init; }
             public int? MinilandObjectPoint { get; init; }
             public int? Width { get; init; }
             public int? Height { get; init; }
@@ -603,13 +625,12 @@ namespace NosCore.Parser.Parsers
 
             private static readonly Dictionary<ItemType, DataLayout> ByType = new()
             {
-                [ItemType.Weapon] = new() { LevelMinimum = 2, DamageMinimum = 3, DamageMaximum = 4, HitRate = 5, CriticalLuckRate = 6, BasicUpgrade = 10 },
-                [ItemType.Armor] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, DistanceDefenceDodge = 6, CriticalRate = 7, BasicUpgrade = 10 },
-                [ItemType.Fashion] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6 },
+                [ItemType.Weapon] = new() { LevelMinimum = 2, DamageMinimum = 3, DamageMaximum = 4, HitRate = 5, CriticalLuckRate = 6, CriticalRate = 7, BasicUpgrade = 10 },
+                [ItemType.Armor] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, DistanceDefenceDodge = 6, BasicUpgrade = 10 },
+                [ItemType.Fashion] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, FireResistance = 7, WaterResistance = 8, LightResistance = 9, DarkResistance = 11 },
                 [ItemType.Jewelery] = Jewel,
-                [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, LevelJobMinimum = 20, ReputationMinimum = 21 },
+                [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, FireResistance = 15, WaterResistance = 16, LightResistance = 17, DarkResistance = 18, LevelJobMinimum = 20, ReputationMinimum = 21 },
                 [ItemType.Box] = new() { LevelMinimum = 4, Effect = 2, EffectValue = 3 },
-                [ItemType.Event] = new() { EffectValue = 7 },
                 [ItemType.Food] = Consumable,
                 [ItemType.Potion] = Consumable,
                 [ItemType.Snack] = Consumable,
@@ -660,7 +681,11 @@ namespace NosCore.Parser.Parsers
                 _ => ItemEffectValues.ByVNum.GetValueOrDefault(item.VNum, item.EffectValue),
             };
 
-            item.Element = ItemElements.ByVNum.GetValueOrDefault(item.VNum, item.Element);
+            if (ItemElements.ByVNum.TryGetValue(item.VNum, out var element))
+            {
+                item.Element = element;
+                item.SecondaryElement = ElementType.Neutral;
+            }
 
             item.Effect = ItemEffects.ByVNum.TryGetValue(item.VNum, out var effect) ? effect
                 : item.ItemType == ItemType.Box && item.ItemSubType == 3 ? ItemEffectType.BoxEffect
@@ -678,60 +703,21 @@ namespace NosCore.Parser.Parsers
                 _ => (MinigameType)((byte)item.EquipmentSlot / 3),
             };
 
-            // Each stone's description names the cards it perfects. None names Jajamaru or Chicken,
-            // so their stones are unconfirmed.
-            item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : item.Morph switch
+            if (MinigameRequirements.ByVNum.TryGetValue(item.VNum, out var requirement))
             {
-                2 or 6 or 9 or 12 => MaterialType.SmallRubyOfCompletion,
-                3 or 4 or 14 => MaterialType.SmallSapphireOfCompletion,
-                5 or 11 or 15 => MaterialType.SmallObsidianOfCompletion,
-                7 or 8 or 10 or 13 => MaterialType.SmallTopazOfCompletion,
-                17 or 18 or 19 => MaterialType.RubyOfCompletion,
-                20 or 21 or 22 => MaterialType.SapphireOfCompletion,
-                23 or 24 or 25 => MaterialType.ObsidianOfCompletion,
-                26 or 27 or 28 => MaterialType.TopazOfCompletion,
-                _ => MaterialType.None,
-            };
+                item.LevelMinimum = requirement.Level;
+                item.ReputationMinimum = (byte)requirement.Reputation;
+            }
 
-            item.UseSound = item.EffectValue switch
-            {
-                _ when item.Effect != ItemEffectType.PlayEffect => 0,
-                859 => 1343,
-                860 or 861 => 1344,
-                875 => 1558,
-                876 => 1559,
-                877 or 878 => 1560,
-                879 or 880 => 1561,
-                _ => 0,
-            };
+            item.PerfectionMaterial = item.ItemType != ItemType.Specialist ? MaterialType.None : PerfectionStones.ByMorph.GetValueOrDefault(item.Morph, MaterialType.None);
+
+            item.UseSound = item.Effect == ItemEffectType.PlayEffect ? PlayEffectSounds.ByEffect.GetValueOrDefault(item.EffectValue) : (short)0;
 
             item.EquipmentSlot = ItemSlots.ByVNum.GetValueOrDefault(item.VNum, item.EquipmentSlot);
 
-            // These items leave their BUFF row empty, so the card they grant is declared here.
-            short grantedCard = item.Effect switch
-            {
-                ItemEffectType.SpeedBooster => 336,
-                ItemEffectType.AncelloansBlessing => 121,
-                ItemEffectType.GuardianAngelsBlessing => 122,
-                // Every client language names this item and card 484 alike.
-                ItemEffectType.EreniasBlessing => 484,
-                ItemEffectType.HeatResistance => 340,
-                ItemEffectType.FairyBooster => 131,
-                // Each wing design's effect, as its item description lists it, is the card named after those wings.
-                ItemEffectType.ChangeSpecialistWings => item.EffectValue switch
-                {
-                    6 => 387,
-                    7 => 395,
-                    8 => 396,
-                    9 => 397,
-                    10 => 398,
-                    11 => 410,
-                    12 => 411,
-                    13 => 444,
-                    _ => 0
-                },
-                _ => 0
-            };
+            var grantedCard = item.Effect == ItemEffectType.ChangeSpecialistWings
+                ? GrantedCards.ByWingDesign.GetValueOrDefault(item.EffectValue)
+                : GrantedCards.ByEffect.GetValueOrDefault(item.Effect);
             if (grantedCard != 0 && item.BCards?.Any(b => b.Type == BCardType.CardType.Buff) != true)
             {
                 item.BCards = [.. item.BCards ?? [], new BCardDto

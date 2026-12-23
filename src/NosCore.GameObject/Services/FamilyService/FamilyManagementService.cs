@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.FamilyUpgradeService;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyMemberRank = NosCore.Data.Enumerations.Family.FamilyMemberRank;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
@@ -26,27 +27,29 @@ using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.ServicePriceService;
+
 namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyManagementService(IFamilyService familyService, IPubSubHub pubSubHub,
         IFamilyExperienceService familyExperienceService, ISessionRegistry sessionRegistry,
-        IFamilyLogService familyLogService, IFamilyContributionService familyContributionService) : IFamilyManagementService
+        IFamilyLogService familyLogService, IFamilyContributionService familyContributionService,
+        IFamilyUpgradeService familyUpgradeService, IServicePriceCatalog prices) : IFamilyManagementService
     {
         private const int MessageMaxLength = 255;
-        private const long CreationPrice = 200000;
         private const int FoundingMembers = 3;
-        private const byte MaxSize = 50;
         private const byte NameMinLength = 3;
         private const byte NameMaxLength = 14;
 
         public async Task ChangeAuthorityAsync(ClientSession session, string? characterName, FamilyAuthority authority)
         {
-            if (session.Character.Family == null || string.IsNullOrWhiteSpace(characterName))
+            if (session.Character.Family is not { } family || string.IsNullOrWhiteSpace(characterName))
             {
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             if (target == null || await ChangeAuthorityAsync(session, target.CharacterId, authority) == FamilyAuthorityChange.NotInFamily)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
@@ -99,7 +102,7 @@ namespace NosCore.GameObject.Services.FamilyService
                     changed.CharacterIds.Add(session.Character.CharacterId);
                 }
 
-                await pubSubHub.SendMessageAsync(changed);
+                await pubSubHub.AnnounceAsync(changed);
             }
 
             return result;
@@ -107,7 +110,7 @@ namespace NosCore.GameObject.Services.FamilyService
         // The master refused what this session's copy of the family allowed, so the copy is behind:
         // every session holding one reloads it and shows the ranks as they are stored.
         private Task ReloadAsync(ClientSession session, Family family) =>
-            pubSubHub.SendMessageAsync(new FamilyChangedData
+            pubSubHub.AnnounceAsync(new FamilyChangedData
             {
                 FamilyId = family.FamilyId,
                 CharacterIds = { session.Character.CharacterId }
@@ -155,12 +158,12 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task CreateAsync(ClientSession session, string? name)
         {
             var founders = await GetFoundersAsync(session);
-            if (founders == null || name == null)
+            if (founders == null || name == null || prices.Find(ServicePriceType.FamilyCreation) is not { } price)
             {
                 return;
             }
 
-            if (session.Character.Gold < CreationPrice)
+            if (session.Character.Gold < price.Gold)
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NeedMoneyForFamily));
                 return;
@@ -184,7 +187,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var familyId = await familyService.CreateAsync(name, MaxSize, session.Character.CharacterId,
+            var familyId = await familyService.CreateAsync(name, familyUpgradeService.GetMemberLimit(0), session.Character.CharacterId,
                 founders.Where(s => s.CharacterId != session.Character.CharacterId).Select(s => s.CharacterId));
             if (familyId == null)
             {
@@ -192,13 +195,13 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            await session.Character.SpendGoldAsync(CreationPrice);
+            await session.Character.SpendGoldAsync(price.Gold);
             var created = I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyCreated, 1, name);
             await Task.WhenAll(sessionRegistry.GetSessions(s => s.HasSelectedCharacter).Select(s => s.SendPacketAsync(created)));
 
             var changed = new FamilyChangedData { FamilyId = familyId.Value };
             changed.CharacterIds.AddRange(founders.Select(s => s.CharacterId));
-            await pubSubHub.SendMessageAsync(changed);
+            await pubSubHub.AnnounceAsync(changed);
         }
 
         public async Task OfferDisbandAsync(ClientSession session)
@@ -232,7 +235,7 @@ namespace NosCore.GameObject.Services.FamilyService
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyDisbanded));
             var changed = new FamilyChangedData { FamilyId = family.FamilyId };
             changed.CharacterIds.AddRange(family.Members.Select(s => s.CharacterId));
-            await pubSubHub.SendMessageAsync(changed);
+            await pubSubHub.AnnounceAsync(changed);
         }
 
         private async Task<Family?> GetDisbandableFamilyAsync(ClientSession session)
@@ -310,7 +313,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             family.FamilyMessage = notice;
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 
         public async Task SetDailyMessageAsync(ClientSession session, string? message)
@@ -350,7 +353,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var target = await familyService.FindCharacterAsync(characterName);
+            var target = await familyService.FindMemberAsync(family, characterName);
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (membership == null)
             {
@@ -366,7 +369,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             membership.Rank = rank;
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId, TitledCharacterId = membership.CharacterId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId, TitledCharacterId = membership.CharacterId });
         }
 
         public async Task SetHeadGenderAsync(ClientSession session, GenderType gender)
@@ -391,7 +394,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             family.FamilyHeadGender = gender;
 
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
         }
 }
 }

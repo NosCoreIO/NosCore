@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.ArenaRegisterTalent;
 
-        public bool RequiresNpc => true;
+        public NrunOrigin Origin => NrunOrigin.DialogLine;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
             talentArenaService.RegisterAsync(session, target);

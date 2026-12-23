@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.ServicePriceService;
 using NosCore.GameObject.Services.ShipService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -42,21 +44,17 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
+        IServicePriceCatalog prices,
         IClock clock, TimeProvider time)
-        : ScriptedShipService<FactionType>(Script, scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+        : ScriptedShipService<FactionType>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
             IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";
-        public const long Fare = 50000;
 
         public static readonly TimeSpan BoardingOpenFor = TimeSpan.FromMinutes(20);
 
         // From the moment boarding opens to the moment the ship sails.
         public static readonly TimeSpan CountdownLength = TimeSpan.FromMinutes(25);
-
-        private static readonly (short X, short Y, short Width, short Height) DeckArea = (28, 22, 7, 13);
-
-        private const short LandingSize = 5;
 
         private Instant _openedAt;
         private int _boarding;
@@ -82,6 +80,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
             Volatile.Write(ref _boarding, 0);
         }
 
+        protected override string ScriptOf(FactionType sailing) => Script;
+
         public async Task BoardAsync(ClientSession session)
         {
             var character = session.Character;
@@ -102,12 +102,13 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            if (!await character.CanPayAsync(character.FamilyFare(Fare)))
+            if (prices.Find(ServicePriceType.Act4Ship) is not { } fare
+                || !await character.CanPayAsync(character.FamilyFare(fare.Gold)))
             {
                 return;
             }
 
-            await BoardAsync(session, character.Faction, _openedAt, DeckArea);
+            await BoardAsync(session, character.Faction, _openedAt);
         }
 
         // Passengers who can no longer pay, or have lost their side, are put ashore where they boarded.
@@ -115,14 +116,14 @@ namespace NosCore.GameObject.Services.Act4ShipService
         {
             var character = session.Character;
             if (end != EndStateType.Success || Landing(character.Faction) is not { } landing
-                || !await character.TrySpendGoldAsync(character.FamilyFare(Fare)))
+                || prices.Find(ServicePriceType.Act4Ship) is not { } fare
+                || !await character.TrySpendGoldAsync(character.FamilyFare(fare.Gold)))
             {
                 await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
                 return;
             }
-            var (x, y) = MapInstances.GetBaseMapById(landing.MapId) is { } citadel
-                ? FreeSpot(citadel, (landing.MapX, landing.MapY, LandingSize, LandingSize))
-                : (landing.MapX, landing.MapY);
+
+            var (x, y) = LandingCell(landing);
             if (await channelService.GetChannelHostingAsync(true) is { } act4Channel
                 && await channelService.MoveToMapAsync(session, act4Channel, ItModeType.ShipToAct4, landing.MapId, x, y))
             {

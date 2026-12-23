@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _operation = new SpPerfectionOperation(World.InventoryService, _random.Object,
+            _operation = new SpPerfectionOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new SpPerfectionService(), UpgradeMaterials.Catalog());
             _session.Character.Gold = 10_000_000;
         }

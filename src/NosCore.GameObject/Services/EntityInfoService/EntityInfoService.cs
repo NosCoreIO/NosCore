@@ -4,6 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ShellUpgradeOptionService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.FairyOptionService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,6 +33,9 @@ namespace NosCore.GameObject.Services.EntityInfoService
     //   req_info 1 <characterId>                    -> tc_info for the targeted player
     //   req_info 5 <npcMonsterVNum>                 -> e_info for the NPC monster TEMPLATE
     //                                                   (static catalog lookup, not map-scoped)
+    //   req_info 13 <slot>                         -> pa_suc with the options of that fairy
+    //   req_info 14 <slot>                         -> su_suc with the shell of that gear
+    //   req_info 15 <slot>                         -> zi_suc with the shell options of that gear
     //   req_info 6 <visualType> <visualId>          -> e_info for the LIVE entity on the
     //                                                   current map. TargetVNum is the
     //                                                   VisualType discriminator (1/2/3/…)
@@ -40,7 +48,8 @@ namespace NosCore.GameObject.Services.EntityInfoService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry,
             INpcMonsterCatalog npcMonsters,
-            IGameLanguageLocalizer gameLanguageLocalizer)
+            IGameLanguageLocalizer gameLanguageLocalizer,
+            IShellUpgradeOptionService shellUpgradeOptions)
         : IEntityInfoService
     {
         public async Task SendAsync(ClientSession session, ReqInfoType reqType, long targetVNum, long? mateVNum)
@@ -77,6 +86,38 @@ namespace NosCore.GameObject.Services.EntityInfoService
                     }
                     return;
 
+                case ReqInfoType.FairyOptions:
+                    if (targetVNum is >= 0 and <= short.MaxValue
+                        && session.Character.Inventory.LoadBySlotAndType((short)targetVNum, NoscorePocketType.Equipment)
+                            ?.ItemInstance is WearableInstance fairy && fairy.IsFairy())
+                    {
+                        await session.SendPacketAsync(fairy.GeneratePaSuc());
+                    }
+
+                    return;
+
+                case ReqInfoType.ShellOptions:
+                    if (targetVNum is >= 0 and <= short.MaxValue
+                        && session.Character.Inventory.LoadBySlotAndType((short)targetVNum, NoscorePocketType.Equipment)
+                            ?.ItemInstance is WearableInstance { EquipmentOptions.Count: > 0 } gear)
+                    {
+                        await session.SendPacketAsync(shellUpgradeOptions.GenerateSuSuc(gear));
+                    }
+
+                    return;
+
+                case ReqInfoType.BetOptions:
+                    if (targetVNum is >= 0 and <= short.MaxValue
+                        && session.Character.Inventory.LoadBySlotAndType((short)targetVNum, NoscorePocketType.Equipment)
+                            ?.ItemInstance is WearableInstance
+                        {
+                            Item.EquipmentSlot: EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon or EquipmentType.Armor
+                        } bet)
+                    {
+                        await session.SendPacketAsync(shellUpgradeOptions.GenerateZiSuc(bet));
+                    }
+
+                    return;
                 default:
                     logger.LogWarning(logLanguage[LogLanguageKey.UNHANDLED_REQINFO_TYPE], reqType);
                     return;

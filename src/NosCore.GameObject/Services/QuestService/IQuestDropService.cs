@@ -16,4 +16,7 @@ public interface IQuestDropService
     // collector it fell for.
     IReadOnlyList<(short VNum, PlayerComponentBundle Collector)> RollDrops(IReadOnlyList<PlayerComponentBundle> collectors,
         NpcMonsterDto mob, int dropRate, short? timeSpaceId);
+
+    // Whether the item falls for a collector's open quest, which leaves the monster's ordinary drop of it out.
+    bool ReplacesLoot(IEnumerable<PlayerComponentBundle> collectors, NpcMonsterDto mob, short vNum);
 }

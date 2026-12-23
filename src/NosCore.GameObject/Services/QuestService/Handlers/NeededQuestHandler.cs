@@ -14,22 +14,28 @@ using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.QuestService.Handlers;
 
-// Done once every listed item is carried in its amount; nothing is taken.
+// Talking to the NPC while carrying every listed item in its amount completes the quest; the NPC only looks at
+// them, so nothing is taken.
 [UsedImplicitly]
 public sealed class NeededQuestHandler : ItemQuestHandlerBase
 {
     public override QuestType QuestType => QuestType.Needed;
 
-    public override Task<ItemQuestProgress> OnItemsReceivedAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum)
+    public override Task<ItemQuestProgress> OnNpcDialogRequestedAsync(PlayerComponentBundle character, CharacterQuest quest, short npcVNum)
     {
         var objectives = quest.Quest.QuestObjectives;
-        if (objectives.All(o => o.ItemVNum(QuestType) != vNum))
+        if (objectives.All(o => o.NpcVNum(QuestType) != npcVNum)
+            || objectives.Any(o => o.ItemVNum(QuestType) is not { } item
+                || character.Inventory.CountItem(item) < System.Math.Max(1, quest.RequiredAmount(o))))
         {
             return Task.FromResult(ItemQuestProgress.None);
         }
 
-        var carried = objectives.All(o => o.ItemVNum(QuestType) is { } item
-            && character.Inventory.CountItem(item) >= System.Math.Max(1, quest.RequiredAmount(o)));
-        return Task.FromResult(carried ? ItemQuestProgress.Completed : ItemQuestProgress.None);
+        foreach (var objective in objectives)
+        {
+            quest.ObjectiveProgress[objective.QuestObjectiveId] = quest.RequiredAmount(objective);
+        }
+
+        return Task.FromResult(ItemQuestProgress.Completed);
     }
 }

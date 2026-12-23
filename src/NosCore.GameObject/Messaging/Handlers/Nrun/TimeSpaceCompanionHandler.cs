@@ -4,10 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs;
@@ -31,17 +31,16 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // the player as a partner.
     [UsedImplicitly]
     public sealed class TimeSpaceCompanionHandler(IScriptedInstanceService scriptedInstanceService,
-        IDao<MateDto, long> mateDao, IMateService mateService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog) : INrunEventHandler
+        IMateService mateService, INpcMonsterCatalog npcMonsters,
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService) : INrunEventHandler
     {
-        private const short NewPartnerLoyalty = 3000;
         private const byte JoinedAction = 3;
         private const int JoinedEffect = 198;
         private const byte NpcNameArgument = 8;
 
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GetXCompanion;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
@@ -75,25 +74,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return false;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var partner = mateService.Adopt(new MateDto
             {
                 CharacterId = player.CharacterId,
                 VNum = companion.VNum,
                 MateType = MateType.Partner,
                 Level = monster.Level,
-                Loyalty = NewPartnerLoyalty,
+                Loyalty = loyaltyService.MaxLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            });
-            if (row == null)
-            {
-                return false;
-            }
-
-            var partner = mateService.Adopt(row, monster, player.Mates.Values);
-            partner.Hp = partner.MaxHp;
-            partner.Mp = partner.MaxMp;
+            }, monster, player.Mates.Values);
             player.Mates[partner.MateTransportId] = partner;
 
             await player.SendPacketAsync(new CtlPacket

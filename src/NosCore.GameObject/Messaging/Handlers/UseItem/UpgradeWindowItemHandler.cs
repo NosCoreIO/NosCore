@@ -28,15 +28,17 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var operation = operations.OfType<IItemOpenedUpgradeOperation>()
                 .FirstOrDefault(o => o.IsOpenedBy(item));
-            if (operation is null || evt.ClientSession.Character.InExchangeOrShop)
+            if (operation is null)
             {
                 return Task.CompletedTask;
             }
 
-            npcDialogService.OpenRemotely(evt.ClientSession.Character, operation.Window);
+            npcDialogService.OpenRemotely(evt.ClientSession.Character, operation.Window, item: item);
             return evt.ClientSession.SendPacketAsync(new WopenPacket
             {
                 Type = (WindowType)operation.Kind,
+                Argument = operation.WindowArgument ?? 0,
+                Argument2 = operation.SecondWindowArgument,
             });
         }
     }

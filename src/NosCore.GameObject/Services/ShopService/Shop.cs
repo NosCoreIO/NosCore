@@ -38,6 +38,5 @@ namespace NosCore.GameObject.Services.ShopService
             get => _size ?? ShopItems.Values.Select(s => s.Slot).DefaultIfEmpty().Max() + 1;
             set => _size = value;
         }
-        public I18NString Name { get; set; } = new();
     }
 }

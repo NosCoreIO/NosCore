@@ -23,5 +23,5 @@ public class MatePart(IMateService mateService) : ICharacterPart
     }
 
     public Task SaveAsync(PlayerComponentBundle player) =>
-        mateService.SaveAsync(player.Mates.Values).OrFailAsync("Mate upsert");
+        mateService.SaveAsync(player.CharacterId, player.Mates.Values).OrFailAsync("Mate save");
 }

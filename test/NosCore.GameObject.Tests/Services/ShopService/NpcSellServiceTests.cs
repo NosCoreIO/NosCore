@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Enumerations;
@@ -264,7 +265,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
         private void CharacterIsInShop()
         {
-            Session.Character.InShop = true;
+            Session.Character.Occupation = OccupationState.KeepingShop;
         }
 
         private void CharacterHasTradableItems()

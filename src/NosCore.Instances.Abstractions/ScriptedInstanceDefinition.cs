@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,9 @@ namespace NosCore.Instances.Abstractions
 
     // The area a side starts in, and comes back to, between two opposite corners.
     public record SideBase(Spot From, Spot To);
+
+    // The part of a ship's first room its passengers board on.
+    public record DeckArea(short X, short Y, short Width, short Height);
 
     public enum ObjectiveKind
     {
@@ -46,6 +50,9 @@ namespace NosCore.Instances.Abstractions
 
         // The map id c_map names, when the client knows the room by another id than its grid's.
         public short? ShownMapId { get; init; }
+
+        // The map data lists a map's monsters and NPCs under the id the client is shown.
+        public short InhabitedMapId => ShownMapId ?? VNum;
     }
 
     public record ScriptedInstanceDefinition
@@ -55,6 +62,9 @@ namespace NosCore.Instances.Abstractions
         public string? Label { get; init; }
 
         public string? Title { get; init; }
+
+        // A time-space title differs per client language, so the window resolves it for each viewer.
+        public LanguageKey? TitleKey { get; init; }
 
         public byte LevelMinimum { get; init; }
 
@@ -74,12 +84,20 @@ namespace NosCore.Instances.Abstractions
         public Spot StartOf(int member) =>
             member % (MoreStarts.Count + 1) is var start and > 0 ? MoreStarts[start - 1] : new Spot(StartX, StartY);
 
+        public DeckArea? Deck { get; init; }
+
         public IReadOnlyList<InstanceGift> RequiredItems { get; init; } = [];
 
         // Time-spaces a character has to have cleared before entering this one.
         public IReadOnlyList<short> RequiredTimeSpaces { get; init; } = [];
 
         public WornRequirement? RequiredWorn { get; init; }
+
+        // How many times a day a character may win the raid; 0 when it has no limit.
+        public byte WinsPerDay { get; init; }
+
+        // The client's text for the raid in the daily limit lines; without one they name it by its boss.
+        public Game18NConstString? RaidName { get; init; }
 
         public IReadOnlyList<InstanceGift> GiftItems { get; init; } = [];
 

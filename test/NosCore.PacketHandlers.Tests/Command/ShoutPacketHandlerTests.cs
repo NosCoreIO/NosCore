@@ -61,12 +61,12 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task ShoutingShouldSerializeBothPacketTypes()
+        public async Task TheNoticeIsLeftForEachChannelToWordForItsReaders()
         {
-            await new Spec("Shouting should serialize both say and msg packets")
+            await new Spec("The notice is left for each channel to word for its readers")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(ShoutingMessage)
-                .Then(SerializerShouldBeCalledTwice)
+                .Then(TheNoticeShouldCarryOnlyTheText)
                 .ExecuteAsync();
         }
 
@@ -111,9 +111,11 @@ namespace NosCore.PacketHandlers.Tests.Command
             }, Serialized.OfType<Sayi2Packet>().Single());
         }
 
-        private void SerializerShouldBeCalledTwice()
+        private void TheNoticeShouldCarryOnlyTheText()
         {
-            Serializer.Verify(x => x.Serialize(It.IsAny<IPacket[]>()), Times.Exactly(2));
+            PubSubHub.Verify(x => x.SendMessagesAsync(It.Is<List<IMessage>>(messages =>
+                messages.OfType<AdministratorShoutData>().Single().Message == "Test announcement message")), Times.Once);
+            Serializer.Verify(x => x.Serialize(It.IsAny<IPacket[]>()), Times.Once);
         }
     }
 }

@@ -81,10 +81,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
         private IInstanceScript? _script;
         private List<byte> _brackets = [];
 
-        private ActivityLobby<ClientSession, InstantCombatRoom>? _lobby;
+        private ActivityLobby<long, InstantCombatRoom>? _lobby;
 
-        private ActivityLobby<ClientSession, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
-            () => new ActivityLobby<ClientSession, InstantCombatRoom>(new Activity(this), time));
+        private ActivityLobby<long, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<long, InstantCombatRoom>(new Activity(this), time));
 
         public bool IsRunning => Lobby.IsRunning;
 
@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 return;
             }
 
-            Lobby.TrySignUp(session.Character.CharacterId, session);
+            Lobby.TrySignUp(session.Character.CharacterId, session.Character.CharacterId);
         }
 
         public bool IsSignedUp(ClientSession session) => session.HasPlayerEntity && Lobby.IsSignedUp(session.Character.CharacterId);
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     .Select(chunk => new InstantCombatRoom(g.Key, chunk)));
         }
 
-        private sealed class Activity(InstantCombatService service) : ILobbyActivity<ClientSession, InstantCombatRoom>
+        private sealed class Activity(InstantCombatService service) : ILobbyActivity<long, InstantCombatRoom>
         {
             public TimeSpan SignUpTime => InstantCombatService.SignUpTime;
 
@@ -125,10 +125,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
             public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
 
-            public Task WhileOpenAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt) =>
+            public Task WhileOpenAsync(ActivityLobby<long, InstantCombatRoom> lobby, DateTimeOffset closesAt) =>
                 service.RemindAsync(lobby, closesAt);
 
-            public Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+            public Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants) =>
                 service.MatchAsync(entrants);
 
             public Task<bool> LaunchAsync(InstantCombatRoom room) => service.LaunchAsync(room);
@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         }
 
         // Reminders at 7, 14 and 21 s: none comes less than 7 s before the sign-up closes.
-        private async Task RemindAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt)
+        private async Task RemindAsync(ActivityLobby<long, InstantCombatRoom> lobby, DateTimeOffset closesAt)
         {
             for (var reminder = closesAt - SignUpTime + SignUpReminder; reminder + SignUpReminder <= closesAt; reminder += SignUpReminder)
             {
@@ -185,10 +185,10 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
         }
 
-        private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<long> entrants)
         {
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
-            var signedUp = players.Where(entrants.Contains).ToList();
+            var signedUp = players.Where(s => entrants.Contains(s.Character.CharacterId)).ToList();
             foreach (var session in players.Except(signedUp))
             {
                 await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
@@ -233,14 +233,12 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var requirement = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave);
             var required = requirement?.RequiredDamage ?? 1;
             var gold = requirement?.Gold ?? 0;
-            foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
-                         .Where(s => s.HasPlayerEntity).ToList())
+            await sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId).ForEachPlayerAsync(async (session, character) =>
             {
-                var character = session.Character;
                 if (damageDealt.GetValueOrDefault(character.CharacterId) < required)
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.NotEnoughActionPoints));
-                    continue;
+                    return;
                 }
 
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, wave + 1));
@@ -256,31 +254,24 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     await itemDelivery.DeliverAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount),
                         ItemOverflow.Refuse);
                 }
-            }
+            });
         }
 
-        private async Task TimedOutAsync(ScriptedInstanceRun run)
+        private Task TimedOutAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
         {
-            foreach (var session in run.Players().ToList())
-            {
-                await ReturnAsync(session);
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
-                    MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
-            }
-        }
+            await ReturnAsync(session);
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
+                MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
+        });
 
-        private async Task RewardSurvivorsAsync(ScriptedInstanceRun run)
-        {
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && s.Character.IsAlive).ToList())
-            {
-                await RewardAsync(session.Character);
-            }
-        }
+        private Task RewardSurvivorsAsync(ScriptedInstanceRun run) => run.Players()
+            .Where(s => s.TryGetCharacter(out var player) && player.IsAlive)
+            .ForEachPlayerAsync((_, player) => RewardAsync(player));
 
         public async Task ReturnAsync(ClientSession session)
         {
             await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await mapChangeService.ChangeMapAsync(session, session.Character.MapId, session.Character.MapX,
+            await mapChangeService.BringBackAsync(session, session.Character.MapId, session.Character.MapX,
                 session.Character.MapY);
         }
 
@@ -325,8 +316,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public async Task RewardAsync(PlayerComponentBundle character)
         {
             var gold = rewardService.GetGold(character.Level);
-            character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
-            await character.SendPacketAsync(character.GenerateGold());
+            await character.OnPlayersMapAsync(() =>
+            {
+                character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                return character.SendPacketAsync(character.GenerateGold());
+            });
             var reputation = rewardService.GetReputation(character.Level);
             await character.GainReputationAsync(penaltyService, reputation);
             if (character.Family is { } family)
@@ -335,8 +329,11 @@ namespace NosCore.GameObject.Services.InstantCombatService
             }
 
             var spPoints = rewardService.GetSpAdditionPoints(character.Level);
-            character.AddAdditionalSpPoints(spPoints, worldConfiguration);
-            await character.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            await character.OnPlayersMapAsync(() =>
+            {
+                character.AddAdditionalSpPoints(spPoints, worldConfiguration);
+                return character.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            });
             foreach (var (message, amount) in new[]
                      {
                          (Game18NConstString.VictoryReceivedGold, gold),

@@ -174,9 +174,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
         {
             await messageBus.PublishAsync(new GlacernonRaidWonEvent(host.FamilyId, host.Raid,
                 clock.GetCurrentInstant() - host.StartedAt <= QuickWin, !host.LostSomeone));
-            foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+            await run.Players().ForEachPlayerAsync(async (_, character) =>
             {
-                var character = session.Character;
                 await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
                 {
@@ -187,7 +186,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                             character.CharacterId);
                     }
                 }
-            }
+            });
         }
 
         private async Task ReviveDueAsync(RaidHost host, ScriptedInstanceRun run)
@@ -196,7 +195,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             foreach (var (characterId, at) in host.RevivesAt.Where(s => s.Value <= now).ToList())
             {
                 host.RevivesAt.TryRemove(characterId, out _);
-                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive) is { } session)
                 {
                     run.StoodUp(characterId);
                     await session.Character.ReviveAsync(fully: true);
@@ -207,18 +206,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
-            if (!player.IsAlive)
-            {
-                await player.ReviveAsync(fully: false);
-            }
-
             if (mapSpots.Find(MapSpotType.Act4RaidReturn) is { } spot)
             {
-                await mapChangeService.ChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY);
+                await mapChangeService.BringBackAsync(session, spot.MapId, spot.MapX, spot.MapY);
                 return;
             }
 
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            await mapChangeService.BringBackAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, Act4RaidType raid, Instant openedAt,
@@ -238,6 +232,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             public string Name => Script(Raid);
 
+            // Long enough to pick up what the boss threw, as in a raid opened with a seal.
+            public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - OpenedAt).ToTimeSpan();
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
@@ -252,7 +249,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return Task.CompletedTask;
             }
 
-            public Task TickAsync(ScriptedInstanceRun run) => service.ReviveDueAsync(this, run);
+            // A player down when the boss falls still stands up in time for the loot.
+            public Task HudTickAsync(ScriptedInstanceRun run) =>
+                run.EndState is null or EndStateType.Success ? service.ReviveDueAsync(this, run) : Task.CompletedTask;
         }
     }
 }

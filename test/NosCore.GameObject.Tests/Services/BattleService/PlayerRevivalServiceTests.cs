@@ -12,9 +12,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
@@ -30,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChange;
+        private Mock<ILandOfDeathService> _landOfDeath;
         private PlayerRevivalService _service;
         private int _armedBeforeQuestion;
         private bool _answered;
@@ -39,11 +43,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _session.Character.MapInstance = World.GetBaseMap(1);
+            _session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             var respawn = World.Freeze<Mock<IRespawnService>>();
             respawn.Setup(r => r.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), It.IsAny<RespawnType?>()))
                 .Returns(((short)1, (short)50, (short)60));
+            _landOfDeath = World.Freeze<Mock<ILandOfDeathService>>();
             _service = World.Create<PlayerRevivalService>();
         }
 
@@ -68,6 +73,66 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheQuestionTimesOut)
                 .Then(ThePlayerShouldNotBeSentToTheSavePoint)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnansweredReviveInTheLandOfDeathGoesBackToTheEntrance()
+        {
+            await new Spec("In the Land of Death an unanswered revive question sends the player back to its entrance, not to the save point")
+                .Given(ThePlayerIsDead)
+                .And(ThePlayerIsInTheLandOfDeath)
+                .And(TheReviveQuestionIsAsked)
+                .WhenAsync(TheQuestionTimesOut)
+                .Then(ThePlayerShouldBeSentToTheEntrance)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheTimeoutOfAnEarlierFallLeavesTheNextQuestionOpen()
+        {
+            await new Spec("A player who was revived and fell again keeps the new question for its own thirty seconds")
+                .Given(ThePlayerIsDead)
+                .And(TheReviveQuestionIsAsked)
+                .AndAsync(TheTimeoutIsArmed)
+                .And(ThePlayerStandsUpAndFallsAgainLater)
+                .WhenAsync(TheFirstTimeoutPasses)
+                .Then(ThePlayerShouldStillBeAwaitingAnswer)
+                .ExecuteAsync();
+        }
+
+        private Task TheTimeoutIsArmed() => World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+
+        private void ThePlayerStandsUpAndFallsAgainLater()
+        {
+            World.Clock.AdvanceSeconds(10);
+            _session.Character.StandUp(1, 1);
+            _session.Character.Fall();
+            Assert.IsTrue(_session.Character.TryAskToRevive(World.Clock.GetCurrentInstant()));
+        }
+
+        private async Task TheFirstTimeoutPasses()
+        {
+            World.Clock.AdvanceSeconds(25);
+            await Task.Delay(100);
+        }
+
+        private void ThePlayerShouldStillBeAwaitingAnswer()
+        {
+            Assert.AreEqual(LifeState.AwaitingAnswer, _session.Character.Life);
+            Assert.AreEqual(0, _mapChange.Invocations.Count);
+        }
+
+        private void ThePlayerIsInTheLandOfDeath()
+        {
+            var land = World.GetBaseMap(TestWorld.TestMapId);
+            land.MapInstanceType = MapInstanceType.LodInstance;
+            _session.Character.MapInstance = land;
+        }
+
+        private void ThePlayerShouldBeSentToTheEntrance()
+        {
+            _landOfDeath.Verify(l => l.ReturnToEntranceAsync(_session), Times.Once);
+            Assert.AreEqual(0, _mapChange.Invocations.Count);
         }
 
         [TestMethod]
@@ -153,7 +218,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void ThePlayerAnswers()
         {
-            _session.Character.ReviveAskedAt = default;
+            _session.Character.TryStartReviving();
             _answered = true;
         }
 
@@ -163,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var watch = Stopwatch.StartNew();
 
             World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
-            while (!_answered && _mapChange.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
+            while (!_answered && _mapChange.Invocations.Count == 0 && _landOfDeath.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
             {
                 await Task.Delay(10);
             }

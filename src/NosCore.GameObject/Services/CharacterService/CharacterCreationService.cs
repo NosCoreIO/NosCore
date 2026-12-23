@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.HpService;
+using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -44,26 +45,12 @@ namespace NosCore.GameObject.Services.CharacterService
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
-            ICharacterListService characterList)
+            ICharacterListService characterList, ILevelRequirementService levelRequirementService)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
 
         private readonly WorldConfiguration _worldConfiguration = worldConfiguration.Value;
-
-        private static byte ResolveCreationLevel(CharacterClassType @class, bool allClassAvailable)
-        {
-            if (allClassAvailable && @class != CharacterClassType.Adventurer)
-            {
-                return 80;
-            }
-            return @class switch
-            {
-                CharacterClassType.Adventurer => 1,
-                CharacterClassType.MartialArtist => 81,
-                _ => 56
-            };
-        }
 
         private static StarterOrigin ResolveStarterOrigin(CharacterClassType @class, bool allClassAvailable)
         {
@@ -131,9 +118,16 @@ namespace NosCore.GameObject.Services.CharacterService
             }
         }
 
+        private async Task<bool> IsNameTakenAsync(string name)
+        {
+            var serverId = _worldConfiguration.ServerId;
+            return await characterDao.FirstOrDefaultAsync(s =>
+                (s.Name == name) && (s.State == CharacterState.Active) && (s.ServerId == serverId)) != null;
+        }
+
         public async Task CreateFromJobAsync(ClientSession clientSession, CharacterCreationRequest request)
         {
-            if (clientSession.HasSelectedCharacter)
+            if (!clientSession.IsOnCharacterScreen)
             {
                 return;
             }
@@ -153,10 +147,11 @@ namespace NosCore.GameObject.Services.CharacterService
 
                 if (!_worldConfiguration.AllClassAvailableOnCreate)
                 {
-                    var hasLevel80 = await characterDao.FirstOrDefaultAsync(s =>
-                        (s.Level >= 80) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
+                    var requiredLevel = levelRequirementService.MartialArtistAccountLevel;
+                    var experiencedCharacter = await characterDao.FirstOrDefaultAsync(s =>
+                        (s.Level >= requiredLevel) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
                         (s.State == CharacterState.Active));
-                    if (hasLevel80 == null)
+                    if (experiencedCharacter == null)
                     {
                         return;
                     }
@@ -168,7 +163,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
         public async Task CreateAsync(ClientSession clientSession, CharacterCreationRequest packet)
         {
-            if (clientSession.HasSelectedCharacter)
+            if (!clientSession.IsOnCharacterScreen)
             {
                 return;
             }
@@ -184,13 +179,10 @@ namespace NosCore.GameObject.Services.CharacterService
 
             if (characterName != null && NameRules.HasOnlyAllowedCharacters(characterName))
             {
-                var character = await
-                    characterDao.FirstOrDefaultAsync(s =>
-                        (s.Name == characterName) && (s.State == CharacterState.Active) && (s.ServerId == _worldConfiguration.ServerId));
-                if (character == null)
+                if (!await IsNameTakenAsync(characterName))
                 {
                     var @class = packet.Class;
-                    var level = ResolveCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
+                    var level = levelRequirementService.GetCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
                     var start = respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
                     var chara = new CharacterDto
@@ -248,6 +240,13 @@ namespace NosCore.GameObject.Services.CharacterService
 
                     if (!await StoreAsync(chara, inventory, skillsToAdd))
                     {
+                        // Another channel may have taken the name between the check and the write.
+                        if (await IsNameTakenAsync(characterName))
+                        {
+                            await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
+                            return;
+                        }
+
                         logger.LogError(logLanguage[LogLanguageKey.CHARACTER_NOT_STORED], characterName);
                         await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CreationFailed));
                         return;

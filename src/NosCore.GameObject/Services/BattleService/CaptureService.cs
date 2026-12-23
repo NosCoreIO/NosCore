@@ -4,14 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
-using NosCore.Dao.Interfaces;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -32,26 +34,23 @@ using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.BattleService
 {
-    public sealed class CaptureService(IDao<MateDto, long> mateDao, IMateService mateService,
+    public sealed class CaptureService(IMateService mateService,
         IGameEventDispatcher gameEvents, IClock clock, IRandomProvider random, IHeuristic distanceCalculator,
-        IPartnerSkillCatalog partnerSkillCatalog) : ICaptureService
+        IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService,
+        ILoyaltyService loyaltyService) : ICaptureService
     {
         private const int CaptureHpThresholdPercent = 50;
-        private const int LowLevelCaptureRate = 90;
-        private const int DefaultCaptureRate = 50;
-        private const int LowLevelCutoff = 20;
-        private const byte MateStartLevelOffset = 15;
-        private const short NewPetLoyalty = 3000;
         private const int CaughtEffect = 197;
         private const short CaughtAnimation = 15;
         private const short EscapedAnimation = 16;
 
         public bool IsCaptureSkill(SkillInfo skill) =>
-            HasCaptureBCard(skill);
+            HasCaptureBCard(skill) || Taming(skill) != null;
 
         public async Task<bool> TryCaptureAsync(IAliveEntity caster, IAliveEntity target, SkillInfo skill)
         {
-            if (!HasCaptureBCard(skill) || caster is not PlayerComponentBundle owner)
+            var taming = Taming(skill);
+            if (taming == null && !HasCaptureBCard(skill) || caster is not PlayerComponentBundle owner)
             {
                 return false;
             }
@@ -92,14 +91,17 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            if (!monster.NpcMonster.CanCatch)
+            var canBeCaught = taming == null ? monster.NpcMonster.CanCatch : monster.NpcMonster.BaseStarRating == taming.FirstData;
+            if (!canBeCaught)
             {
-                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotCaptureMonster1));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
+                    taming == null ? Game18NConstString.CanNotCaptureMonster1 : Game18NConstString.MonstersCannotBeTamed));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 return true;
             }
 
-            if (!owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum) && !owner.HasFreePetSlot())
+            var goesToQuest = taming == null && owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum);
+            if (!goesToQuest && !owner.HasFreePetSlot())
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxPets));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
@@ -122,10 +124,10 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            var rate = owner.Level < LowLevelCutoff ? LowLevelCaptureRate : DefaultCaptureRate;
-            if (random.Next(0, 100) >= rate)
+            if (random.Next(0, 100) >= (taming?.SecondData ?? captureRateService.GetCaptureRate(owner.Level)))
             {
-                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureFailed));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
+                    taming == null ? Game18NConstString.CaptureFailed : Game18NConstString.TamingFailed));
                 await monster.MapInstance.SendPacketAsync(Animation(owner, monster, hpPercent, EscapedAnimation));
                 return true;
             }
@@ -141,7 +143,7 @@ namespace NosCore.GameObject.Services.BattleService
             monster.RespawnAt = clock.GetCurrentInstant().Plus(RespawnTiming.For(monster.NpcMonster));
 
             // No catch animation here: the quest's progress, the message and the cancel end the cast.
-            if (owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum))
+            if (goesToQuest)
             {
                 await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: false));
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureSuccessfulQuest));
@@ -150,39 +152,32 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var mate = mateService.Adopt(new MateDto
             {
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonster.NpcMonsterVNum,
                 MateType = MateType.Pet,
-                Level = (byte)Math.Max(1, monster.NpcMonster.Level - MateStartLevelOffset),
-                Loyalty = NewPetLoyalty,
+                Level = captureRateService.GetPetLevel(monster.NpcMonster.Level),
+                Loyalty = loyaltyService.MaxLoyalty,
                 Experience = 0,
                 Hp = monster.NpcMonster.MaxHp,
                 Mp = monster.NpcMonster.MaxMp,
                 IsTeamMember = !owner.Mates.Values.Any(s => s.MateType == MateType.Pet && s.IsTeamMember)
-            });
-            if (row == null)
-            {
-                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
-                await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
-                return true;
-            }
-
-            var mate = mateService.Adopt(row, monster.NpcMonster, owner.Mates.Values);
+            }, monster.NpcMonster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
 
             await owner.SendPacketAsync(new CtlPacket
             {
                 Type = VisualType.Npc, PetId = mate.MateTransportId, Action = 3, Unknown = 0
             });
-            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureSuccessful));
-            await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: true));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default,
+                taming == null ? Game18NConstString.CaptureSuccessful : Game18NConstString.TamingSuccessful));
+            await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: true, Tamed: taming != null));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             if (mate.IsTeamMember)
             {
                 await mate.SpawnAsync(owner, monster.MapInstance, monster.PositionX, monster.PositionY, partnerSkillCatalog);
-                await owner.SendPacketAsync(owner.GeneratePinit());
+                await owner.SendPartyPanelAsync();
                 await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             }
 
@@ -190,7 +185,6 @@ namespace NosCore.GameObject.Services.BattleService
             if (mate.IsTeamMember)
             {
                 await owner.SendPacketAsync(mate.GenerateCond());
-                await owner.SendPacketAsync(mate.GeneratePst());
             }
 
             return true;
@@ -230,6 +224,10 @@ namespace NosCore.GameObject.Services.BattleService
 
         private static CancelPacket Cancel(long castOrSkill) =>
             new() { Type = CancelPacketType.CancelAutoAttack, TargetId = castOrSkill };
+
+        // The Pet Trainer's taming skills name the star rating they work on and their chance.
+        private static BCardDto? Taming(SkillInfo skill) =>
+            skill.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.TameStarPetChance);
 
         private static bool HasCaptureBCard(SkillInfo skill) =>
             skill.BCards.Any(b => b.Effect() == BCardEffect.CaptureCaptureAnimal);

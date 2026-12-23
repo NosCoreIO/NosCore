@@ -17,6 +17,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.RainbowBattleService;
 using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
 
 namespace NosCore.GameObject.Tests.Services.RainbowBattleService
@@ -45,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             World.Freeze<Mock<IScriptedInstanceService>>()
                 .Setup(s => s.LoadScriptAsync(RainbowBattle.Script))
                 .ReturnsAsync(script.Object);
+            World.UseReal<IRainbowBattleRunHostProvider, RainbowBattleRunHostProvider>();
             _service = World.Create<RainbowBattle>();
             _player = await World.CreateSessionAsync();
             _novice = await World.CreateSessionAsync();

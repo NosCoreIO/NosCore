@@ -23,21 +23,21 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.GameObject.Services.PlayerActionLogService;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The roll both tattoo upgrade windows share: success raises the tattoo a level, a major failure lowers
 // it one unless a Tattoo Safeguard Scroll is spent on the attempt, and a failure leaves it. Nothing is
 // allowed while a skill is cooling down.
-public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
+public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
     : IUpgradeOperation
 {
     protected IInventoryService InventoryService { get; } = inventoryService;
 
     protected const byte SkillArgument = 5;
-
-    protected ISkillService SkillService => skillService;
 
     protected IItemCatalog ItemCatalog => itemCatalog;
 
@@ -88,7 +88,7 @@ public abstract class TattooUpgradeOperationBase(IInventoryService inventoryServ
             : majorFailure && safeguardVNum is null ? (byte)Math.Max(level - 1, 0)
             : level;
 
-        await skillService.SetTattooLevelAsync(tattoo, newLevel);
+        tattoo.Level = newLevel;
         var spent = materials.SelectMany(m => InventoryService.RemoveItemAmountByVNum(character, m.VNum, m.Amount)).ToList();
         if (safeguardVNum is { } scroll)
         {
@@ -96,6 +96,13 @@ public abstract class TattooUpgradeOperationBase(IInventoryService inventoryServ
         }
 
         await character.SpendGoldAsync(gold);
+        playerActionLog.Record(character, new PlayerAction(newLevel > level ? PlayerActionType.UpgradeSucceeded
+            : majorFailure && safeguardVNum is not null ? PlayerActionType.UpgradeSaved
+            : PlayerActionType.UpgradeFailed)
+        {
+            Gold = gold,
+            UpgradeKind = Kind
+        });
 
         var message = newLevel > level
             ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooUpgraded, SkillArgument, tattoo.SkillVNum, newLevel)

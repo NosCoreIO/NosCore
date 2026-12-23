@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -125,6 +126,29 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
+        public async Task AGroupMemberGainingAChampionLevelRefreshesTheGroupPanel()
+        {
+            await new Spec("A group member gaining a champion level refreshes everyone's group panel")
+                .GivenAsync(AnotherPlayerIsOnTheMap)
+                .And(TheTwoAreGrouped)
+                .And(TheCharacterIsAHeroOfLevel_, 1)
+                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(1))
+                .Then(TheOtherPlayerShouldSeeTheCharacterAtChampionLevel_InTheGroupPanel, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayersNearbySeeAChampionLevelUp()
+        {
+            await new Spec("Players nearby see a champion level up")
+                .Given(TheCharacterIsAHeroOfLevel_, 1)
+                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(1))
+                .Then(TheMapShouldSeeTheLevelUp)
+                .And(TheMapShouldSeeTheLevelUpEffects)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AJobLevelUpLeavesTheGroupPanelAlone()
         {
             await new Spec("A job level up leaves the group panel alone")
@@ -137,12 +161,13 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
-        public async Task ReachingLevelEightyEightUnlocksTheHeroLevel()
+        public async Task ReachingTheChampionStartingLevelOpensNoChampionLevelYet()
         {
-            await new Spec("Reaching level 88 unlocks the hero level")
-                .Given(TheCharacterIsLevel_, 87)
-                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(87))
-                .Then(TheHeroLevelShouldBe_, 1)
+            await new Spec("Reaching the level champion levels start at does not open them by itself")
+                .Given(TheCharacterIsLevel_, 84)
+                .WhenAsync(TheCharacterEarns_Experience, _levels.GetExperience(84))
+                .Then(TheCharacterShouldBeLevel_With_Experience, 85, 0L)
+                .And(TheHeroLevelShouldBe_, 0)
                 .ExecuteAsync();
         }
 
@@ -230,12 +255,12 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
-        public async Task TheHeroLevelStopsAtSixty()
+        public async Task TheHeroLevelStopsAtNinetyNine()
         {
-            await new Spec("The hero level stops at 60 and keeps no experience")
-                .Given(TheCharacterIsAHeroOfLevel_, 59)
-                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(59) * 3)
-                .Then(TheHeroLevelShouldBe_, 60)
+            await new Spec("The hero level stops at 99 and keeps no experience")
+                .Given(TheCharacterIsAHeroOfLevel_, 98)
+                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(98) * 3)
+                .Then(TheHeroLevelShouldBe_, 99)
                 .And(TheHeroExperienceShouldBe_, 0L)
                 .ExecuteAsync();
         }
@@ -361,7 +386,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
             Specialist.Xp = 0;
         }
 
-        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+        private void TheCharacterIsTransformed() => Session.Character.Transform();
 
         private ClientSession Other;
 
@@ -379,12 +404,18 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         private void TheMapShouldSeeTheLevelUp() =>
             Assert.AreEqual(Session.Character.CharacterId, Broadcast.OfType<LevelUpPacket>().Single().CharacterId);
 
-        private void TheOtherPlayerShouldSeeTheCharacterAtLevel_InTheGroupPanel(int level)
-        {
-            var entry = Other.LastPackets.OfType<PinitPacket>().Last().PinitSubPackets.NotNull()
+        private void TheMapShouldSeeTheLevelUpEffects() =>
+            CollectionAssert.AreEqual(new[] { 6, 198 }, Broadcast.OfType<EffectPacket>().Select(p => (int)p.Id).ToArray());
+
+        private void TheOtherPlayerShouldSeeTheCharacterAtLevel_InTheGroupPanel(int level) =>
+            Assert.AreEqual((byte)level, TheCharacterInTheOthersGroupPanel().Level);
+
+        private void TheOtherPlayerShouldSeeTheCharacterAtChampionLevel_InTheGroupPanel(int level) =>
+            Assert.AreEqual((byte)level, TheCharacterInTheOthersGroupPanel().HeroLevel);
+
+        private PinitSubPacket TheCharacterInTheOthersGroupPanel() =>
+            Other.LastPackets.OfType<PinitPacket>().Last().PinitSubPackets.NotNull()
                 .OfType<PinitSubPacket>().Single(p => p.VisualId == Session.Character.CharacterId);
-            Assert.AreEqual((byte)level, entry.Level);
-        }
 
         private void TheOtherPlayerShouldReceiveNoGroupPanel() =>
             Assert.IsFalse(Other.LastPackets.OfType<PinitPacket>().Any());

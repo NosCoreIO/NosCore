@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System.Collections.Generic;
+using NosCore.Algorithm.CaptureRateService;
 using NosCore.Data.Enumerations.Map;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,11 +80,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _random.Setup(r => r.Next(0, 100)).Returns(0);
             _mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(new List<NpcMonsterDto> { creature }),
                 new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
-            _service = new CaptureService(World.MateDao, _mateService,
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
+            _service = new CaptureService(_mateService,
                 new Mock<IGameEventDispatcher>().Object, World.Clock, _random.Object,
                 World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             map.LastPackets.Clear();
             _session.LastPackets.Clear();
@@ -102,7 +104,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsNotNull(Caught);
             Assert.IsTrue(Caught.IsTeamMember);
             Assert.AreEqual(3000, Caught.Loyalty, "every fresh catch in the recording starts at 3000");
-            Assert.IsTrue(Caught.MateId > 0, "the live pet keeps the row id so a save updates it");
             var spawn = _session.Character.MapInstance.LastPackets.OfType<InPacket>().Single(s => s.VisualId == Caught.MateTransportId);
             Assert.AreEqual(((short)12, (short)14), (spawn.PositionX, spawn.PositionY));
         }
@@ -173,24 +174,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMonsterBeingCaughtCannotBeCaughtTwice()
         {
-            // A second capture lands while the first is still writing its row.
-            var dao = DaoMock.Create<MateDto, long>();
+            // A second capture lands while the first is still being told.
+            var events = new Mock<IGameEventDispatcher>();
             CaptureService? service = null;
             var reentered = false;
-            dao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<MateDto>()))
-                .Returns(async (MateDto row) =>
+            events.Setup(e => e.RaiseAsync(It.IsAny<NosCore.GameObject.Messaging.Events.EntityCapturedEvent>()))
+                .Returns(async () =>
                 {
                     if (!reentered)
                     {
                         reentered = true;
                         await service.NotNull().TryCaptureAsync(_session.Character, _monster, Capture);
                     }
-
-                    return await World.MateDao.TryInsertOrUpdateAsync(row);
                 });
-            service = new CaptureService(dao.Object, _mateService, new Mock<IGameEventDispatcher>().Object,
+            service = new CaptureService(_mateService, events.Object,
                 World.Clock, _random.Object, World.DistanceCalculator,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 
@@ -327,8 +326,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             events.Setup(e => e.RaiseAsync(It.IsAny<NosCore.GameObject.Messaging.Events.EntityCapturedEvent>()))
                 .Callback(() => sentWhenRaised = _session.LastPackets.Count)
                 .Returns(Task.CompletedTask);
-            var service = new CaptureService(World.MateDao, _mateService, events.Object, World.Clock, _random.Object,
-                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var service = new CaptureService(_mateService, events.Object, World.Clock, _random.Object,
+                World.DistanceCalculator, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(), new CaptureRateService(), new LoyaltyService());
 
             await service.TryCaptureAsync(_session.Character, _monster, Capture);
 

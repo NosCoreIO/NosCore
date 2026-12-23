@@ -22,6 +22,7 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using NosCore.GameObject.Services.BattleService;
@@ -50,9 +51,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _random = new Mock<IRandomProvider>();
             _announcements = new Mock<IUpgradeAnnouncementService>();
             _familyLog = new Mock<IFamilyLogService>();
-            _unprotected = new SpUpgradeOperation(World.InventoryService, _random.Object,
+            _unprotected = new SpUpgradeOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
-            _protected = new SpUpgradeProtectedOperation(World.InventoryService, _random.Object,
+            _protected = new SpUpgradeProtectedOperation(World.InventoryService, _random.Object, World.ActionLog.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _session.Character.Gold = 10_000_000;
         }
@@ -130,6 +131,42 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual((sbyte)0, _card.Rare);
             Assert.AreEqual(100 - 1, Count(UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll)));
             Assert.AreEqual(Game18NConstString.SpecialistSouldProtected, Msgi().Message);
+        }
+
+        [TestMethod]
+        [DataRow(true, 0.10, 100, true)]
+        [DataRow(false, 0.10, 100, false)]
+        [DataRow(true, 0.99, 100, false)]
+        [DataRow(true, 0.10, 1, false)]
+        public async Task MaxUpgradeGoesOnAfterAFailureThatCanBePaidAgain(bool repeats, double roll, int scrolls, bool goesOn)
+        {
+            PlaceCard(upgrade: 5, spLevel: 50);
+            AddMaterials();
+            _session.Character.Inventory.GetAll().Single(i => i.ItemInstance.ItemVNum == UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll))
+                .ItemInstance.Amount = (short)scrolls;
+            Roll(roll);
+
+            await UpgradeAsync(_protected, repeats);
+
+            Assert.AreEqual(goesOn, _result.OfType<ShopContPacket>().Any(p => p.Type == ShopContType.SpecialistUpgrade));
+            Assert.AreEqual(!goesOn, _result.OfType<ShopEndPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task EventCopiesOfTheScrollAndFullMoonCrystalArePaidWith()
+        {
+            PlaceCard(upgrade: 0, spLevel: 30);
+            Hold(UpgradeMaterials.VNum(MaterialType.AngelsFeather), 0);
+            Hold(UpgradeMaterials.VNum(MaterialType.GreenSoul), 1);
+            Hold(EventLowerScroll, 2, MaterialType.LowerSpProtectionScroll);
+            Hold(EventFullMoonCrystal, 3, MaterialType.FullMoonCrystal);
+            Roll(0.99);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual((byte)1, _card.Upgrade);
+            Assert.AreEqual(100 - 1, Count(EventLowerScroll));
+            Assert.AreEqual(100 - 1, Count(EventFullMoonCrystal));
         }
 
         [TestMethod]
@@ -322,14 +359,22 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             }
         }
 
+        private const short EventLowerScroll = 9463;
+        private const short EventFullMoonCrystal = 9131;
+
+        private void Hold(short vnum, short slot, MaterialType material = MaterialType.None) =>
+            _session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Material = material }) { Amount = 100 },
+                NoscorePocketType.Main, slot);
+
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);
 
-        private async Task UpgradeAsync(IUpgradeOperation operation) =>
+        private async Task UpgradeAsync(IUpgradeOperation operation, bool repeats = false) =>
             _result = await operation.ExecuteAsync(_session, new UpgradePacket
             {
                 UpgradeType = operation.Kind,
                 InventoryType = PocketType.Equipment,
                 Slot = 0,
+                RepeatUntilSuccess = repeats,
             });
 
         private int Count(short vnum) => _session.Character.Inventory.CountItem(vnum);

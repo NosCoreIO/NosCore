@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
 using Moq;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging.Events;
@@ -54,6 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World.Freeze<Mock<IEquipmentStatsService>>()
                 .Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             World.UseReal<IRecoveryBonusService, RecoveryBonusService>();
+            World.UseReal<IBuffService, BuffService>();
             _handler = World.Create<SnackHandler>();
         }
 
@@ -70,15 +72,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task TheSixthChickenMakesYouSick()
+        [DataRow(960, 960, true)]
+        [DataRow(1600, 800, true)]
+        [DataRow(1000, 1000, false)]
+        public async Task AThousandMpStillOwedMakesYouSick(int hpLeft, int mpLeft, bool accepted)
         {
-            await new Spec("With five 250-HP snacks digesting, a sixth is refused with the sick message and kept")
+            await new Spec("Another snack is refused and kept while 1 000 MP or more is still being digested")
                 .Given(A_Restoring_Hp_Mp, ItemType.Snack, 250, 250)
-                .And(_SnacksOf_PerTickAreDigesting, 5, 50)
+                .And(_Hp_MpAreStillDigesting, hpLeft, mpLeft)
                 .WhenAsync(EatingIt)
-                .Then(ItemCountShouldBe_, 1)
-                .And(TheSickMessageShouldBeSaid)
-                .And(TheSnackScheduleShouldNextHeal_, 250)
+                .Then(ItemCountShouldBe_, accepted ? 0 : 1)
+                .And(TheSickMessageShouldBeSaid_, !accepted)
                 .ExecuteAsync();
         }
 
@@ -94,13 +98,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task ASnackWithABuffIsLeftToItsOwnHandler()
+        public async Task ASnackThatAlsoRestoresAtOnceDoesBoth()
         {
-            await new Spec("Items declaring buff cards are not flat snacks")
-                .Given(A_Restoring_Hp_Mp, ItemType.Snack, 250, 250)
-                .And(TheItemDeclaresABuff)
+            await new Spec("5% of the maximum, 1 000 at least, comes at once; the rest is digested")
+                .Given(A_Restoring_Hp_Mp, ItemType.Snack, 2000, 2000)
+                .And(TheItemRestores_PercentAtOnceButAtLeast_, 5, 1000)
                 .WhenAsync(EatingIt)
-                .Then(ItemCountShouldBe_, 1)
+                .Then(ItemCountShouldBe_, 0)
+                .And(TheBarsShouldHoldHp_Mp_, 1000 + 1040, 1000 + 1000)
+                .And(TheRestoreEffectShouldBeShownOncePerBar)
+                .And(TheSnackScheduleShouldNextHeal_, 400)
                 .ExecuteAsync();
         }
 
@@ -156,16 +163,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _snack = _session.Character.Hold(instance, NoscorePocketType.Main, 0);
         }
 
-        private void _SnacksOf_PerTickAreDigesting(int count, int perTick)
+        private void _Hp_MpAreStillDigesting(int hp, int mp) => _session.Character.Digestion.Snack.Add(hp, mp);
+
+        private void TheItemRestores_PercentAtOnceButAtLeast_(int percent, int atLeast)
         {
-            for (var i = 0; i < count; i++)
+            _session.Character.MaxHp = 20854;
+            _cards.Setup(c => c.GetItemBCards(SnackVNum)).Returns(new List<BCardDto>
             {
-                _session.Character.Digestion.Snack.Add(perTick, perTick);
-            }
+                RestoreLine(41, percent, atLeast), RestoreLine(42, percent, atLeast),
+            });
         }
 
-        private void TheItemDeclaresABuff() =>
-            _cards.Setup(c => c.GetItemBCards(SnackVNum)).Returns(new List<BCardDto> { new() { ItemVNum = SnackVNum } });
+        private static BCardDto RestoreLine(byte subType, int percent, int atLeast) => new()
+        {
+            ItemVNum = SnackVNum, Type = BCardType.CardType.TeamArenaBuff, SubType = subType, FirstData = percent, SecondData = atLeast,
+        };
+
+        private void TheBarsShouldHoldHp_Mp_(int hp, int mp) =>
+            Assert.AreEqual((hp, mp), (_session.Character.Hp, _session.Character.Mp));
+
+        private void TheRestoreEffectShouldBeShownOncePerBar() =>
+            Assert.AreEqual(2, _session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Count(e => e.Id == 203));
 
         private void TheCharacterIsAtFullHealth()
         {
@@ -189,9 +207,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheSnackScheduleShouldNextHeal_(int perTick) =>
             Assert.AreEqual((perTick, perTick), _session.Character.Digestion.Snack.Tick());
 
-        private void TheSickMessageShouldBeSaid()
+        private void TheSickMessageShouldBeSaid_(bool said)
         {
             var say = _session.LastPackets.OfType<SayiPacket>().SingleOrDefault();
+            if (!said)
+            {
+                Assert.IsNull(say);
+                return;
+            }
+
             Assert.IsNotNull(say);
             Assert.AreEqual(Game18NConstString.FeelingSick, say.Message);
             Assert.AreEqual(SayColorType.BubbleOnly, say.Type);

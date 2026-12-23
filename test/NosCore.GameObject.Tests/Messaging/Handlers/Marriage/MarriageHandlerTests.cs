@@ -135,6 +135,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         }
 
         [TestMethod]
+        public async Task TheCoupleKnowEachOtherAsSpousesUntilTheySeparate()
+        {
+            Befriend();
+            _friendHub.Setup(s => s.MarryAsync(_proposerId, _belovedId)).Callback(Marry).ReturnsAsync(true);
+            _friendHub.Setup(s => s.SeparateAsync(_proposerId)).Callback(Befriend).ReturnsAsync(_belovedId);
+
+            await ProposeAsync(Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal), 2);
+            await AnswerAsync(1);
+
+            Assert.AreEqual(_belovedId, _proposer.Character.SpouseId);
+            Assert.AreEqual(_proposerId, _beloved.Character.SpouseId);
+
+            await SeparateAsync(Give(_proposer, LetterVNum, ItemEffectType.MarriageSeparation), 1);
+
+            Assert.IsNull(_proposer.Character.SpouseId);
+            Assert.IsNull(_beloved.Character.SpouseId);
+        }
+
+        [TestMethod]
         public async Task DecliningTheProposalMarriesNobody()
         {
             Befriend();
@@ -283,11 +302,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
             });
         }
 
-        private void Marry() =>
+        private void Marry()
+        {
             _friendHub.Setup(s => s.GetFriendsAsync(_proposerId)).ReturnsAsync(new List<CharacterRelationStatus>
             {
                 new() { CharacterId = _belovedId, RelationType = CharacterRelationType.Spouse }
             });
+            _friendHub.Setup(s => s.GetFriendsAsync(_belovedId)).ReturnsAsync(new List<CharacterRelationStatus>
+            {
+                new() { CharacterId = _proposerId, RelationType = CharacterRelationType.Spouse }
+            });
+        }
 
         private Task ProposeAsync(InventoryItemInstance arrow, byte mode) => ProposeToAsync(arrow, _belovedId, mode);
 

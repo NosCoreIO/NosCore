@@ -25,9 +25,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     public sealed class ServerStack : IAsyncDisposable
     {
         private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(90);
+        private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(30);
 
         private readonly List<ServerProcess> _servers = new();
         private readonly List<ServerProcess> _channels = new();
+        private static int _listers;
         private readonly List<string> _configurations = new();
 
         private ServerStack(int loginPort)
@@ -42,13 +44,18 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // The world started as the Act 4 channel; it is not in the channel list.
         public int Act4Port { get; private set; }
 
+        private ServerProcess? _act4;
+        private ServerProcess? _master;
+        private ServerProcess? _login;
+
         // One world server per channel, on one master and one login server.
         private const string WorldServer = "NosCore.WorldServer";
         private const string MasterServer = "NosCore.MasterServer";
+        private const string LoginServer = "NosCore.LoginServer";
         private const int RecentLines = 200;
         private const string ClockAdvanced = "The clock moved forward to ";
 
-        public static async Task<ServerStack> StartAsync(string databaseName, int channels = 2)
+        public static async Task<ServerStack> StartAsync(TestDatabase database, int channels = 2)
         {
             var root = RepositoryRoot();
             var binaries = Path.Combine(root, "build", "net11.0");
@@ -61,23 +68,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             try
             {
-                var shared = stack.WriteConfiguration(root, databaseName, 0);
-                await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
+                var shared = stack.WriteConfiguration(root, database.Name, 0);
+                stack._master = await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
 
-                // Channels are listed in the order they registered, so each one is up before the next
-                // starts; the login server and the unlisted Act 4 world load alongside them.
-                var login = stack.StartAsync(binaries, "NosCore.LoginServer", "Listening Port", shared, environment);
-                var act4 = stack.StartAct4Async(root, binaries, databaseName, environment);
+                var login = stack.StartAsync(binaries, LoginServer, "Listening Port", shared, environment);
+                var act4 = stack.StartAct4Async(root, binaries, database.Name, environment);
+                var worlds = new List<Task<ServerProcess>>();
                 for (var channel = 0; channel < channels; channel++)
                 {
                     var port = FreePort();
                     var world = new Dictionary<string, string>(environment) { ["WORLD_PORT"] = port.ToString() };
-                    stack._channels.Add(await stack.StartAsync(binaries, WorldServer, "Successfully Loaded",
-                        stack.WriteConfiguration(root, databaseName, port, testClock: true), world));
+                    worlds.Add(stack.StartAsync(binaries, WorldServer, "Successfully Loaded",
+                        stack.WriteConfiguration(root, database.Name, port, testClock: true), world));
                 }
 
-                await login;
-                await act4;
+                stack._channels.AddRange(await Task.WhenAll(worlds));
+                stack._login = await login;
+                stack._act4 = await act4;
+                await stack.NumberChannelsAsListedAsync(database);
             }
             catch
             {
@@ -86,6 +94,49 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             return stack;
+        }
+
+        // The worlds load side by side, so they register with the master in no set order, and the login
+        // server lists channels in the order they registered. A channel's number here is its place in that list.
+        private async Task NumberChannelsAsListedAsync(TestDatabase database)
+        {
+            Player lister;
+            await using (var context = database.CreateContext())
+            {
+                lister = await WorldData.AddPlayerAsync(context, $"Lister{Interlocked.Increment(ref _listers)}", WorldData.Town, 80, 116);
+            }
+
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var client = new TestClient(Host, LoginPort, lister.Account, WorldData.Password);
+                IReadOnlyList<(string Host, int Port)> listed;
+                try
+                {
+                    listed = (await client.LoginAsync()).Channels;
+                }
+                // The login server logs its port before it binds it.
+                catch (SocketException) when (waited.Elapsed < StartTimeout)
+                {
+                    await Task.Delay(100);
+                    continue;
+                }
+
+                if (listed.Count == _channels.Count)
+                {
+                    var order = listed.Select(channel => channel.Port).ToList();
+                    _channels.Sort((a, b) => order.IndexOf(int.Parse(a.Variables["WORLD_PORT"]))
+                        .CompareTo(order.IndexOf(int.Parse(b.Variables["WORLD_PORT"]))));
+                    return;
+                }
+
+                if (waited.Elapsed > StartTimeout)
+                {
+                    throw new TimeoutException($"The login server lists {listed.Count} of {_channels.Count} channels.");
+                }
+
+                await Task.Delay(100);
+            }
         }
 
         private Task<ServerProcess> StartAct4Async(string root, string binaries, string databaseName,
@@ -118,11 +169,72 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return stack._servers.SelectMany(s => s.Output).ToList();
         }
 
+        // Runs a server with a command instead of starting it, and returns its exit code.
+        public static async Task<int> RunAloneAsync(string name, string databaseName, params string[] arguments)
+        {
+            var root = RepositoryRoot();
+            await using var stack = new ServerStack(FreePort());
+            var start = new ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = Path.Combine(root, "build", "net11.0"),
+                UseShellExecute = false,
+            };
+            start.ArgumentList.Add(name + ".dll");
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            start.ArgumentList.Add("--config");
+            start.ArgumentList.Add(stack.WriteConfiguration(root, databaseName, 0));
+            using var process = Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start");
+            using var timeout = new CancellationTokenSource(StartTimeout);
+            await process.WaitForExitAsync(timeout.Token);
+            return process.ExitCode;
+        }
+
+        // Ends a server the way a crash does, with no chance to save or say goodbye.
+        public Task KillMasterAsync() => Running(_master).StopAsync();
+
+        public Task KillChannelAsync(int channel) => _channels[channel].StopAsync();
+
+        // Stops a server the way an operator does; it has to be gone by the end of the given time.
+        public Task ShutDownMasterAsync(TimeSpan within) => Running(_master).ShutDownAsync(within);
+
+        public Task ShutDownLoginAsync(TimeSpan within) => Running(_login).ShutDownAsync(within);
+
+        public Task ShutDownChannelAsync(int channel, TimeSpan within) => _channels[channel].ShutDownAsync(within);
+
+        // Starts a killed server again on the same ports, configuration and database.
+        public async Task StartMasterAgainAsync() => _master = await StartAgainAsync(Running(_master));
+
+        public async Task StartChannelAgainAsync(int channel) => _channels[channel] = await StartAgainAsync(_channels[channel]);
+
+        public async Task RestartLoginAsync() => _login = await StartAgainAsync(Running(_login));
+
+        private static ServerProcess Running(ServerProcess? server) =>
+            server ?? throw new InvalidOperationException("That server was not started.");
+
+        private async Task<ServerProcess> StartAgainAsync(ServerProcess server)
+        {
+            await server.StopAsync();
+            return await StartAsync(server.Binaries, server.Name, server.ReadyLine, server.Configuration, server.Variables);
+        }
+
+        // The lines a server wrote, from every run of it, for a scenario about what it reports.
+        public IEnumerable<string> Lines(string server) =>
+            _servers.Where(s => s.Name == server).SelectMany(s => s.Output);
+
         // Moves a channel's clock forward, with every timer and countdown on it, and returns the
         // time the channel reads afterwards.
-        public async Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by)
+        public Task<DateTimeOffset> AdvanceClockAsync(int channel, TimeSpan by) =>
+            AdvanceClockAsync(_channels[channel], $"Channel {channel}", by);
+
+        public Task<DateTimeOffset> AdvanceAct4ClockAsync(TimeSpan by) =>
+            AdvanceClockAsync(_act4 ?? throw new InvalidOperationException("The Act 4 channel is not running."), "The Act 4 channel", by);
+
+        private static async Task<DateTimeOffset> AdvanceClockAsync(ServerProcess world, string name, TimeSpan by)
         {
-            var world = _channels[channel];
             while (world.ClockMoves.TryRead(out _))
             {
             }
@@ -135,7 +247,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
             catch (OperationCanceledException)
             {
-                throw new TimeoutException($"Channel {channel} did not move its clock forward.");
+                throw new TimeoutException($"{name} did not move its clock forward.");
             }
         }
 
@@ -146,10 +258,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var report = new StringBuilder();
             Append(report, "World server errors", Errors(WorldServer).TakeLast(6));
             Append(report, "Master server errors", Errors(MasterServer).TakeLast(6));
+            Append(report, "Login server errors", Errors(LoginServer).TakeLast(6));
             if (connectionClosed)
             {
                 Append(report, "Servers that stopped", _servers.Where(s => s.HasExited).Select(s => $"{s.Name} (exit code {s.ExitCode})"));
                 Append(report, "World server log", _servers.Where(s => s.Name == WorldServer).SelectMany(s => s.Recent.TakeLast(25)));
+                Append(report, "Login server log", _servers.Where(s => s.Name == LoginServer).SelectMany(s => s.Recent.TakeLast(25)));
             }
 
             return report.ToString();
@@ -207,13 +321,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 start.Environment[key] = value;
             }
 
-            var server = new ServerProcess(name, Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start"));
+            var server = new ServerProcess(name, Process.Start(start) ?? throw new InvalidOperationException($"{name} did not start"))
+            {
+                Binaries = binaries,
+                ReadyLine = readyLine,
+                Configuration = configuration,
+                Variables = environment,
+            };
             _servers.Add(server);
             await server.WaitForAsync(readyLine, StartTimeout);
             return server;
         }
 
-        private static readonly Regex ScheduledInstantCombat = new(@"(?m)^- Type: InstantCombat\r?\n(?:[ \t]+\S.*\r?\n)*");
+        // Every scenario moves its channel's clock, so a scheduled event can fall in any of them and its
+        // countdown lands lines and windows in the middle of the scenario. Scenarios start the events they
+        // test with $Event; only the ship, which announces nothing, keeps its schedule for the Act 4 crossing.
+        private static readonly Regex ScheduledEventsButTheShip = new(@"(?m)^- Type: (?!Act4Ship\b)\w+\r?\n(?:[ \t]+\S.*\r?\n)*");
 
         // The address a world server announces is in its file, so each channel has its own copy.
         private string WriteConfiguration(string root, string databaseName, int worldPort, bool testClock = false)
@@ -228,8 +351,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 text = Regex.Replace(text, @"(?m)^DisplayPort: \d+\s*$", "DisplayPort: " + worldPort);
                 if (Path.GetFileName(file) == "world.yml")
                 {
-                    // The scheduled combat's countdown would refuse the one InstantCombatTests start with $Event.
-                    text = ScheduledInstantCombat.Replace(text, string.Empty);
+                    text = ScheduledEventsButTheShip.Replace(text, string.Empty);
+
+                    // A test client fights without ever pausing, far faster than a player.
+                    text = text.Replace("  PerSecond: 100", "  PerSecond: 500");
                 }
 
                 if (testClock && Path.GetFileName(file) == "world.yml")
@@ -291,19 +416,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public async ValueTask DisposeAsync()
         {
-            for (var i = _servers.Count - 1; i >= 0; i--)
+            try
             {
-                await _servers[i].StopAsync();
+                await Task.WhenAll(_servers.Select(server => server.StopAsync()));
             }
-
-            foreach (var configuration in _configurations)
+            finally
             {
-                try
+                foreach (var configuration in _configurations)
                 {
-                    Directory.Delete(configuration, true);
-                }
-                catch (IOException)
-                {
+                    try
+                    {
+                        Directory.Delete(configuration, true);
+                    }
+                    catch (IOException)
+                    {
+                    }
                 }
             }
         }
@@ -327,7 +454,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             public string Name { get; }
 
-            public bool HasExited => _process.HasExited;
+            public required string Binaries { get; init; }
+
+            public required string ReadyLine { get; init; }
+
+            public required string Configuration { get; init; }
+
+            public required Dictionary<string, string> Variables { get; init; }
+
+            // A server the stack stopped on purpose has not exited by itself.
+            public bool HasExited => !_stopped && _process.HasExited;
 
             public int ExitCode => _process.ExitCode;
 
@@ -349,7 +485,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         return;
                     }
 
-                    if (_process.HasExited)
+                    if (HasExited)
                     {
                         break;
                     }
@@ -370,15 +506,49 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             public async Task StopAsync()
             {
-                if (_process.HasExited)
+                if (_stopped)
                 {
                     return;
                 }
 
-                _process.Kill(true);
-                await _process.WaitForExitAsync();
+                _stopped = true;
+                if (!_process.HasExited)
+                {
+                    _process.Kill(true);
+                }
+
+                await WaitForExitAsync(ExitTimeout);
                 _process.Dispose();
             }
+
+            // Asks the server to stop the way an operator does, and waits for it to have done so.
+            public async Task ShutDownAsync(TimeSpan within)
+            {
+                using (var kill = Process.Start("kill", ["-TERM", _process.Id.ToString()]))
+                {
+                    await kill.WaitForExitAsync();
+                }
+
+                await WaitForExitAsync(within);
+            }
+
+            // The exit is only seen once the output is closed too, which a child process of the server can hold open.
+            private async Task WaitForExitAsync(TimeSpan within)
+            {
+                using var timeout = new CancellationTokenSource(within);
+                try
+                {
+                    await _process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw new TimeoutException(
+                        $"{Name} {(_process.HasExited ? "exited but its output stayed open" : "was still running")} after {within.TotalSeconds:0} s." +
+                        $"{Environment.NewLine}{string.Join(Environment.NewLine, Recent.TakeLast(30))}");
+                }
+            }
+
+            private bool _stopped;
 
             private void KillQuietly()
             {

@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ASuccessRaisesTheTattooALevel()
         {
             await new Spec("A successful roll raises the tattoo to +1, stores and lists it, and spends the +0 gold and materials")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_005L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 79)
@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task AMajorFailureLowersTheTattooALevel()
         {
             await new Spec("At +3 a roll past the 35% success but inside the 25% major failure drops the tattoo to +2")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
                 .And(TheCharacterHas_Gold, 230_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 59)
@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task AFailureKeepsTheLevelButSpendsTheCost()
         {
             await new Spec("A roll past success and major failure leaves the tattoo at its level and still spends the cost")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 80)
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task TheSixthMaterialChangesWithTheLevel()
         {
             await new Spec("From +7 the attempt takes Spirit King Fragments instead of Fernon's Magic Crystals")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)7)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)7)
                 .And(TheCharacterHas_Gold, 960_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 99)
@@ -143,7 +143,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task AnUpgradeNeedsTheGold()
         {
             await new Spec("Without the gold nothing is rolled or spent")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 29_999L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 0)
@@ -159,7 +159,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task AnUpgradeNeedsEveryMaterial()
         {
             await new Spec("Without the materials nothing is rolled or spent")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_000L)
                 .And(TheRollIs_, 0)
                 .WhenAsync(Upgrading)
@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task AnUpgradeWaitsForEverySkillToBeReady()
         {
             await new Spec("A character whose skill is cooling down cannot upgrade a tattoo")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(ASkillIsReadyIn_Seconds, 5)
@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ATattooAtTheTopLevelIsNotUpgraded()
         {
             await new Spec("A +9 tattoo goes no higher and nothing is spent")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)9)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)9)
                 .And(TheCharacterHas_Gold, 5_000_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .WhenAsync(Upgrading)
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ARemoverTakesTheTattooOff()
         {
             await new Spec("A Tattoo Remover takes the tattoo off, from memory and the database, and is used up")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
                 .And(TheCharacterHas_Removers, (short)2)
                 .WhenAsync(Removing)
                 .Then(TheCharacterShouldNotKnow_, BearStamina.SkillVNum)
@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task RemovalNeedsARemover()
         {
             await new Spec("Without a Tattoo Remover the tattoo stays")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
                 .WhenAsync(Removing)
                 .Then(TheInfoShouldBe_, Game18NConstString.NotEnoughIngredients)
                 .And(TheTattooLevelShouldBe_, (byte)4)
@@ -226,7 +226,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task RemovalWaitsForEverySkillToBeReady()
         {
             await new Spec("A character whose skill is cooling down keeps the tattoo and the remover")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)4)
                 .And(TheCharacterHas_Removers, (short)1)
                 .And(ASkillIsReadyIn_Seconds, 5)
                 .WhenAsync(Removing)
@@ -252,7 +252,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ASafeguardScrollKeepsTheLevelOnAMajorFailure()
         {
             await new Spec("At +3 a major failure in the protected window keeps the tattoo at +3 and spends one scroll with the cost")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
                 .And(TheCharacterHas_Gold, 230_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheCharacterHas_SafeguardScrolls, (short)2)
@@ -271,7 +271,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task ASafeguardScrollIsSpentOnASuccessToo()
         {
             await new Spec("A successful roll in the protected window raises the tattoo and still spends the scroll")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheCharacterHas_SafeguardScrolls, (short)1)
@@ -287,7 +287,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task TheProtectedWindowNeedsAScroll()
         {
             await new Spec("Without a Tattoo Safeguard Scroll the protected window rolls and spends nothing")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
                 .And(TheCharacterHas_Gold, 230_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheRollIs_, 0)
@@ -302,7 +302,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public async Task TheProtectedWindowWaitsForEverySkillToBeReady()
         {
             await new Spec("A character whose skill is cooling down keeps the scroll")
-                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .Given(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
                 .And(TheCharacterHas_Gold, 30_000L)
                 .And(TheCharacterHasPlentyOfMaterials)
                 .And(TheCharacterHas_SafeguardScrolls, (short)1)
@@ -316,12 +316,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private static Item Material(short vnum, MaterialType material) =>
             new() { VNum = vnum, Type = NoscorePocketType.Etc, Material = material };
 
-        private async Task TheCharacterWears_AtLevel_(SkillDto tattoo, byte level)
-        {
-            await World.Create<NosCore.GameObject.Services.SkillService.SkillService>().LearnTattooAsync(Session.Character, tattoo);
-            await World.Create<NosCore.GameObject.Services.SkillService.SkillService>()
-                .SetTattooLevelAsync(Session.Character.Skills[tattoo.SkillVNum], level);
-        }
+        private void TheCharacterWears_AtLevel_(SkillDto tattoo, byte level) =>
+            World.Create<NosCore.GameObject.Services.SkillService.SkillService>().LearnTattoo(Session.Character, tattoo, level);
 
         private void TheCharacterHas_Gold(long gold) => Session.Character.Gold = gold;
 
@@ -372,6 +368,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private async Task TheStoredLevelShouldBe_(byte level)
         {
             var characterId = Session.Character.CharacterId;
+            await World.Create<NosCore.GameObject.Services.SkillService.SkillService>().SaveAsync(Session.Character);
             var row = await World.CharacterSkillDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.SkillVNum == BearStamina.SkillVNum);
             Assert.AreEqual(level, row?.Level);
         }
@@ -379,6 +376,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private async Task TheTattooShouldNotBeStored_(short vnum)
         {
             var characterId = Session.Character.CharacterId;
+            await World.Create<NosCore.GameObject.Services.SkillService.SkillService>().SaveAsync(Session.Character);
             Assert.IsNull(await World.CharacterSkillDao.FirstOrDefaultAsync(s => s.CharacterId == characterId && s.SkillVNum == vnum));
         }
 

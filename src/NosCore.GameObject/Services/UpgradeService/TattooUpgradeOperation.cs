@@ -24,15 +24,16 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The tattooist's upgrade window works on a worn tattoo. Its first mode is the plain upgrade roll; its
 // second spends a Tattoo Remover to take the tattoo off.
 [UsedImplicitly]
-public sealed class TattooUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
+public sealed class TattooUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(inventoryService, random, skillService, tattooUpgradeService, itemCatalog, clock)
+    : TattooUpgradeOperationBase(inventoryService, random, playerActionLog, tattooUpgradeService, itemCatalog, clock)
 {
     private const byte UpgradeMode = 1;
     private const byte RemovalMode = 2;
@@ -45,7 +46,7 @@ public sealed class TattooUpgradeOperation(IInventoryService inventoryService, I
 
     public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        if (session.Character.InExchangeOrShop || FindTattoo(session, packet) is not { } tattoo)
+        if (FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);
         }
@@ -53,12 +54,12 @@ public sealed class TattooUpgradeOperation(IInventoryService inventoryService, I
         return (byte)packet.InventoryType switch
         {
             UpgradeMode => UpgradeAsync(session, tattoo, safeguardVNum: null),
-            RemovalMode => RemoveAsync(session, tattoo),
+            RemovalMode => Task.FromResult(Remove(session, tattoo)),
             _ => Task.FromResult<IReadOnlyList<IPacket>>([]),
         };
     }
 
-    private async Task<IReadOnlyList<IPacket>> RemoveAsync(ClientSession session, CharacterSkill tattoo)
+    private IReadOnlyList<IPacket> Remove(ClientSession session, CharacterSkill tattoo)
     {
         var character = session.Character;
         if (IsCoolingDown(session))
@@ -72,7 +73,7 @@ public sealed class TattooUpgradeOperation(IInventoryService inventoryService, I
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
 
-        await SkillService.RemoveTattooAsync(character, tattoo);
+        character.Skills.TryRemove(tattoo.SkillVNum, out _);
         var spent = InventoryService.RemoveItemAmountByVNum(character, remover, 1);
         return
         [

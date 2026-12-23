@@ -32,7 +32,17 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 new() { MinigameRewardId = 1, MinigameVNum = 3117, Level = 1, ItemVNum = 2205, Amount = 1 },
                 new() { MinigameRewardId = 2, MinigameVNum = 3121, Level = 1, ItemVNum = 2034, Amount = 3 },
             },
+            [
+                new MinigameBoxDto { MinigameBoxId = 0, MinigameVNum = 3117, Level = 4, DurabilityCost = 30 },
+                new MinigameBoxDto { MinigameBoxId = 1, MinigameVNum = 3121, Level = 4, DurabilityCost = 10 },
+            ],
             _random.Object);
+
+        [TestMethod]
+        [DataRow(3117, 30)]
+        [DataRow(3121, 10)]
+        public void EachMinigameWearsOutAtItsOwnPace(int minigame, int cost) =>
+            Assert.AreEqual(cost, Service.GetDurabilityCost((short)minigame, 4));
 
         [TestMethod]
         [DataRow(0, null)]

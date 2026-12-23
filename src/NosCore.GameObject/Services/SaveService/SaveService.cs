@@ -10,13 +10,16 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.Shared.I18N;
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.SaveService
@@ -24,14 +27,38 @@ namespace NosCore.GameObject.Services.SaveService
     public class SaveService(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
             IEnumerable<ICharacterPart> parts, IDaoTransactionScope daoTransactionScope,
             ILogger<SaveService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
-        : ISaveService
+        : ISaveService, ISingletonService
     {
+        // Every save holds a database connection of its own. The periodic save and a shutdown store everyone online
+        // at once, which would otherwise take every connection the database allows.
+        private const int SavesAtOnce = 16;
+
+        private readonly SemaphoreSlim _slots = new(SavesAtOnce);
+
         private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
 
-        public async Task<bool> SaveAsync(ClientSession session)
+        public Task<bool> SaveAsync(ClientSession session) => SaveAsync(session, () => Task.FromResult(true));
+
+        public Task<bool> SaveAsync(ClientSession session, Func<Task<bool>> alongside) =>
+            SaveAsync(alongside, session.Character);
+
+        public Task<bool> SaveTogetherAsync(PlayerComponentBundle first, PlayerComponentBundle second) =>
+            SaveAsync(() => Task.FromResult(true), first, second);
+
+        private async Task<bool> SaveAsync(Func<Task<bool>> alongside, params PlayerComponentBundle[] characters)
         {
             var started = Stopwatch.GetTimestamp();
-            var saved = await TrySaveAsync(session);
+            bool saved;
+            await _slots.WaitAsync();
+            try
+            {
+                saved = await TrySaveAsync(characters, alongside);
+            }
+            finally
+            {
+                _slots.Release();
+            }
+
             NosCoreMetrics.SaveDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             if (!saved)
             {
@@ -41,31 +68,22 @@ namespace NosCore.GameObject.Services.SaveService
             return saved;
         }
 
-        private async Task<bool> TrySaveAsync(ClientSession session)
+        private async Task<bool> TrySaveAsync(PlayerComponentBundle[] characters, Func<Task<bool>> alongside)
         {
-            var character = session.Character;
+            var saving = characters[0].CharacterId;
             try
             {
-                var account = character.Account;
-                account.BankMoney = character.BankGold;
-                // Off a base map the saved position stays the last base-map one, so leaving an
-                // instance or a miniland after a relog still lands there. A player sent to another
-                // channel already holds the destination map and spot.
-                if (character.MapInstance is { Kind.IsOpenWorld: true } map
-                    && map.Map.MapId == character.MapId)
-                {
-                    character.MapX = character.PositionX;
-                    character.MapY = character.PositionY;
-                }
-                var characterDto = CharacterMapping.Save(character);
-
                 // Every write shares this scope's transaction; leaving without the commit rolls the whole save back.
                 await using var transaction = daoTransactionScope.Begin();
-                await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");
-                await characterDao.TryInsertOrUpdateAsync(characterDto).OrFailAsync("Character upsert");
-                foreach (var part in _parts)
+                if (!await alongside())
                 {
-                    await part.SaveAsync(character);
+                    return false;
+                }
+
+                foreach (var character in characters)
+                {
+                    saving = character.CharacterId;
+                    await StoreAsync(character);
                 }
 
                 await transaction.CommitAsync();
@@ -73,13 +91,43 @@ namespace NosCore.GameObject.Services.SaveService
             }
             catch (CharacterSaveException e)
             {
-                logger.LogError(e, logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], character.CharacterId);
+                logger.LogError(e, logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], saving);
                 return false;
             }
             catch (DbException e)
             {
-                logger.LogError(e, logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], character.CharacterId);
+                logger.LogError(e, logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], saving);
                 return false;
+            }
+        }
+
+        private async Task StoreAsync(PlayerComponentBundle character)
+        {
+            var account = character.Account;
+            account.BankMoney = character.BankGold;
+            // Off a base map the saved position stays the last base-map one, so leaving an
+            // instance or a miniland after a relog still lands there. A player sent to another
+            // channel already holds the destination map and spot.
+            if (character.MapInstance is { Kind.IsOpenWorld: true } map
+                && map.Map.MapId == character.MapId)
+            {
+                character.MapX = character.PositionX;
+                character.MapY = character.PositionY;
+            }
+            var characterDto = CharacterMapping.Save(character);
+            // A fall in an instance is the instance's to deal with, and leaving it stands the player up;
+            // stored dead, they would come back at their save point instead of where they went in.
+            if (character.MapInstance is { Kind.IsOpenWorld: false } && characterDto.Hp <= 0)
+            {
+                characterDto.Hp = 1;
+                characterDto.Mp = 1;
+            }
+
+            await accountDao.TryInsertOrUpdateAsync(account).OrFailAsync("Account upsert");
+            await characterDao.TryInsertOrUpdateAsync(characterDto).OrFailAsync("Character upsert");
+            foreach (var part in _parts)
+            {
+                await part.SaveAsync(character);
             }
         }
     }

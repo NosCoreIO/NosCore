@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.Dao;
 using System;
 using System.Collections.Generic;
@@ -29,10 +30,9 @@ using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
 {
@@ -53,20 +53,55 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                     NameI18NKey = "testMap",
                     Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 },
                 },
-                Guid.NewGuid(), false, type, World.MapItemProvider.NotNull(),
+                Guid.NewGuid(), false, type,
                 NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
                 World.SessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider(),
                 new MapTickSchedule([new NpcExpiryTick(), new MapItemDespawnTick(), new SignpostTick()],
-                    [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer)]));
+                    [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer,
+                        new NosCore.GameObject.Services.BattleService.RandomProvider())]));
+
+        // 3x1 grid: a wall on the first two cells, open on the third.
+        private MapInstance WalledMap() =>
+            new(new GameObject.Map.Map { MapId = 0, NameI18NKey = "testMap", Data = new byte[] { 3, 0, 1, 0, 1, 1, 0 } },
+                Guid.NewGuid(), false, MapInstanceType.NormalInstance,
+                NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
+                World.SessionGroupFactory, World.SessionRegistry);
+
+        [TestMethod]
+        public void AWalkerRecordedOnAWallLivesAroundTheClosestOpenCell()
+        {
+            var map = WalledMap();
+            map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1, MapX = 0, MapY = 0 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, CanWalk = true, Speed = 5 } }));
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 0, IsMoving = true } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, Speed = 5 } }));
+
+            var monster = map.GetMonsterById(1).NotNull();
+            var npc = map.GetNpcById(1).NotNull();
+            Assert.AreEqual((2, 0, 2, 0), (monster.PositionX, monster.PositionY, monster.FirstX, monster.FirstY));
+            Assert.AreEqual((2, 0, 2, 0), (npc.PositionX, npc.PositionY, npc.FirstX, npc.FirstY));
+        }
+
+        [TestMethod]
+        public void OneThatNeverMovesStaysWhereItWasRecorded()
+        {
+            var map = WalledMap();
+            map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1, MapX = 0, MapY = 0 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                    { new() { NpcMonsterVNum = 1, MaxHp = 10, CanWalk = false, Speed = 5 } }));
+
+            Assert.AreEqual(0, map.GetMonsterById(1).NotNull().PositionX);
+        }
 
         [TestMethod]
         public async Task OneFailingEntityDoesNotCostTheRestOfTheMapItsTick()
         {
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.TickAsync(It.IsAny<IAliveEntity>())).ThrowsAsync(new InvalidOperationException());
-            var map = NewMap(awake: new BuffTick(buffs.Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new Mock<ISpeedCalculationService>().Object, new Mock<IHeatService>().Object));
+            var map = NewMap(awake: new BuffTick(buffs.Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<ISpeedCalculationService>().Object));
             map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1 }, new() { MapMonsterId = 2, VNum = 1 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10 } }));
             var buffed = map.GetMonsterById(1).NotNull();
@@ -135,7 +170,8 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             map.IsSleeping = false;
             await map.StartLifeAsync();
 
-            for (var waited = 0; !npc.IsAlive && waited < 100; waited++)
+            // The NPC is back before its packets are sent, so wait for the packets.
+            for (var waited = 0; !map.LastPackets.OfType<GuriPacket>().Any() && waited < 100; waited++)
             {
                 await Task.Delay(50);
             }
@@ -145,6 +181,13 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             Assert.AreEqual(5, npc.Mp);
             Assert.AreEqual(1, npc.PositionX);
             Assert.IsNull(npc.RespawnAt);
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.CancelTarget,
+                Argument = (uint)VisualType.Npc,
+                SecondArgument = (uint)npc.VisualId,
+                EntityId = null,
+            }, map.LastPackets.OfType<GuriPacket>().Single());
             await map.DisposeAsync();
         }
 

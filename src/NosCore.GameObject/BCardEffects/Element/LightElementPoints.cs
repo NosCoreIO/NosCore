@@ -12,7 +12,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 [HandlesBCard(BCardEffect.ElementLightDecreased, Reduces = true)]
 [HandlesBCard(BCardEffect.IncreaseDamageLightIncreased)]
 [HandlesBCard(BCardEffect.IncreaseDamageLightDecreased, Reduces = true)]
-public sealed class LightElementPoints : IBCardStatEffect
+public sealed class LightElementPoints : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.ElementLight += context.Value;
 }

@@ -1,0 +1,465 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.CommandPackets;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ServerPackets.Auction;
+using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.ClientPackets.Quest;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.Quest;
+using NosCore.Packets.ServerPackets.Relations;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    // Each scenario crashes part of a deployment of its own, so the shared servers stay up.
+    [TestClass]
+    public class RestartTests
+    {
+        private const int Second = 1;
+        private static readonly TimeSpan ComingBack = TimeSpan.FromSeconds(40);
+        private static int _players;
+
+        private static async Task<(TestDatabase Database, ServerStack Stack)> StartStackAsync()
+        {
+            _ = Harness.Stack;
+            var database = await TestDatabase.TryCreateAsync() ?? throw new InvalidOperationException("PostgreSQL stopped answering.");
+            try
+            {
+                await using (var context = database.CreateContext())
+                {
+                    await WorldData.SeedAsync(context);
+                }
+
+                return (database, await ServerStack.StartAsync(database));
+            }
+            catch
+            {
+                await database.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static async Task<Player> AddPlayerAsync(TestDatabase database, string name, AuthorityType authority = AuthorityType.User)
+        {
+            await using var context = database.CreateContext();
+            return await WorldData.AddPlayerAsync(context, $"{name}{Interlocked.Increment(ref _players)}", WorldData.Town, 80, 116,
+                authority: authority);
+        }
+
+        private static TestClient Client(ServerStack stack, Player player, int channel = 0) =>
+            new(stack.Host, stack.LoginPort, player.Account, WorldData.Password, channel);
+
+        // The login server lists a channel again once the master knows it again. Logging in closes
+        // the account's world session, so it is asked with an account of its own; a game master's,
+        // since channels in maintenance are listed to game masters only.
+        private static async Task<LoginReply> ListedAsync(TestDatabase database, ServerStack stack, int channels)
+        {
+            var player = await AddPlayerAsync(database, "Looker", AuthorityType.GameMaster);
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var client = Client(stack, player);
+                var reply = await LoginOrNothingAsync(client);
+                if (reply?.Channels.Count == channels || waited.Elapsed > ComingBack)
+                {
+                    return reply ?? new LoginReply(null);
+                }
+
+                await Task.Delay(500);
+            }
+        }
+
+        // A login server that is starting again refuses connections, or answers late, for a moment.
+        private static async Task<LoginReply?> LoginOrNothingAsync(TestClient client)
+        {
+            try
+            {
+                return await client.LoginAsync();
+            }
+            catch (Exception notYet) when (notYet is SocketException or TimeoutException)
+            {
+                return null;
+            }
+        }
+
+        // A character that was online on a server that went down, in the world again once the
+        // servers have let go of the session it had.
+        private static async Task<TestClient> ComeBackAsync(ServerStack stack, Player player, int channel)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                var client = Client(stack, player, channel);
+                try
+                {
+                    await client.EnterWorldAsync(player.Slot);
+                    return client;
+                }
+                catch (Exception refused) when (refused is InvalidOperationException or TimeoutException or SocketException
+                    && waited.Elapsed < ComingBack)
+                {
+                    await client.DisposeAsync();
+                    await Task.Delay(500);
+                }
+                catch
+                {
+                    await client.DisposeAsync();
+                    throw;
+                }
+            }
+        }
+
+        [TestMethod]
+        public async Task PlayersStayOnlineWhileTheMasterRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            var before = await ListedAsync(database, stack, 2);
+
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+
+            var reply = await ListedAsync(database, stack, 2);
+            CollectionAssert.AreEqual(before.Channels.ToList(), reply.Channels.ToList(), "each channel keeps its number: " + reply);
+            Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoUsesTheBazaarWhileTheMasterIsDownStaysOnline()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.Broker });
+            await alice.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Broker, "the broker's dialog");
+            await alice.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.OpenNosBazaar, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.Broker
+            });
+            await alice.ExpectAsync<WopenPacket>(p => p.Type == WindowType.NosBazaar, "the bazaar window");
+
+            await stack.KillMasterAsync();
+            await SearchIsRefusedWithinAsync(alice, ComingBack);
+            await SearchIsRefusedWithinAsync(alice, ComingBack);
+            // The channel has missed a ping by now, so it no longer waits for an answer.
+            await SearchIsRefusedWithinAsync(alice, TimeSpan.FromSeconds(3));
+
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            var asked = alice.Mark();
+            await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+            await alice.ExpectSinceAsync<RcbListPacket>(asked, null, "the bazaar's list");
+        }
+
+        private static async Task SearchIsRefusedWithinAsync(TestClient client, TimeSpan limit)
+        {
+            var asked = client.Mark();
+            await client.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+            await client.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.SorryThisIsCurrentlyUnavailable,
+                "the refusal", limit);
+        }
+
+        [TestMethod]
+        public async Task ANoteKeepsItsNumberWhenTheMasterRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var sender = await AddPlayerAsync(database, "Alice");
+            var receiver = await AddPlayerAsync(database, "Bob");
+            await using var alice = Client(stack, sender);
+            await alice.EnterWorldAsync(sender.Slot);
+            await using var bob = Client(stack, receiver);
+            await bob.EnterWorldAsync(receiver.Slot);
+            var numbers = new List<short>();
+            foreach (var title in new[] { "First", "Second", "Third" })
+            {
+                await alice.SendAsync(new PstClientPacket
+                {
+                    ActionType = PostActionType.Send,
+                    Type = MailBoxType.Sent,
+                    Id = 0,
+                    Unknow1 = null,
+                    Unknow2 = 0,
+                    ReceiverName = receiver.Name,
+                    Title = title,
+                    Text = title,
+                });
+                numbers.Add((await bob.ExpectAsync<PostPacket>(s => s.Type == PostPacketType.Listed && s.Title == title, title)).Id);
+            }
+
+            await DeleteNoteAsync(bob, numbers[0]);
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+
+            await DeleteNoteAsync(bob, numbers[1]);
+
+            await using var context = database.CreateContext();
+            var left = await context.Set<Mail>().AsNoTracking()
+                .Where(m => m.ReceiverId == receiver.CharacterId && !m.IsSenderCopy).ToListAsync();
+            Assert.AreEqual("Third", left.Single().Title, "the note the player picked is the one deleted");
+        }
+
+        private static async Task DeleteNoteAsync(TestClient client, short number)
+        {
+            await client.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = number });
+            await client.ExpectAsync<PostPacket>(s => s.Type == PostPacketType.Deleted && s.Id == number, "the note leaving the list");
+        }
+
+        [TestMethod]
+        public async Task AnAccountOnlineBeforeTheMasterRestartedStillHasOneSession()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var first = Client(stack, player);
+            await first.EnterWorldAsync(player.Slot);
+
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            await using var second = Client(stack, player, Second);
+            await second.EnterWorldAsync(player.Slot);
+
+            Assert.IsTrue(await first.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "the session on the first channel is closed");
+        }
+    
+        [TestMethod]
+        public async Task APlayerOnAChannelThatCrashedAndCameBackCanEnterItAgain()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using (var alice = Client(stack, player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await stack.KillChannelAsync(0);
+            }
+
+            await stack.StartChannelAgainAsync(0);
+
+            await using var back = await ComeBackAsync(stack, player, 0);
+            Assert.AreEqual(player.CharacterId, back.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task APlayerOnAChannelThatCrashedCanEnterAnotherOne()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using (var alice = Client(stack, player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await stack.KillChannelAsync(0);
+            }
+
+            var reply = await ListedAsync(database, stack, 1);
+            Assert.AreEqual(1, reply.Channels.Count, "the channel that crashed leaves the list: " + reply);
+            await using var elsewhere = await ComeBackAsync(stack, player, 0);
+
+            Assert.AreEqual(player.CharacterId, elsewhere.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task MaintenanceOutlastsAMasterRestart()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var master = await AddPlayerAsync(database, "Gm", AuthorityType.GameMaster);
+            await using (var gm = Client(stack, master))
+            {
+                await gm.EnterWorldAsync(master.Slot);
+                await gm.SendAsync(new SetMaintenancePacket { IsGlobal = true, MaintenanceMode = true });
+                await gm.HandledAsync();
+            }
+
+            // The channels hear of it on their next ping to the master.
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            await using var player = Client(stack, await AddPlayerAsync(database, "Alice"));
+
+            var reply = await player.LoginAsync();
+
+            Assert.AreEqual(LoginFailType.Maintenance, reply.Refusal?.Type, reply.ToString());
+        }
+
+        [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task EveryServerStopsSoonAfterItIsAskedTo()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            var soon = TimeSpan.FromSeconds(20);
+
+            await stack.ShutDownChannelAsync(0, soon);
+            await stack.ShutDownChannelAsync(1, soon);
+            await stack.ShutDownLoginAsync(soon);
+            await stack.ShutDownMasterAsync(soon);
+
+            Assert.IsTrue(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player's connection ends with the channel");
+        }
+
+        // Several friends, so that some are still leaving when the channel closes what it no longer needs.
+        [TestMethod]
+        [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+        public async Task FriendsElsewhereAreToldWhenAPlayersChannelStops()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var watcher = await AddPlayerAsync(database, "Bob");
+            var friends = new List<Player>();
+            for (var i = 0; i < 8; i++)
+            {
+                friends.Add(await AddPlayerAsync(database, "Alice"));
+            }
+
+            await using (var context = database.CreateContext())
+            {
+                foreach (var friend in friends)
+                {
+                    foreach (var (from, to) in new[] { (friend, watcher), (watcher, friend) })
+                    {
+                        context.Add(new CharacterRelation
+                        {
+                            CharacterRelationId = Guid.NewGuid(), CharacterId = from.CharacterId, RelatedCharacterId = to.CharacterId,
+                            RelationType = CharacterRelationType.Friend
+                        });
+                    }
+                }
+
+                await context.SaveChangesAsync();
+            }
+
+            await using var bob = Client(stack, watcher, Second);
+            await bob.EnterWorldAsync(watcher.Slot);
+            var clients = friends.Select(friend => Client(stack, friend)).ToList();
+            try
+            {
+                await Task.WhenAll(clients.Zip(friends, (client, friend) => client.EnterWorldAsync(friend.Slot)));
+                var stopping = bob.Mark();
+
+                await stack.ShutDownChannelAsync(0, TimeSpan.FromSeconds(10));
+
+                foreach (var friend in friends)
+                {
+                    await bob.ExpectSinceAsync<FinfoPacket>(stopping,
+                        p => p.FriendList?.Any(f => f?.CharacterId == friend.CharacterId && !f.IsConnected) == true, $"{friend.Name} going offline");
+                }
+            }
+            finally
+            {
+                foreach (var client in clients)
+                {
+                    await client.DisposeAsync();
+                }
+            }
+        }
+
+        [TestMethod]
+        public async Task PlayersCanLogInAfterTheLoginServerRestarts()
+        {
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var player = await AddPlayerAsync(database, "Alice");
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            await stack.RestartLoginAsync();
+
+            var reply = await ListedAsync(database, stack, 2);
+            Assert.AreEqual(2, reply.Channels.Count, reply.ToString());
+            Assert.IsFalse(await alice.ClosedWithinAsync(TimeSpan.FromSeconds(2)), "the player is still in the world");
+        }
+
+        [TestMethod]
+        public async Task AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown()
+        {
+            const short bagSlots = 48;
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            Player player;
+            await using (var context = database.CreateContext())
+            {
+                player = await WorldData.AddPlayerAsync(context, $"Alice{Interlocked.Increment(ref _players)}", WorldData.Meadow, 30, 71);
+                await WorldData.GiveQuestAsync(context, player.CharacterId, WorldData.PrizeQuest);
+                for (short slot = 0; slot < bagSlots; slot++)
+                {
+                    await WorldData.GiveAsync(context, player.CharacterId, WorldData.Pebble, 1, slot);
+                }
+            }
+
+            await using var alice = Client(stack, player);
+            await alice.EnterWorldAsync(player.Slot);
+            var quests = await alice.ExpectSinceAsync<QstlistPacket>(0, p => p.QuestSubPackets.Count > 0, "the quest in the quest window");
+            var quest = quests.QuestSubPackets.Single();
+            await stack.KillMasterAsync();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+            await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.QuestComplete, "the quest done");
+            await alice.SendAsync(new QtPacket { Type = QuestActionType.Validate, Data = quest.QuestSlot });
+
+            Assert.AreEqual(WorldData.PrizeSeeds, await StoredParcelAsync(database, player.CharacterId, WorldData.Seed));
+        }
+
+        private static async Task<short> StoredParcelAsync(TestDatabase database, long receiverId, short vnum)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await using var context = database.CreateContext();
+                var amounts = await context.Set<Mail>().AsNoTracking()
+                    .Where(m => m.ReceiverId == receiverId && !m.IsSenderCopy && m.ItemInstance != null && m.ItemInstance.ItemVNum == vnum)
+                    .Select(m => m.ItemInstance == null ? (short)0 : m.ItemInstance.Amount).ToListAsync();
+                if (amounts.Count > 0 || waited.Elapsed > ComingBack)
+                {
+                    return amounts.Single();
+                }
+
+                await Task.Delay(250);
+            }
+        }
+    }
+}

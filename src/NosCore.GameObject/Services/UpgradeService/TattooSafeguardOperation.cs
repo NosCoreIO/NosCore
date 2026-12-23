@@ -18,20 +18,20 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The window a Tattoo Safeguard Scroll opens: the same upgrade as at the tattooist, with one scroll spent
 // on each attempt so that a major failure keeps the tattoo's level.
 [UsedImplicitly]
-public sealed class TattooSafeguardOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
+public sealed class TattooSafeguardOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(inventoryService, random, skillService, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
+    : TattooUpgradeOperationBase(inventoryService, random, playerActionLog, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
 {
     private const byte ProtectedUpgradeMode = 3;
 
@@ -46,7 +46,7 @@ public sealed class TattooSafeguardOperation(IInventoryService inventoryService,
     public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
         var character = session.Character;
-        if (character.InExchangeOrShop || (byte)packet.InventoryType != ProtectedUpgradeMode
+        if ((byte)packet.InventoryType != ProtectedUpgradeMode
             || FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);

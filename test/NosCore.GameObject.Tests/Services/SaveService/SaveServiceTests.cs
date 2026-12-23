@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using NosCore.GameObject.Mapping;
 using NosCore.Database.Mapping;
 using NosCore.Data.Enumerations.Buff;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private ISaveService Service;
         private IItemGenerationService ItemProvider;
         private IDao<CharacterQuestObjectiveDto, Guid> CharacterQuestObjectiveDao;
+        private IDao<CharacterQuestDto, Guid> CharacterQuestDao;
         private IDao<IItemInstanceDto?, Guid> ItemInstanceDao;
         private IDao<InventoryItemInstanceDto, Guid> InventoryItemInstanceDao;
         private IDao<StaticBuffDto, long> StaticBuffDao;
@@ -78,6 +80,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
             CharacterQuestObjectiveDao = characterQuestObjectiveDao;
+            CharacterQuestDao = characterQuestDao;
             ItemInstanceDao = itemInstanceDao;
             InventoryItemInstanceDao = inventoryItemInstanceDao;
             var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, TestLocalizers.DaoLog, contextBuilder, EntityMapper.Instance);
@@ -88,28 +91,27 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             StaticBuffs = new StaticBuffService(StaticBuffDao, Buffs, new Mock<ICardCatalog>().Object, World.Clock);
 
             var minilandService = new Mock<IMinilandService>();
-            minilandService.Setup(s => s.GetMiniland(It.IsAny<long>()))
-                .Returns(new NosCore.GameObject.Services.MinilandService.Miniland { MinilandMessage = "Test" });
+            minilandService.Setup(s => s.SaveAsync(It.IsAny<long>())).Returns(Task.CompletedTask);
 
             var mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao,
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
                 new NosCore.Core.Services.IdService.IdService<NosCore.GameObject.Services.MateService.Mate>(2000000),
                 World.Create<NosCore.GameObject.Services.MateService.MateStatsService>(),
-                NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
             Build = titles => new GameObject.Services.SaveService.SaveService(
                 World.CharacterDao,
                 World.AccountDao,
                 [
                     new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider, World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                         NullLogger<InventoryPart>.Instance, World.LogLanguageLocalizer),
-                    new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), World.LogLanguageLocalizer),
+                    new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), [], World.LogLanguageLocalizer),
                     new QuicklistPart(quicklistEntriesDao),
                     new StaticBonusPart(staticBonusDao),
                     new TitlePart(titles),
                     new RespawnPart(respawnDao),
                     new StaticBuffPart(StaticBuffs),
                     new MatePart(mates),
-                    new MinilandPart(World.MinilandDao, minilandService.Object),
+                    new MinilandPart(minilandService.Object),
                 ],
                 new DaoTransactionScope(contextBuilder),
                 NullLogger<NosCore.GameObject.Services.SaveService.SaveService>.Instance,
@@ -298,6 +300,47 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 .WhenAsync(SavingCharacter)
                 .ThenAsync(ObjectiveProgressShouldReflectLatestCount)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGivenUpRepeatQuestIsNotSavedBesideItsDoneCopy()
+        {
+            await new Spec("A repeat of a done quest, once given up, is gone after the next save")
+                .Given(CharacterDidAQuestAndTookItAgain)
+                .WhenAsync(SavingCharacter)
+                .Given(CharacterGivesUpTheRepeat)
+                .WhenAsync(SavingCharacter)
+                .ThenAsync(OnlyTheDoneCopyIsStored)
+                .ExecuteAsync();
+        }
+
+        private readonly Guid _doneCopy = Guid.NewGuid();
+        private readonly Guid _repeat = Guid.NewGuid();
+
+        private void CharacterDidAQuestAndTookItAgain()
+        {
+            GameObject.Services.QuestService.CharacterQuest Copy(Guid id, NodaTime.Instant? completedOn) => new()
+            {
+                Id = id,
+                CharacterId = Session.Character.VisualId,
+                QuestId = 1500,
+                CompletedOn = completedOn,
+                Quest = new GameObject.Services.QuestService.Quest { QuestId = 1500, IsDaily = true, QuestObjectives = new List<QuestObjectiveDto>() }
+            };
+            Session.Character.Quests = new ConcurrentDictionary<Guid, GameObject.Services.QuestService.CharacterQuest>
+            {
+                [_doneCopy] = Copy(_doneCopy, World.Clock.GetCurrentInstant()),
+                [_repeat] = Copy(_repeat, null),
+            };
+        }
+
+        private void CharacterGivesUpTheRepeat() => Session.Character.Quests.TryRemove(_repeat, out _);
+
+        private async Task OnlyTheDoneCopyIsStored()
+        {
+            var characterId = Session.Character.CharacterId;
+            var stored = (await CharacterQuestDao.Where(q => q.CharacterId == characterId).ToListAsync()).Select(q => q.Id).ToList();
+            CollectionAssert.AreEquivalent(new[] { _doneCopy }, stored);
         }
 
         private Guid _trackedCharacterQuestId;
@@ -692,6 +735,8 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             Assert.IsTrue(row.MinilandInviteBlocked);
             Assert.IsTrue(row.HatInvisible);
             Assert.IsTrue(row.LockInterface);
+            Assert.IsTrue(row.ToggleCooldown);
+            Assert.IsTrue(row.ToggleHp);
         }
     }
 }

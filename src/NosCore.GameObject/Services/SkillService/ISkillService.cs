@@ -10,6 +10,9 @@ namespace NosCore.GameObject.Services.SkillService
     {
         Task LoadSkill(PlayerComponentBundle character);
 
+        /// <summary>Stores the skills held and drops the rows of the forgotten ones; part of the character's save.</summary>
+        Task<bool> SaveAsync(PlayerComponentBundle character);
+
         Task LoadSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel);
 
         /// <summary>
@@ -29,30 +32,14 @@ namespace NosCore.GameObject.Services.SkillService
         Task<bool> LearnClassSkillsAsync(PlayerComponentBundle character, bool announce = false);
 
         /// <summary>
-        /// Deletes the skills the character cannot learn right now - wrong class, or a job level
-        /// they no longer have - from memory and from the database both.
-        /// </summary>
-        /// <remarks>
-        /// A class change already emptied the in-memory list; the rows behind it stayed, and
-        /// came back on the next login. See the implementation for what that did.
-        /// </remarks>
-        Task ForgetUnlearnableSkillsAsync(PlayerComponentBundle character);
-
-        /// <summary>
         /// Teaches a skill bought from a skill shop, charging its price. An upgrade of the same kind
         /// as one already known waits for the player to agree to replace it, unless
         /// <paramref name="replace"/> says they already did.
         /// </summary>
         Task<SkillPurchase> BuyAsync(PlayerComponentBundle character, SkillDto skill, bool replace = false);
 
-        /// <summary>Stores a tattoo the character was just inked with; the caller sends the skill list.</summary>
-        Task LearnTattooAsync(PlayerComponentBundle character, SkillDto tattoo);
-
-        /// <summary>Stores a worn tattoo's new level; the caller sends the skill list.</summary>
-        Task SetTattooLevelAsync(CharacterSkill tattoo, byte level);
-
-        /// <summary>Removes a worn tattoo from memory and from the database; the caller sends the skill list.</summary>
-        Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo);
+        /// <summary>Inks a tattoo; the caller sends the skill list.</summary>
+        void LearnTattoo(PlayerComponentBundle character, SkillDto tattoo, byte level = 0);
 
         /// <summary>
         /// Deletes a class skill at a skill teacher, refusing the class's basic attacks, a skill a plus

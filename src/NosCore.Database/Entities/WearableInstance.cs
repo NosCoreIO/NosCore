@@ -3,6 +3,8 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.Data.Dto;
+using System.Collections.Generic;
 
 namespace NosCore.Database.Entities
 {
@@ -62,6 +64,26 @@ namespace NosCore.Database.Entities
         public short? AppearanceVNum { get; set; }
 
         public short PityGauge { get; set; }
+
+        // A fairy whose last upgrade failed so badly that it needs a Golden Tool before the next.
+        public bool IsOvercharged { get; set; }
+
+        // A fairy taken back a level since it was last upgraded.
+        public bool IsRestored { get; set; }
+
+        public List<CarvedRune>? Runes { get; set; }
+
+        // Gear a failed carving damaged: its runes do nothing until a Repair Rune Anvil mends it.
+        public bool IsRuneDamaged { get; set; }
+
+        // Gear whose last carved rune a Rune Solvent lowered since it was last carved.
+        public bool IsRuneDissolved { get; set; }
+
+        // The type of the shell option each shell upgrade raised, oldest first: as many as the shell's level.
+        public List<short>? ShellUpgrades { get; set; }
+
+        // Gear whose last shell upgrade a Shell Upgrade Solvent took back since it was last upgraded.
+        public bool IsShellDissolved { get; set; }
 
         public short? Mp { get; set; }
 

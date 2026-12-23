@@ -16,6 +16,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -35,7 +36,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         IClock clock,
         IDao<RollGeneratedItemDto, short> rollGeneratedItemDao,
         IItemCatalog itemCatalog,
-        IRandomProvider random)
+        IRandomProvider random,
+        IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -60,8 +62,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var packet = evt.Packet;
 
             var character = session.Character;
-            if (character.Shop != null)
+            if (packet.Mode is 0 or 1 or 2 && !character.IsVehicled
+                && buffService.GetActiveBuffs(character).Any(buff => buff.BuffType == BuffType.Bad))
             {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformBadEffect));
                 return;
             }
 

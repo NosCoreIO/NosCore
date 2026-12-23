@@ -258,13 +258,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APlayersSplashSkillHitsOnlyWhatItsClientListed()
+        public async Task APlayersSplashSkillAlsoHitsWhatStandsAroundItsTarget()
         {
-            await new Spec("A player's client lists what its splash reaches, so the server adds nothing around the target")
+            await new Spec("A player's client sends no target list for a splash around the target, so the server finds what it reaches")
                 .Given(TheSkillResolvesAsASplash)
                 .And(Monster_StandsBesideTheTarget, 2L)
                 .WhenAsync(CastingOnMonster1Listing_, Array.Empty<IAliveEntity>())
-                .Then(TheTargetsHitShouldBe_, new long[] { 1 })
+                .Then(TheTargetsHitShouldBe_, new long[] { 1, 2 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayersSplashSkillThatCameWithATargetListHitsWhatWasListed()
+        {
+            await new Spec("When the client does list targets for a splash, those are what it hits")
+                .Given(TheSkillResolvesAsASplash)
+                .And(Monster_StandsBesideTheTarget, 2L)
+                .WhenAsync(CastingOnMonster1Listing_, new[] { Monster(3) })
+                .Then(TheTargetsHitShouldBe_, new long[] { 1, 3 })
                 .ExecuteAsync();
         }
 

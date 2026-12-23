@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Algorithm.SumService;
 using System;
 using System.Collections.Generic;
@@ -136,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(EnoughSandIsInInventory)
                 .And(CharacterHasGold_, 100L)
                 .WhenAsync(SumIsExecuted)
-                .Then(SingleRejectionPacketShouldBeReturned)
+                .Then(TheMissingIngredientsShouldBeReported)
                 .And(SourceSlotShouldStillHoldOriginalSourceItem)
                 .ExecuteAsync();
         }
@@ -148,7 +149,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Given(SourceAndTargetWearablesArePlaced)
                 .And(CharacterHasGold_, 100_000L)
                 .WhenAsync(SumIsExecuted)
-                .Then(SingleRejectionPacketShouldBeReturned)
+                .Then(TheMissingIngredientsShouldBeReported)
                 .And(SourceSlotShouldStillHoldOriginalSourceItem)
                 .ExecuteAsync();
         }
@@ -274,7 +275,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
-        private void SingleRejectionPacketShouldBeReturned() => Assert.AreEqual(1, _result?.Count ?? 0);
+        private void TheMissingIngredientsShouldBeReported()
+        {
+            Assert.IsTrue(_result.OfType<InfoiPacket>().Any());
+            Assert.IsTrue(_result.OfType<ShopEndPacket>().Any());
+        }
 
         // --- Helpers ---
 

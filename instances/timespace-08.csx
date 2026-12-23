@@ -4,7 +4,7 @@ public class TimeSpace8 : TimeSpaceScript
     private const short SmallImp = 72;
     private static readonly short[] ImpGuards = [55, 63, 98, 129, 130];
 
-    public TimeSpace8() : base(8, "Nasty Imps")
+    public TimeSpace8() : base(8, LanguageKey.TIMESPACE_8_TITLE)
     {
         Levels(17, 99);
         Start(11, 11);

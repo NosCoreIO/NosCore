@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             await session.Character.SpendGoldAsync(price);
             await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PurchasedItemX, 2, upgrade.ItemVNum.ToString()));
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
 
             session.Character.Family = await familyService.GetFamilyAsync(session.Character.CharacterId);
             if (upgrade.UpgradeType == FamilyUpgradeType.AttackAndDefence)

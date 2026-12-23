@@ -39,7 +39,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<NpcMonsterSkillDto, long>> _npcMonsterSkillDaoMock;
         private Mock<IDao<NpcMonsterDto, short>> _npcMonsterDaoMock;
         private static readonly MonsterStatService MonsterStats = new(new MateHpService(), new MateMpService());
-        private string _tempFolder;
+        private readonly TempFolder _tempFolder = new();
         private List<NpcMonsterDto> _savedMonsters;
 
         [TestInitialize]
@@ -63,19 +63,10 @@ namespace NosCore.Parser.Tests
             _bCardDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>())).ReturnsAsync(true);
             _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>())).ReturnsAsync(true);
             _npcMonsterSkillDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcMonsterSkillDto>>())).ReturnsAsync(true);
-
-            _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_tempFolder);
         }
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            if (Directory.Exists(_tempFolder))
-            {
-                Directory.Delete(_tempFolder, true);
-            }
-        }
+        public void Cleanup() => _tempFolder.Dispose();
 
         private static string BuildMonster(short vnum, string name, byte level, byte race = 0, byte raceType = 0,
             int hp = 0, int mp = 0, int xp = 0, int jxp = 0, byte armorLvl = 1, byte weaponLvl = 1, byte weaponType = 0,
@@ -146,6 +137,41 @@ namespace NosCore.Parser.Tests
             var drop = drops.Single();
             Assert.AreEqual(1076, drop.VNum);
             Assert.AreEqual(70000, drop.DropChance);
+        }
+
+        [TestMethod]
+        [DataRow((short)2566)]
+        [DataRow((short)2567)]
+        public async Task ThePossessedCrusadersCarryTheItemsTheirCaptainAsksFor(short crusader)
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(crusader, "Crusader", 91));
+            var drops = new List<DropDto>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => drops.AddRange(d))
+                .ReturnsAsync(true);
+
+            await new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats)
+                .InsertNpcMonstersAsync(_tempFolder);
+
+            CollectionAssert.AreEquivalent(new short[] { 5864, 5865 }, drops.Where(d => d.MonsterVNum == crusader).Select(d => d.VNum).ToArray());
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_ASlotThatGivesNoneOfItsItemDropsNothing()
+        {
+            var item = string.Join("\t", new[] { "4030", "300", "0", "2394", "500", "1" }
+                .Concat(Enumerable.Repeat("-1\t0\t0", 18)));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(1010, "zts1010e", 60, item: item));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            var drops = new List<DropDto>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => drops.AddRange(d))
+                .ReturnsAsync(true);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(2394, drops.Single().VNum);
         }
 
         [TestMethod]
@@ -454,6 +480,32 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(482, monster.CModeVNum);
             Assert.AreEqual(4, monster.CellMinRange);
             Assert.AreEqual(840, monster.OwnerBlessingCardId);
+            Assert.AreEqual(0, monster.HitsToKill);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_ReadsAPositiveLastModeSettingAsTheHitsThatKill()
+        {
+            var mode = string.Join("\t", Enumerable.Repeat("0", 31).Append("28"));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(2611, "zts2611e", 68, mode: mode));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var monster = _savedMonsters.Single();
+            Assert.AreEqual(28, monster.HitsToKill);
+            Assert.AreEqual(0, monster.OwnerBlessingCardId);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_TakesTheHitsThatKillABrokenSealFromTheTable()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(2555, "zts4899e", 90));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(30, _savedMonsters.Single().HitsToKill);
         }
     }
 }

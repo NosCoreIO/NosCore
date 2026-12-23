@@ -16,18 +16,13 @@ namespace NosCore.GameObject.Services.ArenaService
 {
     public static class Arena
     {
-        public const long EntryFee = 500;
-
-        // The n_run type picks the arena: 0 is the individual arena, 1 the Family Arena, which
-        // costs twice as much to enter.
+        // The n_run type picks the arena: 0 is the individual arena, 1 the Family Arena.
         public static ArenaType? ArenaForType(short type) => type switch
         {
             0 => ArenaType.Individual,
             1 => ArenaType.Family,
             _ => null,
         };
-
-        public static long EntryCost(short type) => EntryFee * (1 + type);
 
         public static (short X, short Y)? RandomFightingCell(Map.Map map, IRandomProvider random)
         {
@@ -62,6 +57,11 @@ namespace NosCore.GameObject.Services.ArenaService
             return IsFightingCell(mapInstance.Map, attacker.PositionX, attacker.PositionY)
                 && IsFightingCell(mapInstance.Map, defender.PositionX, defender.PositionY);
         }
+
+        // A NosMate can stand on the platform while its owner is down on the fighting floor.
+        public static bool IsOnFightingGround(IAliveEntity entity) =>
+            entity.MapInstance is not { MapInstanceType: MapInstanceType.ArenaInstance } arena
+            || IsFightingCell(arena.Map, entity.PositionX, entity.PositionY);
 
         // The raised platform where the arena merchants stand is marked in the map grid; nobody can
         // hit or be hit there.

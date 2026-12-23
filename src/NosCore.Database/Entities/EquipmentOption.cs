@@ -18,6 +18,11 @@ namespace NosCore.Database.Entities
 
         public int Value { get; set; }
 
+        // The fairy level that added it, 0 for every other option.
+        public byte Position { get; set; }
+
+        public bool IsLocked { get; set; }
+
         [ForeignKey(nameof(WearableInstanceId))]
         public virtual WearableInstance WearableInstance { get; set; }
 

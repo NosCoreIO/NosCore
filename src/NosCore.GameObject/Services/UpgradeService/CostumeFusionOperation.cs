@@ -20,14 +20,15 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The first costume keeps its effects and takes on the look of the second, which is destroyed.
 [UsedImplicitly]
-public sealed class CostumeFusionOperation(IInventoryService inventoryService, IRandomProvider random,
+public sealed class CostumeFusionOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
-    : UpgradeOperation(inventoryService, random), IItemOpenedUpgradeOperation
+    : UpgradeOperation(inventoryService, random, playerActionLog), IItemOpenedUpgradeOperation
 {
     public override UpgradePacketType Kind => UpgradePacketType.FusionItem;
 
@@ -45,7 +46,7 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
     {
         if (LoadPair(session, packet) is not var (effects, design))
         {
-            return null;
+            return [new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
         }
 
         Game18NConstString? rejection =
@@ -66,8 +67,7 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
         var inventory = session.Character.Inventory;
-        if (LoadPair(session, packet) is null
-            || packet.Slot2 is not { } slot2 || packet.InventoryType2 is not { } type2
+        if (packet.Slot2 is not { } slot2 || packet.InventoryType2 is not { } type2
             || LoadSource(session, packet) is not { } source
             || costs.FirstOrDefault(s => s.Kind == Kind) is not { } cost)
         {
@@ -101,7 +101,7 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
         yield return ctx.Source.GeneratePocketChange(ctx.Source.Type.ToPocketType(), ctx.Source.Slot);
     }
 
-    // Two different costumes of the same kind, worn by the same sex.
+    // Two different costumes of the same kind, worn by the same sex, both limited or neither.
     private static (WearableInstance Effects, WearableInstance Design)? LoadPair(ClientSession session,
         UpgradePacket packet)
     {
@@ -119,7 +119,8 @@ public sealed class CostumeFusionOperation(IInventoryService inventoryService, I
             || e.Item.ItemType != ItemType.Fashion
             || e.Item.EquipmentSlot is not (EquipmentType.CostumeSuit or EquipmentType.CostumeHat)
             || e.Item.EquipmentSlot != d.Item.EquipmentSlot
-            || e.Item.Sex != d.Item.Sex)
+            || e.Item.Sex != d.Item.Sex
+            || e.IsLimited != d.IsLimited)
         {
             return null;
         }

@@ -6,20 +6,20 @@
 
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class SetHeroXpPacketHandler(ILevelService levelService)
+    public class SetHeroXpPacketHandler(IPlayerRefreshService playerRefresh)
         : PacketHandler<SetHeroXpPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(SetHeroXpPacket packet, ClientSession session)
         {
             session.Character.HeroLevelXp = packet.HeroXp < 0 ? 0 : packet.HeroXp;
-            return session.SendPacketAsync(levelService.GenerateLev(session.Character));
+            return playerRefresh.ShowAsync(session.Character, PlayerChange.Experience);
         }
     }
 }

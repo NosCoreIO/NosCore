@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.QuestService.Handlers;
 using NosCore.Packets.ClientPackets.Quest;
@@ -34,6 +35,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
     {
         private TestWorld World;
         private GameObject.Services.QuestService.QuestService Service;
+        private StoryScriptService Story;
         private ClientSession Session;
         private List<ScriptDto> Scripts;
         private List<ScriptOfferDto> ScriptOffers;
@@ -176,11 +178,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new QuestObjectiveDto { QuestId = 5007, FirstData = 1103, ThirdData = 12 }
             };
 
+            var catalog = new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives);
             Service = new GameObject.Services.QuestService.QuestService(
                 Scripts,
-                ScriptOffers,
-                World.WorldConfiguration,
-                new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives),
+                catalog,
                 NullLogger<NosCore.GameObject.Services.QuestService.QuestService>.Instance,
                 World.Clock,
                 World.LogLanguageLocalizer,
@@ -191,40 +192,63 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     World.Create<DefeatEnemiesQuestHandler>(),
                     World.Create<GoToQuestHandler>(),
                     World.Create<FlowerQuestHandler>(),
-                    new NpcButtonQuestHandler(new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives)),
+                    new NpcButtonQuestHandler(new NpcTalkButtonCatalog(
+                    [
+                        new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = 467, Runner = NrunRunnerType.GetXQuestFromDialog2Quest, Argument = 7 },
+                    ])),
                 },
                 GameEvents.Object,
-                RewardService.Object, RunRewardService.Object,
-                World.Clock,
+                RewardService.Object,
                 Random.Object);
+            Story = new StoryScriptService(
+                Scripts,
+                ScriptOffers,
+                World.WorldConfiguration,
+                catalog,
+                NullLogger<StoryScriptService>.Instance,
+                World.LogLanguageLocalizer,
+                Service,
+                RunRewardService.Object);
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveThatLinksOnIsDoneWhenTaken()
+        [DataRow((short)6)]
+        [DataRow((short)9)]
+        public async Task AQuestWithNothingToDoIsDoneWhenTaken(short questId)
         {
-            await new Spec("A quest with no objective, paired with the quest it links to, ends when taken so that quest follows")
-                .WhenAsync(TakingQuest_, (short)6)
-                .Then(Quest_ShouldBeDone_, (short)6, true)
-                .And(QuestCompletedShouldBeRaisedFor_, (short)6)
+            await new Spec("A quest with no objective that no dialog button names ends when taken")
+                .WhenAsync(TakingQuest_, questId)
+                .Then(Quest_ShouldBeDone_, questId, true)
+                .And(QuestCompletedShouldBeRaisedFor_, questId)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveThatOnlyLinksForwardWaitsForItsButton()
+        public async Task ARewardedQuestWithNothingToDoWaitsForItsRewardToBeCollected()
         {
-            await new Spec("A quest with no objective whose next quest does not link back stays open")
+            await new Spec("A quest with no objective but a reward counts as finished when taken and stays until the reward is collected")
+                .Given(QuestHasAReward_, (short)9)
                 .WhenAsync(TakingQuest_, (short)9)
-                .Then(Quest_ShouldBeDone_, (short)9, false)
+                .Then(Quest_ShouldWaitForItsReward_, (short)9)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AQuestWithoutObjectiveOrLinkWaitsForItsButton()
+        public async Task AQuestNamedByADialogButtonWaitsForIt()
         {
-            await new Spec("A quest with no objective and no link stays open for the NPC hand-in button")
+            await new Spec("A quest with no objective that a dialog button names stays open for that button")
                 .WhenAsync(TakingQuest_, (short)7)
                 .Then(Quest_ShouldBeDone_, (short)7, false)
                 .ExecuteAsync();
+        }
+
+        private void QuestHasAReward_(short questId) => RewardService.Setup(r => r.HasRewards(questId)).Returns(true);
+
+        private void Quest_ShouldWaitForItsReward_(short questId)
+        {
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == questId);
+            Assert.IsNotNull(quest.ObjectivesCompletedOn);
+            Assert.IsNull(quest.CompletedOn);
         }
 
         private async Task TakingQuest_(short questId) =>
@@ -315,7 +339,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Service.CompleteQuestAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId));
 
         private Task ClaimingTheSlotOf_(short questId) =>
-            Service.ClaimQuestAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId).Slot);
+            Story.ClaimAsync(Session.Character, Session.Character.Quests.Values.Single(q => q.QuestId == questId).Slot);
 
         private void NoRewardShouldBeGiven() =>
             RewardService.Verify(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()), Times.Never);
@@ -368,29 +392,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [DataRow("opendual")]
         [DataRow("web")]
         [DataRow("run")]
-        public async Task AWindowOrRunStepMovesTheStoryOn(string stepType)
+        [DataRow("time")]
+        public async Task AnAnsweredStepMovesTheStoryOnAtOnce(string stepType)
         {
             CharacterIsOnA_Step(stepType);
 
             await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-
-            TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
-        }
-
-        [TestMethod]
-        public async Task ATimeStepMovesTheStoryOnOnlyOnceItsSecondsHavePassed()
-        {
-            CharacterIsOnA_Step("time");
-            var armed = World.Clock.ArmedTimers;
-
-            var acknowledged = TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
-            await World.Clock.WhenArmedAsync(armed);
-
-            Assert.IsFalse(acknowledged.IsCompleted, "the story waits for the step's second");
-            NoScriptPacketShouldBeSent();
-
-            World.Clock.AdvanceSeconds(1);
-            await acknowledged;
 
             TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
         }
@@ -752,6 +759,39 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task TheStoryCanHandOutACompletedQuestAgain()
+        {
+            await new Spec("A story step naming a quest the character already completed hands it out again and moves on")
+                .Given(QuestAlreadyCompleted)
+                .And(CharacterIsOnAStoryStepHandingOutQuest_, (short)1)
+                .WhenAsync(TheClientValidatesStep_OfScript_, (short)192, (byte)1)
+                .Then(Quest_ShouldBeHeldOpen, (short)1)
+                .And(TheNextStepShouldBeSent_OfScript_, (short)194, (byte)1)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIsOnAStoryStepHandingOutQuest_(short questId)
+        {
+            var current = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 192, StepType = "quest", Argument1 = questId };
+            Scripts.Add(current);
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 194, StepType = "q_complete", Argument1 = questId });
+            Session.Character.Script = current;
+            Session.LastPackets.Clear();
+        }
+
+        private Task TheClientValidatesStep_OfScript_(short stepId, byte scriptId) =>
+            Story.RunScriptAsync(Session.Character, new ScriptClientPacket
+            {
+                Type = QuestActionType.Validate,
+                FirstArgument = 1,
+                SecondArgument = scriptId,
+                ThirdArgument = stepId,
+            });
+
+        private void Quest_ShouldBeHeldOpen(short questId) =>
+            Assert.AreEqual(1, Session.Character.Quests.Values.Count(q => q.QuestId == questId && q.CompletedOn == null));
+
+        [TestMethod]
         public async Task AddingDailyQuestAfterCompletionShouldSucceed()
         {
             await new Spec("Adding daily quest after completion should succeed")
@@ -1010,7 +1050,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private async Task TheClientReachesTheGoToQuestsPlaceThenConfirmsItsStep()
         {
-            await Service.AchieveQuestAsync(Session.Character, 1);
+            await Story.AchieveAsync(Session.Character, 1);
             await TheClientAcknowledgesStep_OfScript_(880, 17);
         }
 
@@ -1045,7 +1085,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual(1, Session.LastPackets.OfType<ScriptPacket>().Count());
         }
 
-        private Task TheClientAchievesQuest_(short questId) => Service.AchieveQuestAsync(Session.Character, questId);
+        private Task TheClientAchievesQuest_(short questId) => Story.AchieveAsync(Session.Character, questId);
 
         private void TheCompletionShouldBeSentInOrder()
         {
@@ -1647,11 +1687,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task GivingUpAQuestRemovesItAndClosesItsWindow()
         {
-            await new Spec("Giving up a quest removes it and sends its closed qsti")
+            await new Spec("Giving up a quest removes it, says so and sends the quest list without it")
                 .Given(QuestFiveIsOpenInSlotTwo)
                 .WhenAsync(GivingUpTheQuestInSlot_, 2)
                 .Then(CharacterShouldHaveNoQuest)
-                .And(AClosedQstiShouldBeSent)
+                .And(TheQuestShouldBeCancelledAndTheListSentWithoutIt)
                 .ExecuteAsync();
         }
 
@@ -1791,9 +1831,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.AreEqual(0, Session.Character.Quests.Count);
         }
 
-        private void AClosedQstiShouldBeSent()
+        private void TheQuestShouldBeCancelledAndTheListSentWithoutIt()
         {
-            Assert.AreEqual(1, Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Quest.QstiPacket>().Count());
+            var sent = Session.LastPackets.ToList();
+            Assert.AreEqual(2, sent.Count);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.QuestCancelled }, sent[0]);
+            var list = Assert.IsInstanceOfType<QstlistPacket>(sent[1]);
+            Assert.AreEqual(0, list.QuestSubPackets.Count);
         }
 
         private void NoPacketShouldBeSent()
@@ -1819,7 +1863,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private Task TheClientAcknowledgesStep_OfScript_(short stepId, byte scriptId)
         {
-            return Service.RunScriptAsync(Session.Character, new ScriptClientPacket
+            return Story.RunScriptAsync(Session.Character, new ScriptClientPacket
             {
                 Type = QuestActionType.Dialog,
                 FirstArgument = scriptId,
@@ -1841,7 +1885,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         private Task TheClientReportsRun_(short run) =>
-            Service.RunScriptAsync(Session.Character, new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = run });
+            Story.RunScriptAsync(Session.Character, new ScriptClientPacket { Type = QuestActionType.Achieve, FirstArgument = run });
 
         private void TheTeleportQuestionTo___ShouldBeSent(int mapId, long x, long y) =>
             PacketAssert.AreEqual(new DlgiPacket
@@ -1884,7 +1928,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private Task RunningTheCurrentStepAs_(QuestActionType type)
         {
-            return Service.RunCurrentScriptStepAsync(Session.Character, type);
+            return Story.RunCurrentScriptStepAsync(Session.Character, type);
         }
 
         private bool _offerResult;
@@ -1914,10 +1958,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private async Task TakingChapter_FromNpc_(byte scriptId, short npcVNum)
         {
-            _offerResult = await Service.TakeScriptOfferAsync(Session.Character, npcVNum, scriptId);
+            _offerResult = await Story.TakeScriptOfferAsync(Session.Character, npcVNum, scriptId);
         }
 
-        private Task TheScriptRuns() => Service.RunScriptAsync(Session.Character);
+        private Task TheScriptRuns() => Story.RunScriptAsync(Session.Character);
 
         private void TheQuestNpcShouldBe_OnMap_AtLevel_(short npcVNum, short mapId, short level) =>
             TheQuestNpcShouldShow(npcVNum, mapId, level);
@@ -1973,7 +2017,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void AskingWhetherNpc_OffersChapter_(short npcVNum, byte scriptId)
         {
-            _offered = Service.CanTakeScriptOffer(Session.Character, npcVNum, scriptId);
+            _offered = Story.CanTakeScriptOffer(Session.Character, npcVNum, scriptId);
         }
 
         private void TheChapterShouldBeOffered_(bool expected)

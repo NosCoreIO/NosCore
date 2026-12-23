@@ -7,9 +7,11 @@
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Algorithm.BankService;
+using NosCore.Data.Enumerations.Audit;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BlackListService;
@@ -17,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BankService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
@@ -28,7 +31,6 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Threading;
 using System;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
@@ -36,7 +38,8 @@ namespace NosCore.GameObject.Services.ExchangeService
 {
     public class TradeService(IExchangeService exchangeService, ILogger<TradeService> logger,
             IBlacklistCacheService blacklistCache, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService)
+            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService,
+            IPlayerActionLogService playerActionLog)
         : ITradeService
     {
         private static readonly HashSet<PocketType> TradablePockets =
@@ -136,12 +139,13 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (!TryFindTarget(clientSession, requesterId, out var target, out var hasTarget))
             {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeShopOwners));
                 return;
             }
 
             if (!hasTarget || !exchangeService.TakeRequest(target, clientSession.Character.VisualId))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -155,6 +159,9 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!exchangeService.OpenExchange(clientSession.Character, target))
             {
+                await clientSession.SendPacketAsync(clientSession.Character.InExchange
+                    ? I18NPackets.Infoi(Game18NConstString.AlreadyTrading)
+                    : I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, target.Name));
                 return;
             }
 
@@ -174,7 +181,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!hasTarget || !exchangeService.TakeRequest(target, clientSession.Character.VisualId))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -194,7 +201,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!targetId.HasValue)
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 return;
             }
 
@@ -222,18 +229,11 @@ namespace NosCore.GameObject.Services.ExchangeService
             try
             {
                 var partnerSession = sessionRegistry.GetSessionByCharacterId(exchangeTarget.VisualId);
-                if (partnerSession != null)
+                if (partnerSession != null && !await partnerSession.TryWithPartnerAsync(async () =>
+                        result = await SettleAsync(clientSession, exchangeTarget, claim)))
                 {
-                    using var timeout = new CancellationTokenSource(ExchangeService.PartnerLockWait);
-                    using (await partnerSession.PacketLock.AcquireAsync(timeout.Token))
-                    {
-                        result = await SettleAsync(clientSession, exchangeTarget, claim);
-                    }
+                    logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
             }
             finally
             {
@@ -256,7 +256,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (!clientSession.Character.InExchange)
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return;
             }
 
@@ -269,14 +269,14 @@ namespace NosCore.GameObject.Services.ExchangeService
             var targetId = character.Exchange?.PartnerId;
             if (!targetId.HasValue)
             {
-                logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
+                logger.LogWarning(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return;
             }
 
             if ((gold < 0) || (bankGold < 0)
                 || (gold > character.Gold) || (bankGold > character.BankGold / BankUnits.GoldPerUnit))
             {
-                logger.LogError(logLanguage[LogLanguageKey.NOT_ENOUGH_GOLD]);
+                logger.LogWarning(logLanguage[LogLanguageKey.NOT_ENOUGH_GOLD]);
                 return;
             }
 
@@ -299,7 +299,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                     if ((value == null) || (item == null) || (item.ItemInstance.Amount < value.Amount) || offer.ContainsKey(item))
                     {
                         await exchangeService.CancelExchangeAsync(clientSession);
-                        logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE_LIST]);
+                        logger.LogWarning(logLanguage[LogLanguageKey.INVALID_EXCHANGE_LIST]);
                         return;
                     }
 
@@ -397,6 +397,8 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return ExchangeResultType.Failure;
             }
 
+            RecordGiven(character, sessionOffer, exchangeTarget);
+            RecordGiven(exchangeTarget, targetOffer, character);
             foreach (var item in itemList)
             {
                 await (item.Key == character.CharacterId ? clientSession.SendPacketAsync(item.Value)
@@ -410,6 +412,27 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             return ExchangeResultType.Success;
+        }
+
+        private void RecordGiven(PlayerComponentBundle giver, TransferOffer offer, PlayerComponentBundle receiver)
+        {
+            foreach (var (item, amount) in offer.Items)
+            {
+                playerActionLog.Record(giver, PlayerAction.OfItem(PlayerActionType.TradeItemGiven, item.ItemInstance, amount)
+                    with { OtherCharacterId = receiver.CharacterId });
+            }
+
+            if (offer.Gold > 0)
+            {
+                playerActionLog.Record(giver, new PlayerAction(PlayerActionType.TradeGoldGiven)
+                    { OtherCharacterId = receiver.CharacterId, Gold = offer.Gold });
+            }
+
+            if (offer.BankGold > 0)
+            {
+                playerActionLog.Record(giver, new PlayerAction(PlayerActionType.TradeBankGoldGiven)
+                    { OtherCharacterId = receiver.CharacterId, Gold = offer.BankGold });
+            }
         }
     }
 }

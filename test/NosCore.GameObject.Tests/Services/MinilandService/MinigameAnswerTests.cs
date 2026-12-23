@@ -4,28 +4,24 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MinilandPointService;
 using Microsoft.EntityFrameworkCore;
-using NosCore.Dao;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Data.Dto;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
-using NosCore.Data.WebApi;
 using Moq;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -36,14 +32,15 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.Data.Enumerations.Miniland;
-using NosCore.GameObject.Services.UpgradeService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Tests.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Tests.Services.MinilandService
@@ -61,10 +58,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private readonly Mock<IMailHub> _mailHub = new();
         private readonly Mock<IEquipmentStatsService> _equipment = new();
 
-        private List<ItemDto> MinilandItems => new()
+        private static readonly short[] TenKinds = Enumerable.Range(2101, 10).Select(vnum => (short)vnum).ToArray();
+
+        private List<ItemDto> MinilandItems => new(TenKinds.Select(vnum => new Item { Type = NoscorePocketType.Etc, VNum = vnum }))
         {
             new Item { Type = NoscorePocketType.Miniland, VNum = 3000, ItemType = ItemType.Minigame, MinilandObjectPoint = 2000, IsWarehouse = false, EquipmentSlot = EquipmentType.Amulet, MinigameType = MinigameType.Sawmill },
             new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 100, IsWarehouse = true },
+            new Item { Type = NoscorePocketType.Miniland, VNum = 3002, ItemType = ItemType.Minigame, MinilandObjectPoint = 2000, MinigameType = MinigameType.Quarry },
             new Item { Type = NoscorePocketType.Main, VNum = 1269, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 300 },
             new Item { Type = NoscorePocketType.Main, VNum = 1271, Effect = ItemEffectType.ProductionCoupon, EffectValue = 500 },
             new Item { Type = NoscorePocketType.Main, VNum = 1272, Effect = ItemEffectType.MinigameDurabilityCoupon, EffectValue = 500 },
@@ -80,7 +80,10 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Enumerable.Range(0, 5)
                 .Select(level => new MinigameRewardDto
                     { MinigameRewardId = (short)level, MinigameVNum = 3000, Level = (byte)level, ItemVNum = 1269, Amount = 2 })
+                .Concat(TenKinds.Select((vnum, index) => new MinigameRewardDto
+                    { MinigameRewardId = (short)(5 + index), MinigameVNum = 3002, Level = 0, ItemVNum = vnum, Amount = 1 }))
                 .ToList(),
+            [new MinigameBoxDto { MinigameVNum = 3000, Level = 1, DurabilityCost = 15 }],
             new RandomProvider());
 
         [TestInitialize]
@@ -88,32 +91,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            await World.MinilandDao.TryInsertOrUpdateAsync(new MinilandDto()
-            {
-                OwnerId = _session.Character.CharacterId,
-            }).OrThrowAsync();
-            await World.SeedMinilandEntrancesAsync();
-            _minilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
-                World.FriendHub.Object,
-                new List<MapDto> {new NosCore.GameObject.Map.Map
-                {
-                    MapId = 20001,
-                    NameI18NKey = "miniland",
-                    Data = new byte[] {}
-                }},
-                World.MinilandDao,
-                World.MinilandObjectDao, World.PortalDao, World.Create<MinilandRegistry>());
-            await _minilandProvider.InitializeAsync(_session.Character, World.MapInstanceGeneratorService);
-            var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
-            var mapInstance = World.GetMap(miniland.MapInstanceId);
-            _session.Character.MapInstance = mapInstance;
+            _minilandProvider = await World.OpenMinilandAsync(_session);
             _itemProvider = World.CreateItemGenerator(MinilandItems);
-            _mailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
-                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), World.Create<BuffService>(),
-                _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>(), _minilandProvider);
+                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), Effects.Held(World.Create<BuffService>(), _equipment.Object),
+                _minilandProvider, new MinilandPointService(), new ReputationService());
         }
 
         [TestMethod]
@@ -132,6 +116,31 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .Given(WarehouseObjectExistsAndPlaced)
                 .WhenAsync(PlayingMinigameOnWarehouse)
                 .Then(NothingShouldHappen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(39, 25_001L, Game18NConstString.LevelTooLowForMinigame, 40)]
+        [DataRow(40, 25_000L, Game18NConstString.ReputationTooLowForMinigame, 25_001)]
+        public async Task PlayingBelowWhatTheMinigameNeedsIsRefused(int level, long reputation, Game18NConstString message, int needed)
+        {
+            await new Spec("Playing below what the minigame needs is refused")
+                .Given(TheMinigameNeedsLevelFortyAndGreenExpert)
+                .And(ThePlayerHasLevel_AndReputation_, level, reputation)
+                .WhenAsync(PlayingMinigame)
+                .Then(TheOnlyAnswerIs_With_, message, needed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayingWithExactlyWhatTheMinigameNeedsStartsIt()
+        {
+            await new Spec("Playing with exactly what the minigame needs starts it")
+                .Given(TheMinigameNeedsLevelFortyAndGreenExpert)
+                .And(ThePlayerHasLevel_AndReputation_, 40, 25_001L)
+                .And(MinilandHasPoints)
+                .WhenAsync(PlayingMinigame)
+                .Then(TheStartedMinigameShouldBe_, MinigameType.Sawmill)
                 .ExecuteAsync();
         }
 
@@ -418,6 +427,19 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task AGiftBatchWithMoreKindsThanTheWindowShowsGivesThemAll()
+        {
+            World.WorldConfiguration.Value.BackpackSize = 48;
+            PlaceMinigame(_session.Character.CharacterId, 1000, 3002);
+            ObjectHasLevel1Boxes_(250);
+
+            await OpeningGiftBatch();
+
+            Assert.AreEqual(250, TenKinds.Sum(vnum => _session.Character.Inventory.CountItem(vnum)));
+            Assert.AreEqual(9, _session.LastPackets.OfType<MloPmgPacket>().Single().MloPmgSubPackets?.Count(p => p != null && TenKinds.Contains(p.BoxVNum)));
+        }
+
+        [TestMethod]
         public async Task AGiftBatchOutsideTheFiveLevelsOpensNothing()
         {
             MinigameObjectExistsAndPlaced();
@@ -601,7 +623,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .WhenAsync(SelectingGift_, 1)
                 .Then(RewardSlotShouldBeShown)
                 .And(ReceivedItemMessageShouldSay_, 2)
-                .And(NothingShouldGoToTheParcelBox)
+                .AndAsync(NothingShouldGoToTheParcelBoxAsync)
                 .ExecuteAsync();
         }
 
@@ -719,7 +741,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         private Task OwnerLogsIn() =>
-            new CharacterInitializationService(_minilandProvider, World.MapInstanceGeneratorService, World.Clock)
+            new CharacterInitializationService(_minilandProvider, World.MapInstanceGeneratorService, World.Clock, minilandPoints: new MinilandPointService())
                 .InitializeAsync(_session.Character);
 
         private void MinilandPointsShouldBe_(long points) =>
@@ -771,17 +793,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>()
                 .Any(p => p.IvnSubPackets?.Any(s => s?.VNum == 1269) == true));
 
-        private void NothingShouldGoToTheParcelBox() =>
-            _mailHub.Verify(s => s.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+        private async Task NothingShouldGoToTheParcelBoxAsync() => Assert.AreEqual(0, (await World.MailDao.LoadAllAsync()).Count);
 
         private async Task TheRewardShouldGoToTheParcelBoxAsync()
         {
             var characterId = _session.Character.CharacterId;
-            var mail = _mailHub.Invocations
-                .Where(i => i.Method.Name == nameof(IMailHub.SendMailAsync))
-                .Select(i => i.Arguments[0]).OfType<MailRequest>()
-                .Single(r => r.Mail.ReceiverId == characterId);
-            Assert.IsTrue(await IsStoredAsync(mail.Mail.ItemInstanceId, 1269, 2));
+            var mail = (await World.MailDao.LoadAllAsync()).Single(m => m.ReceiverId == characterId);
+            Assert.IsTrue(await IsStoredAsync(mail.ItemInstanceId, 1269, 2));
         }
 
         private async Task<bool> IsStoredAsync(Guid? itemInstanceId, short vnum, short amount) =>
@@ -826,15 +844,33 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
 
         private void MinigameObjectExistsAndPlacedWithDurability_(int durability) => PlaceMinigame(_session.Character.CharacterId, durability);
 
+        private void TheMinigameNeedsLevelFortyAndGreenExpert()
+        {
+            MinigameObjectExistsAndPlaced();
+            var item = _minilandObject.ItemInstance.Item;
+            item.LevelMinimum = 40;
+            item.ReputationMinimum = (byte)ReputationType.GreenExpert;
+        }
+
+        private void ThePlayerHasLevel_AndReputation_(int level, long reputation)
+        {
+            _session.Character.Level = (byte)level;
+            _session.Character.Reputation = reputation;
+        }
+
+        private void TheOnlyAnswerIs_With_(Game18NConstString message, int needed) =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, message, 4, needed),
+                _session.LastPackets.Single());
+
         private void MinigameObjectExistsAndPlaced() => PlaceMinigame(_session.Character.CharacterId, 1000);
 
         private void MinigameObjectExistsAndPlacedWithZeroDurability() => PlaceMinigame(_session.Character.CharacterId, 0);
 
         private void MinigameObjectOfAnotherPlayerExistsAndPlaced() => PlaceMinigame(_session.Character.CharacterId + 1, 1000);
 
-        private void PlaceMinigame(long ownerId, int durability)
+        private void PlaceMinigame(long ownerId, int durability, short vnum = 3000)
         {
-            var item = _itemProvider.Create(3000, 1);
+            var item = _itemProvider.Create(vnum, 1);
             item.DurabilityPoint = durability;
             _minilandObject = InventoryItemInstance.Create(item, ownerId);
             _minilandObject.Type = NoscorePocketType.Miniland;

@@ -1,6 +1,6 @@
 public class TimeSpace519 : TimeSpaceScript
 {
-    public TimeSpace519() : base(519, "Dust King's Heart")
+    public TimeSpace519() : base(519, LanguageKey.TIMESPACE_519_TITLE)
     {
         Levels(36, 99);
         Start(11, 11);

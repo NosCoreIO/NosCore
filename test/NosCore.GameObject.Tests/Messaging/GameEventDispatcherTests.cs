@@ -151,6 +151,15 @@ namespace NosCore.GameObject.Tests.Messaging
         }
 
         [TestMethod]
+        public async Task AHandlerIsBuiltOnceAndKeptForTheNextEvents()
+        {
+            await _dispatcher.RaiseAsync(new Counted());
+            await _dispatcher.RaiseAsync(new Counted());
+
+            Assert.AreEqual((1, 2), (_handled.Built, _handled.Names.Count));
+        }
+
+        [TestMethod]
         public void EveryHandlerOfAKeyedEventIsStillListed()
         {
             CollectionAssert.AreEquivalent(
@@ -193,6 +202,26 @@ namespace NosCore.GameObject.Tests.Messaging
         public sealed class Handled
         {
             public List<string> Names { get; } = [];
+
+            public int Built { get; set; }
+        }
+
+        public sealed record Counted : IGameEvent
+        {
+            public IAliveEntity? Subject => null;
+        }
+
+        public sealed class CountedHandler
+        {
+            private readonly Handled _handled;
+
+            public CountedHandler(Handled handled)
+            {
+                _handled = handled;
+                handled.Built++;
+            }
+
+            public void Handle(Counted counted) => _handled.Names.Add("counted");
         }
 
         [GameEventOrder(-1)]

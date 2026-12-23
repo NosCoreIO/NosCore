@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -20,7 +21,7 @@ using NosCore.GameObject.Services.EquipmentService;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class DamageLeechService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    INpcCombatCatalog npcCombatCatalog, IRandomProvider random, IGameEventDispatcher gameEvents)
+    ILastingEffectService lastingEffects, IHeldEffectService heldEffects, IRandomProvider random, IGameEventDispatcher gameEvents)
     : IDamageLeechService
 {
     // The card texts cap 20/11 and 20/21 at "10% of the max. HP/MP of the player with the buff per attack",
@@ -35,17 +36,18 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var cards = HeldCards(attacker);
-        var gain = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100,
-                (long)attacker.MaxHp * MaxGainPercentOfMax / 100)
-            + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt)
-            + MissingHpShare(cards, attacker, damageDealt);
-        var loss = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpDecreased, attacker.Level) / 100,
-            (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
-        var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt)
-            + Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionMpIncreased, attacker.Level) / 100,
-                (long)attacker.MaxMp * MaxGainPercentOfMax / 100)
-            - (long)damageDealt * Sum(cards, BCardEffect.ReflectionMpDecreased, attacker.Level) / 100;
+        var totals = new HitRecoveryTotals(attacker, damageDealt, random);
+        foreach (var card in heldEffects.Of(attacker))
+        {
+            BCardEffectDispatch.ApplyDamageDealt(new BCardLineContext<HitRecoveryTotals>(totals, card, attacker.Level));
+        }
+
+        var gain = Math.Min((long)damageDealt * totals.HpPercent / 100, (long)attacker.MaxHp * MaxGainPercentOfMax / 100)
+            + totals.Hp;
+        var loss = Math.Min((long)damageDealt * totals.HpLossPercent / 100, (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
+        var mpGain = totals.Mp
+            + Math.Min((long)damageDealt * totals.MpPercent / 100, (long)attacker.MaxMp * MaxGainPercentOfMax / 100)
+            - (long)damageDealt * totals.MpLossPercent / 100;
         await RecoverAsync(attacker, gain - loss, mpGain);
     }
 
@@ -56,27 +58,44 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var cards = HeldCards(target);
-        var (hpPercent, mpPercent) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
+        var totals = new HitRecoveryTotals(target, damageTaken, random);
+        foreach (var card in heldEffects.Of(target))
+        {
+            BCardEffectDispatch.ApplyDamageTaken(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
+        }
+
+        var (hpPercent, mpPercent, gaugePoints) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
         await RecoverAsync(target,
-            CappedShare(cards, BCardEffect.LordHatusRestoreHpFromDamageTaken, damageTaken) + (long)target.MaxHp * hpPercent / 100,
-            CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken) + (long)target.MaxMp * mpPercent / 100);
+            totals.Hp + (long)target.MaxHp * (hpPercent + SetRecoveryPercent(target, damageTaken)) / 100,
+            totals.Mp + (long)target.MaxMp * mpPercent / 100);
+        if (gaugePoints > 0 && target is PlayerComponentBundle specialist)
+        {
+            await gameEvents.RaiseAsync(new SpecialistGaugeFilledEvent(specialist, gaugePoints));
+        }
     }
 
-    // FirstData is the share of the maximum restored per hit taken, SecondData how many hits a buff rewards.
-    private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
+    private int SetRecoveryPercent(IAliveEntity target, int damageTaken) =>
+        (equipmentStatsService.Resolve(target).Sets ?? [])
+            .Where(set => set.RecoveryChance > 0
+                && damageTaken * 100L >= (long)target.MaxHp * set.RecoveryMinDamagePercent
+                && random.Next(0, 100) < set.RecoveryChance)
+            .Sum(set => set.RecoveryPercent);
+
+    // FirstData is the share of the maximum restored, or the gauge points added, per hit taken; SecondData how many hits a buff rewards.
+    private static (long Hp, long Mp, int GaugePoints) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
     {
         long hp = 0, mp = 0;
+        var gaugePoints = 0;
         var buffs = target.BuffState();
         if (buffs == null)
         {
-            return (0, 0);
+            return (0, 0, 0);
         }
 
         foreach (var (cardId, buff) in buffs)
         {
             var cards = buff.BCards.Where(c => c.Effect() is BCardEffect.DamageHpPerAttackReceived
-                or BCardEffect.DamageMpPerAttackReceived).ToList();
+                or BCardEffect.DamageMpPerAttackReceived or BCardEffect.GaugeIncreasedOnDamageTaken).ToList();
             if (cards.Count == 0 || !active.Contains(cardId) || buff.HitsRecovered >= cards.Max(c => c.SecondData)
                 || !buffs.TryUpdate(cardId, buff with { HitsRecovered = buff.HitsRecovered + 1 }, buff))
             {
@@ -85,18 +104,22 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
             foreach (var card in cards.Where(c => buff.HitsRecovered < c.SecondData))
             {
-                if (card.Effect() == BCardEffect.DamageHpPerAttackReceived)
+                switch (card.Effect())
                 {
-                    hp += card.FirstData;
-                }
-                else
-                {
-                    mp += card.FirstData;
+                    case BCardEffect.DamageHpPerAttackReceived:
+                        hp += card.FirstData;
+                        break;
+                    case BCardEffect.DamageMpPerAttackReceived:
+                        mp += card.FirstData;
+                        break;
+                    default:
+                        gaugePoints += card.FirstData;
+                        break;
                 }
             }
         }
 
-        return (hp, mp);
+        return (hp, mp, gaugePoints);
     }
 
     public async Task DodgedAsync(IAliveEntity target)
@@ -107,19 +130,14 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var gain = HeldCards(target).Sum(card => card.Effect() switch
+        var totals = new HitRecoveryTotals(target, 0, random);
+        foreach (var card in heldEffects.Of(target))
         {
-            BCardEffect.RecoveryHpOnDodge => card.FirstData,
-            BCardEffect.HpFromMissingHpOnDodge => (long)missing * card.FirstData / 100,
-            _ => 0L,
-        });
-        await RecoverAsync(target, Math.Clamp(gain, 0, missing), 0);
-    }
+            BCardEffectDispatch.ApplyDodge(new BCardLineContext<HitRecoveryTotals>(totals, card, target.Level));
+        }
 
-    private List<BCardDto> HeldCards(IAliveEntity entity) =>
-        buffService.GetActiveBuffs(entity).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(entity).BCards ?? [])
-            .ToList();
+        await RecoverAsync(target, Math.Clamp(totals.Hp, 0, missing), 0);
+    }
 
     private static async Task RecoverAsync(IAliveEntity entity, long hpChange, long mpChange)
     {
@@ -138,24 +156,6 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
     }
 
-    // The share of the damage grows with the missing HP: a quarter of the HP gone at FirstData 5 gives back 5%.
-    private static long MissingHpShare(List<BCardDto> cards, IAliveEntity attacker, int damage)
-    {
-        if (attacker.MaxHp <= 0)
-        {
-            return 0;
-        }
-
-        var missingPercent = (long)(attacker.MaxHp - attacker.Hp) * 100 / attacker.MaxHp;
-        return cards.Where(c => c.Effect() == BCardEffect.SummonedMonsterAttackHpFromDamageByMissingHp && c.FirstData > 0)
-            .Sum(c => damage * missingPercent / c.FirstData / 100);
-    }
-
-    // FirstData is the share of the damage in percent, SecondData the most one hit can give back.
-    private static long CappedShare(List<BCardDto> cards, BCardEffect effect, int damage) =>
-        cards.Where(c => c.Effect() == effect)
-            .Sum(c => Math.Min((long)damage * c.FirstData / 100, c.SecondData > 0 ? c.SecondData : long.MaxValue));
-
     public async Task DrainAsync(IAliveEntity attacker, IAliveEntity target, IReadOnlyList<BCardDto> skillCards)
     {
         if (!attacker.IsAlive || !target.IsAlive)
@@ -164,31 +164,13 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var hpBefore = (attacker.Hp, attacker.Mp, target.Hp, target.Mp);
+        var totals = new DrainTotals(attacker, target, random);
         foreach (var card in DrainSources(attacker, skillCards))
         {
-            switch (card.Effect())
-            {
-                case BCardEffect.DrainAndStealLeechEnemyHp when random.RollsPercent(card.FirstData):
-                    var hp = Math.Min(card.SecondData, target.Hp - 1);
-                    target.Hp -= Math.Max(0, hp);
-                    attacker.Hp = Math.Min(attacker.MaxHp, attacker.Hp + Math.Max(0, hp));
-                    break;
-                case BCardEffect.DrainAndStealLeechEnemyMp when random.RollsPercent(card.FirstData):
-                    var mp = Math.Min(card.SecondData, target.Mp);
-                    target.Mp -= Math.Max(0, mp);
-                    attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + Math.Max(0, mp));
-                    break;
-                case BCardEffect.DrainAndStealConvertEnemyHptoMp:
-                    var converted = Math.Min(BattleStatsProvider.ScaleByLevel(card, attacker.Level), target.Hp - 1);
-                    target.Hp -= Math.Max(0, converted);
-                    attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + Math.Max(0, converted));
-                    break;
-                case BCardEffect.ReflectionRemainingMpLostChance when random.RollsPercent(card.FirstData):
-                    target.Mp -= target.Mp * Math.Clamp(card.SecondData, 0, 100) / 100;
-                    break;
-            }
+            BCardEffectDispatch.ApplyDrain(new BCardLineContext<DrainTotals>(totals, card, attacker.Level));
         }
 
+        target.Mp = Math.Max(0, target.Mp - MpTakenByHit(attacker));
         if (hpBefore == (attacker.Hp, attacker.Mp, target.Hp, target.Mp))
         {
             return;
@@ -208,18 +190,13 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
     }
 
-    private IEnumerable<BCardDto> DrainSources(IAliveEntity attacker, IReadOnlyList<BCardDto> skillCards)
-    {
-        var passives = attacker is INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle
-            ? npcCombatCatalog.GetNpcBCards(monster.NpcMonsterVNum).Where(c => c.Slot == 0)
-            : [];
-        // A buff's card with an interval drains on the pulse instead (BuffService).
-        return skillCards
-            .Concat(buffService.GetActiveBuffs(attacker).SelectMany(b => b.BCards).Where(c => c.ThirdData <= 0))
-            .Concat(equipmentStatsService.Resolve(attacker).BCards ?? [])
-            .Concat(passives);
-    }
+    // On a card this effect empties its bearer's own bar; a monster aims it at whoever it hits.
+    private int MpTakenByHit(IAliveEntity attacker) => lastingEffects.Of(attacker).Lines
+        .Where(c => c.Recipient == BCardRecipient.Enemy && c.Effect() == BCardEffect.HealingBurningAndCastingDecreaseMp)
+        .Sum(c => c.FirstData);
 
-    private static int Sum(List<BCardDto> cards, BCardEffect effect, int level) =>
-        cards.Where(c => c.Effect() == effect).Sum(c => BattleStatsProvider.ScaleByLevel(c, level));
+    // A buff's card with an interval drains on the pulse instead (BuffService).
+    private IEnumerable<BCardDto> DrainSources(IAliveEntity attacker, IReadOnlyList<BCardDto> skillCards) => skillCards
+        .Concat(buffService.GetActiveBuffs(attacker).SelectMany(b => b.BCards).Where(c => c.ThirdData <= 0))
+        .Concat(lastingEffects.Of(attacker).Lines);
 }

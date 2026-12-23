@@ -35,11 +35,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.IsVehicled)
-            {
-                return;
-            }
-
             var wig = character.Inventory.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
             if (wig == null || !wig.ItemInstance.Item.IsColored)
             {

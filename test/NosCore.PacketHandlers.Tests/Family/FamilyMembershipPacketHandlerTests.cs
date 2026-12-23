@@ -375,7 +375,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         private Task DismissAsync(FamilyAuthority actor, FamilyAuthority target)
         {
             _head.Character.Family = Family((_head.Character.CharacterId, actor), (_other.Character.CharacterId, target));
-            _familyService.Setup(s => s.FindCharacterAsync(_otherName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), _otherName))
                 .ReturnsAsync(new CharacterDto { CharacterId = _other.Character.CharacterId, Name = _other.Character.Name });
             return World.Create<FamilyDismissPacketHandler>()
                 .ExecuteAsync(new FamilyDismissPacket { CharacterName = _other.Character.Name }, _head);
@@ -420,7 +420,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         [TestMethod]
         public async Task DismissingSomeoneOutsideTheFamilyNamesThemAsNotFound()
         {
-            _familyService.Setup(s => s.FindCharacterAsync(_otherName))
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), _otherName))
                 .ReturnsAsync(new CharacterDto { CharacterId = _otherId, Name = _otherName });
 
             await World.Create<FamilyDismissPacketHandler>()
@@ -439,7 +439,7 @@ namespace NosCore.PacketHandlers.Tests.Family
                 .ExecuteAsync(new FamilyDismissPacket { CharacterName = " " }, _head);
 
             Assert.IsNull(LastInfo(_head));
-            _familyService.Verify(s => s.FindCharacterAsync(It.IsAny<string>()), Times.Never);
+            _familyService.Verify(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), It.IsAny<string>()), Times.Never);
         }
 
         [TestMethod]

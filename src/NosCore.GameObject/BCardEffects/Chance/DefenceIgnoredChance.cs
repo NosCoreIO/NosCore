@@ -10,7 +10,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 namespace NosCore.GameObject.BCardEffects.Chance;
 
 [HandlesBCard(BCardEffect.StealBuffIgnoreDefenceChance)]
-public sealed class DefenceIgnoredChance : IBCardStatEffect
+public sealed class DefenceIgnoredChance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) =>
         (context.Totals.DefenceIgnoredChance ??= []).Add(new ChanceDamage(context.Card.FirstData, context.Card.SecondData));

@@ -160,7 +160,35 @@ namespace NosCore.PacketHandlers.Tests.Upgrades
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AScrollMenuThatOffersTheServiceRunsTheUpgrade()
+        {
+            await new Spec("An upgrade the protection scroll's menu offers runs away from any NPC")
+                .Given(TheUpgradeIsTheProtectedUpgrade)
+                .And(TheUpgradeWindowWasOpenedFromTheMenu_, (byte?)TestWorld.ProtectionScrollShopType)
+                .WhenAsync(SumResistancePacketIsHandled)
+                .Then(MatchingOperationShouldHaveExecutedExactlyOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARemoteWindowWithoutAMenuRunsNoNpcService()
+        {
+            await new Spec("An upgrade window opened away from an NPC and without a menu runs no NPC service")
+                .Given(TheUpgradeIsTheProtectedUpgrade)
+                .And(TheUpgradeWindowWasOpenedFromTheMenu_, (byte?)null)
+                .WhenAsync(SumResistancePacketIsHandled)
+                .Then(NoOperationShouldHaveExecuted)
+                .ExecuteAsync();
+        }
+
         // --- Givens ---
+
+        private void TheUpgradeIsTheProtectedUpgrade() =>
+            _matchingOperation.Setup(o => o.Service).Returns(NpcService.ProtectedEquipmentUpgrade);
+
+        private void TheUpgradeWindowWasOpenedFromTheMenu_(byte? shopType) =>
+            World.NpcDialogService.OpenRemotely(_session.Character, NpcDialogWindow.Upgrade, shopType);
 
         private void TheUpgradeIsAnNpcService() =>
             _matchingOperation.Setup(o => o.Service).Returns(NpcService.ResistanceSum);

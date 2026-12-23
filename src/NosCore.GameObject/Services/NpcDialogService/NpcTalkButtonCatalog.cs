@@ -21,11 +21,16 @@ namespace NosCore.GameObject.Services.NpcDialogService
 
         // The same for a dialog the client opens on its own, such as a quest's closing talk.
         bool DialogOffers(short dialog, NrunRunnerType runner, short? argument = null);
+
+        bool AnyDialogOffers(NrunRunnerType runner, short argument);
     }
 
     public class NpcTalkButtonCatalog(List<NpcTalkButtonDto> buttons) : INpcTalkButtonCatalog, ISingletonService
     {
         private readonly ILookup<short, NpcTalkButtonDto> _byDialog = buttons.ToLookup(b => b.DialogId);
+
+        private readonly HashSet<(NrunRunnerType, short)> _runs =
+            buttons.Where(b => b.Runner != null).Select(b => (b.Runner.GetValueOrDefault(), b.Argument)).ToHashSet();
 
         private readonly ConcurrentDictionary<short, IReadOnlyList<NpcTalkButtonDto>> _reachable = new();
 
@@ -35,6 +40,8 @@ namespace NosCore.GameObject.Services.NpcDialogService
         public bool DialogOffers(short dialog, NrunRunnerType runner, short? argument = null) =>
             _reachable.GetOrAdd(dialog, Reachable)
                 .Any(b => b.Runner == runner && (argument == null || b.Argument == argument));
+
+        public bool AnyDialogOffers(NrunRunnerType runner, short argument) => _runs.Contains((runner, argument));
 
         private IReadOnlyList<NpcTalkButtonDto> Reachable(short dialog)
         {

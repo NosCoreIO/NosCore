@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private BuffService _buffs;
         private Mock<IRandomProvider> _random;
         private List<IAliveEntity> _allies = [];
+        private int _range;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -55,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             catalog.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns(Array.Empty<BCardDto>());
             var resolver = new Mock<ITargetResolver>();
             resolver.Setup(r => r.ResolveAlliesAround(It.IsAny<IAliveEntity>(), It.IsAny<MapInstance>(), It.IsAny<int>()))
+                .Callback<IAliveEntity, MapInstance, int>((_, _, range) => _range = range)
                 .Returns(() => _allies);
             _random = new Mock<IRandomProvider>();
             _buffs = new BuffService(World.Clock, catalog.Object, _random.Object,
@@ -93,6 +95,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheAllyShouldHave_, SpreadCardId, false)
                 .WhenAsync(_SecondsPass, 2)
                 .Then(TheAllyShouldHave_, SpreadCardId, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlagueReachesEveryAllyInItsRangeAtEachInterval()
+        {
+            await new Spec("46/31 hands its card to every ally within its range, whatever the roll")
+                .Given(AnAllyStandsNearby)
+                .And(TheRollIs_, 99)
+                .AndAsync(TheBearerReceivesACardWith_EveryPulse_, BCardEffect.SpecialBehaviourInflictOnTeam, 1)
+                .Then(TheAllyShouldHave_, SpreadCardId, false)
+                .WhenAsync(_SecondsPass, 2)
+                .Then(TheAllyShouldHave_, SpreadCardId, true)
+                .And(TheRangeShouldBe_, 50)
                 .ExecuteAsync();
         }
 
@@ -142,6 +158,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Clock.Advance(Duration.FromSeconds(seconds));
             await _buffs.TickAsync(_bearer);
         }
+
+        private void TheRangeShouldBe_(int cells) => Assert.AreEqual(cells, _range);
 
         private void TheAllyShouldHave_(short cardId, bool has) => Assert.AreEqual(has, _buffs.HasBuff(_ally, cardId));
 

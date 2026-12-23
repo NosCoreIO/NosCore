@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await handler.HandleAsync(session, npc, Run(NrunRunnerType.ExchangeForMagicCamel, npc));
             await handler.HandleAsync(session, null, Run(NrunRunnerType.ExchangeForMagicCamel, npc));
 
-            Assert.IsTrue(handler.RequiresNpc);
+            Assert.AreEqual(NrunOrigin.DialogLine, handler.Origin);
             Assert.IsTrue(handler.ServesFromData);
             Assert.IsTrue(handler.Handles(NrunRunnerType.ExchangeForMagicCamel));
             Assert.IsFalse(handler.Handles(NrunRunnerType.ExchangeForGlacerusRaidSeal));

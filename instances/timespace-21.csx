@@ -1,6 +1,6 @@
 public class TimeSpace21 : TimeSpaceScript
 {
-    public TimeSpace21() : base(21, "The Duel")
+    public TimeSpace21() : base(21, LanguageKey.TIMESPACE_21_TITLE)
     {
         Levels(31, 99);
         Start(8, 14);

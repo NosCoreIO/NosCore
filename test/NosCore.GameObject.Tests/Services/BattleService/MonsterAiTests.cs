@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -27,6 +28,7 @@ using NosCore.GameObject.Services.SkillService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 
@@ -438,6 +440,47 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheBlowThatKnocksANosMateOutStillStartsTheCooldown()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            PlacePlayer(4, 5);
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_session.Character, _map, 4, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            _aggro.AddThreat(monster, pet.Entity.NotNull(), 5);
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .Returns(async () =>
+                {
+                    await pet.DespawnAsync(_map);
+                    return true;
+                });
+
+            await _ai.TickAsync(monster);
+
+            var cooldowns = _map.EcsWorld.TryGetComponent<SkillCooldownComponent>(monster.Entity).NotNull();
+            Assert.IsNotEmpty(cooldowns.NextUsableAt);
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.BaseMapInstance, 0)]
+        [DataRow(MapInstanceType.TimeSpaceInstance, 1)]
+        public async Task AHostileMonsterGoesForAnNpcOnlyInsideAnInstance(MapInstanceType type, int swings)
+        {
+            _map.MapInstanceType = type;
+            var monster = SpawnMonster(4, 1, m => m.NoticeRange = 5);
+            _map.LoadNpcs(
+                new List<MapNpcDto> { new() { MapNpcId = 200, MapId = 0, MapX = 4, MapY = 2, VNum = 2 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(
+                    new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2, MaxHp = 100, Level = 5 } }));
+
+            await _ai.TickAsync(monster);
+
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(),
+                It.Is<IAliveEntity>(t => t.VisualType == VisualType.Npc && t.VisualId == 200),
+                It.IsAny<HitArguments>()), Times.Exactly(swings));
+        }
+
+        [TestMethod]
         public async Task AMonsterFightsBackAnNpcSharingItsId()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
@@ -570,7 +613,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(acted);
             Assert.IsFalse(_aggro.Current(monster).HasTarget);
-            Assert.AreEqual((short)3, monster.PositionY, "home is 5 cells away and Speed / 2 = 3 cells are walked");
+            Assert.AreEqual((short)4, monster.PositionY, "home is 5 cells away and Speed 6 walks 2 cells a second");
             SwingsAtThePlayer(Times.Never());
         }
 
@@ -635,6 +678,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PlacePlayer(4, 6);
             await _ai.TickAsync(monster);
             monster.PositionY = 1;
+            World.Clock.Advance(Duration.FromSeconds(1));
 
             await _ai.TickAsync(monster);
 
@@ -672,7 +716,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AMonsterAwayFromHomeWalksBackAtItsChaseSpeed()
+        public async Task AMonsterAwayFromHomeWalksBackAtItsWalkingSpeed()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
             monster.PositionY = 6;
@@ -680,7 +724,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var acted = await _ai.TickAsync(monster);
 
             Assert.IsTrue(acted);
-            Assert.AreEqual((short)3, monster.PositionY);
+            Assert.AreEqual((short)4, monster.PositionY, "Speed 6 walks 2 cells a second");
+            var move = _map.LastPackets.OfType<MovePacket>().LastOrDefault();
+            Assert.AreEqual((byte)6, move?.Speed);
+        }
+
+        [TestMethod]
+        public async Task AChaserRunsAtHalfAgainItsSpeedAndShowsIt()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 7);
+            _aggro.AddThreat(monster, _session.Character, 1);
+
+            await _ai.TickAsync(monster);
+            Assert.AreEqual((short)4, monster.PositionY, "chase speed 9 covers 3 cells a second");
+            Assert.AreEqual((byte)9, _map.LastPackets.OfType<MovePacket>().LastOrDefault()?.Speed);
+
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual((short)5, monster.PositionY, "a third of a second per cell");
+        }
+
+        [TestMethod]
+        public async Task AChaserDoesNotStepAgainBeforeItsPaceAllows()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 7);
+            _aggro.AddThreat(monster, _session.Character, 1);
+            await _ai.TickAsync(monster);
+
+            World.Clock.Advance(Duration.FromMilliseconds(200));
+            Assert.IsTrue(await _ai.TickAsync(monster), "still chasing while it waits for its next step");
+
+            Assert.AreEqual((short)4, monster.PositionY);
         }
 
         [TestMethod]
@@ -823,6 +900,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)1, (short)3, 0)]
+        [DataRow((byte)1, (short)7, 1)]
+        [DataRow((byte)2, (short)3, 0)]
+        [DataRow((byte)0, (short)3, 1)]
+        public async Task AMonsterStrikingFromAfarKeepsItsLongerSkillForATargetBeyondItsBlow(byte attackClass, short playerY, int casts)
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 607, CastId = 2, Range = 6, Cooldown = 15 });
+            var monster = SpawnMonster(4, 1, m =>
+            {
+                m.CanWalk = false;
+                m.AttackClass = attackClass;
+                m.BasicRange = 3;
+            });
+            PlacePlayer(4, playerY);
+            _aggro.AddThreat(monster, _session.Character, 10);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(607, Times.Exactly(casts));
+        }
+
+        [TestMethod]
         public async Task AMonsterCastingASkillSpendsItsMana()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
@@ -933,6 +1032,91 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CastsSkill(425, Times.Exactly(2));
         }
 
+        [TestMethod]
+        public async Task ABasicAttackSkillReachesAsFarAsTheMonstersBasicRange()
+        {
+            var skill = new SkillDto { SkillVNum = 1231, CastId = 0, Range = 1, Cooldown = 30 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1231, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 20);
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(1231, Times.Once());
+            Assert.AreEqual((short)1, monster.PositionY);
+        }
+
+        [TestMethod]
+        public async Task AMonsterCooldownsRunFromTheBlowOfASkillWithACastTime()
+        {
+            var skill = new SkillDto { SkillVNum = 503, CastId = 0, Range = 3, Cooldown = 10, CastTime = 6 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 503, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            World.Clock.Advance(Duration.FromMilliseconds(2900));
+            await ai.TickAsync(monster);
+
+            CastsSkill(503, Times.Once());
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await ai.TickAsync(monster);
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
+            CastsSkill(503, Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task AMonsterNeverCastsAHeldSkillOfItsOwnAccord()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 1224, CastId = 2, Range = 5, Cooldown = 10 });
+            var monster = SpawnMonster(4, 1);
+            monster.HeldSkills = [1224];
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(1224, Times.Never());
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task AMonsterCastsAnOrderedSkillOnceOnItsNextMoveWhateverItsChance()
+        {
+            var skill = new SkillDto { SkillVNum = 1226, CastId = 2, Range = 1, TargetType = 1, Cooldown = 20 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1226, Rate = 0 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 6);
+            monster.HeldSkills = [1226];
+            monster.OrderedSkill = 1226;
+            PlacePlayer(4, 5);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await ai.TickAsync(monster);
+
+            CastsSkill(1226, Times.Once());
+            Assert.IsNull(monster.OrderedSkill);
+        }
+
+        [TestMethod]
+        public async Task AnOrderedSkillWaitsForTheMonstersNextMove()
+        {
+            var skill = new SkillDto { SkillVNum = 1226, CastId = 2, Range = 1, TargetType = 1, Cooldown = 20 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 1226, Rate = 0 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            monster.OrderedSkill = 1226;
+            World.Clock.Advance(Duration.FromMilliseconds(1900));
+            await ai.TickAsync(monster);
+            CastsSkill(1226, Times.Never());
+
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await ai.TickAsync(monster);
+            CastsSkill(1226, Times.Once());
+        }
+
         private MonsterAi AiWithSkill(SkillDto skill) =>
             AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
 
@@ -951,6 +1135,84 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skillVnum)), times);
 
+        [TestMethod]
+        public async Task ADelayedCastDoesNotRunInsideTheTickThatStartedIt()
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
+            {
+                new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
+            });
+            var ai = Ai(catalog: catalog.Object, random: new Mock<IRandomProvider>().Object,
+                skills: new SkillCatalog([new SkillDto { SkillVNum = 50, CastId = 3, Range = 2, Cooldown = 100, CastTime = 10 }]));
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 3);
+            var map = monster.MapInstance.NotNull();
+            var hitInsideTheTick = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
+                .Returns(() =>
+                {
+                    hitInsideTheTick.TrySetResult(map.Executor.IsCurrent);
+                    return Task.FromResult(true);
+                });
+
+            await map.Executor.RunAsync(async () =>
+            {
+                await ai.TickAsync(monster);
+                // The tick is still running when the hit comes due.
+                Assert.IsFalse(await hitInsideTheTick.Task.WaitAsync(TimeSpan.FromSeconds(5)), "the hit runs as its own map work");
+            });
+        }
+
+        [TestMethod]
+        public async Task ADelayedCastEndsThroughTheCastersMapWork()
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
+            {
+                new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
+            });
+            var ai = Ai(catalog: catalog.Object, random: new Mock<IRandomProvider>().Object,
+                skills: new SkillCatalog([new SkillDto { SkillVNum = 50, CastId = 3, Range = 2, Cooldown = 100, CastTime = 10 }]));
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 3);
+            var map = monster.MapInstance.NotNull();
+            var hitDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
+                .Returns(() =>
+                {
+                    hitDone.TrySetResult();
+                    return Task.FromResult(true);
+                });
+            var mapHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var releaseMap = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var holding = map.Executor.RunAsync(async () =>
+            {
+                mapHeld.TrySetResult();
+                await releaseMap.Task;
+            });
+            await mapHeld.Task;
+
+            try
+            {
+                Assert.IsTrue(await ai.TickAsync(monster));
+                await hitDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                await Task.Delay(100);
+                Assert.AreNotEqual(Instant.MinValue, monster.CastingUntil, "the wind-up waits for the caster's map");
+            }
+            finally
+            {
+                releaseMap.TrySetResult();
+                await holding;
+            }
+            for (var i = 0; i < 100 && monster.CastingUntil != Instant.MinValue; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.AreEqual(Instant.MinValue, monster.CastingUntil);
+        }
+
         // The shared fixture map declares 8 rows but ships 6, which the pathfinder walks off.
         [TestMethod]
         public async Task AMonsterWindingUpASkillStandsStillUntilItsHitResolvesWithoutHoldingUpTheLoop()
@@ -963,12 +1225,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var random = new Mock<IRandomProvider>();
             var ai = Ai(catalog: catalog.Object, random: random.Object, skills: new SkillCatalog([new SkillDto { SkillVNum = 50, CastId = 3, Range = 2, Cooldown = 100, CastTime = 10 }]));
             var cast = new TaskCompletionSource<bool>();
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
-                .Returns(cast.Task);
+                .Returns(() =>
+                {
+                    started.TrySetResult();
+                    return cast.Task;
+                });
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 3);
 
             Assert.IsTrue(await ai.TickAsync(monster));
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             PlacePlayer(4, 6);
             await ai.TickAsync(monster);
 
@@ -980,6 +1248,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual((short)1, monster.PositionY, "the hit has not resolved yet");
 
             cast.SetResult(true);
+            // The hit resolves on its own task, which frees the monster once it has finished.
+            await Eventually.TrueAsync(() => monster.CastingUntil == Instant.MinValue);
             await ai.TickAsync(monster);
             Assert.AreNotEqual((short)1, monster.PositionY);
         }

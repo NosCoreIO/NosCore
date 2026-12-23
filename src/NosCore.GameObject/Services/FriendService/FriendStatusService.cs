@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Services.FriendService
                 .ToList();
             if (posts.Count > 0)
             {
-                await pubSubHub.SendMessagesAsync(posts);
+                await pubSubHub.AnnounceAsync(posts);
             }
         }
 

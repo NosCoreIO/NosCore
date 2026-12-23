@@ -111,14 +111,15 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
-        public async Task APlayerIsNotATarget()
+        public async Task AMateIsSentAtAPlayer()
         {
             var other = await World.CreateSessionAsync();
             other.Character.MapInstance = Session.Character.MapInstance;
+            var otherId = other.Character.CharacterId;
 
             await World.Create<SuCtlPacketHandler>().ExecuteAsync(Attack(0, (11, VisualType.Player, other.Character.VisualId)), Session);
 
-            NoMateShouldBeSentToAttack();
+            Control.Verify(s => s.AttackAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == _ownerId), 11, It.Is<IAliveEntity>(e => e.VisualId == otherId)), Times.Once);
         }
 
         [TestMethod]

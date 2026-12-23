@@ -1,6 +1,6 @@
 public class TimeSpace6 : TimeSpaceScript
 {
-    public TimeSpace6() : base(6, "The Labyrinth")
+    public TimeSpace6() : base(6, LanguageKey.TIMESPACE_6_TITLE)
     {
         Levels(15, 99);
         Start(11, 11);

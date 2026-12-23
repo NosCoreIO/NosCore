@@ -1,6 +1,6 @@
 public class TimeSpace45 : TimeSpaceScript
 {
-    public TimeSpace45() : base(45, "Épreuve de force finale")
+    public TimeSpace45() : base(45, LanguageKey.TIMESPACE_45_TITLE)
     {
         Levels(55, 99);
         Start(11, 10);

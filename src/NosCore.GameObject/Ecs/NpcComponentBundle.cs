@@ -39,10 +39,11 @@ public readonly partial struct NpcComponentBundle : INonPlayableEntity
     public InPacket GenerateIn(short? dialog = null)
     {
         var packet = this.GenerateIn(SpawnEffectType.NoEffect, dialog ?? Dialog ?? 0);
-        if (LeaderId != 0 && packet.InNonPlayerSubPacket is { } nonPlayer)
+        var leader = this.IsSunWolf() ? this.Summoner()?.VisualId ?? 0 : LeaderId;
+        if (leader != 0 && packet.InNonPlayerSubPacket is { } nonPlayer)
         {
             nonPlayer.GroupEffect = LedGroupEffect;
-            nonPlayer.Owner = LeaderId;
+            nonPlayer.Owner = leader;
         }
 
         if (SignpostOwnerId != 0 && packet.InNonPlayerSubPacket is { } signpost)

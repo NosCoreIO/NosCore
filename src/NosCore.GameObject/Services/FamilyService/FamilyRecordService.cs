@@ -21,6 +21,7 @@ namespace NosCore.GameObject.Services.FamilyService
     // lock held in one process does not stop another, so every write to them is made here.
     public class FamilyRecordService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao, IDao<FamilyLogDto, long> familyLogDao,
+        IDao<FamilyQuestProgressDto, long> familyQuestProgressDao, IDao<FamilyQuestContributionDto, long> familyQuestContributionDao,
         IDaoTransactionScope daoTransactionScope, IWarehouseService warehouseService) : IFamilyRecordService
     {
         public async Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds)
@@ -73,6 +74,9 @@ namespace NosCore.GameObject.Services.FamilyService
 
             var logs = await familyLogDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyLogId).ToListAsync();
             var members = await familyCharacterDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyCharacterId).ToListAsync();
+            var progresses = await familyQuestProgressDao.Where(s => s.FamilyId == familyId).Select(s => s.FamilyQuestProgressId).ToListAsync();
+            var contributions = await familyQuestContributionDao.Where(s => s.FamilyId == familyId)
+                .Select(s => s.FamilyQuestContributionId).ToListAsync();
             // The warehouse goes in the same transaction: a disband that fails keeps its contents.
             await using var transaction = daoTransactionScope.Begin();
             foreach (var stored in await warehouseService.GetItemsAsync(null, familyId, WarehouseType.FamilyWareHouse, null))
@@ -84,6 +88,8 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             if ((logs.Count != 0 && await familyLogDao.TryDeleteAsync(logs) == null)
+                || (progresses.Count != 0 && await familyQuestProgressDao.TryDeleteAsync(progresses) == null)
+                || (contributions.Count != 0 && await familyQuestContributionDao.TryDeleteAsync(contributions) == null)
                 || (members.Count != 0 && await familyCharacterDao.TryDeleteAsync(members) == null)
                 || await familyDao.TryDeleteAsync(familyId) == null)
             {

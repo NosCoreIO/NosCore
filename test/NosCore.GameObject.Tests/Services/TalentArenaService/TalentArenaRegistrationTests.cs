@@ -22,6 +22,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
@@ -53,6 +54,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             World.Freeze<Mock<IScriptedInstanceService>>()
                 .Setup(s => s.LoadScriptAsync(TalentArena.Script))
                 .ReturnsAsync(new Mock<IInstanceScript>().Object);
+            World.Inject<ITalentArenaMatchCatalog>(new TalentArenaMatchCatalog());
+            World.UseReal<ITalentArenaMatchProvider, TalentArenaMatchProvider>();
             _service = World.Create<TalentArena>();
             _first = await World.CreateSessionAsync();
             _second = await World.CreateSessionAsync();
@@ -264,8 +267,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         [TestMethod]
         public async Task ASearchThatFindsNobodySaysSoAndStartsAgain()
         {
-            _otherTimers = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart());
+            await TheArenaHasOpenedAsync(_service.TryStart);
             await _RegistersAsync(0);
 
             await TicksAsync((int)TalentArena.SearchTime.TotalSeconds + 1);
@@ -290,8 +292,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         [TestMethod]
         public async Task ATeammateWhoWalksOutOfTheArenaLeavesTheTeam()
         {
-            _otherTimers = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart());
+            await TheArenaHasOpenedAsync(_service.TryStart);
             await _RegistersAsync(0);
             await _RegistersAsync(1);
             await TheyAreTeamedUpAsync();
@@ -306,10 +307,23 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task APlayerWhoseSessionIsClosingIsNotTeamedUp()
+        {
+            await TheArenaHasOpenedAsync(_service.TryStart);
+            await _RegistersAsync(0);
+            await _RegistersAsync(1);
+            await _second.HandOverAsync();
+
+            await TicksAsync(2);
+
+            Assert.IsFalse(Found(_first), "the leaving player was teamed up");
+            Assert.IsFalse(Found(_second), "the leaving player was teamed up");
+        }
+
+        [TestMethod]
         public async Task AMastersPartyLeavesWhenOneMemberWalksOut()
         {
-            _otherTimers = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStartMasters());
+            await TheArenaHasOpenedAsync(_service.TryStartMasters);
             TheThreeAreGrouped();
             EveryoneHasATicketBut_(-1);
             await _RegistersForTheArenaOfMastersAsync(0);
@@ -325,8 +339,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         [TestMethod]
         public async Task ClosingTheArenaEndsEverySearch()
         {
-            _otherTimers = World.Clock.ArmedTimers;
-            Assert.IsTrue(_service.TryStart());
+            await TheArenaHasOpenedAsync(_service.TryStart);
             await _RegistersAsync(0);
             await World.Clock.WhenArmedAsync(_otherTimers);
 
@@ -347,6 +360,15 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private static int SearchesAgain(ClientSession session) =>
             session.LastPackets.OfType<BSInfoPacket>().Count(p => p.Text == BsInfoText.SearchTeammatesAgain);
+
+        // The arena's loop runs its first round as soon as it starts, so players sign up only once that
+        // round is over and the loop waits for the next one.
+        private async Task TheArenaHasOpenedAsync(Func<bool> open)
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(open());
+            await World.Clock.WhenArmedAsync(_otherTimers);
+        }
 
         // The arena's loop waits one second between rounds; each second is only moved once it waits.
         private async Task TicksAsync(int count)

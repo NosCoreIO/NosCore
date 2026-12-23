@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
-using NosCore.Data;
 using NosCore.Data.DataAttributes;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -39,7 +38,9 @@ public sealed class PersistenceModule : Autofac.Module
 
     protected override void Load(ContainerBuilder builder)
     {
-        builder.RegisterType<NosCoreContext>().As<DbContext>();
+        // Every DAO call takes a context of its own and disposes it, so the container must not keep
+        // a reference to each one until it is itself disposed.
+        builder.RegisterType<NosCoreContext>().As<DbContext>().ExternallyOwned();
         if (MigratesOnStart)
         {
             builder.RegisterBuildCallback(scope =>
@@ -50,6 +51,7 @@ public sealed class PersistenceModule : Autofac.Module
                 // which costs seconds on every start of an up-to-date database.
                 if (context.Database.GetPendingMigrations().Any())
                 {
+                    context.SeparateWarehouseDuplicatesAsync().GetAwaiter().GetResult();
                     context.Database.Migrate();
                 }
             });
@@ -65,13 +67,6 @@ public sealed class PersistenceModule : Autofac.Module
                 return new DaoTransactionScope(contextFactory);
             })
             .As<IDaoTransactionScope>().SingleInstance();
-
-        builder.Register(c => c.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>().ToDictionary(
-                x => x.GetType().GetGenericArguments()[1], y => y.LoadAll().GroupBy(x => x.Key ?? "")
-                    .ToDictionary(x => x.Key,
-                        x => x.ToList().ToDictionary(o => o.RegionType, o => o))))
-            .AsImplementedInterfaces()
-            .SingleInstance();
 
         DaoPairs.Visit(new AutofacRegistration(builder, LoadsStaticList));
 
@@ -119,14 +114,14 @@ public sealed class PersistenceModule : Autofac.Module
         var staticMetaDataAttribute = typeof(TDb).GetCustomAttribute<StaticMetaDataAttribute>();
         builder.Register(c =>
         {
-            var dic = c.Resolve<IDictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>>>();
             var items = c.Resolve<IDao<TDto, TPk>>().LoadAll().ToList();
-            var props = StaticDtoExtension.GetI18NProperties(typeof(TDto));
-            if (props.Count > 0)
+            var sources = StaticDtoExtension.GetI18NSources(typeof(TDto));
+            if (sources.Count > 0)
             {
-                var regions = Enum.GetValues(typeof(RegionType));
-                var accessors = MemberAccessor.For(typeof(TDto));
-                Parallel.ForEach(items.OfType<IStaticDto>(), s => s.InjectI18N(props, dic, regions, accessors));
+                var dic = LoadTranslations(c, sources);
+                var regions = Enum.GetValues<RegionType>();
+                Parallel.ForEach(items.OfType<ITranslatedDto>(),
+                    dto => dto.Translate((source, key) => dic.Translate(source, key, regions)));
             }
 
             if (items.Count != 0 || staticMetaDataAttribute == null ||
@@ -151,6 +146,19 @@ public sealed class PersistenceModule : Autofac.Module
             .As<List<TDto>>()
             .SingleInstance()
             .AutoActivate();
+    }
+
+    // The translations are copied into each DTO of the list, so the list reads only the tables it
+    // takes text from and nothing holds on to them once it is built.
+    private static Dictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>> LoadTranslations(
+        IComponentContext context, IReadOnlySet<Type> tables)
+    {
+        return context.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>()
+            .Select(dao => (Table: dao.GetType().GetGenericArguments()[1], Dao: dao))
+            .Where(source => tables.Contains(source.Table))
+            .ToDictionary(source => source.Table, source => source.Dao.LoadAll()
+                .GroupBy(translation => translation.Key ?? "")
+                .ToDictionary(group => group.Key, group => group.ToDictionary(translation => translation.RegionType, translation => translation)));
     }
 
     private sealed class AutofacRegistration(ContainerBuilder builder, Func<Type, bool> loadsStaticList) : IDaoPairVisitor

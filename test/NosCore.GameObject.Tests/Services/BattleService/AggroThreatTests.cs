@@ -96,11 +96,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void TheTargetLapsesAfterTwentySecondsWithoutNewThreat()
+        public void TheTargetLapsesAfterSixteenSecondsWithoutNewThreat()
         {
             _aggro.AddThreat(_monster, Attacker(7), 10);
 
-            _clock.Advance(Duration.FromSeconds(19));
+            _clock.Advance(Duration.FromSeconds(15));
             Assert.IsTrue(_aggro.Current(_monster).HasTarget);
 
             _clock.Advance(Duration.FromSeconds(1));
@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void NewThreatRestartsTheTwentySeconds()
+        public void NewThreatRestartsTheSixteenSeconds()
         {
             var attacker = Attacker(7);
             _aggro.AddThreat(_monster, attacker, 10);

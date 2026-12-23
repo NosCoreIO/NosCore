@@ -29,8 +29,8 @@ namespace NosCore.Core.Hosting
         // Live answers as long as the process runs; ready also checks the database.
         public static void MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
         {
-            endpoints.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-            endpoints.MapHealthChecks("/health/ready").AllowAnonymous();
+            endpoints.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
+            endpoints.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
         }
     }
 }

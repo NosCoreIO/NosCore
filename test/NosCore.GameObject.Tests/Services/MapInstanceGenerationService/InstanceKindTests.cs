@@ -36,9 +36,15 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 Enum.GetValues<MapInstanceType>().Where(type => !InstanceKind.Of(type).RespawnsMonsters).ToArray());
 
         [TestMethod]
-        public void GoldFallsOnlyInTheOpenWorldAndTimeSpaces() =>
+        public void OnlyInstantCombatMonstersLeaveNoItems() =>
             CollectionAssert.AreEquivalent(
-                new[] { MapInstanceType.BaseMapInstance, MapInstanceType.TimeSpaceInstance },
+                new[] { MapInstanceType.InstantCombatInstance },
+                Enum.GetValues<MapInstanceType>().Where(type => !InstanceKind.Of(type).DropsItems).ToArray());
+
+        [TestMethod]
+        public void GoldFallsOnlyInTheOpenWorld() =>
+            CollectionAssert.AreEquivalent(
+                new[] { MapInstanceType.BaseMapInstance },
                 Enum.GetValues<MapInstanceType>().Where(type => InstanceKind.Of(type).DropsGold).ToArray());
     }
 }

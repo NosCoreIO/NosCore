@@ -30,11 +30,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static readonly SkillInfo MagicSkill = MeleeSkill with { Type = 2 };
 
         private static CombatStats Neutral() => new(
-            Level: 10, HeroLevel: 0, Class: CharacterClassType.Adventurer, Morale: 10,
+            Level: 10, Class: CharacterClassType.Adventurer, Morale: 10,
             MinHit: 10, MaxHit: 10, HitRate: 999, CriticalChance: 0, CriticalRate: 0, MeleeUpgrade: 0,
             MinDistance: 10, MaxDistance: 10, DistanceRate: 999, DistanceCriticalChance: 0, DistanceCriticalRate: 0, RangedUpgrade: 0,
             Element: 0, ElementRate: 0, ElementRateSp: 0,
-            Defence: 0, DefenceRate: 0, DistanceDefence: 0, DistanceDefenceRate: 0, MagicDefence: 0,
+            Defence: 0, DistanceDefence: 0, MagicDefence: 0,
             DefenceDodge: 0, DistanceDefenceDodge: 0, DefenceUpgrade: 0,
             FireResistance: 0, WaterResistance: 0, LightResistance: 0, DarkResistance: 0);
 
@@ -60,6 +60,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             BCards = new[] { new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = value } },
         };
+
+        [TestMethod]
+        [DataRow((byte)0, true)]
+        [DataRow((byte)1, true)]
+        [DataRow((byte)3, true)]
+        [DataRow((byte)2, false)]
+        public void AnAttackerWhoCannotHitMissesWithAllButMagic(byte skillType, bool misses)
+        {
+            var blinded = Player(CharacterClassType.Swordsman) with { PhysicalAttacksMiss = true, GuaranteedHitChance = 100 };
+
+            Assert.AreEqual(misses, Hit(blinded, Target(), MeleeSkill with { Type = skillType }) == 0);
+        }
+
+        [TestMethod]
+        public void InternalInjuryRaisesFollowUpSkillsOnly()
+        {
+            var injured = Target() with { ComboDamageTakenPercent = 20 };
+            var player = Player(CharacterClassType.Swordsman);
+            var followUp = MeleeSkill with { IsFollowUp = true };
+
+            Assert.AreEqual(Hit(player, Target(), followUp) * 120 / 100, Hit(player, injured, followUp));
+            Assert.AreEqual(Hit(player, Target(), MeleeSkill), Hit(player, injured, MeleeSkill));
+        }
 
         [TestMethod]
         public void AMonsterAheadOnUpgradesHitsHarderByTheUpgradeBonus()

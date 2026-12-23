@@ -17,7 +17,10 @@ using NodaTime;
 using NosCore.Dao;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Tests.Shared;
@@ -51,6 +54,9 @@ namespace NosCore.Persistence.Tests
             World.Inject<NosCore.Dao.Interfaces.IDao<EquipmentOptionDto, Guid>>(
                 new Dao<Entities.EquipmentOption, EquipmentOptionDto, Guid>(
                     NullLogger<Dao<Entities.EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance));
+            World.UseReal<IShellOptionService, ShellOptionService>();
+            World.Inject<IEnumerable<ICharacterPart>>([World.Create<InventoryPart>()]);
+            World.Inject<ISaveService>(World.Create<SaveService>());
             Giver = await World.CreateSessionAsync();
             Receiver = await World.CreateSessionAsync();
             GiverId = Giver.Character.CharacterId;
@@ -92,6 +98,31 @@ namespace NosCore.Persistence.Tests
                 .AndAsync(TheStoredStackHasNotMoved)
                 .And(BothInventoriesAreAsBeforeTheTrade)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WhatWasSoldBeforeATradeIsStoredWithTheGoldItBrought()
+        {
+            await new Spec("A trade stores both characters whole, so a stack sold since the last save does not come back once its gold is given away")
+                .GivenAsync(TheGiverHasGoldAndAStoredStack)
+                .And(TheGiverSellsTheStackToAnNpc)
+                .WhenAsync(TheGiverTradesOnlyGold)
+                .Then(TheTradeGoesThrough)
+                .AndAsync(NoItemIsStored)
+                .ExecuteAsync();
+        }
+
+        private void TheGiverSellsTheStackToAnNpc() => Giver.Character.Inventory.DeleteById(Stack.ItemInstanceId);
+
+        private async Task TheGiverTradesOnlyGold() =>
+            _result = await World.Create<TransferService>().TransferAsync(
+                Giver.Character, new TransferOffer(OfferedGold, 0, new Dictionary<InventoryItemInstance, short>()),
+                Receiver.Character, new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short>()));
+
+        private async Task NoItemIsStored()
+        {
+            await using var context = _database.CreateContext();
+            Assert.IsFalse(await context.Set<Entities.ItemInstance>().AnyAsync());
         }
 
         private async Task TheGiverHasGoldAndAStoredStack()

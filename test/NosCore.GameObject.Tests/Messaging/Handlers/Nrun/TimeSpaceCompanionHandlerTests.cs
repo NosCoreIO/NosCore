@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -83,7 +84,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log, World.Create<PartnerSkillCatalog>()));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>(), new LoyaltyService()));
 
             _room = World.CreateTimeSpaceRoom(4004);
             _script = new Script();
@@ -119,10 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Assert.AreEqual(MateType.Partner, partner.MateType);
             Assert.AreEqual(CompanionLevel, partner.Level);
             Assert.IsFalse(partner.IsTeamMember);
-            var stored = World.MateDao.LoadAll().Single();
-            Assert.AreEqual(_session.Character.CharacterId, stored.CharacterId);
-            Assert.AreEqual(Companion, stored.VNum);
-            Assert.AreEqual(MateType.Partner, stored.MateType);
+            Assert.AreEqual(_session.Character.CharacterId, partner.CharacterId);
 
             PacketAssert.AreEqual(new CtlPacket { Type = VisualType.Npc, PetId = partner.MateTransportId, Action = 3, Unknown = 0 },
                 _session.LastPackets.OfType<CtlPacket>().Single(p => p.PetId == partner.MateTransportId));
@@ -195,7 +193,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 Message = Game18NConstString.AlreadyInYourParty
             }, _session.LastPackets.OfType<SayiPacket>().Single());
             Assert.AreEqual(1, _session.Character.Mates.Count);
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
             Assert.AreEqual(1, _room.EnumerateNpcs().Count());
             Assert.IsFalse(_room.LastPackets.OfType<OutPacket>().Any());
         }

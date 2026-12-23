@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.PetManagement;
 
-        public bool RequiresNpc => false;
+        public NrunOrigin Origin => NrunOrigin.Anywhere;
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
@@ -111,18 +111,19 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                         return;
                     }
 
+                    var summoned = mate.MateType == MateType.Pet ? PetManagementAction.PetSummoned : PetManagementAction.PartnerSummoned;
                     await character.StartDelayAsync(new DelayPacket
                     {
-                        Type = DelayPacketType.BackToMiniland,
+                        Type = DelayPacketType.Invocation,
                         Delay = BarDuration,
-                        Packet = Follow(PetManagementAction.Summoned, mate)
-                    }, (PetManagementAction.Summoned, mate.MateTransportId), clock.GetCurrentInstant());
+                        Packet = Follow(summoned, mate)
+                    }, (summoned, mate.MateTransportId), clock.GetCurrentInstant());
                     return;
 
-                case PetManagementAction.Summoned:
+                case (PetManagementAction.PartnerSummoned or PetManagementAction.PetSummoned) and var action:
                     if (mate.IsTeamMember
                         || character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType)
-                        || !character.TryCompleteDelay(DelayPacketType.BackToMiniland, (PetManagementAction.Summoned, mate.MateTransportId), clock.GetCurrentInstant())
+                        || !character.TryCompleteDelay(DelayPacketType.Invocation, (action, mate.MateTransportId), clock.GetCurrentInstant())
                         || !await CheckLevelAsync(character, mate))
                     {
                         return;
@@ -130,16 +131,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
                     await JoinAsync(character, mate);
                     await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MateSummoned));
+                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MateSummoned));
                     break;
 
                 default:
                     return;
             }
 
-            await character.SendPacketAsync(character.GeneratePinit());
-            await character.SendPacketsAsync(character.Mates.Values
-                .Where(s => s.IsTeamMember)
-                .Select(s => s.GeneratePst()));
+            await character.SendPartyPanelAsync();
             await petSkillBarService.RefreshAsync(character);
             await mateBlessingService.BlessAsync(character);
         }
@@ -157,14 +156,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
-            mate.IsTeamMember = true;
-            if (mate.Entity != null)
+            if (!mate.TryJoin() || mate.Entity != null)
             {
                 return;
             }
 
             var mapInstance = character.MapInstance;
-            var (_, x, y) = MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, new[] { mate })[0];
+            var (x, y) = MatePlacement.Beside(character, mapInstance.Map, mate);
             await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             await character.SendPacketAsync(mate.GenerateCond());
         }
@@ -174,7 +172,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         private async Task StayAsync(PlayerComponentBundle character, Services.MateService.Mate mate, bool inOwnMiniland)
         {
             await partnerSpecialistService.UntransformAsync(character, mate);
-            mate.IsTeamMember = false;
+            mate.TryGoHome();
             if (inOwnMiniland)
             {
                 if (mate.Entity is { } entity)
@@ -205,7 +203,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             ConfirmSendBack = 5,
             SentBack = 6,
             Summon = 7,
-            Summoned = 9
+            PartnerSummoned = 8,
+            PetSummoned = 9
         }
     }
 }

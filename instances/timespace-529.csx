@@ -3,7 +3,7 @@ public class TimeSpace529 : TimeSpaceScript
     private static readonly TimeSpan HalfMinute = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan OneMinute = TimeSpan.FromSeconds(60);
 
-    public TimeSpace529() : base(529, "Espace-temps du basilic")
+    public TimeSpace529() : base(529, LanguageKey.TIMESPACE_529_TITLE)
     {
         Levels(65, 99);
         Start(12, 22);

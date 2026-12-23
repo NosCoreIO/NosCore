@@ -17,10 +17,8 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FriendService;
-using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
@@ -39,7 +37,6 @@ namespace NosCore.GameObject.Tests.Services.FriendService
     public class FriendDeleteTests
     {
         private TestWorld World;
-        private Mock<IChannelHub> ChannelHttpClient;
         private Mock<IDao<CharacterDto, long>> CharacterDao;
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient;
@@ -55,7 +52,6 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             World = await TestWorld.CreateAsync();
             CharacterRelationDao = World.CharacterRelationDao;
             Session = await World.CreateSessionAsync();
-            ChannelHttpClient = World.ChannelHub;
             ConnectedAccountHttpClient = World.PubSubHub;
             ChannelHub = new Mock<IChannelHub>();
             ChannelHub.Setup(s => s.GetCommunicationChannels())
@@ -68,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                     }
                 });
             FriendHttpClient = World.FriendHub;
-            FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(FriendHttpClient.Object, ChannelHttpClient.Object,
+            FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(FriendHttpClient.Object, new FriendListService(FriendHttpClient.Object, World.PubSubHub.Object),
                 World.PubSubHub.Object, World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(), World.Clock,
                 World.GameLanguageLocalizer);
             CharacterDao = DaoMock.Create<CharacterDto, long>();
@@ -77,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
                 .Returns((long id) => FriendController.GetFriendsAsync(id));
             FriendHttpClient.Setup(s => s.DeleteAsync(It.IsAny<Guid>()))
-                .Callback((Guid id) => Task.FromResult(FriendController.DeleteAsync(id)));
+                .Returns((Guid id) => FriendController.DeleteAsync(id));
         }
 
         [TestMethod]

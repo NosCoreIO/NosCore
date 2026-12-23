@@ -12,11 +12,9 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FriendService;
 using NosCore.Packets.ClientPackets.Relations;
@@ -40,7 +38,6 @@ namespace NosCore.GameObject.Tests.Services.FriendService
     {
         private TestWorld World;
         private static readonly ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry> Logger = new Mock<ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry>>().Object;
-        private Mock<IChannelHub> ChannelHttpClient => World.ChannelHub;
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient => World.PubSubHub;
         private Mock<IChannelHub> ChannelHub;
@@ -80,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 });
             FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(
                 FriendHttpClient.Object,
-                ChannelHttpClient.Object,
+                new FriendListService(FriendHttpClient.Object, ConnectedAccountHttpClient.Object),
                 ConnectedAccountHttpClient.Object,
                 World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(),
                 World.Clock, World.GameLanguageLocalizer);
@@ -207,6 +204,17 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        public async Task AnAcceptForSomeoneWhoseListIsFullTellsThem()
+        {
+            await new Spec("Accepting someone whose friend list has filled up tells them, not the one accepting")
+                .Given(TheHubAnswers_, LanguageKey.FRIENDLIST_FULL_FOR_TARGET)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheTargetIsTold_, Game18NConstString.MaxFriendReached)
+                .And(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARequestToSomeoneBlockingRequestsNamesThem()
         {
             await new Spec("A friend request to someone blocking requests tells the sender by name")
@@ -246,6 +254,16 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 .WhenAsync(TheSenderSendsAFriendRequestAsync)
                 .Then(TheTargetIsTold_, Game18NConstString.YouAreBlocked)
                 .And(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAnswerToAPlayerWhoLeftTellsNobody()
+        {
+            await new Spec("An answer to a player who left the world tells nobody")
+                .Given(TheHubAnswers_, LanguageKey.USER_NOT_CONNECTED)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheSenderGetsNoMessage)
                 .ExecuteAsync();
         }
 

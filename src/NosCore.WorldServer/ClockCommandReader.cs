@@ -26,8 +26,8 @@ namespace NosCore.WorldServer
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            await Task.Yield();
-            while (!stoppingToken.IsCancellationRequested && await Console.In.ReadLineAsync(stoppingToken) is { } line)
+            // The console's reader blocks and ignores its token, so the stop leaves the read behind.
+            while (await Task.Run(Console.In.ReadLine, stoppingToken).WaitAsync(stoppingToken) is { } line)
             {
                 if (line.StartsWith(Advance, StringComparison.Ordinal)
                     && TimeSpan.TryParse(line[Advance.Length..], CultureInfo.InvariantCulture, out var by)

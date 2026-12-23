@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         public RbrPacket GenerateRbr(bool loserMode = false, bool completed = false, bool locked = false,
-            RbrSubPacketHighScore? highScore = null)
+            RbrSubPacketHighScore? highScore = null, string? title = null)
         {
             return new RbrPacket
             {
@@ -62,8 +62,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 LoserMode = loserMode,
                 TitleAndDescription = new RbrSubPacketTitleAndDescription
                 {
-                    Title = Definition?.Title ?? Definition?.Label ?? string.Empty,
-                    Description = Definition?.Label ?? string.Empty
+                    Title = title ?? Definition?.Title ?? Definition?.Label ?? string.Empty,
+                    Description = title ?? Definition?.Label ?? string.Empty
                 }
             };
         }

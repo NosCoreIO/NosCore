@@ -10,6 +10,8 @@ using NosCore.GameObject.Services.BroadcastService;
 using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
+using NosCore.GameObject.Networking.ClientSession;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
@@ -99,6 +101,92 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnEntrantAdmittedButNotYetRegisteredHoldsItsPlace()
+        {
+            await new Spec("An entrant admitted but not yet registered holds its place in a channel of one")
+                .Given(TheFirstEntrantIsAdmitted)
+                .When(AnotherEntrantAsksToBeAdmitted)
+                .Then(TheOtherEntrantShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RegisteringAnAdmittedEntrantDoesNotCountItTwice()
+        {
+            await new Spec("Registering an admitted entrant does not count it twice")
+                .Given(TheFirstEntrantIsAdmitted)
+                .And(SessionIsRegistered)
+                .When(AnotherEntrantAsksToBeAdmittedToAChannelOfTwo)
+                .Then(TheOtherEntrantShouldBeAdmitted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEntrantLeavingBeforeRegisteringGivesItsPlaceBack()
+        {
+            await new Spec("An entrant leaving before it is registered gives its place back")
+                .Given(TheFirstEntrantIsAdmitted)
+                .And(UnregisteringSession)
+                .When(AnotherEntrantAsksToBeAdmitted)
+                .Then(TheOtherEntrantShouldBeAdmitted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterBackOnANewSessionIsStillFoundOnceTheOldOneIsGone()
+        {
+            await new Spec("A character back on a new session is still found once the old one is gone")
+                .Given(MultipleSessionsAreRegistered)
+                .And(UpdatingCharacter)
+                .And(TheCharacterIsBackOnTheSecondSession)
+                .When(UnregisteringSession)
+                .Then(CharacterShouldBeAssociated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoHasJustLeftDoesNotHideTheOthers()
+        {
+            await new Spec("Looking players up by their character skips one whose character has just gone")
+                .GivenAsync(TwoPlayersOfWhomTheFirstHasJustLeft)
+                .Then(OnlyTheSecondPlayerIsFound)
+                .ExecuteAsync();
+        }
+
+        private readonly List<ClientSession> Players = [];
+
+        private async Task TwoPlayersOfWhomTheFirstHasJustLeft()
+        {
+            var world = await TestWorld.CreateAsync();
+            foreach (var channelId in new[] { TestChannelId, TestChannelId2 })
+            {
+                var session = await world.CreateSessionAsync();
+                Players.Add(session);
+                Registry.Register(new SessionInfo
+                {
+                    ChannelId = channelId,
+                    SessionId = Players.Count,
+                    Sender = session,
+                    AccountName = channelId,
+                    Disconnect = () => Task.CompletedTask
+                });
+            }
+
+            var gone = Players[0].Character;
+            gone.World.DestroyEntity(gone.Entity);
+        }
+
+        private void OnlyTheSecondPlayerIsFound()
+        {
+            Assert.AreSame(Players[1], Registry.GetSessions(s => s.Character.Level > 0).Single());
+            Assert.AreSame(Players[1], Registry.GetSession(s => s.Character.Level > 0));
+            Assert.AreEqual(Players[1].Character.CharacterId, Registry.GetCharacters(c => c.Level > 0).Single().CharacterId);
+        }
+
+        private void TheCharacterIsBackOnTheSecondSession() =>
+            Registry.UpdateCharacter(TestChannelId2, TestCharacterId, TestMapInstanceId);
+
         private const string TestChannelId = "channel-1";
         private const string TestChannelId2 = "channel-2";
         private const long TestCharacterId = 100;
@@ -109,6 +197,17 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         private int SessionCount;
         private int FilteredSessionCount;
         private int SubscriberCount;
+        private bool OtherAdmitted;
+
+        private void TheFirstEntrantIsAdmitted() => Assert.IsTrue(Registry.TryAdmit(TestChannelId, 1));
+
+        private void AnotherEntrantAsksToBeAdmitted() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 1);
+
+        private void AnotherEntrantAsksToBeAdmittedToAChannelOfTwo() => OtherAdmitted = Registry.TryAdmit(TestChannelId2, 2);
+
+        private void TheOtherEntrantShouldBeRefused() => Assert.IsFalse(OtherAdmitted);
+
+        private void TheOtherEntrantShouldBeAdmitted() => Assert.IsTrue(OtherAdmitted);
 
         private void RegisteringSession()
         {

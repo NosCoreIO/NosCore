@@ -48,22 +48,22 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task SizeOnUnknownVisualTypeShouldLogError()
+        public async Task SizeOnUnknownVisualTypeShouldLogWarning()
         {
             await new Spec("Size on unknown visual type should log error")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(ExecutingSizeCommandWithUnknownVisualType)
-                .Then(ShouldLogError)
+                .Then(ShouldLogWarning)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task SizeOnNonExistentEntityShouldLogError()
+        public async Task SizeOnNonExistentEntityShouldLogWarning()
         {
             await new Spec("Size on non existent entity should log error")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(ExecutingSizeCommandOnNonExistentNpc)
-                .Then(ShouldLogError)
+                .Then(ShouldLogWarning)
                 .ExecuteAsync();
         }
 
@@ -108,10 +108,10 @@ namespace NosCore.PacketHandlers.Tests.Command
             Assert.AreEqual((byte)expectedSize, Session.Character.Size);
         }
 
-        private void ShouldLogError()
+        private void ShouldLogWarning()
         {
             Logger.Verify(x => x.Log(
-                    LogLevel.Error,
+                    LogLevel.Warning,
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>((v, _) => true),
                     It.IsAny<System.Exception?>(),

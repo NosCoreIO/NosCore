@@ -17,7 +17,7 @@ namespace NosCore.PacketHandlers.Game
     {
         public override async Task ExecuteAsync(TchangePacket packet, ClientSession session)
         {
-            var packets = await tattooSwitchService.SwitchAsync(session.Character, packet.Type, packet.TattooVNum, packet.Choice);
+            var packets = tattooSwitchService.Switch(session.Character, packet.Type, packet.TattooVNum, packet.Choice);
             if (packets.Count > 0)
             {
                 await session.SendPacketsAsync(packets);

@@ -24,22 +24,27 @@ namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 public interface IChasePathService
 {
     // Walks a cached JPS path toward the goal (a target's cell, or the spawn cell to go
-    // home), re-planning when the goal changed or the path ran out. Consumes `Speed / 2`
-    // cells per tick: the 400ms life-loop cadence is already the rate limit. The path
-    // starts at the first step, not at the cell the entity stands on, and the last
-    // `cellsToLeave` cells of it are never entered (a chaser stops beside its target).
-    // Returns whether the entity moved; no path or a blocked cell just means it stays put.
-    Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave);
+    // home), re-planning when the goal changed or the path ran out. The walker covers
+    // `speed / 3` cells a second, the pace monsters keep on the official server, and the
+    // `mv` it sends carries that speed. The path starts at the first step, not at the cell
+    // the entity stands on, and the last `cellsToLeave` cells of it are never entered (a
+    // chaser stops beside its target). Returns whether the entity is still on its way: no
+    // path, nothing left to walk or a blocked cell means it stays put.
+    Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave, byte speed);
 }
 
 public sealed class ChasePathService(IPathfindingService pathfindingService, IClock clock) : IChasePathService, ISingletonService
 {
     private static readonly Duration UnreachableRetry = Duration.FromSeconds(2);
+    private const double MillisecondsPerCellAtSpeedOne = 3000;
 
-    public async Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave)
+    // A walker that stood still is not owed the time it stood: it may only catch up this much.
+    private static readonly Duration CatchUpLimit = Duration.FromSeconds(1);
+
+    public async Task<bool> StepTowardAsync(INonPlayableEntity entity, short goalX, short goalY, int cellsToLeave, byte speed)
     {
         var map = entity.MapInstance;
-        if (map == null || entity.Speed == 0) return false;
+        if (map == null || speed == 0) return false;
 
         var cache = entity.ChasePath;
         var now = clock.GetCurrentInstant();
@@ -66,22 +71,32 @@ public sealed class ChasePathService(IPathfindingService pathfindingService, ICl
                 .ToList();
             NosCoreMetrics.PathSearchDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
             NosCoreMetrics.PathSearches.Add(1, new KeyValuePair<string, object?>("found", path.Count > 0));
-            cache = new CachedPath(goalX, goalY, path, now, path.Count == 0);
+            var paceFrom = cache is { Unreachable: false } ? cache.LastStepAt : now - CatchUpLimit;
+            cache = path.Count == 0
+                ? new CachedPath(goalX, goalY, path, now, true)
+                : new CachedPath(goalX, goalY, path, paceFrom, false);
             entity.ChasePath = cache;
         }
 
-        var stepCount = Math.Min(cache.Path.Count - cellsToLeave, Math.Max(1, entity.Speed / 2));
-        if (stepCount <= 0) return false;
+        var pace = Duration.FromMilliseconds(MillisecondsPerCellAtSpeedOne / speed);
+        var from = Instant.Max(cache.LastStepAt, now - CatchUpLimit);
+        var cellsLeft = cache.Path.Count - cellsToLeave;
+        if (cellsLeft <= 0) return false;
+
+        var stepCount = Math.Min(cellsLeft, (int)((now - from) / pace));
+        if (stepCount <= 0) return true;
 
         var dest = cache.Path[stepCount - 1];
         cache.Path.RemoveRange(0, stepCount);
-        entity.ChasePath = cache with { LastStepAt = clock.GetCurrentInstant() };
+        entity.ChasePath = cache with { LastStepAt = from + pace * stepCount };
 
         if (!map.Map.IsWalkable((short)dest.Item1, (short)dest.Item2)) return false;
 
         entity.PositionX = (short)dest.Item1;
         entity.PositionY = (short)dest.Item2;
-        await map.SendPacketAsync(entity.GenerateMove(entity.PositionX, entity.PositionY));
+        var move = entity.GenerateMove(entity.PositionX, entity.PositionY);
+        move.Speed = speed;
+        await map.SendPacketAsync(move);
         return true;
     }
 }

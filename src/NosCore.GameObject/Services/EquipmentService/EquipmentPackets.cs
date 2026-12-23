@@ -11,7 +11,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.EquipmentService;
 
@@ -39,18 +38,19 @@ public static class EquipmentPackets
 
     public static EqPacket GenerateEq(this PlayerComponentBundle player)
     {
+        var look = player.Look;
         return new EqPacket
         {
             VisualId = player.VisualId,
-            Visibility = (byte)(player.Authority < AuthorityType.GameMaster ? 0 : 2),
-            Gender = player.Gender,
-            HairStyle = player.HairStyle,
-            Haircolor = player.ShownHairColor,
-            ClassType = player.Class,
-            EqSubPacket = player.GetEquipmentSubPacket(),
-            WeaponUpgradeRarePacket = player.GetWeaponUpgradeRareSubPacket(),
-            ArmorUpgradeRarePacket = player.GetArmorUpgradeRareSubPacket(),
-            Size = player.Size
+            Visibility = (byte)look.Authority,
+            Gender = look.Gender,
+            HairStyle = look.HairStyle,
+            Haircolor = look.HairColor,
+            ClassType = look.Class,
+            EqSubPacket = look.Equipment,
+            WeaponUpgradeRarePacket = look.Weapon,
+            ArmorUpgradeRarePacket = look.Armor,
+            Size = look.Size
         };
     }
 
@@ -69,12 +69,14 @@ public static class EquipmentPackets
             return new EquipmentSubPacket
             {
                 EquipmentType = eqType,
-                VNum = eq.ItemInstance.LookVNum(),
+                VNum = eq.ItemInstance.ItemVNum,
                 IsLimited = eq.ItemInstance.IsLimited,
-                Rare = eq.ItemInstance.Rare,
-                Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance?.Design
-                    : eq.ItemInstance.Upgrade) ?? 0,
-                Unknown = eq.ItemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
+                Rare = eq.ItemInstance.ShownRarity(),
+                // The client reads a costume's upgrade as the item it looks like.
+                Upgrade = (eq.ItemInstance as WearableInstance)?.AppearanceVNum
+                    ?? (eq.ItemInstance.Item.IsColored ? eq.ItemInstance.Design : eq.ItemInstance.ShownUpgrade()),
+                SecondUpgrade = eq.ItemInstance.ShownSecondUpgrade(player.CharacterId),
+                RuneLevel = eq.ItemInstance.ShownRuneLevel()
             };
         }
 

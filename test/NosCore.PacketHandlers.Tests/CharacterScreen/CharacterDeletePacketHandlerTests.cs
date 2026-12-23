@@ -91,7 +91,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
         private Task CharacterIsNotInGame()
         {
-            Session.ClearPlayerEntity();
+            Session = World.SignInAgain(Session);
             return Task.CompletedTask;
         }
 

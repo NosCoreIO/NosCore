@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.Algorithm.MinilandPointService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -20,17 +21,20 @@ namespace NosCore.GameObject.Services.CharacterService
         private readonly IMapInstanceGeneratorService? _mapInstanceGeneratorService;
         private readonly IClock? _clock;
         private readonly IPenaltyService? _penaltyService;
+        private readonly IMinilandPointService? _minilandPoints;
 
         public CharacterInitializationService(
             IMinilandService? minilandService = null,
             IMapInstanceGeneratorService? mapInstanceGeneratorService = null,
             IClock? clock = null,
-            IPenaltyService? penaltyService = null)
+            IPenaltyService? penaltyService = null,
+            IMinilandPointService? minilandPoints = null)
         {
             _minilandService = minilandService;
             _mapInstanceGeneratorService = mapInstanceGeneratorService;
             _clock = clock;
             _penaltyService = penaltyService;
+            _minilandPoints = minilandPoints;
         }
 
         public async Task InitializeAsync(PlayerComponentBundle player)
@@ -41,7 +45,8 @@ namespace NosCore.GameObject.Services.CharacterService
             }
 
             var miniland = await _minilandService.InitializeAsync(player, _mapInstanceGeneratorService);
-            if (_clock != null && miniland.RefreshDailyPoints(_clock.GetCurrentInstant()) is > 0 and var earned
+            if (_clock != null && _minilandPoints != null
+                && miniland.RefreshDailyPoints(_clock.GetCurrentInstant(), _minilandPoints) is > 0 and var earned
                 && (_penaltyService == null || await player.MayGainReputationAsync(_penaltyService)))
             {
                 player.Reputation += earned;

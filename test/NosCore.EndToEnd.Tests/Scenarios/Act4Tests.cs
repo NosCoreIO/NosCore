@@ -14,13 +14,17 @@ using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Packets.ClientPackets.Battle;
+using NosCore.Packets.ServerPackets.Battle;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -63,6 +67,61 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ACharacterThatLeftGlacernonDeadComesBackInItsCitadel()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Battlefield, 30, 30, c =>
+            {
+                c.Faction = FactionType.Angel;
+                c.Hp = 0;
+            });
+            await using var client = Harness.Client(player);
+
+            await client.StartGameAsync(player.Slot);
+
+            var handover = await client.ExpectAsync<MzPacket>();
+            Assert.AreEqual(Harness.Stack.Act4Port, handover.Port, "the character goes back to Glacernon");
+            var arrival = await client.FollowAsync(handover);
+            var at = arrival.OfType<AtPacket>().Single();
+            Assert.AreEqual(WorldData.AngelCitadel, at.MapId, "the character stands in its citadel");
+            Assert.IsTrue(Math.Abs(at.PositionX - WorldData.CitadelReviveX) <= 3 && Math.Abs(at.PositionY - WorldData.CitadelReviveY) <= 3,
+                "the character stands where its side revives");
+            Assert.AreEqual(1, (await Harness.StoredAsync(player.CharacterId)).Hp, "the character is back on its feet, barely alive");
+        }
+
+        [TestMethod]
+        public async Task AHandOverIsOnlyPickedUpByTheClientHandedOver()
+        {
+            var player = await InGlacernonAsync("Alice");
+            await using var client = Harness.Client(player);
+            await using var other = Harness.Client(await Harness.AddPlayerAsync("Mallory"));
+            await other.ConnectAsync();
+            await client.StartGameAsync(player.Slot);
+            var handover = await client.ExpectAsync<MzPacket>();
+
+            var claimed = await other.ClaimAsync(handover, player.Account);
+
+            Assert.IsTrue(await other.ClosedWithinAsync(TimeSpan.FromSeconds(5)), "another session is turned away");
+            Assert.IsTrue(await other.NoneSinceAsync<OkPacket>(claimed, null, TimeSpan.Zero));
+            var arrival = await client.FollowAsync(handover);
+            Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the character still arrives");
+        }
+
+        [TestMethod]
+        public async Task AWhisperReachesAPlayerWhoHasJustMovedToGlacernon()
+        {
+            await using var bob = await Harness.EnterAsync("Bob", channel: First);
+            var alicePlayer = await InGlacernonAsync("Alice");
+            await using var alice = Harness.Client(alicePlayer, channel: First);
+            await alice.StartGameAsync(alicePlayer.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+
+            await bob.SendAsync(new WhisperPacket { Message = $"{alicePlayer.Name} safe travels" });
+
+            var heard = await alice.ExpectAsync<SpeakPacket>(p => p.VisualId == bob.CharacterId);
+            StringAssert.Contains(heard.Message, "safe travels");
+        }
+
+        [TestMethod]
         public async Task AWhisperFromGlacernonNamesTheAct4Channel()
         {
             var alicePlayer = await InGlacernonAsync("Alice");
@@ -101,6 +160,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var arrival = await client.FollowAsync(sailed);
             Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the ship lands at the angels' citadel");
             Assert.AreEqual(10000, (await Harness.StoredAsync(player.CharacterId)).Gold, "the fare is taken as the ship sails");
+        }
+
+        [TestMethod]
+        public async Task TheCaptainAboardLetsAPassengerOffTheShip()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", x: WorldData.ShipmasterX - 1, y: WorldData.ShipmasterY,
+                configure: c =>
+                {
+                    c.Faction = FactionType.Angel;
+                    c.Gold = Fare;
+                });
+            await using var client = Harness.Client(player, channel: Second);
+            await client.EnterWorldAsync(player.Slot);
+            await WhenBoardingOpensAsync(() => BoardAsync(client));
+            var captain = await client.ExpectAsync<InPacket>(p => p.VisualType == VisualType.Npc && p.VNum == $"{WorldData.CaptainVNum}");
+            // Boarding lands on a random cell of the deck, which can be too far to talk from.
+            var aboard = client.Received.OfType<AtPacket>().Last();
+            await client.WalkAsync((short)((aboard.PositionX + captain.PositionX) / 2), (short)((aboard.PositionY + captain.PositionY) / 2));
+            await client.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = captain.VisualId });
+            await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == captain.VisualId);
+            var asked = client.Mark();
+
+            await client.SendAsync(new NrunPacket
+            {
+                Runner = NrunRunnerType.CancelShipTravelGlacernon, Type = 0, VisualType = VisualType.Npc, VisualId = captain.VisualId
+            });
+
+            await client.ExpectSinceAsync<CMapPacket>(asked, p => p is { IsEntering: true, Id: WorldData.Town }, "the harbour again");
+            Assert.AreEqual(Fare, (await Harness.StoredAsync(player.CharacterId)).Gold, "nothing is paid");
         }
 
         [TestMethod]
@@ -200,10 +288,60 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     {
                         return;
                     }
+
+                    // Asking without a pause sends enough packets to be disconnected for flooding.
+                    await Task.Delay(100);
                 }
             }
 
             Assert.Fail("Boarding did not open on the second channel.");
+        }
+
+        [TestMethod]
+        public async Task AGuardianLeavesItsOwnSideAloneAndFightsTheOther()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.AngelCitadel, 30, 22, c => c.Faction = FactionType.Angel);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.AngelCitadel, 30, 48, c => c.Faction = FactionType.Angel);
+            await using var alice = Harness.Client(alicePlayer);
+            await using var bob = Harness.Client(bobPlayer);
+            await alice.StartGameAsync(alicePlayer.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+            await bob.StartGameAsync(bobPlayer.Slot);
+            await bob.FollowAsync(await bob.ExpectAsync<MzPacket>());
+
+            for (var second = 0; second < 10; second++)
+            {
+                await Harness.Stack.AdvanceAct4ClockAsync(TimeSpan.FromSeconds(1));
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+
+            await bob.ExpectSinceAsync<SuPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.DemonGuardian
+                && p.TargetId == bob.CharacterId, "the demons' guardian hitting an angel");
+            Assert.IsFalse(alice.Received.OfType<SuPacket>().Any(p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.AngelGuardian),
+                "the angels' guardian hits no one of its side");
+        }
+
+        [TestMethod]
+        public async Task NothingCanBeCapturedInGlacernon()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.AngelCitadel, 43, 20, c =>
+            {
+                c.Faction = FactionType.Angel;
+                c.Level = 20;
+            });
+            await Harness.TeachAsync(player, WorldData.CaptureSkill);
+            await using var alice = Harness.Client(player);
+            await alice.StartGameAsync(player.Slot);
+            await alice.FollowAsync(await alice.ExpectAsync<MzPacket>());
+
+            var cast = alice.Mark();
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.CaptureSkillCastId, TargetVisualType = VisualType.Monster, TargetId = WorldData.CitadelCritter
+            });
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CanNotCaptureHere },
+                await alice.ExpectSinceAsync<MsgiPacket>(cast, p => p.Message == Game18NConstString.CanNotCaptureHere, "the refusal"));
         }
     }
 }

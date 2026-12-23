@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
@@ -21,6 +22,7 @@ using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -36,6 +38,9 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private Mock<INrunEventHandler> _fakeHandlerMock;
         private Mock<INrunEventHandler> _npcHandlerMock;
         private readonly Mock<INrunEventHandler> _dataHandlerMock = new();
+        private readonly Mock<INrunEventHandler> _windowHandlerMock = new();
+        private const short BankDialog = 1;
+        private const short MarketDialog = 2;
         private RequestNpcPacketHandler _requestNpcPacketHandler;
 
         [TestInitialize]
@@ -50,16 +55,16 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .Returns(Task.CompletedTask);
             _npcHandlerMock = new Mock<INrunEventHandler>();
             _npcHandlerMock.Setup(h => h.Handles(NrunRunnerType.OpenBankFacilities)).Returns(true);
-            _npcHandlerMock.SetupGet(h => h.RequiresNpc).Returns(true);
+            _npcHandlerMock.SetupGet(h => h.Origin).Returns(NrunOrigin.DialogLine);
             _npcHandlerMock
                 .Setup(h => h.HandleAsync(It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()))
                 .Returns(Task.CompletedTask);
-            _nrunPacketHandler = new NrunPacketHandler(
-                Logger,
-                World.LogLanguageLocalizer,
-                World.SessionRegistry,
-                World.NpcDialogService,
-                new[] { _fakeHandlerMock.Object, _npcHandlerMock.Object });
+            _windowHandlerMock.Setup(h => h.Handles(NrunRunnerType.UpgradeItem)).Returns(true);
+            _windowHandlerMock.SetupGet(h => h.Origin).Returns(NrunOrigin.NpcWindow);
+            _windowHandlerMock
+                .Setup(h => h.HandleAsync(It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()))
+                .Returns(Task.CompletedTask);
+            _nrunPacketHandler = Dispatcher(_fakeHandlerMock.Object, _npcHandlerMock.Object, _windowHandlerMock.Object);
             World.UseReal<INpcRequestService, NpcRequestService>();
             _requestNpcPacketHandler = World.Create<RequestNpcPacketHandler>();
         }
@@ -134,6 +139,28 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         [TestMethod]
+        public async Task NpcChoiceTheNpcsDialogDoesNotOfferIsIgnored()
+        {
+            await new Spec("A dialog choice sent to an NPC whose dialog has no such line is ignored")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
+                .WhenAsync(TheCharacterPicksAChoiceOfNpc_, 102L)
+                .Then(NpcHandlerShouldNotBeCalled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWindowTheNpcOpensIsLeftToItsHandler()
+        {
+            await new Spec("A window the NPC opens outside its dialog lines reaches its handler, which checks what the NPC serves")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
+                .WhenAsync(TheCharacterOpensTheUpgradeWindowOfNpc_, 102L)
+                .Then(WindowHandlerShouldBeCalledWithNpc_, 102L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task NpcChoiceWithoutTalkingToTheNpcIsIgnored()
         {
             await new Spec("A dialog choice sent to an NPC whose dialog was never opened is ignored")
@@ -181,8 +208,30 @@ namespace NosCore.PacketHandlers.Tests.Shops
         [TestMethod]
         public async Task NpcChoiceSentToAPlayerIsIgnored()
         {
-            await new Spec("A dialog choice naming a player instead of an NPC is ignored")
+            await new Spec("A dialog choice naming the player is ignored when no NPC was talked to")
                 .Given(PlayerIsRegistered)
+                .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
+                .Then(NpcHandlerShouldNotBeCalled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestTalkButtonNamingThePlayerGoesToTheNpcTalkedTo()
+        {
+            await new Spec("A quest's closing talk names the player, and its button is served by the NPC the player talked to")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 100)
+                .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
+                .Then(NpcHandlerShouldBeCalledWithNpc_, 100L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestTalkButtonTheNpcTalkedToDoesNotOfferIsIgnored()
+        {
+            await new Spec("A button naming the player that the NPC talked to does not offer is ignored")
+                .Given(NpcsStandAt_And_, (short)1, (short)1)
+                .AndAsync(TheCharacterTalksToNpc_, 102)
                 .WhenAsync(TheCharacterPicksAChoiceNamingAPlayer)
                 .Then(NpcHandlerShouldNotBeCalled)
                 .ExecuteAsync();
@@ -199,10 +248,27 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .ExecuteAsync();
         }
 
+        private NrunPacketHandler Dispatcher(params INrunEventHandler[] handlers) => new(Logger, World.LogLanguageLocalizer,
+            World.SessionRegistry, World.NpcDialogService,
+            new NpcTalkButtonCatalog(new List<NpcTalkButtonDto>
+            {
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, Runner = NrunRunnerType.OpenBankFacilities, Argument = 0 },
+            }),
+            handlers);
+
         private void NpcsStandAt_And_(short x, short y) =>
             _session.WithNpcs(
-                new NosCore.Data.Dto.MapNpcDto { MapNpcId = 100, MapX = x, MapY = y, Dialog = 1 },
-                new NosCore.Data.Dto.MapNpcDto { MapNpcId = 101, MapX = x, MapY = y, Dialog = 1 });
+                new NosCore.Data.Dto.MapNpcDto { MapNpcId = 100, MapX = x, MapY = y, Dialog = BankDialog },
+                new NosCore.Data.Dto.MapNpcDto { MapNpcId = 101, MapX = x, MapY = y, Dialog = BankDialog },
+                new NosCore.Data.Dto.MapNpcDto { MapNpcId = 102, MapX = x, MapY = y, Dialog = MarketDialog });
+
+        private Task TheCharacterOpensTheUpgradeWindowOfNpc_(long npcId) => _nrunPacketHandler.ExecuteAsync(
+            new NrunPacket { Runner = NrunRunnerType.UpgradeItem, VisualType = VisualType.Npc, VisualId = npcId, Type = 0 }, _session);
+
+        private void WindowHandlerShouldBeCalledWithNpc_(long npcId) =>
+            _windowHandlerMock.Verify(h => h.HandleAsync(_session,
+                It.Is<IAliveEntity?>(t => t != null && t.VisualType == VisualType.Npc && t.VisualId == npcId),
+                It.IsAny<NrunPacket>()), Times.Once);
 
         private Task TheCharacterTalksToNpc_(int npcId) => _requestNpcPacketHandler.ExecuteAsync(
             new RequestNpcPacket { Type = VisualType.Npc, TargetId = npcId }, _session);
@@ -274,8 +340,23 @@ namespace NosCore.PacketHandlers.Tests.Shops
         {
             _dataHandlerMock.Setup(h => h.Handles(NrunRunnerType.ChangeClass)).Returns(true);
             _dataHandlerMock.SetupGet(h => h.ServesFromData).Returns(true);
-            _nrunPacketHandler = new NrunPacketHandler(Logger, World.LogLanguageLocalizer, World.SessionRegistry,
-                World.NpcDialogService, new[] { _dataHandlerMock.Object, _fakeHandlerMock.Object });
+            _nrunPacketHandler = Dispatcher(_dataHandlerMock.Object, _fakeHandlerMock.Object);
+        }
+
+        [TestMethod]
+        [DataRow(0, true)]
+        [DataRow(5, false)]
+        public async Task AHandlerOfOneOptionLeavesTheOthersToTheData(int option, bool answered)
+        {
+            ADataHandlerAlsoServesChangeClass();
+            _fakeHandlerMock.SetupGet(h => h.Option).Returns((short)option);
+
+            await ExecutingNrunPacketWithNullType();
+
+            _fakeHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Exactly(answered ? 1 : 0));
+            _dataHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Exactly(answered ? 0 : 1));
         }
 
         private void DataHandlerShouldNotBeCalled() =>

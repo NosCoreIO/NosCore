@@ -58,15 +58,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var skills = World.Freeze<Mock<ISkillResolver>>();
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), SpyOutCastId)).Returns(Skill(1117, SpyOut));
             skills.Setup(s => s.Resolve(It.IsAny<IAliveEntity>(), ArrowCastId)).Returns(Skill(1114, Array.Empty<BCardDto>()));
-            World.Freeze<Mock<ITargetResolver>>()
-                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
-                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
-            World.Freeze<Mock<IHitQueue>>()
-                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
-                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            World.Freeze<Mock<IBattleStatsProvider>>()
-                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>()))
-                .Returns(new CombatStats());
+            World.EveryHitLands();
             World.Freeze<Mock<IBuffService>>();
 
             World.Freeze<Mock<ISkillCatalog>>()

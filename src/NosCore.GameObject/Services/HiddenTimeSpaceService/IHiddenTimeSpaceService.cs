@@ -16,8 +16,8 @@ namespace NosCore.GameObject.Services.HiddenTimeSpaceService;
 
 public interface IHiddenTimeSpaceService
 {
-    // Whether the map its user stands on hides a time-space a dowsing rod can look for.
-    bool HidesTimeSpace(PlayerComponentBundle searcher);
+    // Whether the map its user stands on hides something this rod can look for: a time-space or a quest's place.
+    bool CanSearch(PlayerComponentBundle searcher, ItemDto rod);
 
     // One completed search: the rod is used up and its user learns how far off the energy field is.
     Task SearchAsync(ClientSession session);

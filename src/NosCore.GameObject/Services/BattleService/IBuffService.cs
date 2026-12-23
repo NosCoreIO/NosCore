@@ -41,6 +41,9 @@ public interface IBuffService
 
     Task InflictCasterCardsAsync(IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards);
 
+    // The HP and MP a skill that strikes nobody gives or takes, on its recipient or, with onCaster, on its caster.
+    Task ChangeBarsBySkillAsync(IAliveEntity target, IAliveEntity caster, IReadOnlyList<BCardDto> skillBCards, bool onCaster);
+
     Task RemoveAsync(IAliveEntity target, short cardId);
 
     // Takes one cooldown-free use off a buff that grants them, ending the buff on its last one.
@@ -64,6 +67,10 @@ public interface IBuffService
 
     // Counts a hit that took HP off the target, for the cards that end after enough of them.
     Task CountHitTakenAsync(IAliveEntity target, int damage);
+
+    // Adds three seconds to each running card whose line of this effect rolls under its chance, at most as many
+    // times as the line says.
+    Task ProlongAsync(IAliveEntity target, BCardEffect effect);
 
     Task CountAttackMadeAsync(IAliveEntity attacker);
 

@@ -116,13 +116,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AnElementIncreaseOfTheBearersElementRaisesItsElementRate()
+        public void AnElementIncreaseOfTheBearersElementRaisesItsElementalAttack()
         {
             var stats = StatsWith(
                 Card(BCardEffect.IncreaseDamageFireIncreased, 30),
                 Card(BCardEffect.IncreaseDamageFireDecreased, 5));
 
-            Assert.AreEqual(35, stats.ElementRate);
+            Assert.AreEqual(25, stats.ElementalAttack);
         }
 
         [TestMethod]

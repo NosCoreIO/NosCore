@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs.Extensions;
@@ -29,9 +30,8 @@ namespace NosCore.GameObject.Services.MateService
     public class MateService(IDao<MateDto, long> mateDao, INpcMonsterCatalog npcMonsters,
         IIdService<Mate> mateIdService, IMateStatsService mateStatsService,
         ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPartnerSkillCatalog partnerSkillCatalog) : IMateService
+        IPartnerSkillCatalog partnerSkillCatalog, ILoyaltyService loyaltyService) : IMateService
     {
-        private const short NewMateLoyalty = 1000;
 
         public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
         {
@@ -41,34 +41,27 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var joins = !owner.Mates.Values.Any(m => m.MateType == mateType && m.IsTeamMember);
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var mate = Adopt(new MateDto
             {
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonsterVNum,
                 MateType = mateType,
                 Level = level,
-                Loyalty = NewMateLoyalty,
+                Loyalty = loyaltyService.NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = joins
-            });
-            if (row == null)
-            {
-                return;
-            }
-
-            var mate = Adopt(row, monster, owner.Mates.Values);
+            }, monster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
             if (joins)
             {
-                var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, owner.MapInstance.Map, new[] { mate })[0];
+                var (x, y) = MatePlacement.Beside(owner, owner.MapInstance.Map, mate);
                 await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
 
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-            await owner.SendPacketAsync(owner.GeneratePinit());
-            await owner.SendPacketsAsync(owner.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
+            await owner.SendPartyPanelAsync();
         }
 
         public async Task<List<Mate>> LoadAsync(long characterId)
@@ -114,6 +107,8 @@ namespace NosCore.GameObject.Services.MateService
         {
             var mate = Build(row, npcMonster);
             mate.PetSlot = (byte)existing.Count(s => s.MateType == row.MateType);
+            mate.Hp = mate.MaxHp;
+            mate.Mp = mate.MaxMp;
             return mate;
         }
 
@@ -132,12 +127,11 @@ namespace NosCore.GameObject.Services.MateService
 
         public async Task<bool> ReleaseAsync(PlayerComponentBundle owner, Mate mate)
         {
-            if (!owner.Mates.ContainsKey(mate.MateTransportId) || await mateDao.TryDeleteAsync(mate.MateId) == null)
+            if (!owner.Mates.TryRemove(mate.MateTransportId, out _))
             {
                 return false;
             }
 
-            owner.Mates.TryRemove(mate.MateTransportId, out _);
             await mate.DespawnAsync(owner.MapInstance);
 
             // Slots follow the order mates are loaded in, so the ones after it move up now rather than
@@ -163,15 +157,28 @@ namespace NosCore.GameObject.Services.MateService
             return true;
         }
 
-        public async Task<bool> SaveAsync(IEnumerable<Mate> mates)
+        public async Task<bool> SaveAsync(long characterId, IEnumerable<Mate> mates)
         {
-            foreach (var mate in mates)
+            var held = mates.ToList();
+            var heldIds = held.Select(m => m.MateId).ToHashSet();
+            // A mate of an unknown monster was never loaded, so not holding it doesn't mean it left.
+            var released = (await mateDao.Where(m => m.CharacterId == characterId).ToListAsync())
+                .Where(m => !heldIds.Contains(m.MateId) && npcMonsters.GetNpcMonster(m.VNum) != null)
+                .Select(m => m.MateId).ToList();
+            if (released.Count > 0 && await mateDao.TryDeleteAsync(released) == null)
+            {
+                return false;
+            }
+
+            foreach (var mate in held)
             {
                 mate.StoreHealth();
-                if (await mateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(mate)) == null)
+                if (await mateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(mate)) is not { } stored)
                 {
                     return false;
                 }
+
+                mate.MateId = stored.MateId;
             }
 
             return true;

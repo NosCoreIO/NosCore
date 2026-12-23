@@ -128,6 +128,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task CancellingBuffsLeavesTheBadEffects()
+        {
+            await _buffs.InflictCardsAsync(_session.Character, null, [Effect(BCardEffect.TimeCircleSkillsCancelAllBuff, 1)]);
+
+            CollectionAssert.AreEqual(new short[] { 1, 2 }, Active());
+        }
+
+        [TestMethod]
         public async Task ACleanseCastOnOthersLeavesItsCasterAlone()
         {
             await _buffs.InflictCasterCardsAsync(_session.Character, [Effect(BCardEffect.LightAndShadowRemoveBadEffects, 4)]);

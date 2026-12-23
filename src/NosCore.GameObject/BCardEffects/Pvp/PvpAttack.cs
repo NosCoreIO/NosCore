@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Pvp;
 
 [HandlesBCard(BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp)]
 [HandlesBCard(BCardEffect.LeonaPassiveSkillAttackDecreasedInPvp, Reduces = true)]
-public sealed class PvpAttack : IBCardStatEffect
+public sealed class PvpAttack : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.PvpAttack += context.Value;
 }

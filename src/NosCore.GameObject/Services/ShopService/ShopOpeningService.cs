@@ -53,14 +53,14 @@ namespace NosCore.GameObject.Services.ShopService
                     break;
 
                 default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
+                    logger.LogWarning(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN],
                         shoppingPacket.VisualType);
                     return;
             }
 
             if (aliveEntity == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], shoppingPacket.VisualId);
+                logger.LogWarning(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], shoppingPacket.VisualId);
                 return;
             }
 
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            if (aliveEntity.Shop is { ShopItems.IsEmpty: false } shop)
+            if (aliveEntity.Shop is { } shop)
             {
                 npcDialogService.Open(session.Character, aliveEntity, NpcDialogWindow.Shop);
                 await session.SendPacketAsync(aliveEntity.GenerateNInv(shop, percent, shoppingPacket.ShopType));

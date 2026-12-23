@@ -25,33 +25,13 @@ namespace NosCore.GameObject.Networking
 
         public static List<Type> World() => ConcretePackets(typeof(IPacket).Assembly)
             .Where(p => p.GetCustomAttribute<PacketHeaderAttribute>() is not { } header || (header.Scopes & Scope.OnLoginScreen) == 0)
-            .Concat(ConcretePackets(typeof(HelpPacket).Assembly).Where(p => !LibraryHeaders.Value.Contains(HeaderOf(p))))
+            .Concat(ConcretePackets(typeof(HelpPacket).Assembly))
             .ToList();
-
-        // The local packets that share a header with one of the packet library's.
-        public static List<Type> LocalVariants() => ConcretePackets(typeof(HelpPacket).Assembly)
-            .Where(p => LibraryHeaders.Value.Contains(HeaderOf(p)))
-            .ToList();
-
-        public static IDeserializer WorldDeserializer() => new LocalVariantDeserializer(new Deserializer(World()), LocalVariants());
-
-        public static ISerializer WorldSerializer() => new Serializer(World().Concat(LocalVariants()));
-
-        public static string HeaderOf(Type packet) => packet.GetCustomAttribute<PacketHeaderAttribute>()?.Identification ?? packet.Name;
-
-        private static readonly Lazy<HashSet<string>> LibraryHeaders = new(() =>
-            ConcretePackets(typeof(IPacket).Assembly).Select(HeaderOf).ToHashSet());
 
         public static void RegisterPacketSerializers(this ContainerBuilder builder, List<Type> packetTypes)
         {
             builder.Register(_ => new Deserializer(packetTypes)).AsImplementedInterfaces().SingleInstance();
             builder.Register(_ => new Serializer(packetTypes)).AsImplementedInterfaces().SingleInstance();
-        }
-
-        public static void RegisterWorldPacketSerializers(this ContainerBuilder builder)
-        {
-            builder.Register(_ => WorldDeserializer()).As<IDeserializer>().SingleInstance();
-            builder.Register(_ => WorldSerializer()).As<ISerializer>().SingleInstance();
         }
 
         private static IEnumerable<Type> ConcretePackets(Assembly assembly) =>

@@ -37,7 +37,7 @@ namespace NosCore.Parser.Tests
         private const string FirstPrize =
             "#=======\t \rVNUM\t1000\t1000\rTITLE\tzts57e\rTARGET\t9404\t9178\t9179\t0\rBUFF\t1\t2\t1\t0\r";
 
-        private string _folder;
+        private readonly TempFolder _folder = new();
         private readonly List<CardDto> _cards = new();
         private readonly List<NpcMonsterDto> _monsters = new();
         private readonly List<TeamBlessingDto> _blessings = new();
@@ -47,8 +47,6 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            Directory.CreateDirectory(_folder);
             var cards = DaoMock.Create<CardDto, short>();
             cards.Setup(s => s.LoadAllAsync()).ReturnsAsync(_cards);
             var monsters = DaoMock.Create<NpcMonsterDto, short>();
@@ -69,7 +67,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_folder, true);
+        public void Cleanup() => _folder.Dispose();
 
         [TestMethod]
         public async Task ABlessingKeepsItsTeamItsCardAndWhoItBlesses()

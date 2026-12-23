@@ -16,4 +16,7 @@ public interface ISubscriberCacheService
 
     // The master lists a session for a moment after it has left this channel; it is skipped from now on.
     void Forget(long subscriberId);
+
+    // The next lookup asks the master, which knows the channel a session was handed over to.
+    void Refresh();
 }

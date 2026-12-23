@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
             Assert.AreEqual((short)0, Bar().Morph);
 
-            _member.Character.UseSp = true;
+            _member.Character.Transform();
 
             Assert.AreEqual((short)2, Bar().Morph);
         }

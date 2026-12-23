@@ -10,12 +10,15 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Data.CommandPackets;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Player;
@@ -221,6 +224,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task TheLeaderStillLeadsAfterChangingMap()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", x: 80, y: 116, authority: AuthorityType.GameMaster);
+            await using var alice = await Harness.EnterAsync(alicePlayer);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            var formed = alice.Mark();
+            await InviteAsync(alice, bob, 2);
+            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
+
+            var moved = alice.Mark();
+            await alice.SendAsync(new TeleportPacket { TeleportArgument = WorldData.Meadow.ToString(), MapX = 80, MapY = 21 });
+            await alice.ExpectSinceAsync<AtPacket>(moved, p => p.MapId == WorldData.Meadow, "Alice on the meadow");
+            var refused = alice.Mark();
+            var changed = bob.Mark();
+
+            await alice.SendAsync(ShareTheLoot);
+
+            await bob.ExpectSinceAsync(changed, Announced(Game18NConstString.ShareAsGroupChanged), "the leader still sets how the group loots");
+            Assert.IsFalse(alice.Since<InfoiPacket>(refused).Any(Told(Game18NConstString.CanNotChangeGroupMode)), "the leader is not refused");
+        }
+
+        [TestMethod]
         public async Task AGroupOfTwoIsDisbandedWhenOneLeaves()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
@@ -236,13 +261,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(left, GroupOf(0), "Alice on her own");
             await bob.ExpectSinceAsync(gone, GroupOf(0), "Bob on his own");
             await alice.ExpectSinceAsync(left, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Alice");
-            await bob.ExpectSinceAsync(gone, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Bob");
             await carol.ExpectSinceAsync(seen, Ungrouped(alice), "Alice shown without a group");
             await carol.ExpectSinceAsync(seen, Ungrouped(bob), "Bob shown without a group");
         }
 
         [TestMethod]
-        public async Task TheEndOfAGroupIsAnnouncedOnceToEachMember()
+        public async Task TheEndOfAGroupIsAnnouncedOnceToTheOneLeftBehindAndNotToTheOneLeaving()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
@@ -253,10 +277,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(new PleavePacket());
 
             await alice.ExpectSinceAsync(left, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Alice");
-            await bob.ExpectSinceAsync(gone, Announced(Game18NConstString.PartyDisbanded), "the end of the group announced to Bob");
+            await bob.ExpectSinceAsync(gone, GroupOf(0), "Bob on his own");
             await Task.Delay(TimeSpan.FromSeconds(1));
             Assert.AreEqual(1, alice.Since<MsgiPacket>(left).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Alice");
-            Assert.AreEqual(1, bob.Since<MsgiPacket>(gone).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Bob");
+            Assert.AreEqual(0, bob.Since<MsgiPacket>(gone).Count(Announced(Game18NConstString.PartyDisbanded)), "announcements to Bob");
         }
 
         [TestMethod]
@@ -422,5 +446,40 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(hers > 0, "the one who killed gains experience");
             Assert.AreEqual(hers, his, "the one who only watched gains as much");
         }
+
+        [TestMethod]
+        public async Task AMemberRidingAMountThatForbidsItGainsNothingFromThePartysKill()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71);
+            var rider = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 32, 72);
+            await Harness.GiveAsync(rider, WorldData.LoneSteed, 1, pocket: NoscorePocketType.Mount);
+            await using var bob = Harness.Client(rider);
+            await bob.EnterWorldAsync(rider.Slot);
+            await bob.SendAsync(UseMount(bob, 0));
+            await bob.ExpectAsync<DelayPacket>();
+            await Task.Delay(TimeSpan.FromSeconds(3.2));
+            await bob.SendAsync(UseMount(bob, 2));
+            await bob.ExpectAsync<CondPacket>(p => p.VisualType == VisualType.Player && p.VisualId == bob.CharacterId
+                && p.Speed == WorldData.SteedSpeed, "Bob on his mount");
+            await InviteAsync(alice, bob, 2);
+            await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey, "the prey on the map");
+            var killed = alice.Mark();
+            var watched = bob.Mark();
+
+            await Steps.KillAsync(alice, WorldData.Prey);
+
+            Assert.IsTrue((await alice.ExpectSinceAsync<LevPacket>(killed, null, "her experience")).LevelXp > 0, "the one who killed gains experience");
+            Assert.IsTrue(await bob.NoneSinceAsync<LevPacket>(watched, _ => true, TimeSpan.FromSeconds(2)), "the rider gains none");
+        }
+
+        private static UseItemPacket UseMount(TestClient user, short mode) => new()
+        {
+            VisualType = VisualType.Player,
+            VisualId = user.CharacterId,
+            Type = PocketType.Mount,
+            Slot = 0,
+            Mode = mode,
+            Parameter = 0,
+        };
     }
 }

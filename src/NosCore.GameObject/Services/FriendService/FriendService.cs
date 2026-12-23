@@ -37,6 +37,7 @@ namespace NosCore.GameObject.Services.FriendService
             var character = accounts.FirstOrDefault(s => s.ConnectedCharacter?.Id == characterId);
             var targetCharacter = accounts.FirstOrDefault(s => s.ConnectedCharacter?.Id == secondCharacterId);
 
+            using var _ = await RelationLock.Instance.AcquireAsync();
             var friendRequest = friendRequestRegistry.GetRequestsForCharacter(character?.ConnectedCharacter?.Id ?? 0)
                 .Where(s => s.Value.ReceiverId == character?.ConnectedCharacter?.Id &&
                            s.Value.SenderId == targetCharacter?.ConnectedCharacter?.Id).ToList();
@@ -71,6 +72,7 @@ namespace NosCore.GameObject.Services.FriendService
                     (s.RelationType == CharacterRelationType.Friend) &&
                     (s.RelatedCharacterId == secondCharacterId)))
                 {
+                    DropRequestsBetween(characterId, secondCharacterId);
                     return LanguageKey.ALREADY_FRIEND;
                 }
 
@@ -94,7 +96,16 @@ namespace NosCore.GameObject.Services.FriendService
 
                 switch (friendsPacketType)
                 {
+                    // Asking someone who already asked you is a yes.
+                    case FinsPacketType.Requested:
                     case FinsPacketType.Accepted:
+                        if (await characterRelationDao.Where(s => s.CharacterId == secondCharacterId
+                                && s.RelationType == CharacterRelationType.Friend).CountAsync() >= MaxFriends)
+                        {
+                            DropRequestsBetween(characterId, secondCharacterId);
+                            return LanguageKey.FRIENDLIST_FULL_FOR_TARGET;
+                        }
+
                         var data = new CharacterRelationDto
                         {
                             CharacterId = characterId,
@@ -111,7 +122,7 @@ namespace NosCore.GameObject.Services.FriendService
                         };
 
                         await characterRelationDao.TryInsertOrUpdateAsync(data2).OrThrowAsync();
-                        friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
+                        DropRequestsBetween(characterId, secondCharacterId);
                         return LanguageKey.FRIEND_ADDED;
                     case FinsPacketType.Rejected:
                         friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
@@ -123,8 +134,18 @@ namespace NosCore.GameObject.Services.FriendService
                 }
             }
 
-            friendRequestRegistry.UnregisterRequest(friendRequest.First().Key);
-            throw new ArgumentException();
+            // One of the two left the world: the request they shared can no longer be answered.
+            DropRequestsBetween(characterId, secondCharacterId);
+            return LanguageKey.USER_NOT_CONNECTED;
+        }
+
+        private void DropRequestsBetween(long characterId, long secondCharacterId)
+        {
+            foreach (var request in friendRequestRegistry.GetRequestsForCharacter(characterId)
+                .Where(s => s.Value == (secondCharacterId, characterId) || s.Value == (characterId, secondCharacterId)).ToList())
+            {
+                friendRequestRegistry.UnregisterRequest(request.Key);
+            }
         }
 
         public async Task<List<CharacterRelationStatus>> GetFriendsAsync(long id)
@@ -135,6 +156,7 @@ namespace NosCore.GameObject.Services.FriendService
 
         public async Task<bool> MarryAsync(long characterId, long spouseId)
         {
+            using var _ = await RelationLock.Instance.AcquireAsync();
             if (characterId == spouseId
                 || await characterRelationDao.Where(s => (s.CharacterId == characterId || s.CharacterId == spouseId)
                     && s.RelationType == CharacterRelationType.Spouse).AnyAsync())
@@ -165,6 +187,7 @@ namespace NosCore.GameObject.Services.FriendService
 
         public async Task<long?> SeparateAsync(long characterId)
         {
+            using var _ = await RelationLock.Instance.AcquireAsync();
             var relation = await characterRelationDao.FirstOrDefaultAsync(s =>
                 s.CharacterId == characterId && s.RelationType == CharacterRelationType.Spouse);
             if (relation == null)
@@ -190,6 +213,7 @@ namespace NosCore.GameObject.Services.FriendService
 
         public async Task<bool> DeleteAsync(Guid id)
         {
+            using var _ = await RelationLock.Instance.AcquireAsync();
             var rel = await characterRelationDao.FirstOrDefaultAsync(s =>
                 (s.CharacterRelationId == id) && (s.RelationType == CharacterRelationType.Friend));
             if (rel == null)

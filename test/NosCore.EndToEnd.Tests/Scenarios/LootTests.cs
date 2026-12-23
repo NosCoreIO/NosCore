@@ -17,6 +17,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
@@ -38,12 +39,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             packet => packet.VisualType == VisualType.Monster && packet.VNum == WorldData.PreyVNum.ToString(CultureInfo.InvariantCulture)
                 && packet.VisualId == WorldData.Prey;
 
-        // Kills the prey once it is on the map, however many hits that takes, and returns what it left.
-        private static async Task<DropPacket> KillPreyAsync(TestClient killer, int since)
+        // Kills the prey once it is on the map, however many hits that takes, and returns what it left with a mark
+        // taken as it fell, from which its respawn can be awaited. The skill is only spent once the hit has gone
+        // out, so the drop can arrive before the pick-up lock starts; its reset shows it has.
+        private static async Task<(DropPacket Drop, int Fell)> KillPreyAsync(TestClient killer, int since)
         {
             await killer.ExpectSinceAsync(since, PreyOnTheMap, "the prey on the map");
             var (_, cast) = await Steps.KillAsync(killer, WorldData.Prey);
-            return await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            var drop = await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            var fell = killer.Mark();
+            await killer.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill spent and ready again");
+            return (drop, fell);
         }
 
         // Nothing can be picked up within a second of a skill.
@@ -80,7 +86,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 30, 71);
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 31, 71);
 
-            var drop = await KillPreyAsync(alice, 0);
+            var (drop, _) = await KillPreyAsync(alice, 0);
 
             Assert.AreEqual(WorldData.PreyDrop, drop.Amount);
             Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the killer owns it");
@@ -123,9 +129,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 31, 71);
             await GroupAsync(alice, bob);
 
-            var first = await KillPreyAsync(alice, 0);
-            var again = alice.Mark();
-            var second = await KillPreyAsync(alice, again);
+            var (first, again) = await KillPreyAsync(alice, 0);
+            var (second, _) = await KillPreyAsync(alice, again);
 
             CollectionAssert.AreEquivalent(new long?[] { alice.CharacterId, bob.CharacterId },
                 new[] { first.OwnerId, second.OwnerId }, "one drop each, whoever killed");
@@ -160,9 +165,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<MsgiPacket>(shared, IsAnnounced, "the new way of looting announced");
 
             var killed = bob.Mark();
-            var drop = await KillPreyAsync(alice, 0);
+            var (drop, _) = await KillPreyAsync(alice, 0);
 
-            Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the killer owns it");
+            Assert.IsNull(drop.OwnerId, "a party drop is shown as nobody's");
             var told = await bob.ExpectSinceAsync<Sayi2Packet>(killed, p => p.Message == Game18NConstString.GroupPriority, "the drop told to the party");
             PacketAssert.AreEqual(new Sayi2Packet
             {

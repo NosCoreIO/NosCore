@@ -29,6 +29,8 @@ namespace NosCore.GameObject.Networking.ClientSession
     {
         private AccountDto? _account;
         private long? _subscribedSessionId;
+        private readonly Guid _ipRegistration = Guid.NewGuid();
+        private string? _remoteAddress;
         private Task? _release;
 
         [AllowNull]
@@ -60,8 +62,41 @@ namespace NosCore.GameObject.Networking.ClientSession
             return claimed;
         }
 
-        public void RegisterIp(string remoteAddress) =>
-            _ = authHub.RegisterSessionIpAsync(Account.Name, remoteAddress);
+        public void RegisterIp(string remoteAddress)
+        {
+            _remoteAddress = remoteAddress;
+            _ = authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+        }
+
+        // Claims the account again, with the address the mall checks, on a master that no longer
+        // knows them. False when the account went to another session meanwhile.
+        public async Task<bool> ReclaimAsync(Subscriber subscriber)
+        {
+            if (_subscribedSessionId == null || Volatile.Read(ref _release) != null)
+            {
+                return true;
+            }
+
+            if (!await pubSubHub.SubscribeAsync(subscriber))
+            {
+                return false;
+            }
+
+            if (_remoteAddress is { } remoteAddress)
+            {
+                await authHub.RegisterSessionIpAsync(Account.Name, _ipRegistration, remoteAddress);
+            }
+
+            // A release that ran while the master answered may have taken back less than this claimed.
+            if (Volatile.Read(ref _release) is { } release)
+            {
+                await release;
+                await authHub.UnregisterSessionIpAsync(Account.Name, _ipRegistration);
+                await pubSubHub.UnsubscribeAsync(subscriber.Id);
+            }
+
+            return true;
+        }
 
         // Runs once; a caller arriving while it runs waits for the same release.
         public Task ReleaseAsync()
@@ -76,7 +111,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             {
                 if (_account is { } account)
                 {
-                    try { await authHub.UnregisterSessionIpAsync(account.Name); }
+                    try { await authHub.UnregisterSessionIpAsync(account.Name, _ipRegistration); }
                     catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
                 }
                 if (_subscribedSessionId is { } subscribedSessionId)

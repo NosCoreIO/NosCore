@@ -31,12 +31,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 {
     // The smallest world a server will run: no client files, only what the scenarios stand on.
     // Two open maps joined by a portal, a miniland, a shopkeeper with one item to sell, a broker
-    // to talk to, a chest and a weapon to hand out, what a new adventurer is given, a mount with its
-    // booster, creatures to hit, a market where players may keep a shop, with a grocer, and a
-    // gambler who rolls an item's rarity.
-
     // to talk to, a family manager, a chest and a weapon to hand out, what a new adventurer is
-    // given, creatures to hit, and a market where players may keep a shop, with a grocer.
+    // given, a mount with its booster, creatures to hit, a market where players may keep a shop,
+    // with a grocer, and a gambler who rolls an item's rarity.
     // Characters are added by the scenarios.
     public static class WorldData
     {
@@ -81,6 +78,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short Quarry = 3003;
         public const short QuarryDurability = 1000;
         public const short QuarryBox = 3004;
+        public const short SeparationLetter = 3005;
         public const short QuarrySeeds = 2;
         public const short QuarryPebbles = 3;
 
@@ -129,6 +127,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Brute = CellId(Meadow, 80, 80);
         private const short BruteVNum = 9902;
 
+        // Notices whoever comes near and keeps hitting them for next to nothing.
+        public static readonly int Pester = CellId(Meadow, 70, 50);
+        private const short PesterVNum = 9905;
+
+        // Notice whoever comes near and wind up CasterSkill on them for two seconds; one hit fells them
+        // for ten minutes, so only one scenario may kill each.
+        public static readonly int Caster = CellId(Meadow, 6, 6);
+        public static readonly int SecondCaster = CellId(Meadow, 6, 20);
+        private const short CasterVNum = 9910;
+        public const short CasterSkill = 290;
+
+        // Two monsters far above a low character's level, each felled by one hit, that give no experience.
+        public static readonly int FirstElder = CellId(Meadow, 70, 30);
+        public static readonly int SecondElder = CellId(Meadow, 70, 34);
+        public static readonly int ThirdElder = CellId(Meadow, 95, 30);
+        public static readonly int FourthElder = CellId(Meadow, 95, 34);
+        private const short ElderVNum = 9906;
+
         // Never hits back and is never pushed or pulled; a pushable twin stands beside it.
         public static readonly int Anchored = CellId(Meadow, 46, 90);
         private const short AnchoredVNum = 1102;
@@ -159,6 +175,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SlowSkill = 210;
         public const short SlowSkillCastId = 2;
         public const short SlowSkillMp = 20;
+        public static readonly TimeSpan SlowSkillCooldown = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan SlowSkillCastTime = TimeSpan.FromMilliseconds(200);
 
         // A swordsman skill that uses up a bandage every time it is cast.
         public const short BandageSkill = 211;
@@ -287,6 +305,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte SteedHpPerLevel = 10;
         public const short Booster = 5001;
 
+        // A mount whose rider earns no experience from kills while in a party.
+        public const short LoneSteed = 5003;
+
         // Shows what its user writes over their head for this many minutes.
         public const short SpeechBubble = 2173;
         public const short SpeechBubbleMinutes = 30;
@@ -384,6 +405,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short DesertRobe = 6202;
         public const byte DesertRobeSpeed = 3;
         public const short HideCard = 90;
+        // The buff a married couple carries while both are in one group.
+        public const short CoupleCard = 91;
         // A skill that casts only under a buff of the haste group, the way Reload needs its Heating card.
         public const short HeatedSkill = 265;
         public const short HeatedSkillCastId = 32;
@@ -393,6 +416,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short ChefSwing = 267;
         public const short ChefLevelTwoSkill = 268;
         private const byte ChefSkillClass = 33;
+        // A support skill aimed at a selected friend, the way Healing is.
+        public const short HealingSkill = 270;
+        public const short HealingSkillCastId = 34;
+        public const int HealingSkillHp = 50;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -411,6 +438,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte AboveRaidLevel = 91;
         public const int RaidTeamMinimum = 5;
 
+        // The Lord Draco raid, which a character wins at most five times a day.
+        public const short DracoSeal = 5500;
+        public const short LordDraco = 2034;
+        public const byte DracoLevel = 75;
+        public const byte DracoWinsPerDay = 5;
+
         // The Glacerus raid, short enough to play through: one lever opens the den, whose boss falls to any hit.
         public const short GlacerusEntrance = 2587;
         public const short GlacerusGrotto = 2588;
@@ -420,6 +453,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short GlacerusSeal = 5512;
         public const short GlacerusReward = 4772;
         public const short MysticalGlacierStone = 4504;
+
+        public static readonly short[] MartialArtistStarterItems =
+            [884, 885, 886, 887, 4503, MysticalGlacierStone, 4756, 4757, 4999, 4833, 4834, 4870, 4989, 4995, 4996, 4997, 4998];
+        public const short MartialArtistStarterPotion = 9042;
+        public const short MartialArtistPunch = 1525;
+        public const short MartialArtistKick = 1529;
+        public static readonly short[] MartialArtistSkills =
+            [1525, 1526, 1527, 1528, 1529, 1530, 1531, 1532, 1533, 1534, 1535, 1536, 1537, 1538, 1539, 1565];
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
@@ -475,6 +516,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Done with a single kill of the prey and handed in by nobody, so the kill completes it.
         public const short PreyQuest = 600;
+        public const short RaidBossQuest = 601;
+
+        // The same hunt, for a prize of seeds.
+        public const short PrizeQuest = 602;
+        private const short PrizeQuestReward = 602;
+        public const short PrizeSeeds = 4;
 
         // Hands out a score quest per button: the first for any level, the second only from level 50.
         private const short ScoreKeeperVNum = 1000;
@@ -495,17 +542,49 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short FishermanQuest = 1200;
         // The fisherman also hands out a daily quest from a button that picks one of its quests.
         public const short FishermanDailyQuest = 1201;
+        // What the fisherman's named quest leads to.
+        public const short FishermanNextQuest = 1202;
+        // Done by talking to the fisherman with this many seeds in the bag.
+        public const short FishermanNeededQuest = 1203;
+        public const short FishermanNeededSeeds = 3;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
         // act4-ship script opens. The shipmaster in town takes passengers.
         public const short AngelCitadel = 130;
         public const short DemonCitadel = 131;
-        public const short ShipDeck = 148;
+        public const short Battlefield = 134;
+        public const short CitadelReviveX = 39;
+        public const short CitadelReviveY = 42;
+        // Each side's guardian in the Angel citadel, and an animal there for a capture to be tried on.
+        public static readonly int AngelGuardian = CellId(AngelCitadel, 30, 20);
+        public static readonly int DemonGuardian = CellId(AngelCitadel, 30, 50);
+        public static readonly int CitadelCritter = CellId(AngelCitadel, 45, 20);
+        private const short AngelGuardianVNum = 9907;
+        private const short DemonGuardianVNum = 9908;
+        private const short CritterVNum = 9909;
+        public const short CaptureSkill = 269;
+        public const short CaptureSkillCastId = 33;
+        // The deck is drawn on one map's grid and shown to the client as another.
+        private const short ShipGrid = 148;
+        public const short ShipDeck = 149;
+        public const short CaptainVNum = 540;
+        private const short CaptainDialog = 433;
         private const short ShipmasterVNum = 14;
         public const short ShipmasterX = 90;
         public const short ShipmasterY = 112;
         public static readonly int Shipmaster = CellId(Town, ShipmasterX, ShipmasterY);
         private const short ShipmasterDialog = 3;
+
+        // Boards the ship to Moritius, one option of a runner whose others go elsewhere.
+        public const short MoritiusDeck = 2650;
+        public const short PortMoritius = 2631;
+        public const short MoritiusLandingX = 7;
+        public const short MoritiusLandingY = 46;
+        private const short MerchantVNum = 9990;
+        public const short MerchantX = 90;
+        public const short MerchantY = 122;
+        public static readonly int Merchant = CellId(Town, MerchantX, MerchantY);
+        private const short MerchantDialog = 9;
 
         // Gambles an item's rarity, and does nothing else: its shop type offers that one service.
         private const short GamblerVNum = 16;
@@ -516,6 +595,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const byte GamblingShop = 4;
         public const short CellaPowder = 1014;
         public const short EquipmentProtectionScroll = 1218;
+        public const short EventEquipmentProtectionScroll = 9458;
+        private const byte ProtectionScrollMenu = 26;
         public const short BlessingAmulet = 282;
         public const short ChampionBlade = 4007;
         // Guards a gamble only on an item bound to the gambler.
@@ -534,6 +615,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Pet food that fills loyalty, and the item that takes a summoning book's effect away.
         public const short PremiumPetFood = 2040;
         public const short SummoningBookRemover = 2041;
+
+        // Pet food that raises the pet by one level.
+        public const short GourmetPetFood = 2043;
 
         // Brings a knocked-out pet back beside its owner with half its health.
         public const short PetGuardianAngel = 2042;
@@ -607,6 +691,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(OpenMap(Town, 200, 200));
             context.Add(OpenMap(Meadow, 100, 100));
             context.Add(OpenMap(MinilandMap, 40, 40, NosCore.Packets.Enumerations.MapType.Miniland));
+            context.Add(new MapSpot { MapSpotType = MapSpotType.MinilandArrival, MapId = MinilandMap, MapX = 5, MapY = 8, Size = 1 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.FamilyCreation, Gold = 200000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.Act4Ship, Gold = 50000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.IndividualArenaEntry, Gold = 500 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.FamilyArenaEntry, Gold = 1000 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.ArenaRevival, Gold = 100 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.Revival, SeedsOfPower = 10 });
+            context.Add(new ServicePrice { ServicePriceType = ServicePriceType.MateRevival, SeedsOfPower = 5 });
             context.Add(new Portal
             {
                 SourceMapId = Town, SourceX = 90, SourceY = 116,
@@ -624,6 +716,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 SourceMapId = Town, SourceX = 70, SourceY = 116,
                 DestinationMapId = MinilandMap, DestinationX = 5, DestinationY = 8,
                 Type = PortalType.Miniland
+            });
+            context.Add(new Portal
+            {
+                SourceMapId = MinilandMap, SourceX = 3, SourceY = 8,
+                DestinationMapId = Town, DestinationX = 70, DestinationY = 116,
+                Type = PortalType.MapPortal
             });
             context.Add(new Item
             {
@@ -661,11 +759,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = QuarryBox, Name = "quarrybox", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Effect = ItemEffectType.MinigameChest, EffectValue = 0
             });
+            context.Add(new Item
+            {
+                VNum = SeparationLetter, Name = "separation", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Effect = ItemEffectType.MarriageSeparation
+            });
             context.Add(new MinigameScore { MinigameScoreId = 1, MinigameType = MinigameType.Quarry, Level = 0, MaximumScore = 999 });
             context.Add(new MinigameScore { MinigameScoreId = 2, MinigameType = MinigameType.Quarry, Level = 1, MaximumScore = 1999 });
             context.Add(new MinigameScore { MinigameScoreId = 3, MinigameType = MinigameType.Quarry, Level = 2, MaximumScore = 2999 });
             context.Add(new MinigameReward { MinigameRewardId = 1, MinigameVNum = Quarry, Level = 0, ItemVNum = Seed, Amount = QuarrySeeds });
             context.Add(new MinigameReward { MinigameRewardId = 2, MinigameVNum = Quarry, Level = 1, ItemVNum = Pebble, Amount = QuarryPebbles });
+            context.Add(new MinigameBox { MinigameBoxId = 1, MinigameVNum = Quarry, Level = 0, DurabilityCost = 10 });
+            context.Add(new MinigameBox { MinigameBoxId = 2, MinigameVNum = Quarry, Level = 1, DurabilityCost = 15 });
             context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food, Hp = 300, Mp = 300 });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item
@@ -713,6 +817,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = PetSnack, Name = "petsnack", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.PetFood, EffectValue = PetSnackExperience
+            });
+            context.Add(new Item
+            {
+                VNum = GourmetPetFood, Name = "gourmetpetfood", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
+                Effect = (ItemEffectType)TeacherItemEffectType.PetLevelUp
             });
             context.Add(new Item
             {
@@ -764,6 +873,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = Steed, Name = "steed", Type = NoscorePocketType.Mount, ItemType = ItemType.Special, Speed = SteedSpeed,
                 Morph = SteedLook, SpeedBoost = SteedBoost, SpeedBoostDuration = SteedBoostSeconds,
                 SpeedBoostRestoresHpPerLevel = SteedHpPerLevel, SpeedBoostStartCardId = SteedStartCard, SpeedBoostEndCardId = SteedEndCard
+            });
+            context.Add(new Item
+            {
+                VNum = LoneSteed, Name = "lonesteed", Type = NoscorePocketType.Mount, ItemType = ItemType.Special, Speed = SteedSpeed,
+                Morph = SteedLook, NoPartyExperienceWhileRidden = true
             });
             context.Add(new Item
             {
@@ -885,6 +999,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(Worn(DesertRobe, EquipmentType.CostumeSuit, ItemType.Fashion));
             context.Add(new BCard { ItemVNum = DesertRobe, Type = BCardType.CardType.Move, SubType = 31, FirstData = DesertRobeSpeed });
             context.Add(new Card { CardId = HideCard, Name = "hide", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = CoupleCard, Name = "couple", BuffType = BuffType.Good, Trigger = CardTrigger.SpouseInGroup });
             context.Add(new BCard { CardId = HideCard, Type = BCardType.CardType.SpecialActions, SubType = 51 });
             context.Add(SelfSkill(HeatedSkill, HeatedSkillCastId));
             context.Add(new BCard { SkillVNum = HeatedSkill, Type = BCardType.CardType.FullMoonSkills, SubType = 51, FirstData = SprintCard });
@@ -903,6 +1018,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 SkillVNum = ChefLevelTwoSkill, Name = "skill268", CastId = 1, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
                 LevelMinimum = 2, TargetType = 1, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = HealingSkill, IsAdventurerSkill = true, Name = "skill270", CastId = HealingSkillCastId, SkillType = 1, Type = 1,
+                Range = 7, Cooldown = 6, Kind = SkillKind.Support, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new BCard
+            {
+                SkillVNum = HealingSkill, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 11, FirstData = HealingSkillHp
             });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
@@ -980,6 +1104,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 SkillVNum = 209, Name = "skill209", IsAdventurerSkill = true, CastId = 16, SkillType = 1, CastTime = 6, Cooldown = 150, MpCost = 10,
                 UpgradeSkill = 3, LevelMinimum = 1, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
+            // What a new martial artist is given, as world.yml lists it: its equipment and its class skills,
+            // led by its punch and its kick.
+            foreach (var vnum in MartialArtistStarterItems.Where(v => v != MysticalGlacierStone))
+            {
+                context.Add(new Item { VNum = vnum, Name = "item" + vnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Armor });
+            }
+
+            context.Add(new Item { VNum = MartialArtistStarterPotion, Name = "item" + MartialArtistStarterPotion, Type = NoscorePocketType.Main, ItemType = ItemType.Potion });
+            foreach (var vnum in MartialArtistSkills)
+            {
+                context.Add(new Skill
+                {
+                    SkillVNum = vnum, Name = "skill" + vnum, Class = (byte)CharacterClassType.MartialArtist, SkillType = 1,
+                    CastId = (short)(vnum == MartialArtistPunch ? 0 : vnum == MartialArtistKick ? 1 : vnum - 1520),
+                    Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+                });
+            }
+
             // As the client data has them: skill type 2 is an upgrade of the skill its UpgradeSkill names.
             context.Add(new Skill
             {
@@ -991,8 +1133,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { SkillVNum = WeakeningUpgrade, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = WeakeningCard });
             context.Add(new Skill
             {
-                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = 2,
-                Cooldown = 300, MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = (short)(SlowSkillCastTime.TotalMilliseconds / 100),
+                Cooldown = (short)(SlowSkillCooldown.TotalMilliseconds / 100), MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
 
             context.Add(new Item { VNum = Bandage, Name = "bandage", Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = ItemEffectType.Bandage });
@@ -1049,7 +1191,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             await context.SaveChangesAsync();
-            context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8 });
+            context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8, SecondData = 13 });
             context.Add(new Skill
             {
                 SkillVNum = ShoveSkill, IsAdventurerSkill = true, Name = "skill" + ShoveSkill, CastId = ShoveSkillCastId, SkillType = 1,
@@ -1111,6 +1253,32 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Brute, BruteVNum));
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = PesterVNum, Name = "pester", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+            });
+            context.Add(new NpcMonster { NpcMonsterVNum = ElderVNum, Name = "elder", Level = 99, MaxHp = 1, NoticeRange = 0 });
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = CasterVNum, Name = "caster", Level = 1, MaxHp = 1, RespawnTime = 6000, DamageMinimum = 1, DamageMaximum = 1,
+                Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
+            });
+            // Magical, so its blow never misses.
+            context.Add(new Skill
+            {
+                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 2, Range = 2, CastTime = 20,
+                Cooldown = 100, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            await context.SaveChangesAsync();
+            context.Add(new NpcMonsterSkill { NpcMonsterVNum = CasterVNum, SkillVNum = CasterSkill, Rate = 100 });
+            context.Add(MonsterOn(Caster, CasterVNum));
+            context.Add(MonsterOn(SecondCaster, CasterVNum));
+            context.Add(MonsterOn(Pester, PesterVNum));
+            context.Add(MonsterOn(FirstElder, ElderVNum));
+            context.Add(MonsterOn(SecondElder, ElderVNum));
+            context.Add(MonsterOn(ThirdElder, ElderVNum));
+            context.Add(MonsterOn(FourthElder, ElderVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = AnchoredVNum, Name = "anchored", Level = 1, MaxHp = 100000, CantBeMoved = true });
             await context.SaveChangesAsync();
@@ -1180,6 +1348,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = BrokerVNum, Name = "broker", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Broker, MapId = Town, MapX = BrokerX, MapY = BrokerY, VNum = BrokerVNum, Dialog = BrokerDialog });
+            AddDialogLines(context, BrokerDialog, NrunRunnerType.ChangeClass, NrunRunnerType.SetPlaceOfRevival,
+                NrunRunnerType.OpenNosBazaar, NrunRunnerType.OpenBankFacilities);
             await context.SaveChangesAsync();
             await SeedMarketAsync(context);
             await SeedFamilyManagerAsync(context);
@@ -1195,6 +1365,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
             await SeedAct4Async(context);
+            await SeedMoritiusShipAsync(context);
             SeedDignity(context);
             SeedPreyQuest(context);
             await SeedScoreKeeperAsync(context);
@@ -1337,6 +1508,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = GlacerusSeal, Name = "glacerusseal", Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = ItemEffectType.RaidSeal
             });
+            context.Add(new Item
+            {
+                VNum = DracoSeal, Name = "dracoseal", Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = ItemEffectType.RaidSeal
+            });
             context.Add(new Item { VNum = RaidReward, Name = "raidreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(new Item { VNum = GlacerusReward, Name = "glacerusreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(Worn(MysticalGlacierStone, EquipmentType.Amulet, ItemType.Jewelery));
@@ -1359,6 +1534,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 MapId = JellyEntrance, PositionX = RaidGateX, PositionY = RaidGateY, Type = ScriptedInstanceType.Raid,
                 Script = "raid-mother-cuby", LevelMinimum = 30, LevelMaximum = 49
+            });
+            context.Add(new ScriptedInstance
+            {
+                MapId = JellyEntrance, PositionX = RaidGateX + 10, PositionY = RaidGateY, Type = ScriptedInstanceType.Raid,
+                Script = "raid-draco", LevelMinimum = 75, LevelMaximum = 99
             });
             context.Add(new ScriptedInstance
             {
@@ -1407,10 +1587,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static async Task SeedSampleTimeSpaceAsync(NosCoreContext context)
         {
             context.Add(OpenMap(SampleRoomMap, 60, 60));
-            foreach (short vnum in new short[] { 58, 59, 60 })
+            foreach (short vnum in new short[] { 58, 59 })
             {
                 context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "sample" + vnum, Level = 1, MaxHp = 1 });
             }
+
+            context.Add(new NpcMonster { NpcMonsterVNum = 60, Name = "sample60", Level = 1, MaxHp = 1, Xp = 2000 });
 
             await context.SaveChangesAsync();
             context.Add(new ScriptedInstance
@@ -1425,26 +1607,79 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             context.Add(OpenMap(AngelCitadel, 60, 60));
             context.Add(OpenMap(DemonCitadel, 60, 60));
+            context.Add(OpenMap(Battlefield, 60, 60));
+            context.Add(OpenMap(ShipGrid, 60, 60));
             context.Add(OpenMap(ShipDeck, 60, 60));
             context.Add(new MapType { MapTypeId = MapTypeType.Act4, MapTypeName = "act4" });
-            foreach (short vnum in new short[] { 540, 613 })
+            foreach (short vnum in new short[] { CaptainVNum, 613 })
             {
                 context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "crew" + vnum, Level = 1, MaxHp = 100 });
             }
 
             context.Add(new NpcTalk { DialogId = ShipmasterDialog, Name = "shipmaster" });
+            context.Add(new NpcTalk { DialogId = CaptainDialog, Name = "captain" });
             context.Add(new NpcMonster { NpcMonsterVNum = ShipmasterVNum, Name = "shipmaster", Level = 1, MaxHp = 100 });
+            foreach (var (vnum, side) in new[] { (AngelGuardianVNum, NosCore.Packets.Enumerations.FactionType.Angel), (DemonGuardianVNum, NosCore.Packets.Enumerations.FactionType.Demon) })
+            {
+                context.Add(new NpcMonster
+                {
+                    NpcMonsterVNum = vnum, Name = "guardian" + vnum, Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
+                    Concentrate = 2000, BasicRange = 12, BasicCooldown = 5, IsHostile = true, NoticeRange = 3, Faction = side
+                });
+            }
+
+            context.Add(new NpcMonster { NpcMonsterVNum = CritterVNum, Name = "critter", Level = 1, MaxHp = 100, NoticeRange = 0, CanCatch = true });
+            context.Add(new Skill
+            {
+                SkillVNum = CaptureSkill, IsAdventurerSkill = true, Name = "skill269", CastId = CaptureSkillCastId, SkillType = 1, Type = 0,
+                TargetType = 0, Range = 5, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
             await context.SaveChangesAsync();
+            context.Add(new BCard { SkillVNum = CaptureSkill, Type = BCardType.CardType.Capture, SubType = 11 });
+            context.Add(MonsterOn(AngelGuardian, AngelGuardianVNum));
+            context.Add(MonsterOn(DemonGuardian, DemonGuardianVNum));
+            context.Add(MonsterOn(CitadelCritter, CritterVNum));
+            context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.Act4Angel, MapId = AngelCitadel, DefaultX = CitadelReviveX, DefaultY = CitadelReviveY, Name = "act4angel" });
+            context.Add(new RespawnMapType { RespawnMapTypeId = RespawnType.Act4Demon, MapId = DemonCitadel, DefaultX = CitadelReviveX, DefaultY = CitadelReviveY, Name = "act4demon" });
             context.Add(new MapTypeMap { MapId = AngelCitadel, MapTypeId = MapTypeType.Act4 });
             context.Add(new MapTypeMap { MapId = DemonCitadel, MapTypeId = MapTypeType.Act4 });
-            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36 });
-            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36 });
+            context.Add(new MapTypeMap { MapId = Battlefield, MapTypeId = MapTypeType.Act4 });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = AngelCitadel, MapX = 10, MapY = 36, Size = 5 });
+            context.Add(new MapSpot { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = DemonCitadel, MapX = 10, MapY = 36, Size = 5 });
             context.Add(new MapNpc
             {
                 MapNpcId = Shipmaster, MapId = Town, MapX = ShipmasterX, MapY = ShipmasterY, VNum = ShipmasterVNum, Dialog = ShipmasterDialog
             });
+            context.Add(new MapNpc { MapNpcId = CellId(ShipDeck, 31, 28), MapId = ShipDeck, MapX = 31, MapY = 28, VNum = CaptainVNum, Dialog = CaptainDialog });
+            AddDialogLines(context, ShipmasterDialog, NrunRunnerType.GoToShipGlacernon);
+            AddDialogLines(context, CaptainDialog, NrunRunnerType.CancelShipTravelGlacernon);
             await context.SaveChangesAsync();
         }
+
+        private static async Task SeedMoritiusShipAsync(NosCoreContext context)
+        {
+            context.Add(OpenMap(MoritiusDeck, 60, 60));
+            context.Add(OpenMap(PortMoritius, 60, 60));
+            context.Add(new NpcTalk { DialogId = MerchantDialog, Name = "merchant" });
+            context.Add(new NpcMonster { NpcMonsterVNum = MerchantVNum, Name = "merchant", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapSpot { MapSpotType = MapSpotType.MoritiusShipLanding, MapId = PortMoritius, MapX = MoritiusLandingX, MapY = MoritiusLandingY, Size = 1 });
+            context.Add(new MapNpc
+            {
+                MapNpcId = Merchant, MapId = Town, MapX = MerchantX, MapY = MerchantY, VNum = MerchantVNum, Dialog = MerchantDialog
+            });
+            context.Add(new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = MerchantDialog, Runner = NrunRunnerType.TravelToMap, Argument = MoritiusDeck
+            });
+            await context.SaveChangesAsync();
+        }
+
+        private static void AddDialogLines(NosCoreContext context, short dialog, params NrunRunnerType[] runners) =>
+            context.AddRange(runners.Select(runner => new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = dialog, Runner = runner, Argument = 0
+            }));
 
         private static async Task SeedArenaAsync(NosCoreContext context)
         {
@@ -1465,6 +1700,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Effect = ItemEffectType.ArenaOfMastersTicket
             });
             await context.SaveChangesAsync();
+            context.AddRange(
+                new NpcTalkButton
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaMasterDialog, Runner = NrunRunnerType.GoToArena, Argument = 0
+                },
+                new NpcTalkButton
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaMasterDialog, Runner = NrunRunnerType.GoToArena, Argument = 1
+                });
+            AddDialogLines(context, ArenaRegistrarDialog, NrunRunnerType.ArenaRegisterTalent, NrunRunnerType.ArenaRegisterMaster);
             context.Add(new MapNpc
             {
                 MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog
@@ -1502,8 +1747,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
-                VNum = EquipmentProtectionScroll, Name = "protectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Main,
-                Material = MaterialType.EquipmentProtectionScroll
+                VNum = EquipmentProtectionScroll, Name = "protectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Upgrade,
+                Material = MaterialType.EquipmentProtectionScroll, EffectValue = ProtectionScrollMenu
+            });
+            context.Add(new Item
+            {
+                VNum = EventEquipmentProtectionScroll, Name = "eventprotectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Upgrade,
+                Material = MaterialType.EquipmentProtectionScroll, EffectValue = ProtectionScrollMenu
             });
             context.Add(new NpcTalk { DialogId = GamblerDialog, Name = "gambler" });
             context.Add(new NpcMonster { NpcMonsterVNum = GamblerVNum, Name = "gambler", Level = 1, MaxHp = 100 });
@@ -1516,6 +1766,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ShopTypeService
             {
                 ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = GamblingShop, Service = NpcService.EquipmentRarify
+            });
+            var scrollService = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId);
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = scrollService, ShopType = ProtectionScrollMenu, Service = NpcService.ProtectedEquipmentUpgrade
+            });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = (short)(scrollService + 1), ShopType = ProtectionScrollMenu, Service = NpcService.ProtectedEquipmentRarify
             });
             var gamble = NextId<UpgradeCost>(context, s => s.UpgradeCostId);
             var protectedGamble = (short)(gamble + 1);
@@ -1590,6 +1849,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestLineId = PreyQuest, Title = "preyquest", Desc = "preyquest"
             });
             context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = PreyQuest, FirstData = PreyVNum, SecondData = 1 });
+            context.Add(new Quest
+            {
+                QuestId = RaidBossQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = RaidBossQuest, Title = "raidbossquest", Desc = "raidbossquest"
+            });
+            context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = RaidBossQuest, FirstData = 2049, SecondData = 2 });
+            context.Add(new Quest
+            {
+                QuestId = PrizeQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = PrizeQuest, Title = "prizequest", Desc = "prizequest"
+            });
+            context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = PrizeQuest, FirstData = PreyVNum, SecondData = 1 });
+            context.Add(new QuestReward
+            {
+                QuestRewardId = PrizeQuestReward, RewardType = QuestRewardType.EtcMainItem, Data = Seed, Amount = PrizeSeeds
+            });
+            context.Add(new QuestQuestReward { QuestId = PrizeQuest, QuestRewardId = PrizeQuestReward });
         }
 
         private static async Task SeedScoreKeeperAsync(NosCoreContext context)
@@ -1661,7 +1937,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Quest
             {
                 QuestId = FishermanQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
-                QuestLineId = FishermanQuest, Title = "fishermanquest", Desc = "fishermanquest"
+                QuestLineId = FishermanQuest, NextQuestId = FishermanNextQuest, Title = "fishermanquest", Desc = "fishermanquest"
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanNextQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanQuest, Title = "fishermannext", Desc = "fishermannext"
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanNeededQuest, QuestType = QuestType.Needed, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanNeededQuest, Title = "fishermanneeded", Desc = "fishermanneeded"
+            });
+            context.Add(new QuestObjective
+            {
+                QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanNeededQuest, FirstData = FishermanVNum, SecondData = Seed,
+                ThirdData = FishermanNeededSeeds
             });
             context.Add(new Quest
             {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.StaticEntities;
 using System;
 using NodaTime;
 using NosCore.Shared.Enumerations;
@@ -17,5 +18,7 @@ namespace NosCore.GameObject.Services.NpcDialogService
         VisualType? OwnerType,
         long OwnerId,
         Guid MapInstanceId,
-        Instant OpenedAt);
+        Instant OpenedAt,
+        byte? ShopType = null,
+        ItemDto? OpenedBy = null);
 }

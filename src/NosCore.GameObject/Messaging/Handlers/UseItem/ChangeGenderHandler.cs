@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Services.PlayerRefreshService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -22,18 +23,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ChangeGender)]
-    public sealed class ChangeGenderHandler(IInventoryService inventoryService)
+    public sealed class ChangeGenderHandler(IInventoryService inventoryService, IPlayerRefreshService playerRefresh)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var session = evt.ClientSession;
             var character = session.Character;
-
-            if (character.IsVehicled)
-            {
-                return;
-            }
 
             if (character.Inventory.Values.Any(v => v.Type == NoscorePocketType.Wear))
             {
@@ -51,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await session.ChangeGenderAsync();
+            await character.ChangeGenderAsync(playerRefresh);
 
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.GenderChanged));

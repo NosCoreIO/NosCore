@@ -61,7 +61,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static BiPacket Destroy(RequestDeletionType? option = null) => new() { PocketType = PocketType.Etc, Slot = 0, Option = option };
 
         private static EquipmentSubPacket Blade(short rare, short upgrade) =>
-            new() { EquipmentType = EquipmentType.MainWeapon, VNum = WorldData.Blade, Rare = rare, Upgrade = upgrade, Unknown = 0 };
+            new() { EquipmentType = EquipmentType.MainWeapon, VNum = WorldData.Blade, Rare = rare, Upgrade = upgrade, SecondUpgrade = 0 };
 
         // What a pocket holds as the server lists it on entering, the amount being the rarity in the
         // equipment pocket.
@@ -592,7 +592,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await alice.SendAsync(new RemovePacket { InventorySlot = EquipmentType.MainWeapon, Type = 0 });
 
-                await alice.ExpectSinceAsync<MsgiPacket>(removed, null, "the refusal");
+                await alice.ExpectSinceAsync<SayiPacket>(removed, p => p.Message == Game18NConstString.FullInventory, "the refusal");
                 Assert.IsFalse(alice.Since<IvnPacket>(removed).Any(), "the bag does not change");
             }
 

@@ -11,14 +11,12 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
-using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class SortOpenPacketHandler(IInventoryService inventoryService) : PacketHandler<SortOpenPacket>, IWorldPacketHandler
+    public class SortOpenPacketHandler(IInventoryMoveService inventoryMoves) : PacketHandler<SortOpenPacket>, IWorldPacketHandler
     {
         private static readonly NoscorePocketType[] SortedPockets =
             [NoscorePocketType.Specialist, NoscorePocketType.Costume];
@@ -28,14 +26,14 @@ namespace NosCore.PacketHandlers.Inventory
             var inventory = clientSession.Character.Inventory;
             foreach (var pocket in SortedPockets)
             {
-                inventoryService.SortPocket(clientSession.Character, pocket);
+                inventoryMoves.SortPocket(clientSession.Character, pocket);
                 await clientSession.SendPacketAsync(new InvPacket
                 {
                     Type = pocket.ToPocketType(),
                     IvnSubPackets = inventory.Select(s => s.Value)
                         .Where(i => i.Type == pocket)
                         .OrderBy(i => i.Slot)
-                        .Select(item => item.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), item.Slot))
+                        .Select(item => item.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), item.Slot, item.CharacterId))
                         .ToList()
                 });
             }

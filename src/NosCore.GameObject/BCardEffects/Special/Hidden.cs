@@ -10,6 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Special;
 
 [HandlesBCard(BCardEffect.SpecialActionsHide)]
 [HandlesBCard(BCardEffect.FalconSkillHide)]
+[HandlesBCard(BCardEffect.FourthGlacernonFamilyRaidInvisibleEvenWhenAttacked)]
 public sealed class Hidden : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.Hidden = true;

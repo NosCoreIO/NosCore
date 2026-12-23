@@ -56,6 +56,10 @@ namespace NosCore.Parser.Tests
         [DataRow((short)240, MapTypeType.Act62)]
         [DataRow((short)260, MapTypeType.Act32)]
         [DataRow((short)261, MapTypeType.Oasis)]
+        [DataRow((short)2630, MapTypeType.Act7)]
+        [DataRow((short)2638, MapTypeType.Act7)]
+        [DataRow((short)2641, MapTypeType.Act7)]
+        [DataRow((short)2644, MapTypeType.CelestialSpire)]
         public async Task AMapGetsTheTypeOfItsRange(short mapId, MapTypeType type)
         {
             GivenMaps(mapId);
@@ -91,6 +95,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheRuinsBehindTheGatesDropTheirSidesLoot()
+        {
+            GivenMaps(2600, 2601, 2602, 2603, 2604);
+
+            await _parser.InsertMapTypeMapsAsync();
+
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2600));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2601));
+            Assert.AreEqual(0, TypesOf(2602).Count);
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(2603));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(2604));
+        }
+
+        [TestMethod]
         public async Task MapsMissingFromTheDatabaseAreSkipped()
         {
             GivenMaps(1);
@@ -103,7 +121,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task MapsWithoutAKnownTypeAreSkipped()
         {
-            GivenMaps(19, 290);
+            GivenMaps(19, 290, 2628, 2629, 2639, 2642, 2650);
 
             await _parser.InsertMapTypeMapsAsync();
 

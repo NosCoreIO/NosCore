@@ -7,9 +7,12 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using NosCore.Shared.I18N;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Serilog;
 
 namespace NosCore.Core.Observability
 {
@@ -52,6 +55,16 @@ namespace NosCore.Core.Observability
                 });
 
             return services;
+        }
+
+        // logger.yml still decides the console and file output; the log lines also go out over OTLP
+        // under the same service name as the traces, so a backend can show them with their trace.
+        public static IHostBuilder UseNosCoreLogging(this IHostBuilder host, string defaultServiceName)
+        {
+            Log.Logger = Logger.GetLoggerConfiguration()
+                .WriteTo.OpenTelemetry(o => o.ResourceAttributes["service.name"] = defaultServiceName)
+                .CreateLogger();
+            return host.UseSerilog();
         }
     }
 }

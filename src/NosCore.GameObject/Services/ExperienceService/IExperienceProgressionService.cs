@@ -17,5 +17,11 @@ namespace NosCore.GameObject.Services.ExperienceService
             long heroXpDelta,
             long spXpDelta,
             int fairyXpDelta);
+
+        Task SetLevelAsync(PlayerComponentBundle player, byte level);
+
+        Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel);
+
+        Task SetHeroLevelAsync(PlayerComponentBundle player, byte level);
     }
 }

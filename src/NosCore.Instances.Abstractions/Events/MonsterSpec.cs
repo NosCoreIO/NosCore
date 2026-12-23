@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,15 +16,31 @@ namespace NosCore.Instances.Abstractions
     {
         private Placement? Place { get; init; }
 
-        private int Copies { get; init; } = 1;
+        private int[] Copies { get; init; } = [1];
+
+        private bool IsTarget { get; init; }
 
         private bool IsBonus { get; init; }
 
         private short Dialog { get; init; }
 
+        private Game18NConstString? Line { get; init; }
+
+        private bool IsBoss { get; init; }
+
+        private IReadOnlyList<short>? HeldSkills { get; init; }
+
+        private short? SummonSpread { get; init; }
+
+        private IReadOnlyDictionary<short, SkillSounds>? Sounds { get; init; }
+
         private Action<RoomEvent>? Death { get; init; }
 
         private Action<RoomEvent>? Hit { get; init; }
+
+        private Action<RoomEvent>? FirstHit { get; init; }
+
+        private Action<RoomEvent>? FirstKill { get; init; }
 
         private IReadOnlyList<(byte Percent, Action<RoomEvent> Step)> HpSteps { get; init; } = [];
 
@@ -47,13 +65,57 @@ namespace NosCore.Instances.Abstractions
             return this with { Place = new Placement(new Spot(x, y), radius) };
         }
 
+        public IMonster AtOneOf(params Spot[] cells)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(cells.Length, nameof(cells));
+            return this with { Place = new Placement(null, null) { OneOf = cells } };
+        }
+
         public IMonster Count(int copies)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(copies, 1);
-            return this with { Copies = copies };
+            return this with { Copies = [copies] };
         }
 
+        public IMonster CountOneOf(params int[] copies)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(copies.Length, nameof(copies));
+            foreach (var count in copies)
+            {
+                ArgumentOutOfRangeException.ThrowIfLessThan(count, 1, nameof(copies));
+            }
+
+            return this with { Copies = [.. copies] };
+        }
+
+        public IMonster Near(short vNum, short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { Place = new Placement(null, radius) { NearVNum = vNum } };
+        }
+
+        public IMonster OnAPlayer(short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { Place = new Placement(null, radius) { OnAPlayer = true } };
+        }
+
+        public IMonster Target() => this with { IsTarget = true };
+
         public IMonster Bonus() => this with { IsBonus = true };
+
+        public IMonster Boss() => this with { IsBoss = true };
+
+        public IMonster SummonsWithin(short radius)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(radius);
+            return this with { SummonSpread = radius };
+        }
+
+        public IMonster Holds(params short[] skills) => this with { HeldSkills = [.. HeldSkills ?? [], .. skills] };
+
+        public IMonster Sound(short skill, SkillSounds sounds) =>
+            this with { Sounds = new Dictionary<short, SkillSounds>(Sounds ?? new Dictionary<short, SkillSounds>()) { [skill] = sounds } };
 
         public IMonster Talk(short dialog)
         {
@@ -61,9 +123,15 @@ namespace NosCore.Instances.Abstractions
             return this with { Dialog = dialog };
         }
 
+        public IMonster Says(Game18NConstString line) => this with { Line = line };
+
         public IMonster OnDeath(Action<RoomEvent> step) => this with { Death = Death + step };
 
         public IMonster OnHit(Action<RoomEvent> step) => this with { Hit = Hit + step };
+
+        public IMonster OnFirstHit(Action<RoomEvent> step) => this with { FirstHit = FirstHit + step };
+
+        public IMonster OnFirstKill(Action<RoomEvent> step) => this with { FirstKill = FirstKill + step };
 
         public IMonster OnHpBelow(byte percent, Action<RoomEvent> step)
         {
@@ -73,6 +141,7 @@ namespace NosCore.Instances.Abstractions
         }
 
         // Each copy is placed on its own: copies sent Anywhere or Around draw their cells independently and may share one.
+        // Copies sent OnAPlayer all go to the same player, and none spawn when nobody is standing.
         internal IEnumerable<MonsterSpawn> Spawns(IInstanceRun run, RoomHandle room)
         {
             var death = Bind(Death, room);
@@ -82,24 +151,62 @@ namespace NosCore.Instances.Abstractions
                 : HpSteps.OrderByDescending(s => s.Percent)
                     .Select(s => new HpThreshold(s.Percent, r => s.Step(new RoomEvent(r, room))))
                     .ToList();
-            for (var copy = 0; copy < Copies; copy++)
+            var player = Place is { OnAPlayer: true } ? run.RandomPlayerCell(room.Key) : null;
+            if (Place is { OnAPlayer: true } && player == null)
             {
-                yield return new MonsterSpawn(VNum, PlaceIn(run, room), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
-                    OnHit: hit, OnHpBelow: thresholds);
+                yield break;
+            }
+
+            var copies = Copies.Length == 1 ? Copies[0] : Copies[Random.Shared.Next(Copies.Length)];
+            for (var copy = 0; copy < copies; copy++)
+            {
+                yield return new MonsterSpawn(VNum, PlaceIn(run, room, player), IsBonus: IsBonus, OnDeath: death, Dialog: Dialog,
+                    OnHit: hit + Once(FirstHit, room), OnKill: Once(FirstKill, room), OnHpBelow: thresholds, IsBoss: IsBoss, OrderedSkills: HeldSkills, Sounds: Sounds, IsTarget: IsTarget,
+                    Says: Line, SummonSpread: SummonSpread);
             }
         }
 
-        private Spot PlaceIn(IInstanceRun run, RoomHandle room) => Place switch
+        private Spot PlaceIn(IInstanceRun run, RoomHandle room, Spot? player) => Place switch
         {
             { At: { } around, Radius: { } radius } => run.RandomCell(room.Key, around, radius),
             { At: { } at } => at,
+            { OneOf: { } cells } => cells[Random.Shared.Next(cells.Length)],
+            { NearVNum: { } vNum, Radius: { } radius } when run.WhereIs(room.Key, vNum) is { } around =>
+                run.RandomCell(room.Key, around, radius),
+            { OnAPlayer: true, Radius: { } radius } when player is { } around =>
+                run.RandomCell(room.Key, around, radius),
             _ => run.RandomCell(room.Key)
         };
+
+        private static Action<IInstanceRun>? Once(Action<RoomEvent>? step, RoomHandle room)
+        {
+            if (step == null)
+            {
+                return null;
+            }
+
+            var done = false;
+            return run =>
+            {
+                if (!done)
+                {
+                    done = true;
+                    step(new RoomEvent(run, room));
+                }
+            };
+        }
 
         private static Action<IInstanceRun>? Bind(Action<RoomEvent>? step, RoomHandle room) =>
             step == null ? null : run => step(new RoomEvent(run, room));
 
-        private sealed record Placement(Spot? At, short? Radius);
+        private sealed record Placement(Spot? At, short? Radius)
+        {
+            public short? NearVNum { get; init; }
+
+            public bool OnAPlayer { get; init; }
+
+            public Spot[]? OneOf { get; init; }
+        }
     }
 
     internal sealed record NpcSpec(short VNum) : INpc
@@ -111,6 +218,8 @@ namespace NosCore.Instances.Abstractions
         private bool IsAlly { get; init; }
 
         private bool IsProtected { get; init; }
+
+        private Game18NConstString? Line { get; init; }
 
         private Action<RoomEvent>? Death { get; init; }
 
@@ -128,11 +237,13 @@ namespace NosCore.Instances.Abstractions
 
         public INpc Protected() => this with { IsProtected = true };
 
+        public INpc Says(Game18NConstString line) => this with { Line = line };
+
         public INpc OnDeath(Action<RoomEvent> step) => this with { Death = Death + step };
 
         internal NpcSpawn Spawn(RoomHandle room) =>
             new(VNum, Place ?? default, IsEscort, IsAlly,
-                Death is { } death ? run => death(new RoomEvent(run, room)) : null, IsProtected);
+                Death is { } death ? run => death(new RoomEvent(run, room)) : null, IsProtected, Line);
     }
 
     internal sealed record ItemSpec(short VNum) : IItem

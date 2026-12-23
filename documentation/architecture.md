@@ -8,10 +8,10 @@ How NosCore is put together, for someone about to change it. Setting it up is in
 
 | Process | Role |
 |---|---|
-| `NosCore.MasterServer` | The one authority for whatever more than one channel can touch: who is connected, the bazaar, warehouses, mail, friends, family rows. |
+| `NosCore.MasterServer` | The one authority for whatever more than one channel can touch: who is connected, friends, family rows, and the bazaar, warehouses and mail as every channel shows them. An item or gold moving between those and a character is written by the channel, in the transaction that saves the character. |
 | `NosCore.LoginServer` | Checks an account and hands the client the list of channels. |
 | `NosCore.WorldServer` | One game channel: maps, monsters, players, combat. Several can run against one master. |
-| `NosCore.WebApi` | Account login for the launcher. Optional. |
+| `NosCore.WebApi` | Account login for the launcher, and the player action log for game masters. Optional. |
 | `NosCore.Parser` | Not a server: reads the client's data files into the database and applies the migrations. |
 
 They talk through [Wolverine](https://wolverinefx.net). A channel never reaches another channel
@@ -94,6 +94,14 @@ channel: it hosts Glacernon, stays out of the channel list, and the ship and Gla
 players to it and back through the master. Without one, every channel hosts Glacernon itself.
 Each channel runs its own scheduled events, listed under `Events` in `configuration/world.yml`.
 
+The master keeps who is connected in memory only, so a channel outlives it. A channel and the
+login server ping the master every second; when the master cannot be reached they keep trying, and
+when it answers that it does not know them, because it restarted or lost sight of them for 15
+seconds, they register again. A channel then claims again every account still online on it, with
+the address the mall checks, and restores the maintenance state it last had. Players stay in the
+game throughout. A channel that stops answering is dropped from the list after 15 seconds and its
+accounts are free to log in elsewhere.
+
 ## Entities
 
 Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) entities.
@@ -104,6 +112,13 @@ Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) en
   reads and writes. Hand-written members are computed views with no backing field.
 - **Extension methods** (`Ecs/Extensions`) are behaviour on one entity, through its bundle.
 - **Systems** (`Ecs/Systems`) are for queries over many entities, such as the map life loop.
+
+## State machines
+
+A connection, a player's death and revival, a pet or partner's place with its owner, a raid or
+time-space run and a Talent Arena fighter are each in exactly one state at a time, held by a
+[Stateless](https://github.com/dotnet-state-machine/stateless) machine that lists every allowed move.
+[state-machines.verified.md](state-machines.verified.md) draws them.
 
 ## A packet's way through a channel
 

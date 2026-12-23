@@ -66,11 +66,12 @@ namespace NosCore.LoginServer
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "login.yml" });
             var loginConfiguration = conf.Get<LoginConfiguration>()
                 ?? throw new InvalidOperationException("The LoginConfiguration section could not be read.");
-            DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
-            services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
+            var model = DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
+            services.AddNosCoreContext(loginConfiguration.Database.ConnectionString, model);
             services.AddSystemClock();
             services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
+            services.AddOptions<PacketLimitConfiguration>().Bind(conf.GetSection("PacketLimit")).ValidateDataAnnotations();
             services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
 
             Logger.PrintHeader(ConsoleText);
@@ -95,7 +96,7 @@ namespace NosCore.LoginServer
                 return new PipelineConfiguration { UseDelimiter = false, Language = conf.Value.Language };
             }).As<IPipelineConfiguration>().SingleInstance();
 
-            containerBuilder.RegisterType<SpamRequestFilter>().SingleInstance().AsImplementedInterfaces();
+            containerBuilder.Register(_ => new List<IRequestFilter>()).As<IEnumerable<IRequestFilter>>();
 
             containerBuilder.RegisterType<LoginService>().AsImplementedInterfaces();
             containerBuilder.RegisterType<ChannelHubClient>().AsImplementedInterfaces().SingleInstance();
@@ -126,7 +127,7 @@ namespace NosCore.LoginServer
 
         public static async Task Main(string[] args)
         {
-            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunAsync(), true);
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildHost(args).RunOrGenerateHandlersAsync(args), true);
         }
 
         private static IHost BuildHost(string[] args)
@@ -134,7 +135,7 @@ namespace NosCore.LoginServer
             var configuration = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "login.yml" });
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
-                .UseSerilog()
+                .UseNosCoreLogging("NosCore.LoginServer")
                 .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.LoginServer", "login", server.Host, server.Port),
                     opts => opts.Discovery.DisableConventionalDiscovery())
                 .UseServiceProviderFactory(new AutofacServiceProviderFactory())

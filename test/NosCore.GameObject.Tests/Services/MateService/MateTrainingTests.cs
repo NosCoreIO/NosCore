@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Algorithm.MateStatService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
@@ -107,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task ALuckyHitOnTheTrainerRaisesThePetsAttackLevel()
         {
             var trainer = await ATrainerIsOutAsync();
-            TheRollIs(MateTrainingService.TrainingChance - 1);
+            TheRollIs(new MateStatService().TrainingRate - 1);
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
@@ -140,7 +141,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task MostHitsTeachNothing()
         {
             var trainer = await ATrainerIsOutAsync();
-            TheRollIs(MateTrainingService.TrainingChance);
+            TheRollIs(new MateStatService().TrainingRate);
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
@@ -153,11 +154,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var trainer = await ATrainerIsOutAsync();
             TheRollIs(0);
-            _pet.Attack = MateTrainingService.MaxTrainingLevel;
+            _pet.Attack = new MateStatService().MaxTrainingLevel;
 
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
-            Assert.AreEqual(MateTrainingService.MaxTrainingLevel, _pet.Attack);
+            Assert.AreEqual(new MateStatService().MaxTrainingLevel, _pet.Attack);
         }
 
         [TestMethod]

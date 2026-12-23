@@ -103,6 +103,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AProvokingSkillTurnsAMonsterOnTheCaster()
+        {
+            await new Spec("A skill whose card provokes turns a monster fighting Bob onto Alice")
+                .Given(TheMonsterIsFightingBob)
+                .WhenAsync(AliceProvokesIt)
+                .Then(TheMonsterShouldBeAfterAlice)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMissedTauntChangesNothing()
         {
             await new Spec("A taunting attack that misses leaves the monster on Bob")
@@ -145,14 +155,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task AliceShootsATauntingAttack() => CastAsync(_monster, SkillKind.Attack, Taunt());
 
-        private async Task CastAsync(IAliveEntity target, SkillKind kind, params BCardDto[] bCards)
+        private Task AliceProvokesIt() => CastAsync(_monster, SkillKind.Debuff, true);
+
+        private Task CastAsync(IAliveEntity target, SkillKind kind, params BCardDto[] bCards) => CastAsync(target, kind, false, bCards);
+
+        private async Task CastAsync(IAliveEntity target, SkillKind kind, bool provokes, params BCardDto[] bCards)
         {
             var completion = new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
             _outcome = await World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: _alice.Character,
                 Target: target,
                 Skill: new SkillInfo(230, 10, 100, 23, 527, 528, 1, TargetHitType.SingleTargetHit, 10, 0, 0, 0, 30, bCards,
-                    Kind: kind),
+                    Kind: kind, ProvokesTargets: provokes),
                 IsPrimaryTarget: true,
                 Completion: completion,
                 Cancellation: CancellationToken.None));

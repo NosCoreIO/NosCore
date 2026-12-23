@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs.Interfaces;
 
@@ -21,9 +22,12 @@ public sealed class ChaseBehaviour(IChasePathService chasePath) : IMonsterBehavi
 
         if (entity.NpcMonster.CanWalk)
         {
-            await chasePath.StepTowardAsync(entity, target.PositionX, target.PositionY, cellsToLeave: 1);
+            await chasePath.StepTowardAsync(entity, target.PositionX, target.PositionY, cellsToLeave: 1, ChaseSpeed(entity.Speed));
         }
 
         return BehaviourOutcome.Driven;
     }
+
+    // A chaser runs at half again its walking speed; walking home it is back to its own.
+    public static byte ChaseSpeed(byte speed) => (byte)Math.Min(byte.MaxValue, speed * 3 / 2);
 }

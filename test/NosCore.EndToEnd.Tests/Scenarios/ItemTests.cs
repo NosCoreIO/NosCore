@@ -14,6 +14,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
@@ -64,6 +65,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectAsync<ServerGetPacket>(p => p.VisualId == alice.CharacterId && p.ItemId == drop.VisualId, "the pick-up");
             await alice.ExpectAsync(Bag(0, 5), "all five back in the bag");
+        }
+
+        [TestMethod]
+        public async Task PickingUpAnItemSomeoneElseTookIsCancelled()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.Seed, 5);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+
+            await alice.SendAsync(new PutPacket { PocketType = PocketType.Etc, Slot = 0, Amount = 3 });
+            var drop = await bob.ExpectAsync<DropPacket>(p => p.VNum == WorldData.Seed, "the drop");
+            await bob.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = bob.CharacterId, VisualId = drop.VisualId });
+            await alice.ExpectAsync<ServerGetPacket>(p => p.VisualId == bob.CharacterId && p.ItemId == drop.VisualId, "Bob takes it");
+
+            await alice.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = alice.CharacterId, VisualId = drop.VisualId });
+
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelPicking, TargetId = drop.VisualId },
+                await alice.ExpectAsync<CancelPacket>(_ => true, "Alice's pick-up is cancelled"));
         }
 
         [TestMethod]

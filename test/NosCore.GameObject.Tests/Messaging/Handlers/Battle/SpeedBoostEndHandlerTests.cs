@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         public async Task ARiderWhoGotOffBeforeTheEndGetsNothing()
         {
             Ride(new ItemDto { VNum = MountVNum, Speed = 20, SpeedBoost = 3, SpeedBoostDuration = 9, SpeedBoostEndCardId = EndCardId });
-            _session.Character.IsVehicled = false;
+            _session.Character.Dismount();
             _session.Character.VehicleVNum = 0;
 
             await _handler.Handle(new BuffExpiredEvent(_session.Character, BoostCardId));
@@ -100,7 +101,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             World.ItemList.RemoveAll(i => i.VNum == mount.VNum);
             World.ItemList.Add(mount);
             _handler = World.Create<SpeedBoostEndHandler>();
-            _session.Character.IsVehicled = true;
+            _session.Character.Mount();
             _session.Character.VehicleSpeed = mount.Speed;
             _session.Character.VehicleVNum = mount.VNum;
         }

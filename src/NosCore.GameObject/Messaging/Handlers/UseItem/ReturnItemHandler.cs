@@ -64,12 +64,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (character.IsVehicled)
-            {
-                await SayAsync(session, Game18NConstString.OnlyPotionInVehicle);
-                return;
-            }
-
             if (effect != TeleportEffectValue.AmuletOfReturn)
             {
                 await UseWingAsync(evt, consumed: effect != TeleportEffectValue.BugleOfReturn);

@@ -13,6 +13,8 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -38,6 +40,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await Service.ApplyAsync(target, new CardDto { CardId = 1, Duration = 10 }, Array.Empty<BCardDto>(), null);
 
             Assert.AreEqual(1, Service.GetActiveBuffs(target).Single().CardId);
+        }
+
+        [TestMethod]
+        public async Task ACardWithAnEffectPlaysItOnTheTarget()
+        {
+            var target = World.SpawnMonster();
+
+            await Service.ApplyAsync(target, new CardDto { CardId = 7, Duration = 50, EffectId = 6003 }, Array.Empty<BCardDto>(), null);
+
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Monster, VisualEntityId = target.VisualId, Id = 6003 },
+                target.MapInstance.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        [DataRow(-1)]
+        [DataRow(0)]
+        public async Task ACardWithoutAnEffectPlaysNone(int effectId)
+        {
+            var target = World.SpawnMonster();
+
+            await Service.ApplyAsync(target, new CardDto { CardId = 1, Duration = 10, EffectId = effectId }, Array.Empty<BCardDto>(), null);
+
+            Assert.IsFalse(target.MapInstance.LastPackets.OfType<EffectPacket>().Any());
         }
 
         [TestMethod]

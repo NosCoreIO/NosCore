@@ -18,6 +18,7 @@ even when its packets are covered here.
 |---|---|
 | Login: handover to the world, a wrong password, the character list, the same account twice | `LoginToWorldTests` |
 | The servers refusing to start on a database that is behind its migrations | `StartupTests` |
+| Each server's pre-generated message handlers matching what it handles | `GeneratedHandlersTests` |
 | Character screen: creating, a name that is taken, deleting, a creation that cannot be stored | `CharacterScreenTests` |
 | The map: seeing someone arrive, walk and talk, portals and their delay, the position saved on leaving | `MapTests` |
 | Items: what a character carries on entering, dropping and picking up, an NPC shop selling and buying back | `ItemTests` |
@@ -29,7 +30,7 @@ even when its packets are covered here.
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
 | Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
-| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits | `BazaarTests` |
+| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits, opening it with a medal while sitting | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
@@ -42,11 +43,15 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
-| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board | `RaidTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board; opening or joining a team for a raid limited per day tells the wins left; a kick asks the leader first, who holds the list of members it can kick | `RaidTests` |
+| Whole raid teams: a full team's win rewarding every member, a leader leaving or dropping out, falls and lives, a member coming back after dropping out, a late invite, two teams in the same raid | `RaidTeamPlayTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
+| The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
+| Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
+| Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
 Everything else in this file has no scenario yet. When a change adds a check here whose
 outcome is a packet or a stored row, add a scenario for it as well (`test/README.md`).
@@ -86,17 +91,20 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] On an account with a second factor, type five wrong codes (in the launcher or the game's code
+      window, across reconnects): the right code is refused until five minutes have passed, then accepted
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty
-- [ ] With `ConnectedAccountLimit` at 1 and one account already in that channel, pick the channel from a
-      second (non-moderator) account: the client shows "Connection to the server was lost. NosTale will now
-      close."; a moderator account still gets in
 - [ ] Log in with an account that has characters on the server: the server list shows the server
       as `S1-NosCore (n)`, n being its number of characters; a server where it has none shows no count
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
       dignity, compliment, SP points, hair, faction, biography and a few game options, move on a
       base map, log out and back in: every value comes back as it was, HP and MP included
+- [ ] Raise the level with `$SetLevel`, or finish a quest whose reward is a level: the HP and MP
+      bars fill to the new level's maximum at once, without a relog
+- [ ] Do it again with Character Info open: attack, defence and hit rate follow at once, and the family window shows
+      the new level. `$SetJobLevel 20` as a Swordsman adds the class skills learned up to that job level
 
 ### Character list
 
@@ -110,9 +118,11 @@ compute and will mask a regression.
 - [ ] With a level 80 character and a martial artist on the account, create another martial
       artist: the client shows "You can only have one Martial Artist character per server." and
       no character is added
-- [ ] Level up next to another player: their client shows your level-up as yours does
-- [ ] Level up in a group: the other members' party panel shows your new level at once
-- [ ] A character flagged for a rename can take a name that only a character on another server holds
+- [ ] With a level 80 character on the account, create a martial artist and enter the game: the
+      Equip bag holds the Steel Fist, the Trainee Martial Artist's Uniform, the One-Horse Bronze
+      Token, the four 30% fairies, the amulet, the glacier stone and the Shining gloves and boots,
+      the Main bag 99 Huge Recovery Potions, and the skill window lists the class skills with
+      Standard Punch and Side Kick on the basic attack slots
 
 ### NPCs after an import
 
@@ -125,6 +135,7 @@ should give the same NPCs.
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
 - [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes no gold for
       any destination, as its menu's "(Free)" labels say
+- [ ] NosVille's Time Circle (50, 65): Teleport > To Western Krem (Free) carries you to Western Krem
 - [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
       player stays
 - [ ] The champion area tower does not answer a player without a champion level; the volunteers'
@@ -135,6 +146,14 @@ should give the same NPCs.
       this region." with that menu's own level, and stays
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
+- [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the
+      Airship Captain stands on it and you can walk around
+- [ ] In Dragonveil, open Captain Enrico's Rainbow Shop, Ain, the Quartermaster, the Rancher and the
+      Transport Supervisor: each sign shows a name, never "NONAME", and the shops that sell list their stock
+- [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
+      Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
+      bought, and their crafting tabs list products that can be made
+- [ ] Pet Trainer Lucy's shop opens with nothing for sale, and its cooking tab still lists a recipe
 
 ### Quests after an import
 
@@ -147,6 +166,8 @@ several times.
       the centre of the screen say "You cannot accept any more quests." and the quest window is unchanged
 - [ ] Take Priestess Serizad's daily quest (5514), meet its goal without claiming the reward, then press
       "Daily Quest" and "Yes, I understand." again: the quest window still holds one copy of it
+- [ ] At level 90, talk to Mimi Mentor in NosVille and open the page with Lord Cuarry's letter: its
+      button hands out To the Front (4530)
 
 ### Story chapter deliveries and rewards
 
@@ -160,6 +181,9 @@ several times.
       next story quest
 - [ ] On quest 3078 (The Death of the Kenkos, chapter 15) kill a Sniffer (869) and pick up its drop
       (1180): the objective goes from 0/1 to 1/1 and the quest completes
+- [ ] On quest 5023 (Defence of the Harbour) use the Bag of Poisoned Prickly Pears with nothing selected:
+      the quest stays open. Select a Bag of Prickly Pears (1264) on map 173 and use it again: the quest
+      completes and hands out the next one
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
 - [ ] Play the tutorial from its start (or put a character without the beginner courses on script 1
@@ -167,6 +191,22 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] On arriving in the Miniland for the first time (script 1 step 545, a five second pause) the story goes
+      on about five seconds later, not ten, and sitting down or walking to an object answers all along
+- [ ] Play the tutorial past the Dander hunt (quest 1504): the second "Conversation with Calvin Coach"
+      (quest 1998, script 1 step 192) appears in the quest window, and each later talk with Mimi Mentor
+      (quest 1999) is handed out again too
+- [ ] On quest 1560 (Hunt Vampie, chapter 2) walk to the quest giver at Mine Plains 146,126: a Vampie
+      appears next to you and attacks; killing it completes the quest. Stand there without the quest,
+      or after the kill: nothing more appears
+- [ ] On quest 1586 (four Underworld Devils per wave) kill the wave next to the quest giver: about four seconds
+      later the next wave of four appears, until the count is reached; a wave still alive holds the
+      next one back
+- [ ] On quest 1655 (Whirl of War, chapter 6) click the Broken Red Plate at Mount Krem (5) 102,154 carrying the
+      Magic Powder: the powder is taken and the quest completes; without it nothing happens
+- [ ] On quest 5499 (The Burning Sword, chapter 23) talk to Priestess Serizad in Aster Temple (179) carrying the
+      Raid Seals of Kertos and Valakus: the quest completes and both seals stay in the bag; without them
+      the quest stays open
 
 ### Quest counts and links from quest.dat
 
@@ -174,6 +214,8 @@ several times.
       window asks for a count between 32 and 42, not always 32; the count stays the same after a relog
 - [ ] Take one of Malcolm Mix's collection quests (1100-1139, range 10-15): the count asked is between
       10 and 15, and talking to him with that many hands them in
+- [ ] The Training Uniform of quest 1500 and the Wooden Stick of quest 1502 arrive at rarity 2 (their names
+      start with their rarity word)
 - [ ] Take a tutorial quest whose target is "0 0 0" (quest 1500): no target marker is sent
 - [ ] As a Mage, finish quest 4853 (The Open Dimensional Portal): quest 4878 (Travel to Britain!) is
       handed out; a Swordsman gets 4854, an Archer 4866 and a Martial Artist 4890
@@ -205,6 +247,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
       minute each: the character never snaps back and the log shows no `walk dropped`
 - [ ] Do the same on a vehicle, and with a speed buff active: no snap-back
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
+- [ ] Click a monster to attack it while riding: nothing is cast and no MP goes, and the next attack after
+      dismounting works straight away
 - [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows and the
       booster stays in the inventory
 - [ ] Walk with a second client watching: the walker moves smoothly on both screens and stops on
@@ -218,6 +262,7 @@ confirms it. The server log line `walk dropped` names every refused packet.
 
 ### NosMates changing map with their owner
 
+- [ ] With a pet out, invite a player to your party, then leave it: the pet's bars in the party panel stay full both times
 - [ ] With a hurt pet and partner in the team, walk through a portal: both stand beside you on the
       new map, and their bars in the party panel and above their heads keep the HP they had
 - [ ] Give a pet a buff (a partner skill or a potion card), change map: the buff icon is still on
@@ -230,11 +275,14 @@ confirms it. The server log line `walk dropped` names every refused packet.
 
 - [ ] Walk left or right through a portal: on the new map the character and its mates face the
       screen, and a second client sees them facing the screen too
+- [ ] With a second client watching, walk onto its map: you appear without the yellow summon circle.
+      Log in there: the circle plays
 - [ ] Arrive on a map full of monsters: they are simply standing there, none plays the summon
       animation; a monster that respawns while you watch still does
 - [ ] Drop an item, leave the map and come back: it still lies there and can be picked up
-- [ ] Kill monsters that drop weapons or armour and pick a few up: their rarity varies from -2 to 7, while
-      dropped rings, necklaces, bracelets, gloves, boots and shells always land at rarity 0
+- [ ] With a second client standing beside a drop, let it pick the item up just before you click it:
+      your character stops trying to reach it, and the packet log shows `cancel 1 <item> -1`. Picking
+      up gold that is still there sends no `cancel`
 - [ ] Stand in NosVille by Slugg's shop for a minute: Slugg stays at his door, while the villagers
       who walk about still do
 
@@ -264,9 +312,23 @@ confirms it. The server log line `walk dropped` names every refused packet.
       the target's defence only cuts the physical share
 - [ ] In heavy armour, let a neutral monster and an elemental monster of the same level, both below
       level 45, hit you: the neutral one does 1 to 5, the elemental one still does visible damage
+- [ ] Let a melee or ranged monster of your level hit you, then one 25 levels under you: both miss at least one
+      time in ten, and the weaker one misses more than half of its swings when your dodge is no lower than
+      its hit rate
+- [ ] In heavy armour with no resistance, let the same elemental monster hit you at its own level and again
+      40 levels above it: the elemental damage is lower the second time
+- [ ] Let an elemental monster with a neutral skill hit you (a fire monster such as 33 with skill 402): the
+      skill does the monster's elemental damage too, as its normal attack does
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
       active, wear the Hellhound Necklace (331), "Maximum HP is increased by 100": the maximum
       HP in the character window goes up by exactly 100
+- [ ] With items imported by the current parser, wear the Winter Wonderland Costume (8928) and Hat
+      (8930): the character walks one step faster than with either piece alone, and attacks now and
+      then put Magical Snowflake on you. Take the hat off: both stop
+- [ ] In the same set, keep shooting one monster with others within 3 cells of it: about one hit in
+      twenty also deals half its damage to each of the others
+- [ ] Wear the Ice Witch Hat (4534), Costume (4536) and Wings (4538) and let a strong monster hit you:
+      about one hit in ten gives back 3% of your maximum HP. Without the wings none does
 - [ ] As a martial artist, wear any fairy (Fire Fairy 800): it goes on like it does for the
       other classes
 - [ ] Wear a Blessing Amulet (282) and gamble a weapon's rarity three times: the amulet is gone
@@ -277,6 +339,12 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Wear an Amulet for Improving Fixed-Level Weapons (260) and upgrade a fixed weapon: it is
       upgraded, and a fixed armour is still refused; the Amulet of Reinforced Equipment (261) is the
       other way round
+- [ ] With items imported by the current parser, look at a Wooden Stick (1) in the inventory: its
+      critical damage reads 70 %. Equip it and open the character window: the critical damage
+      there goes up by 70 too, and comes back down when the stick is taken off. A wand shows none
+- [ ] Log in wearing Joseon Naval Armour (8831): the Sea Dragon's Ritual icon is in the buff bar.
+      Take the armour off: the icon goes. The other champion pieces whose description says "Provides
+      a 100% chance to receive" (8829, 8833, 8835, 8850, 8853, 8856) do the same with their own card
 
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.
@@ -290,7 +358,11 @@ same damage means only one of the two is being read.
       amount every 2 seconds (MP every 4 seconds); with the owner sitting it regains 20
 - [ ] A mate that attacked or was hit, or whose owner attacked or was hit, in the last 4 seconds regains nothing
 - [ ] Eating a meal (food, not a snack) while standing sits the character down and uses the meal up
-- [ ] A meal used on a mount says "Not possible while mounted.", the rider stays mounted and the meal stays in the bag
+- [ ] A meal used on a mount says "You can only use HP and MP potions when mounted.", the rider stays
+      mounted and the meal stays in the bag; a Wing of Return or a refiner does the same
+- [ ] HP and MP potions, snacks and the Speed Booster work on a mount
+- [ ] Press the specialist button on a mount: the transformation bar fills, then you stand on foot as the
+      specialist; mount again and press it: "Not possible while mounted."
 - [ ] A meal used within 3 seconds of an attack does nothing and stays in the bag; once that time is over it sits the
       character down
 
@@ -311,6 +383,13 @@ same damage means only one of the two is being read.
       (`$CreateItem <vnum> 1 <upgrade>`): each step past +10 hits harder than the one before,
       instead of the damage stopping at the +10 value
 - [ ] A critical hit adds its bonus on top of a normal hit; the level gap is not multiplied
+- [ ] A Martial Artist's Fluid Reload and Power Charge (card 8715) grow with the token in the
+      secondary slot and not with the fist; Sonic Rush (card 911) with the bow,
+      and Ocean Slash (card 8890) with the dagger
+- [ ] With a weapon of a wide range, critical hits stay in the upper half of it: a 100 to 1,100
+      sword's never fall near the damage a 100 roll would give
+- [ ] With a weapon that has a chance to raise attack power, attack a monster with a lot of defence: when
+      the effect goes off, the hit gains that share of the whole attack, not of what is left after defence
 - [ ] A level 30 swordsman with a +0 Crossbow (68) fires Crossbow Shot at a level 30 Baby Dander
       from range: every non-critical hit is between 132 and 137
 - [ ] A level 80 swordsman holding a Beginner's Sword (18) and a Ballista (761) fires Stun Shot (298)
@@ -331,6 +410,26 @@ same damage means only one of the two is being read.
 - [ ] Kill a monster with a death effect (a Neil's Patrol Bomber, a Bomber Mummy): the effect plays
       where it fell; an ordinary monster plays none
 
+### Monsters killed by a number of hits
+
+- [ ] Hit an Exterminator Bushi (2611) in Moritius with anything, a basic attack or your strongest skill,
+      critical or not: every hit shows the same number and takes a 28th of its bar. A pet's hit takes
+      as much as yours
+- [ ] A Red Jelly (2606) there dies in 12 landed hits; one that misses takes nothing
+- [ ] Every hit on a Broken Seal takes a 30th of its bar, on a Guardian Stone a 50th
+- [ ] An ordinary Red Jelly outside Moritius still takes the damage you deal
+
+### Where a monster comes back
+
+- [ ] Kill the same wandering monster (a Dander on NosVille's fields) several times and watch it
+      come back: each time on a random open cell up to five cells from its spawn point on each
+      axis (the same cell twice is possible), then it drifts back toward that point as it wanders
+- [ ] Kill a monster that never moves (a Mandra or a training dummy) several times: it comes back
+      on exactly the same cell every time
+- [ ] On Fernon Outpost (map 5) stand at (91, 160) beside the big tree: the Koaren Sword Fighter
+      recorded inside the trunk at (89, 163) starts on the open ground next to it, wanders and
+      comes to fight, instead of standing in the trunk for good
+
 ### A hostile monster noticing a player
 
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
@@ -339,11 +438,50 @@ same damage means only one of the two is being read.
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking
       you all along and the mark does not show again
 
+### A monster chasing and walking home
+
+- [ ] Let a hostile monster notice you, then walk away from it: it follows at a run, visibly
+      faster than it wanders, its sprite moving smoothly cell by cell rather than jumping onto you
+- [ ] Watch from a second client: the chaser moves at the same pace on both screens
+- [ ] Outrun it without hitting it: once it turns back it walks home at its ordinary pace and
+      stops somewhere around its spawn, not necessarily on one exact cell
+
 ### Act 4 Angel and Demon Guardians
 
 - [ ] As an angel, walk up to an Angel Guardian (679): it does not turn on you, and you cannot attack it
 - [ ] As a demon, walk up to the same Angel Guardian: it notices you and shoots; a Demon Guardian (680)
       does the same to an angel
+
+### Experience from a kill
+
+- [ ] Transformed with a specialist card of level 20 or more, kill a monster of your level, then one
+      20 levels below you: the card's bar moves about a tenth as far on the second kill
+- [ ] In a party, let one member die and leave them unrevived, then kill a monster with another member:
+      the dead member's level, job and hero bars do not move; the living members get the same share as
+      with the dead member alive
+- [ ] In a time-space, stay in the first room while a party member kills a monster in the next: your bars
+      move as if you stood beside them, and theirs move by their share only
+- [ ] Let your pet or partner kill a monster of your level on its own, without hitting it yourself: your
+      experience and job bars move as much as when you kill the same monster alone. Whatever it drops
+      belongs to nobody
+
+### What a kill drops
+
+- [ ] After a re-parse, kill Sea Sand Scorpions (1010) on the desert maps many times: they drop
+      items 2394, 1878 and 2347 now and then, and never an empty stack of item 4030, which their
+      data row lists with an amount of 0
+- [ ] After a re-parse, fight in Heaven's Gate, Hell's Gate, the ruins behind them and Celestial Lagoon:
+      about one kill in twenty leaves the diary the quests of that side ask for (5880, 5881, 5866 or 5872),
+      and gems (2446) fall now and then
+- [ ] After a re-parse, kill Crazed and Brainwashed Crusaders (2566, 2567) on Ancelloan's Will: Prayer Notes
+      (5864) and Rosary Beads (5865) fall now and then, about one kill in twenty each, and quest 6113
+      takes ten of each
+- [ ] Beat Glacerus: every raider gets one Glacerus' Mane (2523) besides the box, and 2 400 reputation;
+      Grenigas, Zenas and Erenia pay 2 700
+
+- [ ] After a re-parse, kill many monsters on the Polluted Path (2640): besides their own items they drop common
+      loot such as item 1012, and two or three at once of items 2410, 2411, 2416 and 2417. In the
+      Celestial Spire item 2407 takes the place of item 2410
 
 ### A monster's mana
 
@@ -353,8 +491,14 @@ same damage means only one of the two is being read.
 
 ### An NPC killed by monsters
 
-- [ ] On a field map, let hostile monsters kill an NPC standing among them: once it is down,
-      it is back at its spawn point with full HP after its respawn time
+- [ ] On a field map, stand near a shopkeeper or quest NPC with hostile monsters around it: the
+      monsters come for you and never hit the NPC
+- [ ] On a field map, let a guard NPC that attacks monsters be killed by the monsters it hits:
+      once it is down, it is back at its spawn point with full HP after its respawn time
+- [ ] The killing blow takes it off the screen (a `die` line naming the NPC as its own killer);
+      clicking where it stood opens nothing until it is back
+- [ ] When it comes back, a client that had it selected loses the selection (`guri 11`) before
+      it appears again
 - [ ] A cooking station or a signpost a player put down that monsters destroy does not come back
 
 ### A monster's hit on a player
@@ -363,6 +507,9 @@ same damage means only one of the two is being read.
       non-critical hits is about 180 more than the same monster does at level 44 or below,
       roughly 460 to 560 instead of 265 to 390
 - [ ] A monster below level 45 adds nothing on top of its usual hit
+- [ ] The same amount comes off a player's own hits: with the same weapon and skill, a level 90
+      monster takes 450 less than its defence and level alone explain, critical or not. A very weak
+      hit still does 1 to 5
 - [ ] A level 60 monster hitting another monster or an NPC adds nothing either
 - [ ] Stand between two or three Fire Vampies (58) or Strong Fire Vampies (59) and let them hit
       you: no hit paralyses you (no `cond` with no-attack and no `bf` with card 194), and you can
@@ -375,6 +522,8 @@ same damage means only one of the two is being read.
       attacks are Hell Knight's Basic Attack (490), spaced by its basic cooldown, and Stun Shield
       (493, 60% chance) takes the place of one of them whenever it is off cooldown
       (`/mnt/project-files/pr-shots/monster-skills/scene.sh`)
+- [ ] A monster's skill that raises its attack power hits harder than its plain attack: at level 90,
+      skill 1277 of monster 2300 (attack +16 a level) does about 1 400 more than its basic attack
 - [ ] A monster whose monster data gives a skill no cast chance never casts it
 - [ ] A monster never casts the same skill again sooner than twice the skill's Skill.dat
       cooldown: next to a Hell Knight (442), Stun Shield (493, 5 s) comes back no sooner than 10 s
@@ -395,6 +544,8 @@ same damage means only one of the two is being read.
 - [ ] Under Blackout (7), Freeze (27), Sleep (36) or Knockdown (500), `$Buff <card>` on yourself:
       the character can neither walk nor attack, `cond` reports both, and both come back when the
       icon goes
+- [ ] `$Buff 36` (Sleep) on yourself, then let a monster hit you: the first hit that does damage ends it, a miss
+      does not
 - [ ] Under Blind (37) a ranged skill is refused; melee and magic still go off
 - [ ] Under Internal Injuries (695, casting skill failed) every skill, a self buff included, is
       refused with a cast cancel, while the basic attack still goes off
@@ -423,10 +574,15 @@ same damage means only one of the two is being read.
 - [ ] Die while a trade window is open with another character, and let the 30 seconds pass: when
       you arrive at the save point both trade windows close
 - [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
-- [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
+- [ ] Die in an arena and leave the paid-revive question unanswered: about 30 seconds after the
+      death you wake up at your save point, and the question closes
 - [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
       enough Seed of Power) is sent and you wake up at your save point. The map change clears the
-      centre line before it can be read, so check the packet log
+      centre line before it can be read, so check the packet log. Once you arrive the chat says
+      you do not have enough Seed of Power
+- [ ] Above level 20 with at least 10 Seeds of Power, answer "continue here": a yellow chat line
+      says 10 Seeds of Power were used before the seed stack drops by 10, and you stand up at half
+      HP and MP where you fell
 - [ ] Fall in an Instant Combat: the return-to-village line and the time-space UI clear are sent
       before you wake up in the village
 - [ ] With a second character watching, die often enough for the dignity to cross into a lower
@@ -480,12 +636,31 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] A skill whose cells lie around the caster, such as Piercing Shot (244), still hits the line
       between you and the target
 
+### Monster and PvP versions of a debuff — BCard type 49 subtype 3
+
+- [ ] Wearing the specialist that has Flashbang (837), hit a monster with it: the monster gets
+      Flashbang (card 76)
+- [ ] Hit another player with it in the arena: they get Flashbang (PvP) (card 4439) instead
+- [ ] Illusion (1133), Armour Piercing Round (1857) and Words of Binding (1980) do the same with
+      their own pair of cards
+
+### Skill lines that need a card on the caster — BCard type 118 subtypes 3 to 5
+
+- [ ] As a Dragon Knight without Sharp Lance (card 1462), hit monsters with Piercing Dragon (1731) a
+      few times and note how often it crits; with Sharp Lance on, it crits far more often and harder
+- [ ] With Sharp Lance on, hit a monster with Lunge (1721): it gets Serious Wound (card 1472); without
+      Sharp Lance it does not
+- [ ] As a Gravity specialist holding Gravitational Equilibrium (card 1469), Squash (1746) gives its
+      targets Deadly Blackout (card 66) and Rapid Escape (1748) Gravitational Consequences (card 1483)
+
 ### Teleport skills — BCard type 30 subtype 2
 
 - [ ] As a Magician, walk east and cast Teleport (277): you land 8 cells further east, on a `tp` line
 - [ ] Walk diagonally and cast it again: you land 6 cells further along that diagonal
 - [ ] Cast it facing a wall or the map edge: you land on the farthest walkable cell of that line,
       beyond the wall if one is in reach
+- [ ] As an Avenging Angel, walk east and cast Darkness (1194): you land 4 cells further east and get
+      its Darkness card (type 83 subtype 3)
 
 ### Teleport to the saved location — BCard type 83 subtype 5
 
@@ -532,9 +707,20 @@ quick bar.
 
 - [ ] Let a monster whose skill splashes around its target (for example Laser Beams, 473, or Mole
       Attack, 507) attack you with your pet beside you: when the splash lands, the pet takes a hit too
+- [ ] As a Red Magician, cast Meteor Shower (863) or Fire Burst (856) on the middle of a row of
+      monsters standing one cell apart: the client sends no `mtlist` for it, and every monster within
+      the skill's target range of the one you aimed at takes a hit
 - [ ] A partner with Loving Heart (1604) or a pet with Magic Cake (790) casts it: the card's icon
       shows on your buff bar as well as on the NosMate
 - [ ] Cast Battle Cry (206) with a pet out: the pet gets the card too, a friendly player beside you does not
+- [ ] As a Holy Mage (906), select a friendly player who is missing HP and cast Healing (867): their
+      HP rises by 20 x your level and they get its card. In the arena, aimed at an enemy, the cast is
+      refused and the enemy takes no damage
+- [ ] Cast Group Healing (873) with friends around: each of them and you get HP back
+- [ ] Healing (867) also gives its target 5% of your maximum HP, but not when you cast it on yourself. Group Healing (873)
+      gives everyone, you included, 10% of your maximum HP. So do Shining Effect (894), Buddha's Words (1098) and
+      Engorgement (1064)
+- [ ] Hold Explosive Enhancement (card 507): an area attack reaches monsters two cells farther out than without it
 - [ ] As a magician, attack a high-dodge monster with Magic Shot (261) or a gunner specialist's shots
       many times: some of them show Miss. Energy Bolt (260) never misses
 
@@ -545,6 +731,20 @@ quick bar.
 - [ ] The chain advances through its steps instead of replaying the first
 - [ ] The animation and effect change between steps
 
+### Flame Druid forms — BCard type 59 subtypes 41 and 42, type 61 subtype 31
+
+- [ ] As a Martial Artist wearing Flame Druid (4580), transform and cast Flame Bear (1025): the
+      character turns into a bear and Brown Bear Energy shows on the buff bar
+- [ ] As the bear, attack a monster: the client strikes with Claw Swipe (1027), the bear's own basic attack,
+      and Brown Bear Skin (1350) or any other skill of the druid is refused
+- [ ] Cast Druid (1349): the character looks like a druid again, Brown Bear Energy leaves the buff bar and the
+      chat says the effect was lost
+- [ ] Cast Flame Leopard (1026): the character turns into a red leopard with flames at its feet. From the bear,
+      Brown Bear Energy stays on the buff bar beside Red Leopard Energy
+- [ ] As the leopard, cast Flame Bear: the bear is back and Red Leopard Energy is gone. Cast Druid from either
+      form: both cards are gone
+- [ ] Not verified against the live servers: which skills a leopard may cast, and whether anything else ends it
+
 ### Skills that move somebody — BCard type 40
 
 - [ ] **Push (subtype 11)** — the target is pushed back the declared number of cells
@@ -553,7 +753,8 @@ quick bar.
 - [ ] Pull a monster that stands off to one side and further away along the other axis (say
       two cells across and ten down): it comes straight to you and stops beside you, rather
       than running on past you to the next wall
-- [ ] **Charge (subtype 31)** — you move to the target
+- [ ] **Charge (subtype 31)** — the caster moves to the target. Soul of a Warrior (400) rushes at
+      you with every charge, also when its hit misses you
 - [ ] In all three, a wall stops the movement in front of it — nobody ends up inside
       geometry or on the far side
 - [ ] A value of 0 on a pull means "up against you", not "no movement"
@@ -562,7 +763,7 @@ quick bar.
 - [ ] In all three the moved character or monster glides to its new cell instead of vanishing and
       reappearing there, and a second player watching sees the same glide. A packet logger shows
       `guri 3 <type> <id> <x> <y> 3 ...` for the move and no `tp`: `3 2 2 -1` after the cell for
-      a push, `3 4 2 -1` for a pull, `3 2 2 11` for a charge, then `1` when a player moved and `0`
+      a push, `3 4 2 -1` for a pull, `3 2 2 <speed>` for a charge (11 to 13, the skill's own), then `1` when a player moved and `0`
       for a monster
 
 ### Damage as a percentage of HP — BCard type 37 subtype 31
@@ -590,7 +791,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
 
 ### Guaranteed hit and guaranteed dodge — BCard type 16
 
-- [ ] A skill with subtype 11 lands even against a target that normally dodges often
+- [ ] A skill with subtype 11 at 100% lands even against a target that normally dodges often; a monster's
+      skill with it never misses you either, while its basic attack still can
 - [ ] A card granting subtype 21 causes misses against it
 - [ ] With both in play nothing locks up or throws — the attacker's guarantee is resolved
       first by design
@@ -602,6 +804,56 @@ Boss skills declaring 90% should take most of a bar in one hit.
       deal no damage and raise your HP by that percent of the blow instead, never past your maximum
 - [ ] Under 70/12 the absorbed blows take that percent of the blow off your HP instead of the whole
 - [ ] An absorbed blow is not reflected or leeched beyond the HP you actually lost
+
+### Cards that keep their bearer's HP — BCard type 62 subtype 11 and type 57 subtype 41
+
+- [ ] As the level 85 Mage specialist, cast Anti-Gravitational Reflection (card 1486) and let a monster hit you:
+      each blow shows "Miss" and your HP does not move
+- [ ] Once the card runs out, the same monster's blows take HP again
+- [ ] Under such a card poison and bleeding take no HP; under 57/41 skills cost no MP either
+- [ ] A shield that reflects (card 1486) still hurts the attacker while it blocks the blow
+
+### Full reflection, bad effects sent back, shorter blackouts — BCard types 62/31, 64/11, 64/51, 67/51 and 131/21
+
+- [ ] As a Martial Artist, cast Iron Skin (skill 1549) or Karate Block (1528) and let a monster hit you: each blow shows
+      "Miss", your HP does not move and the monster loses what it would have dealt, up to 20 times your level
+- [ ] The monster is left with 1 HP at worst, and its blows take HP again once the card runs out
+- [ ] Under Reflect (card 749, given by Wing Counter) about half of the bad effects a foe would put on you land on them
+      instead; a monster that takes no bad effects gets nothing
+- [ ] Under Sea Current (card 4377) a 5-second Blackout lasts 3 seconds and a 2-second one does not land
+- [ ] Under Purifying Flames (card 892) bad effects up to level 3 land less often, 5% for each good effect you hold and
+      30% at most
+
+### Cards that weaken their bearer — BCard types 1/51, 18/11, 31/21, 36/41, 67/41, 75/31-51 and 82/22
+
+- [ ] Under Lethargy (card 1436) every melee and ranged attack you make shows "Miss"; magic still lands
+- [ ] Under Lethal Mandra Poison (card 575) a skill with a cast time takes half a second longer, and under Dismount
+      (card 78) a fifth longer; an instant skill stays instant
+- [ ] Under Weakness (card 229) monsters hit you as if your armour were +0
+- [ ] Let an Anti-Buff Mandra (monster 951) hit you: your good effects end, except blessings that have no timer
+- [ ] On a target with Internal Injury (cards 535 to 537) Dragon Harpoon and Dragon Spear, cast in their combo, do 5, 10
+      or 20% more damage; other skills do the same as before
+- [ ] A target under Colossal Gale (cards 2126 to 2132) sometimes loses 2% of the damage it deals
+
+### Spreading cards, marks, lasting hiding and speed over time — BCard types 16, 46, 53, 56 and 57
+
+- [ ] As the Fog Hunter, cast Rising Fog until a monster gets Black Fog: every 2 seconds the monsters
+      within 3 cells of it, outside the skill's own reach, get Deadly Fog and lose HP
+- [ ] Cast Impenetrable Fog: you turn see-through, other players stop seeing you, a monster's blow does
+      not bring you back, and your own attack does
+- [ ] Hit a player with Sea of Fog (card 4372): they slow down by 2 more every 2 seconds, up to 6, and
+      walk normally once it ends
+- [ ] Under Curse Power (cards 1800 to 1809) each debuff on you raises your fairy's element by the card's value
+- [ ] Every Spirit Splitter that lands on a target under Mark of Death (card 597) is a critical hit, and so is every
+      Sniper that lands under Under Sniper's Gaze (card 577); other skills roll as usual
+- [ ] A marked target whose card stops critical hits still takes none
+
+### Stored damage and burns — BCard type 131 subtype 31 and type 62 subtype 42
+
+- [ ] As Merlin, cast Words of Binding on a monster and keep hitting it: when Future
+      Manipulation ends 10 seconds later, it loses a tenth of the damage it took meanwhile, up to 5% of its maximum HP
+- [ ] A player under Third-Degree Burns (card 893, from Emberpunch) loses 300 HP every 2 seconds for each
+      buff they hold, up to 2400, and never their last hit point
 
 ### Skill bonuses, low-HP cards, debuff growth and hidden fighters — BCard types 70, 78, 88 and 97
 
@@ -632,6 +884,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 
+- [ ] A monster carrying 45/12 (177 or 3461 for example) turns away most bad effects up to its level, at the
+      chance it carries: the effect's icon never appears on it and the fight goes on as before
 - [ ] Under a card with 86/41 (e.g. Magic Eggshell, card 1439) the first debuffs up to its level are
       turned away, as many as its first value; then the card ends and the next debuff lands
 - [ ] Under 89/31 or 82/31 (e.g. Curse of the Bride, card 675) a buff below the card's level does not
@@ -660,6 +914,14 @@ Boss skills declaring 90% should take most of a bar in one hit.
       a quarter of your HP than at full HP
 - [ ] Under 110/11 every dodge heals a flat amount; under 110/51 every dodge heals that percent of
       the HP you are missing. At full HP a dodge heals nothing
+
+### Eliminate shadows — card 90, BCard type 42 subtype 51
+
+Holy Hammer (skill 876) and Holy Cross (skill 895) put it on their target with a 70% chance.
+
+- [ ] A monster of the shadow element hits you for less while it bears the card, and for its usual damage once
+      it ends
+- [ ] The card does not change the damage of a monster of another element
 
 ### Damage bonuses by place — BCard type 131 subtype 11, type 90 subtypes 21 and 41
 
@@ -694,7 +956,10 @@ Boss skills declaring 90% should take most of a bar in one hit.
       3 cells; key 1 casts): the monster slides 3 cells away from you on each cast
 - [ ] A "move back" skill slides you away from the target instead
 - [ ] The PvP-only push leaves monsters where they are and moves a player
-- [ ] A target resisting forced movement stays put, while your own jump back still happens- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
+- [ ] A target resisting forced movement stays put, while your own jump back still happens
+- [ ] As an archer with Retreating Fire (461), hit a monster standing in a pack: you jump back 8 cells
+      once, not once for every monster the shot splashes onto
+- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
       on your screen and on a second player's
 
 ### Taunt — BCard type 30 subtype 11
@@ -710,8 +975,17 @@ a crossbow in the secondary weapon slot). It deals no damage. Use two clients on
       Swordsman
 - [ ] Taunting Shot on a monster that was standing idle: it comes for the Swordsman, although
       the shot showed no damage
-- [ ] Stop attacking and walk away: about 20 seconds later the monster gives up and walks
+- [ ] Stop attacking and walk away: about 16 seconds later the monster gives up and walks
       home, as after any other fight
+
+### Provocation — card 468, BCard type 63 subtype 11
+
+A melee partner in Amon's specialist card (`$CreateItem 4814`) casts Provocation, its third skill, on
+the enemies within 7 cells.
+
+- [ ] A monster is fighting you and has taken more damage from you than from the partner; the partner
+      casts Provocation: the monster leaves you and attacks the partner
+- [ ] With several monsters around, each one that is struck turns on the partner
 
 ### Run Away — BCard type 40 subtype 41
 
@@ -768,6 +1042,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       attacker; an ordinary hit sends nothing
 - [ ] With a lion, eagle, snake or bear loa card (109/11-41) about the card's chance of hits deal half again
       as much damage
+
+### Damage taken — BCard type 15 subtypes 1 to 4
+
+- [ ] As a Red Magician, cast Mana Transfusion (card 370, 15/12, 20%): your own hits stay the same, and a
+      monster's hits on you lose 20% on top of the share your MP pays
+- [ ] A target under Storm Blast (card 854, 15/11, 10%) takes 10% more damage and hits as hard as before
+- [ ] Trial Robe (15/22, 8%) cuts melee hits on its wearer by 8%; ranged and magic hits are unchanged
+- [ ] A weapon shell with "Increased Damage" still raises the wielder's attack by its percentage
 
 ### Recovery per hit, HP cost of MP, effects ending on damage and low-level attackers — BCard types 12/1, 15/5, 22/52 and 55/11
 
@@ -826,6 +1108,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       is about 30% lower than the same monster's hit from 2 cells or more; at 2 cells nothing is taken off
 - [ ] As an archer with no elemental fairy, hit a monster from 1 cell with a plain ranged skill: the damage is
       about 70% of the hit from 2 cells; with a skill that carries 16/31 (for example skill 1067) it is not
+- [ ] As an archer with specialist 4582 worn, hit a monster with skill 1394 (a dash fired with the bow): it lands beside
+      the target, so each hit loses about 30%; a dash that carries 16/31 (skill 1070) does not
 
 ### Waterfall cards — BCard types 56/31 and 57/21
 
@@ -887,6 +1171,93 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold Bed of Lotus Flowers (705), then `$Buff 690` (Full Moon, 25/3 in 2ST, delay 2): Bed of Lotus Flowers is
       gone a moment later
 
+### Token and synchronisation bars of the newest specialists — BCard types 124, 125 and 127/31
+
+- [ ] Transform into Stone Breaker (8712): an empty token bar shows beside the character. Each skill fills it (Fog
+      Hunter 8713, Fire Storm 8714 and Thunderer 8715 have their own), every 100 points light one token, and it stops
+      at three. Returning to normal hides the bar
+- [ ] The skill in slot 7 needs a token: without one the cast is cancelled and costs neither MP nor cooldown
+- [ ] With two tokens, cast the enhancement (slot 2) and then slot 8: Perfect Overdrive (4146) lands instead of
+      Overdrive (4144), two tokens go and the enhancement ends. Without the enhancement Overdrive lands and no token goes
+- [ ] Hold Rotational Defence (slot 9, 4147) and get hit three times: the first two hits add 30 points each
+- [ ] Transform into Achilles (8889; also 8890 to 8892): at 100, 200 and 300 points Lesser, Normal and High
+      Dimensional Synchronisation land. While High lasts the bar gains nothing, and when it ends the bar is empty again
+- [ ] Under High Dimensional Synchronisation about one attack skill in five shows a second damage number of 30% of the
+      first. A basic attack never does
+- [ ] Hold a dragon's blessing (cards 942 to 946): about one attack in twenty, basic attacks included, shows a second
+      damage number of 70% of the first
+- [ ] The last skill of the bar (slot 10) hits 10% harder for each level of the synchronisation card (5% for Admiral Yi)
+- [ ] With Merlin or Thor under High Dimensional Synchronisation, basic attacks grow by 2% each, up to 10%
+
+### Sharpness, heat, gravitation and fuel bars — BCard types 74/41, 74/51, 113/31-52, 118/11-21, 119, 120, 121 and 122
+
+- [ ] Transform into the lance specialist (8521): attacks fill the sharpness bar up to 300. Polished Lance lands at 61,
+      Pointed Lance at 180 and Sharp Lance at 300, which takes 250 points away as it ends
+- [ ] Give a target Pierced Armour (slot 5, 1470) and use Long Lunge (slot 1): it hits 15% harder than without
+- [ ] Transform into the heat specialist (8522): shots fill the heat bar up to 100. Preheating, Heating and High Heating
+      land at 20, 40 and 70, Ultra High Heating at 100, and a few seconds later the bar drops by 90
+- [ ] Use a skill that costs heat (slot 4) at 75 heat: the bar shows 35 and Preheating replaces High Heating
+- [ ] Slot 3 deals more damage at 90 heat than at 10. Slot 10 at 80 heat empties the bar and hits 40% harder
+- [ ] With two monsters two cells apart, use slot 2 on one: the other is pulled onto it from High Heating on, not below
+- [ ] Transform into the gravity specialist (8523): slot 4 fills the blue side to 30 and gives Excessive Anti-Gravitation
+      Field, slot 7 then fills the red side to 40, takes 10 off the blue one and gives Excessive Gravitation Field
+- [ ] Bring both sides to at least 30 and within 10 of each other: Gravitational Equilibrium lands, and slot 7 costs no MP
+- [ ] Under Excessive Gravitation Field each basic attack takes 2 points off the red side
+- [ ] Bring a side to 90: its Overloaded card locks the skills that fill it, and just before it ends takes 60 points off
+      that side and 30 off the other
+- [ ] Slot 10 empties both sides and hits harder by a fifth of their sum in percent
+- [ ] Transform into the fuel specialist (8524): slot 1 costs a tenth of the maximum MP and adds 80 fuel
+- [ ] Slot 6 with 15 fuel spends it for Magic Barrier's better card (1495); with less it gives 1494 and spends nothing
+- [ ] Slot 9 with 20 fuel gives Improved Excess Fuel, which burns 4 fuel at a time and turns into Excess Fuel at 0
+- [ ] Slot 4 empties the bar and gives back 2% of the HP for every 10 points
+
+### The Holy Mage's holy energy — BCard types 77/31, 77/32 and 90/51
+
+The client draws no bar for it; the cards tell where it stands.
+
+- [ ] As a Holy Mage (906), hit a monster with skill 866 (1 energy), 868 (5) and cast 873 (10): at 20, 51 and 81 energy
+      you hold card 4022, 4023 and 4024, one at a time
+- [ ] Heal (867) a player with less than 80% of their HP: 10 energy. At 80% or more, or on a NosMate: nothing
+- [ ] Cast nothing for 16 seconds: 5 energy leave every second and the cards step down until none is left
+- [ ] Change map with energy left: it is kept. Die or take the card off: it is gone
+
+### The Sunchaser's Sun Wolf — BCard types 51/31, 51/41, 52/31-51 and 53/21
+
+- [ ] Transform into the Sunchaser (4582): a Sun Wolf named after you appears beside you at your level. It walks after
+      you, sits when you sit, and appears beside you once you are more than 16 cells away
+- [ ] Attack a monster: the wolf attacks it too, about every 1.2 seconds. It leaves monsters nobody fights alone
+- [ ] Cast Wolf Charge, Back Kick, Solar Eruption, Wolf Pack or Whirling Wolf: your own cast does no damage, a mark
+      shows under the wolf, and the wolf strikes the target with its own skill, leaping to it first if it is far
+- [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: a new one is back within a second.
+      Without the card it stays away until you cast Nature's Healing or die and revive
+- [ ] Cast Nature's Healing: both of you get the healing card
+- [ ] Let the wolf land the killing blow on an enemy player in the arena or in Act 4: the kill, the reputation and the
+      faction points are yours
+- [ ] Mount: the wolf leaves, and it is back when you dismount. Take the card off: it leaves for good
+
+### Marks and curses on the target — BCard types 53/41, 58/51, 60/31 and 91/51
+
+- [ ] As a Mystic Arts specialist (4485), cast Lunar Eclipse on a monster: it holds the moon mark. Your next blow does 25% more
+      and takes the mark off; another player's blow is not stronger and leaves the mark
+- [ ] Put Serious Injury (897) on a monster and hit it with skills: about one cast in ten is ready again at once
+- [ ] Put Merling Curse (920) on a monster: it takes 20% more damage. On a player it changes nothing yet
+- [ ] Put Laurena's Mighty Curse (1440) on yourself: no blow of yours does more than 20 000 damage
+
+### Cards that follow a card already held — BCard types 81/11, 81/12, 81/41, 81/42, 91/21, 92/41 and 72/21
+
+- [ ] As a Mystic Arts specialist (4485), `$Buff 689` (Enlightenment), then Moonlight Absorption within 5 seconds: Bathed in
+      Moonlight comes with it. With Gathering Petals it is Bed of Lotus Flowers. Without Enlightenment neither comes
+- [ ] Bind a monster with Bound by Moonlight, then cast Lunar Eclipse on it: Bound by the Full Moon's Light replaces the
+      first binding. On a monster that is not bound only the Mark of the Moon lands
+- [ ] Under Opportunity to Attack (703): Lunar Eclipse lands the Mark of the Full Moon, Bound by Moonlight lands Bound by
+      the Full Moon's Light, and Crescent Moon Dance gives you Crescent Moonshade
+- [ ] As a Grim Reaper (4493), cast Time Twister: Spiritual Release. With Spirit Absorption (596) held it is Strong
+      Spiritual Release and the spirit is gone
+- [ ] As a gravity specialist (8523), cast Anti-Gravitational Reflection in Gravitational Equilibrium (1469): the
+      Reactive Anti-Gravitation Field comes instead of the plain one
+- [ ] As the archer specialist of skills 1114 to 1127, cast Rotating Arrow until its second level lands: Ambush - Preparation 1.
+      The next second level turns it into Preparation 2, which later ones only renew
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile
@@ -935,7 +1306,7 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 ### Damage and cards around the bearer — BCard type 104 subtypes 21, 51 and 52
 
 - [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the
-      monster takes 8 damage, and it also carries card 1054
+      monster takes 8 damage per level of yours (720 at level 90), and it also carries card 1054
 - [ ] A monster further than 4 cells away takes nothing
 - [ ] The damage never takes a monster's last hit point
 - [ ] Hold card 4428 with a second player (not in PvP) within 3 cells: every 1.5 seconds that
@@ -958,6 +1329,20 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With card 1018 (111/51) each kill by the character has that chance to heal the NosMates by
       the second value; with card 1009 (111/31) a kill by the bearer can add card 1035 to it
 
+### Pets and partners against other players
+
+Two players in the arena, each with a pet and a partner out.
+
+- [ ] Select the other player: your pet and partner strike them with you, and the damage shows on both clients
+- [ ] Transform the partner and cast its skills on the other player: they land, and a debuff shows on the other
+      player's buff bar. An area skill also strikes their pet and partner, never your own side
+- [ ] Attack the other player's pet or partner: it loses HP in its owner's team panel, and at 0 HP it goes home with
+      no experience, gold or drop for you
+- [ ] Let your pet or partner land the killing blow: the kill is added to your battle record, not theirs. In Act 4 the
+      reputation and the faction points are yours too
+- [ ] Stand on the merchants' platform, or on a map without PvP: neither side's mates can strike the other
+- [ ] In Act 4, select a player of your own faction: your mates leave them alone
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it
@@ -969,20 +1354,26 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] In a family that won Guardian Angel Preservation Boost (Level 2), hold five pet angels and let the
       pet fall again and again: about one fall in five leaves the angel count unchanged
 
-### Changing a partner's gear
-
-- [ ] Give a level 1 partner a piece of partner gear above its level: the client says the partner's
-      level is insufficient, and the piece stays in the bag
-- [ ] Hit a monster, then within 20 seconds put a specialist partner card on the partner or take it
-      off: the client says the card cannot be changed in combat, and nothing moves. Weapons, armour,
-      gloves and boots still change
-- [ ] Wait 20 seconds after the last hit: the card goes on and comes off again
-
 ### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
 
 - [ ] Put partner SP card 8718 on a partner, transform it and cast its first skill (Blood-Sucking) on a
       monster: card 3063 lands on the partner and on its owner, both icons show
 - [ ] A skill without the row leaves the owner's buff bar unchanged
+
+### Partner skill on one ally — BCard type 129 subtype 41
+
+- [ ] Put partner SP card 8877 on a partner, transform it, select the partner and cast its third skill (Holy
+      Dimensional Pulse): the cast plays, the partner shows cards 3154 and 3147, the owner shows 3147 and
+      the skill's cooldown starts
+- [ ] With a second player and their partner beside you, select that partner and cast it again after the
+      cooldown: card 3154 lands on their partner
+
+### Partner skill cooldowns
+
+- [ ] Transform a partner, cast one of its skills and wait for the skill's cooldown: its icon lights up
+      again and the skill can be cast a second time
+- [ ] Cast a skill with a cooldown longer than a minute, turn the partner back and transform it again as
+      soon as possible: the icon still shows the rest of the cooldown
 
 ### Partner skill ranks pick the card a skill causes
 
@@ -1038,6 +1429,23 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       and do not join
 - [ ] With a two-player team that both wear the stone, have the member take it off, then start the
       raid at the gate: it does not start and the member is told the line
+- [ ] Put the stone on: a line in the chat says how many times you can still take part in the "Glacerus the
+      Ice Cold" raid today, 5 before any win; joining a team and entering the raid show it again
+- [ ] With at least five members who all wear the stone, win the raid: the line says 4. After a member's fifth win of the day the gate refuses the team and that member reads
+      the yellow daily-limit line
+
+### Dropping out of a raid while down
+
+- [ ] In a raid, fall (`$Kill`) and close the client before the 20 s revival. Log back in: the
+      character stands on the raid gate's map, on its feet, and the team shows one life fewer
+- [ ] Close the client while standing in the raid instead: the character comes back at the same spot
+- [ ] Fall, close the revival notice, press the exit button of the raid team panel and confirm
+      "Stop the raid?": the character is back at the gate at once, without waiting for the revival
+
+### A teammate down at the raid gate
+
+- [ ] Form a raid team, `$Kill` one member on the gate's map and start the raid while their revival
+      question is open: they enter the raid on their feet with 1 HP and can move and fight
 
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
@@ -1091,15 +1499,15 @@ monsters with it.
 With a character that has the skill, stand among a few monsters and use Rapid Retreat (1634).
 Repeat with Giant Swirl (1108), Mobile Trap (1116), Fog Arrow (1120) and Gravity Grenade (1738).
 
-- [ ] Each cast drops the skill's monster (Rapid Retreat 2719, Giant Swirl 1439, Mobile Trap 1436,
-      Fog Arrow 1438, Gravity Grenade 1489) on the cell you stood on when the cast ended
+- [ ] Rapid Retreat drops its monster 2719 and Mobile Trap 1436 on the cell you stand on when the cast ends
+- [ ] Giant Swirl drops 1439, Fog Arrow 1438 and Gravity Grenade 1489 on the cell you aimed at, however far
+      from you it is
 - [ ] It never attacks you or another player, and you cannot select-and-attack it
 - [ ] Target it: its window shows your level
 - [ ] It goes away with you when you leave the map
 - [ ] Not verifiable yet: in the packet trace another player's Rapid Retreat trap casts skill 1639
       once on a monster about 1.4 s after it appears and then dies by its own hand. A trace of your
-      own cast is still needed to tell how long a trap waits, what it uses for its stats, and
-      whether the skills aimed at a target drop their trap on the caster or on the target
+      own cast is still needed to tell how long a trap waits and what it uses for its stats
 
 ### Fire mines — BCard type 48 subtype 2
 
@@ -1113,6 +1521,57 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 - [ ] A mine that finds nothing to hit collapses about five seconds after it appeared
 - [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
       mine's own data at your level, as the Mini-Infernos do
+
+### Bomber — BCard type 48 subtype 1
+
+As an Archer wearing Fire Cannoneer (911), stand among a few monsters, transform and cast Bomber (915).
+
+- [ ] A bomb (945) appears on or next to you when the cast ends, and it neither moves nor attacks
+- [ ] Cast Bomber again within five seconds: the fuse plays, the bomb blows up at once, every monster
+      within seven cells takes damage, and the bomb is gone
+- [ ] Cast Bomber a third time: a new bomb is planted
+- [ ] A bomb you leave alone collapses by itself about five seconds after it appeared, hurting nobody
+
+### Dark Clones — BCard type 80 subtype 1
+
+As a Mage wearing 4491, transform, stand a few cells from a group of monsters and cast Super Abracadabra
+(1138) on one of them. The database needs the parser run again first.
+
+- [ ] The skill itself does no damage; three or four Dark Clones (2112 to 2115), all different, appear
+      within two cells of you
+- [ ] About a second later each casts one area spell at your target and collapses
+- [ ] A clone whose target is already dead goes for another monster near it; one that finds none
+      collapses by itself after about five seconds
+- [ ] Monsters the clones kill count as yours
+- [ ] Not verifiable yet: why one of the four sometimes stays away; here three or four are equally likely
+
+### Soul Spiders — BCard type 26 subtype 21
+
+As a Voodoo Priest (4583), stand a few cells from a monster, transform and cast Soul Spider (1642) on it.
+
+- [ ] The three spiders run to the monsters near them and explode: each hurts what it reaches and is gone
+
+### A player's summon in PvP — BCard type 26 subtype 21
+
+In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy player beside you, cast
+Holy Totem (872).
+
+- [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
+- [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
+
+In the arena, on an enemy player standing beside you:
+
+- [ ] Bomber (915) cast twice, Fire Mine (920), Meteor Storm (1331), Super Abracadabra (1138) and a trap (1120)
+      the enemy walks into: each hurts the enemy, at half the damage a monster takes, and none hurts you or a
+      party member
+- [ ] The same casts on a map without PvP leave the other player alone
+
+### A pet's or partner's support skill in PvP
+
+In the arena or Act 4, with a pet that has a group buff out (Skelekat Groom 2696, Ghost 1575), a party
+member and an enemy player with a pet of their own beside you:
+
+- [ ] Shift+R: the buff lands on your pet, on you and on your party member, and not on the enemy or their pet
 
 ### Summons when MP runs out — BCard type 38 subtypes 11 and 12
 
@@ -1143,6 +1602,8 @@ cast Meteor Storm (1331) on a cell among them.
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`
       gives Tester's skill 262 a 100% leech of 500 HP and drops Tester to 200 HP; key 1 casts):
       Tester's HP bar jumps by 500 on each cast and the monster loses 500 more than the hit
+- [ ] A leech marked per level takes its amount times your level: Blood Chains (skill 724, 50% chance) takes
+      450 HP at level 90
 - [ ] A leech never kills: a target left with less HP than the leech stays at 1 HP
 - [ ] An MP leech takes no more MP than the target has, and a "convert the enemy's HP into
       your MP" skill fills your MP bar instead of your HP bar
@@ -1206,13 +1667,16 @@ parser) after a change to how these are read.
 - [ ] Take the fairy off with the effect still running: the hits drop back to no elemental
       bonus at all, the effect does not stand in for a fairy
 - [ ] An effect that lowers the fairy's element makes the same skill hit softer
+- [ ] Without a specialist, wear a fairy and gear that adds element points (Magmaros' Gloves): the basic attack and
+      the class skills without an element hit harder than with the fairy off, and a higher fairy rate changes nothing
+- [ ] Transformed, a skill without an element gains nothing from the fairy
 
 ### Fairy Booster look and the info card
 
 - [ ] Wear a fairy and use a Fairy Booster (1296): the fairy floating behind the character
       switches to its boosted look at once, for you and for anyone on the map
-- [ ] With no fairy worn, use a Fairy Booster: "There is no fairy accompanying you." shows in the
-      middle of the screen, no buff icon appears and the booster stays in the bag
+- [ ] With the booster running, leave the map and come back with a second client watching: it draws the
+      boosted fairy on your return, not the plain one
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
 - [ ] With the booster running, double-click the fairy in Character Info (P): it stays worn and the
       line "You cannot unequip fairies whilst a Fairy Booster is being used." shows. Once the booster
@@ -1265,6 +1729,14 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] A second character next to you sees the same wind-up
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
+- [ ] A monster's cast time counts fifths of a second, less one: Lord Draco's breath (1223, cast time
+      10) lands 1.8 seconds after its `ct`, a fireball's blast (1231, cast time 15) 2.8 seconds after
+- [ ] A monster's cooldowns start as its blow lands, not as the cast begins: Lord Draco's next move
+      comes two seconds after a breath lands
+- [ ] A monster's basic attack skill reaches as far as its basic range when that is the longer: the
+      fireballs (2048, basic range 20, skill range 1) cast from where they stand at a player 20 cells away
+- [ ] A skill a monster casts on itself with an area (1231) shows on the monster and hurts whoever is
+      within that area of it; the player it was looking at, when further away, is untouched
 
 - [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
       defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
@@ -1283,6 +1755,8 @@ an unknown skill, a ground cast) still stop the auto-attack.
 - [ ] Cast a skill, then cast it again before its slot is ready: nothing is hit, the client
       does not freeze in a casting pose, you can walk and cast another skill at once, and the
       monster stays targeted as it does after a refused cast on the live servers
+- [ ] Attack a monster next to a portal and step through while attacking: in the next map you can
+      walk and attack at once, and the packet log shows `cancel 2` if the cast arrived too late
 - [ ] Hold the basic attack on a monster another character kills: the auto-attack ends the
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
@@ -1291,9 +1765,9 @@ an unknown skill, a ground cast) still stop the auto-attack.
       "You cannot use this skill here." in the chat, while an adventurer's punch still lands;
       under Flash Freeze (card 2280, magic attacks not allowed) a mage's attack skills are
       refused the same way
-- [ ] A skill the server still holds on cooldown answers "You cannot use it yet." in the middle
-      of the screen, and a pet's skill pressed again too early says the same line in the chat.
-      The client greys a slot until the server marks it ready, so this only shows on a race
+- [ ] Hold the basic attack of Flame Druid (4580) on a monster: it strikes about once a second and hardly ever
+      skips a blow, and no "You cannot use it yet." shows in the middle of the screen
+- [ ] A pet's skill pressed again too early says "You cannot use it yet." in the chat
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast
@@ -1352,6 +1826,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       about half the time your HP drops once by five times the caster's level; it never takes the last point.
 - [ ] `$Buff 25`: the chat says you are under the effect of Deadly Poison, and 10 seconds later a second
       line in the same colour says its side effects have started.
+- [ ] `$Buff 965` (Fog of Fear, 30 seconds, side effect after 29.9) at full HP: when the icon goes, the HP is down
+      to 1 every time, and the chat says the side effects have started before it says the effect is lost.
 
 ### Debuff resistance
 
@@ -1386,6 +1862,7 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 - [ ] Under Mana Shield ("heal 25% of inflicted damage by reducing MP"), let a monster hit you:
       a quarter of each blow comes off your MP and only the rest off your HP
 - [ ] With less MP than that quarter, only the MP left is used and the rest of the blow hits HP
+- [ ] Let a Weak Spike Boing (172) hit you: each hit also takes 70 MP, and a Crystal Cave Priest (619) 250
 
 ### Absorbed blows — BCard type 70 subtypes 11/12
 
@@ -1504,6 +1981,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       Baby Dander whose defences are 300: each hit does 45 more than without the card
 - [ ] Wear an item with "all elements are increased by 10%" (4598) and hit with a skill of your
       fairy's element: the elemental share of the damage grows by a tenth; a neutral skill is unchanged
+- [ ] As a transformed Draconic Fist with a 50% fire fairy, swap a plain fist (4719) for the Flame of Ifrit
+      (4734, "fire element is increased by 200"): Jab on Logs gains a few hundred damage, not thousands
+- [ ] With the same fairy, Blaze ("fire element is increased by 1200") hits over 1 500 harder than Jab
 - [ ] Under card 829 ("all elemental damage is reduced by 90%"), an elemental skill hits far softer,
       while a neutral skill keeps its damage
 - [ ] With an item that raises damage against monsters of your level or above (8717), hit a monster
@@ -1565,7 +2045,6 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear the hat costume 4579 ("XP +10%") and kill a monster: the XP in `lev` rises by a tenth
       more than without it (a 10 000 XP kill gives 11 000)
 - [ ] Gear with a hero XP bonus raises the hero XP of a kill by its percent
-- [ ] Gear with a reputation bonus raises the reputation a kill gives by its percent
 
 ### Skill cooldown and mana cost bonuses
 
@@ -1583,6 +2062,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 
 - [ ] Drink buff potion 1248 (max HP and MP +10%): the HP and MP bars' maximums rise by a tenth at
       once, and fall back when the buff ends
+- [ ] `$Buff 155` (Bear Spirit, max HP and MP +10%), or have a specialist cast the skill that gives it:
+      both maximums rise within half a second, and fall back when the buff ends or is taken off early
 
 ### PvP attack and defence bonuses
 
@@ -1590,6 +2071,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       tenth above the same hit without it
 - [ ] Gear that raises defence in PvP lowers the damage another player deals by its percent, and
       never by more than three quarters
+- [ ] Weaken yourself until your blows barely scratch another player (Incapacitated, card 43, on a low
+      level attacker): every blow that lands still takes at least 1 HP, never 0
 - [ ] The amulet changes nothing when hitting a monster
 - [ ] A weapon shell with "Reduced Enemy Mana in PvP by %s per Hit": each hit on another player
       takes that much off their MP bar, and nothing off a monster's
@@ -1653,6 +2136,8 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Kill monsters on an Act 1 map such as NosVille's fields for a while: the map's own drops
       (for example item 1012) show up among the loot of any monster, not only of one kind
 - [ ] In Glacernon, a map-wide drop goes into the bag of everyone who hit the monster, like its own drops
+- [ ] A weapon or armour that goes straight into the bag, in Glacernon or from an elite monster, has a
+      random rarity like one picked up from the ground
 - [ ] Kill a monster with more than four drops that always fall: four items land, never more
 - [ ] Kill a monster of type Special: no item and no gold land, and the experience still comes
 - [ ] Kill an elite monster with two characters outside Glacernon: both get its items and gold in
@@ -1735,17 +2220,34 @@ Use two clients on the same map.
       Booster: the other client stops drawing you and your name, and after 5 seconds you
       appear again where you stand
 - [ ] The same booster on the same skis on any other map leaves you in sight
-- [ ] While hidden, attack a monster: the other client sees you again at once
+- [ ] While hidden, attack a monster: the other client sees you again at once, and you read "Hiding will be
+      cancelled after attacking."
+- [ ] Hide with skill 851 (SP card 904) and have a monster or another player strike you: a miss leaves you
+      hidden, a blow that lands ends Hideout and you read "Hiding will be cancelled after being attacked."
+- [ ] Under Gas Cloud (SP card 8713, skill 1854) a blow leaves you hidden
 - [ ] A hostile monster does not notice a hidden player walking past, and one that was
       chasing you gives up when you hide
 - [ ] A monster that sees hidden things (BCard 40/52) still notices and attacks a hidden player
-- [ ] Enter a map while hidden: players already there do not see you arrive
+- [ ] Enter a map while hidden: players already there do not see you arrive, and you still see
+      yourself see-through
+- [ ] Hide with `$Invisible` with a pet out and a buff that draws an effect on you, have the other
+      client enter the map, then use `$Invisible` again: the other client now sees you, your family
+      badge, the effect and the pet
+
+### A player's look is the same to everyone
+
+Use three clients: A changes, B stands beside A, and C enters the map afterwards.
+
+- [ ] A puts on a specialist card, mounts, gets off, dyes their hair and takes a fairy off, one after the
+      other: B and C see the same A after each step
+- [ ] An account with an authority of 2 or more has the staff name for B and C alike, also at 4, and on
+      its own screen
 
 ### The cell and attack class a hit line names
 
 A `su` line names no cell and an attack class of 0, as the live game sends it, except for the first
-blow of a dash (a type 5 skill aimed at a target, such as Rocket Charge 366 or Rocket Jump 386),
-which names the caster's cell, and a ground skill's blows, which name the cast cell. Nothing on
+blow of a dash (a type 5 skill, such as Rocket Charge 366 or Rocket Jump 386), which names the cell
+the caster lands on, and a ground skill's blows, which name the cast cell. Nothing on
 screen is expected to change; these checks are for a regression.
 
 - [ ] With a packet logger, let a monster hit you, hit it back with the basic attack, and let a pet
@@ -1754,12 +2256,13 @@ screen is expected to change; these checks are for a regression.
 - [ ] Cast an area skill around yourself (Spinning Hit, 204) next to two monsters, then a buff on
       yourself: the same `0 0` and `0` on every line, the area hits still play on the monsters, and
       the self line still plays on the character
+- [ ] Select a monster ten cells away and use a buff on yourself (Frozen Shield, 938): the buff goes off and
+      the monster is left alone
 - [ ] Cast a ground skill: its hits still play on the clicked cell, and their `su` lines name it
-- [ ] Use Rocket Jump on a monster a few cells away: the leap plays and the character ends where
-      it stood; a second player sees it in the same place
-- [ ] Not verifiable yet: a dash carrying its caster onto the target. The live game names the cell
-      the caster lands on, next to the target; the server does not move the caster, so the line
-      names the cell it still stands on
+- [ ] Use Rocket Jump on a monster a few cells away: the leap ends next to the monster, a second player
+      sees the character land there, and its next skill or step starts from that cell
+- [ ] With specialist 4492 worn, use Vengeful Spirit Pendulum (1158) on a monster a few cells away:
+      the character ends beside it and stays there, for a second player as well
 
 ### Area skills and bystanders
 
@@ -1836,6 +2339,16 @@ as card 0 carrying the bonus, and the next attack spends it.
 - [ ] Not verifiable yet: whether the value the live game shows for a charge matches the skill's
       flat bonus. A trace of a level 92 character shows a charge of 2724, far above any of these
 
+### Stored damage (Soulripper)
+
+Soulripper (1649, specialist card 4583) puts aside 30% of what it does to each target, at most 3000
+a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
+
+- [ ] As a Mage wearing card 4583, use Soulripper on a sturdy monster: the icon appears. Use another
+      attack: it deals about 30% of the Soulripper hit more than usual (300 at the least), and the
+      icon goes away. The attack after it is back to the usual damage
+- [ ] Use Soulripper, then walk through a portal: the icon is gone on the new map
+
 ### Skills that use up an item
 
 Four skills name an item in the client data and take one from the bag on every cast: Stop
@@ -1900,8 +2413,14 @@ points, and a second character standing next to them.
       Spirit of Sacrifice
 - [ ] The other character's client shows Spirit of Sacrifice on your portrait when it clicks you
 - [ ] After 30 seconds Spirit of Sacrifice leaves your buff bar
-- [ ] Not verifiable yet: the blows being taken for the target, and the circle ending when the
-      target leaves its area; nothing reads the circle's damage transfer yet
+- [ ] With no shield up and plenty of HP, cast it on your own pet and let a monster hit the pet: a
+      damage number shows on you for three quarters of the blow and one on the pet for the rest, both
+      HP bars drop by those amounts, and a missed blow shows nothing on you. After 30 seconds the pet
+      takes whole blows again
+- [ ] The cast on your own pet or partner goes off: its card 531 shows on the pet and MP drops by 400
+- [ ] Cast it on yourself: a monster's blow lands on you once and in full
+- [ ] Not verifiable yet: how far the target may walk before the sharing stops, and a protector whose
+      HP is lower than the share (left at 1 HP)
 
 ### Combo attacks
 
@@ -1949,6 +2468,17 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
       so the caster shows again at the next buff tick. The traps some skills drop at a cell
       (Mobile Trap, Giant Swirl, Fog Arrow's smog) and the ambush raid do nothing yet
 
+### Hits around a target
+
+- [ ] With several monsters standing together, cast Bash of the Berserker card (910) on one: each shows its own
+      damage, and your character strikes once
+
+### Effects on a skill's target
+
+- [ ] Stun a monster (Rage of the Berserker card, 910): stars turn over its head
+- [ ] Cast Cyclone of the Battle Monk card (4497) with monsters around: each is drawn in with a flash on it
+- [ ] Taunt a monster with the Gladiator card (4500): the taunt shows on the monster and on you
+
 ### Follow-up skills
 
 Some skills make another usable for a few seconds (BCard 68/1: Volcanic Roar 1085 leads to
@@ -1962,11 +2492,33 @@ with Volcanic Roar on the quicklist:
       itself, and pressing that key casts Volcanic Roar again
 - [ ] Cast Volcanic Roar, then another skill: the icon turns back and Aftershocks is no longer usable
 - [ ] Cast Volcanic Roar, then let the basic attack run: Aftershocks stays usable
+- [ ] As a swordsman with the Waterfall Berserker card (`$CreateItem 4581`), Rampage on the quicklist: each
+      cast on a monster turns the same key into the next skill, Berserker Rampage and then Raging Torrent
+
+As a swordsman with the Battle Monk card (`$CreateItem 4497`), transformed:
+
+- [ ] Cast Meditation: three icons show beside the character. Click one: its spirit starts and the other two
+      go on cooldown with it
+
+As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transformed:
+
+- [ ] Cast Transformation: the character becomes a dragon for everybody on the map, and only the fire skills can be
+      cast. The second Transformation turns it back and the first skills work again
+- [ ] Become a dragon and let its card run out (three minutes): the character turns back by itself
 
 ---
 
 ### Experience from kills
 
+- [ ] Level from 84 to 85: the champion level stays at 0. Take Crusader Graham's ferry in NosVille to the
+      Forgotten Archipelago: "Welcome to the Forgotten Archipelago! Your champion level has been unlocked."
+      shows and the champion level is 1. A second trip says nothing, and below level 85 the trip opens
+      nothing. Not verifiable yet: no trace shows a first arrival, so the message's place on the screen is a guess
+- [ ] A champion of level 60 to 98 still gains champion experience and levels up; the bar stops at level 99
+- [ ] In a group, let a member gain a champion level: the others see the level-up effect on them, and the
+      number after the plus in the party panel goes up at once
+- [ ] As a champion, kill a monster outside Acts 6 to 10: the champion bar does not move. On Heaven's Gate 1
+      it does, and a costume with an experience bonus raises it as much as the level experience
 - [ ] At level 5 and job level 5, kill a Baby Dander (60 XP, 120 job XP): `lev` shows 180
       XP and 360 job XP, three times the monster's values
 - [ ] At level 15 and job level 25, the kill gives twice the experience and twice the job
@@ -1977,31 +2529,61 @@ with Volcanic Roar on the quicklist:
       level 30 grouped with a level 60 on the map gets a third and the level 60 two thirds, for
       experience and job experience alike
 - [ ] When the other member is on another map, the one who killed gets the whole kill
-- [ ] At level 40 without a hero level, kill a level 30 monster: the job experience drops to a
-      tenth like the level experience; a character with a hero level keeps the whole job experience
+- [ ] At level 40, kill a level 30 monster: the job experience drops to a tenth like the level
+      experience. At level 90, kill a level 75 monster: the level experience drops to a tenth, the job
+      experience does not
 - [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job
       level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
       Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
 - [ ] A job level that teaches nothing new says nothing about skills
-- [ ] Two characters not grouped hit the same Baby Dander, the first one first: the second one
-      sees the yellow "Because you did not land the first blow, you only receive a fraction of the
-      experience points." and gets a third of its level experience share (job experience unchanged);
-      the first one gets its full share and no line
-- [ ] Grouped, the same kill gives both their full share and no line, whichever of them hit first
+- [ ] Two characters not grouped hit the same Baby Dander, the first one first, and the second one
+      lands the last blow: the second one sees the yellow "Because you did not land the first blow, you
+      only receive a fraction of the experience points." and gets a third of the monster's level
+      experience (job experience unchanged); the first one gets nothing
+- [ ] The same, but the first one also lands the last blow: it gets all the experience however much
+      the second one hit, and the second one gets nothing
+- [ ] Grouped, the kill gives both their share by level and no line, whichever of them hit first or last
+- [ ] Grouped, when two members each deal 11% or more of the monster's HP themselves, everybody's share is
+      half as large again (2.1 times with three members); a pet's or partner's blows do not count for this
+- [ ] Grouped, when a stranger hit the monster first, everybody's share is a third and only the member who
+      lands the last blow sees the yellow line
+- [ ] In a raid, only the member who lands the last blow gains the experience; it is a third, without
+      the line, when another member hit the monster first
+- [ ] With a hunt quest running, hit its monster and let a stranger finish it: the quest does not
+      count it. Let your pet finish one: the quest counts it
+- [ ] In a raid of players who each hold a hunt quest for the boss, winning counts the boss once for all
+      of them, whoever landed the last blow and whether they hit it or not
+- [ ] In the same raid, another monster someone hunts counts only for the member who lands its last blow
 
 ### Gold from kills
 
-- [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your
-      level drops 4 to 12 gold per monster level on every kill
+Check how often gold falls with a normal build. To check the amounts outside the first maps, a local build whose
+`GoldKillLoot` takes a chance of 1 drops it on every kill at your level.
+
+- [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your level that is level 31
+      or lower and leaves you alone until you hit it drops gold about every other kill, 4 to 12 per monster level
+- [ ] A monster at your level that attacks on sight, or one above level 31, drops gold about three kills in a hundred
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level
-- [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
-      one kill in twenty
+- [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641) and in the Celestial Spire (2644 to 2648) the band
+      is ten times that: a level 95 monster drops 3 800 to 11 400 gold
+- [ ] A monster 30 levels below you never drops gold, and one 20 levels below
+      drops it twenty times more rarely than one at your level
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
       level 30 monster in Act 1 still drops at most 359 gold on the ground; picking it up adds
       the bonus and the chat reads "You have received: <dropped> + <bonus> Gold"
 - [ ] Without a gold bonus the line reads "You have received: <amount> Gold"
+- [ ] Kill the monsters of a time-space: their items fall but never gold, and the reward window at the
+      end still pays its gold
+
+### Food, potions and seals from any monster
+
+- [ ] Kill about 40 monsters in the Oasis, on the Act 5.1 field maps or behind the Heaven's or Hell's Gate:
+      about one kill in five leaves a common cooking ingredient (grains, vegetables, meat...), and about one in
+      twenty-five a Large Health or Mana Potion
+- [ ] In the Oasis, about three kills in a hundred leave a Raid Seal of Twisted Yertirand
+- [ ] On the Act 3 field maps, about one kill in five leaves a common cooking ingredient
 
 ### Items left on the ground
 
@@ -2204,6 +2786,8 @@ and 686):
 
 - [ ] Mount a vehicle: a three-second bar runs, then the sprite changes **and** you move faster
 - [ ] Dismount: the speed returns to the class value
+- [ ] Wear a wing skin (4435), mount and dismount: the wings are back on your character, for you and
+      for a second client. The same after transforming into a specialist and back
 - [ ] Speed survives a map change while mounted
 - [ ] With a second player watching, ride out of the map and come back: the watcher sees you on
       the mount, not on foot; the same when the watcher enters a map where you already ride
@@ -2224,14 +2808,11 @@ and 686):
 - [ ] With a pet and a partner out, mount: both leave the map. Change map while riding: they stay
       away. Dismount: they come back next to you
 - [ ] Sit down (`x`) and mount: you stand up first, then the bar runs
+- [ ] With any bad effect on you (`$Buff 7`), use a mount: "You cannot transform because of a bad effect." shows, and no
+      bar starts. The same when the effect lands while the bar runs. Once it ends you can mount again, and a mounted
+      player who takes a bad effect can still dismount
 - [ ] Open a personal shop and use the mount: nothing happens
 - [ ] Die while riding: you fall off the mount, and revive on foot at walking speed
-- [ ] Mount the Steam Motorbike (13415), a Rodeo Bull (9220), a Boxer Kangaroo (9276) and a Royal
-      Rabbit Carriage (9443): each puts its own buff icon on the bar (Speed Burst, Raging Bull, Joey
-      Pouch, Sense of Nobility); dismount and the icon goes
-- [ ] In a party, ride the Power Loader (1618), the Steam Motorbike (13415), Dasher (13468), Chi Tu
-      (13752) or the Royal Rabbit Carriage (9589) and help kill a monster: no experience comes in, while
-      the other members get theirs. Leave the party, or ride any other mount: experience comes in again
 - [ ] Use a Magical Camel Parchment Scroll (5923): you ride the camel and the scroll is used up
 - [ ] Ride the camel of the Grenigas Relic (5914) on a desert map such as the Treasure Hunt Camp
       (200): it is clearly faster than on Chicken Farm Path, and back to its own speed after
@@ -2297,6 +2878,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and across the screen, then its line saying the maximum job level is reached, and the "job
       level increased" line does not appear
 - [ ] An adventurer under level 15 reaching job level 20 still shows the "job level increased" line
+- [ ] With the Character window open and NosMates owned, change class at Mimi Mentor: the
+      NosMate row under the equipment still shows every pet and partner, and a pet in the team
+      keeps its portrait
 
 ### Skill teachers
 
@@ -2321,6 +2905,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       rises by 150 straight away; Mental Training does the same for MP
 - [ ] Efficient Attack and Self-defence raise the attack and defence lines in Character Info
 - [ ] **Relog** with those courses known: the maxima and lines keep their bonus
+- [ ] Log out at full HP and MP with Life Extension and Mental Training known,
+      and log back in: both bars are still full, not short by the bonus
 - [ ] As an Adventurer knowing a few courses, change class (`$ChangeClass 1`): Skill Info >
       Training still lists them and their HP/MP bonus stays, without a relog
 - [ ] The HP and MP recovery courses make the bars refill faster while standing
@@ -2363,6 +2949,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Wear a Protection Amulet (283), take it off and drop it into a trade window: it is offered.
       Wear Protection Amulet (Event) (8542): the client asks first, and once worn it is bound
 - [ ] Wear a weapon, take it off and trade it to a second character: the trade goes through
+- [ ] Fill the Equipment bag and try to take a worn weapon off: it stays on and a yellow chat line
+      says the inventory is full, with nothing in the centre of the screen
 - [ ] A timed amulet (Amulet of Attack Level, 180) that was never worn can be listed on the
       NosBazaar, put in a personal shop, sold to an NPC and traded. Wear it once and take it off: its
       usage time keeps counting, the NosBazaar ignores the listing, a personal shop refuses to open,
@@ -2480,6 +3068,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       and with those in the bag Upgrade rolls the attempt and a success spends them
 - [ ] Drag a +15 Achilles (8889) in with Dragon Gems and Dimensiolith shards: a success spends
       the gems and one shard
+- [ ] With only the event copies of the Lower SP Protection Scroll (9463) and the Full Moon Crystal
+      (9131) in the bag, a protected upgrade of a +0 card goes ahead and spends one of each; the
+      Higher one (9464) does the same from +10
 
 ### Event specialist card upgrade
 
@@ -2518,11 +3109,25 @@ window uses other ones, so the percentages the window shows are the check.
 - [ ] Each failed or protected attempt from +10 fills the pity gauge bar in the item
       window's corner; a full bar makes the next attempt succeed and empties it
 - [ ] Below +10 the bar never appears
-- [ ] With a Gold Upgrade Scroll (`$CreateItem 5369`) in the bag, upgrade through the gold
-      scroll option: one gold scroll is used, any plain scrolls (1218) stay, and a failed
-      attempt keeps the item instead of destroying it
-- [ ] With plain scrolls but no gold scroll, the gold scroll option is refused with the
-      missing ingredients message and nothing is taken
+- [ ] Double-click an Equipment Protection Scroll (1218) away from any NPC: the item upgrade window
+      opens with two tabs beside it, the protected upgrade and the protected gamble, and no scroll is
+      used up yet. An upgrade or a gamble there spends one scroll and a failed one keeps the item: "The
+      item survived thanks to the protection spell." is on the screen for an upgrade
+- [ ] In the scroll's upgrade window press "Max. Upgrade" and confirm: the attempts follow each other
+      until one succeeds, the level gets fixed, or the scrolls, gold or materials run out. The
+      protected card window (1363, 1364) repeats the same way
+- [ ] In the scroll's Bet window drop a weapon with a shell: 500 gold, 5 Cella Powder and one scroll are
+      listed, and "Before" lists the shell's options. After a bet that changes the rarity, "After" does too
+- [ ] Pick a rarity in the Bet window and press "Auto-Upgrade": it bets until the weapon has that rarity
+      or a higher one, or until something runs out, and the window can be used again afterwards
+- [ ] Double-click a Gold Upgrade Scroll (`$CreateItem 5369`): the gold scroll upgrade window opens.
+      Upgrade there: one gold scroll is used, any plain scrolls (1218) stay, and a failed attempt
+      keeps the item instead of destroying it
+- [ ] Double-click a Lower (1363) or Higher (1364) SP Protection Scroll: the protected card upgrade
+      window opens
+- [ ] The event copies (9458, 9459, 9463, 9464) open the same windows as the scrolls they copy, and
+      with only event copies in the bag each upgrade or gamble there spends one of them
+- [ ] At Teoman the plain upgrade window opens, and an upgrade there spends no scroll
 - [ ] The gold scroll window (`wopen 43`) asks for half the gold and Cella Powder of the plain
       upgrade (40 000 gold and 110 Cella at +5), and the upgrade takes exactly that
 - [ ] Drag a ring or a fairy onto the upgrade window: the slot stays empty
@@ -2720,6 +3325,73 @@ its window: Sellaim (274) is accepted, Solaris (273) is refused with "Please pla
 - [ ] With every other bag slot full, double-click a full bead: the not-enough-space message
       appears and the fairy stays inside
 
+### Fairy upgrade and enchantment
+
+The Undercity Engineer (Undercity, map 280) opens both windows through "Use Shop". Needed: a fairy the window
+takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707 from +6), Fairy Converters
+(13201) and gold.
+
+- [ ] Drop the fairy into Fairy Upgrade: the odds and the three costs show (65% at +0). Upgrade and
+      confirm: gold, crystals and a shard are gone. A success opens a box naming the fairy, its new level and the
+      effect it gained; the item reads "+1" and "This fairy belongs to you."
+- [ ] A failed attempt says "The update has failed. The materials have been consumed." and the level stays
+- [ ] From +3 an attempt can also overcharge the fairy: the next attempt is refused and names the Golden Tool.
+      Double-click that tool (13202), then click the fairy: "The fairy is no longer overcharged."
+- [ ] Double-click a Fairy Protection Scroll (13200): the same window opens with the scroll beside the costs, and
+      an attempt that would overcharge the fairy only fails
+- [ ] The second tab is Fairy Enchantment. Drop an upgraded fairy: its effects are listed under Before. Enchant:
+      the same effects come back under After with other ranks and values and an arrow on each. Use keeps the new
+      set, Cancel empties the window and the fairy still has the old one
+- [ ] Use a Fairy Effect Lock (13252) on the fairy, tick one effect and press Use: the effect is shown between
+      plus signs and every later enchantment leaves it alone. A second lock on the same fairy is refused
+- [ ] Double-click a Fairy Effect Selection Scroll (13253): the enchantment window opens with a tick on each effect
+      that will change; untick one and enchant: that one stays as it was
+- [ ] A Fairy Restoration Set (9994) shows the newest effect and takes it away with one level, once until the
+      next successful upgrade; the result box names that effect as removed, never as added; a Fairy Reset Hammer (13218) brings the fairy back to +0 with no effects
+- [ ] Wear the fairy: an HP effect raises the maximum HP by its value, and taking the fairy off takes it back
+- [ ] Store the upgraded fairy in a Fairy Bead: the bead's info lists the level and the effects, and taking it
+      out gives them back. The fairy itself cannot be traded, the bead can
+
+### Rune carving
+
+Ain (map 2700) opens the window through "Use Shop", on the anvil tab. Needed: a champion weapon or armour (4900,
+8828), the materials the window lists, and gold.
+
+- [ ] Drop the weapon into Carve Runes: the three odds, the gold and the materials show. Carve and confirm: gold and
+      materials are gone. A success opens a box naming the rune and its level, and the weapon's info lists its runes,
+      with the newest one marked, and "This weapon belongs to you."
+- [ ] A failed attempt says the materials have been consumed and the runes stay as they were
+- [ ] An attempt can also damage the weapon: its info says so, its runes do nothing while worn, and the client refuses
+      to carve it. Double-click a Rune Repair Anvil (5811), then click the weapon: it can be carved again
+- [ ] Double-click a premium rune scroll (5813, 9460 or 9461): the same window opens with the scroll beside the costs, a
+      failed attempt never damages the weapon, and sometimes the materials are kept while the scroll is spent
+- [ ] A rune solvent (9771) takes the newest rune level away, once until the next successful carving
+- [ ] Remove Rune with a Rune Removal Hammer (5812) in the bag: "Rune removed." and every rune is gone
+- [ ] Wear the weapon: a rune that raises the attack raises it in the character window, and taking the weapon off takes
+      it back
+- [ ] The third carving usually gives a power, a rune with a chance to trigger. Hit a monster that can be debuffed until
+      the power triggers: the hit is stronger than the others and the power's icon shows on the monster
+- [ ] Do the same with an armour power such as the Power of Healing: it triggers while monsters hit you and
+      "You are under the effect of" the power appears
+
+### Shell upgrade
+
+The Shell Master in NosVille (1, 88/67) opens the window through "Use Shop", on the shell upgrade tab. Needed: a champion
+weapon or armour (4447, 8828) with an identified shell on it, the powder and stabiliser the window lists, and gold.
+
+- [ ] Drop the weapon into the window: its options fill the Before list and the costs and three odds show. Gear that is
+      not champion gear is refused
+- [ ] Upgrade and confirm: gold and powder are gone. A success opens a box with the new level and the raised option,
+      and the After list shows it with a +, its gain in brackets, and [ ] around it as the one raised last
+- [ ] A failure keeps the options. From +2 on, a major failure takes the last raise back and lowers the level
+- [ ] Double-click a Shell Upgrade Protection Scroll (13448): the same window opens anywhere, says "Protection scroll
+      active", and a major failure keeps the level. The powerful scroll (13589) also raises the success rate and the
+      divine one (13590) makes it 100%. The scroll is spent, not the gear
+- [ ] Double-click a Shell Upgrade Solvent (13447), then click the weapon: it asks before lowering the option raised
+      last, and does it once until the next successful upgrade
+- [ ] Do the same with a Shell Upgrade Purifier (13449): every raise is gone and the options are as they were
+- [ ] Wear the weapon: a raised option counts for its new value
+
 ### Specialist wings
 
 - [ ] Without transforming, use Angel Wings (`$CreateItem 1685`): "You must first transform
@@ -2762,17 +3434,16 @@ They need a parser run on this build: before it, the skins have no effect value 
 
 ### Costume fusion
 
-Which window slot keeps the effects and which lends the look is taken to be the first and
-the second; a fusion that swaps them means the order is reversed. No message is sent on
-success, on the assumption that the window says "Appearance changed" itself.
+The first window slot keeps its effects and the second lends its look. No message is sent on
+success.
 
 - [ ] `$CreateItem 189` (Smart Men's Suit, permanent) and another permanent suit, wear and
       take off each so both are bound, `$CreateItem 5874` (Costume Fusion) and have a million
       gold. Double-click the Costume Fusion item: the fusion window opens and the item stays
 - [ ] Put the first suit in the effects slot and the second in the design slot and confirm:
       the second suit is gone, the first keeps its own name and effects, one Costume Fusion
-      item and 1,000,000 gold are spent, and the window reports the change. If nothing at all
-      appears, the success message is missing
+      item and 1,000,000 gold are spent. The item window of the fused suit then names the look it
+      took, followed by "Appearance changed"
 - [ ] Wear the fused suit: the character shows the second suit's look, to you and to a second
       player who walks into the map, and still after a relog
 - [ ] Try to fuse the fused suit again: "You cannot use an item whose appearance has been
@@ -2781,9 +3452,8 @@ success, on the assumption that the window says "Appearance changed" itself.
       materials must be bound (not tradeable) to change the appearance."
 - [ ] With less than a million gold, or without the Costume Fusion item, the fusion is refused
       and nothing is spent
-- [ ] A hat and a suit, or a men's and a women's costume, cannot be fused
-- [ ] Not verifiable yet: the item's tooltip showing the look it took; the costume tooltip is not
-      sent by the server at all yet
+- [ ] A hat and a suit, or a men's and a unisex costume, cannot be fused: nothing is spent and the
+      window can be used again straight away
 
 ### Tattoos
 
@@ -2892,14 +3562,15 @@ Re-run the parser first: the medals' durations and bonuses come from it.
 
 Re-run the parser first: it marks card 684 as the one the server gives on its own.
 
-- [ ] Enter the world with a character at level 80 or below: about as the map loads, the
+- [ ] Enter the world with a character at level 85 or below with no heroic level: about as the map loads, the
       Tart Hapendam's Martial Arts icon appears top left with 50 minutes on it
 - [ ] Kill a monster with it: the experience and the job experience in `lev` are twice what the
       same kill gives without the buff
 - [ ] Die: the icon goes away. Revive in place or at the save point: it comes back
 - [ ] Wait the 50 minutes out: the icon goes and comes straight back
-- [ ] Level from 80 to 81: the icon goes away and does not come back on the next login
-- [ ] A character at level 81 or above never gets it
+- [ ] Level from 85 to 86: the icon goes away and does not come back on the next login
+- [ ] A character at level 86 or above, or with a heroic level, never gets it; a level 85
+      character with heroic level 1 does not get it either
 
 ### Buff potions
 
@@ -2913,7 +3584,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] `$CreateItem 1286 2` and double-click it in the Main tab: the stack drops to 1, the
       "effect activated" message appears and the blessing icon shows in the static buff bar
       with an hour left
-- [ ] Use the second one while blessed: nothing happens and it stays in the inventory
+- [ ] Use the second one while blessed: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Kill a monster while blessed: the experience gained is double that of an unblessed kill
 - [ ] Die and revive: the blessing icon is still there
 - [ ] Note the time left, go back to the character selection and come back a few minutes later:
@@ -2925,7 +3596,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] With a pet in the team, `$CreateItem 1285 2` and double-click it in the Main tab: the stack
       drops to 1, the "effect activated" message appears and the Guardian Angel's Blessing icon
       shows in the static buff bar with an hour left
-- [ ] Use the second one while blessed: nothing happens and it stays in the inventory
+- [ ] Use the second one while blessed: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Kill a monster while blessed: the pet's experience bar gains double what an unblessed kill
       gives it, while your own experience is unchanged
 - [ ] Use Ancelloan's Blessing (1286) as well: the pet now gains four times the unblessed amount
@@ -2941,7 +3612,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
 - [ ] Wearing a fairy, `$CreateItem 1296` and double-click it in the Main tab: it is used up,
       the "effect activated" message appears and the booster shows in the static buff bar with an
       hour left
-- [ ] Use a second one while boosted: nothing happens and it stays in the inventory
+- [ ] Use a second one while boosted: "Cannot be used twice." shows and it stays in the inventory
 - [ ] Hit a monster with a skill of the fairy's element: the damage is higher than unboosted
 - [ ] Log out and back in while boosted: the icon is back with the time left and the damage is
       still the boosted one
@@ -2953,7 +3624,7 @@ Re-run the parser first: it marks card 684 as the one the server gives on its ow
       stays in the inventory
 - [ ] Ride a Magic Scooter (1906, from the mount inventory) and use the booster: it is used up,
       the boost effect plays, a buff icon appears and the scooter runs faster (speed 22 against 20)
-- [ ] Use a second one while boosted: nothing happens and it stays in the inventory
+- [ ] Use a second one while boosted: "Cannot be used twice." shows and it stays in the inventory
 - [ ] After 3 seconds the icon goes and the scooter is back to its own speed
 - [ ] Dismount while boosted and ride again: the icon is gone and the speed is the scooter's own
 - [ ] On a White Unicorn (5319) the booster is used up and the character lands on a random
@@ -3061,6 +3732,7 @@ Needs two characters who are friends, both online on the same channel.
       "Increases experience points earned by 5%"
 - [ ] A third player in the same group gets no icon
 - [ ] One spouse leaves the group, or the group breaks up: both icons go away
+- [ ] Use the separation letter while both are in one group: both icons go away
 - [ ] Separate while grouped: both icons go away
 - [ ] With the icon, a kill gives 5% more level and job experience than the same kill without it
 - [ ] Die with the icon: it is still there after reviving
@@ -3108,16 +3780,17 @@ Two clients, A and B.
 - [ ] With a title equipped and a size changed by `$Size`, take a portal: your own title and size
       are still shown above your head on the new map, and a packet logger shows `titinfo`,
       `char_sc` and `gidx` naming you between your `cond` and the `c_map` that enters the map
+- [ ] In your miniland and in a friend's: the portal by the left edge is drawn, and walking onto it
+      puts you back where you were before entering
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
-- [ ] A locks their miniland while B (a stranger) and C (A's friend) visit: both are sent back
-      and both get "You have left the Miniland because the owner
-      closed it."; set to private instead, only B is sent
-      back and told, C stays and A gets no message
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
       in: the object is not standing there, and it is still in the miniland inventory
 - [ ] Visit a miniland whose introduction has spaces in it: the line across the screen on
       entering reads with its spaces, as the introduction in the corner does
+- [ ] Place an object in your miniland and, while you are still logged in, restart the world
+      server: after logging back in the object stands where you put it. A gift box a visitor earned
+      on one of your minigames before the restart is still in its Yield window
 
 ### Map type
 
@@ -3142,6 +3815,10 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
       stays
 - [ ] A locks the Miniland, B clicks the sign: "The Miniland is locked." and B stays in NosVille;
       set to private, a B who is not A's friend gets "The Miniland is private."
+- [ ] With ten visitors in A's open Miniland, B clicks the sign: "The Miniland is full and you cannot enter it."
+      and B stays in NosVille; once a visitor leaves, B gets in
+- [ ] A installs a Farmhouse (3001) or a Tree House (3239): the Miniland now lets twenty-five visitors in. Removed,
+      it is back to ten. With a Tree House and no warehouse, the pet basket opens a warehouse without slots
 - [ ] B leaves NosVille half an hour after the sign went up and comes back: the sign's bar is about
       half full
 - [ ] An hour after it went up the sign falls and disappears, and A can put up another
@@ -3156,21 +3833,6 @@ nearby.
 - [ ] Try to drop it, list it on the NosBazaar, put it in a private shop, deposit it in the family
       warehouse and delete it: each time the object stays in the bag and in the Miniland
 - [ ] Take the object down in the Miniland: it can now be sold to the shop
-
-### Minigame earnings and coupons
-
-One client with a minigame installed in its Miniland and a second player to visit it.
-
-- [ ] The visitor plays and takes a reward, so a gift box waits in the minigame. The owner locks
-      the Miniland and tries to take the minigame down: "You cannot delete the mini-game as long as
-      you still have earnings in it." and it stays. After the owner opens the boxes, it comes down
-- [ ] With the minigame's durability less than 300 below its maximum, press the coupon button while
-      holding a durability coupon: "Coupons can only be used for repairs of 300 points or more."
-      and the coupon stays in the bag
-- [ ] With 350 durability missing, use a 500 point coupon: the durability ends at its maximum
-- [ ] With 1 600 production points, use a 500 point production coupon: "You cannot use that because
-      it exceeds your maximum production points." and the coupon stays; at 1 500 it is used up
-      and the points reach 2 000
 - [ ] Sell a piece of worn equipment by any means the client allows: the shop refuses it while it is
       worn
 
@@ -3227,6 +3889,8 @@ The maximum comes from the parser, so re-run it on an existing database first.
       beside your name change on the kill that crosses it, without either of you changing map
 - [ ] At level 20, or against a monster at or below your level, or at dignity 100: kills never move
       dignity
+- [ ] On a field map, kill monsters below, at and above your level, alone and in a party: the
+      reputation in the reputation window never moves
 
 ### Reputation moved by a player kill
 
@@ -3301,6 +3965,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       and the cells beside it without a map change
 - [ ] Walk away or get hit while the bar runs: nobody moves
 - [ ] Click an ordinary NPC: its talk opens as before
+- [ ] On Rock Cliff (map 120) click the stone at (11, 101): the bar runs and drops you at (42, 125)
+- [ ] On Rock Canyon (map 121) talk to the Chrysos Statue at (6, 119): its own talk answers and you
+      stay where you are, rather than a bar that leaves you inside the cliff at (64, 94)
 
 ### Picking up and using items
 
@@ -3500,6 +4167,10 @@ WHERE "ItemVNum" IN (4115, 1012)
 - [ ] Drink the last potion of a stack: its slot is drawn empty at once
 - [ ] Use one of a stack of two NosMerchant medals or backpacks: the slot shows 1 straight away,
       not 2
+- [ ] Use a NosMerchant medal while a gold or silver one is active, or a Cuarry Bank VIP medal while VIP:
+      "Cannot be used twice." shows and the medal stays
+- [ ] While riding, use a hair dye, a Dye Bomb or a Magic Lamp: "You can only use HP and MP potions when
+      mounted." shows and the item stays
 - [ ] Use Pet Basket (10 Days) 1278 and Inventory Expansion Ticket (Permanent) 9143
       (`/mnt/project-files/hardcoded-tables/reset-upgrades.sh`): each asks "Use the item.", says its
       effect is activated and is used up; the pet basket ends 10 days later, the ticket never
@@ -3560,6 +4231,15 @@ under half health first.
 - [ ] Capture from further away than the skill's range is refused and catches nothing
 - [ ] Capture a monster at full health: the character plays the capture cast, the refusal shows,
       the mana is spent and the Capture slot shows its 15 s cooldown
+- [ ] As a Pet Trainer, whip a 1-star monster (a Chicken, 333) below half health and use Tame: "Taming
+      successful." shows and the pet joins you. On a 2-star monster (a Moth, 398) Tame says "Monsters cannot
+      be tamed with this skill."; Advanced Tame catches it and spends one Lure (2672), and without a Lure
+      it is refused
+- [ ] Put on the Pet Trainer card (8569) with a shadow fairy worn: the transformation works; with a fire fairy it
+      is refused
+- [ ] Whip a Chicken as a high level Pet Trainer, several times: it stays at 1 HP and never dies
+- [ ] With quest 7100 open, each 1-star pet you Tame moves its count (1/10); a capture with skill 209 or a
+      2-star pet does not
 - [ ] Capture another player's pet: nothing is spent and the slot stays ready
 - [ ] In Glacernon, a raid, an arena or an event map, capture a catchable monster: "Cannot capture in
       this area." shows and nothing is caught; in a time-space the capture works as on open maps
@@ -3634,6 +4314,9 @@ partner out plus one of each at home, one of them above your level.
 - [ ] With a pet in the team, kill a monster that gives experience, then reopen the pet's page
       in the character window: its experience went up. A kill that fills the bar plays the
       level-up effect on the pet, and the page shows the next level with HP and MP refilled
+- [ ] After such a kill a pet's bar went up by a sixteenth of what the monster is worth to you
+      before your own bonuses, and a partner's by three sixteenths
+- [ ] Use a pet or partner level-up item: the level goes up by one and the experience bar is empty
 - [ ] A pet one level below you keeps a full bar instead of levelling; a kill that levels you up
       levels the pet on that same kill
 - [ ] Repeat with a partner in the team: its page in the character window shows the gain, and a
@@ -3651,6 +4334,8 @@ gloves and boots fit.
 - [ ] Drag a second partner armour onto the same partner: the first one comes back to the bag
 - [ ] Drag your own weapon, or gear above the partner's level, onto the partner: "The partner
       cannot use this equipment." and nothing moves
+- [ ] Champion gloves or boots go by your champion level, not the partner's level: champion +25 gloves
+      fit a level 30 partner of a champion +25 character, and no partner of a champion +24 one
 - [ ] Take a piece off the partner: it is back in the Equipment bag; with a full bag it stays on
       and the bag-full message shows
 - [ ] Log out and back in: the partner still wears its gear
@@ -3709,8 +4394,10 @@ partner at 100% agility (`AGILITY=<n>` to change it). Open the Character window'
 - [ ] Log out and back in: the learned ranks and the agility are kept
 - [ ] With `AGILITY=99`, defeat a monster on Chicken Farm Path while the partner is out: the
       partner tab shows 100% and "Your partner's agility has reached 100%." appears
-- [ ] Defeat a monster at 40%: agility goes to 42% (a monster less than 15 levels below you) or
-      41% (less than 30 levels below); one 30 or more levels below gives nothing
+- [ ] Defeat a monster at 40%: agility goes to 42% if you are at most 36 levels above it; a
+      monster 37 or more levels below you gives nothing
+- [ ] With automatic revival on and Seeds of Power in the bag, let the partner be knocked out, then
+      defeat monsters while it lies down: its agility does not move until it is back up
 
 #### Partner Skill Tickets
 
@@ -3740,12 +4427,14 @@ then double-click the item and confirm. `/mnt/project-files/mate-items/reset-mat
 sets up a level 30 character, a level 5 pet and a level 10 partner out, a level 3 pet at home,
 and the items in the Etc bag.
 
-- [ ] Gourmet Pet Food (2158) on a pet five or more levels below you: it goes up one level with
-      the level-up effect, the pet window shows the new level and 100 more loyalty, and the food is
-      used up. Partner Medicine (2159) raises a partner's level but leaves its loyalty as it was
-- [ ] The same food on a pet less than five levels below you: "Your pet cannot currently level
-      up or it would no longer respect you!" and the food stays. Partner Medicine (2159) does
-      the same for a partner
+- [ ] Gourmet Pet Food (2158) on a pet six or more levels below you: the pet shows the eating
+      effect, the chat says "Your pet likes it a lot.", then it goes up one level with the level-up
+      effect, the pet window shows the new level and 100 more loyalty, and the food is used up
+- [ ] Partner Medicine (2159) on a partner: the eating effect, the partner says "Boosts the body's
+      power!" in a bubble, then it goes up one level; its loyalty stays as it was
+- [ ] The same food on a pet five or fewer levels below you: "Cannot be raised any more with food."
+      and the food stays. Partner Medicine on a partner less than five levels below you: "No! If
+      you have the same level as your partner, they will look down on you." and the medicine stays
 - [ ] Pet food on a partner, or partner medicine on a pet: nothing happens and the item stays
 - [ ] Your hair does not change when you use any of these
 - [ ] Strange Pet Food (2325) on the level 5 pet: it drops to level 4, the pet window shows the
@@ -3773,6 +4462,8 @@ and the items in the Etc bag.
       5 seconds, also after a relog or a map change; a pet that does not pick up never does
 - [ ] NosMate Summoning Book (2419) on a NosMate that cannot be summoned: it can be now; on one
       that already can, "You have already used the NosMate Summoning Book for this NosMate."
+- [ ] With the NosMate at home, press P and click the blue symbol on its portrait: the bar says it is being
+      summoned, not "Send back", then it joins you with "The NosMate has been summoned."
 - [ ] Release Box (2088) on the pet following you: "You cannot release your NosMate while it is
       accompanying you." On the pet at home it disappears from the pet window and the Miniland
 - [ ] Handkerchief of Separation (2171) on a partner wearing gear: "You can only use the
@@ -3853,8 +4544,13 @@ Lose some HP first, otherwise there is nothing to watch.
       number goes above 600
 - [ ] Use Fried Chicken (`$CreateItem 2027`) while standing or fighting: it heals over five ticks
       without sitting, and keeps healing when a monster hits you
-- [ ] Eat six Fried Chicken in a row: the sixth shows "I'm feeling sick..." in chat and stays in
-      the inventory
+- [ ] Eat five Fried Chicken in a row: the fifth shows "I'm feeling sick..." in chat and stays in the inventory, since
+      1,000 is still to be digested
+- [ ] Let it all digest, then eat one Fried Chicken and a second one after two green numbers: the numbers that follow are 80, five of them (what was left
+      and the new one, spread again)
+- [ ] With nothing digesting, eat a Fresh Cream Cake (`$CreateItem 2327`): 5% of your maximum HP and MP comes at once, 1,000 at least, then five
+      ticks of 400
+- [ ] Die with a snack half eaten and revive: the green numbers go on
 - [ ] Food and a snack eaten together both heal
 - [ ] With an injured pet in the team, eat Fried Chicken: at each tick a green number floats over the
       pet as well, its HP bar rises, and it keeps rising after your own HP is full
@@ -3864,6 +4560,22 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] Wearing armour whose shell has "Increased item recovery: 20%", a Roasted Herring's ticks heal
       168 instead of 140 and Fried Chicken's grow the same way; a health potion heals what it did
       without the shell
+
+### Snacks that give extra HP or MP
+
+Use a character without a shield card, with full HP and MP.
+
+- [ ] Use Mashed Potato (`$CreateItem 2132`): it is used up and the HP bar's text gains `(200)`, or 20 for
+      every whole 100 of maximum HP if that is less. The HP itself does not change
+- [ ] Keep using them: the number grows up to 20 for every whole 100 of maximum HP, then the next one does
+      nothing and stays in the inventory
+- [ ] Let a monster hit: its damage number is the full one, the HP does not move and the number in
+      brackets drops by 120 for a blow of 100
+- [ ] Once the extra HP is used up the brackets disappear and the next blow lowers the HP again
+- [ ] Use a Taco (`$CreateItem 2131`), then cast skills: the MP stays as it was until the extra MP is
+      used up, and a monster's blows do not lower the extra MP
+- [ ] With less MP than a skill costs and enough extra MP, the skill can still be cast
+- [ ] With some of either left, change map: the rest of it still pays for blows or skills
 
 ### NosMate beads
 
@@ -3876,6 +4588,10 @@ Lose some HP first, otherwise there is nothing to watch.
       and the "partner is out of the bead" message shows
 - [ ] Do the same with the pet bead: the pet comes out, and it is still there after relogging
 - [ ] Answer no to the question: nothing happens and the bead stays
+- [ ] Put a pet in an empty bead (below) and kill the world server before its next save: after signing in again
+      either the pet or the filled bead is there, never both and never neither. The same goes for taking it out
+- [ ] Learn a skill from a teacher and kill the world server before its next save: either both the skill and its
+      price are kept, or neither
 
 `$CreateItem 285` gives an empty Pet Bead and `$CreateItem 286` an empty Partner Bead.
 
@@ -3997,8 +4713,7 @@ Have a pet and a partner out, and a second client on the same map watching.
 - [ ] The pet hits no faster than its basic cooldown, however often the client sends it in
 - [ ] Kill a monster with the pet's help: it collapses as it does from your own hits, and what
       falls is what an ordinary kill of the same monster on the same map drops (drops are rolled,
-      so compare a few kills); the pet's share of the damage gives no experience yet, to you or
-      the pet
+      so compare a few kills)
 - [ ] Select a monster across the map: the pet does not hit it from where it stands
 - [ ] Send the pet at another player or at an NPC: nothing happens
 - [ ] In a time-space with an escort following you, attack a monster: the escort hits it with
@@ -4081,6 +4796,12 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       with the savings book anywhere and deposit: the deposit goes through
 - [ ] Open the NosBazaar at its NPC, walk away and search, list or buy: nothing happens; with a medal,
       the NosBazaar skill opens a working NosBazaar away from any NPC
+- [ ] Sit down and open the NosBazaar with a medal: the character stands up
+- [ ] Fill the Main tab, with one stack that is not full, and list part of that stack: withdrawing it,
+      or buying the same item from another player, fills the stack without an empty slot
+- [ ] Open the NosBazaar, stop the master server and search: after about ten seconds "Sorry, this is
+      currently unavailable." shows and the character stays online; search again: it shows at once;
+      start the master again and search a few seconds later: the listings show
 - [ ] Open an upgrade window (equipment upgrade, specialist upgrade, cellon) at its NPC and upgrade:
       it works; walk away first: nothing is consumed
 - [ ] Open a private shop on one character, stand next to it with another and buy: it works
@@ -4091,6 +4812,11 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 
 ### Parcels and private shops
 
+- [ ] Two players open the same private shop; the first buys a whole stack, then the second buys it from
+      their open window: "That item has already been sold." shows and the stack leaves their window. When some
+      are left but fewer than asked: "The remaining items are insufficient." and the window shows the new amount
+- [ ] Get three notes, delete the first, restart the master server while staying in the world: the
+      other two still open under their own title, and deleting one removes that one
 - [ ] `$Gift 1012 5 0 0 <your name>`: chat shows "Gift has been delivered." and, once, "A new
       parcel has arrived." in yellow; the parcel icon lights up
 - [ ] Take that parcel: "Parcel received >> Seed of Power x 5" shows in red as the item lands
@@ -4110,6 +4836,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       the receiver
 - [ ] Delete a parcel and a note from the post box: each disappears and stays gone after a relog
 - [ ] Restart the master server with parcels waiting, then log in at once: every parcel is listed
+- [ ] With the main inventory full, stop the master server, then win an item that goes straight to the
+      bag (an elite monster's loot, for one) and start the master server again: within a minute "A new
+      parcel has arrived." shows and the item is listed once, without a relog
 - [ ] With a packet logger, gift yourself a Seed of Power (1012), a material from the Etc bag and a
       piece of equipment, then open the parcel window: each `parcel 1 …` line ends with the bag the
       item goes to, 1, 2 and 0
@@ -4124,6 +4853,10 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       line shows, the shop sign leaves the map and the character stands up
 - [ ] With a private shop open, drop an item, open a warehouse or use the upgrade window: nothing
       happens; a second character asking the owner to trade is refused
+- [ ] Have a monster hit a player whose private shop is open: the shop sign leaves the map and the
+      owner stands up
+- [ ] Have a monster hit either side of an open trade: both trade windows close and nothing changes
+      hands
 
 ### NosMall deliveries
 
@@ -4193,10 +4926,14 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Weapon and armour: the class drop-down, the level band (1-10 ... 81-90, Heroic), rarity and
       upgrade each narrow the list; Equipment and Jewellery: the slot drop-down picks the slot
 - [ ] Searching an item by name shows only that item; searching with no name never empties the window
+- [ ] List a Seed of Power, then search "Seed", a name several items share: the Seed of Power
+      listing shows, not only listings of the first item the name matches
 - [ ] With more than 50 listings, page 2 continues the price order of page 1 instead of repeating it
 - [ ] Listings come in item-name order (in the client's language), then by the chosen price or
       amount order; an expired or sold-out listing does not show; the last page holds only the
       remainder
+- [ ] With a medal and more than 30 listings, the Administration tab pages through every one of them,
+      oldest first, and choosing a status lists only those, starting from page 1
 - [ ] List a pet bead holding a pet, a partner bead holding a partner and an empty pet bead: the
       buy list and the seller's "My listings" show "[pet name] Pet Bead", "[partner name] Partner
       Bead" and a plain "Pet Bead"
@@ -4264,10 +5001,9 @@ NosVille alchemist, makes potions.
 
 ### Production scrolls
 
-Scroll recipes are only imported when a capture shows the scroll in use, so seed them by hand
-otherwise (a `Recipe` row with `ScrollVNum` set and its `RecipeItem` rows). The Consumables
-Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions, 5 Orichalcum
-and 5 Apples.
+A parse stores what every production item lists (tools, recipes, parchments, blueprints, tokens).
+The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles, 5 Magic Potions,
+5 Orichalcum and 5 Apples.
 
 - [ ] Double-click the scroll in the Main pocket, away from any NPC: the Combine window opens
       with the scroll's products, and a Produce (Loop) button
@@ -4275,6 +5011,16 @@ and 5 Apples.
       Orichalcum and Apples
 - [ ] Press Produce and confirm: after the bar, "[Attack Potion] has been produced." pops up,
       the potion appears, the materials are gone and one scroll is used up
+- [ ] Production Tools for Swordsmen (1039) lists eight weapons and armours; Production Tools for
+      Adventurers (1035) lists five items, among them the Refined Gold Necklace quest 1516 asks for
+- [ ] With quest 1516 running, produce the Refined Gold Necklace from the tools, a Simple Gold
+      Necklace and 14 Dona River Sand: the quest objective completes
+- [ ] Malcolm Mix in NosVille (Use Shop, then the production tab) lists 20 products, the last two the
+      Alchemist's Bag and Cella Powder; the bag takes 99 Dona River Sand, 30 of item 1016 and 10 of
+      item 5987 and can be produced
+- [ ] Malcolm Mix's Cella Powder asks for 140 Gillion Stones and gives 999 Cella Powder at once
+- [ ] Any Raid Token of the Act 1-3 family (Mother Cuby to Massive Slade, or the Act 1-3 Token)
+      opens the same list
 
 ### NPC exchanges
 
@@ -4356,6 +5102,19 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Dialog 28 (Christmas): Exchange Winter Event Gift Box takes 5 Christmas Stockings, 5 Falling
       Stars and 5 Jingle Bells; Exchange Raid Seal of Snowman takes 8 of each
 
+### The Act 8 to 10 maps
+
+- [ ] Walk from Dragonveil (2700) through its three portals to the Eastern Skytrail (144, 36), the Northern
+      Skytrail (62, 5) and Gorge Path 1 (5, 96), and back: each lands you by the matching portal.
+- [ ] From the Undercity (280) take the Western Basement Path at (11, 88): you land at the middle of its gate,
+      and any of the three portals of the gate brings you back.
+- [ ] The miniland entrances of the Undercity (78, 130), Dimensio's Lab (20, 42), Olorun Village (60, 120) and
+      Dragonveil (78, 48) lead to your miniland.
+- [ ] Flake the Snow Fairy stands in NosVille at (41, 113) and opens her winter quest dialog.
+- [ ] Ain, Captain Enrico, Mayor Caesar and the others of Dragonveil stand where their quests send you, and
+      talk.
+- [ ] Not verifiable yet: the monsters and the remaining NPCs of these maps, which no trace places.
+
 ### The ship to the Mortaz Desert
 
 - [ ] Talk to the harbour sailor (dialog "Act 5 - The Joys of Sailing") and choose Go to Mortaz Desert
@@ -4370,6 +5129,20 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Two players boarding for the same departure share one ship and see each other aboard.
 - [ ] Talk to the sailor aboard and choose to leave the ship: you are back on the harbour you boarded from.
 - [ ] A dead player cannot board.
+
+### The ships to Moritius
+
+- [ ] At the Mortaz Desert Port, talk to Propga (91, 68), choose Off to Moritius! and "Yes. (Free)": you are
+      aboard The Mukrash with Propga and orc townsfolk on deck, and told you will be in Moritius in 60 seconds.
+- [ ] At Port Alveus with the quest "Off to New Shores!" (6501) done, talk to Merchant Ben (50, 28), choose Travel
+      to Port Moritius and "Yes. (Free)": you are aboard The Saint Maria and told you will be in Moritius in 90
+      seconds. The client hides the line until that quest is done.
+- [ ] The line counts down every ten seconds, then you land at Port Moritius near (7, 46).
+- [ ] Reconnect during the crossing: you are back at the harbour you boarded from and can board again.
+- [ ] In Olorun Village with quest 6626 held or done, choose Celestial Spire Ground Floor Entrance at the Orc
+      Guardswoman (153, 84), whose destination the parser reads from a packet.txt that visits it: you stand on the first floor of the Celestial Spire. The client hides the line
+      without that quest.
+- [ ] Not verifiable yet: the way back with Perkichan at Port Moritius, whose arrival cells no recording shows.
 
 ### Daily quests from NPC dialogs
 
@@ -4444,6 +5217,10 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] At level 88+, finish The Survivor by finding the Wounded Crusader: its closing talk offers "Save
       him!" and "He needs to get back to town as quickly as possible.". The first hands out Ouch!, the
       second No Time to Lose!; once one is taken, the other adds nothing.
+- [ ] At level 88+, finish Crusader Graham's Act 6 quest (6040): "To the Forgotten Archipelago" in its closing
+      talk takes you to Cylloan.
+- [ ] Run the parser again first. In Cylloan the Crusader Captain opens his talk with Praying for the Dead,
+      Memories of the Dead and The Patrol's Traces, and talking to him finishes Missing Patrol (2) (6078).
 - [ ] At level 50+, Barni's Soul's "Get Quest" in NosVille hands out An Unexpected Reunion. At level 80+,
       once Yertirand's Missing (3) is done, Jennifer's "Get Quest" hands out A Source of Information.
 - [ ] During Easter, at level 20+, Slugg's "Story of the March Hare" page and "Great, I'll collect them
@@ -4526,6 +5303,10 @@ closes Buddy's connection.
 - [ ] Two married characters group up and one logs out: the other's Wedding icon goes away
 - [ ] In a party, one member is wounded or drinks a potion: within a couple of seconds the HP
       and MP bars of that member in the others' party panel follow
+- [ ] The party leader takes a portal to another map and comes back: they still lead (they can
+      change the looting option), and the party panel keeps its order
+- [ ] In a raid, the leader takes the room's portal first: the raid team panel still shows them as
+      leader, and when a member leaves the panel keeps the order the team joined in
 
 ### Sharing the point of return
 
@@ -4587,8 +5368,6 @@ own message, in the client's language.
       gets no invite. Turn it back on and the invite arrives
 - [ ] A blocks emoticons ("Some visual effects will now be hidden."); B uses an emoticon: A
       does not see it, a third client on the map does. A cannot send emoticons while blocked
-- [ ] B selects B's own pet (then partner) and uses an emoticon: it appears above the pet, not
-      above B, for B and the third client
 - [ ] A blocks hero chat ("You cannot hear the speaker from now on."); B uses a speaker
       (`$CreateItem 2173`): A does not see the message, a third client does
 - [ ] With hero chat still blocked on A, a top-three player sends a hero message (see "Hero
@@ -4597,6 +5376,10 @@ own message, in the client's language.
       quick get-up, mouse aim lock, Miniland invites, and the rest of the window): each
       shows the client's own message where it has one, and the checkbox stays where it was
       put
+- [ ] Tick "Hat is invisible" and "Lock UI": each box stays ticked, unticks on a second click,
+      and is still ticked after a relog
+- [ ] Tick "Toggle CD" and "Toggle HP": each box stays ticked, unticks on a second click, and is still
+      ticked after a relog
 - [ ] Set a mix of options, log out and back in: every checkbox in the options window is
       in the state it was left in, and the blocks above still apply
 - [ ] Change map with options set: nothing resets
@@ -4656,6 +5439,10 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
       has both or neither copy
 - [ ] With a trade window open between A and B, A requests a trade with a third character C: A
       sees "You are already trading." and C gets no dialog
+- [ ] A requests a trade with B, then trades with C or opens a private shop; B then accepts A's request:
+      B reads that A is trading with someone else, or that shop owners cannot be traded with
+- [ ] B's bag is full but holds a potion stack with room: A offers 10 of the same potion and the trade completes.
+      Offered something B has no room for in any one pocket, both read that there is not enough space
 - [ ] A, in a raid team, requests a trade with B: A sees "Raid members cannot trade." and B gets
       no dialog
 - [ ] A, outside any raid, requests a trade with B while B is in a raid team: A sees "You cannot
@@ -4672,6 +5459,8 @@ Two accounts on the same channel. The owner holds a Miniland Bell and a Seed of 
 - [ ] Cancel leaves them where they are, and a later Confirm on a stale dialog does nothing
 - [ ] With the miniland locked, without a seed, to someone offline, or to someone blocking
       Miniland invites in their options: each gives its own message and no seed is used
+- [ ] With ten visitors inside, `$Invite <name>`: "Miniland is full. You cannot invite any more." and no seed is
+      used; a player invited before it filled up is told it is full, and gets in once a visitor leaves
 - [ ] To someone who blacklisted the owner, or whom the owner blacklisted: the owner sees
       "You have already been blacklisted.", the other player is not asked, and no seed is used
 - [ ] From the friend list, visit a friend's open miniland from the open world and from your
@@ -4762,10 +5551,12 @@ Open the inventory and right-click a piece of equipment.
 Talk to an NPC whose shop menu offers the accessory shop and "add option" (the Fashion Boutique,
 dialog 10), open the shop and switch to the second tab. Drag a necklace, ring or bracelet into
 Accessory and a Cellon (`$CreateItem 1017 20` gives twenty level 1 cellons) into Cellon, then Add Option and Confirm.
+Use an accessory that is not in the first inventory slot, and keep another one in that first slot.
 
 - [ ] The window shows the price for the cellon's level (700 gold at level 1) and the option list
 - [ ] Confirm: "You have successfully added an option.", the gold drops by the price and one
       cellon leaves the stack
+- [ ] The option is on the accessory you chose, and the one in the first slot has not changed
 - [ ] Keep adding level 1 cellons to the same accessory: once a roll lands on a type it already
       has, "The Cellon has disappeared because you failed to add options." appears, the gold still
       drops by the price and one cellon still leaves the stack
@@ -4809,7 +5600,7 @@ a Flamberge (`$CreateItem 299 5`), Rainbow Pearls (`$CreateItem 1429 20`) and a 
       either replaces them or breaks the shell ("The shell has been broken.")
 - [ ] Double-click the Magic Eraser, then click the worn weapon: "All the options have been
       removed.", the eraser is used and the weapon's window no longer lists options
-- [ ] The eraser on a weapon without options: "There are no options on this item." and it stays
+- [ ] The eraser on a weapon without options: "This item has no options." and it stays
 - [ ] Note the attack in the Character window, then put a shell with "Enhanced damage" on the worn
       weapon: the window's attack rises by that amount straight away, and falls back after the
       Magic Eraser
@@ -4877,6 +5668,7 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
       the central platform where the arena merchants stand
 - [ ] Family Arena: the question names 1 000 gold, and confirming takes it and lands the player in
       that arena
+- [ ] Ask, walk away from the NPC, then confirm: no gold is taken and nobody moves
 - [ ] With less than the fee, confirm: "You don't have enough Gold to pay the fee!" in yellow,
       the gold stays and nobody moves
 - [ ] Asking twice within four seconds: the second request is refused
@@ -5021,8 +5813,7 @@ Two characters, A and B, on the same channel. A has a Speaker (2173) in the Etc 
 in the Equipment pocket.
 
 - [ ] A uses the speaker with "Hello from the speaker": B's chat shows the client's own speaker
-      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up. A's own
-      chat shows the same line
+      prefix, then `[A]:Hello from the speaker` in purple, and one speaker is used up
 - [ ] A uses the speaker again and links the weapon into the message: B's chat shows the weapon's
       name in braces where A put it, never a raw `{%s}`
 - [ ] B clicks the linked weapon in the chat line: its info window opens with A's upgrade and rarity
@@ -5546,7 +6337,7 @@ A level 15 character on NosVille Meadows (map 2) sees time-spaces 1 to 4.
       done
 - [ ] Open the panel of a stone the character has cleared and of one it has not: compare how the
       two panels show it
-- [ ] Hit a monster, then step onto a time-space stone within 20 seconds: no panel opens and the
+- [ ] Hit a monster, then step onto a time-space stone within 16 seconds: no panel opens and the
       yellow chat line "You cannot enter when you're in combat." shows; after 20 seconds without
       fighting the panel opens
 - [ ] Enter time-space 6 (or any on map 4100) several times: the first room puts you on a
@@ -5611,6 +6402,18 @@ and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
 - [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
       stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
 
+### Quests that hide the place to explore
+
+Quests 6100 to 6102 (map 242) and 6119 to 6121 (map 244), "Ancelloan the Creator and Fernon the
+Destroyer", name a map but no spot on it. Only the Shining Dowsing Rod (2457, sold by the Priest of
+Supply on map 243) finds the spot.
+
+- [ ] An ordinary Dowsing Rod (2155) does nothing there; the Shining one draws the 2 s bar
+- [ ] It points the way like the ordinary one does for a hidden time-space, one rod per search
+- [ ] Finding the spot completes the quest, and the next quest hides its spot somewhere else
+- [ ] Walking around the map without the rod never completes the quest
+- [ ] Not verifiable yet: whether the official server names the find an energy field here too
+
 ### Glacerus' Ice Seal time-space and the lent specialist card
 
 The Battle Monk, Scout and Tide Lord cards lent for this time-space (4494-4496) are not handed out
@@ -5635,26 +6438,21 @@ by any quest yet. Give a level 80+ swordsman `$CreateItem 5513` (the stone) and
 - [ ] Not verifiable yet: the quest line handing the card over (no capture covers quests 5996 to
       5998, so it is not coded), and whether the card transforms in other time-spaces
 
-### Heroes of Fire time-space
+### Intermediary seal time-space (81)
 
-Time-space 668 is entered by using its stone, 5501, which quest 5966 hands out. Give a level 75+
-character `$CreateItem 5501` and stand anywhere on an open map.
+The stone stands at (113,162) on map 208 (Valakus' Claws). Use a level 81-99 character holding
+20 Seeds of Power. Rooms are named by their place on the minimap grid, the entrance being (5,11).
 
-- [ ] Using the stone while in a group says it cannot be done in a group, and nothing happens
-- [ ] Alone, using the stone lands in the first room with the mission window's 13 rooms, a
-      20-minute clock and 3 lives; the start is confirmed at the first door
-- [ ] The second room opens the first Heroes of Fire talk; the third holds four skeletons, says
-      "Hunt all monsters!", brings two more on the third kill and opens the door on once all fall
-- [ ] In the fourth room Irene stands among skeletons: closing her talk brings four more
-      around her and "Save the surrounded Irene!"; she follows once reached, and from then on
-      the run fails if she falls
-- [ ] The two "Enemies are attacking!" rooms each bring four more on their fifth kill
-- [ ] Roberto and Harold join in the tenth room after its talk; the boss room's talk brings
-      Fiery Achilles and his guard, and three kills bring eight more
-- [ ] Achilles' fall takes the rest of his guard away and opens the last talk; closing it wins
-      the run, gives Roberto's Necklace, Irene's Bracelet and Harold's Ring, takes the stone and
-      completes quest 5967; leaving puts the player back where the stone was used
-- [ ] Losing all lives or an escort fails the run and leaves the stone in the bag
+- [ ] The stone shows "Intermediary seal of the Burning Sword", Lv. 81~99 and 20 seeds; starting
+      it takes the seeds and shows "Escape to Exit" with no clock
+- [ ] (5,8) is empty of enemies until its talk is closed; clearing the room opens the way on
+- [ ] In (5,6) the lever opens nothing; clearing the room opens the west door
+- [ ] In (2,8) enemies keep coming every 30 s; after 200 s they leave and the door opens
+- [ ] The lever in (2,4) brings two enemies; clearing them opens the door north of (5,6)
+- [ ] The lever in (5,1) brings enemies; clearing them says that a door opened somewhere and
+      opens the one from (6,3) to (7,3)
+- [ ] In (8,3) a talk opens and the exit is open; walking onto it shows Mission Clear
+- [ ] In time-space 80, no Smog Cloud waits in the rooms
 
 ### Powerless Dust King time-spaces
 
@@ -6548,7 +7346,10 @@ confirms "Do you want to create the raid map?".
 - [ ] B blocks group requests (options) and A invites B: A reads that B blocks group invitations and
       B is not asked. B blacklists A instead: A reads the blacklist line and B is not asked
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
-      yellow chat line. A kicks C: C is told they were kicked
+      yellow chat line. A kicks C with the X beside C in the team
+      panel: A is first asked whether to kick C, by name; C stays in the team
+      until A says yes. Then C is told they were kicked and A reads "C kicked from the team." as a
+      yellow chat line
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
 - [ ] A disbands the team before starting: every member is told the team was disbanded
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
@@ -6582,8 +7383,6 @@ confirms "Do you want to create the raid map?".
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
-- [ ] The box comes at a rarity between -2 and 6: hovering it in the EQUIP tab shows its rarity before the
-      name (e.g. "Excellent: Raid Box of Mother Cuby"), and a weapon or armour opened from it carries that rarity
 - [ ] After that win, A uses another seal: right after the team window opens, A is asked "Do you
       want to invite the members of the last raid again?". Yes sends an invitation to every member of
       the team that just won, and each of them is asked to join A's new team as for a normal invite
@@ -6669,7 +7468,7 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Lord Draco, Glacerus,
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Lord Draco,
       Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
@@ -6728,13 +7527,19 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       switch back and forth on each pull
 - [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
       portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
-- [ ] Six seconds after the first player enters the grounds, and every twelve seconds after that,
-      Bird's Eggs appear in waves of four, seven and ten; an egg left alive seven seconds hatches
-      into an Eggy, an egg killed in time hatches into nothing
+- [ ] About six seconds after the first player enters the grounds, and then every nine to twenty-one
+      seconds, the Chicken King jumps a few cells and lands with a blow around him; four, seven or ten
+      Bird's Eggs appear within 11 cells of where he lands, each time on other cells, and lie there
+      until he cries
+- [ ] When the Chicken King cries (skill 463), every Bird's Egg still standing becomes an Eggy at
+      once, on the cell where it lay; an egg killed before that hatches into nothing
+- [ ] About three seconds after entering, and then every one to fifteen seconds, four chicks (416) drop
+      onto or next to a player who is standing, until the Chicken King falls
 - [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack
       of chickens comes in from the edges
 - [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every
-      member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation
+      member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation; his loot is thrown
+      around the cell he fell on, wherever his jumps took him
 - [ ] Not verifiable yet: where six of the farm's twelve teleport levers lead, which no trace shows;
       those six are not placed
 
@@ -6745,30 +7550,60 @@ to 99 first.
 
 - [ ] A starts at the gate: the team lands at the bottom of the grotto (2588) with a one-hour clock
 - [ ] The portal at the top (13,7) stays shut until the lever at (13,21) is pulled
-- [ ] Through it the team lands in Glacerus' den (2589); killing Glacerus wins a Raid Box of
-      Glacerus (4772)
+- [ ] Through it the team lands in Glacerus' den (2589), his HP bar shown at the top; killing him
+      wins a Raid Box of Glacerus (4772)
+- [ ] Opened with the Raid Seal of Hardcore Glacerus (13269) instead, the win is announced to every player
+      on the channel
 - [ ] Not verifiable yet: whether the ghosts the packet trace shows around Glacerus fight for or
       against the team, so the den has Glacerus alone
 
 #### Lord Draco
 
-Seal 5500, levels 75 to 99, gate on the raid portal of Kertos' Cave (2553 at 16,1), reached from map
-179 at 153,100. Raise A to E to levels 75 to 99 first. Dropping `MaxHp` of Lord Draco (2034) makes
-the end quick.
+Seal 5500, levels 75 to 99, gate on Dragon Cavern Path (2567 at 16,1), which opens off Volcano Gate
+(179 at 153,100). Raise A to E to levels 75 to 99 first. Lord Draco (2034) has ten million HP: drop
+his `MaxHp` to see the end, keep it to see his leaps.
 
-- [ ] A starts at the gate: the team lands in the lobby (214) at 16,38 with a one-hour clock, no
-      monsters, a lever at 16,19 and the portal at 16,1 shut
-- [ ] Pulling the lever shows "A door has opened" and opens the portal; it leads to Lord Draco's lair
-      (220) at 21,41, where Lord Draco waits at 22,13 with his HP bar shown
-- [ ] About 27 seconds after the team reaches the lair twenty Meteors (2048) fall around the room,
-      two seconds later ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits (2044) appear,
-      and about 53 seconds in twenty more Meteors fall
-- [ ] Killing Lord Draco wins: his loot and eight piles of 20 000 gold scatter around his cell, every
-      member of the level range gets a Raid Box (9871) with the red raid box line, a Draco's Claw
-      (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the
-      gate 30 seconds later
-- [ ] Not verifiable yet: Lord Draco taking flight before each wave and landing elsewhere, the burn
-      his strikes leave, the Meteors exploding on their own, waves after the second, and a lost run
+- [ ] On a freshly parsed database Volcano Gate has a portal at (153,100) that leads to Dragon Cavern
+      Path at (16,37), drawn as Kertos' Cave with its music, and the portal there at (16,37) leads back
+- [ ] A starts at the gate: the team lands at (16,38) of the cave (214) with a one-hour clock and as
+      many lives as it has members
+- [ ] The portal at the top (16,1) stays shut until the lever at (16,19) is pulled
+- [ ] Through it the team lands at (21,41) of the lair (220), on a portal that never opens; Lord Draco
+      waits at (22,13) with his HP bar shown
+- [ ] He hits with Dragon's Breath (1223) and his basic attack (1227) from up to 20 and 6 cells away:
+      each lands on everyone within 4 cells of the one he aimed at, the breath for 30% of maximum HP
+- [ ] His breath is heard as its cast begins and again as it lands
+- [ ] 25.5 seconds after the first player enters the lair, and every 25.3 seconds after that, he
+      leaps: the cast of 1224 shows at the player he was fighting, everyone loses him as a target and
+      no hit on him is accepted until he lands
+- [ ] Two seconds into a leap twenty fireballs (2048) appear over the lair; each goes within 20 cells
+      of a player, winds up 2.8 seconds, takes 20% of maximum HP from everyone within 4 cells of
+      itself and is gone
+- [ ] Four seconds into the first leap ten Draco's Flame Giants (2043) and ten Draco's Lava Spirits
+      (2044) appear over the lair; a later leap brings them again only when none of them is left
+- [ ] Seven seconds into a leap a mark shows on the cell the player he leapt at stands on then; 8.65
+      seconds into it he lands there, everyone within 4 cells of the mark loses all their HP, and he
+      can be hit again
+- [ ] About two seconds after landing he casts 1226, which shows on him 8.2 seconds later and hurts
+      nobody
+- [ ] Killing him wins: his loot and eight piles of 20,000 gold scatter up to ten cells around the cell
+      he fell on, and every member still inside gets a Raid Box of Lord Draco (9871), a Draco's Claw
+      (2522) with the yellow "received" line, and 2250 reputation; the team is sent back to the gate 30
+      seconds later
+- [ ] A uses the seal and B joins: B reads, in the chat, a yellow line saying Lord Draco can be won 5 more
+      times today
+- [ ] On entering the cave every member reads that line;
+      after the win it says 4. After a member's fifth win of the day, starting again from the gate is
+      refused with the yellow line that the raid's daily limit is reached
+- [ ] Over two runs, the fireballs and the summons land on different cells each leap and each run
+- [ ] Not verifiable yet, as one trace with two leaps is all there is: what sets a leap off (taken to
+      be the clock above), whether the summons come at every leap or only while none is left, where
+      the fireballs and the summons appear (drawn at random; the trace shows a quarter of the summons on
+      one cell), what 1226 does beyond its animation, and whether he ever casts 1225, which his data
+      lists and the trace never shows (he is kept from it)
+- [ ] Not done: his loot comes as he falls, where the trace shows it six seconds later and the gold two
+      seconds after that; a breath or basic attack already winding up when a leap begins still lands;
+      the landing is shown as a blow on himself rather than on the marked cell
 
 #### Grenigas
 
@@ -6782,8 +7617,8 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 - [ ] With both levers pulled and both giants dead it opens onto Way of the Phoenix (2538)
 - [ ] There the portal at (48,10) needs the levers at (34,75), (167,30) and (165,168) and the
       three Fiery Giants, and leads to Grenigas Temple (2539)
-- [ ] Killing Grenigas wins: every member still inside gets a Raid Box of Grenigas (4698) and is
-      sent back to Grenigas Square
+- [ ] Grenigas' HP bar shows at the top in the temple. Killing him wins: every member still inside
+      gets a Raid Box of Grenigas (4698) and is sent back to Grenigas Square
 
 #### Zenas
 
@@ -6803,12 +7638,14 @@ Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
       "second test passed"; five seconds later a raid portal at 160,247 carries the team to 160,217
 - [ ] Thirty seconds after Lucifer fell, Priestess Kelly, Priestess Molly, an Initiate and seven
       Crusaders of the Second Squad appear around 160,217, a one-minute red clock starts and a
-      Knight, a Commander and a Mage come every eight seconds from the Crusaders' cells
+      Knight, a Commander and a Mage come every eight seconds, each on one of the Crusaders' seven
+      cells; over the seven waves the cells they take differ from one wave to the next and from one run
+      to another
 - [ ] Kelly says "I'm weakening Zenas' power. Please protect me until I've finished my prayer." in a bubble as she appears
 - [ ] The Initiate and the Crusaders fight the guards; Kelly and Molly do not
 - [ ] When the red clock ends it stops, "all tests passed" shows, and six seconds later a raid
       portal at 160,203 carries the team to 159,170, before Zenas
-- [ ] Killing Zenas drops her loot and gold around 160,133 and every member still inside gets a
+- [ ] Killing Zenas drops her loot and gold around where she fell and every member still inside gets a
       Simple Raid Box of Zenas (9844)
 - [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the Second Squad moving before
       Zenas, and where the portal at 233,129 that opens when Lucifer falls leads
@@ -6840,7 +7677,7 @@ Erenia (2514) makes it quick.
 - [ ] Each time, Erenia's bubble says "Hey, take this kiss of death. *Muah*" and each player sent says
       "The kiss of a goddess! Wow!" over their own head
 - [ ] A member who leaves or disconnects inside costs the team one life, as a fall does
-- [ ] Killing Erenia clears the hall, drops her loot and gold around 167,149, and every member still
+- [ ] Killing Erenia clears the hall, drops her loot and gold around where she fell, and every member still
       inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
 - [ ] Not verifiable yet: what ends the run when the red clock runs out
 
@@ -6908,7 +7745,7 @@ countdown starts at :55). Use two characters on a base map.
 - [ ] "The battle ends in 12 minutes" shows 3 minutes after the first wave, then 10, 5, 4, 3,
       2 and 1, and "Instant Combat will end in 30 seconds" half a minute
       before the end; no timer bar is shown
-- [ ] Killed monsters do not come back
+- [ ] Killed monsters do not come back, and leave neither items nor gold on the ground
 - [ ] Dying sends the character back where they came from with 1 HP, without the revive question
 - [ ] Clearing the last wave once it is out gives level x 1000 gold, level x 50 reputation and
       level x 100 SP points, each told on its own yellow line ("... Gold received as reward for
@@ -6921,6 +7758,9 @@ countdown starts at :55). Use two characters on a base map.
       gives nothing more
 - [ ] The fight's timing comes from `instances/instant-combat.csx`: changing a wave's time there
       and restarting the world server moves that wave
+- [ ] Say yes, disconnect and come back before the sign-up closes: the character is still taken to the
+      room
+- [ ] Fall in the last two seconds: the character is back where they signed up, alive with 1 HP and 1 MP
 - [ ] Leaving the room as its last player closes it; a new Instant Combat still starts afterwards
 
 ### Icebreaker
@@ -6998,7 +7838,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
 - [ ] Clicking a frozen teammate fills a 3-second bar, then "X freed Y from the ice." shows and the
       teammate moves again; left alone, they thaw after 20 seconds back at their base
 - [ ] The team window's leave button asks for confirmation; confirming sends the character back where
-      they came from with the team window closed, and the battle goes on for the others
+      they came from with the team window closed, and the battle goes on for the others, whose team
+      window no longer lists them; a teammate who disconnects goes off the list the same way
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
       "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
       read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
@@ -7039,8 +7880,8 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
 - [ ] Five minutes after the catching opened the final ranking shows; closing it (Escape) sends the
       character back where it came from in its own look, and one that does nothing is sent back
       30 seconds later
-- [ ] Move `sheep-farm.csx` out of `instances/` and run `$Event SheepFarm`: no question appears and
-      the world server logs no error
+- [ ] Stop the world server, move `sheep-farm.csx` out of `instances/`, start it again and run
+      `$Event SheepFarm`: no question appears and the world server logs no error
 - [ ] Not verifiable yet: what the best ranked players receive, how many players a farm takes before
       a second one opens and whether too few call it off, whether members of one group can strike
       each other, and the grey screen a fallen player's client is sent (`eff_ob`)
@@ -7090,6 +7931,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 - [ ] Tei Ken offers "Register for Arena of Talents"; before the event Tei Ken answers in a speech
       bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
       the arena, and a character in a group is refused
+- [ ] Register, then `$Kill` yourself in the arena and leave the revival question open until the match
+      starts: you enter the ring on your feet with full HP and MP, and can fight when called
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
       clock; three characters within five levels become a team ("Found registered team")
 - [ ] Cancel alone closes the window; Cancel with teammates asks whether to leave first, and the
@@ -7100,8 +7943,6 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       an item blessing such as a Guardian Angel's Blessing keeps its icon
 - [ ] After the match a fighter buffed during it is back where they registered with no buff icon
       left, while a spectator keeps the buffs they had
-- [ ] A fighter who had a pet and a partner out arrives alone: the mate panel is empty, the pets
-      are back in the Miniland list, out of the team, and stay there after the match
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
       top) and "Zenas" or "Erenia" in the chat
 - [ ] After 15 seconds the first fighter of each team is put in the ring, a countdown and
@@ -7134,7 +7975,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       winners get 1 Gold Medal, losers 3 Silver Medals, each with a chat line
 - [ ] Afterwards, right-clicking a fighter's HP bar at the top of the screen shows the match under
       "Highscore: Arena of Talents" (one more won or lost); a draw changes neither, and a fighter
-      who left the match map while staying online counts one more surrendered
+      who left the match map or disconnected during the match counts one more surrendered
+- [ ] Disconnect during a match, come back at once and register again: the second match plays out normally
+      when the first one ends meanwhile
 - [ ] Ten seconds later (or after Close) everyone is back where they registered, the HUD is gone,
       and players can be hit only where they could before
 - [ ] The match runs from `instances/talent-arena.csx`: setting its preparation to 30 seconds and
@@ -7271,22 +8114,25 @@ Give a level 65+ character quest 2101 (`2100` is the soulstone's start talk), wi
 
 ### Collect quest drops
 
-Collect quests name a monster, the item it drops and a chance per 10 000. Put a character on
+Collect quests name a monster, the item it drops and a chance per 1 000. Put a character on
 Chicken Farm Path with quest 1600 open (item 1152 from monster 2, chance 250) and a monster 2
 next to them.
 
 - [ ] Kill monster 2 often enough: item 1152 falls where it died
-- [ ] Another player cannot pick that item up; the quest holder can, and the quest window moves
-      to 1/1
-- [ ] Once the item is in the bag, monster 2 no longer drops it
+- [ ] Another player cannot pick that item up; the quest holder can: the chat says "collected: 1/1",
+      the quest window moves to 1/1 and nothing reaches the bag
+- [ ] Once the quest is done, monster 2 no longer drops it
 - [ ] A player without the quest never sees item 1152 drop
-- [ ] Quest 1532 asks for items monsters 27 and 33 already drop for everyone: they still drop at
-      their usual rate, not twice
+- [ ] Quest 1532 asks for items monsters 27 and 33 already drop for everyone: with the quest open
+      every kill drops one, never two, and picking it up does not put it in the bag
+- [ ] In quest 1532, two of the first item collected and none of the second: the first still falls,
+      and picking up a third makes it vanish with no chat line and nothing in the bag
+- [ ] Quest 1523 asks for item 2006 from monsters 36 and 37: one pickup moves both its lines
 - [ ] **Collect in a time-space** (quest type 13) — the quest names a time-space instead of a
       monster. Open quest 1520 with its objective pointed at time-space 1 (`QuestObjective`
-      FirstData 1, FourthData 10 000 so every kill drops) and run the time-space 1 stone on
-      Chicken Farm Path: each kill drops Red Fruit (2099), picking it up moves the quest window,
-      and the second one completes the quest
+      FirstData 1, FourthData 1 000 so every kill drops) and run the time-space 1 stone on
+      Chicken Farm Path: each kill drops Red Fruit (2099), picking it up says "collected from
+      Time-Space Stone: 1/2" and moves the quest window, and the second one completes the quest
 - [ ] The same monsters killed outside the time-space drop no Red Fruit
 - [ ] Not verifiable yet: two events finishing the same quest at the same instant (an area skill
       killing the last two monsters together) giving the reward once; the client can't time two
@@ -7477,6 +8323,8 @@ A level 80 character has quests 2100 and 2101 done, and both 2102 (main line 210
 - [ ] Progress on one quest updates its own row and leaves the other one alone
 - [ ] With 2102 open, Harbour Guard Tom still hands out "Level 80 - Attack on the Harbour" (a main quest no
   longer blocks other quests; only five open main or five open secondary quests do)
+- [ ] Give up "Attack on the Harbour" (5006) from the quest window: "Quest cancelled." shows in the
+  centre of the screen and the window and the quest panel list only "Dark Revenger" (2102)
 
 ### Main story steps wait for the client
 
@@ -7501,7 +8349,7 @@ A level 80 character has quest 2001 ("Give Pyjama a pillow!": 50 Chicken Feather
 with an Angry Chicken (vnum 340) nearby.
 
 - [ ] The quest window reads 0/50 after entering the game
-- [ ] Killing the chicken drops one Chicken Feathers on the ground; picking it up removes it from the ground,
+- [ ] About one kill in ten drops a Chicken Feathers on the ground; picking it up removes it from the ground,
   the quest window reads 1/50 and the bag does not hold a feather
 - [ ] After 50 feathers no more drop and the quest is ready to hand in to the Pyjama Fairy
 - [ ] The count survives a relog
@@ -7516,8 +8364,8 @@ quest 2001 open and does not attack; the other character does the killing and pi
       fall even when only the member collects it
 - [ ] The other character picks that feather up: the member's chat says "Chicken Feathers
       collected: n/50" and their quest window moves by one, and the feather reaches nobody's bag
-- [ ] Both characters have quest 2001 open: one feather falls per kill, not one each, and
-      picking it up moves both quest windows
+- [ ] Both characters have quest 2001 open: about one kill in five drops a feather, now and then
+      two, and picking one up moves both quest windows
 - [ ] The member's counter is already full: a feather the other picks up leaves it at 50/50
 - [ ] The member hands quest 2001 in: the other's pickups no longer touch the member
 - [ ] The member walks to another map: the other's kills and pickups no longer count for them
@@ -7525,8 +8373,9 @@ quest 2001 open and does not attack; the other character does the killing and pi
       and "Hunting" chat line move although the member did not hit it
 - [ ] Two quests on the same monster with different amounts (one asks 50, the other 20): both
       move on the same kill
-- [ ] Collect quests counted from the bag, such as quest 1600, still move only for the character
-      whose bag holds the item
+- [ ] The same goes for collect quests such as 1600: whoever picks the item up, it counts for every
+      member on the map with the quest open
+- [ ] A member without the quest picks one up: it counts for the others and does not reach the bag
 
 ### Quests that only hand out their hand-in
 
@@ -7535,6 +8384,23 @@ A level 80 character with quests 5000-5005 done talks to Harbour Guard Tom (NPC 
 - [ ] Get Quest lists "Level 80 - Attack on the Harbour"; taking it shows "Quest complete!" and the quest
   window moves straight on to "Conversation with Hamid" (quest 5006), instead of a 0/0 quest that never ends
 - [ ] The button is gone when the dialog is opened again, and talking to Hamid (NPC 1085) hands 5006 in
+
+### Map objects with several items
+
+- [ ] With quest 6709 open, harvest a weapon crate on Olorun Farm (object 3063) until each kind has come out:
+  a Broken Orc Weapon counts for the quest and stays out of the bag, an Intact Orc Weapon goes to the bag and
+  counts nothing. A harvest can give both, one, or "Attempt failed"
+- [ ] With quest 6710 open (deliver 20 Broken Orc Weapons), the broken ones go to the bag
+
+### Quests with nothing to do
+
+- [ ] A level 90 character with quest 6707 open talks to its NPC (3087): "Quest complete!" shows and the
+  next quest, 6708 (0/0), is ticked in the quest window at once. Its quest button asks "Do you want to
+  collect your reward?" and Confirm pays both prizes
+- [ ] Finishing quest 6333 hands out 6336: 6334 and 6335, which have no goal and no reward, end by
+  themselves on the way
+- [ ] Quest 6166 ("Talk to Ragnar.") ends on talking to NPC 2603
+- [ ] Quest 6866 stays open until the button naming it in its NPC's dialog is pressed
 
 ### Rewards
 
@@ -7569,8 +8435,8 @@ Run the WebApi, the master, the login server and two world servers (two channels
       server disconnects the client instead of showing the character list
 - [ ] Log out to the login screen and log in again through the launcher: it works, with a
       fresh code from the launcher
-- [ ] In game, `$ChangeChannel` to channel 2: the character arrives on channel 2 without
-      a second login prompt
+- [ ] In game, `$ChangeChannel 2`: the character arrives on the second channel of the list without
+      a second login prompt, also when the login server was started before the channels
 - [ ] On an account with MFA set, log in through the launcher: the launcher asks for the
       code, the game does not ask again, and changing channel does not ask either
 
@@ -7747,7 +8613,20 @@ Give yourself the quest through its script, or by walking the quest line that le
       does not
 - [ ] For a quest with a `q_pay` step, the reward is only given once the objectives above are
       met, and for Brings and Required only after the hand-in
+- [ ] With a story quest and two ordinary quests open, the story quest is at the top of the quest
+      window; relog and it is still at the top
+- [ ] With quest 1608 (hamsters, woolies and foxes) and no fox captured yet, capture one: the count goes up on
+      the "Capture Fox" line of the quest window, as the chat line says
 - [ ] Relog halfway through a Collect or Product quest: the counter comes back where it was
+- [ ] Give up a later quest of a chain: with Pyjama card quest 2000 done and 2001 held, give 2001 up in
+      the quest window, then touch the Mysterious Soulstone in map 4 and read the talk inside to its end.
+      2001 is back in the quest window. With the whole chain done, the talk hands out nothing
+- [ ] **Collect from a map object (20)**: harvest what the quest names (quest 3218); each one counts and
+      the last one completes the quest
+- [ ] **Inspect (24) and Dialog2**: Lost Trade Goods quest 5044 completes on inspecting the Abandoned
+      Amakur Merchant Chest in the Port Surroundings, then 5045 on Harbour Guard Tom's report button. The
+      same button at another NPC does nothing, and opening Tom without pressing it leaves 5045 open.
+      Quest 5064 names four chests and stays open until all four are inspected
 
 ## Miniland minigames
 
@@ -7755,6 +8634,9 @@ Give yourself the quest through its script, or by walking the quest line that le
       Start Game: "You cannot be rewarded because you don't have enough production points. Start
       game anyway?" appears
 - [ ] Confirm: the minigame that was opened starts; Cancel: nothing happens
+- [ ] Basic, good and great production objects need level 30, 40 and 50 and 5 001, 25 001 and 85 001
+      reputation. Below that the object can still be placed and opened, but Start Game answers with a red
+      chat line naming the level or the reputation needed, and no game starts
 - [ ] A visitor standing next to a placed minigame in someone else's miniland sees the blue arrow;
       clicking it and Open opens the minigame window, as it does for the owner
 - [ ] Play a game to the end: the reward level matches the score, and choosing a reward gives one
@@ -7772,7 +8654,8 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] A visitor can play and earn rewards but cannot open the management or gifts window of the
       owner's object
 - [ ] Choosing a reward takes durability from the object: 10, 15, 20, 25 or 30 for reward
-      levels 1 to 5 (check the Durability window before and after). A reward refused for lack of
+      levels 1 to 5 of a Basic object, the Typewriter and the Memory Table, 5, 5, 5, 7 or 10 for a Good
+      object and 7, 7, 7, 10 or 15 for a Great one (check the Durability window before and after). A reward refused for lack of
       production points takes none. At 0 durability, Start Game says the object needs repairing
 - [ ] A chosen reward appears in its inventory slot at once, with the "received" chat line, without
       relogging. With that pocket full, the reward arrives in the parcel box instead. Items from
@@ -7804,7 +8687,7 @@ Use a character that has never logged in before, or one whose points were spent 
 
 Recorded so nobody spends time hunting for them:
 
-- **Upgrading or rerolling a ring, necklace or fairy** — the client never puts one into the Item
+- **Upgrading or rerolling a ring, necklace or fairy as gear** — the client never puts one into the Item
   Upgrade window, so the server's refusal of such an `up_gr` only shows in the unit tests.
 - **Blacklisting or unfriending someone who is not there** — the client only offers Blacklist
   on a visible character and Delete on a listed friend, so a `blins` for an offline character
@@ -7837,7 +8720,7 @@ Recorded so nobody spends time hunting for them:
   like any other until it is wired.
 - **A parcel that could not be stored** — the client cannot make the database refuse a write, so a
   reward or a returned item that would go to a full bag's parcel box while the database is down
-  only shows in the unit tests and the world server log (`ParcelRecoveryServiceTests`). When it
+  only shows in the unit tests and the world server log (`ParcelPostServiceTests`). When it
   happens, the log shows `PARCEL_NOT_STORED` with the item and its options, then, within a minute
   of the database answering again, `PARCEL_RECOVERED`, and the parcel box holds the item. A world
   server stopped in between loses the held parcel; the `PARCEL_NOT_STORED` line still names it.
@@ -7896,21 +8779,11 @@ Recorded so nobody spends time hunting for them:
   on). The cloud client is English only, so only the unit tests cover the other words.
 - **Food and snacks in a miniland** — minilands are created after start-up and never get a
   life loop, so nothing that ticks per map (regeneration, digestion) runs there yet.
-- **Collect-from-a-map-object quests (type 20)** — the ice flowers and water spots they use
-  are not on the maps yet, so those quests are still never completed.
 - **What shell options do** — the options are rolled, shown and kept on the equipment, but no
   combat, experience or gold formula reads them yet, so there is nothing to observe beyond the
   item window.
 - **What a filled card holder contains** — the item window has no description of a holder yet,
   so its card is only visible once taken out.
-- **Inspect and Dialog2 quests in the client** — both are wired (inspecting the object, and the
-  "report" button that sends `n_run 200 <quest>`), but every quest of either type is handed
-  out by a chain that starts at an NPC's `n_run 3006 <quest>` button, which does nothing yet.
-  Once it does, check Lost Trade Goods quest 5044 ("Look for the lost trade goods", inspect the
-  Abandoned Amakur Merchant Chest in the Port Surroundings), then quest 5045 ("Bring them to
-  Harbour Guard Tom", press his report button) — the report button at any other NPC must do
-  nothing, and opening Tom without pressing it must not complete 5045. Quest 5064 names four
-  chests, and must stay open until all four are inspected.
 - **Partner specialist agility and skills** — the card's agility is always sent as 0 and the
   partner keeps its own skills while transformed, since neither is stored or wired yet.
 - **Inspect quests and the item they name** — inspecting completes the objective at once.
@@ -7952,6 +8825,9 @@ waits for its bar before sending the completion.
       about changing protection and resetting points. Cancel: faction, points and egg stay.
 - [ ] Confirm: protection changes to Angel and exactly one egg disappears. The faction
       display updates; in Glacernon, another character on the map sees the new faction.
+- [ ] In Glacernon the faction bar at the top changes to the new side at once, and your pet carries
+      the new side's emblem for the others. On map 134 with a raid open, the gate of the old side
+      disappears and the new side's gate appears if its raid is open too.
 - [ ] Use another Angel egg: the already-Angel message appears and the egg stays.
 - [ ] Repeat with Demon's Egg (Individual), item 1625, from neutral and Angel protection;
       also switch from Demon to Angel. Contribution points reset only on a successful change.
@@ -8041,7 +8917,7 @@ A character with a few Sealed Vessels (1945) in the Main bag.
       Slade Golem, level 70) on the character's cell, and the stack drops by one
 - [ ] The released monster does not come back once killed
 - [ ] In Glacernon the vessel is refused with "That cannot be used here." and the stack is kept
-- [ ] Wear an item with 90/21 or 90/41 and hit the released monster: the numbers grow by the card's
+- [ ] Wear an item with 90/21 or 90/41, or the title of item 9341 (101/21), and hit the released monster: the numbers grow by the card's
       first value. Hitting an ordinary monster of the same kind (a Pink Jelly) shows the usual numbers
 
 ### Suction Funnel
@@ -8082,7 +8958,10 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
 - [ ] A player who falls in the raid stands up again where they fell 20 seconds later
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
-      raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100
+      raid's box (882, 185, 942 or 999), then is sent back to map 134 at 139/100 30 seconds later
+- [ ] In those 30 seconds the thrown gold and items can be picked up: each gold pile adds 20 000
+- [ ] A player who is down when the boss falls stands up 20 seconds after their fall, in this raid and
+      in one opened with a seal, and can still pick up loot
 - [ ] The family cannot go back in until the next raid opens
 - [ ] The family history (Family tab > Update) gains "Raid  Mastered family raid: [Shadow]" for
       Hatus ([Fire] Morcos, [Water] Calvinas, [Light] Berios), once per win however many members
@@ -8113,7 +8992,7 @@ and :30; `$Event Act4Ship` opens boarding at once.
       yet."
 - [ ] A neutral character: "Only those who have the Power of Protection can enter Glacernon."
 - [ ] Less than 50 000 gold: "You don't have enough gold" in chat, and the player stays ashore
-- [ ] During boarding: the angel is put on the ship (map 148) with Leika Passage and Fabian Frost
+- [ ] During boarding: the angel is put on the ship (map 149) with Leika Passage and Fabian Frost
       aboard; a demon boarding at the same time is on a deck of their own
 - [ ] Leika Passage aboard > "Leave Ship": back in Port Alveus where the player boarded
 - [ ] Four minutes before sailing, then one minute, 30 and 10 seconds: "The ship will leave in ..."
@@ -8129,7 +9008,13 @@ and :30; `$Event Act4Ship` opens boarding at once.
       client reconnects to the ordinary channel in Port Alveus
 - [ ] Log out in Glacernon and log in on the ordinary channel: the client moves straight to the
       Act 4 channel, on the map the character left
+- [ ] Fall in Glacernon (map 134) and close the client before reviving, then log in on the
+      ordinary channel: the client moves to the Act 4 channel and the character stands in its
+      own citadel (130 for an angel, 131 for a demon) with 1 HP and 1 MP, not in NosVille
 - [ ] Without an Act 4 channel running, the ship lands in the citadel on the same channel
+- [ ] Without an Act 4 channel running, the citadel's Leika Passage > "Return to Port Alveus":
+      the client reconnects to the same channel, and the faction bar at the bottom of the screen
+      is gone in Port Alveus
 - [ ] With one player in Glacernon and one in Port Alveus, a whisper from Glacernon ends with
       "<Channel: 51>" and one from Port Alveus ends with "<Channel: 1>"; neither is "is not playing"
 - [ ] When the save before a channel move fails (for example a `BEFORE UPDATE` trigger on

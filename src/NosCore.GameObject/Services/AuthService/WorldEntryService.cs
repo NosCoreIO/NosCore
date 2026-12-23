@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Networking;
@@ -35,22 +36,23 @@ namespace NosCore.GameObject.Services.AuthService
             IChannelHub channelHub, IPenaltyService penaltyService, ISessionRefHolder sessionRefHolder,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher, ICharacterListService characterList,
             ICharacterSelectionService characterSelection, ISessionRegistry sessionRegistry,
-            IOptions<WorldConfiguration> worldConfiguration)
+            IOptions<WorldConfiguration> worldConfiguration, IPubSubHub pubSubHub, TimeProvider time)
         : IWorldEntryService
     {
+        private static readonly TimeSpan HandOverWait = TimeSpan.FromSeconds(10);
+
         public async Task EnterAsync(ClientSession clientSession, string accountName, string? password)
         {
             if (!clientSession.HasAccount) // we bypass this when Create new char
             {
                 var secret = password ?? throw new InvalidOperationException();
-                await VerifyConnectionAsync(clientSession, accountName, secret == "thisisgfmode"
-                        ? async _ =>
-                        {
-                            var grant = await authHub.RedeemWorldEntryAsync(accountName, clientSession.SessionId);
-                            clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
-                            return grant != null;
-                        }
-                        : account => Task.FromResult(account.MatchesPassword(hasher, secret)));
+                // Only a session the login server has just accepted gets in, whichever way it logged in.
+                await VerifyConnectionAsync(clientSession, accountName, async account =>
+                {
+                    var grant = await authHub.RedeemWorldEntryAsync(accountName, clientSession.SessionId);
+                    clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
+                    return grant != null && (secret == "thisisgfmode" || account.MatchesPassword(hasher, secret));
+                }, false);
                 if (!clientSession.HasAccount)
                 {
                     return;
@@ -58,7 +60,7 @@ namespace NosCore.GameObject.Services.AuthService
 
                 logger.LogInformation(logLanguage[LogLanguageKey.ACCOUNT_ARRIVED],
                     clientSession.Account.Name);
-                if (!clientSession.Auth.MfaValidated && clientSession.Account.MfaSecret != null)
+                if (clientSession.AwaitsCode)
                 {
                     await clientSession.SendPacketAsync(new GuriPacket
                     {
@@ -77,10 +79,16 @@ namespace NosCore.GameObject.Services.AuthService
         {
             await VerifyConnectionAsync(clientSession, accountName, async _ =>
             {
-                var grant = await authHub.RedeemChannelChangeAsync(accountName);
+                var grant = await authHub.RedeemChannelChangeAsync(accountName, clientSession.SessionId);
                 clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
-                return grant != null;
-            });
+                if (grant == null)
+                {
+                    return false;
+                }
+
+                await LetPreviousSessionFinishAsync(accountName);
+                return true;
+            }, true);
             if (!clientSession.HasAccount)
             {
                 return;
@@ -92,7 +100,29 @@ namespace NosCore.GameObject.Services.AuthService
                 clientSession.Account.Name);
         }
 
-        private async Task VerifyConnectionAsync(ClientSession clientSession, string accountName, Func<AccountDto, Task<bool>> authorize)
+        // A player handed over to the channel they were already on can arrive while their previous session is
+        // still leaving, and its last steps would take the new session's Miniland with them.
+        private async Task LetPreviousSessionFinishAsync(string accountName)
+        {
+            var leaving = sessionRegistry.GetAllSessions()
+                .Where(s => s.AccountName == accountName)
+                .Select(s => s.Sender)
+                .OfType<ClientSession>()
+                .Where(s => s.IsHandedOver)
+                .Select(s => s.Disconnected)
+                .ToList();
+            try
+            {
+                await Task.WhenAll(leaving).WaitAsync(HandOverWait, time);
+            }
+            catch (TimeoutException)
+            {
+                logger.LogWarning(logLanguage[LogLanguageKey.HANDED_OVER_SESSION_STILL_LEAVING], accountName);
+            }
+        }
+
+        private async Task VerifyConnectionAsync(ClientSession clientSession, string accountName, Func<AccountDto, Task<bool>> authorize,
+            bool placeReserved)
         {
             var account = await accountDao.FirstOrDefaultAsync(s => s.Name == accountName);
 
@@ -131,15 +161,16 @@ namespace NosCore.GameObject.Services.AuthService
                 return;
             }
 
-            if (account.Authority < AuthorityType.Moderator
-                && sessionRegistry.GetAllSessions().Count() >= worldConfiguration.Value.ConnectedAccountLimit)
+            if (account.Authority < AuthorityType.Moderator && clientSession.Channel is { } channel
+                // A channel change reserved its place on the master before the source let the player go.
+                && !sessionRegistry.TryAdmit(channel.Id, placeReserved ? int.MaxValue : worldConfiguration.Value.ConnectedAccountLimit))
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.WORLD_ENTRY_REFUSED_FULL], accountName);
                 await clientSession.DisconnectAsync();
                 return;
             }
 
-            if (!await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
+            if (!await ClaimAsync(clientSession, account))
             {
                 logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], accountName);
                 await clientSession.DisconnectAsync();
@@ -153,6 +184,20 @@ namespace NosCore.GameObject.Services.AuthService
                 sessionMapping.Value.RegionType = account.Language;
             }
             clientSession.InitializeAccount(account);
+        }
+
+        // The login server closes the account's other session before it lets the player through, but a
+        // channel that outlived a master restart can claim that session again just after the check. The
+        // player who signed in last is the one kept, so that session is closed here instead.
+        private async Task<bool> ClaimAsync(ClientSession clientSession, AccountDto account)
+        {
+            if (await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
+            {
+                return true;
+            }
+
+            return await pubSubHub.TakeOverAccountAsync(account.Name,
+                () => clientSession.Auth.ClaimAsync(clientSession.SessionId, account), time);
         }
     }
 }

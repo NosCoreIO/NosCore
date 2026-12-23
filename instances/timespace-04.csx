@@ -1,6 +1,6 @@
 public class TimeSpace4 : TimeSpaceScript
 {
-    public TimeSpace4() : base(4, "The Defence of NosVille")
+    public TimeSpace4() : base(4, LanguageKey.TIMESPACE_4_TITLE)
     {
         Levels(12, 99);
         Start(11, 11);

@@ -26,8 +26,6 @@ using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Tests.Shared;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Tests.Services.MapChangeService
 {
@@ -232,10 +230,9 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             var clock = new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0));
             var map = new MapInstance(new Map.Map { MapId = 0, NameI18NKey = "testMap", Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 } },
-                Guid.NewGuid(), false, MapInstanceType.NormalInstance, World.MapItemProvider.NotNull(),
+                Guid.NewGuid(), false, MapInstanceType.NormalInstance,
                 NullLogger<MapInstance>.Instance, TestLocalizers.Log, clock, World.MapChangeService,
-                World.SessionGroupFactory, World.SessionRegistry,
-                new NosCore.GameObject.Services.BattleService.RandomProvider());
+                World.SessionGroupFactory, World.SessionRegistry);
             var sessions = new Mock<ISessionGroup>();
             map.Sessions = sessions.Object;
 

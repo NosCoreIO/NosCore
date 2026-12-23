@@ -49,8 +49,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             var character = Session.Character;
             var answer = new GuriPacket();
-            Tattoos.Setup(t => t.SwitchAsync(character, TattooChangeType.Skill, 1500, 3))
-                .ReturnsAsync(new List<IPacket> { answer });
+            Tattoos.Setup(t => t.Switch(character, TattooChangeType.Skill, 1500, 3))
+                .Returns(new List<IPacket> { answer });
 
             await SwitchingAsync();
 
@@ -60,8 +60,8 @@ namespace NosCore.PacketHandlers.Tests.Game
         [TestMethod]
         public async Task ARefusedSwitchSendsNothing()
         {
-            Tattoos.Setup(t => t.SwitchAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TattooChangeType>(),
-                It.IsAny<short>(), It.IsAny<short?>())).ReturnsAsync(new List<IPacket>());
+            Tattoos.Setup(t => t.Switch(It.IsAny<PlayerComponentBundle>(), It.IsAny<TattooChangeType>(),
+                It.IsAny<short>(), It.IsAny<short?>())).Returns(new List<IPacket>());
 
             await SwitchingAsync();
 

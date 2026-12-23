@@ -230,3 +230,17 @@ afterwards. The flag is off by default and is meant for tests only: a world star
 The servers are shared by the whole run, so a scenario must not depend on being alone on a
 map: assert on packets about its own characters.
 
+### Comparing NosCore's replies with the official server's
+
+Captures of the official server hold player names, so they stay on the PC that made them and this
+check runs only there. Record what the scenarios exchange, then compare:
+
+```bash
+NOSCORE_E2E_RECORD_TO=/tmp/recorded dotnet test test/NosCore.EndToEnd.Tests
+dotnet run --project tools/NosCore.ReplyComparison -- <captures folder> /tmp/recorded replies.md
+```
+
+For every client action the report lists the packets one server sends in the second after it and
+the other never does, and the actions no scenario covers. It names packets by their header and
+the client text they show, and holds no names or ids. A line is something to look at rather than
+a defect: the scenario may have played a different case of the same action.

@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MovementService
 {
-    public class PortalRequestService(IMovementService movementService, IRaidService raidService,
+    public class PortalRequestService(IMovementService movementService, IRaidGateService raidGate,
         IAct4RaidService act4RaidService, IScriptedInstanceService scriptedInstanceService) : IPortalRequestService
     {
         public async Task UseAsync(ClientSession session)
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.MovementService
 
                 if (!await act4RaidService.UseGateAsync(session))
                 {
-                    await raidService.UseGateAsync(session);
+                    await raidGate.UseGateAsync(session);
                 }
 
                 return;

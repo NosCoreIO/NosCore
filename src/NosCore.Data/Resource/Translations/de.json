@@ -70,7 +70,6 @@
   "MAPTYPES_PARSED": "{0} MapTypes geladen!",
   "MAP_DONT_EXIST": "Die Map existiert nicht!",
   "MASTER_SERVER_PING": "Ping zum Master Server",
-  "MASTER_SERVER_PING_FAILED": "Ping zum Master Server fehlgeschlagen!",
   "MASTER_SERVER_RETRY": "Keine Verbindung zum MasterServer! Versuche erneut in {0} sekunden...",
   "MONSTERS_PARSED": "{0} MapMonsters Parsed!",
   "NOT_ENOUGH_GOLD": "Nicht genügend Gold",
@@ -206,5 +205,8 @@
   "TIMESPACE_BACK_HERE_SOON": "Ich glaube, ich werde bald wieder hier sein.",
   "HELP_COMMAND_HEADER": "-------------Befehlshilfe-------------",
   "WARNING_GIVEN": "{0} wurde verwarnt. Verwarnungen auf diesem Konto: {1}.",
-  "WARNINGS_ON_ACCOUNT": "Dein Konto hat {0} Verwarnung(en) von der Moderation erhalten."
+  "WARNINGS_ON_ACCOUNT": "Dein Konto hat {0} Verwarnung(en) von der Moderation erhalten.",
+  "TIMESPACE_60_TITLE": "Labyrinth der Qual",
+  "TIMESPACE_72_TITLE": "Erikiels Truppe",
+  "TIMESPACE_529_TITLE": "Timespace des Basilisken"
 }

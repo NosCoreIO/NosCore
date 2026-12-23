@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.FriendService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using System;
@@ -31,6 +32,7 @@ namespace NosCore.GameObject.Services.BlackListService
 
         public async Task<LanguageKey> BlacklistPlayerAsync(long characterId, long secondCharacterId)
         {
+            using var _ = await RelationLock.Instance.AcquireAsync();
             if (characterId == secondCharacterId
                 || await characterDao.Where(s => s.CharacterId == secondCharacterId).AnyAsync() != true)
             {

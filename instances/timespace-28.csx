@@ -1,6 +1,6 @@
 public class TimeSpace28 : TimeSpaceScript
 {
-    public TimeSpace28() : base(28, "Le choix des Kenkos")
+    public TimeSpace28() : base(28, LanguageKey.TIMESPACE_28_TITLE)
     {
         Levels(38, 99);
         Start(11, 11);

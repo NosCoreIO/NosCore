@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ using Npgsql;
 
 namespace NosCore.EndToEnd.Tests.Infrastructure
 {
-    // A database that exists for one test run: created empty, migrated, seeded, dropped.
+    // A database that exists for one test run: copied from a migrated template, seeded, dropped.
     public sealed class TestDatabase : IAsyncDisposable
     {
         private TestDatabase(string name)
@@ -44,37 +45,88 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static async Task<TestDatabase?> TryCreateAsync(int migrationsBehind)
         {
             var database = new TestDatabase("noscore_e2e_" + Guid.NewGuid().ToString("N")[..8]);
-            await using (var connection = new NpgsqlConnection(ConnectionString("postgres")))
+            await using var connection = new NpgsqlConnection(ConnectionString("postgres"));
+            try
             {
-                try
-                {
-                    await connection.OpenAsync();
-                }
-                catch (Exception ex) when (ex is System.Net.Sockets.SocketException or TimeoutException
-                    || (ex is NpgsqlException && ex is not PostgresException))
-                {
-                    return null;
-                }
+                await connection.OpenAsync();
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or TimeoutException
+                || (ex is NpgsqlException && ex is not PostgresException))
+            {
+                return null;
+            }
 
-                await using var create = new NpgsqlCommand($"CREATE DATABASE \"{database.Name}\"", connection);
-                await create.ExecuteNonQueryAsync();
+            var template = await TemplateAsync(connection, migrationsBehind);
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{database.Name}\" TEMPLATE \"{template}\"", connection);
+            await create.ExecuteNonQueryAsync();
+            return database;
+        }
+
+        // Migrating builds the model of every migration on the way, which takes longer than the
+        // servers take to start; so each schema is migrated once, and kept, and copied from then on.
+        private static async Task<string> TemplateAsync(NpgsqlConnection connection, int migrationsBehind)
+        {
+            List<string> migrations;
+            await using (var context = new TestDatabase("postgres").CreateContext())
+            {
+                migrations = context.Database.GetMigrations().ToList();
+            }
+
+            var target = migrationsBehind == migrations.Count ? Migration.InitialDatabase : migrations[^(1 + migrationsBehind)];
+            var template = new TestDatabase("noscore_e2e_template_" + (target == Migration.InitialDatabase ? "empty" : target[..14]));
+            var building = new TestDatabase(template.Name + "_building");
+
+            // Test runs side by side wait for the one that is migrating the template.
+            await using (var lockTemplates = new NpgsqlCommand("SELECT pg_advisory_lock(5332)", connection))
+            {
+                await lockTemplates.ExecuteNonQueryAsync();
             }
 
             try
             {
-                await using var context = database.CreateContext();
-                var migrations = context.Database.GetMigrations().ToList();
-                await context.GetService<IMigrator>().MigrateAsync(migrationsBehind == migrations.Count
-                    ? Migration.InitialDatabase
-                    : migrations[^(1 + migrationsBehind)]);
-            }
-            catch
-            {
-                await database.DisposeAsync();
-                throw;
-            }
+                await using var exists = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
+                exists.Parameters.AddWithValue("name", template.Name);
+                if (await exists.ExecuteScalarAsync() != null)
+                {
+                    return template.Name;
+                }
 
-            return database;
+                await building.DisposeAsync();
+                await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{building.Name}\"", connection))
+                {
+                    await create.ExecuteNonQueryAsync();
+                }
+
+                // Unpooled, so that nothing stays connected to it: a database is copied or renamed only
+                // once nothing is, and a closed connection's server process takes a moment to end.
+                var unpooled = new NpgsqlConnectionStringBuilder(ConnectionString(building.Name)) { Pooling = false };
+                await using (var context = new NosCoreContext(new DbContextOptionsBuilder<NosCoreContext>()
+                                 .UseNosCoreDatabase(unpooled.ConnectionString).Options))
+                {
+                    await context.GetService<IMigrator>().MigrateAsync(target);
+                }
+
+                await using (var connected = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = @name", connection))
+                {
+                    connected.Parameters.AddWithValue("name", building.Name);
+                    while (await connected.ExecuteScalarAsync() is long and > 0)
+                    {
+                        await Task.Delay(50);
+                    }
+                }
+
+                await using (var rename = new NpgsqlCommand($"ALTER DATABASE \"{building.Name}\" RENAME TO \"{template.Name}\"", connection))
+                {
+                    await rename.ExecuteNonQueryAsync();
+                }
+
+                return template.Name;
+            }
+            finally
+            {
+                await using var unlockTemplates = new NpgsqlCommand("SELECT pg_advisory_unlock(5332)", connection);
+                await unlockTemplates.ExecuteNonQueryAsync();
+            }
         }
 
         public NosCoreContext CreateContext() =>

@@ -8,6 +8,7 @@ using NosCore.GameObject.Services.InventoryService;
 using System;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.BCardEffects;
 using NosCore.GameObject.Ecs;
 using System.Collections.Generic;
 using NosCore.Algorithm.SpeedService;
@@ -18,14 +19,15 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.Enumerations;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.SpeedCalculationService
 {
     public class SpeedCalculationService(ISpeedService speedService, IBuffService buffService, ICardCatalog cardCatalog,
-        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog) : ISpeedCalculationService
+        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog,
+        IEquipmentSetCatalog equipmentSets) : ISpeedCalculationService
     {
-        private const int MaxSpeedOnFoot = 59;
 
         private readonly Dictionary<(short Mount, short Map), byte> _mapSpeeds =
             mountMapSpeeds.ToDictionary(s => (s.ItemVNum, s.MapId), s => s.Speed);
@@ -41,52 +43,41 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             }
 
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
-            var hidden = buffService.HasEffect(aliveEntity, BCardEffect.SpecialActionsHide)
-                || buffService.HasEffect(aliveEntity, BCardEffect.FalconSkillHide);
-            var bonus = SpeedBonus(modeCards, inRainbowBattle, hidden);
-            var percent = SpeedPercent(modeCards);
+            var hidden = buffService.IsHidden(aliveEntity);
+            var totals = new SpeedTotals(inRainbowBattle, hidden);
+            Add(totals, modeCards, aliveEntity.Level);
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
-                bonus += SpeedBonus(buff.BCards, inRainbowBattle, hidden);
-                percent += SpeedPercent(buff.BCards);
+                totals.Buff = buff;
+                Add(totals, buff.BCards, aliveEntity.Level);
             }
+
+            totals.Buff = null;
 
             if (aliveEntity is PlayerComponentBundle character)
             {
-                foreach (var slot in Enum.GetValues<EquipmentType>())
+                var worn = character.Inventory.LoadWornBySlot();
+                foreach (var piece in worn)
                 {
-                    if (character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
-                        is { } worn)
+                    if (piece?.ItemInstance is { } item)
                     {
-                        var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
-                        bonus += SpeedBonus(cards, inRainbowBattle, hidden);
-                        percent += SpeedPercent(cards);
+                        Add(totals, cardCatalog.GetItemBCards(item.ItemVNum), aliveEntity.Level);
                     }
                 }
+
+                Add(totals, equipmentSets.GetWornSets(worn).SelectMany(s => s.BCards), aliveEntity.Level);
             }
 
-            return (byte)Math.Clamp((baseSpeed + bonus) * Math.Max(0, 100 + percent) / 100, 0, maxSpeed);
+            return (byte)Math.Clamp((baseSpeed + totals.Bonus) * Math.Max(0, 100 + totals.Percent) / 100, 0, maxSpeed);
         }
 
-        private static int SpeedBonus(IEnumerable<BCardDto> bCards, bool inRainbowBattle, bool hidden) =>
-            bCards.Sum(bCard => bCard.Effect() switch
+        private static void Add(SpeedTotals totals, IEnumerable<BCardDto> bCards, byte level)
+        {
+            foreach (var bCard in bCards)
             {
-                BCardEffect.MoveMovementSpeedIncreased => bCard.FirstData,
-                BCardEffect.MoveMovementSpeedDecreased => -bCard.FirstData,
-                BCardEffect.RainbowBattleDamageAndSpeedBoost when inRainbowBattle => bCard.SecondData,
-                BCardEffect.RainbowBattleDamageAndSpeedReduced when inRainbowBattle => -bCard.SecondData,
-                BCardEffect.MoveSpeedWhileHiddenIncreased when hidden => bCard.FirstData,
-                BCardEffect.MoveSpeedWhileHiddenDecreased when hidden => -bCard.FirstData,
-                _ => 0,
-            });
-
-        private static int SpeedPercent(IEnumerable<BCardDto> bCards) =>
-            bCards.Sum(bCard => bCard.Effect() switch
-            {
-                BCardEffect.MoveMoveSpeedIncreased => bCard.FirstData,
-                BCardEffect.MoveMoveSpeedDecreased => -bCard.FirstData,
-                _ => 0,
-            });
+                BCardEffectDispatch.ApplySpeed(new BCardLineContext<SpeedTotals>(totals, bCard, level));
+            }
+        }
 
         // A monster in its mode look moves as its mode's Move cards say: a Wiggler speeds up, a Ginseng
         // stands still.
@@ -95,7 +86,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var modeCards = nonPlayableEntity is MonsterComponentBundle { Morph: not 0 } monster
                 ? npcCombatCatalog.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)
                 : null;
-            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, MaxSpeedOnFoot, modeCards);
+            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, speedService.MaxSpeedOnFoot, modeCards);
         }
 
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)
@@ -115,7 +106,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var specialistSpeed = characterEntity.UseSp
                 ? characterEntity.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance.Item.Speed ?? 0
                 : 0;
-            return CalculateSpeed(characterEntity, speedService.GetSpeed(characterEntity.Class) + specialistSpeed, MaxSpeedOnFoot);
+            return CalculateSpeed(characterEntity, speedService.GetSpeed(characterEntity.Class) + specialistSpeed, speedService.MaxSpeedOnFoot);
         }
     }
 }

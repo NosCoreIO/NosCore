@@ -24,8 +24,8 @@ public partial struct MapItemComponentBundle
         InItemSubPacket = new InItemSubPacket
         {
             Amount = Amount,
-            IsQuestRelative = false,
-            Owner = OwnerId ?? -1
+            IsQuestRelative = ForQuest,
+            Owner = ShownOwnerId ?? -1
         }
     };
 
@@ -36,7 +36,9 @@ public partial struct MapItemComponentBundle
         PositionX = PositionX,
         PositionY = PositionY,
         Amount = Amount,
-        IsQuest = ItemInstance?.Item.ItemType is ItemType.Quest1 or ItemType.Quest2,
-        OwnerId = OwnerId
+        IsQuest = ForQuest,
+        OwnerId = ShownOwnerId
     };
+
+    private long? ShownOwnerId => PartyLoot ? null : OwnerId;
 }

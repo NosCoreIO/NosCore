@@ -10,7 +10,7 @@ namespace NosCore.GameObject.BCardEffects.Element;
 
 [HandlesBCard(BCardEffect.EnemyElementResistanceDarkIncreased)]
 [HandlesBCard(BCardEffect.EnemyElementResistanceDarkDecreased, Reduces = true)]
-public sealed class ShadowEnemyResistance : IBCardStatEffect
+public sealed class ShadowEnemyResistance : IBCardOwnHitEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.FoeDark += context.Value;
 }

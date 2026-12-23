@@ -84,11 +84,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
 
             _service = new VitalityService(new HpService(), new MpService(),
-                new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
+                Effects.Lasting(new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()), new EquipmentSetCatalog([], [], [], []),
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
                         new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
-                    new NosCore.Algorithm.SpPerfectionService.SpPerfectionService()),
-                buffs.Object, new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [], [])));
+                    new NosCore.Algorithm.SpPerfectionService.SpPerfectionService(), RuneMock.Effects(), ShellMock.Upgrades()),
+                    new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [], []))),
+                buffs.Object);
         }
 
         private void Wear(EquipmentType slot, short vnum)

@@ -26,7 +26,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
     {
         public Task Bind(Channel data) => throw new InvalidOperationException("The master server is not a channel");
 
-        public Task<bool> Ping() => throw new InvalidOperationException("The master server is not a channel");
+        public Task<PingChannelReply> Ping() => throw new InvalidOperationException("The master server is not a channel");
 
         public Task<bool> IsInMaintenanceAsync() => throw new InvalidOperationException("The master server is not a channel");
 
@@ -55,11 +55,14 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         public Task Bind(string channelKey, Channel data)
         {
-            var id = ++masterClientList.ConnectionCounter;
+            var id = IdFor(channelKey, data.RegisteredId);
             logger.LogDebug(logLanguage[LogLanguageKey.AUTHENTICATED_SUCCESS],
                 id.ToString(CultureInfo.CurrentCulture),
                 data.ClientName);
-            masterClientList.ConnectedAccounts.TryAdd(channelKey, new ConcurrentDictionary<long, Subscriber>());
+            // A channel binding again, after it restarted or this master lost sight of it, claims the
+            // accounts it still holds afresh; whatever it held before is gone with it.
+            ReleaseAccountsOf(channelKey);
+            masterClientList.ConnectedAccounts[channelKey] = new ConcurrentDictionary<long, Subscriber>();
             var serv = new ChannelInfo
             {
                 Name = data.ClientName,
@@ -79,6 +82,72 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
+        // How long after a master starts a channel that outlived it can take to bind again: its longest
+        // wait between tries, and a ping either side.
+        private static readonly Duration ReturnWindow =
+            Duration.FromTimeSpan(ChannelHubExtensions.LongestRetryDelay + 2 * ChannelHubExtensions.PingInterval);
+
+        // The channel list numbers worlds in id order, so a channel keeps the id it had: the one
+        // this master gave it before it restarted, else the one it brings from an earlier master.
+        private long IdFor(string channelKey, long? registeredId)
+        {
+            lock (masterClientList.ChannelIds)
+            {
+                if (!masterClientList.ChannelIds.TryGetValue(channelKey, out var id))
+                {
+                    if (registeredId is { } kept && TryTakeBack(kept))
+                    {
+                        id = kept;
+                    }
+                    else
+                    {
+                        id = masterClientList.ConnectionCounter + 1;
+                        masterClientList.NumberedFresh[channelKey] = clock.GetCurrentInstant();
+                    }
+
+                    masterClientList.ChannelIds[channelKey] = id;
+                }
+
+                masterClientList.ConnectionCounter = (int)Math.Max(masterClientList.ConnectionCounter, id);
+                return id;
+            }
+        }
+
+        // A new world that binds while the others are still finding a master that restarted takes the
+        // lowest free number, which may be one of theirs. The one coming back gets it, and the new world,
+        // which nobody has known by that number for long, moves past every number in use.
+        private bool TryTakeBack(long id)
+        {
+            if (masterClientList.ChannelIds.FirstOrDefault(c => c.Value == id) is not { Key: { } holder })
+            {
+                return true;
+            }
+
+            if (!masterClientList.NumberedFresh.TryGetValue(holder, out var numberedAt)
+                || clock.GetCurrentInstant() - numberedAt > ReturnWindow)
+            {
+                return false;
+            }
+
+            var moved = Math.Max(masterClientList.ConnectionCounter, id) + 1;
+            masterClientList.ChannelIds[holder] = moved;
+            masterClientList.ConnectionCounter = (int)moved;
+            if (masterClientList.Channels.TryGetValue(holder, out var channel))
+            {
+                channel.Id = moved;
+            }
+
+            if (masterClientList.ConnectedAccounts.TryGetValue(holder, out var subscribers))
+            {
+                foreach (var subscriber in subscribers.Values)
+                {
+                    subscriber.ChannelId = moved;
+                }
+            }
+
+            return true;
+        }
+
         public Task SetMaintenance(string channelKey, bool isGlobal, bool value)
         {
             if (isGlobal)
@@ -94,15 +163,15 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
-        public bool PingChannel(string channelKey)
+        public PingChannelReply PingChannel(string channelKey)
         {
-            if (!masterClientList.Channels.ContainsKey(channelKey))
+            if (!masterClientList.Channels.TryGetValue(channelKey, out var channel))
             {
-                return false;
+                return new PingChannelReply(false, false, null);
             }
 
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
-            return true;
+            return new PingChannelReply(true, channel.IsMaintenance, channel.Id);
         }
 
         public void RemoveChannel(string channelKey)
@@ -116,6 +185,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             logger.LogDebug(logLanguage[LogLanguageKey.CONNECTION_LOST],
                 channel.Id.ToString(CultureInfo.CurrentCulture),
                 channel.Name);
+            ReleaseAccountsOf(channelKey);
+        }
+
+        private void ReleaseAccountsOf(string channelKey)
+        {
             masterClientList.ConnectedAccounts.TryRemove(channelKey, out _);
             foreach (var claim in masterClientList.AccountClaims)
             {
@@ -128,6 +202,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         [WolverineLogging(telemetryEnabled: false, successLogLevel: LogLevel.None, executionLogLevel: LogLevel.None)]
         public static PingChannelReply Handle(PingChannelRequest request, ChannelHub hub) =>
-            new(hub.PingChannel(request.ChannelKey));
+            hub.PingChannel(request.ChannelKey);
     }
 }

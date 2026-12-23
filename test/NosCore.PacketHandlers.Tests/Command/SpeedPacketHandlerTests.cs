@@ -10,6 +10,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.PacketHandlers.Command;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Linq;
@@ -33,11 +34,11 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task SpeedWithValidValueShouldSetVehicleSpeed()
+        public async Task SpeedWithValidValueShouldSetSpeed()
         {
-            await new Spec("Speed with valid value should set vehicle speed")
+            await new Spec("Speed with valid value should set the speed")
                 .WhenAsync(SettingSpeed_, 30)
-                .Then(VehicleSpeedShouldBe_, 30)
+                .Then(SpeedShouldBe_, 30)
                 .ExecuteAsync();
         }
 
@@ -64,7 +65,7 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             await new Spec("Speed with 59 should set speed")
                 .WhenAsync(SettingSpeed_, 59)
-                .Then(VehicleSpeedShouldBe_, 59)
+                .Then(SpeedShouldBe_, 59)
                 .ExecuteAsync();
         }
 
@@ -83,9 +84,9 @@ namespace NosCore.PacketHandlers.Tests.Command
             await Handler.ExecuteAsync(new SpeedPacket { Speed = (byte)speed }, Session);
         }
 
-        private void VehicleSpeedShouldBe_(int expectedSpeed)
+        private void SpeedShouldBe_(int expectedSpeed)
         {
-            Assert.AreEqual((byte)expectedSpeed, Session.Character.VehicleSpeed);
+            Assert.AreEqual((byte)expectedSpeed, Session.Character.Speed);
         }
 
         private void ShouldShowHelpMessage()
@@ -95,7 +96,7 @@ namespace NosCore.PacketHandlers.Tests.Command
 
         private void ShouldSendPacketResponse()
         {
-            Assert.IsTrue(Session.LastPackets.Count > 0);
+            Assert.AreEqual(30, Session.LastPackets.OfType<CondPacket>().Single().Speed);
         }
     }
 }

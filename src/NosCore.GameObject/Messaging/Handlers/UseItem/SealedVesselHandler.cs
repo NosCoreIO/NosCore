@@ -50,7 +50,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var released = monsters[random.Next(0, monsters.Count)];
-            await session.SendPacketAsync(inventoryItem.GeneratePocketChange(inventoryItem.Type.ToPocketType(), inventoryItem.Slot));
+            await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(inventoryItem.Slot, inventoryItem.Type)
+                .GeneratePocketChange(inventoryItem.Type.ToPocketType(), inventoryItem.Slot));
             var map = character.MapInstance;
             var monster = map.SpawnMonster(released, character.PositionX, character.PositionY, true, released.IsHostile);
             monster.World.AddComponent(monster.Entity, new SealedVesselComponent());

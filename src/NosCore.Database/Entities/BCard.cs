@@ -39,6 +39,10 @@ namespace NosCore.Database.Entities
 
         public short? NpcMonsterVNum { get; set; }
 
+        public virtual EquipmentSet? EquipmentSet { get; set; }
+
+        public short? EquipmentSetId { get; set; }
+
         public byte CastType { get; set; }
 
         public int ThirdData { get; set; }
@@ -46,6 +50,8 @@ namespace NosCore.Database.Entities
         public bool IsLevelScaled { get; set; }
 
         public bool IsLevelDivided { get; set; }
+
+        public bool IsSecondLevelScaled { get; set; }
 
         public bool AppliesToCaster { get; set; }
 

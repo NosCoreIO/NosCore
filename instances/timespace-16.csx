@@ -1,6 +1,6 @@
 public class TimeSpace16 : TimeSpaceScript
 {
-    public TimeSpace16() : base(16, "The Monster Army")
+    public TimeSpace16() : base(16, LanguageKey.TIMESPACE_16_TITLE)
     {
         Levels(26, 99);
         Start(9, 11);

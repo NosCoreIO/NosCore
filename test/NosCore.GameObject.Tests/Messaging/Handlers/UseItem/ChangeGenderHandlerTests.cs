@@ -58,19 +58,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task VehicledCharacterIsRejected()
-        {
-            await new Spec("Vehicled character is blocked from switching gender")
-                .Given(ItemInInventoryWithEffect_, ItemEffectType.ChangeGender)
-                .And(CharacterGenderIs_, GenderType.Male)
-                .And(CharacterIsVehicled)
-                .WhenAsync(UsingTheItem)
-                .Then(GenderShouldBe_, GenderType.Male)
-                .And(ItemStackCountShouldBe_, (short)1)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task CharacterWithWornItemsIsRejected()
         {
             await new Spec("Character with any equipped (Wear-pocket) item is blocked from switching gender")
@@ -136,8 +123,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void CharacterGenderIs_(GenderType gender) => _session.Character.Gender = gender;
-        private void CharacterIsVehicled() => _session.Character.IsVehicled = true;
-
         private void CharacterHasAnEquippedItem()
         {
             var armorItem = new Item { VNum = 1, Type = NoscorePocketType.Equipment };

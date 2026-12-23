@@ -33,7 +33,10 @@ namespace NosCore.PacketHandlers.Upgrades
     {
         public override async Task ExecuteAsync(UpgradePacket packet, ClientSession session)
         {
-            var operation = operations.FirstOrDefault(o => o.Kind == packet.UpgradeType);
+            var operation = operations.Where(o => o.Kind == packet.UpgradeType
+                    && (o is not IItemOpenedUpgradeOperation scroll || npcDialogService.IsOpenedBy(session.Character, scroll)))
+                .OrderByDescending(o => npcDialogService.IsOpen(session.Character, o.Window))
+                .FirstOrDefault();
             if (operation == null)
             {
                 if (npcDialogService.IsOpen(session.Character, NpcDialogWindow.Upgrade))
@@ -49,7 +52,7 @@ namespace NosCore.PacketHandlers.Upgrades
                 return;
             }
 
-            if (operation.Service is { } service && !IsOfferedByOpenNpc(session, operation.Window, service))
+            if (operation.Service is { } service && !IsOfferedByOpenWindow(session, operation.Window, service))
             {
                 return;
             }
@@ -61,7 +64,7 @@ namespace NosCore.PacketHandlers.Upgrades
             }
         }
 
-        private bool IsOfferedByOpenNpc(ClientSession session, NpcDialogWindow window, NpcService service) =>
-            npcDialogService.FindOpenNpc(session.Character, window) is { } npc && npcServices.Offers(npc, service);
+        private bool IsOfferedByOpenWindow(ClientSession session, NpcDialogWindow window, NpcService service) =>
+            npcDialogService.FindOpenShopType(session.Character, window) is { } shopType && npcServices.Offers(shopType, service);
     }
 }

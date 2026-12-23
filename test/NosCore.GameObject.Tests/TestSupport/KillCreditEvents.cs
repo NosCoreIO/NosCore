@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Tests.TestSupport
             world.Inject(new InlineGameEvents<MonsterKillCreditedEvent>(async credit =>
             {
                 await world.Create<MateKillProgressionHandler>().Handle(credit);
-                await world.Create<KillStandingHandler>().Handle(credit);
+                await world.Create<KillDignityHandler>().Handle(credit);
             }).Object);
     }
 }

@@ -17,7 +17,8 @@ using Microsoft.CodeAnalysis.Text;
 namespace NosCore.TranslationGenerator;
 
 // Turns Resource/Translations/<language>.json into LocalizedResources.Languages, and refuses to build
-// when a file names an unknown key, a key English lacks, or a placeholder English doesn't have.
+// when a file names an unknown key, a key English lacks, a placeholder English doesn't have, or
+// text that was saved as UTF-8 after being read in a Windows code page.
 [Generator]
 public class TranslationGenerator : IIncrementalGenerator
 {
@@ -28,6 +29,13 @@ public class TranslationGenerator : IIncrementalGenerator
     private static readonly string[] KeyEnums = ["LanguageKey", "LogLanguageKey"];
 
     private static readonly Regex Placeholder = new(@"(?<!\{)\{[^{}]+\}(?!\})", RegexOptions.Compiled);
+
+    // A lead byte of a two- or three-byte UTF-8 letter shown in Windows-1252, then a continuation byte
+    // shown the same way: "Ã©" for "é", "â€" for the start of a typographic quote. Continuations that
+    // show as letters (š, ž, œ...) are left out: Czech and Polish put them after an accented vowel.
+    private static readonly Regex DoubleEncoded = new(
+        "[\u00C2-\u00EF][\u0080-\u00BF\u02C6\u02DC\u2013\u2014\u2018-\u201E\u2020-\u2022\u2026\u2030\u2039\u203A\u20AC\u2122]",
+        RegexOptions.Compiled);
 
     private static readonly DiagnosticDescriptor InvalidFile = new(
         "NOSI18N001",
@@ -65,6 +73,14 @@ public class TranslationGenerator : IIncrementalGenerator
         "NOSI18N005",
         "No English translation file",
         "Translation files were found but en.json is missing; English is the fallback for every language",
+        "NosCore.I18N",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor Mojibake = new(
+        "NOSI18N006",
+        "Translation text is double-encoded",
+        "'{0}' in {1} reads '{2}', which is UTF-8 text decoded in a Windows code page",
         "NosCore.I18N",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -123,6 +139,11 @@ public class TranslationGenerator : IIncrementalGenerator
             foreach (var entry in language.Value.Entries)
             {
                 var location = At(language.Value.Path, entry.Line);
+                if (DoubleEncoded.Match(entry.Text) is { Success: true } garbled)
+                {
+                    spc.ReportDiagnostic(Diagnostic.Create(Mojibake, location, entry.Key, fileName, garbled.Value));
+                }
+
                 if (!keys.Contains(entry.Key))
                 {
                     spc.ReportDiagnostic(Diagnostic.Create(UnknownKey, location, entry.Key, fileName));

@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
@@ -23,6 +24,7 @@ using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -160,9 +162,35 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Given(ASuitAndAHat)
                 .And(FusionItems_, CostumeFusionVNumValue, (short)1)
                 .WhenAsync(Fusing)
-                .Then(NothingShouldBeSent)
+                .Then(OnlyTheWindowShouldBeReleased)
                 .And(TheEffectsCostumeShouldKeepItsLook)
                 .And(GoldShouldBe, 1_500_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMensSuitCannotTakeTheLookOfAnyoneElses()
+        {
+            await new Spec("A men's suit only takes the look of another men's suit")
+                .Given(TwoBoundPermanentSuits)
+                .And(TheEffectsCostumeIsForMen)
+                .And(FusionItems_, CostumeFusionVNumValue, (short)1)
+                .WhenAsync(Fusing)
+                .Then(OnlyTheWindowShouldBeReleased)
+                .And(TheDesignCostumeShouldStillBeThere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALimitedCostumeIsOnlyFusedWithAnotherLimitedOne()
+        {
+            await new Spec("A limited costume cannot lend its look to an ordinary one")
+                .Given(TwoBoundPermanentSuits)
+                .And(TheDesignCostumeIsLimited)
+                .And(FusionItems_, CostumeFusionVNumValue, (short)1)
+                .WhenAsync(Fusing)
+                .Then(OnlyTheWindowShouldBeReleased)
+                .And(TheDesignCostumeShouldStillBeThere)
                 .ExecuteAsync();
         }
 
@@ -174,6 +202,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(FusionItems_, CostumeFusionVNumValue, (short)1)
                 .WhenAsync(FusingThenWearingTheCostume)
                 .Then(TheWornSuitShouldShow_, DesignVNum)
+                .And(TheCharacterWindowShouldNameItAndItsLook)
                 .ExecuteAsync();
         }
 
@@ -224,6 +253,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private void TheDesignCostumeExpires() => _design.Item.ItemValidTime = 30 * 24 * 3600;
+
+        private void TheDesignCostumeIsLimited() => _design.IsLimited = true;
+
+        private void TheEffectsCostumeIsForMen() => _effects.Item.Sex = 1;
 
         private void TheDesignCostumeIsNotBound() => _design.BoundCharacterId = null;
 
@@ -278,7 +311,15 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void TheMessageShouldBe_(Game18NConstString message) =>
             Assert.AreEqual(message, _result.OfType<MsgiPacket>().Single().Message);
 
-        private void NothingShouldBeSent() => Assert.AreEqual(0, _result.Count);
+        private void OnlyTheWindowShouldBeReleased() =>
+            Assert.AreEqual(ShopEndPacketType.CloseSubWindow, ((ShopEndPacket)_result.Single()).Type);
+
+        private void TheCharacterWindowShouldNameItAndItsLook()
+        {
+            var suit = Session.Character.GenerateEquipment().CostumeSuit.NotNull();
+            Assert.AreEqual(EffectsVNum, suit.VNum);
+            Assert.AreEqual(DesignVNum, suit.Upgrade);
+        }
 
         private void TheWornSuitShouldShow_(short vnum) =>
             Assert.AreEqual(vnum, Session.Character.GetEquipmentSubPacket().CostumeSuit);

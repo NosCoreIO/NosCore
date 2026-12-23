@@ -24,6 +24,9 @@ namespace NosCore.GameObject.Services.MinilandService
 
         Miniland GetMiniland(long character);
         Task<Guid?> DeleteMinilandAsync(long characterId);
+
+        // Writes the miniland and every object standing in it.
+        Task SaveAsync(long characterId);
         Task<Miniland> InitializeAsync(PlayerComponentBundle player, IMapInstanceGeneratorService generatorService);
         List<Portal> GetMinilandPortals(long characterId);
         Miniland? GetMinilandFromMapInstanceId(Guid mapInstanceId);

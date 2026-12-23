@@ -11,6 +11,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
@@ -120,6 +121,31 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void AStoneBarCapturedAgainUnderANewIdNamesTheStoneOfItsOwnMap()
+        {
+            var stone = new GuriMapTeleporterPacket { DestinationX = 12, DestinationY = 28, NpcId = 1907 };
+            var bar = new DelayPacket { Delay = 5000, Type = DelayPacketType.Button, Packet = stone };
+
+            Merge(Captured.Arrival(2), Captured.Npc(928, 1907, 77, 89),
+                Captured.Arrival(1), Captured.Npc(856, 1903, 20, 8),
+                Captured.Arrival(1), Captured.Npc(856, 1907, 20, 8), bar);
+
+            Assert.AreEqual(1903, stone.NpcId);
+        }
+
+        [TestMethod]
+        public void AStoneBarOfAStoneTheSessionNeverShowedNamesNoStone()
+        {
+            var stone = new GuriMapTeleporterPacket { DestinationX = 12, DestinationY = 28, NpcId = 4321 };
+            var bar = new DelayPacket { Delay = 5000, Type = DelayPacketType.Button, Packet = stone };
+
+            Merge(Captured.Arrival(1), Captured.Npc(856, 1903, 20, 8, dialog: 1), Captured.Npc(856, 1904, 60, 40, dialog: 1),
+                Captured.Arrival(1), DialogOpened(4321, 1), bar);
+
+            Assert.AreEqual(-1, stone.NpcId);
+        }
+
+        [TestMethod]
         public void AMonsterWalkingOntoAnotherOnesCellStaysItself()
         {
             var walked = Captured.Monster(24, 501, 10, 10);
@@ -198,14 +224,50 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public void AMonsterWhoseOnlyIdIsHeldNearAKeptOneOfItsKindIsNotImportedAgain()
+        public void AMonsterWhoseOnlyIdIsHeldNearAKeptOneOfItsKindIsThatMonster()
         {
-            var first = Captured.Monster(24, 500, 10, 10);
-            var other = Captured.Monster(30, 501, 50, 50);
+            var again = Captured.Monster(24, 501, 13, 12);
 
-            var merged = Merge(Captured.Arrival(1), first, Captured.Arrival(2), other, Captured.Arrival(1), Captured.Monster(24, 501, 13, 12));
+            Merge(Captured.Arrival(1), Captured.Monster(24, 500, 10, 10), Captured.Arrival(2), Captured.Monster(30, 501, 50, 50),
+                Captured.Arrival(1), again);
 
-            CollectionAssert.AreEqual(new[] { first, other }, merged.OfType<InPacket>().ToArray());
+            Assert.AreEqual(500, again.VisualId);
+        }
+
+        [TestMethod]
+        public void AnNpcMetAgainNearbyInAnotherSessionKeepsItsFirstId()
+        {
+            var again = Captured.Npc(2540, 1963, 81, 116);
+            var talk = Captured.Talk(NrunRunnerType.Teleport, 2, 1963);
+
+            Merge(Captured.Arrival(1), Captured.Npc(2540, 1857, 81, 117), Captured.Arrival(1), again, talk);
+
+            Assert.AreEqual(1857, again.VisualId);
+            Assert.AreEqual(1857, talk.VisualId);
+        }
+
+        [TestMethod]
+        public void TwoNpcsOfAKindSeenTogetherAreBothKept()
+        {
+            var first = Captured.Npc(334, 1863, 30, 109);
+            var other = Captured.Npc(334, 1864, 29, 114);
+
+            Merge(Captured.Arrival(1), first, other, Captured.Arrival(1), Captured.Npc(334, 1974, 31, 116), Captured.Npc(334, 1975, 28, 112));
+
+            Assert.AreEqual(1863, first.VisualId);
+            Assert.AreEqual(1864, other.VisualId);
+        }
+
+        [TestMethod]
+        public void EachNpcOfAKindMetAgainIsMatchedToOneKeptNpc()
+        {
+            var again = Captured.Npc(334, 1974, 31, 116);
+            var second = Captured.Npc(334, 1975, 28, 112);
+
+            Merge(Captured.Arrival(1), Captured.Npc(334, 1863, 30, 109), Captured.Npc(334, 1864, 29, 114),
+                Captured.Arrival(1), again, second);
+
+            CollectionAssert.AreEquivalent(new long[] { 1863, 1864 }, new[] { again.VisualId, second.VisualId });
         }
 
         [TestMethod]

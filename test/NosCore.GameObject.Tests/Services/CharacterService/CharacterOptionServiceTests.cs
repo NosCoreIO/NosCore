@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
@@ -153,6 +154,59 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task TickingHatIsInvisibleHidesTheHat()
+        {
+            await new Spec("Ticking hat is invisible, which sends the unticked state, makes the hat invisible")
+                .WhenAsync(SettingOption_To_, GopPacketType.HatInVisible, false)
+                .Then(HatShouldBeInvisible_, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.HatInVisible, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntickingHatIsInvisibleShowsTheHatAgain()
+        {
+            await new Spec("Unticking hat is invisible, which sends the ticked state, shows the hat again")
+                .Given(HatIsInvisible)
+                .WhenAsync(SettingOption_To_, GopPacketType.HatInVisible, true)
+                .Then(HatShouldBeInvisible_, false)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.HatInVisible, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TickingLockUiLocksTheInterface()
+        {
+            await new Spec("Ticking lock UI, which sends the unticked state, locks the interface")
+                .WhenAsync(SettingOption_To_, GopPacketType.LockInterface, false)
+                .Then(InterfaceShouldBeLocked)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.LockInterface, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TickingToggleCdIsStoredOnItsOwnStatBit()
+        {
+            await new Spec("Ticking toggle CD, which sends the unticked state, is stored and sent on its own stat bit")
+                .WhenAsync(SettingOption_To_, GopPacketType.ToggleCooldown, false)
+                .Then(ToggleCooldownShouldBe_, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.ToggleCooldown, true)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.LockInterface, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntickingToggleHpClearsItsStatBit()
+        {
+            await new Spec("Unticking toggle HP, which sends the ticked state, clears its stat bit")
+                .Given(ToggleHpIsTicked)
+                .WhenAsync(SettingOption_To_, GopPacketType.ToggleHp, true)
+                .Then(ToggleHpShouldBe_, false)
+                .And(StatOptionBit_ShouldBe_, GopPacketType.ToggleHp, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryOptionIsStoredAndEchoed()
         {
             await new Spec("Every option of the window is stored and echoed in the stat packet")
@@ -259,7 +313,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var accepted = new[]
             {
                 GopPacketType.ExchangeBlocked, GopPacketType.FriendRequestBlocked, GopPacketType.FamilyRequestBlocked,
-                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing
+                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing,
+                GopPacketType.HatInVisible, GopPacketType.LockInterface, GopPacketType.ToggleCooldown,
+                GopPacketType.ToggleHp
             };
             foreach (var option in Enum.GetValues<GopPacketType>())
             {
@@ -269,9 +325,41 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             }
         }
 
+        private void HatIsInvisible() => Session.Character.HatInvisible = true;
+
+        private void HatShouldBeInvisible_(bool invisible) => Assert.AreEqual(invisible, Session.Character.HatInvisible);
+
+        private void ToggleCooldownShouldBe_(bool ticked) => Assert.AreEqual(ticked, Session.Character.ToggleCooldown);
+
+        private void ToggleHpIsTicked() => Session.Character.ToggleHp = true;
+
+        private void ToggleHpShouldBe_(bool ticked) => Assert.AreEqual(ticked, Session.Character.ToggleHp);
+
+        private void InterfaceShouldBeLocked() => Assert.IsTrue(Session.Character.LockInterface);
+
         private void FamilyRequestsShouldBeBlocked() => Assert.IsTrue(Session.Character.FamilyRequestBlocked);
 
         private void ExchangeIsBlocked() => Session.Character.ExchangeBlocked = true;
+
+        [TestMethod]
+        public async Task ABlockTheMasterNeverHeardOfIsNotKept()
+        {
+            await new Spec("Blocking whispers while the master does not answer leaves whispers allowed")
+                .Given(MasterServerDoesNotAnswer)
+                .WhenAsync(BlockingWhispersIsRefused)
+                .Then(WhispersShouldBeAllowed)
+                .And(NothingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private void MasterServerDoesNotAnswer() =>
+            PubSubHub.Setup(x => x.SubscribeAsync(It.IsAny<Subscriber>()))
+                .ThrowsAsync(new MasterUnavailableException("Subscribe", new TimeoutException()));
+
+        private Task BlockingWhispersIsRefused() =>
+            Assert.ThrowsExactlyAsync<MasterUnavailableException>(() => SettingOption_To_(GopPacketType.WhisperBlocked, false));
+
+        private void WhispersShouldBeAllowed() => Assert.IsFalse(Session.Character.WhisperBlocked);
 
         private void MasterServerRejectsUpdates() =>
             PubSubHub.Setup(x => x.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(false);
@@ -302,7 +390,12 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             var stat = Session.LastPackets.OfType<StatPacket>().LastOrDefault();
             Assert.IsNotNull(stat);
-            var bit = 1 << ((int)option - 1);
+            var bit = option switch
+            {
+                GopPacketType.ToggleCooldown => 0x80000,
+                GopPacketType.ToggleHp => 0x100000,
+                _ => 1 << ((int)option - 1),
+            };
             Assert.AreEqual(set, ((int)stat.Option & bit) != 0);
         }
 

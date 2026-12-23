@@ -9,7 +9,7 @@
 //   the script lays one key on a cell picked for each run.
 public class TimeSpace72 : TimeSpaceScript
 {
-    public TimeSpace72() : base(72, "Troupe d'Érikiel")
+    public TimeSpace72() : base(72, LanguageKey.TIMESPACE_72_TITLE)
     {
         Levels(74, 99);
         Start(21, 17);

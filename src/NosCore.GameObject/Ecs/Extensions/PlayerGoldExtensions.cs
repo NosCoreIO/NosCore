@@ -1,0 +1,69 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NosCore.Algorithm.BankService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Shared.Enumerations;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Ecs.Extensions;
+
+public static class PlayerGoldExtensions
+{
+    public static async Task SetGoldAsync(this PlayerComponentBundle player, long gold, IItemCatalog itemCatalog)
+    {
+        player.Gold = gold;
+        await player.SendPacketAsync(player.GenerateGold());
+        if (itemCatalog.GetItemWithEffect(ItemEffectType.Gold) is { } goldItem)
+        {
+            await player.SendPacketAsync(player.GenerateGoldReceived(gold, goldItem.Name[player.AccountLanguage]));
+        }
+    }
+
+    public static BankRankType GetBankRank(this PlayerComponentBundle player, IBankService bankService) =>
+        player.HasBankVip ? BankRankType.Vip : bankService.GetRank(player.ReputIcon);
+
+    public static long GetBankWithdrawalFee(this PlayerComponentBundle player, IBankService bankService) =>
+        player.HasBankVip ? 0 : bankService.GetWithdrawalFee(player.ReputIcon);
+
+    public static Task SendGoldAsync(this PlayerComponentBundle player) => player.SendPacketAsync(player.GenerateGold());
+
+    // For callers that send their packets as one batch.
+    public static GoldPacket TakeGold(this PlayerComponentBundle player, long gold)
+    {
+        player.Gold -= gold;
+        return player.GenerateGold();
+    }
+
+    public static Task SpendGoldAsync(this PlayerComponentBundle player, long gold) =>
+        gold > 0 ? player.SendPacketAsync(player.TakeGold(gold)) : Task.CompletedTask;
+
+    public static async Task<bool> CanPayAsync(this PlayerComponentBundle player, long gold, IPacket? refusal = null)
+    {
+        if (player.Gold >= gold)
+        {
+            return true;
+        }
+
+        await player.SendPacketAsync(refusal ?? player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
+        return false;
+    }
+
+    public static async Task<bool> TrySpendGoldAsync(this PlayerComponentBundle player, long gold, IPacket? refusal = null)
+    {
+        if (!await player.CanPayAsync(gold, refusal))
+        {
+            return false;
+        }
+
+        await player.SpendGoldAsync(gold);
+        return true;
+    }
+}

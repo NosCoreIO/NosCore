@@ -103,8 +103,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public void TheChoicesAreAnsweredWithoutAnNpcDialog()
         {
-            Assert.IsFalse(World.Create<SaveTheWoundedCrusaderHandler>().RequiresNpc);
-            Assert.IsFalse(World.Create<RushTheWoundedCrusaderToTownHandler>().RequiresNpc);
+            Assert.AreEqual(NrunOrigin.Anywhere, World.Create<SaveTheWoundedCrusaderHandler>().Origin);
+            Assert.AreEqual(NrunOrigin.Anywhere, World.Create<RushTheWoundedCrusaderToTownHandler>().Origin);
         }
 
         [TestMethod]

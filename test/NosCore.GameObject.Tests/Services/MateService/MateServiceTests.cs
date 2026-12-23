@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.LoyaltyService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Ecs.Extensions;
@@ -71,7 +72,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             return new MateServiceImpl(dao.Object, new NpcMonsterCatalog(creatures.ToList()),
                 new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService()), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
-                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()), new LoyaltyService());
         }
 
         // The map packets come from the mate's entity, so the mate has to be out on a map.
@@ -276,6 +277,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual(26, packet.PositionX);
             Assert.AreEqual(50, packet.InNonPlayerSubPacket.NotNull().InAliveSubPacket.NotNull().Hp,
                 "the spawn carries health as a percentage, not as points");
+        }
+
+        [TestMethod]
+        public async Task AMateShowsItsOwnersSideOnlyInGlacernonAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
+            }, Creature(ChickenVNum, "Chicken", 157, 10));
+
+            var entity = await OutAsync((await service.LoadAsync(CharacterId))[0]);
+            entity.Faction = NosCore.Packets.Enumerations.FactionType.Demon;
+
+            Assert.AreEqual(InFactionType.None, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+            entity.MapInstance.IsAct4 = true;
+            Assert.AreEqual(InFactionType.Demon, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
         }
 
         [TestMethod]
@@ -485,6 +502,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsTrue(mate.MateTransportId >= 2000000);
             Assert.AreEqual(ChickenVNum, mate.NpcMonster.NpcMonsterVNum);
             Assert.AreEqual(15, mate.XpLoad, "a level 1 pet needs 15 experience in the recording");
+        }
+
+        [TestMethod]
+        public void AnAdoptedMateJoinsWithFullHpAndMpAtItsOwnLevel()
+        {
+            var service = Build(System.Array.Empty<MateDto>());
+
+            var mate = service.Adopt(
+                new MateDto { MateId = 9, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 90, Hp = 156, Mp = 10 },
+                Creature(ChickenVNum, "Chicken", 156, 10), System.Array.Empty<Mate>());
+
+            Assert.IsTrue(mate.MaxHp > 156, "a level 90 mate outgrows its kind's base HP");
+            Assert.AreEqual(mate.MaxHp, mate.Hp);
+            Assert.AreEqual(mate.MaxMp, mate.Mp);
         }
 
         private static NosCore.GameObject.Services.MateService.IPartnerSkillCatalog CardWithoutSkills()

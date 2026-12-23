@@ -34,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private const short Gloves = 3;
         private const short PlayerWeapon = 1;
         private const short HighLevelGloves = 4;
+        private const short ChampionGloves = 5;
         private const short MagicPartnerArmor = 996;
         private const short RangedPartnerCard = 4802;
 
@@ -80,6 +81,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 {
                     Type = NoscorePocketType.Equipment, VNum = HighLevelGloves, ItemType = ItemType.Fashion,
                     EquipmentSlot = EquipmentType.Gloves, LevelMinimum = 50
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = ChampionGloves, ItemType = ItemType.Fashion,
+                    EquipmentSlot = EquipmentType.Gloves, LevelMinimum = 25, IsHeroic = true
                 }
             });
             _partner = TestMates.Partner(_session.Character.CharacterId);
@@ -155,6 +161,20 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsNull(Worn(EquipmentType.Gloves));
             Assert.AreEqual(Game18NConstString.PartnerLevelInsufficient,
                 _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        [DataRow(1, 25, true)]
+        [DataRow(99, 24, false)]
+        public async Task ChampionGearGoesByTheOwnersChampionLevel(int partnerLevel, int championLevel, bool worn)
+        {
+            _partner.Level = (byte)partnerLevel;
+            _session.Character.HeroLevel = (byte)championLevel;
+            InEquipment(ChampionGloves, 0);
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+
+            Assert.AreEqual(worn, Worn(EquipmentType.Gloves) != null);
         }
 
         [TestMethod]

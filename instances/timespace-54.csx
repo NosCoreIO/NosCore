@@ -1,6 +1,6 @@
 public class TimeSpace54 : TimeSpaceScript
 {
-    public TimeSpace54() : base(54, "Le plan des Koarens")
+    public TimeSpace54() : base(54, LanguageKey.TIMESPACE_54_TITLE)
     {
         Levels(60, 99);
         Start(7, 13);

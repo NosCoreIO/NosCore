@@ -9,4 +9,7 @@ ignore:
   - "src/NosCore.WebApi/*"
   - "src/NosCore.Database/**/*"
   - "src/NosCore.Data/**/*"
-  - "test/**/*"
+  - "test/**/*"# A pull request runs only the test projects its change can affect; the others keep their last upload.
+flag_management:
+  default_rules:
+    carryforward: true

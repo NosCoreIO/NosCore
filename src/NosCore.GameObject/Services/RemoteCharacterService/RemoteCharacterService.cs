@@ -24,7 +24,8 @@ public interface IRemoteCharacterService
 {
     Task<bool> UpdateStatAsync(string characterName, UpdateStatActionType actionType, long value);
 
-    Task<bool> KickAsync(string? characterName);
+    // By account, because a character name is only unique on its own server.
+    Task<bool> KickAccountAsync(string accountName);
 
     Task<bool> SendGiftAsync(PlayerComponentBundle sender, string? characterName, short vnum, short amount, sbyte rare,
         byte upgrade);
@@ -49,9 +50,10 @@ public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHu
         return true;
     }
 
-    public async Task<bool> KickAsync(string? characterName)
+    public async Task<bool> KickAccountAsync(string accountName)
     {
-        var receiver = await FindAsync(characterName);
+        var subscribers = await pubSubHub.GetSubscribersAsync();
+        var receiver = subscribers.FirstOrDefault(x => x.Name == accountName && x.ConnectedCharacter != null);
         if (receiver?.ConnectedCharacter is not { } connected)
         {
             return false;

@@ -123,6 +123,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void TheSealedVesselShareCountsOutsideAnyInstance()
         {
             Assert.AreEqual(10, StatsWith(BCardEffect.IncreaseDamageVsSealed, 10, 5).SealedVesselDamagePercent);
+            Assert.AreEqual(10, StatsWith(BCardEffect.IncreaseDamageToSealed, 10).SealedVesselDamagePercent);
             Assert.AreEqual(10, StatsWith(BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters, 10, 5).SealedVesselDamagePercent);
             Assert.AreEqual(10, StatsWith(BCardEffect.AttackInSealedVesselsAndGlacernon, 10, 5).SealedVesselDamagePercent);
             Assert.AreEqual(-10, StatsWith(BCardEffect.AttackReducedInSealedVesselsAndGlacernon, 10, 5).SealedVesselDamagePercent);

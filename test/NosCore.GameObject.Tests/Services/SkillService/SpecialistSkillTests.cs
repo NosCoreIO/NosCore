@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Lifecycles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +12,6 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session = await World.CreateSessionAsync();
             _service = new NosCore.GameObject.Services.SkillService.SkillService(
                 DaoMock.Create<CharacterSkillDto, Guid>().Object, Catalog, new NosCore.GameObject.Services.SkillService.SkillCatalog(Catalog),
-                new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
                 World.Create<SkillCastService>());
         }
@@ -205,7 +205,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         {
             WearTheCard();
             _session.Character.SetQuicklistEntry(QSetType.Set, 1, 2, 1, 900);
-            _session.Character.UseSp = false;
+            _session.Character.TransformBack();
             _session.Character.Morph = 0;
 
             await _service.UnloadSpecialistSkillsAsync(_session.Character);
@@ -216,7 +216,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
         private void WearTheCard()
         {
-            _session.Character.UseSp = true;
+            _session.Character.Transform();
             _session.Character.Morph = MorphOfCard;
         }
 

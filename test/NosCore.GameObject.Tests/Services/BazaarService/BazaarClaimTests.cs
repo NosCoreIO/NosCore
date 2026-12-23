@@ -4,33 +4,27 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BazaarService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
-using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
-using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.Tests.Shared.BDD.Steps;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -38,10 +32,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
     public class BazaarClaimTests
     {
         private TestWorld World;
-        private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
-        private Mock<IItemGenerationService> ItemProvider;
+        private BazaarDesk Trade;
+        private Mock<IBazaarListingService> Listings;
         private ClientSession Session;
 
         [TestInitialize]
@@ -49,17 +42,12 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            BazaarHttpClient = new Mock<IBazaarHub>();
+            BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
-            ItemProvider = new Mock<IItemGenerationService>();
-            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.InventoryService, World.WorldConfiguration,
-                BazaarHttpClient.Object, DaoMock.Create<IItemInstanceDto?, Guid>().Object,
-                new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(BazaarHttpClient.Object, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object));
+            Listings = World.Freeze<Mock<IBazaarListingService>>();
+            Trade = World.Create<BazaarDesk>();
 
             var ownListing = new BazaarLink
             {
@@ -69,14 +57,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             };
             BazaarHttpClient.Setup(b => b.GetBazaar(0, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink>() { ownListing });
-            var sellerId = Session.Character.CharacterId;
-            BazaarHttpClient.Setup(b => b.ClaimBazaarAsync(It.IsAny<Guid>(), 0, sellerId)).ReturnsAsync(new BazaarClaim
-            {
-                Listing = ownListing.BazaarItem,
-                SoldAmount = 1,
-                Gold = 45,
-                Taxes = 5
-            });
+            var characterId = Session.Character.CharacterId;
+            Listings.Setup(b => b.CollectAsync(0, characterId))
+                .ReturnsAsync(new BazaarCollection(ownListing.BazaarItem, null, 1, 45, 5));
             BazaarHttpClient.Setup(b => b.GetBazaar(2, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink>() {new BazaarLink
                 {
@@ -85,10 +68,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                     ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 0 }
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(1, null, null, null, null, null, null, null, null)).ReturnsAsync(new List<BazaarLink>());
-            ItemProvider.Setup(s => s.Convert(It.IsAny<IItemInstanceDto>())).Returns(new ItemInstance(new Item() { VNum = 1012 })
-            {
-                Amount = 0, Item = new Item()
-            });
         }
 
         [TestMethod]
@@ -234,17 +213,18 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
                 .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            Listings.Setup(b => b.CollectAsync(3, It.IsAny<long>()))
+                .ReturnsAsync(new BazaarCollection(StockedListing().BazaarItem, World.GenerateItemProvider().Create(1012, 2), 0, 0, 0));
             InventoryIsFull();
 
             await RetrievingListing_Async(3);
 
             Assert.AreEqual(Game18NConstString.NotEnoughSpace, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
             TheFailureLineShouldShowTheListing();
-            BazaarHttpClient.Verify(b => b.ClaimBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
 
         [TestMethod]
-        public async Task AClaimTheMasterRefusesPaysNothing()
+        public async Task AClaimOfAChangedListingPaysNothing()
         {
             BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
                 .ReturnsAsync(new List<BazaarLink> { StockedListing() });
@@ -254,21 +234,6 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
             TheFailureLineShouldShowTheListing();
             Assert.AreEqual(gold, Session.Character.Gold);
-        }
-
-        [TestMethod]
-        public async Task AnUnreachableMasterIsCompensated()
-        {
-            BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
-                .ReturnsAsync(new List<BazaarLink> { StockedListing() });
-            BazaarHttpClient.Setup(b => b.ClaimBazaarAsync(It.IsAny<Guid>(), 3, It.IsAny<long>()))
-                .ThrowsAsync(new TimeoutException());
-            BazaarHttpClient.Setup(b => b.CompensateBazaarAsync(It.IsAny<Guid>())).ReturnsAsync(true);
-
-            await RetrievingListing_Async(3);
-
-            BazaarHttpClient.Verify(b => b.CompensateBazaarAsync(It.IsAny<Guid>()), Times.Once);
-            TheFailureLineShouldShowTheListing();
         }
     }
 }

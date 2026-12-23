@@ -36,18 +36,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice");
             await Harness.GiveAsync(player, box, 1, pocket: NoscorePocketType.Main);
-            var client = Harness.Client(player);
-            try
-            {
-                await client.EnterWorldAsync(player.Slot);
-            }
-            catch
-            {
-                await client.DisposeAsync();
-                throw;
-            }
-
-            return client;
+            return await Harness.EnterAsync(player);
         }
 
         private static Task OpenAsync(TestClient client) => client.SendAsync(new UseItemPacket

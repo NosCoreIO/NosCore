@@ -17,13 +17,10 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Ticks;
-using NosCore.GameObject.Map;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
-using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -38,13 +35,12 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 {
     public class MapInstanceGeneratorService(List<MapDto> maps, INpcMonsterCatalog npcMonsters,
             List<NpcTalkDto> npcTalks, List<ShopDto> shopDtos, List<ShopSkillDto> shopSkillDtos, ISkillCatalog skills, List<RecipeDto> recipeDtos, List<RecipeItemDto> recipeItemDtos,
-            IMapItemGenerationService mapItemGenerationService, IDao<MapNpcDto, int> mapNpcs,
+            IDao<MapNpcDto, int> mapNpcs,
             IDao<MapMonsterDto, int> mapMonsters, IDao<PortalDto, int> portalDao, IDao<ShopItemDto, int>? shopItems,
             ILoggerFactory loggerFactory, IMapInstanceRegistry mapInstanceRegistry,
             IMapInstanceAccessorService mapInstanceAccessorService,
             IClock clock, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IMapChangeService mapChangeService,
             ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IItemGenerationService itemProvider,
-            NosCore.GameObject.Services.BattleService.IRandomProvider random,
             List<MapTypeMapDto> mapTypeMaps,
             TimeProvider time,
             MapTickFactory ticks)
@@ -171,9 +167,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public MapInstance CreateMapInstance(Map.Map map, Guid guid, bool shopAllowed, MapInstanceType normalInstance)
         {
-            return new MapInstance(map, guid, shopAllowed, normalInstance, mapItemGenerationService,
+            return new MapInstance(map, guid, shopAllowed, normalInstance,
                 loggerFactory.CreateLogger<MapInstance>(), logLanguage, clock,
-                mapChangeService, sessionGroupFactory, sessionRegistry, random, ticks.Create(), time);
+                mapChangeService, sessionGroupFactory, sessionRegistry, ticks.Create(), time);
         }
 
         private async Task LoadPortalsAsync(MapInstance mapInstance, List<PortalDto> portals)

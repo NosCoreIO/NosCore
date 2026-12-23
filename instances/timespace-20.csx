@@ -1,6 +1,6 @@
 public class TimeSpace20 : TimeSpaceScript
 {
-    public TimeSpace20() : base(20, "Guards in Danger")
+    public TimeSpace20() : base(20, LanguageKey.TIMESPACE_20_TITLE)
     {
         Levels(30, 99);
         Start(11, 11);
