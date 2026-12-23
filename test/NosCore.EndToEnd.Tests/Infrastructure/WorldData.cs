@@ -175,6 +175,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SlowSkill = 210;
         public const short SlowSkillCastId = 2;
         public const short SlowSkillMp = 20;
+        public static readonly TimeSpan SlowSkillCooldown = TimeSpan.FromSeconds(30);
+        public static readonly TimeSpan SlowSkillCastTime = TimeSpan.FromMilliseconds(200);
 
         // A swordsman skill that uses up a bandage every time it is cast.
         public const short BandageSkill = 211;
@@ -414,6 +416,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short ChefSwing = 267;
         public const short ChefLevelTwoSkill = 268;
         private const byte ChefSkillClass = 33;
+        // A support skill aimed at a selected friend, the way Healing is.
+        public const short HealingSkill = 270;
+        public const short HealingSkillCastId = 34;
+        public const int HealingSkillHp = 50;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -507,6 +513,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PreyQuest = 600;
         public const short RaidBossQuest = 601;
 
+        // The same hunt, for a prize of seeds.
+        public const short PrizeQuest = 602;
+        private const short PrizeQuestReward = 602;
+        public const short PrizeSeeds = 4;
+
         // Hands out a score quest per button: the first for any level, the second only from level 50.
         private const short ScoreKeeperVNum = 1000;
         public const short ScoreKeeperDialog = 1000;
@@ -526,6 +537,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short FishermanQuest = 1200;
         // The fisherman also hands out a daily quest from a button that picks one of its quests.
         public const short FishermanDailyQuest = 1201;
+        // What the fisherman's named quest leads to.
+        public const short FishermanNextQuest = 1202;
+        // Done by talking to the fisherman with this many seeds in the bag.
+        public const short FishermanNeededQuest = 1203;
+        public const short FishermanNeededSeeds = 3;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
         // act4-ship script opens. The shipmaster in town takes passengers.
@@ -996,6 +1012,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 SkillVNum = ChefLevelTwoSkill, Name = "skill268", CastId = 1, SkillType = 1, Class = ChefSkillClass, UpgradeType = ChefLook,
                 LevelMinimum = 2, TargetType = 1, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
+            context.Add(new Skill
+            {
+                SkillVNum = HealingSkill, IsAdventurerSkill = true, Name = "skill270", CastId = HealingSkillCastId, SkillType = 1, Type = 1,
+                Range = 7, Cooldown = 6, Kind = SkillKind.Support, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new BCard
+            {
+                SkillVNum = HealingSkill, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 11, FirstData = HealingSkillHp
+            });
             context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
             context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
             context.Add(SelfSkill(SprintSkill, SprintSkillCastId));
@@ -1101,8 +1126,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { SkillVNum = WeakeningUpgrade, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = WeakeningCard });
             context.Add(new Skill
             {
-                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = 2,
-                Cooldown = 300, MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = (short)(SlowSkillCastTime.TotalMilliseconds / 100),
+                Cooldown = (short)(SlowSkillCooldown.TotalMilliseconds / 100), MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
 
             context.Add(new Item { VNum = Bandage, Name = "bandage", Type = NoscorePocketType.Etc, ItemType = ItemType.Magical, Effect = ItemEffectType.Bandage });
@@ -1232,9 +1257,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 NpcMonsterVNum = CasterVNum, Name = "caster", Level = 1, MaxHp = 1, RespawnTime = 6000, DamageMinimum = 1, DamageMaximum = 1,
                 Concentrate = 2000, BasicRange = 2, BasicCooldown = 5, IsHostile = true, NoticeRange = 3
             });
+            // Magical, so its blow never misses.
             context.Add(new Skill
             {
-                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 0, Range = 2, CastTime = 20,
+                SkillVNum = CasterSkill, Name = "skill290", CastId = 5, SkillType = 1, Type = 2, Range = 2, CastTime = 20,
                 Cooldown = 100, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             await context.SaveChangesAsync();
@@ -1815,6 +1841,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestLineId = RaidBossQuest, Title = "raidbossquest", Desc = "raidbossquest"
             });
             context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = RaidBossQuest, FirstData = 2049, SecondData = 2 });
+            context.Add(new Quest
+            {
+                QuestId = PrizeQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = PrizeQuest, Title = "prizequest", Desc = "prizequest"
+            });
+            context.Add(new QuestObjective { QuestObjectiveId = Guid.NewGuid(), QuestId = PrizeQuest, FirstData = PreyVNum, SecondData = 1 });
+            context.Add(new QuestReward
+            {
+                QuestRewardId = PrizeQuestReward, RewardType = QuestRewardType.EtcMainItem, Data = Seed, Amount = PrizeSeeds
+            });
+            context.Add(new QuestQuestReward { QuestId = PrizeQuest, QuestRewardId = PrizeQuestReward });
         }
 
         private static async Task SeedScoreKeeperAsync(NosCoreContext context)
@@ -1886,7 +1923,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Quest
             {
                 QuestId = FishermanQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
-                QuestLineId = FishermanQuest, Title = "fishermanquest", Desc = "fishermanquest"
+                QuestLineId = FishermanQuest, NextQuestId = FishermanNextQuest, Title = "fishermanquest", Desc = "fishermanquest"
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanNextQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanQuest, Title = "fishermannext", Desc = "fishermannext"
+            });
+            context.Add(new Quest
+            {
+                QuestId = FishermanNeededQuest, QuestType = QuestType.Needed, LevelMin = 1, LevelMax = 99,
+                QuestLineId = FishermanNeededQuest, Title = "fishermanneeded", Desc = "fishermanneeded"
+            });
+            context.Add(new QuestObjective
+            {
+                QuestObjectiveId = Guid.NewGuid(), QuestId = FishermanNeededQuest, FirstData = FishermanVNum, SecondData = Seed,
+                ThirdData = FishermanNeededSeeds
             });
             context.Add(new Quest
             {

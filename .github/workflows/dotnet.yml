@@ -50,6 +50,7 @@ env:
     RestartTests.APlayerOnAChannelThatCrashedCanEnterAnotherOne 57
     RestartTests.MaintenanceOutlastsAMasterRestart 33
     RestartTests.PlayersCanLogInAfterTheLoginServerRestarts 38
+    RestartTests.AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown 24
     RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 57
     RaidPlaythroughTests.CastraCanBePlayedToTheBoss 56
     RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 52

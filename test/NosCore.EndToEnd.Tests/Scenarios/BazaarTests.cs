@@ -606,5 +606,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(listed, Listed, "the listing confirmed");
             Assert.AreEqual(5, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount);
         }
+
+        [TestMethod]
+        public async Task AFullBagStillTakesWhatFillsAStackItHolds()
+        {
+            const short bagSlots = 48;
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await Harness.EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            var buyer = await AtTheBrokerAsync("Bob", 1000);
+            await Harness.GiveAsync(buyer, WorldData.Seed, 4);
+            for (short slot = 1; slot < bagSlots; slot++)
+            {
+                await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
+            }
+
+            await using var bob = await Harness.EnterAsync(buyer);
+            await OpenBazaarAsync(bob);
+            var id = await FindAsync(bob, seller.CharacterId);
+            var bought = bob.Mark();
+
+            await bob.SendAsync(Buy(id, 2, 100));
+
+            await bob.ExpectSinceAsync(bought, Bag(0, 6), "the two bought on top of the four held");
+            await bob.ExpectSinceAsync(bought, Gold(800), "Bob's gold after buying two");
+            Assert.AreEqual(6, await StoredSeedsAsync(buyer.CharacterId));
+            Assert.AreEqual(3, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount, "three are still for sale");
+        }
     }
 }

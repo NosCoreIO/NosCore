@@ -17,6 +17,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Inventory;
@@ -370,6 +371,34 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return await context.Set<InventoryItemInstance>().AsNoTracking()
                 .Where(i => i.CharacterId == characterId && i.ItemInstance.ItemVNum == WorldData.Seed)
                 .SumAsync(i => (int)i.ItemInstance.Amount);
+        }
+
+        // Nobody in a fight may trade, so the trade opens while the first blow is still being wound up.
+        [TestMethod]
+        public async Task ABlowOnATraderEndsTheTradeForBothSides()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 6, 11, c =>
+            {
+                c.Level = 90;
+                c.Gold = 1000;
+            });
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 7, 11);
+            var approached = alice.Mark();
+            await alice.WalkAsync(6, 8);
+            await alice.ExpectSinceAsync<CtPacket>(approached, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
+                && p.TargetId == alice.CharacterId, "the caster winding up its skill");
+            await OpenTradeAsync(alice, bob);
+            var offered = alice.Mark();
+            var bobOffered = bob.Mark();
+            await alice.SendAsync(new ExcListPacket { Gold = 400, BankGold = 0 });
+            await bob.ExpectAsync<ServerExcListPacket>(Offer(alice, 400), "Alice's offer");
+
+            await alice.ExpectSinceAsync<SuPacket>(offered, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Caster
+                && p.TargetId == alice.CharacterId && p.Damage > 0, "the blow");
+
+            await alice.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(bobOffered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
+            Assert.AreEqual(1000, (await Harness.StoredAsync(alice.CharacterId)).Gold, "Alice kept her gold");
         }
     }
 }
