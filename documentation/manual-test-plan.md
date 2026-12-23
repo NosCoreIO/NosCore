@@ -4837,6 +4837,8 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Send a gift: the receiver gets one parcel and the sender finds the gift in the sent box, not
       the receiver
 - [ ] Delete a parcel and a note from the post box: each disappears and stays gone after a relog
+- [ ] Get a note, use the Renaming Card and pick a new name: the note is still in the inbox, and deleting it
+      takes it off the list at once
 - [ ] Restart the master server with parcels waiting, then log in at once: every parcel is listed
 - [ ] With the main inventory full, stop the master server, then win an item that goes straight to the
       bag (an elite monster's loot, for one) and start the master server again: within a minute "A new
@@ -4961,6 +4963,8 @@ IconVNum = slot puts an inventory slot on it.
       sold part, rounded up (none with a medal), and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
 - [ ] After confirming that collection, a "Received" window names the item and shows its unit price,
       sold / listed quantity, sale fee and total
+- [ ] With the gold nearly at its limit, take back a listing nothing was sold from: the item returns; one whose
+      sales no longer fit answers with the maximum-gold line and stays listed
 - [ ] The seller collects a sold-out listing priced above 330 000: the gold received is the price
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
@@ -6042,6 +6046,8 @@ Same seeded family, with a third character outside it.
 Same seeded family, plus a second account whose character has no family, both on the
 same map.
 
+- [ ] Delete a family member's character: the others' family window counts one member less. Delete the head's:
+      the client says the family head cannot leave, and the character stays
 - [ ] `%Familyinvite <name>` from the head asks the other player whether to join the
       family; Confirm puts `Testers(Member)` under their name on both screens and every
       member reads `<name> has joined your family.`
