@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         : Game18NConstString.MissionContinueHalfHpMp,
                 });
 
-        public async Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
+        public async Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer)
         {
             run.StoodUp(player.CharacterId);
             await player.ReviveInPlaceAsync(percent: 50, livesLeft: (entrance.Definition?.Lives ?? 0) - _livesLost);

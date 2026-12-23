@@ -26,8 +26,11 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Wolverine;
@@ -67,6 +70,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _session.Character.PositionY = Gate.MapY;
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Level = 70;
+            _session.Character.Act4Points = 500;
             _session.Character.Family = new Family { FamilyId = 3 };
 
             var factionWar = World.Freeze<Mock<IFactionWarService>>();
@@ -89,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             _bus = World.Freeze<Mock<IMessageBus>>();
             var service = World.Create<Act4Raid>();
 
-            Assert.IsTrue(await service.UseGateAsync(_session));
+            Assert.IsTrue(await service.UseGateAsync(_session, confirmed: true));
             World.SessionRegistry.UpdateCharacter(_session.ConnectedChannel.Id, _session.Character.CharacterId, _room.MapInstanceId);
             _session.Character.MapInstance = World.GetBaseMap(0);
             _session.LastPackets.Clear();
@@ -179,20 +183,70 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
-        public async Task AFallenPlayerStandsUpFullyAfterTwentySeconds()
+        public async Task AFallenPlayerIsAskedToPayForTheRevival()
         {
-            _session.Character.Hp = 0;
-            _session.Character.IsAlive = false;
-            await _run.Host.PlayerDownAsync(_run, _session.Character);
+            await ThePlayerFallsWithAsync(1000);
 
-            World.Clock.AdvanceSeconds(19);
-            await _run.Host.HudTickAsync(_run);
+            PacketAssert.AreEqual(new DlgiPacket
+            {
+                YesPacket = new RevivalPacket { Type = RevivalType.InPlace },
+                NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
+                Question = Game18NConstString.AmountOfReputationNeededToRevive,
+                ArgumentType = 4,
+                Game18NArguments = { 1000 },
+            }, _session.LastPackets.OfType<DlgiPacket>().Single());
             Assert.IsFalse(_session.Character.IsAlive);
+        }
+
+        [TestMethod]
+        public async Task PayingStandsThePlayerUpOnTheSpot()
+        {
+            await ThePlayerFallsWithAsync(1200);
+
+            await _run.RevivalAnsweredAsync(_session.Character, RevivalType.InPlace);
+            await _run.RevivalAnsweredAsync(_session.Character, RevivalType.InPlace);
+
+            Assert.IsTrue(_session.Character.IsAlive);
+            Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
+            Assert.AreEqual(200, _session.Character.Act4Points);
+            VerifySentBack(Times.Never());
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoCannotPayLeavesTheRaid()
+        {
+            await ThePlayerFallsWithAsync(999);
+
+            await _run.RevivalAnsweredAsync(_session.Character, RevivalType.InPlace);
+
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughReputationToRevived));
+            Assert.AreEqual(999, _session.Character.Act4Points);
+            VerifySentBack(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoRefusesToPayLeavesTheRaid()
+        {
+            await ThePlayerFallsWithAsync(1000);
+
+            await _run.RevivalAnsweredAsync(_session.Character, RevivalType.AtSavePoint);
+
+            Assert.AreEqual(1000, _session.Character.Act4Points);
+            VerifySentBack(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task NoAnswerForThirtySecondsCountsAsARefusal()
+        {
+            await ThePlayerFallsWithAsync(1000);
+
+            World.Clock.AdvanceSeconds(29);
+            await _run.Host.HudTickAsync(_run);
+            VerifySentBack(Times.Never());
 
             World.Clock.AdvanceSeconds(1);
             await _run.Host.HudTickAsync(_run);
-            Assert.IsTrue(_session.Character.IsAlive);
-            Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
+            VerifySentBack(Times.Once());
         }
 
         [TestMethod]
@@ -247,6 +301,15 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
 
             Assert.IsTrue(_session.Character.IsAlive);
             VerifySentBack(Times.Once());
+        }
+
+        private Task ThePlayerFallsWithAsync(int points)
+        {
+            Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, World.GetBaseMap(0), _room, 1, 1));
+            _session.Character.Act4Points = points;
+            _session.Character.Hp = 0;
+            _session.Character.IsAlive = false;
+            return _run.PlayerDownAsync(_session.Character);
         }
 
         private void VerifySentBack(Times times)

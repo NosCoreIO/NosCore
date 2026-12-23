@@ -771,8 +771,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) => host.PlayerDownAsync(run, player);
 
-            public Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
-                host.RevivalAnsweredAsync(run, player);
+            public Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer) =>
+                host.RevivalAnsweredAsync(run, player, answer);
         }
     }
 }

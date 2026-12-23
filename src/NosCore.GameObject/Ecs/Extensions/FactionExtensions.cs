@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Extensions;
@@ -34,6 +35,20 @@ public static class FactionExtensions
         character.Act4Points = 0;
         character.Act4Kill = 0;
         character.Act4Dead = 0;
+    }
+
+    public static bool TrySpendContribution(this PlayerComponentBundle character, int points)
+    {
+        var spent = false;
+        character.Update((ref Act4RecordComponent record) =>
+        {
+            spent = record.Act4Points >= points;
+            if (spent)
+            {
+                record = record with { Act4Points = record.Act4Points - points };
+            }
+        });
+        return spent;
     }
 
     // A family member holds the family's Power of Protection. A family without one only takes it

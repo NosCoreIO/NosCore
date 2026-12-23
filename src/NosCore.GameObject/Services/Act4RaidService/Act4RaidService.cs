@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Algorithm.GlacernonWarService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
@@ -26,8 +27,10 @@ using NosCore.GameObject.Services.RaidService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -52,10 +55,11 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
         ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPenaltyService penaltyService, IItemDeliveryService itemDelivery) : IAct4RaidService, ISingletonService
+        IPenaltyService penaltyService, IItemDeliveryService itemDelivery, IGlacernonWarService war) : IAct4RaidService, ISingletonService
     {
         public const int Reputation = 10000;
         private const int GateReach = 2;
+        private static readonly Duration AnswerTimeout = Duration.FromTimeSpan(PlayerRevivalService.AnswerTimeout);
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
         private static readonly Duration UrgentFrom = Duration.FromMinutes(30);
         private static readonly Duration QuickWin = Duration.FromMinutes(10);
@@ -66,7 +70,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
         public static string Script(Act4RaidType raid) => $"act4-{raid.ToString().ToLowerInvariant()}";
 
-        public async Task<bool> UseGateAsync(ClientSession session)
+        public async Task<bool> UseGateAsync(ClientSession session, bool confirmed)
         {
             var character = session.Character;
             if (character.MapInstance is not { Kind.IsOpenWorld: true } map
@@ -98,10 +102,34 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 return true;
             }
 
+            if (character.Act4Points < war.RaidEntryCost)
+            {
+                await RefuseEntryAsync(character);
+                return true;
+            }
+
+            if (!confirmed)
+            {
+                await character.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new PreqPacket { Parameter = 1 },
+                    Question = Game18NConstString.ReputationPointsRequiredToEnter,
+                    ArgumentType = 4,
+                    Game18NArguments = { war.RaidEntryCost },
+                });
+                return true;
+            }
+
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
             if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, openedAt) is not { } room)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
+                return true;
+            }
+
+            if (!character.TrySpendContribution(war.RaidEntryCost))
+            {
+                await RefuseEntryAsync(character);
                 return true;
             }
 
@@ -115,6 +143,9 @@ namespace NosCore.GameObject.Services.Act4RaidService
             });
             return true;
         }
+
+        private static Task RefuseEntryAsync(PlayerComponentBundle character) =>
+            character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughContributionToEnterRaid));
 
         private async Task<IInstanceScript?> LoadScriptAsync(Act4RaidType raid)
         {
@@ -189,19 +220,68 @@ namespace NosCore.GameObject.Services.Act4RaidService
             });
         }
 
+        private Task AskToReviveAsync(PlayerComponentBundle player) => player.SendPacketAsync(new DlgiPacket
+        {
+            YesPacket = new RevivalPacket { Type = RevivalType.InPlace },
+            NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
+            Question = Game18NConstString.AmountOfReputationNeededToRevive,
+            ArgumentType = 4,
+            Game18NArguments = { war.RaidRevivalCost },
+        });
+
+        // Whoever does not pay for the revival is out of the raid.
+        private async Task AnswerRevivalAsync(RaidHost host, ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer)
+        {
+            if (!host.FellAt.TryRemove(player.CharacterId, out _))
+            {
+                return;
+            }
+
+            run.StoodUp(player.CharacterId);
+            if (answer == RevivalType.InPlace && player.TrySpendContribution(war.RaidRevivalCost))
+            {
+                await player.ReviveAsync(fully: true);
+                return;
+            }
+
+            if (Fallen(run, player.CharacterId) is not { } session)
+            {
+                return;
+            }
+
+            await ReturnAsync(session);
+            // The client drops the message when it changes map, so it follows the return.
+            if (answer == RevivalType.InPlace)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughReputationToRevived));
+            }
+        }
+
+        // An unanswered question counts as a no. Once the boss has fallen nobody pays any more.
         private async Task ReviveDueAsync(RaidHost host, ScriptedInstanceRun run)
         {
-            var now = clock.GetCurrentInstant();
-            foreach (var (characterId, at) in host.RevivesAt.Where(s => s.Value <= now).ToList())
+            var won = run.EndState == EndStateType.Success;
+            var due = clock.GetCurrentInstant() - (won ? ReviveDelay : AnswerTimeout);
+            foreach (var (characterId, _) in host.FellAt.Where(s => s.Value <= due).ToList())
             {
-                host.RevivesAt.TryRemove(characterId, out _);
-                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive) is { } session)
+                if (Fallen(run, characterId) is not { } session)
+                {
+                    host.FellAt.TryRemove(characterId, out _);
+                }
+                else if (!won)
+                {
+                    await AnswerRevivalAsync(host, run, session.Character, RevivalType.AtSavePoint);
+                }
+                else if (host.FellAt.TryRemove(characterId, out _))
                 {
                     run.StoodUp(characterId);
                     await session.Character.ReviveAsync(fully: true);
                 }
             }
         }
+
+        private static ClientSession? Fallen(ScriptedInstanceRun run, long characterId) => run.Players()
+            .FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId && !s.Character.IsAlive);
 
         private async Task ReturnAsync(ClientSession session)
         {
@@ -228,7 +308,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             public bool LostSomeone { get; private set; }
 
-            public ConcurrentDictionary<long, Instant> RevivesAt { get; } = new();
+            public ConcurrentDictionary<long, Instant> FellAt { get; } = new();
 
             public string Name => Script(Raid);
 
@@ -245,9 +325,12 @@ namespace NosCore.GameObject.Services.Act4RaidService
             public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
             {
                 LostSomeone = true;
-                RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
-                return Task.CompletedTask;
+                FellAt[player.CharacterId] = clock.GetCurrentInstant();
+                return service.AskToReviveAsync(player);
             }
+
+            public Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player, RevivalType answer) =>
+                service.AnswerRevivalAsync(this, run, player, answer);
 
             // A player down when the boss falls still stands up in time for the loot.
             public Task HudTickAsync(ScriptedInstanceRun run) =>
