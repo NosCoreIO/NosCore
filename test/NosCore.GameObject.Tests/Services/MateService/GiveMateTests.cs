@@ -59,7 +59,6 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var mate = Session.Character.Mates.Values.Single();
             Assert.AreEqual((PetVNum, MateType.Pet, true), ((short)mate.VNum, mate.MateType, mate.IsTeamMember));
             Assert.IsNotNull(mate.Entity);
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
         }
 
         [TestMethod]

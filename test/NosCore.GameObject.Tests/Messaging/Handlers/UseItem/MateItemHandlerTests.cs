@@ -391,18 +391,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task APetThatCannotBeDeletedIsKeptWithItsItemAsync()
-        {
-            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false));
-            Holding(TeacherItemEffectType.ReleasePet);
-
-            await UseOnAsync(pet);
-
-            Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
-            Assert.AreEqual(1, Remaining());
-        }
-
-        [TestMethod]
         public async Task APartnerWearingEquipmentCannotBeReleasedAsync()
         {
             var partner = Owned(TestMates.Partner(_session.Character.CharacterId, isTeamMember: false));

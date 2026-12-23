@@ -15,6 +15,7 @@ using NodaTime;
 using NodaTime.Testing;
 using NosCore.Core.Configuration;
 using NosCore.Dao;
+using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -31,6 +32,7 @@ using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.TransferService;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
@@ -46,8 +48,6 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using DbEquipmentOption = NosCore.Database.Entities.EquipmentOption;
-using DbInventoryItemInstance = NosCore.Database.Entities.InventoryItemInstance;
-using DbItemInstance = NosCore.Database.Entities.ItemInstance;
 
 namespace NosCore.GameObject.Tests.Services.ExchangeService
 {
@@ -115,7 +115,8 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
         {
-            var context = World.DbContextBuilder;
+            World.Inject<IDao<EquipmentOptionDto, Guid>>(new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(
+                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance));
             return new NosCore.GameObject.Services.TransferService.TransferService(World.InventoryService, 
                 Options.Create(new WorldConfiguration
                 {
@@ -127,10 +128,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                     MaxBankGoldAmount = 100_000_000_000
                 }),
                 NullLogger<NosCore.GameObject.Services.TransferService.TransferService>.Instance, World.LogLanguageLocalizer,
-                new DaoTransactionScope(context), World.CharacterDao, World.AccountDao,
-                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
-                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
-                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance));
+                World.Create<ISaveService>(), World.Create<GameObject.Services.ShellOptionService.ShellOptionService>());
         }
 
         [TestMethod]

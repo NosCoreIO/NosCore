@@ -100,7 +100,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(MateType.Partner, mate.MateType);
             Assert.AreEqual(53, mate.Level);
             Assert.AreEqual(0, Remaining());
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
             Assert.AreEqual(Game18NConstString.PartnerOutOfBead, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
         }
 
@@ -132,7 +131,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseOnAsync(pet, 1);
 
             Assert.IsFalse(_session.Character.Mates.ContainsKey(pet.MateTransportId));
-            Assert.AreEqual(0, World.MateDao.LoadAll().Count());
             Assert.AreEqual(MonsterVNum, bead.HoldingVNum);
             Assert.AreEqual(27, bead.SpLevel);
             Assert.AreEqual(3, bead.SpDamage);
@@ -257,7 +255,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             var released = _session.Character.Mates.Values.Single();
             Assert.AreEqual(4, released.StarRating);
-            Assert.AreEqual(4, World.MateDao.LoadAll().Single().StarRating);
         }
 
         [TestMethod]

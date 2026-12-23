@@ -80,11 +80,6 @@ namespace NosCore.GameObject.Services.CharacterService
                 character.Skills.TryRemove(classSkill, out _);
             }
 
-            // Emptying the list is not enough - the rows behind it survive, and the next login loads
-            // them straight back on top of the new class's. LearnClassSkillsAsync then grants what
-            // the job level allows, and the change has just put that back to 1, so it starts from
-            // the first skill.
-            await skillService.ForgetUnlearnableSkillsAsync(character);
             await skillService.LearnClassSkillsAsync(character);
 
             var itemsToAdd = worldConfiguration.Value.BasicEquipments.TryGetValue(classType.ToString(), out var byOrigin)

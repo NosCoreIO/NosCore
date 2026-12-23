@@ -18,7 +18,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -30,9 +29,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // The window a Tattoo Safeguard Scroll opens: the same upgrade as at the tattooist, with one scroll spent
 // on each attempt so that a major failure keeps the tattoo's level.
 [UsedImplicitly]
-public sealed class TattooSafeguardOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog, ISkillService skillService,
+public sealed class TattooSafeguardOperation(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(inventoryService, random, playerActionLog, skillService, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
+    : TattooUpgradeOperationBase(inventoryService, random, playerActionLog, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
 {
     private const byte ProtectedUpgradeMode = 3;
 

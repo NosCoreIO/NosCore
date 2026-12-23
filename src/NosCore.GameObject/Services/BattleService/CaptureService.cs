@@ -9,7 +9,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Algorithm.CaptureRateService;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
@@ -33,7 +32,7 @@ using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.BattleService
 {
-    public sealed class CaptureService(IDao<MateDto, long> mateDao, IMateService mateService,
+    public sealed class CaptureService(IMateService mateService,
         IGameEventDispatcher gameEvents, IClock clock, IRandomProvider random, IHeuristic distanceCalculator,
         IPartnerSkillCatalog partnerSkillCatalog, ICaptureRateService captureRateService) : ICaptureService
     {
@@ -146,7 +145,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var mate = mateService.Adopt(new MateDto
             {
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonster.NpcMonsterVNum,
@@ -157,15 +156,7 @@ namespace NosCore.GameObject.Services.BattleService
                 Hp = monster.NpcMonster.MaxHp,
                 Mp = monster.NpcMonster.MaxMp,
                 IsTeamMember = !owner.Mates.Values.Any(s => s.MateType == MateType.Pet && s.IsTeamMember)
-            });
-            if (row == null)
-            {
-                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
-                await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
-                return true;
-            }
-
-            var mate = mateService.Adopt(row, monster.NpcMonster, owner.Mates.Values);
+            }, monster.NpcMonster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
 
             await owner.SendPacketAsync(new CtlPacket

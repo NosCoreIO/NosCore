@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
@@ -35,9 +34,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Box)]
-    public sealed class NosMateBeadHandler(IDao<MateDto, long> mateDao, IMateService mateService,
+    public sealed class NosMateBeadHandler(IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
-        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random, IItemDeliveryService itemDelivery)
+        IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random)
     {
         private const byte PartnerSubType = 1;
         private const short NewMateLoyalty = 1000;
@@ -167,7 +166,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            var mate = mateService.Adopt(new MateDto
             {
                 CharacterId = owner.CharacterId,
                 VNum = (short)monster.NpcMonsterVNum,
@@ -180,14 +179,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
                 IsTeamMember = false
-            });
-            if (row == null)
-            {
-                await itemDelivery.ReturnConsumedAsync(owner, source, 1);
-                return;
-            }
-
-            var mate = mateService.Adopt(row, monster, owner.Mates.Values);
+            }, monster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
             await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);

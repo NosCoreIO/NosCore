@@ -31,15 +31,13 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // The roll both tattoo upgrade windows share: success raises the tattoo a level, a major failure lowers
 // it one unless a Tattoo Safeguard Scroll is spent on the attempt, and a failure leaves it. Nothing is
 // allowed while a skill is cooling down.
-public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog, ISkillService skillService,
+public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, IPlayerActionLogService playerActionLog,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
     : IUpgradeOperation
 {
     protected IInventoryService InventoryService { get; } = inventoryService;
 
     protected const byte SkillArgument = 5;
-
-    protected ISkillService SkillService => skillService;
 
     protected IItemCatalog ItemCatalog => itemCatalog;
 
@@ -90,7 +88,7 @@ public abstract class TattooUpgradeOperationBase(IInventoryService inventoryServ
             : majorFailure && safeguardVNum is null ? (byte)Math.Max(level - 1, 0)
             : level;
 
-        await skillService.SetTattooLevelAsync(tattoo, newLevel);
+        tattoo.Level = newLevel;
         var spent = materials.SelectMany(m => InventoryService.RemoveItemAmountByVNum(character, m.VNum, m.Amount)).ToList();
         if (safeguardVNum is { } scroll)
         {

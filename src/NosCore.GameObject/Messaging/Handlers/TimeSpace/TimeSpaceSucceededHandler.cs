@@ -22,8 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
     // Runs after the quests, so a clear that completes one has already restored dignity to the maximum and gains nothing on top.
     [UsedImplicitly]
     [GameEventOrder(1)]
-    public sealed class TimeSpaceSucceededHandler(IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao,
-        ILogger<TimeSpaceSucceededHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public sealed class TimeSpaceSucceededHandler
     {
         // A first clear has been seen giving its 100 only once, against several repeats giving 50.
         private const short FirstClearDignity = 100;
@@ -48,17 +47,6 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
 
             character.CompletedTimeSpaces = completed.Add(evt.InstanceId);
             await character.GainDignityAsync(FirstClearDignity);
-            var saved = await completedTimeSpaceDao.TryInsertOrUpdateAsync(new CompletedTimeSpaceDto
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = character.CharacterId,
-                TimeSpaceId = evt.InstanceId
-            });
-            if (saved == null)
-            {
-                logger.LogError(logLanguage[LogLanguageKey.COMPLETED_TIME_SPACE_NOT_SAVED], evt.InstanceId,
-                    character.CharacterId);
-            }
         }
     }
 }

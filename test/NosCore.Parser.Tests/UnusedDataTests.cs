@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -18,6 +17,7 @@ using NosCore.Data.Dto;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.PacketHandlers.Command;
+using NosCore.Tests.Shared;
 using VerifyMSTest;
 
 namespace NosCore.Parser.Tests
@@ -36,9 +36,6 @@ namespace NosCore.Parser.Tests
         private const string RuneEffects = "RuneEffectService.cs";
 
         private static readonly Assembly[] ServerAssemblies = [typeof(IBuffService).Assembly, typeof(HelpPacketHandler).Assembly];
-
-        private static readonly Dictionary<short, OpCode> OpCodesByValue = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Select(f => f.GetValue(null)).OfType<OpCode>().ToDictionary(o => o.Value);
 
         [TestMethod]
         public Task UnusedData()
@@ -97,37 +94,9 @@ namespace NosCore.Parser.Tests
             .SelectMany(a => a.GetTypes())
             .Where(t => t != typeof(GameObjectMapper) && t.DeclaringType != typeof(GameObjectMapper))
             .SelectMany(t => t.GetMethods(Declared).Cast<MethodBase>().Concat(t.GetConstructors(Declared)))
-            .SelectMany(MethodsCalledBy)
+            .SelectMany(MethodCalls.In)
             .Where(m => m.Name.StartsWith("get_", StringComparison.Ordinal) && typeof(IStaticDto).IsAssignableFrom(m.DeclaringType))
             .Select(m => (m.DeclaringType ?? typeof(object), m.Name["get_".Length..]))
             .ToHashSet();
-
-        // Calls and method handles, the latter being how a query's expression names a property.
-        private static IEnumerable<MethodBase> MethodsCalledBy(MethodBase method)
-        {
-            var body = method.GetMethodBody()?.GetILAsByteArray() ?? [];
-            var typeArguments = method.DeclaringType?.GetGenericArguments();
-            var methodArguments = method.IsGenericMethod ? method.GetGenericArguments() : null;
-            for (var at = 0; at < body.Length;)
-            {
-                var code = body[at] == 0xFE ? OpCodesByValue[(short)(0xFE00 | body[at + 1])] : OpCodesByValue[body[at]];
-                at += code.Size;
-                if (code.OperandType is OperandType.InlineMethod or OperandType.InlineTok
-                    && method.Module.ResolveMember(BitConverter.ToInt32(body, at), typeArguments, methodArguments) is MethodBase called)
-                {
-                    yield return called;
-                }
-
-                at += code.OperandType switch
-                {
-                    OperandType.InlineNone => 0,
-                    OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
-                    OperandType.InlineVar => 2,
-                    OperandType.InlineI8 or OperandType.InlineR => 8,
-                    OperandType.InlineSwitch => 4 + 4 * BitConverter.ToInt32(body, at),
-                    _ => 4
-                };
-            }
-        }
     }
 }

@@ -31,7 +31,6 @@ using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.UpgradeService;
 using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.Tests.Shared;
@@ -159,7 +158,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             await new Spec("Buying equipment keeps its options")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
                 .WhenAsync(TheBuyerBuysTheWeapon)
-                .ThenAsync(TheBuyersWeaponShouldHaveAnOptionOfValue_Async, 7)
+                .Then(TheBuyersWeaponShouldHaveAnOptionOfValue_, 7)
                 .ExecuteAsync();
         }
 
@@ -381,11 +380,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private void TheBuyerShouldHoldNoWeapon() =>
             Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == WeaponVNum));
 
-        private async Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value)
+        private void TheBuyersWeaponShouldHaveAnOptionOfValue_(int value)
         {
             var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
             Assert.AreNotEqual(_weaponId, weapon.ItemInstanceId);
-            Assert.AreEqual(value, (await _optionDao.Where(o => o.WearableInstanceId == weapon.ItemInstanceId).ToListAsync()).Single().Value);
+            Assert.AreEqual(value, ((IItemWithOptions)weapon.ItemInstance).EquipmentOptions.NotNull().Single().Value);
         }
 
         private Task TheOwnerOpensTheShop() =>

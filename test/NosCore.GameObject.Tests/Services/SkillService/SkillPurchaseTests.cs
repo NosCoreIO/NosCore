@@ -76,6 +76,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(20));
             Assert.AreEqual(100_000 - 480, _session.Character.Gold);
+            await _service.SaveAsync(_session.Character);
             Assert.AreEqual(1, _dao.Rows.Count(r => r.SkillVNum == 20));
             TheChatSaysASkillWasLearned();
         }
@@ -139,6 +140,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.BuyAsync(_session.Character, Advanced);
 
             CollectionAssert.AreEqual(new short[] { 21 }, _session.Character.Skills.Keys.Where(k => k < 200).ToList());
+            await _service.SaveAsync(_session.Character);
             CollectionAssert.AreEqual(new short[] { 21 }, _dao.Rows.Select(r => r.SkillVNum).ToList());
         }
 
@@ -218,20 +220,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 220));
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(220));
-        }
-
-        [TestMethod]
-        public async Task AFailedSaveKeepsTheBookTheGoldAndTheWeakerPassive()
-        {
-            Know(Beginner);
-            _dao.FailWrites = true;
-
-            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 21));
-            await _service.BuyAsync(_session.Character, Advanced);
-
-            Assert.IsTrue(_session.Character.Skills.ContainsKey(20));
-            Assert.IsFalse(_session.Character.Skills.ContainsKey(21));
-            Assert.AreEqual(100_000, _session.Character.Gold);
         }
 
         [TestMethod]
@@ -379,7 +367,6 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(311));
             Assert.IsTrue(_session.Character.Skills.ContainsKey(312));
-            CollectionAssert.AreEqual(new short[] { 312 }, _dao.Rows.Select(r => r.SkillVNum).ToList());
             Assert.AreEqual(100_000 - 2000, _session.Character.Gold);
         }
 

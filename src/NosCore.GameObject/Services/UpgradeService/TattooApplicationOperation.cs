@@ -90,10 +90,8 @@ public sealed class TattooApplicationOperation(IInventoryService inventoryServic
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients)];
         }
 
-        // Stored before anything is spent, and everything is spent before anything is sent: a failed
-        // write costs nothing and a failed send cannot leave the tattoo unpaid.
         var tattoo = designs[random.Next(0, designs.Count)];
-        await skillService.LearnTattooAsync(character, tattoo);
+        skillService.LearnTattoo(character, tattoo);
         var left = inventoryService.RemoveItemAmountFromInventory(character, 1, patternSlot.ItemInstanceId);
         var spent = materials.SelectMany(s => inventoryService.RemoveItemAmountByVNum(character, s.ItemVNum, s.Amount)).ToList();
         await character.SpendGoldAsync(cost.Gold);
