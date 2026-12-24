@@ -122,6 +122,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AMonsterThatOutlivesTheClearKeepsTheRoomOpenUntilItFalls()
+        {
+            await new Spec("A cleared room left with a called monster alive is open again, and its death fills the room in")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .AndAsync(TheMonsterOfRoom_IsKilled, 2)
+                .And(AMonsterIsCalledInRoom_, 2)
+                .WhenAsync(ThePlayerEntersRoom_, 3)
+                .Then(TheRunShouldBeShownRooms_, "3.10.1")
+                .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APartnerArrivingLaterSeesWhatTheRunCleared()
         {
             await new Spec("A party member entering later sees the cleared rooms filled in and the others open, and gets the map opened")
@@ -213,10 +229,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }]));
         }
 
+        private void AMonsterIsCalledInRoom_(int room) =>
+            _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, true, isHostile: true);
+
         private async Task TheMonsterOfRoom_IsKilled(int room)
         {
             ClearSent();
-            var monster = _rooms[room].EnumerateMonsters().Single();
+            var monster = _rooms[room].EnumerateMonsters().Single(m => m.IsAlive);
             monster.IsAlive = false;
             await _run.MonsterKilledAsync(_rooms[room].MapInstanceId, Grunt);
         }

@@ -230,6 +230,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
 
                 _killedByRoom[room.Value] = _killedByRoom.GetValueOrDefault(room.Value) + 1;
+                if (_cleared.Contains(room.Value))
+                {
+                    // Monsters called by other monsters can outlive the clear, and keep the room open until they fall.
+                    _pending.Add(() => IsUncleared(room.Value) ? Task.CompletedTask : ShowRoomAsync(room.Value, isUncleared: false));
+                }
+
                 Advance(ObjectiveKind.KillMonster, vNum);
                 _chain = isBonus && killerLevel != null ? _chain + 1 : 0;
                 if (!IsOver && killerLevel is { } level && scorer is { } scorerId
