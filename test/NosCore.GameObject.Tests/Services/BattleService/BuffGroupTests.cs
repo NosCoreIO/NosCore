@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
@@ -54,6 +55,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await ApplyAsync(Card(377, 428));
 
             CollectionAssert.AreEqual(new short[] { 377 }, Active());
+        }
+
+        [TestMethod]
+        [DataRow((byte)1, (short)66)]
+        [DataRow((byte)3, (short)7)]
+        [DataRow((byte)4, (short)7)]
+        public async Task ABadCardLeavesAStrongerOneOfItsFamilyInPlace(byte level, short expected)
+        {
+            await ApplyAsync(Card(66, 4, BuffType.Bad, 3));
+
+            await ApplyAsync(Card(7, 4, BuffType.Bad, level));
+
+            CollectionAssert.AreEqual(new[] { expected }, Active());
+        }
+
+        [TestMethod]
+        public async Task AWeakerGoodCardStillReplacesTheActiveOne()
+        {
+            await ApplyAsync(Card(4023, 4022, level: 11));
+
+            await ApplyAsync(Card(4022, 4022, level: 10));
+
+            CollectionAssert.AreEqual(new short[] { 4022 }, Active());
+        }
+
+        [TestMethod]
+        public async Task AWeakerBadCardLandsOnceTheStrongerOneHasRunOut()
+        {
+            await ApplyAsync(Card(66, 4, BuffType.Bad, 3));
+            World.Clock.Advance(Duration.FromSeconds(61));
+
+            await ApplyAsync(Card(7, 4, BuffType.Bad));
+
+            CollectionAssert.Contains(Active(), (short)7);
         }
 
         [TestMethod]

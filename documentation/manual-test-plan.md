@@ -3507,6 +3507,8 @@ the Amulet of Reinforcement worn with 3 uses, Teoman's upgrade tab).
       effect activated" appears, the blessing icon shows and the potion's icon disappears, since
       both cards are in Card.dat GROUP 86
 - [ ] Two buffs of different families (for example the EXP potion and a fairy booster) both stay
+- [ ] `$Buff 69` (Destroy Shield, level 4), then `$Buff 68` (Weaken Defence Power, level 2, same family) at once: the
+      first icon stays and the chat says nothing about the second. The other way round, the stronger one takes over
 
 ### Specialist card holder
 
