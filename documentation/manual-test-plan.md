@@ -5728,6 +5728,8 @@ party menu (the arrow above the party panel) and pick Return Spot.
       told who took it, and after logging out the member's point of return is the sharer's
 - [ ] A member cancels: they are told they refused, and the sharer is told who refused
 - [ ] A sharer with no point of return yet is told sharing is not possible and nobody is asked
+- [ ] A member leaves the party with the question still open, joins another party and then confirms: nothing
+      changes and nobody is told anything
 
 ### Group loot
 
@@ -6760,7 +6762,10 @@ each). The leader enters it and stays in the first room.
       members?" asks Yes or No
 - [ ] No opens the usual panel; START from it opens a run of the member's own
 - [ ] Yes takes two of the member's own Seeds of Power, says so in the chat and puts the member in
-      the leader's first room at the start coordinates, the room map showing the first room
+      the leader's first room within four cells of the start, on the leader's cell only by chance, the room map
+      showing the first room
+- [ ] The member leaves with the mission window's exit button before the start, walks back onto the stone and
+      answers Yes again: the room map, the mission window and its exit button are all there again
 - [ ] The member walks onto the first room's way out before the leader starts: "Cannot move
       before mission start." shows and the member does not move; no start question is asked
 - [ ] The leader takes the way out and answers Yes: the leader alone gets the opening talk, the
@@ -7204,6 +7209,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       clock; walking east into the second room opens NPC talk 6000
 - [ ] While that talk is open the time-space clock at the bottom left stands still, for up to 30 seconds; closing it
       with End Dialogue sets the clock counting down again from where it stopped
+- [ ] With a party member in the room, both read the talk: the clock stands still until the last of the two closes
+      it, and counts down again at that moment without jumping back later
 - [ ] In the third room a single monster stands next to a NosVille soldier; killing it brings the
       next one, four in all, and the last kill opens the east portal with "A door has opened."
 - [ ] Clearing the fourth room adds 100 seconds to the clock, and clearing the sixth adds 80
