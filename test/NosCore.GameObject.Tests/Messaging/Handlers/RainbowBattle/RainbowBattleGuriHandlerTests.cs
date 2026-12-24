@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.RainbowBattle
         [TestMethod]
         public async Task AFullRescueBarFreesThatTeammate()
         {
-            await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleUnfreeze, VisualId = 42 });
+            await SendAsync(new GuriPacket { Type = GuriPacketType.RainbowBattleUnfreeze, Argument = 42 });
 
             Field.Verify(s => s.CompleteRescueAsync(It.Is<PlayerComponentBundle>(p => IsThePlayer(p)), 42), Times.Once);
         }

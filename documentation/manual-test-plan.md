@@ -5884,6 +5884,8 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] Both players inside: each can target and hit the other, and the damage is half what the
       same skill does to a monster of similar defence
 - [ ] Two players in the same group cannot hit each other
+- [ ] In the Family Arena, two members of the same family cannot hit each other either, with or without a
+      group; in the Individual Arena they can
 - [ ] A player standing on the central platform can neither hit nor be hit
 - [ ] Bring one player to 0 HP: they fall and are asked "When you are revived, your HP and MP
       are fully restored and in PvP mode you are invincible for 5 seconds..."; no dignity or
@@ -8134,8 +8136,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       holds, "the red/blue team has earned N points" shows, and the score window updates
 - [ ] Players of the other team can be hit; teammates cannot
 - [ ] A character whose HP reaches zero is frozen where they stand with full HP for 20 seconds
-      ("Ice effect" message), cannot move, attack or be hit, and "X defeated N players." shows
-      for the one who got them
+      ("Ice effect" message), stands up in the ice after the fall, cannot move, attack or be hit,
+      and "X defeated N players." shows for the one who got them
 - [ ] Clicking a frozen teammate fills a 3-second bar, then "X freed Y from the ice." shows and the
       teammate moves again; left alone, they thaw after 20 seconds back at their base
 - [ ] The team window's leave button asks for confirmation; confirming sends the character back where
