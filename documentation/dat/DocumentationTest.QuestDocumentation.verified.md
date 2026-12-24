@@ -96,7 +96,7 @@ Rows 9000-9199 and 9400-9499 are family missions and achievements, read by Famil
 
 | DTO property | Type | Source | Description |
 |---|---|---|---|
-| IsDaily | Boolean | DailyQuests | No column says it: the quests whose title ends in (Daily) |
+| IsDaily | Boolean | DailyQuests | No column says it: the quests whose title ends in (Daily) or that a Daily Quests menu offers |
 | OfferedBy | Nullable`1 | DialogQuestOffers | NPC whose dialog hands the quest out |
 | OfferOption | Nullable`1 | DialogQuestOffers | Dialog option that hands it out |
 | QuestCardReward | ICollection`1 | QuestCardRewards | Cards the quest ends with, one picked at random |

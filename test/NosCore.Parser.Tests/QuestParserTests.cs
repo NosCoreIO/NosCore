@@ -218,7 +218,11 @@ namespace NosCore.Parser.Tests
         [DataRow((short)2210)]
         [DataRow((short)2226)]
         [DataRow((short)2235)]
-        public async Task QuestParser_SantaClausRequestIsDaily(short questId)
+        [DataRow((short)7533)]
+        [DataRow((short)7635)]
+        [DataRow((short)7690)]
+        [DataRow((short)7708)]
+        public async Task QuestParser_ADailyQuestWhoseTitleDoesNotSaySoIsDaily(short questId)
         {
             CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
 

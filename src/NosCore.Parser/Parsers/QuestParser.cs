@@ -57,7 +57,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.AutoFinish, chunk => chunk["VNUM"][0][3] == "1", [("VNUM", 0, 3)],
                     description: "1 on 259 quests, mostly dialog (12), time-space point (11) and time-space (7) quests; the server does not use it yet")
                 .Field(x => x.IsDaily, chunk => DailyQuests.Contains(Convert.ToInt16(chunk["VNUM"][0][1])),
-                    source: "DailyQuests", description: "No column says it: the quests whose title ends in (Daily)")
+                    source: "DailyQuests", description: "No column says it: the quests whose title ends in (Daily) or that a Daily Quests menu offers")
                 .Field(x => x.OfferedBy, chunk => DialogQuestOffers.OfferedBy(Convert.ToInt16(chunk["VNUM"][0][1])),
                     source: "DialogQuestOffers", description: "NPC whose dialog hands the quest out")
                 .Field(x => x.OfferOption, chunk => DialogQuestOffers.OfferOption(Convert.ToInt16(chunk["VNUM"][0][1])),

@@ -5621,6 +5621,9 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       "Already completing same quest type."
 - [ ] Finish the quest and ask again the same day: a yellow line says the daily quest is already done.
 - [ ] Below level 81 the NPC answers that your level is too low.
+- [ ] At level 92+, finish one of the quests under "Daily Quests" in the Act 8 town (such as "Food Shortage"): it can
+      be taken again the next day. So can Astaroth's "Defeat Lazekiel!", and Martas's crystal delivery (quest 7633, Olorun Village)
+      still ends with "The Magic of the Goddesses" and its raid seal the second time.
 - [ ] Fortune-Teller Nuki's Accept Quest (level 60+) and Malcolm Mix's daily (level 20+) hand out one
       of their quests the same way.
 
