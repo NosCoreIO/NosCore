@@ -371,6 +371,8 @@ same damage means only one of the two is being read.
 - [ ] A team pet or partner below max HP, with its owner standing out of combat, regains the owner's own standing
       amount every 2 seconds (MP every 4 seconds); with the owner sitting it regains 20
 - [ ] A mate that attacked or was hit, or whose owner attacked or was hit, in the last 4 seconds regains nothing
+- [ ] In the level 18 time-space (8), the guard's bar rises by 1 % every 2 seconds after the imps hit him, also
+      while he fights and after he joins you; a damaged monster stays at its HP however long you wait
 - [ ] Eating a meal (food, not a snack) while standing sits the character down and uses the meal up
 - [ ] A meal used on a mount says "You can only use HP and MP potions when mounted.", the rider stays
       mounted and the meal stays in the bag; a Wing of Return or a refiner does the same

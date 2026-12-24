@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using Arch.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Tests.Shared;
@@ -54,6 +56,56 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             World.Clock.Advance(Duration.FromSeconds(10));
             Assert.AreEqual(0, FindDue().Count);
         }
+
+        [TestMethod]
+        public void NpcsRegainAHundredthOfTheirHpEveryTwoSecondsAlsoWhileTheyAreHit()
+        {
+            var npc = SpawnNpc(3576);
+            npc.Hp = 1000;
+            RegenerateNpcs();
+
+            World.Clock.Advance(Duration.FromMilliseconds(1500));
+            RegenerateNpcs();
+            Assert.AreEqual(1000, npc.Hp);
+
+            npc.LastDamaged = World.Clock.GetCurrentInstant();
+            World.Clock.Advance(Duration.FromMilliseconds(500));
+            RegenerateNpcs();
+            Assert.AreEqual(1035, npc.Hp);
+
+            npc.Hp = 3570;
+            World.Clock.Advance(Duration.FromSeconds(2));
+            RegenerateNpcs();
+            Assert.AreEqual(3576, npc.Hp);
+        }
+
+        [TestMethod]
+        public void DeadNpcsAndMonstersRegainNothing()
+        {
+            var npc = SpawnNpc(1000);
+            npc.Hp = 0;
+            npc.IsAlive = false;
+            var map = _session.Character.MapInstance;
+            var monster = new MonsterComponentBundle(map.EcsWorld.CreateMonster(302, new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1000 }, map,
+                12, 14, 2, 12, 14, false, false, false), map.EcsWorld);
+            monster.Hp = 10;
+            RegenerateNpcs();
+            World.Clock.Advance(Duration.FromSeconds(2));
+            RegenerateNpcs();
+
+            Assert.AreEqual(0, npc.Hp);
+            Assert.AreEqual(10, monster.Hp);
+        }
+
+        private NpcComponentBundle SpawnNpc(int maxHp)
+        {
+            var map = _session.Character.MapInstance;
+            return new NpcComponentBundle(map.EcsWorld.CreateNpc(301, new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = maxHp }, map,
+                12, 14, 2, 12, 14, false, false, null, 0, 0, null), map.EcsWorld);
+        }
+
+        private void RegenerateNpcs() =>
+            _system.RegenerateNpcs(_session.Character.MapInstance.EcsWorld, World.Clock.GetCurrentInstant());
 
         private List<Entity> FindDue()
         {
