@@ -99,21 +99,29 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
 
     public int GaugeTokens => GaugePoints / SpecialistGaugeComponent.PointsPerToken;
 
-    // One bit per option at (option - 1), except the last two, which the client reads two bits higher.
-    // The mouse aim bit is set while the lock is off.
+    // The bits of the mouse aim lock and of the two mate revivals are set while the option is off.
     public double StatOption
     {
         get
         {
             var player = this;
             return Enum.GetValues<GopPacketType>()
-                .Where(option => player.GetOption(option) != (option == GopPacketType.MouseAimLock))
+                .Where(option => player.GetOption(option) != IsStatBitSetWhileOff(option))
                 .Sum(option => 1 << StatOptionBit(option));
         }
     }
 
-    private static int StatOptionBit(GopPacketType option) =>
-        option >= GopPacketType.ToggleCooldown ? (int)option + 1 : (int)option - 1;
+    private static bool IsStatBitSetWhileOff(GopPacketType option) => option is GopPacketType.PetAutoRelive
+        or GopPacketType.PartnerAutoRelive or GopPacketType.MouseAimLock;
+
+    private static int StatOptionBit(GopPacketType option) => option switch
+    {
+        GopPacketType.PetAutoRelive => 6,
+        GopPacketType.PartnerAutoRelive => 7,
+        GopPacketType.GroupSharing => 5,
+        >= GopPacketType.ToggleCooldown => (int)option + 1,
+        _ => (int)option - 1,
+    };
 
     public RegionType AccountLanguage => Account.Language;
 

@@ -4847,6 +4847,9 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
       partner and hits it, and its HP in the party panel drops
 - [ ] Order a pet at the Dander standing next to it: the Dander hits the pet back, and the blow
       that takes its last HP shows it falling rather than standing on at zero
+- [ ] The round button at the lower left of the pet's and of the partner's portrait is coloured while its revival after
+      death is on and grey while off. Each click switches it, only that one changes, and it is the same after a relog
+- [ ] Create a character: both revivals, the mouse aim lock and quick get up are on
 - [ ] With "Partner: revive after death" switched off in the game options, let the Dander knock
       the partner out: "NosMate dead: It has returned to your Miniland." shows, the seeds stay in
       the bag and the partner leaves the team panel
