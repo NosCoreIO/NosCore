@@ -26,6 +26,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Shop;
@@ -131,7 +132,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
 
             var shop = new FamilyShopService(Upgrades, new ItemCatalog(Items), new FamilyUpgradeService(), familyHub.Object, pubSubHub.Object, _familyService,
-                World.Create<BattleStatsProvider>());
+                World.Create<BattleStatsProvider>(), World.Create<ISaveService>());
             _shop = shop;
 
             var sessions = new[] { _head, _member };
@@ -141,7 +142,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var management = new FamilyManagementService(_familyService, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
-                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>());
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<ISaveService>());
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
                 management, World.Create<BattleStatsProvider>(), World.Create<GameObject.Services.FactionService.FactionService>());
 

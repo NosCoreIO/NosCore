@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -65,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var management = new FamilyManagementService(_familyService.Object, pubSubHub.Object, new FamilyExperienceService(),
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object, new FamilyUpgradeService(),
-                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>());
+                World.Create<GameObject.Services.ServicePriceService.ServicePriceCatalog>(), World.Create<ISaveService>());
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService.Object,
                 management, World.Create<BattleStatsProvider>(),
                 World.Create<GameObject.Services.FactionService.FactionService>());
