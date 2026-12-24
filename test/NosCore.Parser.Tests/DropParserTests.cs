@@ -131,6 +131,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(1086, MapTypeType.SunnyPlain, DisplayName = "Wild Sound Flower")]
+        [DataRow(2015, MapTypeType.MeadowOfMine, DisplayName = "Snack of the first fields")]
+        [DataRow(2118, MapTypeType.Act51, DisplayName = "Cooking ingredient of the desert")]
+        public async Task AMapWideItemDropsOnItsFields(int vnum, MapTypeType mapType)
+        {
+            await new DropParser(_dropDaoMock.Object).InsertDropAsync();
+
+            Assert.AreEqual(1, _savedDrops.Count(d => d.VNum == vnum && d.MapTypeId == mapType));
+        }
+
+        [TestMethod]
         public async Task NoMapRollsTheSameItemTwice()
         {
             await new DropParser(_dropDaoMock.Object).InsertDropAsync();
