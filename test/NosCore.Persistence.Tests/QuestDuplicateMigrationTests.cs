@@ -36,7 +36,7 @@ namespace NosCore.Persistence.Tests
         [TestInitialize]
         public async Task SetupAsync()
         {
-            _database = await PostgresDatabase.CreateEmptyAsync();
+            _database = await PostgresDatabase.CreateBeforeAsync(Migration);
             _context = _database.CreateContext();
             _migrator = _context.GetService<IMigrator>();
         }
@@ -55,17 +55,11 @@ namespace NosCore.Persistence.Tests
         public async Task ObjectivesAndPrizesImportedMoreThanOnceAreMergedIntoOne()
         {
             await new Spec("A quest whose objective and prize were imported three times keeps one of each, with the progress on them")
-                .GivenAsync(ADatabaseBeforeTheMigration)
-                .AndAsync(AQuestImportedThreeTimesWithProgressOnTwoCopies)
+                .GivenAsync(AQuestImportedThreeTimesWithProgressOnTwoCopies)
                 .WhenAsync(Migrating)
                 .ThenAsync(OneObjectiveAndOnePrizeRemain)
                 .AndAsync(TheHighestProgressPointsAtTheRemainingObjective)
                 .ExecuteAsync();
-        }
-
-        private Task ADatabaseBeforeTheMigration()
-        {
-            return _context.MigrateToBeforeAsync(Migration);
         }
 
         private async Task AQuestImportedThreeTimesWithProgressOnTwoCopies()

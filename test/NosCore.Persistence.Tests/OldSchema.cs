@@ -7,23 +7,15 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using NosCore.Database;
 using NosCore.Tests.Shared;
 
 namespace NosCore.Persistence.Tests
 {
-    // Puts a database back to an earlier migration and fills it there, where the model has columns the tables lack.
+    // Fills a database left at an earlier migration, where the model has columns the tables lack.
     internal static class OldSchema
     {
-        public static Task MigrateToBeforeAsync(this NosCoreContext context, string migration)
-        {
-            var migrations = context.Database.GetMigrations().ToList();
-            return context.GetService<IMigrator>().MigrateAsync(migrations[migrations.IndexOf(migration) - 1]);
-        }
-
         public static async Task InsertExistingColumnsAsync<T>(this NosCoreContext context, T row) where T : class
         {
             var entity = context.Model.FindEntityType(typeof(T)).NotNull();
