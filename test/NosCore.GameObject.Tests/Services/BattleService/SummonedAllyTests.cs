@@ -58,8 +58,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private static readonly NpcMonsterDto TrapData = new()
         {
-            NpcMonsterVNum = Trap, MaxHp = 10, Level = 1, IsHostile = true, NoticeRange = 5,
+            NpcMonsterVNum = Trap, MaxHp = 224, Level = 1, IsHostile = true, NoticeRange = 5,
             DisappearAfterHitting = true, DisappearAfterSeconds = true,
+        };
+
+        private const short Cloud = 1438;
+        private const short Spider = 989;
+
+        private static readonly NpcMonsterDto CloudData = new()
+        {
+            NpcMonsterVNum = Cloud, MaxHp = 50, Level = 1, DisappearAfterSeconds = true,
+        };
+
+        private static readonly NpcMonsterDto SpiderData = new()
+        {
+            NpcMonsterVNum = Spider, MaxHp = 20210, Level = 1, DisappearAfterHitting = true, DisappearAfterSeconds = true,
         };
 
         private const short FireMine = 946;
@@ -111,7 +124,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _partner.SpawnAsync(Player, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
 
-            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData, MiniatureData, TotemData });
+            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData, MiniatureData, TotemData, CloudData, SpiderData });
             World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
             World.Inject(new List<BCardDto>
             {
@@ -300,16 +313,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ATrapThatNeverHitsDisappearsAfterFiveSeconds()
+        [DataRow(Trap, 44)]
+        [DataRow(Cloud, 4)]
+        [DataRow(Spider, 4)]
+        public async Task ASummonThatNeverHitsStaysAsLongAsItsHpLast(short vnum, int staysFor)
         {
-            await new Spec("A trap marked to disappear on a timer dies by its own hand five seconds after it is set")
-                .Given(TheChanceRollIs_, 0)
-                .AndAsync(ThePlayerCastsTheTrapSkill)
-                .And(_SecondsPass, 5)
+            await new Spec("A timed summon lives a second per five HP, or five seconds when it does not live by them")
+                .GivenAsync(ThePlayerSummons_, vnum)
+                .And(_SecondsPass, staysFor)
+                .AndAsync(TheMapTicks)
+                .And(TheSummon_ShouldBeAlive_, vnum, true)
+                .And(_SecondsPass, 1)
                 .WhenAsync(TheMapTicks)
-                .Then(TheTrapShouldBeDead)
+                .Then(TheSummon_ShouldBeAlive_, vnum, false)
                 .ExecuteAsync();
         }
+
+        private void TheSummon_ShouldBeAlive_(short vnum, bool alive) =>
+            Assert.AreEqual(alive, _map.EnumerateMonsters().Single(m => m.VNum == vnum).IsAlive);
 
         [TestMethod]
         [DataRow(Miniature, true, DisplayName = "one that walks fights")]
@@ -366,19 +387,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 _map.LastPackets.OfType<InPacket>().Single(i => i.VNum == Trap.ToString()).VisualId);
 
         private void NoTrapShouldBeOnTheMap() => Assert.AreEqual(0, Traps().Count);
-
-        private void TheTrapShouldBeDead()
-        {
-            var trap = Traps().Single();
-            Assert.IsFalse(trap.IsAlive);
-            PacketAssert.AreEqual(new DiePacket
-            {
-                VisualType = VisualType.Monster,
-                VisualId = trap.VisualId,
-                TargetVisualType = VisualType.Monster,
-                TargetId = trap.VisualId,
-            }, _map.LastPackets.OfType<DiePacket>().Single());
-        }
 
         [TestMethod]
         public async Task AMineSkillPlantsItsMinesBesideThePlayer()

@@ -477,7 +477,7 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetIsAlive = true,
                 HpPercentage = BarPercentages.StruckHp(recipient.Hp, recipient.MaxHp, true),
                 Damage = 0,
-                HitMode = aroundCaster ? SuPacketHitMode.NoDamageFail : SuPacketHitMode.NoDamageSuccess,
+                HitMode = ReferenceEquals(recipient, origin) && skill.Kind != SkillKind.Support ? SuPacketHitMode.NoDamageFail : SuPacketHitMode.NoDamageSuccess,
                 TargetCurrentHp = recipient.Hp,
                 TargetMaxHp = recipient.MaxHp,
             });

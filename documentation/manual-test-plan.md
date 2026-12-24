@@ -1688,7 +1688,7 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 - [ ] Three Fire Mines (946) appear on or next to you when the cast ends
 - [ ] Each one runs at a monster, explodes on it and collapses; it never goes for you or another player
 - [ ] Target one: its window shows your level
-- [ ] A mine that finds nothing to hit collapses about five seconds after it appeared
+- [ ] A mine that finds nothing to hit collapses about 21 seconds after it appeared
 - [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
       mine's own data at your level, as the Mini-Infernos do
 
@@ -1697,10 +1697,10 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 As an Archer wearing Fire Cannoneer (911), stand among a few monsters, transform and cast Bomber (915).
 
 - [ ] A bomb (945) appears on or next to you when the cast ends, and it neither moves nor attacks
-- [ ] Cast Bomber again within five seconds: the fuse plays, the bomb blows up at once, every monster
+- [ ] Cast Bomber again within 40 seconds: the fuse plays, the bomb blows up at once, every monster
       within seven cells takes damage, and the bomb is gone
 - [ ] Cast Bomber a third time: a new bomb is planted
-- [ ] A bomb you leave alone collapses by itself about five seconds after it appeared, hurting nobody
+- [ ] A bomb you leave alone collapses by itself about 41 seconds after it appeared, hurting nobody
 
 ### Dark Clones — BCard type 80 subtype 1
 

@@ -185,13 +185,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ABuffOnTheCasterNamesNoCellAndNoAttackClass()
+        [DataRow(SkillKind.Support, SuPacketHitMode.NoDamageSuccess, DisplayName = "a support skill")]
+        [DataRow(SkillKind.Attack, SuPacketHitMode.NoDamageFail, DisplayName = "an attack skill, such as one that plants a bomb")]
+        public async Task ABuffOnTheCasterNamesNoCellAndNoAttackClass(SkillKind kind, SuPacketHitMode mode)
         {
-            _skill = Skill(Melee, SkillReach.SelfSkill, TargetHitType.SingleTargetHit);
+            _skill = Skill(Melee, SkillReach.SelfSkill, TargetHitType.SingleTargetHit) with { Kind = kind };
 
             Assert.IsTrue(await CastingOnAsync(_caster.Character));
 
-            PacketAssert.AreEqual(Blow(_caster.Character, SuPacketHitMode.NoDamageSuccess, damage: 0), LineOn(_caster.Character));
+            PacketAssert.AreEqual(Blow(_caster.Character, mode, damage: 0), LineOn(_caster.Character));
         }
 
         [TestMethod]
