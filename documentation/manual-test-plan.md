@@ -424,6 +424,7 @@ same damage means only one of the two is being read.
       changes with the upgrade
 - [ ] As a Martial Artist who knows "Increased Range" (1562), cast Shockwave (1533) from 8 cells away: it
       hits. Without the upgrade it only reaches 4 cells
+- [ ] Cast a ranged skill several times at a monster that is wandering away: every cast goes off, none is cancelled
 - [ ] As a Mage, cast Energy Bolt (260) before and after learning its upgrade 370: it is free without it and
       takes 5 MP with it
 - [ ] As a Mage, cast Energy Bolt (260) at one of two monsters standing on the same cell: both take a hit, and a

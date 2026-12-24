@@ -23,8 +23,11 @@ public static class SkillReach
     public const byte AllySkill = 2;
     public const byte GroundSkill = 3;
 
-    // The target may have stepped once between the click and the packet arriving.
+    // The caster may have stepped once between the click and the packet arriving.
     private const int LatencyCells = 1;
+
+    // The server knows a walking target's next cell while the client still draws it up to two cells behind.
+    private const int WalkingTargetCells = 2;
 
     // A skill without a range in its data is a melee one.
     private const int MeleeRange = 1;
@@ -35,15 +38,21 @@ public static class SkillReach
     public static bool IsInReach(byte targetType, byte range, short targetRange, int distance, byte targetArea = 0,
         int rangeBonus = 0)
     {
-        var reach = targetType is TargetedSkill or AllySkill ? Reach(range, rangeBonus) : targetRange;
-        return distance <= reach + LatencyCells + targetArea;
+        return targetType is TargetedSkill or AllySkill
+            ? IsTargetInReach(range, distance, targetArea, rangeBonus)
+            : distance <= targetRange + LatencyCells + targetArea;
     }
 
-    // For casts that name their targets or their cell whatever the skill's target type says:
-    // the cell of a ground skill, and each entity of a target list.
+    // For the cell a ground skill or a dash names.
+    public static bool IsCellInReach(byte range, int distance, int rangeBonus = 0)
+    {
+        return distance <= Reach(range, rangeBonus) + LatencyCells;
+    }
+
+    // For casts that name their targets whatever the skill's target type says, as each entity of a target list.
     public static bool IsTargetInReach(byte range, int distance, byte targetArea = 0, int rangeBonus = 0)
     {
-        return distance <= Reach(range, rangeBonus) + LatencyCells + targetArea;
+        return distance <= Reach(range, rangeBonus) + WalkingTargetCells + targetArea;
     }
 
     // An entity a client lists for a splash has to stand within the splash around the skill's target.
