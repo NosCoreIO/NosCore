@@ -71,6 +71,8 @@ public struct AttackProfile
                 break;
             case 1: // ranged
                 if (skill.UsesSecondaryWeapon) UseSecondary();
+                // A swordsman aims with the crossbow even when the skill strikes with the sword's damage.
+                else if (attacker.Class == CharacterClassType.Swordsman) ctx.MainHitRate = attacker.DistanceRate;
                 ctx.MonsterDefence = defender.DistanceDefence;
                 ctx.MonsterDodge = defender.DistanceDefenceDodge;
                 break;

@@ -80,6 +80,36 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)50, 100, 0.11, false)]
+        [DataRow((byte)50, 0, 0.29, true)]
+        [DataRow((byte)50, 0, 0.31, false)]
+        [DataRow((byte)60, 100, 0.29, true)]
+        [DataRow((byte)60, 100, 0.31, false)]
+        [DataRow((byte)99, 0, 0.61, false)]
+        public void APlayerMissesAMonsterByDodgeAndLevel(byte monsterLevel, int hitRate, double roll, bool misses)
+        {
+            var player = StatsBuilder.Default() with { IsPlayer = true, Level = 50, HitRate = hitRate, MinHit = 100, MaxHit = 100 };
+            var monster = StatsBuilder.Default() with { IsMonster = true, Level = monsterLevel, DefenceDodge = 100 };
+
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { roll, 1.0 }).Object).Calculate(player, monster, MeleeSkill);
+
+            Assert.AreEqual(misses, result.HitMode == SuPacketHitMode.Miss);
+        }
+
+        [TestMethod]
+        [DataRow(CharacterClassType.Swordsman, false)]
+        [DataRow(CharacterClassType.Archer, true)]
+        public void OnlyASwordsmanAimsRangedSkillsWithTheSecondWeapon(CharacterClassType cls, bool misses)
+        {
+            var player = StatsBuilder.Default() with { IsPlayer = true, Class = cls, Level = 50, HitRate = 0, DistanceRate = 200 };
+            var monster = StatsBuilder.Default() with { IsMonster = true, Level = 50, DistanceDefenceDodge = 200 };
+
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { 0.40, 1.0 }).Object).Calculate(player, monster, RangedSkill);
+
+            Assert.AreEqual(misses, result.HitMode == SuPacketHitMode.Miss);
+        }
+
+        [TestMethod]
         public void MageSkillsIgnoreDodge()
         {
             // Type 2 (magic) skill skips dodge entirely. Even with insane

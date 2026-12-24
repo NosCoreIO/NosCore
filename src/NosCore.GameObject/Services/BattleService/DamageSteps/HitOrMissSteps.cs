@@ -53,11 +53,13 @@ public sealed class IgnoredDefence(IRandomProvider random) : IDamageStep
     }
 }
 
-[Description("Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge.")]
-public sealed class Dodge(IRandomProvider random, IDodgeChanceService dodgeChance) : IDamageStep
+[Description("Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge, and against a monster one level against the other.")]
+public sealed class Dodge(IRandomProvider random, IDodgeChanceService dodgeChance, IMonsterMissChanceService monsterMissChance) : IDamageStep
 {
     public void Apply(DamageRoll roll) =>
-        MissRoll.Apply(random, roll, dodgeChance.GetDodgeChance(roll.Profile.MonsterDodge, roll.Profile.MainHitRate));
+        MissRoll.Apply(random, roll, roll.Defender.IsMonster
+            ? monsterMissChance.GetMissChance(roll.Profile.MonsterDodge, roll.Profile.MainHitRate, roll.Attacker.Level, roll.Defender.Level)
+            : dodgeChance.GetDodgeChance(roll.Profile.MonsterDodge, roll.Profile.MainHitRate));
 }
 
 [Description("Melee and ranged skills can miss, and always do when the attacker cannot hit: the attacker's guaranteed hit rolls first, then the target's guaranteed dodge, then hit rate against dodge and one level against the other.")]

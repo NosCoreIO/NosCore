@@ -445,6 +445,13 @@ same damage means only one of the two is being read.
 - [ ] Every hit on a Broken Seal takes a 30th of its bar, on a Guardian Stone a 50th
 - [ ] An ordinary Red Jelly outside Moritius still takes the damage you deal
 
+### Missing a monster
+
+- [ ] With a melee or ranged skill, hit a monster of your level or below whose dodge is under your hit
+      rate: about one blow in ten misses. One ten levels above you is missed 20 points more often, and
+      none more than six times in ten
+- [ ] As a Swordsman, a better crossbow makes every ranged skill miss less, a better sword does not
+
 ### Pets and partners hitting monsters
 
 - [ ] Let the same pet hit a level 44 monster and one of level 70 or more with about the same defence: the
