@@ -49,12 +49,12 @@ namespace NosCore.GameObject.Services.RaidService
         private readonly Dictionary<long, Instant> _revivesAt = [];
         private readonly Dictionary<long, Instant> _leavesAt = [];
         private short _lives;
-        private int _departures;
+        private int _disconnections;
 
         public IReadOnlyDictionary<long, int> Falls => _falls;
 
-        // The lives are the team's size when the raid started, less one for each fall and each member gone since.
-        private int LivesLeft => _lives - _falls.Where(f => !_helpers.Contains(f.Key)).Sum(f => f.Value) - _departures;
+        // The lives are the team's size when the raid started, less one for each fall and each lost connection since.
+        private int LivesLeft => _lives - _falls.Where(f => !_helpers.Contains(f.Key)).Sum(f => f.Value) - _disconnections;
 
         public string Name => $"raid {raid.ScriptedInstanceId}";
 
@@ -76,16 +76,17 @@ namespace NosCore.GameObject.Services.RaidService
             _lives = (short)(members.Count - _helpers.Count);
         }
 
-        // A member who leaves a raid under way takes one of the team's lives with them, as a fall does: in
-        // Erenia's trace the lives went from 10 to 9 when a member who had never fallen left.
-        public async Task DepartedAsync(ScriptedInstanceRun run, long characterId)
+        public Task LeftAsync(ScriptedInstanceRun run) => ShowCountersAsync(run, _ => true);
+
+        // A lost connection takes one of the team's lives, as a fall does; leaving on purpose takes none.
+        public async Task DisconnectedAsync(ScriptedInstanceRun run, long characterId)
         {
             if (_helpers.Contains(characterId))
             {
                 return;
             }
 
-            _departures++;
+            _disconnections++;
 
             // A third fall already took its life, and only takes the member out.
             if (LivesLeft < 0 && _falls.GetValueOrDefault(characterId) <= RevivesPerRun)

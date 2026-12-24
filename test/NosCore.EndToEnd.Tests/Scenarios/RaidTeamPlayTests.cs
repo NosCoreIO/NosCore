@@ -234,7 +234,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ALeaderWhoLeavesMidRaidIsSentBackAndTheTeamPlaysOnWithOneLifeLess()
+        public async Task ALeaderWhoLeavesMidRaidIsSentBackAndTheTeamPlaysOnWithAllItsLives()
         {
             await using var team = await TeamAtTheGateAsync("Deserter", WorldData.RaidTeamMinimum);
             var marks = await StartAsync(team);
@@ -249,7 +249,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the new leader named");
             foreach (var member in team.Clients.Skip(1))
             {
-                await LivesAsync(member, left[member], WorldData.RaidTeamMinimum - 1);
+                await LivesAsync(member, left[member], WorldData.RaidTeamMinimum);
             }
 
             var won = heir.Mark();

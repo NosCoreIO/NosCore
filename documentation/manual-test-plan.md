@@ -7777,7 +7777,8 @@ confirms "Do you want to create the raid map?".
 - [ ] Any member dies once more: every member sees the raid's failure banner at once. About 3 seconds later the
       fallen one reads that they died and left the team, and is outside the raid's gate with 1 HP; the others
       follow a second later with the HP they had. Nobody gets a box
-- [ ] With 0 lives left, a member leaves the raid instead: it ends the same way for the others
+- [ ] With 0 lives left, a member closes the client instead: it ends the same way for the others. One who leaves with
+      the exit button of the raid team panel costs no life, at 0 lives or before
 - [ ] A member above the raid's level range joins: the others read "As <name>'s level does not
       correspond to that of the raid, the player will not be included in the lives or rewards
       received.", and once the raid starts the panel counts one life fewer than the team has members
@@ -8054,7 +8055,8 @@ Erenia (2514) makes it quick.
       They come back to 160,165 once both Commanders fall or 15 seconds later, and those Commanders go
 - [ ] Each time, Erenia's bubble says "Hey, take this kiss of death. *Muah*" and each player sent says
       "The kiss of a goddess! Wow!" over their own head
-- [ ] A member who leaves or disconnects inside costs the team one life, as a fall does
+- [ ] A member who disconnects inside costs the team one life, as a fall does; one who leaves with the exit
+      button of the raid team panel costs none
 - [ ] Killing Erenia clears the hall, drops her loot and gold around where she fell, and every member still
       inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
 - [ ] Not verifiable yet: what ends the run when the red clock runs out

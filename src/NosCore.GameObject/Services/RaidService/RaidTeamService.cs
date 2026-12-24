@@ -281,9 +281,10 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            if (await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, true))
+            if (await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, true)
+                && team.RaidRun is { EndState: null, Host: RaidRunHost host } run)
             {
-                await LeftRunAsync(team, member.Character.CharacterId);
+                await host.LeftAsync(run);
             }
         }
 
@@ -300,7 +301,7 @@ namespace NosCore.GameObject.Services.RaidService
                 var team = member.Character.Group;
                 if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
                 {
-                    await LeftRunAsync(team, member.Player.SelectedCharacterId);
+                    await DisconnectedFromRunAsync(team, member.Player.SelectedCharacterId);
                 }
             }
             catch (InvalidOperationException) when (!member.HasPlayerEntity)
@@ -342,7 +343,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 await teamBroadcast.RefreshAsync(team);
-                await LeftRunAsync(team, characterId);
+                await DisconnectedFromRunAsync(team, characterId);
             }
         }
 
@@ -356,9 +357,9 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        private static Task LeftRunAsync(Group team, long characterId) =>
+        private static Task DisconnectedFromRunAsync(Group team, long characterId) =>
             team.RaidRun is { EndState: null, Host: RaidRunHost host } run
-                ? host.DepartedAsync(run, characterId)
+                ? host.DisconnectedAsync(run, characterId)
                 : Task.CompletedTask;
 
         public async Task KickAsync(ClientSession leader, long characterId, bool confirmed)
