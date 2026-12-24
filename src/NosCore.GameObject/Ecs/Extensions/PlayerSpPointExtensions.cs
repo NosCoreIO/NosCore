@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NodaTime;
@@ -19,10 +20,10 @@ public static class PlayerSpPointExtensions
             ? worldConfiguration.Value.MaxSpPoints : newValue;
     }
 
-    // Basic points come back in full each UTC day; additional points are never refilled.
+    // Basic points come back in full each day; additional points are never refilled.
     public static bool RefillSpPointsIfDue(this PlayerComponentBundle player, Instant now, IOptions<WorldConfiguration> worldConfiguration)
     {
-        if (player.SpPointsRefilledAt.InUtc().Date >= now.InUtc().Date)
+        if (ServerCalendar.Local.DayOf(player.SpPointsRefilledAt) >= ServerCalendar.Local.DayOf(now))
         {
             return false;
         }

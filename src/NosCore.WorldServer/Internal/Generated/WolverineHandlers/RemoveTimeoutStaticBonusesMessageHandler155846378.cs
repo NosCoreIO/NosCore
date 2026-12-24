@@ -24,13 +24,13 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var clock = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NodaTime.IClock>(serviceScope.ServiceProvider);
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
-            var inventoryService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.InventoryService.IInventoryService>(serviceScope.ServiceProvider);
+            var expiredBonusService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.InventoryService.IExpiredBonusService>(serviceScope.ServiceProvider);
             // The actual message body
             var removeTimeoutStaticBonusesMessage = (NosCore.GameObject.Messaging.ScheduledJobs.RemoveTimeoutStaticBonusesMessage)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.Messaging.ScheduledJobs.RemoveTimeoutStaticBonusesHandler");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.Messaging.ScheduledJobs.RemoveTimeoutStaticBonusesHandler");
-            var removeTimeoutStaticBonusesHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RemoveTimeoutStaticBonusesHandler(inventoryService, clock, sessionRegistry);
+            var removeTimeoutStaticBonusesHandler = new NosCore.GameObject.Messaging.ScheduledJobs.RemoveTimeoutStaticBonusesHandler(expiredBonusService, clock, sessionRegistry);
             
             // The actual message execution
             await removeTimeoutStaticBonusesHandler.Handle(removeTimeoutStaticBonusesMessage).ConfigureAwait(false);

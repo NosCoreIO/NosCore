@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Tests.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Dto;
@@ -16,8 +17,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
     [TestClass]
     public class FamilyQuestPeriodTests
     {
-        private static readonly Instant Yesterday = Instant.FromUtc(2026, 11, 12, 23, 0);
-        private static readonly Instant Today = Instant.FromUtc(2026, 11, 13, 1, 0);
+        private static readonly Instant Yesterday = ServerTime.At(2026, 11, 13, 1, 0);
+        private static readonly Instant Today = ServerTime.At(2026, 11, 13, 5, 1);
 
         private static FamilyQuestDto Quest(bool daily) => new()
         {
@@ -30,13 +31,23 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         };
 
         [TestMethod]
-        public void YesterdaysDailyMissionShowsAsNotStarted()
+        public void ADailyMissionDoneBeforeFiveShowsAsNotStartedAfterIt()
         {
             var current = FamilyQuestPeriod.Current(Quest(daily: true), Progress(), Today);
 
             Assert.AreEqual(0, current.Progress);
             Assert.IsNull(current.CompletedAt);
             Assert.AreEqual(3, current.TotalCompletions);
+        }
+
+        [TestMethod]
+        public void AnUnfinishedDailyMissionKeepsItsCount()
+        {
+            var progress = Progress();
+            progress.Progress = 4;
+            progress.CompletedAt = null;
+
+            Assert.AreEqual(4, FamilyQuestPeriod.Current(Quest(daily: true), progress, Today).Progress);
         }
 
         [TestMethod]
@@ -49,9 +60,22 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public void TodaysDailyMissionKeepsItsProgress()
+        public void TheFamilysDayGoesOnPastMidnight()
         {
-            Assert.IsFalse(FamilyQuestPeriod.HasExpired(Quest(daily: true), Progress(), Yesterday.Plus(Duration.FromMinutes(30))));
+            var progress = Progress();
+            progress.CompletedAt = progress.ProgressedAt = ServerTime.At(2026, 11, 12, 23, 0);
+
+            Assert.IsFalse(FamilyQuestPeriod.HasExpired(Quest(daily: true), progress, ServerTime.At(2026, 11, 13, 4, 59)));
+        }
+
+        [TestMethod]
+        public void SomethingEarnedBeforeTheMissionsLastDayComesTooLate()
+        {
+            var progress = Progress();
+            progress.ProgressedAt = Today;
+
+            Assert.IsTrue(FamilyQuestPeriod.IsOver(Quest(daily: true), progress, Yesterday));
+            Assert.IsFalse(FamilyQuestPeriod.IsOver(Quest(daily: true), progress, Today));
         }
     }
 }

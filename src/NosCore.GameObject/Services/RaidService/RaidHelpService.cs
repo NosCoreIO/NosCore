@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using System.Collections.Immutable;
 using NodaTime;
 using NosCore.GameObject.Ecs;
@@ -16,7 +17,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             var now = clock.GetCurrentInstant();
             var helps = player.RaidHelps ?? ImmutableDictionary<short, Instant>.Empty;
-            if (helps.TryGetValue(raidId, out var helpedAt) && helpedAt.InUtc().Date == now.InUtc().Date)
+            if (helps.TryGetValue(raidId, out var helpedAt) && ServerCalendar.Local.IsSameDay(helpedAt, now))
             {
                 return false;
             }

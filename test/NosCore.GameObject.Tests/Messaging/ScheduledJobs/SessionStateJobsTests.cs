@@ -20,6 +20,7 @@ using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -183,6 +184,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         private void TheExpiredBonusCleanupRuns()
         {
             World.Inject<IClock>(Clock);
+            World.Inject<IExpiredBonusService>(World.Create<ExpiredBonusService>());
             Job = World.Create<RemoveTimeoutStaticBonusesHandler>().Handle(new RemoveTimeoutStaticBonusesMessage());
         }
 

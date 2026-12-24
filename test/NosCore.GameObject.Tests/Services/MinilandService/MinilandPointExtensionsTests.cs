@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Tests.Shared;
 using NosCore.Algorithm.MinilandPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
@@ -24,7 +25,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         public void Setup()
         {
             _miniland = new MinilandDto();
-            _now = Instant.FromUtc(2026, 11, 8, 23, 30);
+            _now = ServerTime.At(2026, 11, 8, 23, 30);
         }
 
         [TestMethod]
@@ -49,9 +50,9 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
-        public void PointsAndDailyVisitsShouldResetAtMidnightUtc()
+        public void PointsAndDailyVisitsShouldResetAtMidnight()
         {
-            new Spec("Points and daily visits should reset at midnight UTC")
+            new Spec("Points and daily visits should reset at midnight")
                 .Given(PointsAreRefreshed)
                 .And(PointsAreSpentDownTo_, 300L)
                 .And(OwnerHadDailyVisits_, 4)

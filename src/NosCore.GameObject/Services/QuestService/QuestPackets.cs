@@ -34,6 +34,14 @@ public static class QuestPackets
         Enumerable.Range(0, Math.Max(SqstPacket.BlocksAtGameStart, SqstPacket.BlockOf(quests.Select(q => (int)q.QuestId).DefaultIfEmpty().Max()) + 1))
             .Select(block => visualEntity.GenerateCompletedQuests((byte)block, now));
 
+    // The blocks to send again once a new day has opened the daily quests done before it.
+    public static IEnumerable<SqstPacket> GenerateReopenedDailyQuests(this PlayerComponentBundle visualEntity, NodaTime.Instant now) =>
+        visualEntity.Quests.Values
+            .Where(q => q is { Quest.IsDaily: true, CompletedOn: not null } && !q.IsDoneAt(now))
+            .Select(q => SqstPacket.BlockOf(q.QuestId))
+            .Distinct()
+            .Select(block => visualEntity.GenerateCompletedQuests(block, now));
+
     // A group is the NPC's vnum, its map and the chapter's level, which the client's "search for new
     // quests" button reads back as a chat line. A taken chapter keeps its map and level under vnum -1.
     public static QnpcPacket GenerateQnpcPacket(this ScriptOfferDto offer, bool taken) => new()

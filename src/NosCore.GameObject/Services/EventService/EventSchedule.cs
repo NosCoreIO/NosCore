@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -36,13 +37,12 @@ namespace NosCore.GameObject.Services.EventService
                 return;
             }
 
-            var zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
             while (!stoppingToken.IsCancellationRequested)
             {
                 var now = clock.GetCurrentInstant();
-                var local = now.InZone(zone).LocalDateTime;
+                var local = ServerCalendar.Local.At(now);
                 var due = events
-                    .Select(e => (Event: e, Countdown: Countdown(e, local, zone)))
+                    .Select(e => (Event: e, Countdown: Countdown(e, local)))
                     .Where(e => e.Countdown != null)
                     .Select(e => (e.Event, Countdown: e.Countdown.GetValueOrDefault()))
                     .ToList();
@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Services.EventService
 
         private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
-        private Instant? Countdown(ScheduledEventConfiguration configuration, LocalDateTime now, DateTimeZone zone)
+        private Instant? Countdown(ScheduledEventConfiguration configuration, LocalDateTime now)
         {
             var countdown = eventService.CountdownLength(configuration.Type).ToTimeSpan();
             if (configuration.Gap is { } gap)
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Services.EventService
                     : null;
             }
 
-            return Start(configuration, now, countdown)?.InZoneLeniently(zone).ToInstant();
+            return Start(configuration, now, countdown) is { } start ? ServerCalendar.Local.ToInstant(start) : null;
         }
 
         // An event that follows its previous run: the countdown starts so the run begins Gap after

@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.Core.Time;
 using NodaTime;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -11,12 +12,6 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         private static readonly LocalTime Reset = new(5, 0);
 
-        public static Instant StartOf(Instant now)
-        {
-            var zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
-            var local = now.InZone(zone).LocalDateTime;
-            var day = local.TimeOfDay >= Reset ? local.Date : local.Date.PlusDays(-1);
-            return zone.AtLeniently(day + Reset).ToInstant();
-        }
+        public static Instant StartOf(Instant now) => ServerCalendar.Local.Last(Reset, now);
     }
 }

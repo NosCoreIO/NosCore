@@ -254,6 +254,7 @@ namespace NosCore.WorldServer
                     services.AddRecurringMessage<TickLandOfLifeMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<ResetMasterArenaMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<RefillSpecialistPointsMessage>(TimeSpan.FromMinutes(1));
+                    services.AddRecurringMessage<RestartFamilyMissionsMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<ResetGlacernonSeasonMessage>(TimeSpan.FromMinutes(1));
                     services.AddRecurringMessage<RefreshGroupBarsMessage>(TimeSpan.FromSeconds(2));
                     services.AddRecurringMessage<DrainSpecialistPointsMessage>(TimeSpan.FromSeconds(1));

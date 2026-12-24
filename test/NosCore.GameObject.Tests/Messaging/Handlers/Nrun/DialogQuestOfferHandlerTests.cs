@@ -73,6 +73,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.Clock.Reset(ServerTime.At(2026, 12, 2, 2, 0));
             Session = await World.CreateSessionAsync();
             QuestService = World.Freeze<Mock<IQuestService>>();
             Random = World.Freeze<Mock<IRandomProvider>>();
@@ -169,7 +170,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task TheNextDayTheNpcDrawsAgain()
         {
-            Holds(5905, World.Clock.GetCurrentInstant() - Duration.FromHours(25));
+            Holds(5905, World.Clock.GetCurrentInstant() - Duration.FromHours(3));
 
             await AskAsync();
 

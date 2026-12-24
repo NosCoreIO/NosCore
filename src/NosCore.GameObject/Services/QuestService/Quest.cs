@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Data.StaticEntities;
@@ -68,9 +69,9 @@ namespace NosCore.GameObject.Services.QuestService
 
         private static IEnumerable<int> SlotRange(bool secondary) => secondary ? Enumerable.Range(StorySlot + 1, 4) : Enumerable.Range(0, 5);
 
-        // A daily quest can be taken again once a day has passed, so it only counts as done until then.
+        // A daily quest can be taken again from the next server day, so it only counts as done until midnight.
         public bool IsDoneAt(NodaTime.Instant now) =>
-            CompletedOn is { } done && (!Quest.IsDaily || done.Plus(NodaTime.Duration.FromDays(1)) > now);
+            CompletedOn is { } done && (!Quest.IsDaily || ServerCalendar.Local.IsSameDay(done, now));
 
         public QstiPacket GenerateQstiPacket(bool showDialog)
         {

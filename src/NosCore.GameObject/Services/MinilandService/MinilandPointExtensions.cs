@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NosCore.Algorithm.MinilandPointService;
 using NodaTime;
 using System;
@@ -13,16 +14,11 @@ namespace NosCore.GameObject.Services.MinilandService
 {
     public static class MinilandPointExtensions
     {
-        public static Instant LastDailyReset(Instant now)
-        {
-            return now.InUtc().Date.AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
-        }
-
         // Points are not topped up: whatever is left at the reset is replaced by the daily allowance.
         // Returns the reputation the closed day's visits earned the owner, or null when no reset was due.
         public static long? RefreshDailyPoints(this MinilandDto miniland, Instant now, IMinilandPointService points)
         {
-            if (miniland.MinilandPointRefreshedAt >= LastDailyReset(now))
+            if (miniland.MinilandPointRefreshedAt >= ServerCalendar.Local.StartOfDay(now))
             {
                 return null;
             }

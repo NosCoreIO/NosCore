@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NosCore.Algorithm.GlacernonWarService;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
@@ -344,7 +345,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         _ => null,
     };
 
-    private static int MinutesUntilReset(Instant now) => (int)(GlacernonSeason.NextStart(now) - now).TotalMinutes;
+    private static int MinutesUntilReset(Instant now) => (int)(ServerCalendar.Local.StartOfNextMonth(now) - now).TotalMinutes;
 
     private sealed class Side(FactionType faction, MapSpotDto? camp,
         Game18NConstString guardianMessage, PortalType gateType)

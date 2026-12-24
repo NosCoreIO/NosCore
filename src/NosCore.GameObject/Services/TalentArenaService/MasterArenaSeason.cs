@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs;
@@ -14,18 +15,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
     // Master points and Arena of Masters entries are cleared when a new month begins.
     public static class MasterArenaSeason
     {
-        public static Instant StartOf(Instant now)
-        {
-            var today = now.InUtc().Date;
-            return new LocalDate(today.Year, today.Month, 1).AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
-        }
-
         public static bool IsMasterArenaResetDue(this CharacterDto character, Instant now) =>
-            character.MasterArenaResetAt < StartOf(now);
+            character.MasterArenaResetAt < ServerCalendar.Local.StartOfMonth(now);
 
         public static bool ResetMasterArenaIfDue(ref ArenaRecordComponent record, Instant now)
         {
-            if (record.MasterArenaResetAt >= StartOf(now))
+            if (record.MasterArenaResetAt >= ServerCalendar.Local.StartOfMonth(now))
             {
                 return false;
             }

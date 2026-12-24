@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
                 progress.Contributions.TryGetValue(quest.QuestId, out var contribution);
                 if (quest.OncePerMemberPerDay && (progress.CharacterId == null
-                    || contribution?.ContributedAt.InUtc().Date >= progress.Now.InUtc().Date))
+                    || contribution?.ContributedAt >= FamilyDay.StartOf(progress.Now)))
                 {
                     continue;
                 }

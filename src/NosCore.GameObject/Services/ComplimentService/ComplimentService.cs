@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using NodaTime;
 using NosCore.Algorithm.LevelRequirementService;
 using NosCore.Data.Enumerations.Map;
@@ -59,7 +60,7 @@ public sealed class ComplimentService(IClock clock, ISessionRegistry sessionRegi
             return new ComplimentTooSoon((long)Math.Ceiling((availableAt - now).TotalMinutes));
         }
 
-        if (character.Account.LastCompliment is { } last && last.InUtc().Date == now.InUtc().Date)
+        if (character.Account.LastCompliment is { } last && ServerCalendar.Local.IsSameDay(last, now))
         {
             return ComplimentOutcome.AlreadyComplimentedToday;
         }

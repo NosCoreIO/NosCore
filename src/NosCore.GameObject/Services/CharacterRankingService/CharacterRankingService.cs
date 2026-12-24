@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -34,7 +35,6 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
 
     private static readonly LocalTime RefreshTime = new(5, 0);
 
-    private readonly DateTimeZone _zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
     private Built? _built;
 
     public async Task<CharacterRankings> GetRankingsAsync() => (await CurrentAsync()).Rankings;
@@ -47,19 +47,12 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
     {
         var now = clock.GetCurrentInstant();
         var built = _built;
-        if (built == null || built.At < LastRefresh(now))
+        if (built == null || built.At < ServerCalendar.Local.Last(RefreshTime, now))
         {
             _built = built = await BuildAsync(now);
         }
 
         return built;
-    }
-
-    private Instant LastRefresh(Instant now)
-    {
-        var local = now.InZone(_zone).LocalDateTime;
-        var day = local.TimeOfDay >= RefreshTime ? local.Date : local.Date.PlusDays(-1);
-        return _zone.AtLeniently(day + RefreshTime).ToInstant();
     }
 
     private async Task<Built> BuildAsync(Instant now)
