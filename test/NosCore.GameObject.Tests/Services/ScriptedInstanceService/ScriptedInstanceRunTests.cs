@@ -2839,6 +2839,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARoomEmptiedBeforeItsClockRunsOutScoresOnceAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartRoomClock(1, TimeSpan.FromSeconds(60));
+                    r.At(TimeSpan.FromSeconds(60), over => over.StopRoomClock(1));
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)));
+                },
+                Cleared = (r, room) => r.StopRoomClock(room)
+            });
+            var player = await PlayerInFirstRoomAsync();
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            Assert.AreEqual(50, run.ScoreOf(player.Character.CharacterId));
+
+            World.Clock.AdvanceSeconds(60);
+            await run.TickAsync();
+
+            Assert.AreEqual(50, run.ScoreOf(player.Character.CharacterId));
+        }
+
+        [TestMethod]
         public async Task AMonstersOwnDeathStepRunsWhenItFallsAsync()
         {
             var run = Run(new Script

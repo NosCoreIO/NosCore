@@ -16,7 +16,8 @@ public sealed class StopRoomClockHandler : IScriptVerbHandler<StopRoomClockVerb>
 {
     public void Handle(ScriptedInstanceRun run, StopRoomClockVerb verb)
     {
-        if (run.RoomClocks.Remove(verb.Room, out var clock) && run.Elapsed >= clock.End)
+        // Packet traces pay the room as its clock stops, whether time ran out or its monsters fell first.
+        if (run.RoomClocks.Remove(verb.Room))
         {
             run.ScoreRoom(verb.Room);
         }
