@@ -18,7 +18,7 @@ public sealed class LeechEnemyMp : IBCardDrainEffect, IBCardPulseEffect
         var (attacker, target) = (context.Totals.Attacker, context.Totals.Target);
         if (context.Totals.Random.RollsPercent(context.Card.FirstData))
         {
-            var mp = Math.Max(0, Math.Min(context.Second, target.Mp));
+            var mp = Math.Max(0, Math.Min(context.Second, context.Totals.MpToTake));
             target.Mp -= mp;
             attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + mp);
         }

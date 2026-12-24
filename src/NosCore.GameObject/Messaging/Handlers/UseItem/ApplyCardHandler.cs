@@ -24,8 +24,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var item = evt.InventoryItem.ItemInstance.Item;
             var character = evt.ClientSession.Character;
-            if (!character.IsAlive
-                || cardCatalog.GetCard((short)item.EffectValue) is not { } card)
+            // Item.dat names the card in the BUFF row or in the effect value; 0 there means none, though a card 0 exists.
+            var granted = cardCatalog.GetItemCard(item.VNum)
+                ?? (item.EffectValue > 0 ? cardCatalog.GetCard((short)item.EffectValue) : null);
+            if (!character.IsAlive || granted is not { } card)
             {
                 return;
             }

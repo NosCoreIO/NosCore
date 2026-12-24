@@ -162,7 +162,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var hpBefore = (attacker.Hp, attacker.Mp, target.Hp, target.Mp);
-        var totals = new DrainTotals(attacker, target, random);
+        var totals = new DrainTotals(attacker, target, random, buffService.KeepsMp(target));
         foreach (var card in DrainSources(attacker, skillCards))
         {
             BCardEffectDispatch.ApplyDrain(new BCardLineContext<DrainTotals>(totals, card, attacker.Level));
@@ -178,7 +178,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             attacker.Mp = Math.Min(attacker.Mp, hpBefore.Item2);
         }
 
-        target.Mp = Math.Max(0, target.Mp - MpTakenByHit(attacker));
+        target.Mp -= Math.Min(totals.MpToTake, MpTakenByHit(attacker));
         if (hpBefore == (attacker.Hp, attacker.Mp, target.Hp, target.Mp))
         {
             return;

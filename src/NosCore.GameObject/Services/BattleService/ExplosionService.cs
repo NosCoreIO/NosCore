@@ -42,7 +42,8 @@ public sealed class ExplosionService(ITargetResolver targetResolver, IBattleStat
     public async Task ExplodeAsync(Explosion explosion)
     {
         foreach (var victim in explosion.Victims.Where(victim => victim.IsAlive
-            && !buffService.HasEffect(victim, BCardEffect.NoDefeatAndNoDamageNeverReceiveDamage)))
+            && !buffService.HasEffect(victim, BCardEffect.NoDefeatAndNoDamageNeverReceiveDamage)
+            && !buffService.KeepsHp(victim)))
         {
             // No trace shows an explosion that kills, so it leaves its victims at 1 HP.
             victim.Hp = Math.Max(1, victim.Hp - explosion.Damage);
