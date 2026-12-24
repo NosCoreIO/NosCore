@@ -261,7 +261,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (!accepted)
             {
-                await inviter.SendPacketAsync(inviter.GenerateSayi(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied,
+                await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied,
                     1, character.Name));
                 return true;
             }

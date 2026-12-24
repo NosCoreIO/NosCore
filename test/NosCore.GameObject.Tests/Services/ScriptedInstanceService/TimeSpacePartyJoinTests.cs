@@ -300,8 +300,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 _leader.LastPackets.OfType<SayiPacket>().Single(p => p.Message == message));
 
         private void TheLeaderShouldBeToldTheMemberDeclined() =>
-            PacketAssert.AreEqual(_leader.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied, 1, _member.Character.Name),
-                _leader.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.DeclinedAccompanied));
+            PacketAssert.AreEqual(_leader.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied, 1, _member.Character.Name),
+                _leader.LastPackets.OfType<Sayi2Packet>().Single());
 
         private void TheLeaderShouldReadThatNobodyIsOnline() =>
             Assert.AreEqual(Game18NConstString.PlayerIsNotLoggedIn, _leader.LastPackets.OfType<InfoiPacket>().Single().Message);
