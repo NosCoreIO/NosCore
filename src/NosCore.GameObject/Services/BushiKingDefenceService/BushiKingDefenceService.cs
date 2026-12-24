@@ -226,7 +226,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         public async Task SignUpAsync(ClientSession session)
         {
             if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || !Lobby.TrySignUp(session.Character.CharacterId, session))
+                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+                || !Lobby.TrySignUp(session.Character.CharacterId, session))
             {
                 return;
             }

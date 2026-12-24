@@ -3660,6 +3660,11 @@ The loa switch items (9578-9580, 9583-9585) get their effects from the parser to
       still cooling down, "Your skills need to be off cooldown before you can switch your loa or
       tattoo." shows and nothing is used
 
+### Bonus items running out
+
+- [ ] Set a NosMerchant Medal's `DateEnd` in `StaticBonus` to two hours and two minutes from now and log in: two
+      minutes later a red line names the medal and "2 hour(s)" left, and an hour after that "1 hour(s)"
+
 ### Medals of Honour
 
 - [ ] `$CreateItem 5899` and use it, confirming the client's "Use the item." box: a green
@@ -7639,11 +7644,12 @@ stands at the top of Jelly Entrance, 2510 at 20,5). "A starts" means A steps on 
 confirms "Do you want to create the raid map?".
 
 - [ ] A uses the seal: "You are the raid leader" appears, the seal is gone from the inventory
-- [ ] A uses a second seal: "already in a raid" appears and the seal stays
+- [ ] A uses a second seal: "Already Raid Leader." shows in green in the chat and the seal stays; a member of
+      A's team who uses one reads "Already member of the team."
 - [ ] A uses the Raid Seal of Hardcore Mother Cuby (13259) instead: "You are the raid leader" appears and
       the team is the Mother Cuby raid's. Winning it shows every player on the channel "A's team has
       completed the Mother Cuby hardcore raid." The run itself is the normal raid's for now
-- [ ] B in a party with C uses a seal: "Cannot form a team as a party member." appears, and a second seal used by a raid leader says "Already Raid Leader."
+- [ ] B in a party with C uses a seal: "Cannot form a team as a party member." shows in green in the chat and the seal stays
 - [ ] A invites B (the client sends `rd 1 <B>`): B is asked to join A's team; accepting puts B in it and
       A sees that B joined
 - [ ] B answers an invitation A never sent (e.g. from an old dialog): nothing happens
@@ -7711,8 +7717,8 @@ confirms "Do you want to create the raid map?".
       stays down for 20 seconds, then stands up with full HP and MP where they fell
 - [ ] B dies a second time: the message now says the next death takes B out of the raid, and B
       stands up again 20 seconds later
-- [ ] B dies a third time: "You have used all your lives." appears, B is back on the map they
-      started from with 1 HP and out of the team, and the raid goes on for the others
+- [ ] B dies a third time: B is back on the map they started from with 1 HP and out of the team, where
+      "You have used all your lives." opens in an information box, and the raid goes on for the others
 - [ ] Let the clock run out: the raid fails, nobody gets a box, the team is dissolved and
       everyone is sent back
 - [ ] With a new seal, A opens a team with B to E and starts. B presses the exit button inside
@@ -8212,7 +8218,10 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
       character plays its catch, the sheep falls and the ranking shows 5 points and one sheep more
 - [ ] For ten seconds after a catch nothing more can be caught, then the cursor works again
 - [ ] Clicking another player within two cells fells them: they lose 20 points (the score can go
-      below zero), the striker gains 20 and one kill, and both lines of the ranking change for everyone
+      below zero), the striker gains 20 and one kill and reads "The enemy is already
+      defeated.", and both lines of the ranking change for everyone
+- [ ] A member of a raid team who answers yes reads "You cannot register while you are in a raid team." and is
+      not taken in; the same holds for the Bushi King Defence and the Dodge Meteor
 - [ ] The fallen character reads that it revives in 20 seconds, cannot be struck again meanwhile, and
       20 seconds later stands on another cell with full HP, still a sheep, under Odin's Blessing
 - [ ] Four minutes after the catching opened "1 minute until the game ends." shows in the middle of the screen
@@ -8226,7 +8235,7 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
 - [ ] Stop the world server, move `sheep-farm.csx` out of `instances/`, start it again and run
       `$Event SheepFarm`: no question appears and the world server logs no error
 - [ ] Not verifiable yet: how many players a farm takes before a second one opens and whether too few call it off, whether members of one group can strike
-      each other, and the grey screen a fallen player's client is sent (`eff_ob`)
+      each other
 
 ### Bushi King Defence
 

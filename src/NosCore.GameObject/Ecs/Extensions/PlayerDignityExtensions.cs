@@ -46,6 +46,11 @@ public static class PlayerDignityExtensions
         var lost = (short)Math.Min(amount, Math.Max(0, player.Dignity - floor));
         if (lost == 0)
         {
+            if (amount > 0)
+            {
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.DignityMinimum));
+            }
+
             return;
         }
 

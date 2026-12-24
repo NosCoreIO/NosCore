@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             {
                 Items = new List<UmiSubPacket?>
                 {
-                    new() { ItemVNum = 1000, Time = 3 },
+                    new() { ItemVNum = 1000, Time = 2 },
                     new() { ItemVNum = 2000, Time = -1 }
                 }
             }, Session.LastPackets.OfType<UmiPacket>().Single());
@@ -88,6 +88,34 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
             PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RemainingTimeMinutes, 2, "1286", 50),
                 Session.LastPackets.OfType<SayiPacket>().Single());
             Assert.IsFalse(Session.LastPackets.OfType<UmiPacket>().Any(), "no bonus item, no umi");
+        }
+
+        [TestMethod]
+        [DataRow(121, 0)]
+        [DataRow(120, 2)]
+        [DataRow(119, 0)]
+        [DataRow(60, 1)]
+        [DataRow(59, 0)]
+        public async Task ABonusItemWarnsTwoHoursAndOneHourBeforeItRunsOutAsync(int minutesLeft, int hoursTold)
+        {
+            Session.Character.StaticBonusList.Add(new StaticBonusDto
+            {
+                CharacterId = Session.Character.CharacterId,
+                ItemVNum = 5061,
+                DateEnd = Clock.GetCurrentInstant().Plus(Duration.FromMinutes(minutesLeft)),
+                StaticBonusType = StaticBonusType.BazaarMedalGold
+            });
+
+            await World.Create<RemoveTimeoutStaticBonusesHandler>().Handle(new RemoveTimeoutStaticBonusesMessage());
+
+            if (hoursTold == 0)
+            {
+                Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
+                return;
+            }
+
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RemainingTimeHours, 2, "5061", hoursTold),
+                Session.LastPackets.OfType<SayiPacket>().Single());
         }
 
         [TestMethod]

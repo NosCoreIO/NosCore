@@ -16,7 +16,19 @@ namespace NosCore.GameObject.Ecs.Extensions
 {
     public static class TimedItemExtensions
     {
-        // The hours left on each bonus item in use (-1 for a permanent one), then a line with the
+        private static readonly Duration[] LastHours = [Duration.FromHours(2), Duration.FromHours(1)];
+
+        // Two hours and one hour before a bonus item runs out, asked once every period.
+        public static IEnumerable<IPacket> GenerateLastHoursWarnings(this PlayerComponentBundle player, Instant now, Duration period) =>
+            from bonus in player.StaticBonusList
+            where bonus.ItemVNum != null
+            let left = (bonus.DateEnd ?? Instant.MaxValue) - now
+            from mark in LastHours
+            where left <= mark && left > mark - period
+            select player.GenerateSayi(SayColorType.Red, Game18NConstString.RemainingTimeHours, 2,
+                bonus.ItemVNum.ToString() ?? "", (int)mark.TotalHours);
+
+        // The whole hours left on each bonus item in use (-1 for a permanent one), then a line with the
         // minutes left on each item buff still running.
         public static IEnumerable<IPacket> GenerateTimedItemReminders(this PlayerComponentBundle player, Instant now)
         {
@@ -25,7 +37,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 .Select(s => new UmiSubPacket
                 {
                     ItemVNum = s.ItemVNum ?? 0,
-                    Time = s.DateEnd is { } end ? (int)Math.Ceiling((end - now).TotalHours) : -1
+                    Time = s.DateEnd is { } end ? (int)(end - now).TotalHours : -1
                 })
                 .ToList<UmiSubPacket?>();
             if (items.Count > 0)

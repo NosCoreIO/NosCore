@@ -123,7 +123,8 @@ namespace NosCore.GameObject.Services.SheepFarmService
         public async Task SignUpAsync(ClientSession session)
         {
             if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true
-                || !session.Character.IsAlive || !Lobby.TrySignUp(session.Character.CharacterId, session))
+                || !session.Character.IsAlive || await session.RefusesRaidTeamAsync()
+                || !Lobby.TrySignUp(session.Character.CharacterId, session))
             {
                 return;
             }
@@ -478,6 +479,7 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
                         await FellAsync(run, victim, prey, player, now);
                         await CaughtAsync(run, player, hunter with { Score = hunter.Score + PlayerPoints, Kills = hunter.Kills + 1 }, now);
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Center, Game18NConstString.TheEnemyIsAlreadyDefeated));
                         break;
                 }
             }

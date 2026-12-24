@@ -169,6 +169,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsNotNull(say);
             Assert.AreEqual(SayColorType.Red, say.Type);
             Assert.AreEqual(amount, Convert.ToInt32(say.Game18NArguments.Single()));
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.DignityIncreases));
         }
 
         private void TheReputationBarShouldShowDignity_(short dignity)
