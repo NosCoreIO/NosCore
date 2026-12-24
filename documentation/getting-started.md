@@ -138,6 +138,7 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through
 [NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
+It writes `Successfully Loaded!` once it answers.
 
 It also serves the player action log (trades, shops, bazaar, drops, parcels, upgrades, warehouse
 moves and GM commands) to accounts of game master rank and above. Sign in, then send the token:

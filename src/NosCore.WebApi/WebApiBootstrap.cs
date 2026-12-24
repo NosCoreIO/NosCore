@@ -15,9 +15,11 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Core;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.WebApi.Authentication;
 using NosCore.Core.Encryption;
 using NosCore.Core.Hosting;
@@ -32,6 +34,7 @@ using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using System;
+using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
@@ -72,8 +75,9 @@ namespace NosCore.WebApi
             builder.Services.AddSingleton<JwtSigning>();
             builder.Services.ConfigureOptions<Authentication.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
-            // Sign-in is by token alone, so no key is made for cookies.
-            builder.Services.Configure<KeyManagementOptions>(o => o.AutoGenerateKeys = false);
+            // Sign-in is by token alone, so nothing here uses the cookie keys this service looks for at startup.
+            builder.Services.Remove(builder.Services.Single(s => s.ServiceType == typeof(IHostedService)
+                && s.ImplementationType?.Assembly == typeof(KeyManagementOptions).Assembly));
             builder.Services.AddAuthorization();
 
             builder.Host.UseNosCoreWolverine(conf,
@@ -107,6 +111,10 @@ namespace NosCore.WebApi
 
             app.MapControllers();
             app.MapHealthEndpoints();
+
+            var logger = app.Services.GetRequiredService<ILogger<WebApiBootstrap>>();
+            var logLanguage = app.Services.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>();
+            app.Lifetime.ApplicationStarted.Register(() => logger.LogInformation(logLanguage[LogLanguageKey.SUCCESSFULLY_LOADED]));
             return app;
         }
     }
