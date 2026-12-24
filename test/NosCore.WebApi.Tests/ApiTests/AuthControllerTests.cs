@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Dao.Interfaces;
 using NosCore.Dao;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -46,8 +47,42 @@ namespace NosCore.WebApi.Tests.ApiTests
             AuthCodeService = new AuthCodeService(World.Clock);
             Session = await World.CreateSessionAsync();
             Logger = new Mock<ILogger<AuthController>>();
-            Controller = new AuthController(new JwtSigning(), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer,
-               new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()), World.Clock);
+            Controller = CreateController(new AuthHub(AuthCodeService, new NosCore.GameObject.InterChannelCommunication.MasterClientList()));
+        }
+
+        private AuthController CreateController(IAuthHub authHub) =>
+            new(new JwtSigning(), World.AccountDao, Logger.Object, new Sha512Hasher(), World.LogLanguageLocalizer, authHub,
+                World.Create<IDaoTransactionScope>(), World.Clock);
+
+        [TestMethod]
+        public async Task ConnectUserKeepsWhatAPlaySessionSavedMeanwhile()
+        {
+            await new Spec("Connect user keeps what a play session saved while the password was being checked")
+                .Given(APlaySessionBanks_GoldDuringThePasswordCheck, 3000L)
+                .WhenAsync(UserConnectsWithValidCredentials)
+                .Then(SuccessShouldBeLogged)
+                .AndAsync(TheStoredBankShouldHold_Gold, 3000L)
+                .ExecuteAsync();
+        }
+
+        private void APlaySessionBanks_GoldDuringThePasswordCheck(long gold)
+        {
+            var authHub = new Mock<IAuthHub>();
+            authHub.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .Returns(async (string _, string _, bool matches) =>
+                {
+                    var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId)).NotNull();
+                    stored.BankMoney = gold;
+                    await World.AccountDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
+                    return matches;
+                });
+            Controller = CreateController(authHub.Object);
+        }
+
+        private async Task TheStoredBankShouldHold_Gold(long gold)
+        {
+            var stored = await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId);
+            Assert.AreEqual(gold, stored.NotNull().BankMoney);
         }
 
         [TestMethod]

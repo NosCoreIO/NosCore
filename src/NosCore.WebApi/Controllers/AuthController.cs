@@ -32,7 +32,7 @@ namespace NosCore.WebApi.Controllers
     [Route("api/[controller]")]
     public class AuthController(JwtSigning signing, IDao<AccountDto, long> accountDao,
             ILogger<AuthController> logger, IHasher hasher, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IAuthHub authHub, IClock clock)
+            IAuthHub authHub, IDaoTransactionScope transactionScope, IClock clock)
         : Controller
     {
         [AllowAnonymous]
@@ -61,9 +61,7 @@ namespace NosCore.WebApi.Controllers
                 return BadRequest(logLanguage[LogLanguageKey.MFA_INCORRECT]);
             }
 
-            account.Language = language;
-
-            if (await accountDao.TryInsertOrUpdateAsync(account) == null)
+            if (!await accountDao.TrySaveLanguageAsync(transactionScope, account.AccountId, language))
             {
                 return Problem();
             }
