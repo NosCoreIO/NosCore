@@ -173,6 +173,29 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
+        [DataRow(false, DisplayName = "The timer of a specialist skill goes with it")]
+        [DataRow(true, DisplayName = "The timer of a class skill used since on the same cast id stays")]
+        public async Task RemovingTheCardDropsTheTimersOfItsSkillsOnly(bool classSkillUsedSince)
+        {
+            var used = NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0);
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 99);
+            var specialist = _session.Character.Skills[901];
+            specialist.LastUse = used;
+            var castId = specialist.Skill.CastId;
+            _session.Character.Skills[1] = new CharacterSkill
+            {
+                SkillVNum = 1,
+                Skill = new SkillDto { SkillVNum = 1, Class = 1, CastId = castId },
+                LastUse = classSkillUsedSince ? used.Plus(NodaTime.Duration.FromSeconds(1)) : null
+            };
+            _session.Character.PendingResets[castId] = used.Plus(NodaTime.Duration.FromMinutes(1));
+
+            await _service.UnloadSpecialistSkillsAsync(_session.Character);
+
+            Assert.AreEqual(classSkillUsedSince, _session.Character.PendingResets.ContainsKey(castId));
+        }
+
+        [TestMethod]
         public async Task ClassSkillsSurviveTheTransformation()
         {
             _session.Character.Skills.TryAdd(200, new NosCore.GameObject.Services.BattleService.CharacterSkill
