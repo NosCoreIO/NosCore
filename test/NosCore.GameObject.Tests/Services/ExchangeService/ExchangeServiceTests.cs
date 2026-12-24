@@ -365,6 +365,20 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task APlayerWhoLeavesWhileTheTradeOpensDoesNotKeepThePartnerInIt()
+        {
+            (_sessionA.Character.Exchange, _sessionB.Character.Exchange) =
+                GameObject.Services.ExchangeService.ExchangeData.Pair(_sessionA.Character.VisualId, _sessionB.Character.VisualId);
+            var settlement = _sessionA.Character.Exchange?.Settlement;
+
+            var close = await ExchangeProvider.LeaveExchangeAsync(_sessionA.Character);
+
+            Assert.AreEqual(ExchangeResultType.Failure, close?.Type);
+            Assert.IsTrue(settlement?.Closed.Task.IsCompleted);
+            Assert.IsNull(_sessionB.Character.Exchange);
+        }
+
+        [TestMethod]
         public async Task ThePartnersCloseWaitsUntilTheyFinishTheirPacket()
         {
             // While B handles a packet, such as accepting another trade, the close of this one waits for it,
