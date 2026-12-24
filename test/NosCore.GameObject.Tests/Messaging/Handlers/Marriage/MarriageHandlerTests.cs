@@ -22,6 +22,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -49,6 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _proposer = await World.CreateSessionAsync();
             _beloved = await World.CreateSessionAsync();
             _proposerId = _proposer.Character.CharacterId;
@@ -209,6 +211,35 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             Assert.AreEqual(0, _proposer.Character.Inventory.CountItem(LetterVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SpouseSeparated));
+        }
+
+        [TestMethod]
+        public async Task TheLetterIsStoredAsUsedTogetherWithTheSeparation()
+        {
+            Marry();
+            var lettersWhenSeparating = -1;
+            _friendHub.Setup(s => s.SeparateAsync(_proposerId)).ReturnsAsync(() =>
+            {
+                lettersWhenSeparating = _proposer.Character.Inventory.CountItem(LetterVNum);
+                return _belovedId;
+            });
+
+            await SeparateAsync(Give(_proposer, LetterVNum, ItemEffectType.MarriageSeparation), 1);
+
+            Assert.AreEqual(0, lettersWhenSeparating);
+            Mock.Get(World.Create<ISaveService>()).Verify(s => s.SaveAsync(_proposer, It.IsAny<Func<Task<bool>>>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TheArrowIsStoredAsUsedBeforeTheBelovedIsAsked()
+        {
+            Befriend();
+            Mock.Get(World.Create<ISaveService>()).Setup(s => s.SaveAsync(_proposer, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+
+            await ProposeAsync(Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal), 2);
+
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
+            Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
         }
 
         [TestMethod]
