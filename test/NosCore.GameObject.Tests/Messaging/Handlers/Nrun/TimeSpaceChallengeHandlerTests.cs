@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -17,6 +18,7 @@ using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
@@ -94,6 +96,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await PressingTimeSpaceChallengeFor_(519);
 
             NoTimeSpaceShouldBeEntered();
+        }
+
+        [TestMethod]
+        public async Task APlayerInCombatEntersNoTimeSpace()
+        {
+            HoldingTheQuestFor_(TimeSpace);
+            Session.Character.LastDamaged = World.Clock.GetCurrentInstant();
+
+            await PressingTimeSpaceChallengeFor_(TimeSpace);
+
+            NoTimeSpaceShouldBeEntered();
+            Assert.AreEqual(Game18NConstString.CantEnterInCombat, Session.LastPackets.OfType<SayiPacket>().Single().Message);
         }
 
         [TestMethod]

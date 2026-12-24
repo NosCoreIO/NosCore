@@ -12,6 +12,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterRankingService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -24,7 +25,7 @@ using Character = NosCore.Data.WebApi.Character;
 namespace NosCore.PacketHandlers.Chat
 {
     public class HeroPacketHandler(ISerializer packetSerializer, IPubSubHub pubSubHub,
-            ICharacterRankingService characterRankingService)
+            ICharacterRankingService characterRankingService, IPenaltyService penaltyService)
         : PacketHandler<HeroPacket>, IWorldPacketHandler
     {
         private const int HeroPlaces = 3;
@@ -41,6 +42,11 @@ namespace NosCore.PacketHandlers.Chat
             if (characterRankingService.GetReputationPlace(character.CharacterId) is not <= HeroPlaces)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.OnlyTheTopThreePlayers));
+                return;
+            }
+
+            if (await penaltyService.RefuseMutedSpeakerAsync(session))
+            {
                 return;
             }
 

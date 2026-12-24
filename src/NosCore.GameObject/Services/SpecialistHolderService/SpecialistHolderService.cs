@@ -36,6 +36,7 @@ public sealed class SpecialistHolderService(IInventoryService inventoryService, 
         holder.Upgrade = card.Upgrade;
         holder.Design = card.Design;
         holder.BoundCharacterId = card.BoundCharacterId;
+        holder.ItemDeleteTime = card.ItemDeleteTime;
         holder.Xp = card.Xp;
         holder.SpLevel = card.SpLevel;
         holder.SpStoneUpgrade = card.SpStoneUpgrade;
@@ -83,6 +84,7 @@ public sealed class SpecialistHolderService(IInventoryService inventoryService, 
     {
         var card = (SpecialistInstance)itemProvider.Create(holder.HoldingVNum ?? throw new InvalidOperationException("The holder is empty."), 1, 0, holder.Upgrade, (byte)holder.Design);
         card.BoundCharacterId = holder.BoundCharacterId;
+        card.ItemDeleteTime = holder.ItemDeleteTime;
         card.Xp = holder.Xp;
         card.SpLevel = holder.SpLevel;
         card.SpStoneUpgrade = holder.SpStoneUpgrade;

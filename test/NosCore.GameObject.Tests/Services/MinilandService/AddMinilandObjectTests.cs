@@ -91,6 +91,18 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task AnObjectIsOnlyPlacedFromTheOwnersMiniland()
+        {
+            MinilandObjectExists();
+            MinilandIsLocked();
+            _session.Character.MapInstance = World.GetBaseMap(1);
+
+            await AddingMinilandObject();
+
+            Assert.IsFalse(_minilandProvider.IsInstalled(_session.Character.CharacterId, _minilandObject));
+        }
+
+        [TestMethod]
         public async Task PlacingAnObjectShowsTheMinigamePointsLeft()
         {
             MinilandObjectExists();

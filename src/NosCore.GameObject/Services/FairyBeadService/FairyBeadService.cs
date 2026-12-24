@@ -44,6 +44,7 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         bead.HoldingVNum = fairy.ItemVNum;
         bead.ElementRate = fairy.ElementRate;
         bead.BoundCharacterId = fairy.BoundCharacterId;
+        bead.ItemDeleteTime = fairy.ItemDeleteTime;
         bead.Upgrade = fairy.Upgrade;
         bead.IsOvercharged = fairy.IsOvercharged;
         bead.IsRestored = fairy.IsRestored;
@@ -57,6 +58,7 @@ public sealed class FairyBeadService(IInventoryService inventoryService, IItemGe
         var fairy = (WearableInstance)itemProvider.Create(bead.HoldingVNum ?? throw new InvalidOperationException("The bead is empty."), 1);
         fairy.ElementRate = bead.ElementRate;
         fairy.BoundCharacterId = bead.BoundCharacterId;
+        fairy.ItemDeleteTime = bead.ItemDeleteTime;
         fairy.Upgrade = bead.Upgrade;
         fairy.IsOvercharged = bead.IsOvercharged;
         fairy.IsRestored = bead.IsRestored;

@@ -31,6 +31,10 @@ using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.CharacterRankingService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.PacketHandlers.Mates;
+using NosCore.Packets.ClientPackets.Mates;
 
 namespace NosCore.PacketHandlers.Tests.Chat
 {
@@ -135,6 +139,30 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
             Assert.IsFalse(_listener.LastPackets.Any());
             World.PubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<IMessage>()), Times.Never);
+            IsToldTheMinutesLeft(30);
+        }
+
+        [TestMethod]
+        public async Task AMutedTopThreePlayerCannotUseTheHeroChat()
+        {
+            World.Freeze<Mock<ICharacterRankingService>>().Setup(s => s.GetReputationPlace(It.IsAny<long>())).Returns(1);
+            await MuteAsync(30);
+
+            await World.Create<HeroPacketHandler>().ExecuteAsync(new HeroPacket { Message = "hello" }, _speaker);
+
+            Assert.AreEqual(0, _relayed.Count);
+            IsToldTheMinutesLeft(30);
+        }
+
+        [TestMethod]
+        public async Task AMutedPlayerCannotTalkThroughAPet()
+        {
+            var mates = World.Freeze<Mock<IMateControlService>>();
+            await MuteAsync(30);
+
+            await World.Create<SayPPacketHandler>().ExecuteAsync(new SayPPacket { PetId = 11, Message = "hello" }, _speaker);
+
+            mates.VerifyNoOtherCalls();
             IsToldTheMinutesLeft(30);
         }
 

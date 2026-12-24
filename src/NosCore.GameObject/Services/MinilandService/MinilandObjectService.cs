@@ -37,6 +37,11 @@ namespace NosCore.GameObject.Services.MinilandService
     {
         public async Task AddAsync(ClientSession session, short slot, short x, short y)
         {
+            if (minilandProvider.GetMiniland(session.Character.CharacterId).MapInstanceId != session.Character.MapInstance.MapInstanceId)
+            {
+                return;
+            }
+
             var minilandobject =
                 session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Miniland);
             if (minilandobject == null)
