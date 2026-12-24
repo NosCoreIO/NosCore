@@ -82,14 +82,13 @@ namespace NosCore.Persistence.Tests
                 """);
             await context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
             await context.InsertExistingColumnsAsync(new Character { CharacterId = 1, AccountId = 1, MapId = 1, Name = "character" });
-            context.Add(new QuestReward { QuestRewardId = 4 });
+            await context.InsertExistingColumnsAsync(new QuestReward { QuestRewardId = 4 });
             foreach (var id in new[] { SecondCopy, Kept, FirstCopy })
             {
                 await context.InsertExistingColumnsAsync(new QuestObjective { QuestObjectiveId = id, QuestId = QuestId, FirstData = 350 });
-                context.Add(new QuestQuestReward { Id = Guid.NewGuid(), QuestId = QuestId, QuestRewardId = 4 });
+                await context.InsertExistingColumnsAsync(new QuestQuestReward { Id = Guid.NewGuid(), QuestId = QuestId, QuestRewardId = 4 });
             }
 
-            await context.SaveChangesAsync();
             await context.Database.ExecuteSqlAsync($"""
                 INSERT INTO "CharacterQuest" ("Id", "CharacterId", "QuestId")
                 VALUES ({CharacterQuestId}, 1, {QuestId})
