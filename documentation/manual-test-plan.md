@@ -4025,6 +4025,8 @@ Needs two characters who are friends, both online on the same channel.
       the letter is used, and the spouse is gone from both friend lists
 - [ ] Spouses group up: both get the Wedding icon in the static buff bar, and its tooltip reads
       "Increases experience points earned by 5%"
+- [ ] Press the travel icon beside your spouse in the friend list without any Wings of Friendship: the bar runs and you
+      appear next to them. With wings in the bag, none is used
 - [ ] A third player in the same group gets no icon
 - [ ] One spouse leaves the group, or the group breaks up: both icons go away
 - [ ] Use the separation letter while both are in one group: both icons go away

@@ -25,7 +25,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
-    // Argument 1 is the friend list's Go button; argument 2 comes back after the delay bar.
+    // Argument 1 is the friend list's Go button; argument 2 comes back after the delay bar. Spouses travel without wings.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.FriendshipWings)]
     public sealed class FriendshipWingsHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry,
@@ -46,16 +46,18 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var wings = character.Inventory.Values
-                .FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings);
-            if (wings == null)
+            var relation = (await friendHub.GetFriendsAsync(character.CharacterId)).FirstOrDefault(f => f.CharacterId == friendId)?.RelationType;
+            var needsWings = relation != CharacterRelationType.Spouse;
+            var wings = needsWings
+                ? character.Inventory.Values.FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings)
+                : null;
+            if (needsWings && wings == null)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoFriendshipWings));
                 return;
             }
 
-            var friends = await friendHub.GetFriendsAsync(character.CharacterId);
-            if (!friends.Any(f => f.CharacterId == friendId && f.RelationType == CharacterRelationType.Friend))
+            if (relation is not (CharacterRelationType.Friend or CharacterRelationType.Spouse))
             {
                 return;
             }
@@ -112,7 +114,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            await character.UseUpOneAsync(inventoryService, wings);
+            if (wings != null)
+            {
+                await character.UseUpOneAsync(inventoryService, wings);
+            }
+
             await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         }
     }

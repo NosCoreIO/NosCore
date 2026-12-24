@@ -115,6 +115,33 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task ASpouseIsReachedWithoutWings()
+        {
+            await new Spec("A married player travels to their spouse without any Wings of Friendship")
+                .Given(TheOtherCharacterIsTheSpouse)
+                .And(TheFriendIsOnThisChannel)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(TheDelayBarShouldTravelToTheFriend)
+                .And(ThePlayerShouldBeSentToTheFriend)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TravellingToTheSpouseKeepsTheWings()
+        {
+            await new Spec("Wings in the bag stay there when the player travels to their spouse")
+                .Given(CharacterHasWings)
+                .And(TheOtherCharacterIsTheSpouse)
+                .And(TheFriendIsOnThisChannel)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(ThePlayerShouldBeSentToTheFriend)
+                .And(WingsCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TravelWithoutTheBarIsIgnored()
         {
             await new Spec("A travel request the server never started a bar for does nothing")
@@ -331,13 +358,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void CanNotBeUsedHereShouldBeSaid() =>
             Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.CanNotBeUsedHere));
 
-        private void TheOtherCharacterIsAFriend()
+        private void TheOtherCharacterIsAFriend() => TheOtherCharacterIs(CharacterRelationType.Friend);
+
+        private void TheOtherCharacterIsTheSpouse() => TheOtherCharacterIs(CharacterRelationType.Spouse);
+
+        private void TheOtherCharacterIs(CharacterRelationType relation)
         {
             var selfId = _session.Character.CharacterId;
             var friendId = _friend.Character.CharacterId;
             _friendHub.Setup(s => s.GetFriendsAsync(selfId)).ReturnsAsync(new List<CharacterRelationStatus>
             {
-                new() { CharacterId = friendId, RelationType = CharacterRelationType.Friend, IsConnected = true }
+                new() { CharacterId = friendId, RelationType = relation, IsConnected = true }
             });
         }
 
