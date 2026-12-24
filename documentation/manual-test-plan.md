@@ -50,6 +50,7 @@ even when its packets are covered here.
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
 | Dialog buttons naming their quest: the Merling's Curse button hands out the quest it names | `NamedQuestButtonTests` |
 | The ship to Moritius: boarding from the dialog, the countdown and the landing | `MoritiusShipTests` |
+| The place of revival of Act 8: set at Captain Enrico, kept apart from the one of Act 1, reviving there after a death on another map of the act | `DragonveilRevivalTests` |
 | Protection scrolls: the menu a scroll opens away from an NPC, the protected upgrade spending the scroll or its event copy, none of it at the blacksmith | `UpgradeTests`, `GamblerTests` |
 | Pet food: Gourmet Pet Food eaten (its line and effects) before the pet levels up, and refused five levels under the owner | `PetTests` |
 
@@ -553,7 +554,7 @@ same damage means only one of the two is being read.
       Celestial Spire item 2407 takes the place of item 2410
 - [ ] After a re-parse, kill many monsters around Dragonveil (2701 to 2712): common loot such as item 1012 falls, and
       Dragon Gems (2630) now and then. In the Land of Life (2750 and 2751) souls (2283 to 2285), cellons (1023 to 1025),
-      Dragon Gems and Runic Dragon Powder (2660) fall too. On the Act 9 maps (264 to 283) and the Act 10 maps (293 to 307)
+      Dragon Gems and Runic Dragon Powder (2660) fall too. On the Act 9 maps (264 to 283) and the Act 10 maps (293 to 307, not 299)
       the common loot falls besides each monster's own items
 
 ### A monster's mana
