@@ -209,6 +209,10 @@ namespace NosCore.GameObject.Services.CharacterService
                         Slot = slot,
                         AccountId = accountId,
                         State = CharacterState.Active,
+                        PetAutoRelive = true,
+                        PartnerAutoRelive = true,
+                        MouseAimLock = true,
+                        QuickGetUp = true,
                         ServerId = _worldConfiguration.ServerId
                     };
                     // Everything is built before anything is written, and written in one transaction:

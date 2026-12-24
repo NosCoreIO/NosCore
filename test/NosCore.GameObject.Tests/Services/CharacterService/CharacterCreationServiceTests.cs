@@ -103,6 +103,15 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        public async Task ANewCharactersMatesReviveAfterDeath()
+        {
+            await new Spec("A new character starts with mate revival, the mouse aim lock and quick get up on")
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(OnlyTheFourStartingOptionsShouldBeOn)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task CreatingCharacterWithInvalidNameShouldFail()
         {
             await new Spec("Creating character with invalid name should fail")
@@ -322,6 +331,13 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
             Assert.AreEqual(mapId, character.MapId);
             Assert.IsTrue(Math.Abs(character.MapX - x) <= 3 && Math.Abs(character.MapY - y) <= 3);
+        }
+
+        private async Task OnlyTheFourStartingOptionsShouldBeOn()
+        {
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
+            Assert.IsTrue(character is { PetAutoRelive: true, PartnerAutoRelive: true, MouseAimLock: true, QuickGetUp: true });
+            Assert.IsFalse(character.GroupSharing || character.ExchangeBlocked || character.WhisperBlocked || character.HpBlocked);
         }
 
         private async Task CharacterShouldBeOnServer_(byte serverId)

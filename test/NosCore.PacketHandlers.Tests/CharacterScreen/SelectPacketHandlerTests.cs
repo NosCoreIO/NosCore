@@ -199,6 +199,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 | (1 << ((int)GopPacketType.WhisperBlocked - 1))
                 | (1 << ((int)GopPacketType.GroupRequestBlocked - 1))
                 | (1 << ((int)GopPacketType.MouseAimLock - 1))
+                | 0x40 | 0x80
                 | (1 << ((int)GopPacketType.HeroChatBlocked - 1))
                 | (1 << ((int)GopPacketType.EmoticonsBlocked - 1));
             Assert.AreEqual(expected, Session.Character.GenerateStat().Option);

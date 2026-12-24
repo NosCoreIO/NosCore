@@ -133,6 +133,19 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        [DataRow(GopPacketType.PetAutoRelive, true, false)]
+        [DataRow(GopPacketType.PetAutoRelive, false, true)]
+        [DataRow(GopPacketType.PartnerAutoRelive, true, false)]
+        [DataRow(GopPacketType.PartnerAutoRelive, false, true)]
+        public async Task AMatesRevivalSetsItsStatBitWhileOff(GopPacketType option, bool revives, bool bit)
+        {
+            await new Spec("The stat bit of a mate's revival after death is set while the revival is off")
+                .WhenAsync(SettingOption_To_, option, revives)
+                .Then(StatOptionBit_ShouldBe_, option, bit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LockingMouseAimClearsItsStatBit()
         {
             await new Spec("Locking the mouse aim clears its bit in the stat packet")
@@ -321,7 +334,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             {
                 var expected = !accepted.Contains(option);
                 Assert.AreEqual(expected, Session.Character.GetOption(option), option.ToString());
-                StatOptionBit_ShouldBe_(option, expected != (option == GopPacketType.MouseAimLock));
+                var setWhileOff = option is GopPacketType.PetAutoRelive or GopPacketType.PartnerAutoRelive
+                    or GopPacketType.MouseAimLock;
+                StatOptionBit_ShouldBe_(option, expected != setWhileOff);
             }
         }
 
@@ -392,6 +407,9 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Assert.IsNotNull(stat);
             var bit = option switch
             {
+                GopPacketType.GroupSharing => 0x20,
+                GopPacketType.PetAutoRelive => 0x40,
+                GopPacketType.PartnerAutoRelive => 0x80,
                 GopPacketType.ToggleCooldown => 0x80000,
                 GopPacketType.ToggleHp => 0x100000,
                 _ => 1 << ((int)option - 1),
