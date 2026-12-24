@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
@@ -13,6 +14,7 @@ using NosCore.Packets.ServerPackets.TimeSpaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
@@ -21,10 +23,20 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         private readonly HashSet<long> _shownRoomMap = [];
 
-        // A player's first room shows them every room and opens the map; a room found later is
-        // filled in for the whole run.
+        private readonly Dictionary<long, int> _standingIn = [];
+
+        // The room whose clear the script is answering.
+        private int? _clearing;
+
+        internal bool IsClearing(int room) => _clearing == room;
+
+        // Every room was entered and none still holds monsters; those taken away do not matter.
+        public bool EveryRoomCleared => _rooms.Keys.All(room => !IsUncleared(room));
+
+        // A player's first room shows them every room and opens the map. A room stays open on it until it is
+        // cleared, or until a player walks out of it with no monster left.
         // True when this is the player's first sight of the room map, which then still needs its window.
-        private bool DrawRoomMap(ClientSession session, int room, bool discovered)
+        private bool DrawRoomMap(ClientSession session, int room)
         {
             var rooms = _script.Definition.Rooms;
             if (rooms.FirstOrDefault(r => r.Key == room) is not { } current)
@@ -48,17 +60,20 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return false;
             }
 
-            var firstSight = _shownRoomMap.Add(session.Character.CharacterId);
+            var characterId = session.Character.CharacterId;
+            var firstSight = _shownRoomMap.Add(characterId);
             var packets = new List<IPacket>();
             if (firstSight)
             {
-                packets.AddRange(rooms.Select(GenerateRoom));
+                packets.AddRange(rooms.Select(r => GenerateRoom(r, IsUncleared(r.Key))));
             }
-            else if (discovered)
+
+            if (_standingIn.TryGetValue(characterId, out var left) && left != room)
             {
-                var found = GenerateRoom(current);
-                _pending.Add(() => BroadcastAsync(found));
+                _pending.Add(() => ShowRoomAsync(left, IsUncleared(left)));
             }
+
+            _standingIn[characterId] = room;
 
             packets.Add(new RsfpPacket { MapX = current.IndexX, MapY = current.IndexY });
             _pending.Add(() => session.SendPacketsAsync(packets));
@@ -78,11 +93,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             };
         }
 
-        private RsfnPacket GenerateRoom(InstanceRoom room) => new()
+        private bool IsUncleared(int room) => !_visited.Contains(room)
+            || _rooms[room].EnumerateMonsters().Any(m => m.IsAlive && m.ControllingCharacterId() == null);
+
+        private Task ShowRoomAsync(int room, bool isUncleared) =>
+            _host.DrawsRoomMap && _script.Definition.Rooms.FirstOrDefault(r => r.Key == room) is { } shown
+                ? BroadcastAsync(GenerateRoom(shown, isUncleared))
+                : Task.CompletedTask;
+
+        private static RsfnPacket GenerateRoom(InstanceRoom room, bool isUncleared) => new()
         {
             MapIndexX = room.IndexX,
             MapIndexY = room.IndexY,
-            IsUnvisited = !_visited.Contains(room.Key)
+            IsUnvisited = isUncleared
         };
     }
 }

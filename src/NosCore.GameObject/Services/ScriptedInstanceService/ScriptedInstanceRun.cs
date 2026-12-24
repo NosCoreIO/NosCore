@@ -160,7 +160,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public int MonstersSummoned { get; internal set; }
 
-        public int MonstersKilled { get; private set; }
+        public int MonstersKilled { get; internal set; }
 
         public int NpcsSummoned { get; internal set; }
 
@@ -362,8 +362,25 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             }
 
-            await CallScriptAsync(run => _script.OnRoomCleared(run, room));
+            var beforeScript = _pending.Count;
+            var summoned = MonstersSummoned;
+            _clearing = room;
+            try
+            {
+                await CallScriptAsync(run => _script.OnRoomCleared(run, room));
+            }
+            finally
+            {
+                _clearing = null;
+            }
+
             _cleared.Add(room);
+
+            // Shown before anything the clear brings, the score included, unless it brings the next wave.
+            if (MonstersSummoned == summoned && beforeScript <= _pending.Count)
+            {
+                _pending.Insert(beforeScript, () => ShowRoomAsync(room, isUncleared: false));
+            }
         }
 
         // The counters are taken as they stand now, so a step that ends the run on this advance still
@@ -527,7 +544,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 var firstSight = false;
                 if (arriving && room is { } arrivedIn)
                 {
-                    firstSight = DrawRoomMap(session, arrivedIn, discovered);
+                    firstSight = DrawRoomMap(session, arrivedIn);
                     if (_host.ShowsScore)
                     {
                         var score = GenerateScore(session.Character.CharacterId);
@@ -641,6 +658,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             _down.Remove(characterId);
             _showingObjective.Remove(characterId);
+            _standingIn.Remove(characterId);
             if (_openDialogs.Remove(characterId) && _openDialogs.Count == 0)
             {
                 ResumeClock();
