@@ -500,20 +500,21 @@ namespace NosCore.GameObject.Services.SheepFarmService
             // player who ended above 0 points was paid, and none who ended on 0 or below, not even in third place.
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
-                await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
-                var ranking = run.Players().Where(s => s.HasPlayerEntity && s.Character.SheepFarm != null)
-                    .Select(s => (Player: s.Character, Hunter: s.Character.SheepFarm.GetValueOrDefault()))
+                var ranking = run.Players().Where(s => s.HasPlayerEntity && s.Character.SheepFarm is { Score: > 0 })
+                    .Select(s => (Session: s, Hunter: s.Character.SheepFarm.GetValueOrDefault()))
                     .OrderByDescending(r => r.Hunter.Score).ThenBy(r => r.Hunter.ScoredAt).ToList();
+                await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
                 for (var i = 0; i < ranking.Count; i++)
                 {
-                    if (ranking[i].Hunter.Score <= 0)
+                    // Someone who left meanwhile keeps their rank, so the others are paid by their own.
+                    if (!ranking[i].Session.TryGetCharacter(out var player) || player.SheepFarm == null)
                     {
-                        break;
+                        continue;
                     }
 
                     var (giftBoxes, coins) = Prize(i + 1);
-                    await service.PayAsync(ranking[i].Player, GiftBox, giftBoxes);
-                    await service.PayAsync(ranking[i].Player, Coin, coins);
+                    await service.PayAsync(player, GiftBox, giftBoxes);
+                    await service.PayAsync(player, Coin, coins);
                 }
             }
 
