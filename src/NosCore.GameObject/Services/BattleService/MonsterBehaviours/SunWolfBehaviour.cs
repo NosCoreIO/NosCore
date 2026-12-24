@@ -16,10 +16,10 @@ using NosCore.Networking;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
 
-// Keeps a Sun Wolf with its owner between fights, and puts it within reach for a skill its owner ordered.
-public sealed class SunWolfBehaviour(IAggroService aggroService, IChasePathService chasePath, ISkillCatalog skills) : IMonsterBehaviour
+// The owner's client walks a Sun Wolf and orders its plain blows, as it does for a pet. The server casts the skills
+// the owner ordered and fetches a wolf that was left behind.
+public sealed class SunWolfBehaviour(IAggroService aggroService, ISkillCatalog skills) : IMonsterBehaviour
 {
-    private const int FollowDistance = 3;
     private const int LeftBehindDistance = 16;
     private const int LeapDistance = 3;
 
@@ -44,25 +44,23 @@ public sealed class SunWolfBehaviour(IAggroService aggroService, IChasePathServi
         {
             aggroService.Clear(wolf);
             wolf.ForgetOrder();
-            wolf.ChasePath = null;
             var (x, y) = CellBeside(wolf, owner);
             await wolf.TeleportAsync(x, y);
             return BehaviourOutcome.Driven;
         }
 
-        await RestLikeAsync(wolf, sitting: target == null && owner.IsSitting);
+        await RestLikeAsync(wolf, owner.IsSitting);
         if (target == null)
         {
             wolf.ForgetOrder();
-            if (!wolf.IsSitting && Steps(wolf, owner) > FollowDistance)
-            {
-                await chasePath.StepTowardAsync(wolf, owner.PositionX, owner.PositionY, cellsToLeave: 1, wolf.Speed);
-            }
+        }
 
+        if (target == null || wolf.OrderedSkillVNum() is not { } ordered || skills.GetSkill(ordered) is not { } skill)
+        {
             return BehaviourOutcome.Driven;
         }
 
-        if (wolf.OrderedSkillVNum() is { } ordered && skills.GetSkill(ordered) is { } skill && wolf.Speed > 0)
+        if (wolf.Speed > 0)
         {
             await CloseInAsync(wolf, target, skill);
         }
@@ -74,12 +72,11 @@ public sealed class SunWolfBehaviour(IAggroService aggroService, IChasePathServi
     private static async Task CloseInAsync(NpcComponentBundle wolf, IAliveEntity target, SkillDto skill)
     {
         var distance = Steps(wolf, target);
-        if (skill.Type == SkillInfo.DashType)
+        if (skill.Type == SkillInfo.DashType && distance <= skill.Range)
         {
-            if (distance > 1 && distance <= skill.Range)
+            if (distance > 1)
             {
                 (wolf.PositionX, wolf.PositionY) = CellBeside(wolf, target);
-                wolf.ChasePath = null;
             }
 
             return;
@@ -91,7 +88,6 @@ public sealed class SunWolfBehaviour(IAggroService aggroService, IChasePathServi
         }
 
         var (x, y) = CellBeside(wolf, target);
-        wolf.ChasePath = null;
         await wolf.TeleportAsync(x, y);
         await wolf.MapInstance.SendPacketAsync(wolf.GenerateEff(LeapEffect));
     }

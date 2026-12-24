@@ -1351,7 +1351,8 @@ The client draws no bar for it; the cards tell where it stands.
 
 - [ ] Transform into the Sunchaser (4582): a Sun Wolf named after you appears beside you at your level. It walks after
       you, sits when you sit, and appears beside you once you are more than 16 cells away
-- [ ] Attack a monster: the wolf attacks it too, about every 1.2 seconds. It leaves monsters nobody fights alone
+- [ ] Attack a monster: the wolf attacks it too, about every 1.2 seconds. It leaves monsters nobody fights alone. Walk
+      away from the fight: the wolf only strikes from beside the monster, on your screen and on another player's
 - [ ] Cast Wolf Charge, Back Kick, Solar Eruption, Wolf Pack or Whirling Wolf: your own cast does no damage, a mark
       shows under the wolf, and the wolf strikes the target with its own skill, leaping to it first if it is far
 - [ ] Cast Call of the Wild: you and the wolf both get its cards. Let the wolf die: its body goes and a new one is back within a second.
