@@ -80,14 +80,23 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             return;
         }
 
-        if (character.Family is { } family
-            && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
+        var changed = false;
+        try
         {
-            await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
-            return;
+            if (character.Family is { } family
+                && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
+            {
+                changed = true;
+                await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            }
         }
-
-        await itemDelivery.ReturnConsumedAsync(character, evt.InventoryItem, 1);
+        finally
+        {
+            if (!changed)
+            {
+                await itemDelivery.ReturnConsumedAsync(character, evt.InventoryItem, 1);
+            }
+        }
     }
 
     private static Game18NConstString? Refusal(Ecs.PlayerComponentBundle character, bool forFamily, FactionType faction) =>
