@@ -97,6 +97,15 @@ the decided design, not a migration in flight:
   through `MapInstance.EnumerateMonsters()`/`EnumerateNpcs()` or a system query, never a
   `ToList()` of bundles.
 
+### One action, one save
+
+What a character holds or owns changes in memory and reaches the database in its next save. An action
+that also stores something elsewhere goes through `IBagTransferService`, or a server that stops in
+between keeps half of it: `TakeOutAsync`/`PutInAsync` when this server stores the other side,
+`PayThenAsync` when another server does or when it cannot be taken back. A trade is
+`ITransferService`, a payout to several players `PayBeforeTheyLeaveAsync`. `ActionsSavedInStepsTests`
+and `OwnedDataWritesTests` fail on code that goes around them.
+
 ### Deciding, in order
 
 1. A **wire shape** — field order, separator, sentinel? → `NosCore.Packets`, evidenced by a

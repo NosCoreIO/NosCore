@@ -214,7 +214,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         }
 
         [TestMethod]
-        public async Task TheLetterIsStoredAsUsedTogetherWithTheSeparation()
+        public async Task TheLetterIsStoredAsUsedBeforeTheSeparation()
         {
             Marry();
             var lettersWhenSeparating = -1;
@@ -227,14 +227,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
             await SeparateAsync(Give(_proposer, LetterVNum, ItemEffectType.MarriageSeparation), 1);
 
             Assert.AreEqual(0, lettersWhenSeparating);
-            Mock.Get(World.Create<ISaveService>()).Verify(s => s.SaveAsync(_proposer, It.IsAny<Func<Task<bool>>>()), Times.Once);
+            Mock.Get(World.Create<ISaveService>()).Verify(s => s.SaveAsync(_proposer), Times.Once);
         }
 
         [TestMethod]
         public async Task TheArrowIsStoredAsUsedBeforeTheBelovedIsAsked()
         {
             Befriend();
-            Mock.Get(World.Create<ISaveService>()).Setup(s => s.SaveAsync(_proposer, It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+            Mock.Get(World.Create<ISaveService>()).Setup(s => s.SaveAsync(_proposer)).ReturnsAsync(false);
 
             await ProposeAsync(Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal), 2);
 

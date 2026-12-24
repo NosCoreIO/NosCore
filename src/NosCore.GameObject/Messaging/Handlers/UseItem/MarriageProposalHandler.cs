@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (!await bag.UseUpOneAsync(session, itemInstance, () => Task.FromResult(true)))
+            if (!await bag.PayThenAsync(session, new Payment(Item: itemInstance), () => Task.FromResult(true)))
             {
                 return;
             }

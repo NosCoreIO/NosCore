@@ -17,7 +17,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
-using NosCore.GameObject.Services.SaveService;
 using NosCore.Packets.ServerPackets.Shop;
 using System;
 using System.Collections.Generic;
@@ -30,7 +29,7 @@ namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyShopService(List<FamilyUpgradeDto> familyUpgrades, IItemCatalog itemCatalog,
         IFamilyUpgradeService capacities, IFamilyHub familyHub, IPubSubHub pubSubHub, IFamilyService familyService,
-        IBattleStatsProvider battleStatsProvider, ISaveService saveService)
+        IBattleStatsProvider battleStatsProvider, IBagTransferService bag)
         : IFamilyShopService
     {
         private List<FamilyUpgradeDto> Offered => familyUpgrades
@@ -81,7 +80,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var result = FamilyExtensionPurchase.NotSaved;
-            var bought = await saveService.PayThenAsync(session, price, async () =>
+            var bought = await bag.PayThenAsync(session, new Payment(price), async () =>
             {
                 result = await familyHub.PurchaseExtensionAsync(family.FamilyId, session.Character.CharacterId, upgrade.ItemVNum);
                 return result == FamilyExtensionPurchase.Purchased;
@@ -92,7 +91,6 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            await session.Character.SendGoldAsync();
             await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PurchasedItemX, 2, upgrade.ItemVNum.ToString()));
             await pubSubHub.AnnounceAsync(new FamilyChangedData { FamilyId = family.FamilyId });
 

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             long? separated = null;
-            await bag.UseUpOneAsync(session, itemInstance, async () =>
+            await bag.PayThenAsync(session, new Payment(Item: itemInstance), async () =>
             {
                 separated = await friendHub.SeparateAsync(character.CharacterId);
                 return separated != null;
