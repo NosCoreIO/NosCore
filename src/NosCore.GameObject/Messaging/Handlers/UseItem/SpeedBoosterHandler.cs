@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var restored = character.Level * mount.SpeedBoostRestoresPerLevel;
-            await character.HealAsync(restored + character.Level * mount.SpeedBoostRestoresHpPerLevel, restored);
+            await character.HealAsync(buffService, restored + character.Level * mount.SpeedBoostRestoresHpPerLevel, restored);
 
             if (mount.SpeedBoostDashCells > 0)
             {

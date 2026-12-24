@@ -46,9 +46,8 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             + totals.Hp;
         var loss = Math.Min((long)damageDealt * totals.HpLossPercent / 100, (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
         var mpGain = totals.Mp
-            + Math.Min((long)damageDealt * totals.MpPercent / 100, (long)attacker.MaxMp * MaxGainPercentOfMax / 100)
-            - (long)damageDealt * totals.MpLossPercent / 100;
-        await RecoverAsync(attacker, gain - loss, mpGain);
+            + Math.Min((long)damageDealt * totals.MpPercent / 100, (long)attacker.MaxMp * MaxGainPercentOfMax / 100);
+        await RecoverAsync(attacker, gain, mpGain, loss, (long)damageDealt * totals.MpLossPercent / 100);
     }
 
     public async Task ReceiveAsync(IAliveEntity target, int damageTaken)
@@ -139,8 +138,10 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         await RecoverAsync(target, Math.Clamp(totals.Hp, 0, missing), 0);
     }
 
-    private static async Task RecoverAsync(IAliveEntity entity, long hpChange, long mpChange)
+    private async Task RecoverAsync(IAliveEntity entity, long hpGain, long mpGain, long hpLoss = 0, long mpLoss = 0)
     {
+        var hpChange = (buffService.BlocksHpRecovery(entity) ? 0 : hpGain) - hpLoss;
+        var mpChange = (buffService.BlocksMpRecovery(entity) ? 0 : mpGain) - mpLoss;
         var hp = hpChange == 0 ? entity.Hp : (int)Math.Clamp(entity.Hp + hpChange, 1, entity.MaxHp);
         var mp = mpChange == 0 ? entity.Mp : (int)Math.Clamp(entity.Mp + mpChange, 0, entity.MaxMp);
         if (hp == entity.Hp && mp == entity.Mp)
@@ -168,6 +169,16 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         foreach (var card in DrainSources(attacker, skillCards))
         {
             BCardEffectDispatch.ApplyDrain(new BCardLineContext<DrainTotals>(totals, card, attacker.Level));
+        }
+
+        if (buffService.BlocksHpRecovery(attacker))
+        {
+            attacker.Hp = Math.Min(attacker.Hp, hpBefore.Item1);
+        }
+
+        if (buffService.BlocksMpRecovery(attacker))
+        {
+            attacker.Mp = Math.Min(attacker.Mp, hpBefore.Item2);
         }
 
         target.Mp = Math.Max(0, target.Mp - MpTakenByHit(attacker));

@@ -195,7 +195,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
 
         var noHpLoss = buffService.KeepsHp(target);
         var noMpLoss = buffService.KeepsMp(target);
-        var hpGain = vitals.BlocksHpRecovery(target) ? 0 : tally.HpGain(target);
+        var hpGain = buffService.BlocksHpRecovery(target) ? 0 : tally.HpGain(target);
         // 61/21 and 61/22: the bearer's damage over time grows or shrinks with each debuff it bears.
         var debuffDamagePercent = buffs.Values.Where(b => b.ExpiresAt > now).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
         {
@@ -204,7 +204,7 @@ public sealed class BuffPulse(IBuffService buffService, ICardCatalog cardCatalog
             _ => 0,
         });
         var hpLoss = noHpLoss ? 0 : tally.HpLoss(target, debuffDamagePercent);
-        var mpGain = vitals.BlocksMpRecovery(target) ? 0 : tally.MpGain(target);
+        var mpGain = buffService.BlocksMpRecovery(target) ? 0 : tally.MpGain(target);
         var mpLoss = noMpLoss ? 0 : tally.MpLoss(target);
         var hp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
         var mp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);

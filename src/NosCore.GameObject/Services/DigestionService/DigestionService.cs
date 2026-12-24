@@ -14,6 +14,7 @@ using NosCore.Core.Observability;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
@@ -27,6 +28,7 @@ namespace NosCore.GameObject.Services.DigestionService;
 public sealed class DigestionService(
     ISessionRegistry sessionRegistry,
     IClock clock,
+    IBuffService buffService,
     ILogger<DigestionService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IDigestionService, ISingletonService
 {
     public const int FoodCap = 600;
@@ -95,7 +97,7 @@ public sealed class DigestionService(
         }
 
         // The team shares in a snack.
-        var healedMates = await player.HealAsync(food.Hp + snack.Hp, food.Mp + snack.Mp, snack.Hp);
+        var healedMates = await player.HealAsync(buffService, food.Hp + snack.Hp, food.Mp + snack.Mp, snack.Hp);
         await player.SendPacketsAsync(healedMates.Select(m => m.GeneratePst()));
     }
 }

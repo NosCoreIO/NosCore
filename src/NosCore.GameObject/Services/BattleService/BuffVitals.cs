@@ -25,13 +25,6 @@ public sealed class BuffVitals(IBuffService buffService)
     private static int Held(int current, int next, bool noLoss, bool noGain) =>
         next < current && noLoss || next > current && noGain ? current : next;
 
-    // Type 57 subtype 42 holds both bars the way the Time Circle's two cards hold one each.
-    public bool BlocksHpRecovery(IAliveEntity target) =>
-        buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) || buffService.HasEffect(target, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
-
-    public bool BlocksMpRecovery(IAliveEntity target) =>
-        buffService.HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) || buffService.HasEffect(target, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
-
     public async Task GiveAsync(IAliveEntity entity, int hp, int mp)
     {
         if (!entity.IsAlive)
@@ -40,9 +33,9 @@ public sealed class BuffVitals(IBuffService buffService)
         }
 
         var newHp = Held(entity.Hp, Math.Min(entity.MaxHp, entity.Hp + hp),
-            buffService.KeepsHp(entity), BlocksHpRecovery(entity));
+            buffService.KeepsHp(entity), buffService.BlocksHpRecovery(entity));
         var newMp = Held(entity.Mp, Math.Min(entity.MaxMp, entity.Mp + mp),
-            buffService.KeepsMp(entity), BlocksMpRecovery(entity));
+            buffService.KeepsMp(entity), buffService.BlocksMpRecovery(entity));
         var hpChange = newHp - entity.Hp;
         if (hpChange == 0 && newMp == entity.Mp)
         {
@@ -130,8 +123,8 @@ public sealed class BuffVitals(IBuffService buffService)
             }
         }
 
-        var hpChange = totals.HpGain - totals.HpLoss;
-        var mpChange = totals.MpGain - totals.MpLoss;
+        var hpChange = (buffService.BlocksHpRecovery(target) ? 0 : totals.HpGain) - (buffService.KeepsHp(target) ? 0 : totals.HpLoss);
+        var mpChange = (buffService.BlocksMpRecovery(target) ? 0 : totals.MpGain) - (buffService.KeepsMp(target) ? 0 : totals.MpLoss);
         var hp = (int)Math.Clamp(target.Hp + hpChange, Math.Min(1, target.Hp), target.MaxHp);
         var mp = (int)Math.Clamp(target.Mp + mpChange, 0, target.MaxMp);
         if (hp == target.Hp && mp == target.Mp)
@@ -153,7 +146,8 @@ public sealed class BuffVitals(IBuffService buffService)
             BCardEffect.SniperAttackKillerHpReducing => -b.FirstData,
             _ => 0,
         });
-        if (percent == 0 || !killer.IsAlive)
+        if (percent == 0 || !killer.IsAlive
+            || (percent > 0 ? buffService.BlocksHpRecovery(killer) : buffService.KeepsHp(killer)))
         {
             return;
         }

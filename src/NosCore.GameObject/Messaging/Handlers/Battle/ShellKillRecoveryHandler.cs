@@ -12,6 +12,7 @@ using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
@@ -21,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // The weapon shell options that give back HP, MP or SP points to whoever lands the killing blow
     // on a monster.
     [UsedImplicitly]
-    public sealed class ShellKillRecoveryHandler(IEquipmentStatsService equipmentStatsService,
+    public sealed class ShellKillRecoveryHandler(IEquipmentStatsService equipmentStatsService, IBuffService buffService,
         IOptions<WorldConfiguration> worldConfiguration)
     {
         [UsedImplicitly]
@@ -36,8 +37,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 if (!killer.IsAlive) return Task.FromResult(false);
 
-                killer.Hp = Math.Min(killer.MaxHp, killer.Hp + recovery.Hp);
-                killer.Mp = Math.Min(killer.MaxMp, killer.Mp + recovery.Mp);
+                killer.Hp = buffService.BlocksHpRecovery(killer) ? killer.Hp : Math.Min(killer.MaxHp, killer.Hp + recovery.Hp);
+                killer.Mp = buffService.BlocksMpRecovery(killer) ? killer.Mp : Math.Min(killer.MaxMp, killer.Mp + recovery.Mp);
                 killer.AddSpPoints(recovery.SpPoints, worldConfiguration);
                 return Task.FromResult(true);
             });

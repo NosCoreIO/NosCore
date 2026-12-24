@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking;
 using System;
@@ -64,15 +65,16 @@ public static class PlayerVitalsExtensions
     // The healed amount floats over the character for everyone on the map; MP has no such number.
     // Each team mate still standing gets teamHp the same way. The mates healed are returned so
     // the caller can redraw their bars.
-    public static async Task<IReadOnlyList<Mate>> HealAsync(this PlayerComponentBundle player, int hp, int mp,
-        int teamHp = 0)
+    public static async Task<IReadOnlyList<Mate>> HealAsync(this PlayerComponentBundle player, IBuffService buffs,
+        int hp, int mp, int teamHp = 0)
     {
-        var healed = Math.Max(Math.Min(player.MaxHp - player.Hp, hp), 0);
-        var restored = Math.Max(Math.Min(player.MaxMp - player.Mp, mp), 0);
+        var healed = buffs.BlocksHpRecovery(player) ? 0 : Math.Max(Math.Min(player.MaxHp - player.Hp, hp), 0);
+        var restored = buffs.BlocksMpRecovery(player) ? 0 : Math.Max(Math.Min(player.MaxMp - player.Mp, mp), 0);
         var mates = teamHp <= 0
             ? []
             : player.Mates.Values
-                .Where(m => m.IsTeamMember && m.Entity is { Hp: > 0 } entity && entity.Hp < entity.MaxHp)
+                .Where(m => m.IsTeamMember && m.Entity is { Hp: > 0 } entity && entity.Hp < entity.MaxHp
+                    && !buffs.BlocksHpRecovery(entity))
                 .ToList();
         if (healed == 0 && restored == 0 && mates.Count == 0)
         {

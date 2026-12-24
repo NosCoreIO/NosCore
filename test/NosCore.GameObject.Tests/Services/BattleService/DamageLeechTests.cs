@@ -27,6 +27,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private IAliveEntity Attacker;
         private IAliveEntity Target;
         private List<BuffInstance> Buffs;
+        private Mock<IBuffService> BuffService;
         private int Roll;
 
         [TestInitialize]
@@ -38,7 +39,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Roll = 0;
             World.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(() => Roll);
             Buffs = new List<BuffInstance>();
-            World.Freeze<Mock<IBuffService>>().Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(Buffs);
+            BuffService = World.Freeze<Mock<IBuffService>>();
+            BuffService.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(Buffs);
             World.Freeze<Mock<IEquipmentStatsService>>().Setup(g => g.Resolve(It.IsAny<IAliveEntity>()))
                 .Returns(EquipmentStats.None);
         }
@@ -66,6 +68,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HitFor(100);
 
             Assert.AreEqual(before + 100 * missingPercent / 4 / 100, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ABearerWhoCannotRecoverHpHealsNothingFromItsHits()
+        {
+            Attacker.Hp = Attacker.MaxHp * 60 / 100;
+            var before = Attacker.Hp;
+            Under(BCardEffect.SummonedMonsterAttackHpFromDamageByMissingHp, 4);
+            BuffService.Setup(b => b.HasEffect(Attacker, BCardEffect.TimeCircleSkillsDisableHpRecovery)).Returns(true);
+
+            await HitFor(100);
+
+            Assert.AreEqual(before, Attacker.Hp);
         }
 
         [TestMethod]
