@@ -70,6 +70,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const int NpcsPerfectPoints = RunningScore * 30 / 100;
         private const int PerfectClearPoints = RunningScore + MonstersPerfectPoints + RoomsPerfectPoints + NpcsPerfectPoints;
 
+        // The stamps take the same shares of a running score the kills add nothing to.
+        private const int LoserModeClearPoints = RoomClearedPoints + 15 + 5 + 15;
+
         private TestWorld World;
         private ClientSession _session;
         private EndingWatcher _watcher;
@@ -234,21 +237,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ALoserModeClearHasNoDraw()
+        public async Task ALoserModeClearShowsNothingEarned()
         {
-            await new Spec("A Loser Mode clear scores as Loser Mode with no draw, even on a first clear")
+            await new Spec("A Loser Mode clear shows no kills, experience, gold or draw, and only its room and stamps score")
                 .GivenAsync(ATimeSpaceThatSucceeds)
                 .And(TheRunIsInLoserMode)
                 .AndAsync(_MonstersAreKilled, 2)
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScoreShouldBe, new ScorePacket
                 {
-                    Points = PerfectClearPoints,
-                    Experience = 60,
-                    JobExperience = 10,
-                    Gold = (int)Gold,
+                    Points = LoserModeClearPoints,
+                    Experience = 0,
+                    JobExperience = 0,
+                    Gold = 0,
                     DrawRewardCount = 0,
-                    MonstersKilled = 2,
+                    MonstersKilled = 0,
                     RoomsExplored = 1,
                     NpcsLeft = 2,
                     Perfect = [true, true, true],

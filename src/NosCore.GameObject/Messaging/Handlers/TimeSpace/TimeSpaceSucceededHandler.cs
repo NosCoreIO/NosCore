@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             var completed = character.CompletedTimeSpaces ?? ImmutableHashSet<short>.Empty;
             var firstClear = !completed.Contains(evt.InstanceId);
             character.CompletedTimeSpaces = completed.Add(evt.InstanceId);
-            if (dignityService.CanGainDignity(character.Level))
+            if (!evt.IsLoserMode && dignityService.CanGainDignity(character.Level))
             {
                 await character.GainDignityAsync(dignityService.GetTimeSpaceGain(firstClear));
             }

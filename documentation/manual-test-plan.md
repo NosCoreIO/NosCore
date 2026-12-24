@@ -6878,8 +6878,8 @@ dropping their `MaxHp` makes the run quick.
       be attempted in Loser Mode.", and its stone window now offers Loser Mode. Clear it once and
       the offer is gone. Log out and back in after two failures instead: the offer is gone too
 - [ ] Fail it a third and a fourth time: the same line says 3, then 4, and the offer stays
-- [ ] Not verifiable yet: what a Loser Mode run changes besides its doubled clock and its score
-      (rewards, monsters). Only the score line of a Loser Mode clear has been traced
+- [ ] Not verifiable yet: whether a Loser Mode clear pays family experience (NosCore pays none), and what it
+      gives for a time-space already cleared (NosCore gives nothing, as the special item comes once)
 - [ ] Log out inside a room and log back in: you appear on the open-world map you entered
       from, not in a room, and the world log shows the run's rooms being removed and no
       failed disconnect step
@@ -7452,8 +7452,13 @@ other buffs.
       Mission Clear shows 8 rooms and no "Perfect" stamp on rooms
 - [ ] Clear it a second time and compare the window with the first clear's: the server now marks
       the run as cleared before, so note what the client shows differently
-- [ ] Fail it twice, enter through the Loser Mode button and clear it: the window shows no draw,
-      the run is marked as a Loser Mode clear, and no drawn item arrives on the way back
+- [ ] Press Draw Item on that second clear: the bonus and drawn items come, and the special slot, filled on
+      the first clear, stays empty
+- [ ] Fail a time-space never cleared twice and enter through the Loser Mode button. Kills raise neither the
+      experience bars nor the running score and drop nothing; a cleared room still adds 50
+- [ ] Clear it: the window is marked as a Loser Mode clear with 0 monsters and no draw, but keeps its points,
+      rooms and stamps. Gold, reputation, experience and dignity do not move
+- [ ] Press Draw Item: only the special item arrives. A quest that asks for the clear still completes
 - [ ] In a party where only one member has cleared it before, each member's window reflects their
       own clear and their own level penalty
 - [ ] In a party of two, have the member leave the time-space (the instance exit or a return

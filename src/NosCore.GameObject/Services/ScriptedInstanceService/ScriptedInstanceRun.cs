@@ -238,7 +238,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 Advance(ObjectiveKind.KillMonster, vNum);
                 _chain = isBonus && killerLevel != null ? _chain + 1 : 0;
-                if (!IsOver && killerLevel is { } level && scorer is { } scorerId
+                if (!IsOver && !IsLoserMode && killerLevel is { } level && scorer is { } scorerId
                     && _npcMonsters.GetNpcMonster(vNum) is { } killed)
                 {
                     AddToScore(scorerId, _host.KillPoints(killed.Level, level, _chain));

@@ -35,8 +35,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var drawn = run.IsLoserMode || definition.DrawItems.Count == 0
                 ? null
                 : definition.DrawItems[random.Next(0, definition.DrawItems.Count)];
+            var bonuses = run.IsLoserMode ? [] : definition.GiftItems;
+            var specials = host.IsFirstClearOf(character.CharacterId) ? definition.SpecialItems : [];
             var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);
-            foreach (var gift in definition.GiftItems.Concat(definition.SpecialItems).Append(drawn).OfType<InstanceGift>())
+            foreach (var gift in bonuses.Concat(specials).Append(drawn).OfType<InstanceGift>())
             {
                 if (await itemDeliveryService.DeliverAsync(character,
                         itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design)) != DeliveryResult.Refused)
@@ -49,8 +51,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             InstanceGift? Given(InstanceGift? gift) => gift != null && given.Contains(gift) ? gift : null;
             await session.SendPacketAsync(new RepayPacket
             {
-                BonusRewards = Slots(definition.GiftItems.Select(Given), 3),
-                SpecialRewards = Slots(definition.SpecialItems.Select(Given), 2),
+                BonusRewards = Slots(bonuses.Select(Given), 3),
+                SpecialRewards = Slots(specials.Select(Given), 2),
                 DrawnReward = Slot(Given(drawn))
             });
             return true;

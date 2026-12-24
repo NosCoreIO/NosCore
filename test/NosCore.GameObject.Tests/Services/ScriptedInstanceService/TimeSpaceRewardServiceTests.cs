@@ -165,13 +165,37 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ALoserModeWinGivesNoDrawnItem()
+        public async Task ALoserModeWinGivesOnlyTheSpecialItem()
         {
-            await new Spec("A time-space won in Loser Mode offers no draw, so its chest holds only the bonus and special rewards")
-                .GivenAsync(TheTimeSpaceWasWon)
-                .And(TheRunWasInLoserMode)
+            await new Spec("A time-space won in Loser Mode pays its special item and nothing else")
+                .Given(ThePlayerIsInAFamily)
+                .AndAsync(TheTimeSpaceWasWonInLoserMode)
                 .WhenAsync(_SecondsPass, 120)
-                .Then(ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems)
+                .Then(ThePlayerShouldReceiveOnlyTheSpecialItem)
+                .And(ThePlayerShouldHave_Gold_Reputation, 0L, 0L)
+                .And(NoFamilyShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClearingATimeSpaceAgainGivesNoSpecialItem()
+        {
+            await new Spec("The special item comes with the first clear only; a repeat gives the bonus and drawn items")
+                .Given(TheTimeSpaceWasClearedBefore)
+                .AndAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(ThePlayerShouldReceiveOnlyTheBonusAndDrawnItems)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFirstClearStillGivesItsSpecialItemOnceItIsRecorded()
+        {
+            await new Spec("The clear is recorded before the reward is drawn, and a first clear still gives its special item")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .And(TheTimeSpaceWasClearedBefore)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .ExecuteAsync();
         }
 
@@ -308,9 +332,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task TheTimeSpaceWasWon() => EndAsync(wins: true);
 
+        private Task TheTimeSpaceWasWonInLoserMode() => EndAsync(wins: true, inLoserMode: true);
+
         private Task TheTimeSpaceWasLost() => EndAsync(wins: false);
 
-        private async Task EndAsync(bool wins)
+        private async Task EndAsync(bool wins, bool inLoserMode = false)
         {
             var room = World.CreateTimeSpaceRoom();
             var script = new Script(_definition) { Wins = wins };
@@ -318,6 +344,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = room });
+            _run.IsLoserMode = inLoserMode;
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, room.MapInstanceId);
             _instances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(_run);
@@ -420,12 +447,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(reputation, _session.Character.Reputation);
         }
 
-        private void TheRunWasInLoserMode() => _run.IsLoserMode = true;
-
-        private void ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems()
+        private void ThePlayerShouldReceiveOnlyTheSpecialItem()
         {
-            CollectionAssert.AreEquivalent(new[] { Bonus, Special }, _delivered);
-            Assert.AreEqual((short)0, _session.LastPackets.OfType<RepayPacket>().Single().DrawnReward.Amount);
+            CollectionAssert.AreEqual(new[] { Special }, _delivered);
+            var repay = _session.LastPackets.OfType<RepayPacket>().Single();
+            Assert.IsFalse(repay.BonusRewards.Any(r => r.ItemId != null));
+            Assert.AreEqual(Special, repay.SpecialRewards.Single().ItemId);
+            Assert.IsNull(repay.DrawnReward.ItemId);
+        }
+
+        private void ThePlayerShouldReceiveOnlyTheBonusAndDrawnItems()
+        {
+            CollectionAssert.AreEquivalent(new[] { Bonus, Drawn }, _delivered);
+            Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Single().SpecialRewards.Any(r => r.ItemId != null));
         }
 
         private void ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems()

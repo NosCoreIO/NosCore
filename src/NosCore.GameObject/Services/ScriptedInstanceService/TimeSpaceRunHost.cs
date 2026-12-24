@@ -59,11 +59,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private static EffObPacket DeathMark => new() { IsVisible = false, EffectId = DeathEffect };
 
+        private readonly HashSet<long> _firstClears = [];
+
         private int _livesLost;
 
         private Instant? _standsUpAt;
 
         public ScriptedInstance Entrance => entrance;
+
+        // Read once the run is won: the clear is recorded before the reward is drawn.
+        public bool IsFirstClearOf(long characterId) => _firstClears.Contains(characterId);
 
         public string Name => $"scripted instance {entrance.ScriptedInstanceId}";
 
@@ -111,6 +116,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            _firstClears.UnionWith(participants.Where(c => !WasClearedBy(c)).Select(c => c.CharacterId));
             await run.Players().PayBeforeTheyLeaveAsync(winners =>
                 winners.ForEveryPlayerAtOnceAsync((_, character) => RewardAsync(run, character)));
         }
@@ -120,9 +126,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             // The rate is that of the room they cleared, wherever they go while they are rewarded.
             var rate = character.MapInstance?.XpRate ?? 1;
             await RewardStepAsync(character, c => c.SendPacketAsync(ClearTimeSpaceWindows));
-            var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
-            var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
-            if (entrance.Definition is { } definition)
+            var experience = run.IsLoserMode ? 0
+                : timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
+            var jobExperience = run.IsLoserMode ? 0 : timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
+            if (!run.IsLoserMode && entrance.Definition is { } definition)
             {
                 await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition, LevelPenalty(c)));
                 await RewardStepAsync(character, c => c.OnPlayersMapAsync(() => clearRewardService.PayGoldAsync(c, definition, run.MonstersKilled)));
@@ -133,7 +140,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await RewardStepAsync(character, async c => points = await SendScoreAsync(run, c, experience, jobExperience));
             await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
             await RewardStepAsync(character, TakeStoneAsync);
-            await RewardStepAsync(character, c => RecordClearAsync(c, points));
+            await RewardStepAsync(character, c => RecordClearAsync(run, c, points));
         }
 
         // Each step of a participant's reward stands on its own, so one that fails costs neither the
@@ -189,6 +196,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             run.NpcsSummoned > 0 && run.NpcsLost == 0
         ];
 
+        private bool WasClearedBy(PlayerComponentBundle character) =>
+            entrance.Definition is { } definition && character.CompletedTimeSpaces?.Contains(definition.Id) == true;
+
         // The progress shown with the score already counts this clear, which is recorded after it.
         private IReadOnlySet<short>? Cleared(PlayerComponentBundle character) =>
             entrance.Definition is { } definition
@@ -200,9 +210,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ? character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, stone, 1))
                 : Task.CompletedTask;
 
-        private Task RecordClearAsync(PlayerComponentBundle character, int points) =>
+        private Task RecordClearAsync(ScriptedInstanceRun run, PlayerComponentBundle character, int points) =>
             entrance.Definition is { } definition
-                ? gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(character, entrance.Type, definition.Id, points))
+                ? gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(character, entrance.Type, definition.Id, points, run.IsLoserMode))
                 : Task.CompletedTask;
 
         // Read before the succeeded event records this clear, so a first clear still reads as one.
@@ -212,16 +222,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             Points = points,
             Experience = experience,
             JobExperience = jobExperience,
-            Gold = (int)Math.Min(entrance.Definition?.GoldFor(run.MonstersKilled) ?? 0, int.MaxValue),
+            Gold = run.IsLoserMode ? 0 : (int)Math.Min(entrance.Definition?.GoldFor(run.MonstersKilled) ?? 0, int.MaxValue),
             DrawRewardCount = run.IsLoserMode ? (byte)0 : (byte)(entrance.Definition?.DrawItems.Count ?? 0),
-            MonstersKilled = (short)run.MonstersKilled,
+            MonstersKilled = run.IsLoserMode ? (short)0 : (short)run.MonstersKilled,
             RoomsExplored = (short)run.RoomsVisited,
             NpcsLeft = (short)(run.NpcsSummoned - run.NpcsLost),
             Perfect = Perfect(run),
             ClearType = run.IsLoserMode ? TimeSpaceClearType.LoserMode
-                : entrance.Definition is { } definition && character.CompletedTimeSpaces?.Contains(definition.Id) == true
-                    ? TimeSpaceClearType.ClearedBefore
-                    : TimeSpaceClearType.FirstClear,
+                : WasClearedBy(character) ? TimeSpaceClearType.ClearedBefore : TimeSpaceClearType.FirstClear,
             // Captured runs carry 1 up to level 20 and 15 at levels 76 and 98, whatever the time-space or
             // clear type. No capture lies between, so where it changes from 1 to 15 is not known.
             Unknown = character.Level <= 20 ? (byte)1 : (byte)15
