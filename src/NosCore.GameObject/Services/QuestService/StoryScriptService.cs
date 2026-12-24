@@ -149,9 +149,33 @@ namespace NosCore.GameObject.Services.QuestService
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ClickButtonToSearachNewQuests));
         }
 
-        public bool CanTakeScriptOffer(PlayerComponentBundle character, short npcVNum, byte scriptId)
+        public async Task<bool> CheckScriptOfferAsync(PlayerComponentBundle character, short npcVNum, byte scriptId)
         {
-            return FindScriptOffer(character, npcVNum, scriptId) != null;
+            if (scriptOffers.FirstOrDefault(o => o.ScriptId == scriptId && o.NpcVNum == npcVNum) is not { } offer)
+            {
+                return false;
+            }
+
+            var chapter = character.Script?.ScriptId;
+            if (chapter > offer.RequiredScriptId)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AlreadyAMainQuest));
+                return false;
+            }
+
+            if (chapter != offer.RequiredScriptId)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CompletePreviousQuest));
+                return false;
+            }
+
+            if (character.Level < offer.LevelMinimum)
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelTooLowToContinue));
+                return false;
+            }
+
+            return true;
         }
 
         public async Task<bool> TakeScriptOfferAsync(PlayerComponentBundle character, short npcVNum, byte scriptId)

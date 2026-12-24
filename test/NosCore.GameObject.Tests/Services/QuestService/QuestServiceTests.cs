@@ -593,7 +593,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)2, (byte)19)
                 .And(CharacterIsOnTheLastStepOfChapterOne)
                 .And(CharacterIsBackOnStepOneOfChapterOne)
-                .When(AskingWhetherNpc_OffersChapter_, (short)331, (byte)2)
+                .WhenAsync(AskingWhetherNpc_OffersChapter_, (short)331, (byte)2)
                 .Then(TheChapterShouldBeOffered_, true)
                 .ExecuteAsync();
         }
@@ -604,8 +604,33 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await new Spec("The NPC does not ask about a chapter the character is too low to take")
                 .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)2, (byte)60)
                 .And(CharacterIsOnTheLastStepOfChapterOne)
-                .When(AskingWhetherNpc_OffersChapter_, (short)331, (byte)2)
+                .WhenAsync(AskingWhetherNpc_OffersChapter_, (short)331, (byte)2)
                 .Then(TheChapterShouldBeOffered_, false)
+                .And(ThePlayerShouldBeToldTheirLevelIsTooLow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChapterFurtherOnAsksForTheOneBeforeIt()
+        {
+            await new Spec("Picking a chapter past the next one says that the chapter before it comes first")
+                .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)3, (byte)1)
+                .And(CharacterIsOnTheLastStepOfChapterOne)
+                .WhenAsync(AskingWhetherNpc_OffersChapter_, (short)331, (byte)3)
+                .Then(TheChapterShouldBeOffered_, false)
+                .And(ThePlayerShouldBeToldToCompleteThePreviousQuest)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChapterAlreadyStartedIsNotOfferedAgain()
+        {
+            await new Spec("Picking the chapter being played says that a main quest is underway")
+                .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)1, (byte)1)
+                .And(CharacterIsOnTheLastStepOfChapterOne)
+                .WhenAsync(AskingWhetherNpc_OffersChapter_, (short)331, (byte)1)
+                .Then(TheChapterShouldBeOffered_, false)
+                .And(ThePlayerShouldBeToldAMainQuestIsUnderway)
                 .ExecuteAsync();
         }
 
@@ -615,7 +640,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await new Spec("Another NPC does not ask about the chapter")
                 .Given(Npc_OffersChapter_FromLevel_, (short)331, (byte)2, (byte)19)
                 .And(CharacterIsOnTheLastStepOfChapterOne)
-                .When(AskingWhetherNpc_OffersChapter_, (short)300, (byte)2)
+                .WhenAsync(AskingWhetherNpc_OffersChapter_, (short)300, (byte)2)
                 .Then(TheChapterShouldBeOffered_, false)
                 .ExecuteAsync();
         }
@@ -2222,14 +2247,26 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private bool _offered;
 
-        private void AskingWhetherNpc_OffersChapter_(short npcVNum, byte scriptId)
+        private async Task AskingWhetherNpc_OffersChapter_(short npcVNum, byte scriptId)
         {
-            _offered = Story.CanTakeScriptOffer(Session.Character, npcVNum, scriptId);
+            _offered = await Story.CheckScriptOfferAsync(Session.Character, npcVNum, scriptId);
         }
 
         private void TheChapterShouldBeOffered_(bool expected)
         {
             Assert.AreEqual(expected, _offered);
+        }
+
+        private void ThePlayerShouldBeToldTheirLevelIsTooLow()
+        {
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelTooLowToContinue),
+                Session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        private void ThePlayerShouldBeToldToCompleteThePreviousQuest()
+        {
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CompletePreviousQuest },
+                Session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         private void ThePlayerShouldBeToldAMainQuestIsUnderway()

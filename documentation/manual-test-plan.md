@@ -139,7 +139,7 @@ should give the same NPCs.
       any destination, as its menu's "(Free)" labels say
 - [ ] NosVille's Time Circle (50, 65): Teleport > To Western Krem (Free) carries you to Western Krem
 - [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
-      player stays
+      player stays and "Following item is required: Rune Piece" shows
 - [ ] The champion area tower does not answer a player without a champion level; the volunteers'
       guard asks for champion level 60 and 25 000 gold
 - [ ] Once a capture of the trip has been parsed: the Land of Life entrance (dialog 552) takes a
@@ -5249,7 +5249,8 @@ IconVNum = slot puts an inventory slot on it.
       "Fee 0", and a withdrawal logs "(Fee: 0 Gold)" and charges nothing. A second medal is not used
       while the first is active
 - [ ] With the Representative on Dialog 536, "Create Savings Book" gives one Cuarry Bank Savings Book
-      ("You have received: 1x Cuarry Bank Savings Book"); asking again while holding one gives nothing
+      ("You have received: 1x Cuarry Bank Savings Book"); asking again while holding one
+      gives nothing and shows "You've already received it."
 - [ ] Use the savings book anywhere: the Bank window opens without the deposit and withdraw buttons and
       logs the "Balance" line; the book is kept
 - [ ] Close the Bank window with its X: nothing is logged as a decoding error on the server
@@ -5580,7 +5581,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       and reported, pressing it again the same day shows the once-per-day message; the next day it hands
       out a hunt again.
 - [ ] Run the parser again first. At level 80+, Ragnar's "Get Quest" hands out The Legend Begins, and
-      Frigg's "Get Quest" does nothing until The Rift is done, then hands out A Delicate Issue.
+      Frigg's "Get Quest" shows "You must first complete the previous quest." until The Rift is done,
+      then hands out A Delicate Issue.
 - [ ] With The Legend Begins done and the quest after it held, Ragnar's "Get Quest" shows "The sub-quest has
       already been completed." and hands out nothing.
 - [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
@@ -8828,10 +8830,13 @@ starting on its own. Put a level 60 character on the last step of chapter 11 nex
 - [ ] Answering Yes starts the chapter with her greeting dialogue
 - [ ] Put the character back on an earlier step of chapter 11, pick "Level 56" and answer Yes:
       "Already completing a main quest." shows and the character stays on its step
-- [ ] Still on chapter 11, picking "Level 57" asks nothing and does nothing
+- [ ] Still on chapter 11, picking "Level 57" asks nothing and shows "You must first complete the previous
+      quest."
 - [ ] Partway through the "Level 56" chapter, picking "Level 57" asks the question, and Yes shows
       "Already completing a main quest." and starts nothing
-- [ ] At level 50, picking "Level 56" asks nothing and does nothing
+- [ ] At level 50, picking "Level 56" asks nothing and the chat shows "Your level is too low to
+      continue."
+- [ ] Once "Level 56" is taken, picking it again shows "Already completing a main quest." without asking
 - [ ] Finishing a chapter's last step does not start the next chapter until it is taken from its NPC
 
 ### The next chapter's NPC

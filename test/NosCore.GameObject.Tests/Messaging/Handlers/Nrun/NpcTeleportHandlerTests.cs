@@ -9,6 +9,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -31,6 +33,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private TestWorld World;
         private const int TeleporterNpcId = 100;
         private const int OtherNpcId = 101;
+        private const short FareItemVNum = 2;
 
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
@@ -186,6 +189,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task ATripPaidWithAnItemNamesTheMissingItem()
+        {
+            await new Spec("A player without the item a trip costs stays and is told which item it takes")
+                .Given(TheDestinationsOfNpc_CostItem_, TeleporterNpcId, FareItemVNum)
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, TeleporterNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .And(PlayerShouldBeToldItem_IsRequired, FareItemVNum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ADestinationWithoutARecordedMenuIsNotOffered()
         {
             await new Spec("A destination stored before its menu was recorded takes nobody anywhere")
@@ -208,6 +222,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 s.Runner = runner;
                 s.Fare = fare(s.Index);
             });
+
+        private void TheDestinationsOfNpc_CostItem_(int npcId, short vnum) =>
+            _teleporters.Where(s => s.MapNpcId == npcId).ToList().ForEach(s => s.FareItemVNum = vnum);
+
+        private void PlayerShouldBeToldItem_IsRequired(short vnum) =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FollowingItemRequired, 2, (int)vnum),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void Runner_ShouldBeAnswered_(NrunRunnerType runner, bool answered) =>
             Assert.AreEqual(answered, _handler.Handles(runner));

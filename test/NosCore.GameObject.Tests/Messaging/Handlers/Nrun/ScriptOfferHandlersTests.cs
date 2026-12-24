@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task PickingAChapterAsksBeforeStartingIt()
         {
-            StoryScriptService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(true);
+            StoryScriptService.Setup(q => q.CheckScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), 394, 13)).ReturnsAsync(true);
 
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, Npc(394), PickChapter(13));
 
@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task PickingAChapterTheCharacterCannotTakeAsksNothing()
         {
-            StoryScriptService.Setup(q => q.CanTakeScriptOffer(It.IsAny<PlayerComponentBundle>(), 394, 13)).Returns(false);
+            StoryScriptService.Setup(q => q.CheckScriptOfferAsync(It.IsAny<PlayerComponentBundle>(), 394, 13)).ReturnsAsync(false);
 
             await World.Create<TakeScriptOfferHandler>().HandleAsync(Session, Npc(394), PickChapter(13));
 

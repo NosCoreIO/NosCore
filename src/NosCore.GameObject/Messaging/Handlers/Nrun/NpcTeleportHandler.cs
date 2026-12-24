@@ -68,6 +68,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             if (destination.FareItemVNum is { } fareItem && character.Inventory.CountItem(fareItem) == 0)
             {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FollowingItemRequired, 2, (int)fareItem));
                 return;
             }
 

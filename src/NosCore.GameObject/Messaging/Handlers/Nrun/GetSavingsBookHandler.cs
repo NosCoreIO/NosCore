@@ -33,9 +33,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         {
             var character = session.Character;
             if (target is not NpcComponentBundle
-                || itemCatalog.GetItemWithEffect(ItemEffectType.CuarryBankSavingsBook) is not { } savingsBook
-                || character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == savingsBook.VNum))
+                || itemCatalog.GetItemWithEffect(ItemEffectType.CuarryBankSavingsBook) is not { } savingsBook)
             {
+                return;
+            }
+
+            if (character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == savingsBook.VNum))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveAlreadyReceivedIt));
                 return;
             }
 
