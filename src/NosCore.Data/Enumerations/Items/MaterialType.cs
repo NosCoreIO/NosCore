@@ -82,5 +82,9 @@ namespace NosCore.Data.Enumerations.Items
         ShellProtectionScroll = 70,
         PowerfulShellProtectionScroll = 71,
         DivineShellUpgradeScroll = 72,
+        OrcHerosJewel = 73,
+        AncientMagicDragonCrystal = 74,
+        RichEnergySource = 75,
+        PolishedDimensiolith = 76,
     }
 }
