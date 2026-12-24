@@ -405,7 +405,10 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         // Permanent buffs (a fairy booster) have no icon on another player's bars.
         public static List<PstBuffSubPacket?>? ShownBuffs(this IAliveEntity aliveEntity) =>
-            aliveEntity.BuffState()?.Values.Where(b => !b.Static)
+            (aliveEntity.BuffState()?.Values ?? []).ShownBuffs();
+
+        public static List<PstBuffSubPacket?>? ShownBuffs(this IEnumerable<BuffInstance> held) =>
+            held.Where(b => !b.Static)
                 .Select(b => new PstBuffSubPacket { CardId = b.CardId, Level = b.CasterLevel ?? 0 }).ToList<PstBuffSubPacket?>() is { Count: > 0 } buffs
                 ? buffs
                 : null;

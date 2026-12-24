@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
@@ -149,6 +150,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual((-2, (int?)null, (int?)null), Shown(owner));
             Assert.IsFalse(owner.LastPackets.OfType<PetsrPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ARidingOwnerIsSentTheMarkOfATeamThatWaits()
+        {
+            var owner = await World.CreateSessionAsync();
+            await PetOutAsync(owner, TestMates.Pet(owner.Character.CharacterId, vnum: Otter));
+            owner.Character.Mount();
+
+            await _service.RefreshAsync(owner.Character);
+
+            Assert.AreEqual((-3, (int?)null, (int?)null), Shown(owner));
         }
 
         [TestMethod]

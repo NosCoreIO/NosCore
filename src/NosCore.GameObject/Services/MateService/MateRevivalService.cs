@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Services.MateService
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
+        private const int RevivalHealthPercentage = 50;
         public static readonly Duration AngelDelay = Duration.FromMilliseconds(1400);
 
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
@@ -56,7 +57,6 @@ namespace NosCore.GameObject.Services.MateService
                 await mate.DespawnAsync(mapInstance);
             }
 
-            await partnerSpecialistService.UntransformAsync(owner, mate);
             await petSkillBarService.RefreshAsync(owner);
 
             if (await TryGuardianAngelAsync(owner, mate))
@@ -78,16 +78,19 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (!mate.TryKnockOut(clock.GetCurrentInstant().Plus(ReviveDelay)))
+            if (!mate.TryKnockOut(clock.GetCurrentInstant().Plus(ReviveDelay), RevivalHealthPercentage))
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
                 return;
             }
 
             await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, price.SeedsOfPower));
-            await owner.SendPacketAsync(mate.MateType == MateType.Pet
-                ? owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FivePowerSeedUsed)
-                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
+            if (mate.MateType == MateType.Partner)
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
+            }
+
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FivePowerSeedUsed));
             await owner.SendPacketAsync(mate.GeneratePst());
         }
 
@@ -182,6 +185,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
         {
+            await partnerSpecialistService.UntransformAsync(owner, mate);
             mate.TryGoHome();
             mate.Refill();
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));

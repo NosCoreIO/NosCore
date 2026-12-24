@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MateService;
@@ -54,6 +55,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private PartnerSpecialistService _specialists;
         private PartnerEquipmentService _equipment;
         private Mate _partner;
+        private BuffService _buffs;
         private Mock<ISessionGroup> _onlookers;
 
         [TestInitialize]
@@ -87,6 +89,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { SkillVNum = 1000, CastId = 0, SkillType = 1, UpgradeType = SkillSet }
             });
             World.UseRealHandlersOf<MovementConditionChangedEvent>();
+            _buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(_buffs);
             _specialists = World.Create<PartnerSpecialistService>();
             _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }
@@ -254,13 +258,38 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ThePartnerButtonTurnsATransformedPartnerBack()
         {
-            await new Spec("Calling up a transformed partner turns it back and starts a 30 second cooldown")
+            await new Spec("Calling up a transformed partner turns it back and starts a 10 second cooldown")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(ThePartnerShouldLookLike_, (short)-1)
-                .And(TheCooldownShouldBeShownFor_Seconds, 30)
+                .And(TheCooldownShouldBeShownFor_Seconds, 10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingDropsTheCardsThePartnerHolds()
+        {
+            await new Spec("A partner that transforms loses the cards it holds")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .AndAsync(ThePartnerHoldsACard)
+                .WhenAsync(ThePartnerIsTransformed)
+                .Then(ThePartnerShouldHoldNoCard)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TurningBackDropsTheCardsThePartnerHolds()
+        {
+            await new Spec("A partner that turns back loses the cards it holds")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .AndAsync(ThePartnerIsTransformed)
+                .AndAsync(ThePartnerHoldsACard)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
+                .Then(ThePartnerShouldHoldNoCard)
                 .ExecuteAsync();
         }
 
@@ -272,7 +301,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
                 .AndAsync(TheOwnerCallsUpTheSpecialist)
-                .And(_MillisecondsPass, 10000)
+                .And(_MillisecondsPass, 4000)
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(TheOwnerShouldBeTold_, Game18NConstString.CantTrasformWithSideEffect)
                 .And(TheRefusalIsAlsoInTheChatInRed)
@@ -283,12 +312,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ThePartnerCanTransformAgainAfterTheCooldown()
         {
-            await new Spec("Once the 30 seconds have passed psl 0 starts the bar again")
+            await new Spec("Once the 10 seconds have passed psl 0 starts the bar again")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
                 .AndAsync(TheOwnerCallsUpTheSpecialist)
-                .And(_MillisecondsPass, 30000)
+                .And(_MillisecondsPass, 10000)
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(AFiveSecondBarEndingInPsl1ShouldStart)
                 .ExecuteAsync();
@@ -300,7 +329,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await new Spec("Calling up a partner without a specialist card says none is equipped")
                 .GivenAsync(APartnerIsOut)
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
-                .Then(TheOwnerShouldBeTold_, Game18NConstString.NoSpecialistCardEquipped)
+                .Then(TheOwnerShouldBeTold_, Game18NConstString.EquipPartnerWithSpecialist)
+                .And(TheRefusalIsAlsoInTheChatInRed)
                 .And(NoBarShouldStart)
                 .ExecuteAsync();
         }
@@ -320,10 +350,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AnOwnerWithoutAPartnerOutGetsNoBar()
         {
-            await new Spec("Calling up a specialist with no partner out does nothing")
+            await new Spec("Calling up a specialist with no partner in the team says the partner has to come along")
                 .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(NoBarShouldStart)
-                .And(NothingShouldBeSaid)
+                .And(TheOwnerShouldBeTold_, Game18NConstString.PartnerMustAccompanying)
                 .ExecuteAsync();
         }
 
@@ -387,10 +417,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _onlookers.Invocations.Clear();
         }
 
-        private void TheOwnerIsMounted() => _session.Character.Mount();
+        private Task ThePartnerHoldsACard() => _buffs.ApplyAsync(_partner.Entity.NotNull(),
+            new CardDto { CardId = 72, Duration = 3000 }, [], null);
 
-        private void NothingShouldBeSaid() =>
-            Assert.IsFalse(_session.LastPackets.Any(p => p is MsgiPacket or SayiPacket));
+        private void ThePartnerShouldHoldNoCard() => Assert.IsEmpty(_buffs.GetActiveBuffs(_partner.Entity.NotNull()));
+
+        private void TheOwnerIsMounted() => _session.Character.Mount();
 
         private Task TheOwnerCallsUpTheSpecialist() => _specialists.ToggleAsync(_session.Character);
 
@@ -418,8 +450,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual(vnum, _session.LastPackets.OfType<ScnPacket>().Last().SpDetails?.ItemId);
 
         private void TheRefusalIsAlsoInTheChatInRed() =>
-            Assert.AreEqual(1, _session.LastPackets.OfType<SayiPacket>()
-                .Count(p => p.Type == SayColorType.Red && p.Message == Game18NConstString.CantTrasformWithSideEffect));
+            Assert.AreEqual(_session.LastPackets.OfType<MsgiPacket>().Last().Message,
+                _session.LastPackets.OfType<SayiPacket>().Single(p => p.Type == SayColorType.Red
+                    && p.Message != Game18NConstString.DurationOfSideEffect).Message);
 
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message)

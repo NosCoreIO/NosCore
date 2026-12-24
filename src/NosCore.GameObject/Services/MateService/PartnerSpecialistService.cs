@@ -41,11 +41,10 @@ namespace NosCore.GameObject.Services.MateService
     public sealed class PartnerSpecialistService(IInventoryService inventoryService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IMateSkillCastService skillCast,
             IPartnerSkillRankService partnerSkillRankService,
             IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time,
-            IGameEventDispatcher gameEvents)
+            IGameEventDispatcher gameEvents, IBuffService buffService)
         : IPartnerSpecialistService, ISingletonService
     {
-        private const short CooldownSeconds = 30;
-        private const short CoolingDown = -10;
+        private const short CooldownSeconds = 10;
         private const short TransformDelayMilliseconds = 5000;
         private const int LearnDelayMilliseconds = 3000;
         private const DelayPacketType LearnDelayType = DelayPacketType.CancelThornBushInvocation;
@@ -79,33 +78,14 @@ namespace NosCore.GameObject.Services.MateService
             return true;
         }
 
-        // The client takes every skill of a new list as ready, so the ones still cooling down follow it.
-        private async Task ShowCooldownsAsync(PlayerComponentBundle owner, MateComponentBundle partner, IReadOnlyList<SkillDto?> skills)
-        {
-            var now = clock.GetCurrentInstant();
-            for (var slot = 0; slot < skills.Count; slot++)
-            {
-                if (skills[slot] is not { } skill || !partner.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) || readyAt <= now)
-                {
-                    continue;
-                }
-
-                partner.PendingResets[slot] = readyAt;
-                var left = (short)((readyAt - now).TotalMilliseconds / 100);
-                // A card can have made this cooldown longer than the skill's own.
-                var cooldown = Math.Max(skill.Cooldown, left);
-                await owner.SendPacketAsync(new PsrPacket
-                {
-                    Type = CoolingDown,
-                    SkillSlot = (byte)slot,
-                    Maximum = cooldown,
-                    Value = (short)(cooldown - left),
-                });
-            }
-        }
-
         public async Task ToggleAsync(PlayerComponentBundle owner)
         {
+            if (!owner.Mates.Values.Any(s => s.MateType == MateType.Partner && s.IsTeamMember))
+            {
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.PartnerMustAccompanying));
+                return;
+            }
+
             if (owner.IsVehicled || TeamPartner(owner) is not { } partner)
             {
                 return;
@@ -119,7 +99,7 @@ namespace NosCore.GameObject.Services.MateService
 
             if (partner.Specialist(owner.Inventory) is not { } specialist)
             {
-                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoSpecialistCardEquipped));
+                await owner.SendPacketsAsync(owner.GenerateRefusal(Game18NConstString.EquipPartnerWithSpecialist));
                 return;
             }
 
@@ -153,6 +133,7 @@ namespace NosCore.GameObject.Services.MateService
             partner.SpecialistName = specialist.Item.PartnerSpecialistName;
             partner.SpecialistSpeed = specialist.Item.Speed;
             entity.Morph = partner.Morph;
+            await buffService.ClearAsync(entity);
             await RefreshAsync(owner, partner, entity);
             await owner.SendPartyPanelAsync();
             await SendAsync(owner, entity.GenerateEff(TransformEffect));
@@ -179,9 +160,12 @@ namespace NosCore.GameObject.Services.MateService
             var cooldownEndsAt = clock.GetCurrentInstant() + Duration.FromSeconds(CooldownSeconds);
             partner.SpecialistCooldownEndsAt = cooldownEndsAt;
             await owner.SendPacketAsync(new DpskiPacket());
+            partner.CardsHeldWhileWaiting = [];
             if (partner.Entity is { } entity)
             {
                 entity.Morph = partner.Morph;
+                entity.PendingResets.Clear();
+                await buffService.ClearAsync(entity);
                 await RefreshAsync(owner, partner, entity);
             }
 
@@ -213,8 +197,7 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             if (partner.SpecialistMorph != null)
             {
-                await owner.SendPacketAsync(partnerSkills.GeneratePski());
-                await ShowCooldownsAsync(owner, entity, partnerSkills);
+                await owner.ShowPartnerSkillBarAsync(entity, partnerSkills);
             }
 
             await SendAsync(owner, entity.GenerateOut());

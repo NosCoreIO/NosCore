@@ -107,23 +107,23 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task APartnersFallIsToldInTheMiddleOfTheScreen()
         {
-            await new Spec("A partner that waits for its revival is told of in the middle of the screen, not in the chat")
+            await new Spec("A partner that waits for its revival is told of in the middle of the screen, and the seeds it cost in the chat")
                 .Given(TheOwnerHas_Seeds, (short)5)
                 .AndAsync(TheOwnerStandsAt_With_APartnerBesideThem, (short)5, (short)5)
                 .WhenAsync(ThePartnerDies)
                 .Then(TheOwnerWasTold_, Game18NConstString.NosmateDeadThreeMinutes)
-                .And(NothingIsSaidInTheChat)
+                .And(TheChatSaysInYellowThatSeedsWereUsed)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task TheNosMateComesBackWithFullHealthOnceTheDelayIsOver()
+        public async Task TheNosMateComesBackWithHalfItsHealthOnceTheDelayIsOver()
         {
-            await new Spec("The NosMate comes back with full health once the delay is over")
+            await new Spec("The NosMate comes back with half its health once the delay is over")
                 .Given(TheOwnerHas_Seeds, (short)5)
                 .AndAsync(TheNosMateDies)
                 .WhenAsync(TheMapTicksAfter_Seconds, 180)
-                .Then(TheNosMateIsBackWithFullHealth)
+                .Then(TheNosMateIsBackWithHalfItsHealth)
                 .ExecuteAsync();
         }
 
@@ -174,12 +174,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task AKnockedOutPartnerLosesItsTransformation()
+        public async Task ANosMateSentHomeLosesItsTransformation()
         {
-            await new Spec("A NosMate that is knocked out is turned back from its specialist")
-                .Given(TheOwnerHas_Seeds, (short)5)
+            await new Spec("A NosMate that goes home because nothing revives it is turned back from its specialist")
+                .Given(TheOwnerHas_Seeds, (short)4)
                 .WhenAsync(TheNosMateDies)
                 .Then(TheNosMateWasTurnedBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANosMateThatWaitsForItsRevivalKeepsItsTransformation()
+        {
+            await new Spec("A NosMate that comes back where it fell is still transformed into its specialist")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateWasNotTurnedBack)
                 .ExecuteAsync();
         }
 
@@ -372,8 +382,6 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task ThePartnerDies() => _service.KnockOutAsync(_session.Character, _partner.NotNull());
 
-        private void NothingIsSaidInTheChat() => Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
-
         private Task TheNosMateDies() => _service.KnockOutAsync(_session.Character, _pet);
 
         private Task TheMapTicksAfter_Seconds(int seconds)
@@ -403,6 +411,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void TheNosMateWasTurnedBack() =>
             _specialists.Verify(s => s.UntransformAsync(It.IsAny<PlayerComponentBundle>(), _pet), Times.Once);
 
+        private void TheNosMateWasNotTurnedBack() =>
+            _specialists.Verify(s => s.UntransformAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<Mate>()), Times.Never);
+
         private void TheOwnerShouldSeeTheSkillBar_(short firstSkill) =>
             Assert.AreEqual(firstSkill, _session.LastPackets.OfType<PetskiPacket>().Last().FirstSkillVNum);
 
@@ -417,11 +428,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsNull(_pet.RevivesAt);
         }
 
-        private void TheNosMateIsBackWithFullHealth()
+        private void TheNosMateIsBackWithHalfItsHealth()
         {
             Assert.IsNotNull(_pet.Entity);
             Assert.IsNull(_pet.RevivesAt);
-            Assert.AreEqual(_pet.MaxHp, _pet.Entity.NotNull().Hp);
+            Assert.AreEqual(_pet.MaxHp / 2, _pet.Entity.NotNull().Hp);
+            Assert.AreEqual(_pet.MaxMp, _pet.Entity.NotNull().Mp);
         }
     }
 }

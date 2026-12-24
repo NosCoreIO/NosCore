@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Services.MateService
 
         // An owner without any mate in the team gets this alone instead of three empty slots.
         private const short NoTeam = -2;
-
+        private const short TeamWaitsForRider = -3;
 
         public IReadOnlyList<SkillDto> Skills(Mate pet) =>
             pet.MateType != MateType.Pet
@@ -45,6 +45,12 @@ namespace NosCore.GameObject.Services.MateService
             if (!owner.Mates.Values.Any(s => s.IsTeamMember))
             {
                 await owner.SendPacketAsync(new PetskiPacket { FirstSkillVNum = NoTeam });
+                return;
+            }
+
+            if (owner.IsVehicled)
+            {
+                await owner.SendPacketAsync(new PetskiPacket { FirstSkillVNum = TeamWaitsForRider });
                 return;
             }
 

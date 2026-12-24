@@ -38,6 +38,7 @@ namespace NosCore.Parser.Parsers
             (Game18NConstString.NeliaNymph, [4824, 8246]),
             (Game18NConstString.LittlePrincessVenus, [4825, 8247]),
             (Game18NConstString.BoneWarriorRagnar, [4326, 8300]),
+            (Game18NConstString.TestSubject, [4343, 8310]),
             (Game18NConstString.Undefined2363, [4324, 8356]),
             (Game18NConstString.Undefined2364, [4325, 8357]),
             (Game18NConstString.Undefined2365, [4349, 8358]),

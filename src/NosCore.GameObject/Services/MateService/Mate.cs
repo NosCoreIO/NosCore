@@ -10,6 +10,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
@@ -48,6 +49,9 @@ namespace NosCore.GameObject.Services.MateService
 
         /// <summary>When each of the mate's skills can be used again. Held here so leaving the map does not end a cooldown.</summary>
         public Dictionary<short, Instant> SkillsReadyAt { get; } = new();
+
+        /// <summary>The cards the mate held when its owner mounted, back on its entity once it is.</summary>
+        public IReadOnlyList<BuffInstance> CardsHeldWhileWaiting { get; set; } = [];
 
         /// <summary>Set while the mate is dead and waiting to come back to its owner.</summary>
         public Instant? RevivesAt { get; set; }
