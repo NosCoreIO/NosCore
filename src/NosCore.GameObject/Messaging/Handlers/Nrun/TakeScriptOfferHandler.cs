@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (!storyScriptService.CanTakeScriptOffer(session.Character, npc.NpcMonsterVNum, (byte)scriptId))
+            if (!await storyScriptService.CheckScriptOfferAsync(session.Character, npc.NpcMonsterVNum, (byte)scriptId))
             {
                 return;
             }

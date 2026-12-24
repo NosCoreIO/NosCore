@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var offers = quests.Where(q => q.OfferedBy == runner && character.HasDoneRequiredQuest(q)).ToList();
             if (offers.Count == 0)
             {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CompletePreviousQuest));
                 return;
             }
 
@@ -66,6 +67,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 else if (character.HasDoneRequiredQuest(next))
                 {
                     await questService.AddQuestAsync(character, QuestActionType.Achieve, next.QuestId);
+                }
+                else
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CompletePreviousQuest));
                 }
 
                 return;

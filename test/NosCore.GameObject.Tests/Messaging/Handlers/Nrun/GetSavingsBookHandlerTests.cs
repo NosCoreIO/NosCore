@@ -8,6 +8,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -71,6 +74,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .WhenAsync(NrunIsHandledWithAnNpc)
                 .AndAsync(NrunIsHandledWithAnNpc)
                 .Then(SavingsBookCountShouldBe_, 1)
+                .And(ThePlayerIsToldTheyAlreadyHaveIt)
                 .ExecuteAsync();
         }
 
@@ -91,6 +95,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .Then(SavingsBookCountShouldBe_, 0)
                 .ExecuteAsync();
         }
+
+        private void ThePlayerIsToldTheyAlreadyHaveIt() =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveAlreadyReceivedIt),
+                _session.LastPackets.OfType<MsgiPacket>().Last());
 
         private void RunnerShouldBe_(NrunRunnerType expected) => Assert.IsTrue(_handler.Handles(expected));
 

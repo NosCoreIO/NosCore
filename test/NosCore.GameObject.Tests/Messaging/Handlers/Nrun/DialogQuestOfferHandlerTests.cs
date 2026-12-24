@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(6, FroxDialog), new NrunPacket { Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            RefusedUntilTheQuestBeforeIsDone();
         }
 
         [TestMethod]
@@ -246,7 +246,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await World.Create<DialogQuestOfferHandler>()
                 .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
 
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            RefusedUntilTheQuestBeforeIsDone();
         }
 
         [TestMethod]
@@ -309,10 +309,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             RefusedAsAlreadyDone();
         }
 
-        private void RefusedAsAlreadyDone()
+        private void RefusedAsAlreadyDone() => RefusedWith(Game18NConstString.SubQuestDone);
+
+        private void RefusedUntilTheQuestBeforeIsDone() => RefusedWith(Game18NConstString.CompletePreviousQuest);
+
+        private void RefusedWith(Game18NConstString reason)
         {
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
-            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SubQuestDone),
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, reason),
                 Session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
