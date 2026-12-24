@@ -48,7 +48,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Spawn(
                     Monster(58).At(11, 17),
                     Monster(58).At(11, 12),
-                    Monster(271).At(17, 13))
+                    Commander().At(17, 13))
                 .Say(Game18NConstString.NewGoal));
         firstLever.OnKills(1, r => r.Spawn(Monster(58).At(13, 22)));
 
@@ -67,7 +67,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Spawn(
                     Monster(64).At(13, 22),
                     Monster(64).At(7, 20),
-                    Monster(271).At(14, 18))
+                    Commander().At(14, 18))
                 .Say(Game18NConstString.NewGoal));
         secondLever.OnKills(2, r => r.Spawn(Monster(58).At(12, 15)));
 
@@ -84,7 +84,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal));
         thirdLever.OnEnter(r => r.Dialog(6079).Say(LanguageKey.TIMESPACE_USE_LEVER_TO_ESCAPE))
             .OnDialogClosed(6079, r => r
-                .Spawn(Monster(20).At(7, 10), Monster(271).At(14, 18).Bonus())
+                .Spawn(Monster(20).At(7, 10), Commander().At(14, 18).Bonus())
                 .Say(Game18NConstString.NewGoal));
         thirdLever.OnKills(1, r => r.Spawn(Monster(58).At(6, 18), Monster(58).At(10, 21)));
 
@@ -116,7 +116,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Spawn(
                     Monster(58).At(20, 20),
                     Monster(58).At(8, 20).Bonus(),
-                    Monster(271).At(14, 18))
+                    Commander().At(14, 18))
                 .Say(Game18NConstString.NewGoal));
         fourthLever.OnKills(2, r => r.Spawn(Monster(58).At(23, 18)));
 
@@ -135,7 +135,7 @@ public class TimeSpace16 : TimeSpaceScript
         fifthLever.Spawn(
             Monster(58).At(9, 17),
             Monster(58).At(9, 14).Talk(6079),
-            Monster(271).At(14, 22).Bonus());
+            Commander().At(14, 22).Bonus());
         fifthLever.OnKills(2, r => r.Spawn(Monster(58).At(11, 21), Monster(58).At(19, 22)));
         fifthLever.OnEnter(r => r.Dialog(6079).Say(LanguageKey.TIMESPACE_USE_LEVER_TO_ESCAPE))
             .OnDialogClosed(6079, r => r
@@ -173,7 +173,7 @@ public class TimeSpace16 : TimeSpaceScript
                     Monster(131).At(13, 10),
                     Monster(131).At(9, 19),
                     Monster(131).At(8, 13),
-                    Monster(271).At(14, 15)));
+                    Commander().At(14, 15)));
         sealRoom.OnKills(5, r => r.Spawn(Monster(57).At(10, 10), Monster(57).At(11, 16)))
             .OnKills(6, r => r.Spawn(Monster(57).At(15, 10)))
             .OnKills(7, r => r.Spawn(Monster(57).At(16, 21), Monster(57).At(20, 17)))
@@ -201,6 +201,10 @@ public class TimeSpace16 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal)
                 .Say(LanguageKey.TIMESPACE_DARK_GARGS_GONE_EXIT_OPENS));
     }
+
+    // The lever still has to be pulled once its fall has sent the others away.
+    private static IMonster Commander() =>
+        Monster(271).OnDeath(r => r.After(TimeSpan.FromSeconds(1.5), later => later.Dismiss()));
 }
 
 return new TimeSpace16();
