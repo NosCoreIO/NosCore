@@ -414,7 +414,12 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         public static Task WaitAwayAsync(this Mate mate, MapInstance mapInstance)
         {
-            mate.CardsHeldWhileWaiting = mate.Entity?.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
+            if (mate.Entity is { } entity)
+            {
+                mate.CardsHeldWhileWaiting = entity.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
+                mate.SurplusHeldWhileWaiting = (Math.Max(entity.Hp - mate.MaxHp, 0), Math.Max(entity.Mp - mate.MaxMp, 0));
+            }
+
             return mate.DespawnAsync(mapInstance);
         }
 
@@ -434,6 +439,8 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             mate.CardsHeldWhileWaiting = [];
             mate.ApplyLevelToEntity();
+            entity.Hp = Math.Min(entity.Hp + mate.SurplusHeldWhileWaiting.Hp, entity.MaxHp);
+            entity.Mp = Math.Min(entity.Mp + mate.SurplusHeldWhileWaiting.Mp, entity.MaxMp);
         }
 
         public static async Task DespawnAsync(this Mate mate, MapInstance mapInstance)

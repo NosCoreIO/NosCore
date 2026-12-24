@@ -111,6 +111,19 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task LeavingARaidReadiesTheSkillsOfAFallenMateToo()
+        {
+            _pet.SkillsReadyAt[CoolingSkill] = World.Clock.GetCurrentInstant() + Duration.FromSeconds(30);
+            _pet.Fall(_start);
+            _pet.RevivesAt = World.Clock.GetCurrentInstant() + Duration.FromMinutes(3);
+            _start.MapInstanceType = MapInstanceType.RaidInstance;
+
+            await ChangeMapAsync();
+
+            Assert.IsEmpty(_pet.SkillsReadyAt);
+        }
+
+        [TestMethod]
         public async Task ATeamMateForgetsWhatItWasFightingOnTheOldMap()
         {
             _pet.Entity.NotNull().Update(new GameObject.Ecs.ComponentChange<AggroComponent>((ref AggroComponent aggro) =>

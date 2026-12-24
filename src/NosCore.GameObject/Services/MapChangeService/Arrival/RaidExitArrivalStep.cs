@@ -5,7 +5,6 @@
 //
 using System.Linq;
 using System.Threading.Tasks;
-using NodaTime;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Battle;
@@ -14,7 +13,7 @@ using NosCore.Packets.ServerPackets.Mates;
 namespace NosCore.GameObject.Services.MapChangeService.Arrival;
 
 // A player who leaves a raid has every skill of their pet and partner ready again.
-public sealed class RaidExitArrivalStep(IClock clock) : IMapArrivalStep
+public sealed class RaidExitArrivalStep : IMapArrivalStep
 {
     private const short EverySlot = -1;
 
@@ -27,12 +26,16 @@ public sealed class RaidExitArrivalStep(IClock clock) : IMapArrivalStep
             return;
         }
 
-        var now = clock.GetCurrentInstant();
-        foreach (var mate in arrival.TeamMates)
+        foreach (var mate in arrival.Session.Character.Mates.Values.Where(m => m.IsTeamMember))
         {
-            var cooling = mate.Entity?.PendingResets.Where(s => s.Value > now).Select(s => (short)s.Key).Order().ToList() ?? [];
             mate.SkillsReadyAt.Clear();
-            mate.Entity?.PendingResets.Clear();
+            if (mate.Entity is not { } entity)
+            {
+                continue;
+            }
+
+            var cooling = entity.PendingResets.Keys.Select(slot => (short)slot).Order().ToList();
+            entity.PendingResets.Clear();
             if (mate.MateType == MateType.Pet)
             {
                 await arrival.Session.SendPacketAsync(new PetsrPacket { Slot = EverySlot });

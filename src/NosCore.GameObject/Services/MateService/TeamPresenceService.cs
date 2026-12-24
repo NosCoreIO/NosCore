@@ -71,6 +71,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task SetHidingAsync(PlayerComponentBundle player, CamouflageType hiding)
         {
             var wasInvisible = player.Invisible;
+            var alreadyOut = player.Mates.Values.Where(m => m.Entity != null).ToList();
             player.Camouflage = hiding;
             player.Invisible = hiding == CamouflageType.Hidden;
             if (player.Invisible)
@@ -90,7 +91,7 @@ namespace NosCore.GameObject.Services.MateService
 
             // Someone who arrived while the player was hidden was not sent these.
             await player.MapInstance.SendPacketsAsync(player.Look.OnceVisible(clock.GetCurrentInstant()));
-            foreach (var mate in player.Mates.Values.Where(m => !m.IsTeamMember))
+            foreach (var mate in alreadyOut)
             {
                 await mate.AnnounceAsync(player, player.MapInstance, partnerSkillCatalog);
             }
