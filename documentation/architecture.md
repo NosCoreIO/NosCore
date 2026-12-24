@@ -97,6 +97,8 @@ Several worlds can run against one master. One started with `ACT4_CHANNEL=true` 
 channel: it hosts Glacernon, stays out of the channel list, and the ship and Glacernon's NPCs move
 players to it and back through the master. Without one, every channel hosts Glacernon itself.
 Each channel runs its own scheduled events, listed under `Events` in `configuration/world.yml`.
+Their times are on the server's own clock. On the night an hour comes twice an event starts once, and
+one set inside a skipped hour starts an hour later.
 
 The master keeps who is connected in memory only, so a channel outlives it. A channel and the
 login server ping the master every second; when the master cannot be reached they keep trying, and

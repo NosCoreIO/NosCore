@@ -14,6 +14,7 @@ using NosCore.Tests.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Core.Configuration;
+using NosCore.Core.Time;
 using NosCore.Data.Enumerations.Event;
 using NosCore.GameObject.Services.EventService;
 using SpecLight;
@@ -25,7 +26,8 @@ namespace NosCore.GameObject.Tests.Services.EventService
     {
         private static readonly TimeSpan FiveMinutes = TimeSpan.FromMinutes(5);
         private ScheduledEventConfiguration _event = new();
-        private LocalDateTime? _countdown;
+        private static readonly ServerCalendar Paris = new(DateTimeZoneProviders.Tzdb["Europe/Paris"]);
+        private Instant? _countdown;
 
         [TestMethod]
         public void AnIntervalCountsFromMidnight()
@@ -84,6 +86,36 @@ namespace NosCore.GameObject.Tests.Services.EventService
                 .Given(AWeekendEventAt_, new TimeSpan(15, 0, 0))
                 .When(LookingForTheNextCountdownAt_, new LocalDateTime(2026, 11, 16, 9, 0))
                 .Then(TheCountdownShouldStartAt_, new LocalDateTime(2026, 11, 21, 14, 55))
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ASlotAfterTheRepeatedHourCountsDownOnceInItsSecondPass()
+        {
+            new Spec("When 02:00 to 03:00 comes twice, the 03:00 event counts down in the second pass")
+                .Given(AnEventEvery_HoursShiftedBy_Minutes, 1, 0)
+                .When(LookingInParisAt_, Instant.FromUtc(2026, 10, 25, 0, 30))
+                .Then(TheCountdownShouldStartAtTheInstant_, Instant.FromUtc(2026, 10, 25, 1, 55))
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ASlotDoesNotCountDownAgainInTheRepeatedHour()
+        {
+            new Spec("Once the 03:00 countdown has started in the repeated hour, the next one is for 04:00")
+                .Given(AnEventEvery_HoursShiftedBy_Minutes, 1, 0)
+                .When(LookingInParisAt_, Instant.FromUtc(2026, 10, 25, 1, 55, 1))
+                .Then(TheCountdownShouldStartAtTheInstant_, Instant.FromUtc(2026, 10, 25, 2, 55))
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ASlotAfterTheSkippedHourKeepsItsCountdown()
+        {
+            new Spec("When the clock jumps from 02:00 to 03:00, the 03:00 event still counts down five minutes before")
+                .Given(AnEventEvery_HoursShiftedBy_Minutes, 3, 0)
+                .When(LookingInParisAt_, Instant.FromUtc(2026, 3, 29, 0, 30))
+                .Then(TheCountdownShouldStartAtTheInstant_, Instant.FromUtc(2026, 3, 29, 0, 55))
                 .Execute();
         }
 
@@ -175,8 +207,12 @@ namespace NosCore.GameObject.Tests.Services.EventService
             };
 
         private void LookingForTheNextCountdownAt_(LocalDateTime now) =>
-            _countdown = EventSchedule.Start(_event, now, FiveMinutes);
+            LookingInParisAt_(Paris.ToInstant(now));
 
-        private void TheCountdownShouldStartAt_(LocalDateTime expected) => Assert.AreEqual(expected, _countdown);
+        private void LookingInParisAt_(Instant now) => _countdown = EventSchedule.Start(_event, now, FiveMinutes, Paris);
+
+        private void TheCountdownShouldStartAt_(LocalDateTime expected) => TheCountdownShouldStartAtTheInstant_(Paris.ToInstant(expected));
+
+        private void TheCountdownShouldStartAtTheInstant_(Instant expected) => Assert.AreEqual(expected, _countdown);
     }
 }

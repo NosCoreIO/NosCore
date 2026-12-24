@@ -40,9 +40,8 @@ namespace NosCore.GameObject.Services.EventService
             while (!stoppingToken.IsCancellationRequested)
             {
                 var now = clock.GetCurrentInstant();
-                var local = ServerCalendar.Local.At(now);
                 var due = events
-                    .Select(e => (Event: e, Countdown: Countdown(e, local)))
+                    .Select(e => (Event: e, Countdown: Countdown(e, now)))
                     .Where(e => e.Countdown != null)
                     .Select(e => (e.Event, Countdown: e.Countdown.GetValueOrDefault()))
                     .ToList();
@@ -85,7 +84,7 @@ namespace NosCore.GameObject.Services.EventService
 
         private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
-        private Instant? Countdown(ScheduledEventConfiguration configuration, LocalDateTime now)
+        private Instant? Countdown(ScheduledEventConfiguration configuration, Instant now)
         {
             var countdown = eventService.CountdownLength(configuration.Type).ToTimeSpan();
             if (configuration.Gap is { } gap)
@@ -95,7 +94,7 @@ namespace NosCore.GameObject.Services.EventService
                     : null;
             }
 
-            return Start(configuration, now, countdown) is { } start ? ServerCalendar.Local.ToInstant(start) : null;
+            return Start(configuration, now, countdown, ServerCalendar.Local);
         }
 
         // An event that follows its previous run: the countdown starts so the run begins Gap after
@@ -103,16 +102,17 @@ namespace NosCore.GameObject.Services.EventService
         public static Instant AfterGap(Instant ended, TimeSpan gap, TimeSpan countdown) =>
             ended.Plus(Duration.FromTimeSpan(gap - countdown));
 
-        // The first countdown start strictly after now.
-        public static LocalDateTime? Start(ScheduledEventConfiguration configuration, LocalDateTime now, TimeSpan countdown)
+        // The first countdown start strictly after now. The countdown is taken off the moment the event starts, not off
+        // the time a clock shows: on the nights the clocks change, that time comes twice or not at all.
+        public static Instant? Start(ScheduledEventConfiguration configuration, Instant now, TimeSpan countdown, ServerCalendar calendar)
         {
             // A week and a day reaches the next slot of an event kept to some days of the week.
             return Enumerable.Range(0, 8)
-                .SelectMany(day => StartTimes(configuration, now.Date.PlusDays(day)))
-                .Select(start => start.Minus(Period.FromTicks(countdown.Ticks)))
+                .SelectMany(day => StartTimes(configuration, calendar.DayOf(now).PlusDays(day)))
+                .Select(start => calendar.ToInstant(start).Minus(Duration.FromTimeSpan(countdown)))
                 .Where(start => start > now)
                 .OrderBy(start => start)
-                .Cast<LocalDateTime?>()
+                .Cast<Instant?>()
                 .FirstOrDefault();
         }
 
