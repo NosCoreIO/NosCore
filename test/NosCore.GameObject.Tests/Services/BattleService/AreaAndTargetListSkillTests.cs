@@ -279,6 +279,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASplashSkillWithoutAnAreaAlsoHitsWhatSharesItsTargetsCell()
+        {
+            await new Spec("A splash whose area is 0, such as Energy Bolt, still strikes the other monsters on its target's cell")
+                .Given(TheSkillResolvesAsASplashWithoutAnArea)
+                .And(Monster_StandsBesideTheTarget, 2L)
+                .WhenAsync(CastingOnMonster1Listing_, Array.Empty<IAliveEntity>())
+                .Then(TheTargetsHitShouldBe_, new long[] { 1, 2 })
+                .ExecuteAsync();
+        }
+
+        private void TheSkillResolvesAsASplashWithoutAnArea() =>
+            _skillResolver.Setup(r => r.Resolve(_origin, 1L)).Returns(SplashSkill with { TargetRange = 0 });
+
         private static SkillInfo SplashSkill => GroundSkill(2) with
         {
             HitType = TargetHitType.SingleTargetHitCombo, TargetType = SkillReach.TargetedSkill,

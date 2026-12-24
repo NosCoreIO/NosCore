@@ -61,7 +61,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
 
         var decrease = Math.Clamp(lastingEffects.Of(character).Gear.MpConsumptionDecrease, 0, 100);
         var percent = Percent(character, heldEffects.Of(character), BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
-        mpCost = skill.Skill.MpCost * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
+        mpCost = (skill.Skill.MpCost + character.UpgradesOf(skill.Skill).Sum(u => u.MpCost)) * (100 - decrease) / 100 * Math.Max(0, 100 + percent) / 100;
         if (buffService.KeepsMp(character))
         {
             mpCost = 0;
@@ -203,8 +203,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     // the cooldown of the skill it names, which can be the cast skill itself.
     private void ResetNamedCooldowns(PlayerComponentBundle character, SkillDto cast, Instant now)
     {
-        var resets = character.Skills.Values.Select(s => s.Skill).OfType<SkillDto>()
-            .Where(s => s.UpgradeSkill == cast.SkillVNum && s.IsUpgrade())
+        var resets = character.UpgradesOf(cast)
             .Prepend(cast)
             .SelectMany(s => catalog.GetSkillBCards(s.SkillVNum))
             .Where(b => b.Effect() is BCardEffect.SkillCooldownResetChance or BCardEffect.SkillCooldownResetChanceNegated

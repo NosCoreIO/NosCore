@@ -134,6 +134,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ALearnedUpgradeAddsItsManaCost()
+        {
+            var skill = Skill(mpCost: 20);
+            _session.Character.Skills[500] = new CharacterSkill
+            {
+                Skill = new SkillDto { SkillVNum = 500, UpgradeSkill = skill.Skill?.SkillVNum ?? 0, SkillType = 2, MpCost = 5 },
+            };
+
+            _service.Check(_session.Character, skill, out var mpCost);
+
+            Assert.AreEqual(25, mpCost);
+        }
+
+        [TestMethod]
         public void AManaCostDecreaseLowersTheMpSpent()
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.Casting, SubType = 22, FirstData = 25 });

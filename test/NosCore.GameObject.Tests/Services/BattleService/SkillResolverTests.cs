@@ -370,6 +370,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual((short)539, new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1)?.Effect);
         }
 
+        [TestMethod]
+        public async Task LearnedUpgradesLengthenAndWidenTheSkillAndGiveItTheirElement()
+        {
+            var character = await NewCharacterAsync();
+            var skills = character.Skills;
+            skills.Clear();
+            skills.TryAdd(BaseSkill, new CharacterSkill
+            {
+                SkillVNum = BaseSkill, Skill = new SkillDto { SkillVNum = BaseSkill, CastId = 1, SkillType = 1, Range = 4, TargetRange = 1 }
+            });
+            skills.TryAdd(FirstUpgrade, new CharacterSkill
+            {
+                SkillVNum = FirstUpgrade, Skill = new SkillDto { SkillVNum = FirstUpgrade, CastId = 1, UpgradeSkill = BaseSkill, SkillType = 2, Range = 4, Element = 2 }
+            });
+            skills.TryAdd(SecondUpgrade, new CharacterSkill
+            {
+                SkillVNum = SecondUpgrade, Skill = new SkillDto { SkillVNum = SecondUpgrade, CastId = 1, UpgradeSkill = BaseSkill, SkillType = 2, TargetRange = 3 }
+            });
+
+            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1);
+
+            Assert.IsNotNull(resolved);
+            Assert.AreEqual((8, 4, 2), ((int)resolved.Range, (int)resolved.TargetRange, (int)resolved.Element));
+        }
+
         private const short BaseSkill = 100;
         private const short FirstUpgrade = 101;
         private const short SecondUpgrade = 102;

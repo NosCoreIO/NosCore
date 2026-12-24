@@ -422,6 +422,12 @@ same damage means only one of the two is being read.
       only the damage number
 - [ ] Hit a monster with a class skill, then again once its upgrade is learned: the impact
       changes with the upgrade
+- [ ] As a Martial Artist who knows "Increased Range" (1562), cast Shockwave (1533) from 8 cells away: it
+      hits. Without the upgrade it only reaches 4 cells
+- [ ] As a Mage, cast Energy Bolt (260) before and after learning its upgrade 370: it is free without it and
+      takes 5 MP with it
+- [ ] As a Mage, cast Energy Bolt (260) at one of two monsters standing on the same cell: both take a hit, and a
+      monster on the next cell does not until "Range" (371) is learned
 
 ### What a monster's data shows
 

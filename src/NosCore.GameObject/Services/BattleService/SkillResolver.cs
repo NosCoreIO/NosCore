@@ -110,15 +110,14 @@ public sealed class SkillResolver : ISkillResolver
         var match = FindLearned(character, castId);
         if (match?.Skill == null) return null;
 
-        var upgrades = character.Skills.Values
-            .Select(s => s.Skill)
-            .OfType<SkillDto>()
-            .Where(s => s.UpgradeSkill == match.Skill.SkillVNum && s.IsUpgrade())
-            .OrderBy(s => s.SkillVNum)
-            .ToList();
-
-        return BuildInfo(match.Skill, upgrades.FirstOrDefault(s => s.Effect > 0), castId,
-            WithUpgrades(match.Skill, upgrades));
+        var upgrades = character.UpgradesOf(match.Skill);
+        var (range, targetRange) = match.Skill.ReachWith(upgrades);
+        return BuildInfo(match.Skill, upgrades.FirstOrDefault(s => s.Effect > 0), castId, WithUpgrades(match.Skill, upgrades)) with
+        {
+            Range = range,
+            TargetRange = targetRange,
+            Element = upgrades.LastOrDefault(s => s.Element != 0)?.Element ?? match.Skill.Element,
+        };
     }
 
     // Every learned upgrade adds its effects to the skill's own, except that a card it causes takes the

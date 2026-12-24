@@ -4,7 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.SkillService
@@ -17,6 +21,19 @@ namespace NosCore.GameObject.Services.SkillService
 
         // Strengthens the skill named in UpgradeSkill, which has to be known first.
         public static bool IsUpgrade(this SkillDto skill) => skill.SkillType == 2;
+
+        public static IReadOnlyList<SkillDto> UpgradesOf(this PlayerComponentBundle character, SkillDto skill) =>
+            character.Skills.Values
+                .Select(s => s.Skill)
+                .OfType<SkillDto>()
+                .Where(s => s.UpgradeSkill == skill.SkillVNum && s.IsUpgrade())
+                .OrderBy(s => s.SkillVNum)
+                .ToList();
+
+        // Upgrades lengthen the reach of the skill they strengthen and widen its area. The client counts them too.
+        public static (byte Range, short TargetRange) ReachWith(this SkillDto skill, IReadOnlyList<SkillDto> upgrades) =>
+            ((byte)Math.Min(byte.MaxValue, skill.Range + upgrades.Sum(u => u.Range)),
+                (short)(skill.TargetRange + upgrades.Sum(u => u.TargetRange)));
 
         // A partner card's skills and a pet's own: the only kind a NosMate's skill bar holds.
         public static bool IsMateSkill(this SkillDto skill) => skill.SkillType == 5;
