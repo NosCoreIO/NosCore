@@ -63,6 +63,13 @@ namespace NosCore.GameObject.Services.ChatService
             var deaf = await blacklistCache.GetChannelsBlockingAsync(sessionRegistry,
                 character.MapInstance.MapInstanceId, character.CharacterId);
             deaf.Add(session.ConnectedChannel.Id);
+            if (character.TalentArenaTeam is { } team)
+            {
+                deaf.UnionWith(sessionRegistry.GetClientSessionsByMapInstance(character.MapInstance.MapInstanceId)
+                    .Where(s => s.Character.TalentArenaTeam != team)
+                    .Select(s => s.Channel?.Id).OfType<string>());
+            }
+
             await character.MapInstance.SendPacketAsync(character.GenerateSay(new SayPacket
             {
                 Message = ChatLine.Clip(message),
