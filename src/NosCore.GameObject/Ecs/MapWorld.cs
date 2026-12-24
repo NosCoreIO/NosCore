@@ -342,6 +342,7 @@ public class MapWorld : IDisposable
                 return false;
             }
 
+            ForgetUnusedDeparted();
             RememberDeparted(entity);
             _world.Destroy(entity);
             ClearRows(keepLive: true);
@@ -361,6 +362,11 @@ public class MapWorld : IDisposable
         }
 
         location.Departed = new DepartedIdentity(Here<EntityIdentityComponent>(entity), Here<NameComponent>(entity), Here<PlayerComponent>(entity));
+        _departed[entity] = new WeakReference<EntityLocation>(location);
+    }
+
+    private void ForgetUnusedDeparted()
+    {
         foreach (var (left, reference) in _departed)
         {
             if (!reference.TryGetTarget(out _))
@@ -368,8 +374,6 @@ public class MapWorld : IDisposable
                 _departed.TryRemove(left, out _);
             }
         }
-
-        _departed[entity] = new WeakReference<EntityLocation>(location);
     }
 
     private T? Here<T>(Entity entity) where T : struct => _world.Has<T>(entity) ? _world.Get<T>(entity) : null;
