@@ -707,7 +707,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await BefriendAsync(alice, bob);
             var his = bob.Mark();
 
-            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = new string('a', 70) });
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = new string('a', 70) });
 
             PacketAssert.AreEqual(new TalkPacket { CharacterId = alice.CharacterId, Message = new string('a', 60) },
                 await bob.ExpectSinceAsync<TalkPacket>(his, null, "her message"));
@@ -720,7 +720,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 88);
             var his = bob.Mark();
 
-            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "hello stranger" });
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = "hello stranger" });
 
             Assert.IsTrue(await bob.NoneSinceAsync<TalkPacket>(his, null, TimeSpan.FromSeconds(1)), "he hears nothing");
         }
@@ -737,7 +737,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectAsync(Online(away, false), "his going offline");
             var hers = alice.Mark();
-            await alice.SendAsync(new BtkPacket { CharacterId = away.CharacterId, Message = "are you there" });
+            await alice.SendAsync(new BtkPacket { CharacterId = away.CharacterId, CharacterName = away.Name, Message = "are you there" });
 
             await alice.ExpectSinceAsync(hers, Told(Game18NConstString.FriendOffline), "the notice that he is away");
         }
@@ -753,7 +753,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var hers = alice.Mark();
             var his = bob.Mark();
 
-            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "can you hear me" });
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, CharacterName = "Bob", Message = "can you hear me" });
 
             await alice.ExpectSinceAsync<SayiPacket>(hers, p => p.Message == Game18NConstString.RemainingPunishment, "the minutes left");
             Assert.IsTrue(await bob.NoneSinceAsync<TalkPacket>(his, null, TimeSpan.FromSeconds(1)), "he hears nothing");

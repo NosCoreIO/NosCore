@@ -29,6 +29,16 @@ namespace NosCore.GameObject.Services.BankService
                 return;
             }
 
+            if (session.Character.InExchangeOrShop)
+            {
+                if (session.Character.InShop)
+                {
+                    await SendErrorAsync(session, Game18NConstString.NoBankInShop);
+                }
+
+                return;
+            }
+
             if (units <= 0 || type is not (BankActionType.DepositGold or BankActionType.WithdrawGold))
             {
                 return;

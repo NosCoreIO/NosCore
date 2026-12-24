@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -157,6 +158,36 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 .Then(MapShouldChangeToMiniland)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AShopkeeperIsToldToCloseTheShopFirst()
+        {
+            await new Spec("Joining a miniland while keeping a private shop is refused with a line saying so")
+                .Given(TargetIsFriend)
+                .And(MinilandIsOpen)
+                .And(CharacterIs_, OccupationState.KeepingShop)
+                .WhenAsync(JoiningTargetMiniland)
+                .Then(MapShouldNotChange)
+                .And(ShouldBeToldToCloseTheShop)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATradingPlayerStaysInTheTrade()
+        {
+            await new Spec("Joining a miniland while trading changes nothing")
+                .Given(TargetIsFriend)
+                .And(MinilandIsOpen)
+                .And(CharacterIs_, OccupationState.Trading)
+                .WhenAsync(JoiningTargetMiniland)
+                .Then(MapShouldNotChange)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIs_(OccupationState occupation) => Session.Character.Occupation = occupation;
+
+        private void ShouldBeToldToCloseTheShop() =>
+            Assert.AreEqual(Game18NConstString.CannotMinilandInShop, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
 
         private void CharacterIsInAn_(MapInstanceType type)
         {

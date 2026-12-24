@@ -43,6 +43,11 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
             return new GroupInviteRefusal(Game18NConstString.PlayerIsRaidMember);
         }
 
+        if (inviter.Shop != null)
+        {
+            return new GroupInviteRefusal(Game18NConstString.CannotBeMemberWhileShop);
+        }
+
         if (invited.Shop != null)
         {
             return new GroupInviteRefusal(Game18NConstString.CannotAcceptCharacterWhileShop);
@@ -149,6 +154,14 @@ public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blac
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
+        if (invited.Shop != null || inviter.Shop != null)
+        {
+            await invited.SendPacketAsync(I18NPackets.Infoi(invited.Shop != null
+                ? Game18NConstString.CannotBeMemberWhileShop
+                : Game18NConstString.CannotAcceptCharacterWhileShop));
+            return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+        }
+
         // The inviter can stand on another map and may be the one who joins, so the handler gives its own map back
         // for the change: a map's work may not write another map's player.
         var result = await MapExecutor.StepAwayAsync(() => JoinAsync(invited, inviter));

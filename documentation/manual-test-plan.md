@@ -4980,6 +4980,7 @@ IconVNum = slot puts an inventory slot on it.
       nothing moves; withdrawing past the gold cap: "You have exceeded the amount of Gold you may carry."
 - [ ] With a private shop open, "Use Bank Facilities" answers "You cannot use the bank services while
       you have a private shop open."
+- [ ] Open the Bank window first, then a private shop, and deposit: the same line shows and no gold moves
 - [ ] Log out and back in: both balances are kept
 - [ ] Use a Cuarry Bank VIP Medal (5838, 10 days; 5839, 30 days): the chat shows "Cuarry Bank VIP
       Medal (10 Days) effect activated" and the medal is used up; the Bank window then reads "VIP" with
@@ -5033,7 +5034,7 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Buy the whole remaining listing: the buyer gets the item and is charged once; the seller's
       listing turns to sold out instead of disappearing
 - [ ] The seller collects a partly sold listing: the "Complete sale" window's sale fee is 5 % of the
-      sold part, rounded up (none with a medal), and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
+      sold part, rounded up (none with a medal), also above 655 340 gold, and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
 - [ ] After confirming that collection, a "Received" window names the item and shows its unit price,
       sold / listed quantity, sale fee and total
 - [ ] With the gold nearly at its limit, take back a listing nothing was sold from: the item returns; one whose
@@ -5352,6 +5353,8 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] A party of two ends: each of the two sees the party-disbanded message once
 - [ ] A types `$Party B` (or the client language's alias, such as `$Invitation B`): B gets the
       party invite, the same as from the menu. `$Party Nobody` answers "Unknown person."
+- [ ] B invites A while A trades with C: Confirm puts A in the party and the trade stays open. With a private
+      shop open on either side, the invitation is refused with the reason
 - [ ] A types `$Partylocation` (or the client language's alias) alone: the chat says A is not in
       a party. In a party with B on a map, it names B with the map number; with B in a miniland or
       another instance, it says B is somewhere unknown. `$Partylocation B` names only B.
@@ -5533,6 +5536,7 @@ Two accounts on the same channel. The owner holds a Miniland Bell and a Seed of 
       used; a player invited before it filled up is told it is full, and gets in once a visitor leaves
 - [ ] To someone who blacklisted the owner, or whom the owner blacklisted: the owner sees
       "You have already been blacklisted.", the other player is not asked, and no seed is used
+- [ ] With a private shop open, Confirm on an invitation says the shop has to be closed first
 - [ ] From the friend list, visit a friend's open miniland from the open world and from your
       own miniland: both work
 - [ ] Try the same from inside a time-space or an arena: the client's "cannot be used here"

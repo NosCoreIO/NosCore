@@ -206,7 +206,6 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        [DataRow(nameof(GboxPacket))]
         [DataRow(nameof(RemovePacket))]
         [DataRow(nameof(SortOpenPacket))]
         [DataRow(nameof(ISortPacket))]
@@ -229,7 +228,6 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
-        [DataRow(nameof(GboxPacket))]
         [DataRow(nameof(RemovePacket))]
         [DataRow(nameof(SortOpenPacket))]
         [DataRow(nameof(ISortPacket))]

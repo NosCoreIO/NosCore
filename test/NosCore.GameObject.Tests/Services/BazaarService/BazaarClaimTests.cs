@@ -117,6 +117,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ALargeSaleShowsItsWholeFee()
+        {
+            var characterId = Session.Character.CharacterId;
+            Listings.Setup(b => b.CollectAsync(0, characterId)).ReturnsAsync(new BazaarCollection(
+                new BazaarItemDto { Price = 1_000_000, Amount = 1, SellerId = characterId }, null, 1, 950_000, 50_000));
+
+            await RetrievingOwnItem();
+
+            var shown = Session.LastPackets.OfType<RCScalcPacket>().Single();
+            Assert.AreEqual((50_000L, 1_000_000L), (shown.Taxes, shown.Total));
+        }
+
         private void NoPacketShouldBeSent()
         {
             Assert.IsNull(Session.LastPackets.FirstOrDefault());

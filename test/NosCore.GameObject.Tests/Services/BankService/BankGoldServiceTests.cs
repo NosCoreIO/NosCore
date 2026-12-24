@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Services.BankService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bank;
@@ -78,6 +79,36 @@ namespace NosCore.GameObject.Tests.Services.BankService
                 .And(BankGoldShouldBe_, 1_500_000L)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(BankActionType.DepositGold)]
+        [DataRow(BankActionType.WithdrawGold)]
+        public async Task AShopkeeperCannotUseTheBank(BankActionType type)
+        {
+            await new Spec("Moving bank gold while keeping a private shop is refused with a line saying so")
+                .Given(CharacterHasGold, 5_000_000L)
+                .And(BankHolds_, 2_000_000L)
+                .And(CharacterIs_, OccupationState.KeepingShop)
+                .WhenAsync(GoldIsMoved_, type, 1_000L, true)
+                .Then(GoldShouldBe, 5_000_000L)
+                .And(BankGoldShouldBe_, 2_000_000L)
+                .And(BankErrorShouldBe_, Game18NConstString.NoBankInShop)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATradingPlayerCannotUseTheBank()
+        {
+            await new Spec("Moving bank gold while trading moves nothing")
+                .Given(CharacterHasGold, 5_000_000L)
+                .And(CharacterIs_, OccupationState.Trading)
+                .WhenAsync(GoldIsMoved_, BankActionType.DepositGold, 1_000L, true)
+                .Then(GoldShouldBe, 5_000_000L)
+                .And(BankGoldShouldBe_, 0L)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIs_(OccupationState occupation) => Session.Character.Occupation = occupation;
 
         private void NoBankWindowIsOpen() => Session.Character.NpcDialog = null;
 

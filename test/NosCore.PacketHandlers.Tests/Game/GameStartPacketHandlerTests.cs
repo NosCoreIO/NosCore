@@ -131,6 +131,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             {
                 typeof(TitPacket), typeof(SpPacket), typeof(RsfiPacket), typeof(QstlistPacket),
                 typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket),
+                typeof(SqstPacket), typeof(SqstPacket),
                 typeof(FdPacket), typeof(StatPacket),
                 typeof(ExtsPacket),
                 typeof(TwkPacket),
@@ -161,6 +162,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             {
                 typeof(TitPacket), typeof(SpPacket), typeof(RsfiPacket), typeof(QstlistPacket),
                 typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket),
+                typeof(SqstPacket), typeof(SqstPacket),
                 typeof(ScriptPacket),
                 typeof(FdPacket), typeof(StatPacket), typeof(SayiPacket),
                 typeof(BnPacket), typeof(SayPacket),
@@ -577,9 +579,9 @@ namespace NosCore.PacketHandlers.Tests.Game
         private void EveryQuestBlockShouldBeSentWithOnlyQuest_Marked(int questId)
         {
             var blocks = Session.LastPackets.OfType<SqstPacket>().ToList();
-            CollectionAssert.AreEqual(new byte[] { 0, 1, 2, 3, 4 }, blocks.Select(b => b.Type).ToList());
+            CollectionAssert.AreEqual(new byte[] { 0, 1, 2, 3, 4, 5, 6 }, blocks.Select(b => b.Type).ToList());
             Assert.AreEqual(SqstPacket.FromCompletedQuests(4, [questId]).Bitmap, blocks[4].Bitmap);
-            Assert.IsTrue(blocks.Take(4).All(b => b.Bitmap == new string('0', 250)));
+            Assert.IsTrue(blocks.Where(b => b.Type != 4).All(b => b.Bitmap == new string('0', 250)));
         }
 
         private void CharacterHasPositiveHp()
