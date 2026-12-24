@@ -147,6 +147,8 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 
 `MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster and NPC of the kind;
 `Level` on one monster wins over it. An NPC in a time-space has twice the HP of its kind, whatever the script says.
+It also walks about and gives chase, even a kind that stands still in the open world, until it follows a player.
+Walkers in a time-space, monsters included, drift anywhere rather than around the cell they appeared on.
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its

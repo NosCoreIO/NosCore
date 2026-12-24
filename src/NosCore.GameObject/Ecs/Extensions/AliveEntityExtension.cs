@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return Task.CompletedTask;
             }
 
-            if (!nonPlayableEntity.IsMoving || (nonPlayableEntity.Speed <= 0))
+            if (!nonPlayableEntity.IsMoving || nonPlayableEntity.Speed <= 0 || nonPlayableEntity.IsLed())
             {
                 return Task.CompletedTask;
             }
@@ -140,8 +140,10 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             var mapX = nonPlayableEntity.PositionX;
             var mapY = nonPlayableEntity.PositionY;
-            if (!nonPlayableEntity.MapInstance.Map.TryWanderStep(ref mapX, ref mapY,
-                nonPlayableEntity.FirstX, nonPlayableEntity.FirstY, random))
+            var (homeX, homeY) = nonPlayableEntity.MapInstance.Kind.WalkersStayNearHome
+                ? (nonPlayableEntity.FirstX, nonPlayableEntity.FirstY)
+                : (mapX, mapY);
+            if (!nonPlayableEntity.MapInstance.Map.TryWanderStep(ref mapX, ref mapY, homeX, homeY, random))
             {
                 return Task.CompletedTask;
             }

@@ -192,12 +192,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         return;
                     }
 
-                    var (hp, mp, npcMonster, isHostile) = (npc.Hp, npc.Mp, npc.NpcMonster, npc.IsHostile);
+                    var (hp, mp, npcMonster, isHostile, isMoving) = (npc.Hp, npc.Mp, npc.NpcMonster, npc.IsHostile, npc.IsMoving);
                     left.RemoveNpc(npc);
                     await left.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = npcId });
                     _pending.Add(() => OnRoom(arrival, () =>
                     {
-                        var moved = arrival.SummonNpc(npcMonster, leader.PositionX, leader.PositionY);
+                        var moved = arrival.SummonNpc(npcMonster, leader.PositionX, leader.PositionY, isMoving);
                         moved.Hp = hp;
                         moved.Mp = mp;
                         moved.IsHostile = isHostile;

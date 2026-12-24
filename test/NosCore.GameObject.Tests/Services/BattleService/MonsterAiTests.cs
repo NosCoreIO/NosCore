@@ -806,6 +806,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterOfATimeSpaceNeverHeadsBackHome()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            monster.MapInstance.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+            monster.PositionY = 7;
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+            Assert.AreEqual((short)7, monster.PositionY);
+        }
+
+        [TestMethod]
         public async Task AMonsterAtHomeWithNothingToDoLeavesTheWanderingToTheCaller()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);

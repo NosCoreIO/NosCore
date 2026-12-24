@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 script,
                 new Dictionary<int, MapInstance> { [1] = _first, [2] = _second },
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
-                    new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 },
+                    new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10, Speed = 5 },
                     new NpcMonsterDto { NpcMonsterVNum = Sheep, Level = 7, MaxHp = 285, MaxMp = 45, CanCatch = true, BaseStarRating = 1, CanWalk = true },
                     new NpcMonsterDto { NpcMonsterVNum = LevelSixMonster, MaxHp = 10, IsHostile = true, Level = 6 },
                     new NpcMonsterDto { NpcMonsterVNum = LevelNineMonster, MaxHp = 10, IsHostile = true, Level = 9 },
@@ -2004,6 +2004,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             var villager = _first.EnumerateNpcs().Single();
             Assert.AreEqual((20, 20), (villager.Hp, villager.MaxHp));
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.TimeSpaceInstance, true)]
+        [DataRow(MapInstanceType.RaidInstance, false)]
+        public async Task AnNpcOfATimeSpaceWalksEvenWhenItsKindStandsStillAsync(MapInstanceType type, bool walks)
+        {
+            _first.MapInstanceType = type;
+            var run = Run(new Script { Enter = r => r.SummonNpcs(1, new NpcSpawn(Villager, new Spot(2, 2))) });
+            var player = await PlayerInFirstRoomAsync();
+
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.TickAsync();
+
+            var villager = _first.EnumerateNpcs().Single();
+            Assert.AreEqual((walks, walks), (villager.IsMoving, villager.NpcMonster.CanWalk));
         }
 
         [TestMethod]

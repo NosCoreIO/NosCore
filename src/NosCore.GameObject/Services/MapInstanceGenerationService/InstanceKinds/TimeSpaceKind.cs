@@ -21,6 +21,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
 
         public override bool DespawnsDroppedItems => false;
 
+        public override bool WalkersStayNearHome => false;
+
         public override bool AllowsCapture => true;
 
         // Any map run as a time-space room is one, including ordinary maps a time-space borrows.
