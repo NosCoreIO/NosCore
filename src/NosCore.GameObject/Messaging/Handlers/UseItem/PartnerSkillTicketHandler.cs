@@ -16,6 +16,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.PartnerSkillTicket)]
     [OnItemEffect(ItemEffectType.PartnerSkillTicketAll)]
+    [OnItemEffect(ItemEffectType.PartnerSkillUpgradeTicket)]
     public sealed class PartnerSkillTicketHandler(IPartnerSpecialistService partnerSpecialistService)
     {
         [UsedImplicitly]

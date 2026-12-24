@@ -37,6 +37,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private const short PartnerSpecialist = 900;
         private const short SingleTicket = 5931;
         private const short AllTicket = 5932;
+        private const short UpgradeTicket = 13255;
         private const byte SkillSet = 9;
 
         private ClientSession _session;
@@ -60,7 +61,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                     EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, Morph = 2041, PartnerSkillSet = SkillSet
                 },
                 new Item { Type = NoscorePocketType.Main, VNum = SingleTicket, ItemType = ItemType.Special, Effect = ItemEffectType.PartnerSkillTicket },
-                new Item { Type = NoscorePocketType.Main, VNum = AllTicket, ItemType = ItemType.Special, Effect = ItemEffectType.PartnerSkillTicketAll }
+                new Item { Type = NoscorePocketType.Main, VNum = AllTicket, ItemType = ItemType.Special, Effect = ItemEffectType.PartnerSkillTicketAll },
+                new Item { Type = NoscorePocketType.Main, VNum = UpgradeTicket, ItemType = ItemType.Special, Effect = ItemEffectType.PartnerSkillUpgradeTicket }
             });
             World.Inject(new List<SkillDto>
             {
@@ -102,6 +104,36 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(TheOwnerShouldHold_Tickets, 0)
                 .And(TheOwnerShouldBeTold_, Game18NConstString.SkillLevelChanged)
                 .And(ScnShouldShowSkill_AtRank_, 1, SpPartnerRank.NotIdentifiedYet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheUpgradeTicketRaisesTheSkillByOneRank()
+        {
+            await new Spec("Confirming the upgrade ticket raises that skill by one rank and leaves the agility alone")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheOwnerHolds_, UpgradeTicket)
+                .And(Skill_IsRanked_, 1, SpPartnerRank.A)
+                .WhenAsync(TheTicketIsDroppedOnSkill_WithMode_, 1, (short)1)
+                .Then(Skill_ShouldBeRanked_, 1, SpPartnerRank.S)
+                .And(TheCardsAgilityShouldBe_, (byte)0)
+                .And(TheOwnerShouldHold_Tickets, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(SpPartnerRank.S, Game18NConstString.CannotUseIfSkillLevelReached)]
+        [DataRow(SpPartnerRank.NotIdentifiedYet, Game18NConstString.SkillLevelInsufficient)]
+        public async Task TheUpgradeTicketRefusesASkillItCannotRaise(SpPartnerRank rank, Game18NConstString line)
+        {
+            await new Spec("The upgrade ticket is kept when the skill is rank S or not learned")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheOwnerHolds_, UpgradeTicket)
+                .And(Skill_IsRanked_, 1, rank)
+                .WhenAsync(TheTicketIsDroppedOnSkill_WithMode_, 1, (short)1)
+                .Then(Skill_ShouldBeRanked_, 1, rank)
+                .And(TheOwnerShouldHold_Tickets, 1)
+                .And(TheOwnerShouldBeTold_, line)
                 .ExecuteAsync();
         }
 
@@ -280,7 +312,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheOwnerShouldHold_Tickets(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.Values
-                .Where(s => s.ItemInstance.ItemVNum is SingleTicket or AllTicket).Sum(s => s.ItemInstance.Amount));
+                .Where(s => s.ItemInstance.ItemVNum is SingleTicket or AllTicket or UpgradeTicket).Sum(s => s.ItemInstance.Amount));
 
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = message },

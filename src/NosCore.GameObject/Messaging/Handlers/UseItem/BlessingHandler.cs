@@ -22,6 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.AncelloansBlessing)]
     [OnItemEffect(ItemEffectType.GuardianAngelsBlessing)]
+    [OnItemEffect(ItemEffectType.TimedCard)]
     public sealed class BlessingHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]

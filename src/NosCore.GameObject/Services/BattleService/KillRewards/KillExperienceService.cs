@@ -47,6 +47,8 @@ public sealed class KillExperienceService(
     ISpExperienceService spExperienceService,
     IFairyExperienceService fairyExperienceService,
     IPenaltyService penaltyService,
+    IBuffService buffService,
+    ICardCatalog cardCatalog,
     IItemCatalog itemCatalog,
     INpcCombatCatalog combatCatalog,
     ISessionRegistry sessionRegistry,
@@ -143,7 +145,8 @@ public sealed class KillExperienceService(
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)
             {
-                spXp = IsAngler(player) ? 0 : (long)(baseJobXp * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
+                spXp = IsAngler(player) ? 0 : (long)(baseJobXp * spExperienceService.GetKillMultiplier(spInstance.SpLevel)
+                    * (100 + SpecialistExperienceBonus(player)) / 100);
                 jobXp /= spExperienceService.GetJobExperienceDivisor(spInstance.SpLevel);
             }
         }
@@ -164,6 +167,9 @@ public sealed class KillExperienceService(
 
         await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited, bonus));
     }
+
+    private int SpecialistExperienceBonus(PlayerComponentBundle player) =>
+        buffService.GetActiveBuffs(player).Sum(b => cardCatalog.GetCard(b.CardId)?.SpecialistExperienceBonus ?? 0);
 
     // The Angler card only learns by fishing.
     private static bool IsAngler(PlayerComponentBundle player) =>

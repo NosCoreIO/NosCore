@@ -498,6 +498,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(dignity, _session.Character.Dignity);
         }
 
+        [TestMethod]
+        public async Task TheSoulstoneBlessingGivesTheWornSpecialistHalfAsMuchAgain()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            WearSpecialist();
+            _session.Character.Form = FormState.Specialist;
+            var card = new CardDto { CardId = 146, Duration = 6001, SpecialistExperienceBonus = 50 };
+            var cards = World.Freeze<Mock<ICardCatalog>>();
+            cards.Setup(c => c.GetCard(146)).Returns(card);
+            _service = World.Create<RewardService>();
+            await KillAsync((_session, 100));
+            var plain = (_spAwarded[_session.Character.CharacterId], _awarded[_session.Character.CharacterId]);
+
+            await _buffs.ApplyStaticAsync(_session.Character, card, [], Duration.FromHours(1));
+            await KillAsync((_session, 100));
+
+            Assert.IsTrue(plain.Item1 > 0);
+            Assert.AreEqual((plain.Item1 * 3 / 2, plain.Item2), (_spAwarded[_session.Character.CharacterId], _awarded[_session.Character.CharacterId]));
+        }
+
         private void WearSpecialist()
         {
             var card = new SpecialistInstance(new Item

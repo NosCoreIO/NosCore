@@ -76,6 +76,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.IsHeroic, "FLAG", 0, 22, "Heroic item")
                 .Field(x => x.OnlyForBoundItems, chunk => BoundItemsOnly.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "BoundItemsOnly", description: "Only works on equipment bound to its user's character")
+                .Field(x => x.OnlyInTalentArena, chunk => TalentArenaItems.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
+                    source: "TalentArenaItems", description: "Only works during an Arena of Talents match")
                 .Field(x => x.Flag6, "FLAG", 0, 20, "Set on 17 upgrade materials (soul gems, dragon parts, completion stones, guardian angels); the client never reads it")
                 .Field(x => x.Sex, chunk => ImportSex(chunk),
                     source: "FLAG[16] + FLAG[17], or DATA[3] (hair waxes)", description: "Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any")
@@ -749,7 +751,7 @@ namespace NosCore.Parser.Parsers
 
             var grantedCard = item.Effect == ItemEffectType.ChangeSpecialistWings
                 ? GrantedCards.ByWingDesign.GetValueOrDefault(item.EffectValue)
-                : GrantedCards.ByEffect.GetValueOrDefault(item.Effect);
+                : GrantedCards.ByVNum.GetValueOrDefault(item.VNum, GrantedCards.ByEffect.GetValueOrDefault(item.Effect));
             if (grantedCard != 0 && item.BCards?.Any(b => b.Type == BCardType.CardType.Buff) != true)
             {
                 item.BCards = [.. item.BCards ?? [], new BCardDto
