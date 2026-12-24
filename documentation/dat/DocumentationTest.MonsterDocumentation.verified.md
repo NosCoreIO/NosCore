@@ -173,7 +173,7 @@
 | 2 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 2 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 2 | Parsed | OnDefenseOnlyOnce | Boolean | ETC bit 8 -> defensive AI fires once |
-| 2 | Parsed | RegenerateHpOverTime | Boolean | ETC bit 10 -> passive HP regen |
+| 2 | Parsed | RegenerateHpOverTime | Boolean | ETC bit 10 -> regains 2% MP every 2 s |
 | 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 3 | Parsed | ChatterGroup | Byte | Monsters sharing a non-zero group shout the same lines |
 | 4 | Parsed | IsPercentileDmg | Boolean | Every landed hit takes the same share of its max HP; no column says how big a share |

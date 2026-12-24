@@ -97,6 +97,34 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             Assert.AreEqual(10, monster.Hp);
         }
 
+        [TestMethod]
+        [DataRow(true, 500, true, 600)]
+        [DataRow(true, 4950, true, 5000)]
+        [DataRow(false, 500, true, 500)]
+        [DataRow(true, 500, false, 500)]
+        public void AFlaggedMonsterRegainsAFiftiethOfItsMpEveryTwoSeconds(bool flagged, int mp, bool alive, int expected)
+        {
+            var world = _session.Character.MapInstance.EcsWorld;
+            var monster = new MonsterComponentBundle(world.CreateMonster(302,
+                new NpcMonsterDto { NpcMonsterVNum = 284, MaxHp = 1000, MaxMp = 5000, RegenerateHpOverTime = flagged }, _session.Character.MapInstance,
+                12, 14, 2, 12, 14, false, false, false), world);
+            monster.Hp = 10;
+            monster.Mp = mp;
+            monster.IsAlive = alive;
+            RegenerateMonsters();
+
+            World.Clock.Advance(Duration.FromMilliseconds(1500));
+            RegenerateMonsters();
+            Assert.AreEqual(mp, monster.Mp);
+
+            World.Clock.Advance(Duration.FromMilliseconds(500));
+            RegenerateMonsters();
+            Assert.AreEqual((10, expected), (monster.Hp, monster.Mp));
+        }
+
+        private void RegenerateMonsters() =>
+            _system.RegenerateMonsters(_session.Character.MapInstance.EcsWorld, World.Clock.GetCurrentInstant());
+
         private NpcComponentBundle SpawnNpc(int maxHp)
         {
             var map = _session.Character.MapInstance;
