@@ -91,14 +91,15 @@ namespace NosCore.GameObject.Services.FamilyService
                     return FamilyAuthorityChange.NotAuthorized;
                 case FamilyAuthority.Head when membership.Authority != FamilyAuthority.Assistant:
                     return FamilyAuthorityChange.OnlyAssistantCanBecomeHead;
-                case FamilyAuthority.Assistant when Members.Count(s => s.Authority == FamilyAuthority.Assistant) >= MaxAssistants:
+                case FamilyAuthority.Assistant when membership.Authority == FamilyAuthority.Assistant
+                    || Members.Count(s => s.Authority == FamilyAuthority.Assistant) >= MaxAssistants:
                     return FamilyAuthorityChange.TooManyAssistants;
-                case FamilyAuthority.Manager when membership.Authority != FamilyAuthority.Manager
-                    && Members.Count(s => s.Authority == FamilyAuthority.Manager) >= MaxManagers:
-                    return FamilyAuthorityChange.TooManyManagers;
                 case FamilyAuthority.Manager or FamilyAuthority.Member
                     when membership.Authority == FamilyAuthority.Assistant && actorAuthority != FamilyAuthority.Head:
                     return FamilyAuthorityChange.NotAuthorized;
+                case FamilyAuthority.Manager when membership.Authority != FamilyAuthority.Manager
+                    && Members.Count(s => s.Authority == FamilyAuthority.Manager) >= MaxManagers:
+                    return FamilyAuthorityChange.TooManyManagers;
             }
 
             return FamilyAuthorityChange.Changed;

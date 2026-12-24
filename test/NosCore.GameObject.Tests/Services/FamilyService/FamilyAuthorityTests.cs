@@ -106,6 +106,18 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ADeputyCannotMakeAnotherAKeeperWhateverTheNumberOfKeepers()
+        {
+            const long otherDeputy = 6;
+            _family.Members = [.. _family.Members, new FamilyCharacterDto { CharacterId = otherDeputy, Authority = FamilyAuthority.Assistant }];
+            await _service.ChangeAuthorityAsync(_family, Head, Member, FamilyAuthority.Manager);
+            await _service.ChangeAuthorityAsync(_family, Head, SecondMember, FamilyAuthority.Manager);
+
+            Assert.AreEqual(FamilyAuthorityChange.NotAuthorized,
+                await _service.ChangeAuthorityAsync(_family, Assistant, otherDeputy, FamilyAuthority.Manager));
+        }
+
+        [TestMethod]
         public async Task ADeputyReplacesNobody()
         {
             var result = await _service.ReplaceDeputyAsync(_family, Assistant, Member, Assistant);

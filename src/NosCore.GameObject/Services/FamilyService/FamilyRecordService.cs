@@ -264,7 +264,15 @@ namespace NosCore.GameObject.Services.FamilyService
                     return false;
                 }
 
-                change.ApplyTo(stored.Members.First(s => s.CharacterId == change.CharacterId));
+                var member = stored.Members.First(s => s.CharacterId == change.CharacterId);
+                // Only a deputy gives their place to a new one.
+                if (change.Authority == FamilyAuthority.Member && member.Authority != FamilyAuthority.Assistant
+                    && members.Any(s => s.Authority == FamilyAuthority.Assistant))
+                {
+                    return false;
+                }
+
+                change.ApplyTo(member);
             }
 
             return true;

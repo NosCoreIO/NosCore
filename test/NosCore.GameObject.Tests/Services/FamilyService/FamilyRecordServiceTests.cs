@@ -438,6 +438,34 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        [DataRow(FamilyAuthority.Manager, FamilyAuthority.Member)]
+        [DataRow(FamilyAuthority.Assistant, FamilyAuthority.Assistant)]
+        public async Task ASwapNeedsADeputyAndSomeoneWhoIsNone(FamilyAuthority replaced, FamilyAuthority next)
+        {
+            const long replacedId = 20;
+            const long nextId = 21;
+            await RemoveDeputyAsync();
+            foreach (var (id, authority) in new[] { (replacedId, replaced), (nextId, next) })
+            {
+                await _familyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
+                {
+                    FamilyId = _familyId, CharacterId = id, Authority = authority, DailyMessage = string.Empty
+                }).OrThrowAsync();
+            }
+
+            Assert.IsFalse(await _service.ChangeAsync(_familyId, HeadId, null,
+            [
+                new FamilyMemberChange(replacedId) { Authority = FamilyAuthority.Member },
+                new FamilyMemberChange(nextId) { Authority = FamilyAuthority.Assistant }
+            ]));
+
+            Assert.AreEqual(replaced, (await MemberAsync(replacedId)).NotNull().Authority);
+            Assert.AreEqual(next, (await MemberAsync(nextId)).NotNull().Authority);
+        }
+
+        private async Task RemoveDeputyAsync() => Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, HeadId, DeputyId));
+
+        [TestMethod]
         public async Task ADeputyMakesRoomForAnotherInTheSameChange()
         {
             const long secondDeputy = 20;

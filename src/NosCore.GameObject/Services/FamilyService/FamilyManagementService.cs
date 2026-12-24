@@ -100,6 +100,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            if (target.Authority == FamilyAuthority.Assistant)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotAppointMoreDeputy));
+                return;
+            }
+
             await ChangeAuthorityAsync(session, target.CharacterId, FamilyAuthority.Assistant, replaced.CharacterId);
         }
 

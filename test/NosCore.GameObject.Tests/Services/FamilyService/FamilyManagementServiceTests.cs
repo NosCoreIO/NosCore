@@ -712,6 +712,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ADeputyCannotTakeThePlaceOfAnother()
+        {
+            await new Spec("Replacing a deputy with the other deputy is refused and changes nobody")
+                .Given(TheMemberIsADeputyToo)
+                .WhenAsync(TheSessionNamesTheDeputy_InsteadOf_, MemberName, (string?)DeputyName)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.CanNotAppointMoreDeputy)
+                .And(NothingShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OnlyADeputyCanBeReplaced()
         {
             await new Spec("A second name that is no deputy is refused")
@@ -735,6 +746,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void TheDeputyIs_Instead(FamilyAuthority authority) =>
             _family.Members.Single(s => s.CharacterId == DeputyId).Authority = authority;
+
+        private void TheMemberIsADeputyToo() =>
+            _family.Members.Single(s => s.CharacterId == MemberId).Authority = FamilyAuthority.Assistant;
 
         private void TheSecondFounderIsStillWaiting() =>
             _familyService.Setup(s => s.IsWaitingAsync(_secondFounderId)).ReturnsAsync(true);
