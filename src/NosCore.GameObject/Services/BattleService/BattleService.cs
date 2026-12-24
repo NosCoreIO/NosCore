@@ -144,11 +144,19 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
+            var castMap = origin.MapInstance;
             var windUp = await CastAsync(origin, target, skill);
+            if (windUp == WindUp.TargetGone)
+            {
+                await ShowOnItselfAsync(origin, skill, SuPacketHitMode.OutOfRange);
+                ScheduleCooldownReset(origin, skill);
+                return true;
+            }
+
             if (windUp != WindUp.Ready)
             {
                 await RefuseCastAsync(origin, arguments.SkillId, windUp,
-                    windUp == WindUp.TargetGone ? CancelPacketType.CancelAutoAttack : AttackRefusal(origin, target));
+                    castMap.EcsWorld.IsAlive(target.Entity) ? AttackRefusal(origin, target) : CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
@@ -369,7 +377,7 @@ namespace NosCore.GameObject.Services.BattleService
             await FinishCastAsync(origin, skill);
         }
 
-        private static Task ShowOnItselfAsync(IAliveEntity origin, SkillInfo skill) =>
+        private static Task ShowOnItselfAsync(IAliveEntity origin, SkillInfo skill, SuPacketHitMode hitMode = SuPacketHitMode.NoDamageFail) =>
             origin.MapInstance.SendPacketAsync(new SuPacket
             {
                 VisualType = origin.VisualType,
@@ -383,7 +391,7 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetIsAlive = true,
                 HpPercentage = BarPercentages.StruckHp(origin.Hp, origin.MaxHp, true),
                 Damage = 0,
-                HitMode = SuPacketHitMode.NoDamageFail,
+                HitMode = hitMode,
                 TargetCurrentHp = origin.Hp,
                 TargetMaxHp = origin.MaxHp,
             });
@@ -822,14 +830,18 @@ namespace NosCore.GameObject.Services.BattleService
                 }
             }
 
+            if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin) || !Hostility.CanCast(origin))
+            {
+                return WindUp.Refused;
+            }
+
             // Whoever left the map during the cast can't be read any more, so this comes before any look at the target.
-            if (target != null && map?.EcsWorld.IsAlive(target.Entity) == false)
+            if (target != null && (map?.EcsWorld.IsAlive(target.Entity) == false || !target.IsAlive || !ReferenceEquals(target.MapInstance, map)))
             {
                 return WindUp.TargetGone;
             }
 
-            if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin)
-                || !(target == null ? Hostility.CanCast(origin) : Hostility.CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map)))
+            if (target != null && !Hostility.CanAttack(origin, target))
             {
                 return WindUp.Refused;
             }
