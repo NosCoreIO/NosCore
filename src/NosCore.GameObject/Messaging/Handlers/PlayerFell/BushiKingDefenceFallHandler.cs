@@ -11,8 +11,7 @@ using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Messaging.Handlers.PlayerFell
 {
-    // Nothing in the raid brings a player down: the soldiers only go for the kings and the raid's
-    // skill leaves its target 1 HP. A fall there costs nothing and the run goes on.
+    // The raid brings its players down and up again itself. A fall to anything else costs nothing and the run goes on.
     [UsedImplicitly]
     [OnPlayerFellIn(MapInstanceType.BushiKingDefenceInstance)]
     public sealed class BushiKingDefenceFallHandler
