@@ -26,17 +26,20 @@ using NosCore.Shared.Enumerations;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using NodaTime;
+using NosCore.GameObject.Services.BlackListService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceEntryService(IInventoryService inventoryService, IScriptedInstanceService scriptedInstanceService,
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
             ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog,
-            IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents)
+            IGameLanguageLocalizer gameLanguageLocalizer, IGameEventDispatcher gameEvents,
+            IBlacklistCacheService blacklistCache, IClock clock)
         : ITimeSpaceEntryService
     {
         // What the No of the join question sends back, so the window opens without asking again.
-        private const long DeclinedToJoin = 1;
+        private const long DeclinedToJoin = 0;
 
         public async Task ShowAsync(ClientSession session, ScriptedInstance entrance, bool offerToJoin = true)
         {
@@ -99,7 +102,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var character = session.Character;
             if (!await scriptedInstanceService.LoadAsync(entrance))
             {
-                await RefuseAsync(session, Game18NConstString.TimespaceDoesNotExist);
+                await TellAsync(session, Game18NConstString.TimespaceDoesNotExist);
                 return;
             }
 
@@ -111,7 +114,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (character.Level < entrance.EffectiveLevelMinimum
                 || character.Level > entrance.EffectiveLevelMaximum)
             {
-                await RefuseAsync(session, Game18NConstString.LevelDoesNotMatch);
+                await TellAsync(session, Game18NConstString.LevelDoesNotMatch);
                 return;
             }
 
@@ -152,7 +155,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var run = await scriptedInstanceService.InstantiateAsync(entrance);
             if (run == null || entrance.Definition is not { } definition)
             {
-                await RefuseAsync(session, Game18NConstString.TimespaceDoesNotExist);
+                await TellAsync(session, Game18NConstString.TimespaceDoesNotExist);
                 return;
             }
 
@@ -182,24 +185,130 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Joining pays the entry like opening a run does, and lands in the run's first room.
         public async Task JoinAsync(ClientSession session, ScriptedInstance entrance, long memberId)
         {
-            var character = session.Character;
             if (!await scriptedInstanceService.LoadAsync(entrance)
-                || PartyRun(character, entrance) is not { } partyRun || partyRun.MemberId != memberId
-                || entrance.Definition is not { Rooms: [var first, ..] } definition)
+                || PartyRun(session.Character, entrance) is not { } partyRun || partyRun.MemberId != memberId)
             {
                 return;
             }
 
-            if (!partyRun.Run.AcceptsJoiners)
+            await EnterRunAsync(session, entrance, partyRun.Run);
+        }
+
+        public async Task InviteAsync(ClientSession session, string characterName)
+        {
+            var character = session.Character;
+            if (TimeSpaceRun(character.MapInstance.MapInstanceId) is not { } inside)
             {
-                await RefuseAsync(session, Game18NConstString.MissionAlreadyStarted2);
+                await TellAsync(session, Game18NConstString.MissionDisappearedAccompanyImpossible);
+                return;
+            }
+
+            if (inside.Entrance.Definition?.TeamSizeMaximum == 1)
+            {
+                await TellAsync(session, Game18NConstString.CompleteByYourself);
+                return;
+            }
+
+            if (!inside.Run.AcceptsJoiners)
+            {
+                await TellAsync(session, Game18NConstString.CannotRequestAccompanyStartedMission);
+                return;
+            }
+
+            if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
+                return;
+            }
+
+            if (target.CharacterId == character.CharacterId || !target.MapInstance.Kind.IsOpenWorld)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotBeInvited));
+                return;
+            }
+
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
+                return;
+            }
+
+            if (!await character.TryStartInviteAsync(InviteType.TimeSpace, target.CharacterId, clock))
+            {
+                return;
+            }
+
+            character.TimeSpaceInviteRooms[target.CharacterId] = character.MapInstance.MapInstanceId;
+            await target.SendPacketAsync(new Dlgi2Packet
+            {
+                YesPacket = new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = character.CharacterId },
+                NoPacket = new WreqPacket { Value = WreqPacketType.DailyTeamTimeSpaceEntry, Param = character.CharacterId },
+                Question = Game18NConstString.AcceptRequestAccompany,
+                ArgumentType = 1,
+                Game18NArguments = { character.Name }
+            });
+            await TellAsync(session, Game18NConstString.CompanyRequested);
+        }
+
+        public async Task<bool> AnswerInviteAsync(ClientSession session, long inviterId, bool accepted)
+        {
+            var character = session.Character;
+            if (!sessionRegistry.TryGetCharacter(s => s.CharacterId == inviterId, out var inviter)
+                || !inviter.TimeSpaceInviteRooms.TryRemove(character.CharacterId, out var room))
+            {
+                return false;
+            }
+
+            if (!accepted)
+            {
+                await inviter.SendPacketAsync(inviter.GenerateSayi(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied,
+                    1, character.Name));
+                return true;
+            }
+
+            if (!character.MapInstance.Kind.IsOpenWorld || character.InExchangeOrShop)
+            {
+                await TellAsync(session, Game18NConstString.CanNotBeUsedHere);
+                return true;
+            }
+
+            if (character.IsInCombat(clock.GetCurrentInstant()))
+            {
+                await TellAsync(session, Game18NConstString.CantEnterInCombat);
+                return true;
+            }
+
+            if (TimeSpaceRun(room) is not { } inside)
+            {
+                await TellAsync(session, Game18NConstString.MissionDisappearedAccompanyImpossible);
+                return true;
+            }
+
+            await EnterRunAsync(session, inside.Entrance, inside.Run);
+            return true;
+        }
+
+        private (ScriptedInstance Entrance, ScriptedInstanceRun Run)? TimeSpaceRun(Guid room) =>
+            scriptedInstanceService.GetRun(room) is { Host: TimeSpaceRunHost host, EndState: null } run ? (host.Entrance, run) : null;
+
+        private async Task EnterRunAsync(ClientSession session, ScriptedInstance entrance, ScriptedInstanceRun run)
+        {
+            var character = session.Character;
+            if (entrance.Definition is not { Rooms: [var first, ..] } definition)
+            {
+                return;
+            }
+
+            if (!run.AcceptsJoiners)
+            {
+                await TellAsync(session, Game18NConstString.MissionAlreadyStarted2);
                 return;
             }
 
             if (character.Level < entrance.EffectiveLevelMinimum
                 || character.Level > entrance.EffectiveLevelMaximum)
             {
-                await RefuseAsync(session, Game18NConstString.LevelDoesNotMatch);
+                await TellAsync(session, Game18NConstString.LevelDoesNotMatch);
                 return;
             }
 
@@ -209,8 +318,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            if (definition.TeamSizeMaximum > 0 && run.Players().Count() >= definition.TeamSizeMaximum)
+            {
+                await TellAsync(session, Game18NConstString.TimeSpaceAlreadyFull);
+                return;
+            }
+
             await character.TakeRequiredItemsAsync(inventoryService, entrance);
-            await mapChangeService.ChangeMapInstanceAsync(session, partyRun.Run.Rooms[first.Key],
+            await mapChangeService.ChangeMapInstanceAsync(session, run.Rooms[first.Key],
                 definition.StartX, definition.StartY);
         }
 
@@ -242,7 +357,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var character = session.Character;
             if (!character.MapInstance.Kind.IsOpenWorld)
             {
-                return RefuseAsync(session, Game18NConstString.CanNotBeUsedHere);
+                return TellAsync(session, Game18NConstString.CanNotBeUsedHere);
             }
 
             var item = stone.ItemInstance.Item;
@@ -272,7 +387,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CouldNotExecuteEnergyField));
         }
 
-        private static Task RefuseAsync(ClientSession session, Game18NConstString message)
+        private static Task TellAsync(ClientSession session, Game18NConstString message)
         {
             return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, message));
         }

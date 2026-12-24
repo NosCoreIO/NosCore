@@ -94,6 +94,21 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnsweringAnInviteNeedsNoStone()
+        {
+            await new Spec("The answer to an invite into a time-space reaches the inviter from anywhere")
+                .WhenAsync(AcceptingAnInviteFrom_, 7L)
+                .Then(TheInviteFrom_IsAccepted, 7L)
+                .ExecuteAsync();
+        }
+
+        private Task AcceptingAnInviteFrom_(long inviterId) =>
+            World.Create<WreqPacketHandler>().ExecuteAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = inviterId }, Session);
+
+        private void TheInviteFrom_IsAccepted(long inviterId) =>
+            Entry.Verify(e => e.AnswerInviteAsync(Session, inviterId, true), Times.Once);
+
         private void TheCharacterJustAttacked() => Session.Character.LastAttack = World.Clock.GetCurrentInstant();
 
         private void TheCharacterIsToldTheyAreInCombat() =>

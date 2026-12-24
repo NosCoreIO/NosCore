@@ -7030,6 +7030,20 @@ of its user.
 - [ ] Your HP, your pet's and a hurt monster's beside you do not change
 - [ ] With no hurt NPC within six cells, using it changes nothing and the item stays in the bag
 
+### Talking and inviting inside a time-space
+
+- [ ] Type `!hello` inside a time-space: "<your name>> hello" appears in light yellow, for you and for everyone else in
+      the time-space, whatever room they are in. A player who blocked you does not see it
+- [ ] Type `!hello` in NosVille: "You must be on a Time-Space mission to chat in a Time-Space." and nobody else sees the line
+- [ ] Enter a time-space that is not solo and, before starting it, type `$Accompany B` (or the client language's alias)
+      while B stands on an ordinary map: you read "Company was requested." and B is asked whether to accompany you.
+      Yes pays the entry and puts B in the first room; No tells you B declined
+- [ ] The same after the mission started: "Cannot request to accompany once a mission has started."; in a solo
+      time-space: "You have to complete it by yourself."; outside a time-space: "Mission has disappeared and
+      Accompany is not possible."
+- [ ] As an Adventurer, ask an NPC that exchanges Draco's Claws or Glacerus' Manes for its Specialist card: "Adventurers
+      cannot receive Specialist Cards." and nothing is taken
+
 ### A time-space companion joining as a partner
 
 A Bold Warrior: Part 3 (`timespace-15`) on a character without partner 317.

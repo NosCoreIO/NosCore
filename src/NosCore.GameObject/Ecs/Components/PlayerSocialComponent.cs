@@ -9,6 +9,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.FamilyService;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
@@ -20,6 +21,7 @@ public record struct PlayerSocialComponent(
     Family? Family,
     ConcurrentDictionary<long, long> FamilyRequestCharacterIds,
     ConcurrentDictionary<long, long> MinilandInviteCharacterIds,
+    ConcurrentDictionary<long, Guid> TimeSpaceInviteRooms,
     ConcurrentDictionary<long, Instant> ExchangeRequestCharacterIds,
     Instant? LastExchangeRequest,
     Dictionary<(InviteType Type, long TargetId), Instant> LastInvites,
