@@ -3893,6 +3893,7 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] Drop a Cellon Eraser (9581) on a ring with cellon options: they are gone and the eraser is used up; on a ring
       without options "This item has no options." shows and the eraser stays
 - [ ] A 1000000 FXP item (13869) adds that much to the family; without a family it stays in the bag
+- [ ] Use one, stop the channel by force right after and come back: the item stays gone and the family keeps the experience
 - [ ] Drop a Partner Skill Upgrade Ticket (13255) on a learned skill in the partner window and confirm: it goes up one rank
 
 ### Ice Flower Oil

@@ -18,21 +18,22 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.FamilyExperience)]
-    public sealed class FamilyExperienceItemHandler(IInventoryService inventoryService, IFamilyContributionService familyContribution)
+    public sealed class FamilyExperienceItemHandler(IBagTransferService bag, IFamilyContributionService familyContribution)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            var character = evt.ClientSession.Character;
+            var session = evt.ClientSession;
+            var character = session.Character;
             if (character.Family is not { } family
-                || !await familyContribution.ExperienceEarnedAsync(family.FamilyId, character.CharacterId, character.Name, item.EffectValue, boosted: false))
+                || !await bag.PayThenAsync(session, new Payment(Item: evt.InventoryItem), () => familyContribution.ExperienceEarnedAsync(
+                    family.FamilyId, character.CharacterId, character.Name, item.EffectValue, boosted: false)))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantUseItem));
                 return;
             }
 
-            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
         }
     }

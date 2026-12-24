@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -28,6 +29,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private ClientSession _session;
         private InventoryItemInstance _item;
         private Mock<IFamilyContributionService> _contributions;
+        private int? _storedItems;
+        private int? _storedWhenEarned;
+        private bool _earns = true;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -36,7 +40,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session = await World.CreateSessionAsync();
             _contributions = World.Freeze<Mock<IFamilyContributionService>>();
             _contributions.Setup(c => c.ExperienceEarnedAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>()))
-                .ReturnsAsync(true);
+                .ReturnsAsync(() =>
+                {
+                    _storedWhenEarned = _storedItems;
+                    return _earns;
+                });
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            World.Freeze<Mock<ISaveService>>().Setup(s => s.SaveAsync(_session)).ReturnsAsync(() =>
+            {
+                _storedItems = ItemsLeft;
+                return true;
+            });
+            World.UseReal<IBagTransferService, BagTransferService>();
             _item = _session.Character.Hold(new ItemInstance(new Item
             {
                 VNum = ItemVNum, Type = NoscorePocketType.Main, ItemType = ItemType.Special, Effect = ItemEffectType.FamilyExperience,
@@ -56,6 +71,27 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task TheUsedItemIsStoredBeforeTheFamilyEarns()
+        {
+            await new Spec("A server that stops right after the family earned does not give the item back")
+                .Given(TheCharacterIsInAFamily)
+                .WhenAsync(UsingTheItem)
+                .Then(TheItemsStoredWhenTheFamilyEarnedShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFamilyThatCannotEarnLeavesTheItem()
+        {
+            await new Spec("An item the family gets nothing from stays in the bag")
+                .Given(TheCharacterIsInAFamily)
+                .And(TheFamilyCannotEarn)
+                .WhenAsync(UsingTheItem)
+                .Then(ItemsLeftShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WithoutAFamilyTheItemIsKept()
         {
             await new Spec("A character without a family keeps the item")
@@ -67,6 +103,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCharacterIsInAFamily() => _session.Character.Family = new Family { FamilyId = 7, Name = "Testers" };
 
+        private void TheFamilyCannotEarn() => _earns = false;
+
         private Task UsingTheItem() => World.Create<FamilyExperienceItemHandler>().HandleRoutedAsync(ItemUse.By(_session, _item));
 
         private void TheFamilyShouldHaveEarned_Times(int times)
@@ -75,6 +113,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _contributions.Verify(c => c.ExperienceEarnedAsync(7, characterId, It.IsAny<string>(), 1_000_000, false), Times.Exactly(times));
         }
 
-        private void ItemsLeftShouldBe_(int left) => Assert.AreEqual(left, _session.Character.Inventory.CountItem(ItemVNum));
+        private void TheItemsStoredWhenTheFamilyEarnedShouldBe_(int stored) => Assert.AreEqual(stored, _storedWhenEarned);
+
+        private void ItemsLeftShouldBe_(int left) => Assert.AreEqual(left, ItemsLeft);
+
+        private int ItemsLeft => _session.Character.Inventory.CountItem(ItemVNum);
     }
 }
