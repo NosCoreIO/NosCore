@@ -73,6 +73,8 @@
 | DTO property | Type | Source | Description |
 |---|---|---|---|
 | AmmunitionVNum | Int16 | WeaponAmmunition | Box a weapon reloads its ammo from |
+| AnyShellMaximumRarity | Byte | AnyShellMaterials | On a recipe material that stands for any shell, the highest rarity it accepts |
+| AnyShellMinimumRarity | Byte | AnyShellMaterials | On a recipe material that stands for any shell, the lowest rarity it accepts |
 | AttackType | AttackType | TYPE[2], or DATA[19] on partner specialist cards | Attack type of the wearer the equipment is made for; partners only wear their own |
 | BasicUpgrade | Byte | DATA[varies] | Base upgrade level |
 | BCards | ICollection`1 | BUFF[0..24] | Up to 5 BCard groups (5 fields each) |

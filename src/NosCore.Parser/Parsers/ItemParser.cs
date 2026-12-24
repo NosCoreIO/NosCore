@@ -122,6 +122,10 @@ namespace NosCore.Parser.Parsers
                     source: "SpecialPotions", description: "Negative effects up to this card level end on use")
                 .Field(x => x.HealsNpcsWithin, chunk => NpcHealingItems.Reach.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "NpcHealingItems", description: "Cells around the user within which every NPC gets EffectValue HP back")
+                .Field(x => x.AnyShellMinimumRarity, chunk => AnyShellMaterials.All.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][2])).Minimum,
+                    source: "AnyShellMaterials", description: "On a recipe material that stands for any shell, the lowest rarity it accepts")
+                .Field(x => x.AnyShellMaximumRarity, chunk => AnyShellMaterials.All.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][2])).Maximum,
+                    source: "AnyShellMaterials", description: "On a recipe material that stands for any shell, the highest rarity it accepts")
                 .Field(x => x.MinilandObjectPoint, chunk => ImportMinilandObjectPoint(chunk),
                     source: "DATA[2] (miniland only)", description: "Miniland point value")
                 .Field(x => x.Width, chunk => ImportWidth(chunk),

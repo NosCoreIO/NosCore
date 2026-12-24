@@ -19,7 +19,7 @@ namespace NosCore.PacketHandlers.Shops
         {
             return packet.Type switch
             {
-                PdtsePacketType.Produce => productionService.ProduceAsync(session, packet.VNum),
+                PdtsePacketType.Produce => productionService.ProduceAsync(session, packet.VNum, packet.EquipmentSlot),
                 PdtsePacketType.ShowRecipe => productionService.ShowRecipeAsync(session, packet.VNum),
                 PdtsePacketType.ShowExchange => productionService.ShowExchangeAsync(session, packet.VNum),
                 _ => Task.CompletedTask

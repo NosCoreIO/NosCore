@@ -1283,6 +1283,23 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_MaterialsThatStandForAnyShellNameTheRaritiesTheyAccept()
+        {
+            var content = string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 8761, indexType: 6, indexSubType: 2),
+                CreateItemData(vnum: 565, indexType: 6, indexSubType: 0));
+            CreateTestFile(content);
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var anyShell = _savedItems.Single(i => i.VNum == 8761);
+            Assert.AreEqual((4, 5), (anyShell.AnyShellMinimumRarity, anyShell.AnyShellMaximumRarity));
+            var shell = _savedItems.Single(i => i.VNum == 565);
+            Assert.AreEqual((0, 0), (shell.AnyShellMinimumRarity, shell.AnyShellMaximumRarity));
+        }
+
+        [TestMethod]
         public async Task ItemParser_LuiniaOfRestorationHealsTheNpcsWithinSixCells()
         {
             var content = string.Join("\n#========================================================\n",

@@ -5100,6 +5100,12 @@ NosVille alchemist, makes potions.
 - [ ] Fill it so that no material stack is used up, then produce: "Not enough space" appears and
       nothing is taken
 
+The Shell Master in NosVille makes shell powder: a shell of rarity 1-3, 4-5, 6 or 7 gives 3, 3, 20 or 60 powder.
+
+- [ ] Use Shop, then the bag tab: choose a powder and drag a shell of its rarity into the material slot. The slot
+      takes it, Produce gives the powder, and that shell is gone while the others stay
+- [ ] Drag a shell of another rarity: the slot does not take it
+
 ### Production scrolls
 
 A parse stores what every production item lists (tools, recipes, parchments, blueprints, tokens).
@@ -5114,6 +5120,8 @@ The Consumables Recipe (1241) makes Attack Potions from itself, 5 Empty Bottles,
       the potion appears, the materials are gone and one scroll is used up
 - [ ] Production Tools for Swordsmen (1039) lists eight weapons and armours; Production Tools for
       Adventurers (1035) lists five items, among them the Refined Gold Necklace quest 1516 asks for
+- [ ] Hold two Simple Gold Necklaces and put the second one in the window for the Refined Gold Necklace: the
+      second one is used up and the first stays
 - [ ] With quest 1516 running, produce the Refined Gold Necklace from the tools, a Simple Gold
       Necklace and 14 Dona River Sand: the quest objective completes
 - [ ] Malcolm Mix in NosVille (Use Shop, then the production tab) lists 20 products, the last two the

@@ -32,14 +32,14 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         private Task SendingAsync(PdtsePacketType type) =>
-            World.Create<PdtsePacketHandler>().ExecuteAsync(new PdtsePacket { Type = type, VNum = 1003 }, _session);
+            World.Create<PdtsePacketHandler>().ExecuteAsync(new PdtsePacket { Type = type, VNum = 1003, EquipmentSlot = 4 }, _session);
 
         [TestMethod]
         public async Task ProducingAnItemAsksTheProductionService()
         {
             await SendingAsync(PdtsePacketType.Produce);
 
-            _production.Verify(s => s.ProduceAsync(_session, 1003), Times.Once);
+            _production.Verify(s => s.ProduceAsync(_session, 1003, 4), Times.Once);
             _production.Verify(s => s.ShowRecipeAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
         }
 
@@ -49,7 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
             await SendingAsync(PdtsePacketType.ShowRecipe);
 
             _production.Verify(s => s.ShowRecipeAsync(_session, 1003), Times.Once);
-            _production.Verify(s => s.ProduceAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+            _production.Verify(s => s.ProduceAsync(It.IsAny<ClientSession>(), It.IsAny<short>(), It.IsAny<short?>()), Times.Never);
         }
 
         [TestMethod]

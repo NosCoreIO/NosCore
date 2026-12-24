@@ -13,6 +13,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -47,7 +48,8 @@ namespace NosCore.GameObject.Services.ProductionService
             var recipes = npc.Recipes ?? new List<Recipe>();
             if (recipes.Count == 0 || !recipes.All(s => s.IsExchange))
             {
-                return OpenAsync(session, recipes.Where(s => !s.IsExchange), WindowType.Production);
+                var made = recipes.Where(s => !s.IsExchange).ToList();
+                return OpenAsync(session, made, made.Any(TakesAnyShell) ? WindowType.ProduceShellPowder : WindowType.Production);
             }
 
             return session.SendPacketsAsync(new IPacket[]
@@ -114,12 +116,20 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
-        public async Task ProduceAsync(ClientSession session, short itemVNum)
+        public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null)
         {
             var character = session.Character;
             var recipe = FindRecipe(session, itemVNum);
-            if (recipe == null || !await HasMaterialsAsync(session, recipe))
+            if (recipe == null)
             {
+                return;
+            }
+
+            var inventory = character.Inventory;
+            var consumed = Consumption(inventory, recipe, equipmentSlot);
+            if (consumed == null)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
                 return;
             }
 
@@ -133,13 +143,12 @@ namespace NosCore.GameObject.Services.ProductionService
             {
                 // The produced item goes to the quest instead of the bag, so no pdti follows.
                 await questService.CountQuestItemAsync(character, recipe.ItemVNum, recipe.Amount, QuestItemSource.Production);
-                await session.SendPacketsAsync(recipe.Items.SelectMany(material =>
-                    inventoryService.RemoveItemAmountByVNum(character, material.ItemVNum, material.Amount)).Cast<IPacket>().ToList());
+                await session.SendPacketsAsync(consumed.Select(c =>
+                    inventoryService.RemoveItemAmountFromInventory(character, c.Amount, c.Source.ItemInstanceId)
+                        .GeneratePocketChange(c.Source.Type.ToPocketType(), c.Source.Slot)).ToList());
                 return;
             }
 
-            var inventory = character.Inventory;
-            var consumed = Consumption(inventory, recipe);
             var produced = inventoryService.ConsumeAndAdd(character, consumed,
                 [InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId)]);
             if (produced == null || produced.Count == 0)
@@ -180,16 +189,17 @@ namespace NosCore.GameObject.Services.ProductionService
             await gameEvents.RaiseAsync(new ItemProducedEvent(character, item.ItemVNum, recipe.Amount));
         }
 
-        // The materials are taken before the product is placed, so a slot they empty can hold it.
-        private static List<(InventoryItemInstance Source, short Amount)> Consumption(Inventory inventory, Recipe recipe)
+        // The materials are taken before the product is placed, so a slot they empty can hold it. The piece of equipment
+        // the player put in the window goes first. Null when a material, or that piece, is missing.
+        private List<(InventoryItemInstance Source, short Amount)>? Consumption(Inventory inventory, Recipe recipe, short? equipmentSlot)
         {
+            var stacks = inventory.Values.Where(s => !s.Type.IsWorn() && s.ItemInstance != null)
+                .OrderByDescending(s => IsChosen(s, equipmentSlot)).ThenBy(s => s.Type).ThenBy(s => s.Slot).ToList();
             var consumed = new List<(InventoryItemInstance Source, short Amount)>();
             foreach (var material in recipe.Items)
             {
                 int amount = material.Amount;
-                foreach (InventoryItemInstance stack in inventory.Values
-                    .Where(s => !s.Type.IsWorn() && s.ItemInstance?.ItemVNum == material.ItemVNum)
-                    .OrderBy(s => s.Type).ThenBy(s => s.Slot))
+                foreach (var stack in stacks.Where(s => IsMaterial(s.ItemInstance, material.ItemVNum)))
                 {
                     if (amount <= 0)
                     {
@@ -200,21 +210,28 @@ namespace NosCore.GameObject.Services.ProductionService
                     consumed.Add((stack, taken));
                     amount -= taken;
                 }
+
+                if (amount > 0)
+                {
+                    return null;
+                }
             }
 
-            return consumed;
+            return equipmentSlot == null || consumed.Any(c => IsChosen(c.Source, equipmentSlot)) ? consumed : null;
         }
 
-        private static async Task<bool> HasMaterialsAsync(ClientSession session, Recipe recipe)
-        {
-            if (recipe.Items.All(s => session.Character.Inventory.CountItem(s.ItemVNum) >= s.Amount))
-            {
-                return true;
-            }
+        private static bool IsChosen(InventoryItemInstance stack, short? equipmentSlot) =>
+            stack.Type == NoscorePocketType.Equipment && stack.Slot == equipmentSlot;
 
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
-            return false;
-        }
+        // Some recipes ask for any shell of a rarity, through an item that stands for them all.
+        private bool IsMaterial(IItemInstance item, short materialVNum) =>
+            item.ItemVNum == materialVNum
+            || (itemCatalog.GetItem(materialVNum) is { AnyShellMaximumRarity: > 0 } anyShell
+                && item.Item.ItemType == ItemType.Shell
+                && item.Rare >= anyShell.AnyShellMinimumRarity && item.Rare <= anyShell.AnyShellMaximumRarity);
+
+        private bool TakesAnyShell(Recipe recipe) =>
+            recipe.Items.Any(s => itemCatalog.GetItem(s.ItemVNum) is { AnyShellMaximumRarity: > 0 });
 
         private Recipe? FindRecipe(ClientSession session, short itemVNum)
         {
