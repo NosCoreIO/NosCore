@@ -31,9 +31,10 @@ namespace NosCore.GameObject.Ecs;
     typeof(ScriptedNpcComponent),
     typeof(HarvestComponent),
     typeof(SignpostComponent),
-    typeof(HiddenTimeSpaceStoneComponent)
+    typeof(HiddenTimeSpaceStoneComponent),
+    typeof(WalkAllowanceComponent)
 )]
-public readonly partial struct NpcComponentBundle : INonPlayableEntity
+public readonly partial struct NpcComponentBundle : IWalkedEntity
 {
     private const short LedGroupEffect = 3;
 

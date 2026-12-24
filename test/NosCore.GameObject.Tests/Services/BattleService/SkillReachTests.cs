@@ -66,19 +66,5 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Assert.AreEqual(inReach, SkillReach.IsInReach(targetType: 1, range: 2, targetRange: 3, distance));
         }
-
-        [TestMethod]
-        [DataRow(0, 10, true)]
-        [DataRow(5, 10, true)]
-        [DataRow(6, 10, true)]
-        [DataRow(7, 10, false)]
-        [DataRow(1, 1, true)]
-        [DataRow(2, 1, false)]
-        [DataRow(2, 2, true)]
-        [DataRow(3, 2, false)]
-        public void AStepIsHalfTheSpeedPlusTheCellLeftBehind(int distance, int speed, bool withinOneStep)
-        {
-            Assert.AreEqual(withinOneStep, SkillReach.IsWithinOneStep(distance, (byte)speed));
-        }
     }
 }

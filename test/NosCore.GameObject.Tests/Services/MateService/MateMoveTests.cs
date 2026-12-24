@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,9 +15,11 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -47,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _session.Character.MapInstance = _map;
             _otherSession.Character.MapInstance = _map;
             _buffs = World.Freeze<Mock<IBuffService>>();
-            _service = World.Create<MateControlService>();
+            _service = World.UseReal<IWalkService, WalkService>().Create<MateControlService>();
         }
 
         [TestMethod]
@@ -113,11 +116,64 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             await new Spec("A pet ordered further than one step stays put")
                 .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .And(ThePetsSpeedIs_, (byte)5)
                 .WhenAsync(OrderingTo_, (short)0, (short)0)
                 .Then(ThePetShouldStandAt_, (short)5, (short)5)
                 .And(NothingShouldBeBroadcast)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task OrdersSentAtOnceDoNotAddUp()
+        {
+            await new Spec("A pet ordered many cells in one moment takes only as many as one step allows")
+                .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .WhenAsync(OrderingBackAndForth_Times, 20)
+                .Then(ItShouldHaveWalked_Cells, 8)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APetWalksAsLongAsItKeepsItsPace()
+        {
+            await new Spec("A pet ordered one cell every 250 ms at speed 10 takes every step")
+                .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .WhenAsync(OrderingACellEvery_Milliseconds_Times, 250, 40)
+                .Then(ItShouldHaveWalked_Cells, 40)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EscortOrdersSentAtOnceDoNotAddUp()
+        {
+            await new Spec("An escort cannot be rushed ahead either")
+                .Given(AnEscortLedBy_At_, _session, (short)5, (short)5)
+                .WhenAsync(OrderingTheEscortBackAndForth_Times, 20)
+                .Then(ItShouldHaveWalked_Cells, 8)
+                .ExecuteAsync();
+        }
+
+        private int _cellsWalked;
+
+        private Task OrderingBackAndForth_Times(int times) => WalkingACell(() => _pet.Entity.NotNull(), 0, times);
+
+        private Task OrderingACellEvery_Milliseconds_Times(int milliseconds, int times) =>
+            WalkingACell(() => _pet.Entity.NotNull(), milliseconds, times);
+
+        private Task OrderingTheEscortBackAndForth_Times(int times) => WalkingACell(() => _escort, 0, times);
+
+        private async Task WalkingACell(Func<IWalkedEntity> walker, int everyMilliseconds, int times)
+        {
+            for (var i = 0; i < times; i++)
+            {
+                World.Clock.AdvanceMilliseconds(everyMilliseconds);
+                var before = walker().PositionX;
+                await Order(_session, (walker().VisualId, (short)(before == 5 ? 6 : 5), 5));
+                _cellsWalked += walker().PositionX == before ? 0 : 1;
+            }
+        }
+
+        private void ItShouldHaveWalked_Cells(int cells) => Assert.AreEqual(cells, _cellsWalked);
 
         [TestMethod]
         public async Task ARootedPetStaysPut()
@@ -151,6 +207,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var pet = _pet.Entity.NotNull();
             pet.Speed = speed;
         }
+
+        private void TheEscortsSpeedIs_(byte speed) => _escort.Speed = speed;
 
         [TestMethod]
         public async Task AMateKeptInTheMinilandIsIgnored()
@@ -191,6 +249,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             await new Spec("An escort ordered further than one step stays put")
                 .Given(AnEscortLedBy_At_, _session, (short)5, (short)5)
+                .And(TheEscortsSpeedIs_, (byte)5)
                 .WhenAsync(OrderingTheEscortTo_, (short)0, (short)0)
                 .Then(TheEscortShouldStandAt_, (short)5, (short)5)
                 .And(TheMapShouldReceiveNoPacket)

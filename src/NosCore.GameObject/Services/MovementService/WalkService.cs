@@ -6,6 +6,8 @@
 
 using NodaTime;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
+using System;
 
 namespace NosCore.GameObject.Services.MovementService;
 
@@ -15,26 +17,18 @@ public interface IWalkService
     // allowance, at its own speed unless another is given. The caller moves the character once
     // this returns true.
     bool TryStep(PlayerComponentBundle character, short x, short y, byte? speed = null);
+
+    // Same for a mate or an escort, which the player's client walks one step after the other.
+    bool TryStep(IWalkedEntity entity, short x, short y);
 }
 
 public sealed class WalkService(IClock clock) : IWalkService
 {
     public bool TryStep(PlayerComponentBundle character, short x, short y, byte? speed = null)
     {
-        var walkSpeed = speed ?? character.Speed;
-        var map = character.MapInstance.Map;
-        if (!map.IsWalkable(x, y))
-        {
-            return false;
-        }
-
         var now = clock.GetCurrentInstant();
-        var elapsed = (now - character.LastMove).TotalMilliseconds;
-        var cells = WalkPath.Steps(character.PositionX, character.PositionY, x, y);
-        var owed = WalkAllowance.OwedAfter(character.WalkMillisecondsOwed, elapsed,
-            WalkAllowance.Cost(cells, walkSpeed));
-        if (!WalkAllowance.IsAffordable(owed, walkSpeed)
-            || !WalkPath.Exists(character.PositionX, character.PositionY, x, y, map.IsWalkable))
+        if (OwedAfterStep(character, x, y, speed ?? character.Speed, character.WalkMillisecondsOwed, now - character.LastMove,
+            character.MapInstance.Map.IsWalkable) is not { } owed)
         {
             return false;
         }
@@ -42,5 +36,35 @@ public sealed class WalkService(IClock clock) : IWalkService
         character.WalkMillisecondsOwed = owed;
         character.LastMove = now;
         return true;
+    }
+
+    public bool TryStep(IWalkedEntity entity, short x, short y)
+    {
+        var now = clock.GetCurrentInstant();
+        if (OwedAfterStep(entity, x, y, entity.Speed, entity.WalkMillisecondsOwed, now - entity.LastMove,
+            entity.MapInstance.Map.IsWalkableForMate) is not { } owed)
+        {
+            return false;
+        }
+
+        entity.WalkMillisecondsOwed = owed;
+        entity.LastMove = now;
+        return true;
+    }
+
+    private static double? OwedAfterStep(IAliveEntity walker, short x, short y, byte speed, double owedBefore, Duration elapsed,
+        Func<short, short, bool> isWalkable)
+    {
+        if (!isWalkable(x, y))
+        {
+            return null;
+        }
+
+        var cells = WalkPath.Steps(walker.PositionX, walker.PositionY, x, y);
+        var owed = WalkAllowance.OwedAfter(owedBefore, elapsed.TotalMilliseconds, WalkAllowance.Cost(cells, speed));
+        return WalkAllowance.IsAffordable(owed, speed)
+            && WalkPath.Exists(walker.PositionX, walker.PositionY, x, y, isWalkable)
+                ? owed
+                : null;
     }
 }
