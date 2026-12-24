@@ -33,14 +33,7 @@ public class TimeSpace26 : TimeSpaceScript
                 Monster(151).At(31, 42).Level(38).Bonus(),
                 Monster(145).At(31, 26).Level(38),
                 Monster(151).At(24, 46).Level(38),
-                Monster(145).At(24, 19).Level(38).OnDeath(r => r.Spawn(
-                    Monster(148).At(30, 36).Level(38).OnDeath(r => r.Spawn(
-                        Monster(145).At(28, 22).Level(38),
-                        Monster(151).At(28, 46).Level(38).OnDeath(r => r.Spawn(
-                            Monster(145).At(30, 37).Level(38),
-                            Monster(145).At(30, 43).Level(38),
-                            Monster(145).At(31, 47).Level(38))),
-                        Monster(148).At(30, 31).Level(38))))),
+                Monster(145).At(24, 19).Level(38),
                 Monster(145).At(30, 16).Level(38).Bonus(),
                 Monster(145).At(30, 25).Level(38),
                 Monster(145).At(30, 32).Level(38))
@@ -50,26 +43,35 @@ public class TimeSpace26 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(240))
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6126));
+        battlefield.OnKills(1, r => r.Spawn(Monster(148).At(30, 36).Level(38)))
+            .OnKills(3, r => r.Spawn(
+                Monster(145).At(28, 22).Level(38),
+                Monster(151).At(28, 46).Level(38),
+                Monster(148).At(30, 31).Level(38)))
+            .OnKills(7, r => r.Spawn(Monster(145).At(30, 37).Level(38), Monster(145).At(30, 43).Level(38)))
+            .OnKills(8, r => r.Spawn(Monster(145).At(31, 47).Level(38)));
 
         passage.Connect(new(23, 12), hall, new(1, 12), locked: false);
-        passage.Spawn(Monster(145).At(11, 5).OnDeath(r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10).Bonus())));
+        passage.Spawn(Monster(145).At(11, 5));
+        passage.OnKills(1, r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10).Bonus()));
         passage.Spawn(Npc(311).At(21, 12), Npc(311).At(15, 13), Npc(311).At(17, 8), Npc(311).At(16, 15), Npc(311).At(18, 10));
 
         hall.Connect(new(23, 12), corner, new(1, 12), locked: false);
-        hall.Spawn(
-            Monster(148).At(19, 11).OnDeath(r => r.Spawn(Monster(148).At(20, 14).Bonus())),
-            Monster(148).At(13, 13));
+        hall.Spawn(Monster(148).At(19, 11), Monster(148).At(13, 13));
+        hall.OnKills(2, r => r.Spawn(Monster(148).At(20, 14).Bonus()));
 
         corner.Connect(new(12, 23), approach, new(12, 1), locked: false);
-        corner.Spawn(
-            Monster(145).At(8, 13).OnDeath(r => r.Spawn(Monster(148).At(10, 17))),
-            Monster(145).At(10, 10).Bonus().OnDeath(r => r.Spawn(Monster(148).At(10, 18))));
+        corner.Spawn(Monster(145).At(8, 13), Monster(145).At(10, 10).Bonus());
+        corner.OnKills(1, r => r.Spawn(Monster(148).At(10, 17)))
+            .OnKills(2, r => r.Spawn(Monster(148).At(10, 18)));
 
         approach.Connect(new(23, 12), stand, new(1, 27), locked: false, backLocked: true);
         approach.Spawn(
-            Monster(151).At(21, 13).Bonus().OnDeath(r => r.Spawn(Monster(145).At(17, 8))),
+            Monster(151).At(21, 13).Bonus(),
             Monster(148).At(11, 9),
-            Monster(145).At(12, 10).OnDeath(r => r.Spawn(Monster(151).At(17, 14))));
+            Monster(145).At(12, 10));
+        approach.OnKills(2, r => r.Spawn(Monster(151).At(17, 14)))
+            .OnKills(3, r => r.Spawn(Monster(145).At(17, 8)));
 
         var way = stand.Exit(new(48, 25));
         stand.Spawn(Npc(312).At(32, 15), Npc(311).At(25, 6), Npc(312).At(23, 44), Npc(312).At(23, 39), Npc(312).At(23, 34), Npc(312).At(23, 26), Npc(311).At(21, 26), Npc(311).At(20, 44), Npc(311).At(20, 34), Npc(311).At(20, 29), Npc(311).At(19, 38), Npc(312).At(17, 22));

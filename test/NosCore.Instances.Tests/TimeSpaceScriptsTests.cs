@@ -113,7 +113,7 @@ namespace NosCore.Instances.Tests
 
             for (var fallen = 0; fallen < run.Summoned.Count; fallen++)
             {
-                run.Summoned[fallen].OnDeath?.Invoke(run);
+                run.Fall(script, fallen);
             }
 
             Assert.AreEqual(!UntimedTimeSpaces.Contains(name), run.Calls.Any(call => call.StartsWith("clock(", StringComparison.Ordinal)));
@@ -557,7 +557,7 @@ namespace NosCore.Instances.Tests
                 run.Scheduled.Clear();
                 for (var fallen = summoned; fallen < run.Summoned.Count; fallen++)
                 {
-                    run.Summoned[fallen].OnDeath?.Invoke(run);
+                    run.Fall(script, fallen);
                 }
 
                 won |= run.Calls.Skip(before).Contains("succeed");

@@ -69,24 +69,21 @@ public class TimeSpace629 : TimeSpaceScript
             Monster(61).At(9, 8),
             Monster(61).At(8, 10).Bonus()));
 
-        eastRoom.Spawn(Monster(147).At(11, 12).Bonus().OnDeath(r => r.Spawn(
-                    Monster(147).At(13, 8).OnDeath(r => r.Spawn(Monster(150).At(18, 12))),
-                    Monster(147).At(13, 17))))
+        eastRoom.Spawn(Monster(147).At(11, 12).Bonus())
             .OnCleared(r => r
             .Unlock(eastRoomToNorthEastRoom)
             .Unlock(eastRoomToCrossroads)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        eastRoom.OnKills(1, r => r.Spawn(Monster(147).At(13, 8), Monster(147).At(13, 17)))
+            .OnKills(2, r => r.Spawn(Monster(150).At(18, 12)));
 
-        northEastRoom.Spawn(
-            Monster(147).At(15, 8).Bonus(),
-            Monster(150).At(12, 7).OnDeath(r => r.Spawn(
-                    Monster(147).At(9, 10),
-                    Monster(153).At(10, 5))))
+        northEastRoom.Spawn(Monster(147).At(15, 8).Bonus(), Monster(150).At(12, 7))
             .OnCleared(r => r
             .Unlock(northEastRoomToEastRoom)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        northEastRoom.OnKills(2, r => r.Spawn(Monster(147).At(9, 10), Monster(153).At(10, 5)));
         northEastSculpture.OnUse(r => r.Say(Game18NConstString.NewGoal));
     }
 }

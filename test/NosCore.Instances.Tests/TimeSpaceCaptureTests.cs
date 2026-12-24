@@ -50,8 +50,7 @@ namespace NosCore.Instances.Tests
 
         private void Fall(short vNum, short x, short y)
         {
-            var monster = _run.Summoned.First(m => m.VNum == vNum && m.At == new Spot(x, y));
-            monster.OnDeath?.Invoke(_run);
+            _run.Fall(_script, _run.Summoned.FindIndex(m => m.VNum == vNum && m.At == new Spot(x, y)));
         }
 
         [TestMethod]
@@ -160,11 +159,13 @@ namespace NosCore.Instances.Tests
             var yard = Room(4211, 2, 9);
             var before = _run.Calls.Count;
 
-            Fall(58, 14, 8);
-            Fall(58, 6, 14);
-            Fall(66, 20, 17);
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(yard, 58);
+            }
 
-            CollectionAssert.AreEqual(new[] { $"summon({yard},58)", $"summon({yard},66)", $"summon({yard},66,66)" }, CallsSince(before));
+            CollectionAssert.AreEqual(new[] { $"summon({yard},58)", $"summon({yard},58)", $"summon({yard},66)", $"summon({yard},66,66)" },
+                CallsSince(before));
         }
 
         [TestMethod]
@@ -265,7 +266,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheKovoltRiotGalleryMinerCallsAnotherAsItFalls()
+        public async Task TheKovoltRiotGallerysFirstKillBringsAnotherMiner()
         {
             await LoadAsync("timespace-09");
             var gallery = Room(4005, 7, 5);
@@ -748,6 +749,44 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(Array.Empty<Spot>(), arrivals[2]);
             CollectionAssert.AreEqual(new Spot[] { new(9, 16) }, arrivals[3]);
             CollectionAssert.AreEqual(new Spot[] { new(20, 15) }, arrivals[4]);
+        }
+
+        [TestMethod]
+        public async Task TheStrikeCentresBossComesOnTheFourthKillAndItsFallEmptiesTheFloor()
+        {
+            await LoadAsync("timespace-15");
+            var floor = Room(4012, 4, 3);
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({floor},1,112)");
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 3; kill++)
+            {
+                KillInRoom(floor, 105);
+            }
+
+            Assert.AreEqual(before, _run.Calls.Count);
+            KillInRoom(floor, 108);
+            CollectionAssert.AreEqual(new[] { $"summon({floor},112)" }, CallsSince(before));
+
+            _script.OnRoomCleared(_run, floor);
+            Assert.AreEqual($"dismiss({floor})", CallsSince(before)[1]);
+        }
+
+        [TestMethod]
+        public async Task TheMineIsAttackedNineTimes()
+        {
+            await LoadAsync("timespace-14");
+            var mine = Room(2103, 2, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, mine);
+            RunTimers();
+
+            CollectionAssert.AreEqual(
+                new[] { "105,105,108,108", "105,105,108,108", "105,105,105,108,108,109", "105,105,105,108,109",
+                    "105,105,105,105,108,109,109", "105,105,108,109", "105,105,106,108,109", "106", "106" },
+                CallsSince(before).Where(c => c.StartsWith($"summon({mine},", StringComparison.Ordinal))
+                    .Select(c => c[$"summon({mine},".Length..^1]).ToList());
         }
 
         // The next kill of the room, whichever of its monsters falls.
@@ -2251,6 +2290,8 @@ namespace NosCore.Instances.Tests
             await LoadAsync("timespace-63");
             var throne = Room(34, 2, 8);
             _script.OnDialogClosed(_run, throne, 6312);
+            // Past the last kill that brings him guards.
+            _run.Kills[throne] = 20;
             var before = _run.Calls.Count;
 
             Fall(266, 21, 22);

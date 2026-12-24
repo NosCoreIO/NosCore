@@ -43,13 +43,11 @@ public class TimeSpace10 : TimeSpaceScript
         var (hubToEast, _) = hub.Connect(new(28, 15), eastPassage, new(1, 15), backLocked: false);
         var (hubToLower, _) = hub.Connect(new(14, 28), lowerHub, new(14, 1), backLocked: false);
         var (hubToWest, _) = hub.Connect(new(1, 14), westLever, new(28, 14), backLocked: false);
-        hub.Spawn(
-            Monster(131).At(21, 18),
-            Monster(131).At(8, 17).OnDeath(r => r.Spawn(
-                Monster(19).At(14, 12).OnDeath(r => r.Spawn(Monster(131).At(12, 19))),
-                Monster(131).At(23, 14).Bonus().OnDeath(r => r.Spawn(
-                    Monster(57).At(11, 10),
-                    Monster(57).At(20, 10).OnDeath(r => r.Spawn(Monster(57).At(15, 17))))))));
+        hub.Spawn(Monster(131).At(21, 18), Monster(131).At(8, 17));
+        hub.OnKills(1, r => r.Spawn(Monster(19).At(14, 12), Monster(131).At(23, 14).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(131).At(12, 19)))
+            .OnKills(4, r => r.Spawn(Monster(57).At(11, 10), Monster(57).At(20, 10)))
+            .OnKills(5, r => r.Spawn(Monster(57).At(15, 17)));
         hub.Spawn(Npc(317).At(14, 7).Protected().Escort());
         hub.OnEnter(r => r.Objective());
         hub.OnCleared(r => r
@@ -86,7 +84,8 @@ public class TimeSpace10 : TimeSpaceScript
             .OnUse(r => r
                 .OpenDoor(westLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
-        westLever.Spawn(Monster(18).At(21, 9).OnDeath(r => r.Spawn(Monster(131).At(8, 12).Bonus())));
+        westLever.Spawn(Monster(18).At(21, 9));
+        westLever.OnKills(1, r => r.Spawn(Monster(131).At(8, 12).Bonus()));
 
         westSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
@@ -102,11 +101,12 @@ public class TimeSpace10 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
                     Monster(130).At(15, 15),
-                    Monster(130).At(15, 8).Bonus().OnDeath(r => r.Spawn(
-                        Monster(57).At(18, 20).OnDeath(r => r.Spawn(
-                            Monster(57).At(18, 13).OnDeath(r => r.Spawn(Monster(57).At(12, 9))))))),
+                    Monster(130).At(15, 8).Bonus(),
                     Monster(130).At(13, 18),
                     Monster(18).At(7, 11)));
+        westSculpture.OnKills(4, r => r.Spawn(Monster(57).At(18, 20)))
+            .OnKills(5, r => r.Spawn(Monster(57).At(18, 13)))
+            .OnKills(6, r => r.Spawn(Monster(57).At(12, 9)));
 
         lowerHub.Connect(new(28, 15), lowerEastLever, new(1, 14), locked: false);
         var (lowerHubToBottom, _) = lowerHub.Connect(new(14, 28), bottomHub, new(14, 1), backLocked: false);
@@ -135,12 +135,12 @@ public class TimeSpace10 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal)
                 .Dialog(6056, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
-                .Spawn(
-                    Monster(57).At(17, 16).OnDeath(r => r.Spawn(Monster(57).At(7, 12))),
-                    Monster(57).At(17, 11).OnDeath(r => r.Spawn(
-                        Monster(57).At(14, 19).OnDeath(r => r.Spawn(
-                            Monster(57).At(13, 8).OnDeath(r => r.Spawn(
-                                Monster(102).At(19, 19).OnDeath(r => r.Spawn(Monster(136).At(15, 14)))))))))));
+                .Spawn(Monster(57).At(17, 16), Monster(57).At(17, 11)));
+        lowerEastSculpture.OnKills(1, r => r.Spawn(Monster(57).At(14, 19)))
+            .OnKills(2, r => r.Spawn(Monster(57).At(7, 12)))
+            .OnKills(3, r => r.Spawn(Monster(57).At(13, 8)))
+            .OnKills(5, r => r.Spawn(Monster(102).At(19, 19)))
+            .OnKills(6, r => r.Spawn(Monster(136).At(15, 14)));
 
         var (_, lowerWestSculptureToWest) = lowerWest.Connect(new(1, 15), lowerWestSculpture, new(28, 15), locked: false, backLocked: true);
         lowerWest.Spawn(
@@ -175,12 +175,14 @@ public class TimeSpace10 : TimeSpaceScript
                 .Dialog(6057, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Spawn(
-                    Monster(129).At(9, 22).OnDeath(r => r.Spawn(
-                        Monster(57).At(11, 10).OnDeath(r => r.Spawn(Monster(129).At(13, 12))))),
-                    Monster(129).At(9, 7).OnDeath(r => r.Spawn(Monster(57).At(10, 20))),
+                    Monster(129).At(9, 22),
+                    Monster(129).At(9, 7),
                     Monster(19).At(7, 13).Bonus(),
                     Monster(129).At(5, 17),
                     Monster(129).At(5, 12)));
+        lowerWestSculpture.OnKills(2, r => r.Spawn(Monster(57).At(10, 20)))
+            .OnKills(4, r => r.Spawn(Monster(57).At(11, 10)))
+            .OnKills(6, r => r.Spawn(Monster(129).At(13, 12)));
 
         var (_, buttonRoomToHub) = bottomHub.Connect(new(28, 15), buttonRoom, new(1, 15), locked: false, backLocked: true);
         var (_, lastSculptureToHub) = bottomHub.Connect(new(1, 14), lastSculpture, new(28, 15), locked: false, backLocked: true);
@@ -194,10 +196,11 @@ public class TimeSpace10 : TimeSpaceScript
                 .Spawn(
                     Monster(136).At(14, 11),
                     Monster(136).At(10, 15),
-                    Monster(19).At(10, 11).OnDeath(r => r.Spawn(
-                        Monster(136).At(15, 17).OnDeath(r => r.Spawn(Monster(58).At(20, 20))))))
+                    Monster(19).At(10, 11))
                 .Objective(LanguageKey.TIMESPACE_GOAL_BUTTON_SUMMONED_ENEMIES)
                 .Say(Game18NConstString.NewGoal));
+        buttonRoom.OnKills(2, r => r.Spawn(Monster(136).At(15, 17)))
+            .OnKills(4, r => r.Spawn(Monster(58).At(20, 20)));
 
         var (lastSculptureToWay, wayToLastSculpture) = lastSculpture.Connect(new(1, 15), way, new(28, 15));
         lastSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE_AND_EXIT))
@@ -210,11 +213,11 @@ public class TimeSpace10 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal)
                 .Dialog(6058, standStill: true)
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
-                .Spawn(
-                    Monster(57).At(12, 10).OnDeath(r => r.Spawn(
-                        Monster(57).At(16, 10).OnDeath(r => r.Spawn(
-                            Monster(57).At(14, 21).OnDeath(r => r.Spawn(Monster(136).At(11, 14), Monster(136).At(20, 14))))))),
-                    Monster(57).At(8, 17).OnDeath(r => r.Spawn(Monster(57).At(22, 17)))));
+                .Spawn(Monster(57).At(12, 10), Monster(57).At(8, 17)));
+        lastSculpture.OnKills(1, r => r.Spawn(Monster(57).At(16, 10)))
+            .OnKills(2, r => r.Spawn(Monster(57).At(22, 17)))
+            .OnKills(3, r => r.Spawn(Monster(57).At(14, 21)))
+            .OnKills(5, r => r.Spawn(Monster(136).At(11, 14), Monster(136).At(20, 14)));
 
         var exit = way.Exit(new(1, 15));
         way.OnEnter(r => r.Dialog(6060).Say(LanguageKey.TIMESPACE_EXIT_OPENED_GET_OUT))

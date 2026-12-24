@@ -50,20 +50,19 @@ public class TimeSpace38 : TimeSpaceScript
         firstHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
-                    Monster(152).At(16, 16).Bonus().OnDeath(r => r.Spawn(
-                        Monster(147).At(12, 7).Bonus(),
-                        Monster(147).At(12, 18).Bonus())),
+                    Monster(152).At(16, 16).Bonus(),
                     Monster(152).At(16, 12).Bonus(),
-                    Monster(152).At(15, 8).OnDeath(r => r.Spawn(
-                        Monster(150).At(11, 13).OnDeath(r => r.Spawn(
-                            Monster(152).At(14, 11).OnDeath(r => r.Spawn(
-                                Monster(147).At(7, 11))))))))
+                    Monster(152).At(15, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(firstHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        firstHall.OnKills(1, r => r.Spawn(Monster(150).At(11, 13)))
+            .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
+            .OnKills(4, r => r.Spawn(Monster(147).At(12, 7).Bonus(), Monster(147).At(12, 18).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(147).At(7, 11)));
 
         var (secondHallOut, _) = secondHall.Connect(new(12, 23), thirdHall, new(12, 1));
         secondHall.OnEnter(r => r.Dialog(6163))
@@ -71,73 +70,69 @@ public class TimeSpace38 : TimeSpaceScript
                 .Spawn(
                     Monster(152).At(11, 17).Bonus(),
                     Monster(152).At(11, 12),
-                    Monster(152).At(11, 9).Bonus().OnDeath(r => r.Spawn(
-                        Monster(147).At(7, 17).Bonus().OnDeath(r => r.Spawn(
-                            Monster(150).At(6, 15).Bonus())),
-                        Monster(147).At(8, 12).Bonus().OnDeath(r => r.Spawn(
-                            Monster(153).At(6, 13).Bonus())))))
+                    Monster(152).At(11, 9).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(secondHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        secondHall.OnKills(2, r => r.Spawn(Monster(147).At(7, 17).Bonus(), Monster(147).At(8, 12).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(150).At(6, 15).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(153).At(6, 13).Bonus()));
 
         var (thirdHallOut, _) = thirdHall.Connect(new(1, 12), storeroom, new(23, 12));
         thirdHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
                     Monster(152).At(16, 16),
-                    Monster(152).At(16, 12).Bonus().OnDeath(r => r.Spawn(
-                        Monster(147).At(7, 11).Bonus())),
-                    Monster(152).At(15, 8).OnDeath(r => r.Spawn(
-                        Monster(150).At(11, 13).OnDeath(r => r.Spawn(
-                            Monster(152).At(14, 11).OnDeath(r => r.Spawn(
-                                Monster(147).At(12, 7).Bonus(),
-                                Monster(147).At(12, 18).Bonus())))))))
+                    Monster(152).At(16, 12).Bonus(),
+                    Monster(152).At(15, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(thirdHallOut)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        thirdHall.OnKills(1, r => r.Spawn(Monster(150).At(11, 13)))
+            .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
+            .OnKills(4, r => r.Spawn(Monster(147).At(12, 7).Bonus(), Monster(147).At(12, 18).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(147).At(7, 11).Bonus()));
 
         var (storeroomOut, _) = storeroom.Connect(new(12, 1), lastHall, new(12, 23));
         storeroom.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
                     Monster(152).At(16, 17),
-                    Monster(152).At(16, 15).OnDeath(r => r.Spawn(
-                        Monster(150).At(11, 13).Bonus().OnDeath(r => r.Spawn(
-                            Monster(147).At(12, 7).Bonus().OnDeath(r => r.Spawn(
-                                Monster(147).At(7, 11).Bonus().OnDeath(r => r.Spawn(
-                                    Monster(150).At(9, 16).Bonus())))),
-                            Monster(147).At(12, 18).Bonus())))),
-                    Monster(152).At(15, 8).Bonus().OnDeath(r => r.Spawn(
-                        Monster(152).At(14, 11))))
+                    Monster(152).At(16, 15),
+                    Monster(152).At(15, 8).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(storeroomOut)
                 .AddTime(TimeSpan.FromSeconds(80))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        storeroom.OnKills(1, r => r.Spawn(Monster(150).At(11, 13).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(152).At(14, 11)))
+            .OnKills(4, r => r.Spawn(Monster(147).At(12, 7).Bonus(), Monster(147).At(12, 18).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(147).At(7, 11).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(150).At(9, 16).Bonus()));
 
         var (lastHallOut, _) = lastHall.Connect(new(1, 12), sanctum, new(23, 12), backLocked: false);
         lastHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
                     Monster(152).At(11, 17).Bonus(),
-                    Monster(152).At(11, 12).Bonus().OnDeath(r => r.Spawn(
-                        Monster(150).At(6, 15).Bonus().OnDeath(r => r.Spawn(
-                            Monster(153).At(6, 13).Bonus().OnDeath(r => r.Spawn(
-                                Monster(153).At(11, 21).Bonus())))))),
-                    Monster(152).At(11, 9).OnDeath(r => r.Spawn(
-                        Monster(147).At(7, 17),
-                        Monster(147).At(8, 12))))
+                    Monster(152).At(11, 12).Bonus(),
+                    Monster(152).At(11, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(lastHallOut)
                 .Say(Game18NConstString.QuickMissionComplete));
+        lastHall.OnKills(2, r => r.Spawn(Monster(147).At(7, 17), Monster(147).At(8, 12)))
+            .OnKills(4, r => r.Spawn(Monster(150).At(6, 15).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(153).At(6, 13).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(153).At(11, 21).Bonus()));
 
         sanctum.Exit(new(12, 23), locked: false);
         sanctum.OnEnter(r => r.Dialog(6164));

@@ -48,9 +48,9 @@ public class TimeSpace529 : TimeSpaceScript
         var (westPassageOut, northBendBack) = westPassage.Connect(new(14, 4), northBend, new(15, 41));
         westPassage.Spawn(
                 Monster(484).At(16, 37),
-                Monster(484).At(12, 26).OnDeath(r => r.Spawn(
-                    Monster(484).At(6, 20).OnDeath(s => s.Spawn(Monster(470).At(11, 21))),
-                    Monster(470).At(16, 35))))
+                Monster(484).At(12, 26))
+            .OnKills(1, r => r.Spawn(Monster(484).At(6, 20), Monster(470).At(16, 35)))
+            .OnKills(2, r => r.Spawn(Monster(470).At(11, 21)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(westPassageBack, westPassageOut)
@@ -59,11 +59,9 @@ public class TimeSpace529 : TimeSpaceScript
         var (northBendOut, _) = northBend.Connect(new(35, 16), crossing, new(4, 23), backLocked: false);
         northBend.Spawn(
                 Monster(476).At(19, 21),
-                Monster(467).At(18, 12).OnDeath(r => r.Spawn(
-                    Monster(467).At(14, 40),
-                    Monster(476).At(14, 23).OnDeath(s => s.Spawn(
-                        Monster(467).At(16, 33),
-                        Monster(467).At(18, 19))))))
+                Monster(467).At(18, 12))
+            .OnKills(2, r => r.Spawn(Monster(467).At(14, 40), Monster(476).At(14, 23)))
+            .OnKills(3, r => r.Spawn(Monster(467).At(16, 33), Monster(467).At(18, 19)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(northBendBack, northBendOut)
@@ -79,12 +77,11 @@ public class TimeSpace529 : TimeSpaceScript
         var (eastBendOut, eastPassageBack) = eastBend.Connect(new(29, 35), eastPassage, new(14, 4));
         eastBend.Spawn(
                 Monster(484).At(25, 14),
-                Monster(476).At(6, 14).OnDeath(r => r.Spawn(
-                    Monster(467).At(36, 35).OnDeath(s => s.Spawn(Monster(476).At(8, 8))),
-                    Monster(467).At(35, 30).OnDeath(s => s.Spawn(
-                        Monster(484).At(15, 16),
-                        Monster(484).At(27, 28))))),
+                Monster(476).At(6, 14),
                 Monster(467).At(35, 36))
+            .OnKills(2, r => r.Spawn(Monster(467).At(36, 35), Monster(467).At(35, 30)))
+            .OnKills(3, r => r.Spawn(Monster(476).At(8, 8)))
+            .OnKills(4, r => r.Spawn(Monster(484).At(15, 16), Monster(484).At(27, 28)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(eastBendBack, eastBendOut)
@@ -93,10 +90,10 @@ public class TimeSpace529 : TimeSpaceScript
         var (eastPassageOut, _) = eastPassage.Connect(new(14, 42), eastHall, new(24, 4), backLocked: false);
         eastPassage.Spawn(
                 Monster(470).At(14, 22),
-                Monster(484).At(18, 12).OnDeath(r => r.Spawn(Monster(484).At(7, 21))),
-                Monster(484).At(14, 28).OnDeath(r => r.Spawn(
-                    Monster(484).At(15, 12),
-                    Monster(470).At(12, 32))))
+                Monster(484).At(18, 12),
+                Monster(484).At(14, 28))
+            .OnKills(2, r => r.Spawn(Monster(484).At(7, 21)))
+            .OnKills(3, r => r.Spawn(Monster(484).At(15, 12), Monster(470).At(12, 32)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(eastPassageBack, eastPassageOut)

@@ -42,29 +42,29 @@ public class TimeSpace7 : TimeSpaceScript
 
         room2.OnEnter(r => r.Dialog(6030));
 
-        room3.Spawn(
-            Monster(63).At(8, 10).Bonus().OnDeath(r => r
-                .Spawn(Monster(63).At(18, 11).OnDeath(r => r.Spawn(Monster(98).At(22, 15))))),
-            Monster(98).At(7, 16).OnDeath(r => r.Spawn(Monster(98).At(18, 18))));
+        room3.Spawn(Monster(63).At(8, 10).Bonus(), Monster(98).At(7, 16));
+        room3.OnKills(1, r => r.Spawn(Monster(63).At(18, 11)))
+            .OnKills(2, r => r.Spawn(Monster(98).At(18, 18)))
+            .OnKills(3, r => r.Spawn(Monster(98).At(22, 15)));
 
         room4.Spawn(
-            Monster(55).At(14, 8).OnDeath(r => r.Spawn(Monster(55).At(25, 16))),
+            Monster(55).At(14, 8),
             Monster(55).At(10, 19).Bonus(),
             Monster(55).At(10, 9),
-            Monster(55).At(4, 17).OnDeath(r => r.Spawn(Monster(55).At(20, 19))));
+            Monster(55).At(4, 17));
+        room4.OnKills(1, r => r.Spawn(Monster(55).At(20, 19)))
+            .OnKills(2, r => r.Spawn(Monster(55).At(25, 16)));
 
-        room5.Spawn(
-            Monster(27).At(12, 16).OnDeath(r => r
-                .Spawn(
-                    Monster(63).At(10, 13).OnDeath(r => r
-                        .Spawn(Monster(63).At(18, 14).Bonus().OnDeath(r => r.Spawn(Monster(63).At(22, 12))))))));
+        room5.Spawn(Monster(27).At(12, 16));
+        room5.OnKills(1, r => r.Spawn(Monster(63).At(10, 13)))
+            .OnKills(2, r => r.Spawn(Monster(63).At(18, 14).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(63).At(22, 12)));
 
         room6.OnEnter(r => r.Say(Game18NConstString.NewGoal).Dialog(6031));
 
-        room7.Spawn(
-            Monster(97).At(22, 17),
-            Monster(97).At(16, 16).OnDeath(r => r
-                .Spawn(Monster(97).At(8, 15).OnDeath(r => r.Spawn(Monster(130).At(20, 17))))));
+        room7.Spawn(Monster(97).At(22, 17), Monster(97).At(16, 16));
+        room7.OnKills(1, r => r.Spawn(Monster(97).At(8, 15)))
+            .OnKills(3, r => r.Spawn(Monster(130).At(20, 17)));
         room7.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_CAREFUL_MONSTERS_IN_SIGHT))
             .OnCleared(r => r
@@ -77,10 +77,9 @@ public class TimeSpace7 : TimeSpaceScript
             .Say(Game18NConstString.NewGoal)
             .Dialog(6034, standStill: true)
             .Objective(LanguageKey.TIMESPACE_GOAL_CAREFUL_MONSTERS_IN_SIGHT)
-            .Spawn(
-                Monster(27).At(14, 12).OnDeath(r => r
-                    .Spawn(Monster(27).At(18, 15).OnDeath(r => r.Spawn(Monster(130).At(18, 19), Monster(130).At(23, 15))))),
-                Monster(27).At(11, 15)));
+            .Spawn(Monster(27).At(14, 12), Monster(27).At(11, 15)));
+        room8.OnKills(2, r => r.Spawn(Monster(27).At(18, 15)))
+            .OnKills(3, r => r.Spawn(Monster(130).At(18, 19), Monster(130).At(23, 15)));
         room8.OnEnter(r => r.Dialog(6033))
             .OnCleared(r => r
                 .OpenDoor(room8ToRoom7)
@@ -88,9 +87,8 @@ public class TimeSpace7 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Unlock(room7ToRoom6));
 
-        room9.Spawn(
-            Monster(63).At(21, 10),
-            Monster(63).At(10, 11).OnDeath(r => r.Spawn(Monster(63).At(22, 17))));
+        room9.Spawn(Monster(63).At(21, 10), Monster(63).At(10, 11));
+        room9.OnKills(1, r => r.Spawn(Monster(63).At(22, 17)));
         room9.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_CAREFUL_MONSTERS_IN_SIGHT))
             .OnCleared(r => r
@@ -103,9 +101,8 @@ public class TimeSpace7 : TimeSpaceScript
             .Say(Game18NConstString.NewGoal)
             .Dialog(6035, standStill: true)
             .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES_COMING)
-            .Spawn(
-                Monster(130).At(13, 17).OnDeath(r => r.Spawn(Monster(130).At(20, 12))),
-                Monster(130).At(10, 20)));
+            .Spawn(Monster(130).At(13, 17), Monster(130).At(10, 20)));
+        room10.OnKills(1, r => r.Spawn(Monster(130).At(20, 12)));
         room10.OnEnter(r => r.Dialog(6033))
             .OnCleared(r => r
                 .OpenDoor(room10ToRoom9)

@@ -65,25 +65,23 @@ public class TimeSpace630 : TimeSpaceScript
 
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        northRoom.Spawn(Monster(147).At(10, 14).Bonus().OnDeath(r => r.Spawn(Monster(147).At(16, 11).OnDeath(r => r.Spawn(
-                            Monster(150).At(7, 5).OnDeath(r => r.Spawn(
-                                    Monster(147).At(8, 11),
-                                    Monster(150).At(17, 5))),
-                            Monster(147).At(12, 11))))))
+        northRoom.Spawn(Monster(147).At(10, 14).Bonus())
             .OnCleared(r => r
             .Unlock(northRoomToCrossroads)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        northRoom.OnKills(1, r => r.Spawn(Monster(147).At(16, 11)))
+            .OnKills(2, r => r.Spawn(Monster(150).At(7, 5), Monster(147).At(12, 11)))
+            .OnKills(4, r => r.Spawn(Monster(147).At(8, 11), Monster(150).At(17, 5)));
         northSculpture.OnUse(r => r.Say(Game18NConstString.NewGoal));
 
-        eastCorridor.Spawn(Monster(153).At(13, 9).Bonus().OnDeath(r => r.Spawn(
-                    Monster(153).At(13, 15),
-                    Monster(149).At(17, 12))))
+        eastCorridor.Spawn(Monster(153).At(13, 9).Bonus())
             .OnCleared(r => r
             .Unlock(eastCorridorToEastCrossing)
             .Unlock(eastCorridorToCrossroads)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        eastCorridor.OnKills(1, r => r.Spawn(Monster(153).At(13, 15), Monster(149).At(17, 12)));
 
         southRoom.Spawn(
             Monster(153).At(17, 16),
@@ -145,13 +143,12 @@ public class TimeSpace630 : TimeSpaceScript
                 .StopRoomClock()));
         holdoutSculpture.OnUse(r => r.Say(Game18NConstString.NewGoal));
 
-        southPassage.Spawn(
-            Monster(147).At(8, 12).Bonus(),
-            Monster(147).At(7, 11).OnDeath(r => r.Spawn(Monster(147).At(14, 12))))
+        southPassage.Spawn(Monster(147).At(8, 12).Bonus(), Monster(147).At(7, 11))
             .OnCleared(r => r
             .Unlock(southPassageToLowerCrossing)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        southPassage.OnKills(2, r => r.Spawn(Monster(147).At(14, 12)));
 
         leverRoom.OnCleared(r => r
             .Unlock(leverRoomToLowerCrossing)

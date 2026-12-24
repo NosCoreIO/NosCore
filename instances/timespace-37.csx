@@ -114,26 +114,31 @@ public class TimeSpace37 : TimeSpaceScript
 
         crossroads.Spawn(
             Monster(85).At(17, 18).Bonus(),
-            Monster(85).At(18, 9).OnDeath(r => r.Spawn(
-                    Monster(62).At(8, 16).OnDeath(r => r.Spawn(Monster(75).At(13, 12))),
-                    Monster(62).At(19, 14))),
-            Monster(85).At(13, 17).OnDeath(r => r.Spawn(Monster(85).At(9, 11).OnDeath(r => r.Spawn(Monster(62).At(15, 20))))));
+            Monster(85).At(18, 9),
+            Monster(85).At(13, 17));
+        crossroads.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
+            .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
+            .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
+            .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
         northWoods.Spawn(
-            Monster(138).At(25, 18).OnDeath(r => r.Spawn(
-                    Monster(73).At(9, 9).OnDeath(r => r.Spawn(Monster(61).At(8, 16))),
-                    Monster(73).At(18, 9).OnDeath(r => r.Spawn(Monster(61).At(13, 14).OnDeath(r => r.Spawn(Monster(69).At(16, 19).OnDeath(r => r.Spawn(
-                                            Monster(69).At(13, 11),
-                                            Monster(69).At(20, 14))))))))),
+            Monster(138).At(25, 18),
             Monster(138).At(18, 13).Bonus(),
             Monster(138).At(7, 20));
+        northWoods.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
+            .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
+            .OnKills(5, r => r.Spawn(Monster(61).At(8, 16)))
+            .OnKills(6, r => r.Spawn(Monster(69).At(16, 19)))
+            .OnKills(8, r => r.Spawn(Monster(69).At(13, 11), Monster(69).At(20, 14)));
 
         northPath.Spawn(
             Monster(85).At(22, 19),
             Monster(85).At(17, 10).Bonus(),
-            Monster(85).At(17, 14).OnDeath(r => r.Spawn(Monster(85).At(9, 11).OnDeath(r => r.Spawn(Monster(62).At(15, 20).OnDeath(r => r.Spawn(
-                                    Monster(62).At(8, 16).OnDeath(r => r.Spawn(Monster(75).At(13, 12))),
-                                    Monster(62).At(19, 14))))))));
+            Monster(85).At(17, 14));
+        northPath.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
+            .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
+            .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
+            .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
         leverRoomLever.OnUse(r => r
             .Unlock(leverRoomToNorthGate)
             .Say(Game18NConstString.ADoorHasOpened));
@@ -141,37 +146,44 @@ public class TimeSpace37 : TimeSpaceScript
         northGate.Spawn(
             Monster(85).At(17, 15),
             Monster(85).At(20, 7),
-            Monster(85).At(15, 21).Bonus().OnDeath(r => r.Spawn(Monster(85).At(9, 11).OnDeath(r => r.Spawn(Monster(62).At(15, 20))))),
+            Monster(85).At(15, 21).Bonus(),
             Monster(62).At(8, 16),
-            Monster(62).At(19, 14).OnDeath(r => r.Spawn(Monster(75).At(13, 12))));
+            Monster(62).At(19, 14));
+        northGate.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
+            .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
+            .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
-        kenkoDen.Spawn(
-            Monster(152).At(20, 14).OnDeath(r => r.Spawn(Monster(152).At(18, 18).OnDeath(r => r.Spawn(Monster(147).At(11, 8).OnDeath(r => r.Spawn(
-                                    Monster(147).At(12, 13),
-                                    Monster(147).At(16, 20).OnDeath(r => r.Spawn(Monster(147).At(9, 17))))))))),
-            Monster(152).At(18, 9).Bonus())
+        kenkoDen.Spawn(Monster(152).At(20, 14), Monster(152).At(18, 9).Bonus())
             .OnEnter(r => r.Dialog(6157))
             .OnCleared(r => r
             .Unlock(kenkoDenToNorthGate)
             .AddTime(TimeSpan.FromSeconds(180))
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete));
+        kenkoDen.OnKills(2, r => r.Spawn(Monster(152).At(18, 18)))
+            .OnKills(3, r => r.Spawn(Monster(147).At(11, 8)))
+            .OnKills(4, r => r.Spawn(Monster(147).At(12, 13), Monster(147).At(16, 20)))
+            .OnKills(5, r => r.Spawn(Monster(147).At(9, 17)));
 
         middlePath.Spawn(
             Monster(138).At(18, 18),
             Monster(138).At(17, 16),
-            Monster(138).At(12, 25).Bonus().OnDeath(r => r.Spawn(
-                    Monster(73).At(9, 9).OnDeath(r => r.Spawn(Monster(61).At(13, 14).OnDeath(r => r.Spawn(Monster(69).At(16, 19).OnDeath(r => r.Spawn(
-                                            Monster(69).At(13, 11),
-                                            Monster(69).At(20, 14))))))),
-                    Monster(73).At(18, 9).OnDeath(r => r.Spawn(Monster(61).At(8, 16))))));
+            Monster(138).At(12, 25).Bonus());
+        middlePath.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
+            .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
+            .OnKills(5, r => r.Spawn(Monster(61).At(8, 16)))
+            .OnKills(6, r => r.Spawn(Monster(69).At(16, 19)))
+            .OnKills(8, r => r.Spawn(Monster(69).At(13, 11), Monster(69).At(20, 14)));
 
         westCell.Spawn(
-            Monster(84).At(23, 18).Bonus().OnDeath(r => r.Spawn(Monster(69).At(15, 9))),
-            Monster(84).At(17, 18).OnDeath(r => r.Spawn(Monster(69).At(22, 11).OnDeath(r => r.Spawn(Monster(69).At(8, 12))))),
+            Monster(84).At(23, 18).Bonus(),
+            Monster(84).At(17, 18),
             Monster(84).At(11, 18),
             Monster(84).At(6, 16))
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
+        westCell.OnKills(2, r => r.Spawn(Monster(69).At(22, 11)))
+            .OnKills(3, r => r.Spawn(Monster(69).At(15, 9)))
+            .OnKills(4, r => r.Spawn(Monster(69).At(8, 12)));
         westCellLever.OnUse(r => r
             .Unlock(westCellToCrossroads)
             .Say(Game18NConstString.ADoorHasOpened)
@@ -180,22 +192,19 @@ public class TimeSpace37 : TimeSpaceScript
         eastCell.Spawn(
             Monster(138).At(22, 13),
             Monster(138).At(18, 11),
-            Monster(138).At(13, 11).OnDeath(r => r.Spawn(
-                    Monster(138).At(12, 19).OnDeath(r => r.Spawn(Monster(62).At(8, 16))),
-                    Monster(138).At(18, 19))),
-            Monster(138).At(8, 12).Bonus().OnDeath(r => r.Spawn(
-                    Monster(62).At(14, 18),
-                    Monster(62).At(21, 15))))
+            Monster(138).At(13, 11),
+            Monster(138).At(8, 12).Bonus())
             .OnEnter(r => r.Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
+        eastCell.OnKills(1, r => r.Spawn(Monster(138).At(12, 19), Monster(138).At(18, 19)))
+            .OnKills(4, r => r.Spawn(Monster(62).At(8, 16)))
+            .OnKills(6, r => r.Spawn(Monster(62).At(14, 18), Monster(62).At(21, 15)));
         eastCellLever.OnUse(r => r
             .Unlock(eastCellToMiddlePath)
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(LanguageKey.TIMESPACE_WRONGLY_LOCKED_UP));
 
         southDen.Spawn(
-            Monster(149).At(22, 12).OnDeath(r => r.Spawn(Monster(152).At(16, 16).OnDeath(r => r.Spawn(Monster(147).At(19, 20).OnDeath(r => r.Spawn(
-                                    Monster(147).At(10, 18),
-                                    Monster(147).At(18, 8))))))),
+            Monster(149).At(22, 12),
             Monster(149).At(17, 12).Bonus(),
             Monster(149).At(12, 12),
             Monster(152).At(12, 16))
@@ -206,10 +215,13 @@ public class TimeSpace37 : TimeSpaceScript
             .Say(Game18NConstString.ADoorHasOpened)
             .Say(Game18NConstString.QuickMissionComplete)
             .Unlock(middleGateToKenkoHall));
+        southDen.OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
+            .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))
+            .OnKills(6, r => r.Spawn(Monster(147).At(10, 18), Monster(147).At(18, 8)));
 
         kenkoHall.Spawn(
             Monster(149).At(22, 12).Bonus(),
-            Monster(149).At(17, 12).OnDeath(r => r.Spawn(Monster(152).At(12, 16).OnDeath(r => r.Spawn(Monster(152).At(16, 16).OnDeath(r => r.Spawn(Monster(147).At(19, 20).OnDeath(r => r.Spawn(Monster(147).At(10, 18))))))))),
+            Monster(149).At(17, 12),
             Monster(149).At(12, 12),
             Monster(147).At(18, 8))
             .OnEnter(r => r.Dialog(6157))
@@ -218,6 +230,10 @@ public class TimeSpace37 : TimeSpaceScript
             .Unlock(kenkoHallToEastCorner)
             .Say(Game18NConstString.ADoorHasOpened)
             .Unlock(kenkoHallToTrapRoom));
+        kenkoHall.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
+            .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
+            .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))
+            .OnKills(6, r => r.Spawn(Monster(147).At(10, 18)));
 
         trapRoom.OnEnter(r => r
             .StartRoomClock(TimeSpan.FromSeconds(40))
@@ -229,46 +245,51 @@ public class TimeSpace37 : TimeSpaceScript
                 .StopRoomClock()));
 
         eastPath.Spawn(
-            Monster(85).At(25, 16).OnDeath(r => r.Spawn(Monster(62).At(15, 20))),
-            Monster(85).At(18, 5).OnDeath(r => r.Spawn(Monster(85).At(9, 11).OnDeath(r => r.Spawn(
-                            Monster(62).At(8, 16),
-                            Monster(62).At(19, 14).OnDeath(r => r.Spawn(Monster(75).At(13, 12))))))),
+            Monster(85).At(25, 16),
+            Monster(85).At(18, 5),
             Monster(85).At(20, 17).Bonus());
+        eastPath.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
+            .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
+            .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
+            .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
         lastDen.Spawn(
-            Monster(149).At(22, 12).Bonus().OnDeath(r => r.Spawn(Monster(152).At(16, 16).OnDeath(r => r.Spawn(Monster(147).At(19, 20).OnDeath(r => r.Spawn(
-                                    Monster(147).At(10, 18),
-                                    Monster(147).At(18, 8))))))),
+            Monster(149).At(22, 12).Bonus(),
             Monster(149).At(17, 12),
-            Monster(149).At(12, 12).OnDeath(r => r.Spawn(Monster(152).At(12, 16))))
+            Monster(149).At(12, 12))
             .OnEnter(r => r.Dialog(6158))
             .OnCleared(r => r
             .Unlock(lastDenToEastPath)
             .Unlock(lastDenToFirstReturn)
             .Say(Game18NConstString.ADoorHasOpened));
+        lastDen.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
+            .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
+            .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))
+            .OnKills(6, r => r.Spawn(Monster(147).At(10, 18), Monster(147).At(18, 8)));
 
         secondReturn.Spawn(
             Monster(138).At(23, 20),
             Monster(138).At(25, 15),
-            Monster(138).At(10, 10).Bonus().OnDeath(r => r.Spawn(
-                    Monster(73).At(9, 9).OnDeath(r => r.Spawn(Monster(61).At(8, 16))),
-                    Monster(73).At(18, 9).OnDeath(r => r.Spawn(Monster(61).At(13, 14).OnDeath(r => r.Spawn(Monster(69).At(16, 19).OnDeath(r => r.Spawn(
-                                            Monster(69).At(13, 11),
-                                            Monster(69).At(20, 14))))))))));
+            Monster(138).At(10, 10).Bonus());
+        secondReturn.OnKills(3, r => r.Spawn(Monster(73).At(9, 9), Monster(73).At(18, 9)))
+            .OnKills(4, r => r.Spawn(Monster(61).At(13, 14)))
+            .OnKills(5, r => r.Spawn(Monster(61).At(8, 16)))
+            .OnKills(6, r => r.Spawn(Monster(69).At(16, 19)))
+            .OnKills(8, r => r.Spawn(Monster(69).At(13, 11), Monster(69).At(20, 14)));
 
         thirdReturn.Spawn(
             Monster(85).At(18, 5),
-            Monster(85).At(18, 9).Bonus().OnDeath(r => r.Spawn(Monster(85).At(9, 11).OnDeath(r => r.Spawn(
-                            Monster(62).At(8, 16),
-                            Monster(62).At(19, 14))))),
-            Monster(85).At(15, 22).OnDeath(r => r.Spawn(Monster(62).At(15, 20).OnDeath(r => r.Spawn(Monster(75).At(13, 12))))));
+            Monster(85).At(18, 9).Bonus(),
+            Monster(85).At(15, 22));
+        thirdReturn.OnKills(1, r => r.Spawn(Monster(85).At(9, 11)))
+            .OnKills(3, r => r.Spawn(Monster(62).At(15, 20)))
+            .OnKills(4, r => r.Spawn(Monster(62).At(8, 16), Monster(62).At(19, 14)))
+            .OnKills(6, r => r.Spawn(Monster(75).At(13, 12)));
 
         exitRoom.Spawn(
             Monster(149).At(22, 12),
-            Monster(149).At(17, 12).Bonus().OnDeath(r => r.Spawn(Monster(152).At(12, 16))),
-            Monster(149).At(12, 12).OnDeath(r => r.Spawn(Monster(152).At(16, 16).OnDeath(r => r.Spawn(Monster(147).At(19, 20).OnDeath(r => r.Spawn(
-                                    Monster(147).At(10, 18),
-                                    Monster(147).At(18, 8))))))))
+            Monster(149).At(17, 12).Bonus(),
+            Monster(149).At(12, 12))
             .Spawn(Npc(319).At(20, 16))
             .OnEnter(r => r.Dialog(6159))
             .OnCleared(r => r
@@ -276,6 +297,10 @@ public class TimeSpace37 : TimeSpaceScript
             .Unlock(exitRoomToThirdReturn)
             .Dialog(6160)
             .Say(Game18NConstString.ADoorHasOpened));
+        exitRoom.OnKills(2, r => r.Spawn(Monster(152).At(12, 16)))
+            .OnKills(3, r => r.Spawn(Monster(152).At(16, 16)))
+            .OnKills(5, r => r.Spawn(Monster(147).At(19, 20)))
+            .OnKills(6, r => r.Spawn(Monster(147).At(10, 18), Monster(147).At(18, 8)));
     }
 }
 

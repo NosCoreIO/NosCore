@@ -37,18 +37,15 @@ public class TimeSpace35 : TimeSpaceScript
         var (lookoutOut, _) = lookout.Connect(new(15, 2), crossroads, new(14, 28), backLocked: false);
         lookout.OnEnter(r => r.Dialog(6145))
             .OnDialogClosed(6145, r => r
-                .Spawn(
-                    Monster(83).At(18, 13).Bonus().OnDeath(r => r.Spawn(
-                        Monster(83).At(11, 13).Bonus().OnDeath(r => r.Spawn(
-                            Monster(83).At(12, 20).Bonus(),
-                            Monster(83).At(22, 14))))),
-                    Monster(83).At(16, 17))
+                .Spawn(Monster(83).At(18, 13).Bonus(), Monster(83).At(16, 17))
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
             .OnCleared(r => r
                 .Unlock(lookoutOut, lookoutBack)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ELIMINATE_ALL_ENEMIES_QUESTION));
+        lookout.OnKills(2, r => r.Spawn(Monster(83).At(11, 13).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(83).At(12, 20).Bonus(), Monster(83).At(22, 14)));
 
         var (crossroadsNorth, northPathBack) = crossroads.Connect(new(14, 1), northPath, new(15, 28));
         var (_, eastCampOut) = crossroads.Connect(new(28, 15), eastCamp, new(2, 16), locked: false, backLocked: true);
@@ -56,34 +53,28 @@ public class TimeSpace35 : TimeSpaceScript
 
         westCamp.OnEnter(r => r.Dialog(6146))
             .OnDialogClosed(6146, r => r
-                .Spawn(
-                    Monster(144).At(21, 13).Bonus().OnDeath(r => r.Spawn(
-                        Monster(144).At(17, 19).Bonus().OnDeath(r => r.Spawn(
-                            Monster(139).At(10, 10).Bonus())))),
-                    Monster(144).At(14, 8).OnDeath(r => r.Spawn(
-                        Monster(139).At(11, 14),
-                        Monster(139).At(11, 19).Bonus())))
+                .Spawn(Monster(144).At(21, 13).Bonus(), Monster(144).At(14, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(westCampOut)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
+        westCamp.OnKills(1, r => r.Spawn(Monster(144).At(17, 19).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(139).At(10, 10).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(139).At(11, 14), Monster(139).At(11, 19).Bonus()));
 
         eastCamp.OnEnter(r => r.Dialog(6145))
             .OnDialogClosed(6145, r => r
-                .Spawn(
-                    Monster(144).At(15, 18).Bonus().OnDeath(r => r.Spawn(
-                        Monster(61).At(17, 11).Bonus(),
-                        Monster(61).At(18, 16).OnDeath(r => r.Spawn(
-                            Monster(61).At(12, 10).Bonus())))),
-                    Monster(144).At(12, 15))
+                .Spawn(Monster(144).At(15, 18).Bonus(), Monster(144).At(12, 15))
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(eastCampOut)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
+        eastCamp.OnKills(2, r => r.Spawn(Monster(61).At(17, 11).Bonus(), Monster(61).At(18, 16)))
+            .OnKills(3, r => r.Spawn(Monster(61).At(12, 10).Bonus()));
 
         OnAllCleared([westCamp, eastCamp], r => r
             .OpenDoor(crossroadsNorth)
@@ -94,39 +85,34 @@ public class TimeSpace35 : TimeSpaceScript
             .OnDialogClosed(6147, r => r
                 .Spawn(
                     Monster(143).At(23, 19).Bonus(),
-                    Monster(143).At(16, 19).OnDeath(r => r.Spawn(
-                        Monster(7).At(11, 15))),
-                    Monster(143).At(9, 15).Bonus().OnDeath(r => r.Spawn(
-                        Monster(85).At(19, 19).OnDeath(r => r.Spawn(
-                            Monster(85).At(16, 10))),
-                        Monster(85).At(20, 13).OnDeath(r => r.Spawn(
-                            Monster(7).At(9, 10))))))
+                    Monster(143).At(16, 19),
+                    Monster(143).At(9, 15).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
             .OnCleared(r => r
                 .Unlock(northPathOut, northPathBack)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
+        northPath.OnKills(1, r => r.Spawn(Monster(7).At(11, 15)))
+            .OnKills(3, r => r.Spawn(Monster(85).At(19, 19), Monster(85).At(20, 13)))
+            .OnKills(4, r => r.Spawn(Monster(7).At(9, 10)))
+            .OnKills(5, r => r.Spawn(Monster(85).At(16, 10)));
 
         var (_, outpostBack) = bend.Connect(new(28, 15), outpost, new(1, 15), locked: false, backLocked: true);
 
         var (outpostOut, _) = outpost.Connect(new(14, 1), climb, new(15, 28), backLocked: false);
         outpost.OnEnter(r => r.Dialog(6148))
             .OnDialogClosed(6148, r => r
-                .Spawn(
-                    Monster(143).At(17, 9).Bonus().OnDeath(r => r.Spawn(
-                        Monster(60).At(15, 16).OnDeath(r => r.Spawn(
-                            Monster(60).At(8, 15))),
-                        Monster(60).At(21, 17).Bonus().OnDeath(r => r.Spawn(
-                            Monster(61).At(10, 13).Bonus(),
-                            Monster(61).At(20, 13).Bonus())))),
-                    Monster(143).At(14, 9))
+                .Spawn(Monster(143).At(17, 9).Bonus(), Monster(143).At(14, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(outpostOut, outpostBack)
                 .AddTime(TimeSpan.FromSeconds(140))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
+        outpost.OnKills(2, r => r.Spawn(Monster(60).At(15, 16), Monster(60).At(21, 17).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(60).At(8, 15)))
+            .OnKills(4, r => r.Spawn(Monster(61).At(10, 13).Bonus(), Monster(61).At(20, 13).Bonus()));
 
         var (_, trapBack) = climb.Connect(new(15, 2), trap, new(14, 28), locked: false, backLocked: true);
 

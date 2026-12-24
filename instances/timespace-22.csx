@@ -43,14 +43,16 @@ public class TimeSpace22 : TimeSpaceScript
             .OnDialogClosed(6114, r => r
                 .Spawn(
                     Monster(114).At(15, 21),
-                    Monster(114).At(15, 12).OnDeath(r => r.Spawn(Monster(114).At(6, 12), Monster(114).At(9, 13), Monster(114).At(9, 17))),
+                    Monster(114).At(15, 12),
                     Monster(120).At(15, 9),
-                    Monster(120).At(13, 17).OnDeath(r => r.Spawn(Monster(120).At(6, 14), Monster(120).At(9, 15))),
+                    Monster(120).At(13, 17),
                     Monster(114).At(10, 12))
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .OpenDoor(firstFightToPassage, firstFightToEntrance)
                 .Say(LanguageKey.TIMESPACE_ENEMY_DEFEATED));
+        firstFight.OnKills(1, r => r.Spawn(Monster(114).At(6, 12), Monster(114).At(9, 13), Monster(114).At(9, 17)))
+            .OnKills(3, r => r.Spawn(Monster(120).At(6, 14), Monster(120).At(9, 15)));
 
         var (_, secondFightToPassage) = passage.Connect(new(12, 1), secondFight, new(12, 23), locked: false, backLocked: true);
 
@@ -185,9 +187,11 @@ public class TimeSpace22 : TimeSpaceScript
         var (secondAmbushToThird, _) = secondAmbush.Connect(new(12, 23), thirdAmbush, new(12, 1));
         secondAmbush.Spawn(
             Monster(338).At(13, 15),
-            Monster(338).At(13, 9).OnDeath(r => r.Spawn(Monster(338).At(12, 13), Monster(338).At(12, 21))),
-            Monster(338).At(12, 19).OnDeath(r => r.Spawn(Monster(338).At(13, 17))),
+            Monster(338).At(13, 9),
+            Monster(338).At(12, 19),
             Monster(338).At(12, 12));
+        secondAmbush.OnKills(3, r => r.Spawn(Monster(338).At(12, 13), Monster(338).At(12, 21)))
+            .OnKills(4, r => r.Spawn(Monster(338).At(13, 17)));
         secondAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(secondAmbushToThird)
@@ -197,11 +201,14 @@ public class TimeSpace22 : TimeSpaceScript
 
         var (thirdAmbushToFourth, _) = thirdAmbush.Connect(new(12, 23), fourthAmbush, new(12, 1));
         thirdAmbush.Spawn(
-            Monster(338).At(14, 21).OnDeath(r => r.Spawn(Monster(338).At(19, 11))),
-            Monster(338).At(11, 18).OnDeath(r => r.Spawn(
-                Monster(338).At(15, 18).OnDeath(r => r.Spawn(Monster(338).At(20, 13).Bonus())))),
-            Monster(338).At(10, 21).OnDeath(r => r.Spawn(Monster(338).At(23, 12), Monster(338).At(23, 13))),
+            Monster(338).At(14, 21),
+            Monster(338).At(11, 18),
+            Monster(338).At(10, 21),
             Monster(338).At(7, 16));
+        thirdAmbush.OnKills(2, r => r.Spawn(Monster(338).At(15, 18)))
+            .OnKills(3, r => r.Spawn(Monster(338).At(19, 11)))
+            .OnKills(4, r => r.Spawn(Monster(338).At(20, 13).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(338).At(23, 12), Monster(338).At(23, 13)));
         thirdAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(thirdAmbushToFourth)
@@ -209,13 +216,12 @@ public class TimeSpace22 : TimeSpaceScript
 
         var (fourthAmbushToWay, _) = fourthAmbush.Connect(new(12, 23), way, new(12, 1));
         fourthAmbush.Spawn(
-            Monster(338).At(13, 17).OnDeath(r => r.Spawn(
-                Monster(338).At(13, 20).OnDeath(r => r.Spawn(
-                    Monster(338).At(17, 12),
-                    Monster(338).At(18, 13).OnDeath(r => r.Spawn(Monster(338).At(23, 12))),
-                    Monster(338).At(21, 12))))),
+            Monster(338).At(13, 17),
             Monster(338).At(9, 20).Bonus(),
             Monster(338).At(9, 17));
+        fourthAmbush.OnKills(2, r => r.Spawn(Monster(338).At(13, 20)))
+            .OnKills(3, r => r.Spawn(Monster(338).At(17, 12), Monster(338).At(18, 13), Monster(338).At(21, 12)))
+            .OnKills(5, r => r.Spawn(Monster(338).At(23, 12)));
         fourthAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(fourthAmbushToWay)

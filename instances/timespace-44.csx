@@ -61,19 +61,16 @@ public class TimeSpace44 : TimeSpaceScript
 
         var (firstBattleEast, _) = firstBattle.Connect(new(46, 18), eastHall, new(2, 20), backLocked: false);
         firstBattle.Spawn(
-            Monster(154).At(37, 21).Bonus().OnDeath(r => r.Spawn(
-                Monster(80).At(20, 13).Bonus().OnDeath(r => r.Spawn(
-                    Monster(80).At(15, 15).Bonus().OnDeath(r => r.Spawn(
-                        Monster(92).At(12, 17),
-                        Monster(80).At(13, 13).Bonus())))),
-                Monster(71).At(22, 15).OnDeath(r => r.Spawn(
-                    Monster(71).At(16, 14),
-                    Monster(92).At(19, 24).Bonus().OnDeath(r => r.Spawn(
-                        Monster(71).At(24, 14).Bonus())))))),
+            Monster(154).At(37, 21).Bonus(),
             Monster(154).At(34, 13),
             Monster(154).At(30, 26),
             Monster(154).At(28, 13),
             Monster(154).At(25, 23).Bonus());
+        firstBattle.OnKills(5, r => r.Spawn(Monster(80).At(20, 13).Bonus(), Monster(71).At(22, 15)))
+            .OnKills(6, r => r.Spawn(Monster(71).At(16, 14), Monster(92).At(19, 24).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(80).At(15, 15).Bonus()))
+            .OnKills(9, r => r.Spawn(Monster(92).At(12, 17), Monster(80).At(13, 13).Bonus()))
+            .OnKills(10, r => r.Spawn(Monster(71).At(24, 14).Bonus()));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstBattleEast, firstBattleWest)
@@ -102,20 +99,17 @@ public class TimeSpace44 : TimeSpaceScript
         var (secondBattleSouth, _) = secondBattle.Connect(new(24, 36), southEastHall, new(24, 3), backLocked: false);
         secondBattle.Spawn(
             Monster(154).At(35, 21).Bonus(),
-            Monster(154).At(33, 23).OnDeath(r => r.Spawn(
-                Monster(154).At(17, 12).OnDeath(r => r.Spawn(
-                    Monster(80).At(24, 13).OnDeath(r => r.Spawn(
-                        Monster(92).At(12, 17).Bonus(),
-                        Monster(80).At(15, 15).Bonus())),
-                    Monster(71).At(24, 14))))),
+            Monster(154).At(33, 23),
             Monster(154).At(29, 24),
-            Monster(89).At(24, 19).OnDeath(r => r.Spawn(
-                Monster(154).At(16, 24).Bonus().OnDeath(r => r.Spawn(
-                    Monster(71).At(16, 14).OnDeath(r => r.Spawn(
-                        Monster(92).At(19, 24),
-                        Monster(80).At(20, 13).OnDeath(r => r.Spawn(
-                            Monster(89).At(21, 23).OnDeath(r => r.Spawn(
-                                Monster(71).At(22, 15))))))))))));
+            Monster(89).At(24, 19));
+        secondBattle.OnKills(1, r => r.Spawn(Monster(154).At(16, 24).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(154).At(17, 12)))
+            .OnKills(5, r => r.Spawn(Monster(80).At(24, 13), Monster(71).At(24, 14)))
+            .OnKills(7, r => r.Spawn(Monster(92).At(12, 17).Bonus(), Monster(80).At(15, 15).Bonus()))
+            .OnKills(8, r => r.Spawn(Monster(71).At(16, 14)))
+            .OnKills(10, r => r.Spawn(Monster(92).At(19, 24), Monster(80).At(20, 13)))
+            .OnKills(11, r => r.Spawn(Monster(89).At(21, 23)))
+            .OnKills(12, r => r.Spawn(Monster(71).At(22, 15)));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(secondBattleNorth, secondBattleSouth)
@@ -145,11 +139,9 @@ public class TimeSpace44 : TimeSpaceScript
             Monster(154).At(12, 15));
 
         var (thirdBattleWest, _) = thirdBattle.Connect(new(2, 20), southWestHall, new(46, 18), backLocked: false);
-        thirdBattle.Spawn(
-            Monster(71).At(22, 15).Bonus().OnDeath(r => r.Spawn(
-                Monster(154).At(17, 14))),
-            Monster(89).At(21, 24).Bonus().OnDeath(r => r.Spawn(
-                Monster(154).At(16, 24).Bonus())));
+        thirdBattle.Spawn(Monster(71).At(22, 15).Bonus(), Monster(89).At(21, 24).Bonus());
+        thirdBattle.OnKills(1, r => r.Spawn(Monster(154).At(17, 14)))
+            .OnKills(2, r => r.Spawn(Monster(154).At(16, 24).Bonus()));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(thirdBattleEast, thirdBattleWest)

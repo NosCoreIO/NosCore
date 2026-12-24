@@ -121,20 +121,24 @@ public class TimeSpace24 : TimeSpaceScript
         camp.OnEnter(r => r.Dialog(6121))
             .OnDialogClosed(6121, r => r
                 .Spawn(
-                    Monster(112).At(37, 41).OnDeath(r => r.Spawn(Monster(110).At(35, 41), Monster(110).At(36, 32))),
-                    Monster(112).At(37, 38).OnDeath(r => r.Spawn(Monster(110).At(33, 31), Monster(110).At(35, 26).Bonus())),
-                    Monster(112).At(37, 35).Bonus().OnDeath(r => r.Spawn(
-                        Monster(110).At(33, 35).OnDeath(r => r.Spawn(Monster(110).At(36, 28))))),
+                    Monster(112).At(37, 41),
+                    Monster(112).At(37, 38),
+                    Monster(112).At(37, 35).Bonus(),
                     Monster(112).At(37, 31),
                     Monster(112).At(37, 27),
                     Monster(110).At(34, 38),
-                    Monster(110).At(34, 34).OnDeath(r => r.Spawn(Monster(110).At(35, 36))),
+                    Monster(110).At(34, 34),
                     Monster(110).At(34, 29))
                 .Objective(LanguageKey.TIMESPACE_GOAL_CUARRY_KNIGHTS_AND_DEMONS))
             .OnCleared(r => r
                 .Unlock(campToWay)
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(LanguageKey.TIMESPACE_DEMONS_CRUSH_KOVOLTS));
+        camp.OnKills(4, r => r.Spawn(Monster(110).At(33, 31), Monster(110).At(35, 26).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(110).At(33, 35)))
+            .OnKills(6, r => r.Spawn(Monster(110).At(35, 36)))
+            .OnKills(8, r => r.Spawn(Monster(110).At(35, 41), Monster(110).At(36, 32)))
+            .OnKills(9, r => r.Spawn(Monster(110).At(36, 28)));
 
         way.Exit(new(28, 15), locked: false);
         way.Spawn(Npc(310).At(14, 10), Npc(310).At(14, 20));

@@ -66,10 +66,12 @@ public class TimeSpace27 : TimeSpaceScript
         den.Spawn(
             Monster(22).At(16, 17),
             Monster(22).At(16, 10).Bonus(),
-            Monster(137).At(11, 18).OnDeath(r => r.Spawn(
-                Monster(142).At(16, 20).OnDeath(r => r.Spawn(Monster(67).At(21, 18))))),
-            Monster(137).At(11, 13).Bonus().OnDeath(r => r.Spawn(
-                Monster(142).At(19, 14).OnDeath(r => r.Spawn(Monster(142).At(13, 10), Monster(67).At(21, 11))))));
+            Monster(137).At(11, 18),
+            Monster(137).At(11, 13).Bonus());
+        den.OnKills(2, r => r.Spawn(Monster(142).At(16, 20)))
+            .OnKills(3, r => r.Spawn(Monster(142).At(19, 14)))
+            .OnKills(4, r => r.Spawn(Monster(142).At(13, 10), Monster(67).At(21, 11)))
+            .OnKills(5, r => r.Spawn(Monster(67).At(21, 18)));
         den.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_MONSTERS))
             .OnCleared(r => r
                 .Unlock(denToHunt, denToStand)
@@ -105,15 +107,16 @@ public class TimeSpace27 : TimeSpaceScript
 
         lair.Exit(new(14, 28), locked: false);
         lair.Spawn(
-            Monster(142).At(18, 9).OnDeath(r => r.Spawn(
-                Monster(59).At(12, 18).OnDeath(r => r.Spawn(
-                    Monster(198).At(11, 13),
-                    Monster(198).At(23, 18).Bonus(),
-                    Monster(198).At(13, 23))))),
-            Monster(59).At(15, 16).OnDeath(r => r.Spawn(
-                Monster(142).At(15, 19).Bonus().OnDeath(r => r.Spawn(Monster(198).At(11, 9))),
-                Monster(142).At(21, 14))),
+            Monster(142).At(18, 9),
+            Monster(59).At(15, 16),
             Monster(59).At(8, 9));
+        lair.OnKills(1, r => r.Spawn(Monster(59).At(12, 18)))
+            .OnKills(2, r => r.Spawn(Monster(142).At(15, 19).Bonus(), Monster(142).At(21, 14)))
+            .OnKills(4, r => r.Spawn(
+                Monster(198).At(11, 13),
+                Monster(198).At(23, 18).Bonus(),
+                Monster(198).At(13, 23),
+                Monster(198).At(11, 9)));
     }
 
     // Every wave of the held room brings these; their cells differ from run to run.
