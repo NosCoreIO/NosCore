@@ -20,6 +20,7 @@ using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -96,5 +97,36 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             Assert.AreEqual(_second.Character.CharacterId, drop.OwnerId);
         }
 
+        [TestMethod]
+        [DataRow(false, DisplayName = "The pet's owner collects")]
+        [DataRow(true, DisplayName = "A member of the owner's party collects")]
+        public async Task AKillOnlyAPetFoughtDropsTheQuestItem(bool partyMemberCollects)
+        {
+            var collector = partyMemberCollects ? _second : _first;
+            if (partyMemberCollects)
+            {
+                var party = new Group(GroupType.Group, World.SessionGroupFactory);
+                _first.Character.JoinGroup(party);
+                _second.Character.JoinGroup(party);
+            }
+
+            collector.Character.Quests.TryAdd(System.Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 1600,
+                Quest = new QuestModel
+                {
+                    QuestId = 1600, QuestType = QuestType.Collect,
+                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 1600, FirstData = 1, SecondData = 1013, ThirdData = 1, FourthData = 1000 }],
+                },
+            });
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<PartnerSkillCatalog>());
+
+            await KillAsync(new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
+
+            var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1013);
+            Assert.AreEqual(collector.Character.CharacterId, drop.OwnerId);
+        }
     }
 }

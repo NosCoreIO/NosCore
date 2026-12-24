@@ -8833,6 +8833,10 @@ next to them.
 - [ ] A player without the quest never sees item 1152 drop
 - [ ] Quest 1532 asks for items monsters 27 and 33 already drop for everyone: with the quest open
       every kill drops one, never two, and picking it up does not put it in the bag
+- [ ] In a party, only one member holding quest 1532: another member's kill of monster 33 drops one Seedle
+      Leaf marked "Quest Item", not a second ordinary one beside it
+- [ ] With quest 1532 open, let a pet or partner kill monster 27 alone: a Dander Seed marked "Quest Item"
+      falls, for its owner's quest or that of a party member on the map
 - [ ] In quest 1532, two of the first item collected and none of the second: the first still falls,
       and picking up a third makes it vanish with no chat line and nothing in the bag
 - [ ] Quest 1523 asks for item 2006 from monsters 36 and 37: one pickup moves both its lines
