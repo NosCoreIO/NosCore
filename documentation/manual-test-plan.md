@@ -9724,7 +9724,8 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Buy from the NosBazaar with a full bag: a window with an OK button says there is not enough space, and the chat
       repeats it in yellow
 - [ ] Sign up alone for Bushi King Defence or Dodge Meteor: "Not enough players registered" is also in the chat in red
-- [ ] Produce without the materials, or with a full bag: the chat says so in yellow and the production window closes
+- [ ] Produce with a full bag: the chat says so in yellow and the production window closes. (Missing materials are
+      refused by the client itself.)
 - [ ] Use a speaker, then a second one within a minute: the second is kept and the chat says in green how many seconds
       are left
 
@@ -9738,4 +9739,4 @@ get their objective. Two members of the same family, one on each team, take part
 
 ## Clicking a private shop
 
-- [ ] Click another player's shop: its dialog opens first, and its line shows the goods
+- [ ] Click another player's shop: a dialog opens first, and its "Use the shop!" shows the goods
