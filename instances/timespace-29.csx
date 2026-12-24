@@ -182,8 +182,8 @@ public class TimeSpace29 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.QuickMissionComplete)
                 .CompleteKillAll()
                 .SayToRoom(Game18NConstString.NewGoal)
-                .Dialog(6136)
-                .Succeed());
+                .Dialog(6136))
+            .OnDialogClosed(6136, r => r.Succeed());
     }
 }
 

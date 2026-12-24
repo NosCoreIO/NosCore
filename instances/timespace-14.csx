@@ -94,7 +94,7 @@ public class TimeSpace14 : TimeSpaceScript
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(105).At(30, 32), Monster(109).At(33, 34)), from: TimeSpan.FromSeconds(60));
 
-        room4.Spawn(Npc(332).At(15, 15).Protected());
+        room4.Spawn(Npc(332).At(15, 15).Protected().Escort());
         room4.OnEnter(r => r.Dialog(6076));
 
         room5.Spawn(

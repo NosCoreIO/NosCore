@@ -39,7 +39,7 @@ public class TimeSpace15 : TimeSpaceScript
         camp.OnEnter(r => r.Dialog(6189));
 
         var (floor1ToFloor2, floor2ToFloor1) = floor1.Connect(new(8, 0), floor2, new(8, 17));
-        floor1.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(8, 9), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8), Npc(337).At(3, 9));
+        floor1.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(8, 9), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8), Npc(337).At(3, 9).Escort());
         floor1.Spawn(
             Monster(109).At(11, 6).Bonus(),
             Monster(111).At(9, 14),

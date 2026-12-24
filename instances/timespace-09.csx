@@ -218,8 +218,8 @@ public class TimeSpace9 : TimeSpaceScript
             .OnCleared(r => r
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
-                .Dialog(6188)
-                .Succeed());
+                .Dialog(6188))
+            .OnDialogClosed(6188, r => r.Succeed());
     }
 }
 

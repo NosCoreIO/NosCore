@@ -694,6 +694,62 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(4, _run.Calls.Count(c => c.StartsWith("button(", StringComparison.Ordinal) && c.EndsWith(",1048,1049,False)", StringComparison.Ordinal)));
         }
 
+        [TestMethod]
+        [DataRow("timespace-10", (short)317, (short)14, (short)7)]
+        [DataRow("timespace-12", (short)337, (short)10, (short)14)]
+        [DataRow("timespace-14", (short)332, (short)15, (short)15)]
+        [DataRow("timespace-15", (short)337, (short)3, (short)9)]
+        public async Task TheNpcToKeepAliveFollowsThePlayer(string name, short vNum, short x, short y)
+        {
+            await LoadAsync(name);
+
+            Assert.IsTrue(_run.SummonedNpcs.Single(n => n.VNum == vNum && n.At == new Spot(x, y)).IsEscort);
+        }
+
+        [TestMethod]
+        [DataRow("timespace-09", 6188)]
+        [DataRow("timespace-13", 6074)]
+        [DataRow("timespace-29", 6136)]
+        public async Task TheLastTalkWinsTheTimeSpaceOnlyOnceItIsClosed(string name, int dialog)
+        {
+            await LoadAsync(name);
+            var last = _script.Definition.Rooms.Select(r => r.Key).Single(room =>
+            {
+                var before = _run.Calls.Count;
+                _script.OnRoomCleared(_run, room);
+                return CallsSince(before).Any(c => c.Contains($"{dialog}", StringComparison.Ordinal));
+            });
+            var wonAtOnce = _run.Calls.Contains("succeed");
+
+            _script.OnDialogClosed(_run, last, dialog);
+
+            Assert.IsFalse(wonAtOnce);
+            Assert.AreEqual("succeed", _run.Calls[^1]);
+        }
+
+        [TestMethod]
+        public async Task TheBoldWarriorsLastEnemiesComeByTheNumberOfKills()
+        {
+            await LoadAsync("timespace-13");
+            var hideout = Room(4110, 2, 6);
+            _script.OnDialogClosed(_run, hideout, 6073);
+            var before = _run.Summoned.Count;
+
+            var arrivals = new List<Spot[]>();
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(hideout, 57);
+                arrivals.Add(_run.Summoned.Skip(before).Select(m => m.At).ToArray());
+                before = _run.Summoned.Count;
+            }
+
+            CollectionAssert.AreEqual(Array.Empty<Spot>(), arrivals[0]);
+            CollectionAssert.AreEqual(new Spot[] { new(10, 19), new(14, 8) }, arrivals[1]);
+            CollectionAssert.AreEqual(Array.Empty<Spot>(), arrivals[2]);
+            CollectionAssert.AreEqual(new Spot[] { new(9, 16) }, arrivals[3]);
+            CollectionAssert.AreEqual(new Spot[] { new(20, 15) }, arrivals[4]);
+        }
+
         // The next kill of the room, whichever of its monsters falls.
         private void KillInRoom(int room, short vNum)
         {

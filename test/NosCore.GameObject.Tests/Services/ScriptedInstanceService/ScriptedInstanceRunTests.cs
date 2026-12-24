@@ -1994,6 +1994,53 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        [DataRow((short)7, true)]
+        [DataRow((short)8, false)]
+        public async Task AnEscortJoinsFromFiveCellsAwayAsync(short x, bool joins)
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true))
+            });
+            var player = await PlayerInFirstRoomAsync();
+            player.Character.PositionX = x;
+            player.Character.PositionY = 2;
+            await run.EnteredAsync(player, _first.MapInstanceId);
+
+            await run.TickAsync();
+
+            Assert.AreEqual(joins, _first.EnumerateNpcs().Single().LeaderId == player.Character.CharacterId);
+        }
+
+        [TestMethod]
+        public async Task AnEscortJoinsOnlyOnceItsFightIsOverAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.SummonNpcs(1, new NpcSpawn(Grunt, new Spot(2, 2), IsEscort: true));
+                    r.Summon(1, new MonsterSpawn(Grunt, new Spot(3, 3)));
+                }
+            });
+            var player = await PlayerInFirstRoomAsync();
+            player.Character.PositionX = 1;
+            player.Character.PositionY = 1;
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            var escort = _first.EnumerateNpcs().Single();
+            var aggro = World.Create<AggroService>();
+            aggro.AddThreat(escort, _first.EnumerateMonsters().Single(), 10);
+
+            await run.TickAsync();
+            var ledWhileFighting = escort.LeaderId;
+            aggro.Clear(escort);
+            await run.TickAsync();
+
+            Assert.AreEqual(0, ledWhileFighting);
+            Assert.AreEqual(player.Character.CharacterId, escort.LeaderId);
+        }
+
+        [TestMethod]
         public async Task AnNpcOfATimeSpaceHasTwiceTheHpOfItsKindAsync()
         {
             var run = Run(new Script { Enter = r => r.SummonNpcs(1, new NpcSpawn(Villager, new Spot(2, 2))) });
