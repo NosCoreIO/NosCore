@@ -118,6 +118,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         }
 
         [TestMethod]
+        public async Task ALoserModeClearGivesBackNoDignity()
+        {
+            await new Spec("A Loser Mode clear is recorded but gives back no dignity")
+                .Given(TheCharacterHas_Dignity, (short)-152)
+                .WhenAsync(TimeSpace_IsClearedInLoserMode, (short)6)
+                .Then(TheCharacterShouldHave_Dignity, (short)-152)
+                .And(NoGainShouldBeAnnounced)
+                .And(TheCharacterShouldHaveCompleted_, new short[] { 6 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARepeatClearGivesBackFiftyDignity()
         {
             await new Spec("Clearing a time-space already cleared gives back 50 dignity")
@@ -202,6 +214,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
 
         private Task The_Of_Succeeds(ScriptedInstanceType type, short id) =>
             _handler.Handle(new ScriptedInstanceSucceededEvent(_session.Character, type, id));
+
+        private Task TimeSpace_IsClearedInLoserMode(short id) =>
+            _handler.Handle(new ScriptedInstanceSucceededEvent(_session.Character, ScriptedInstanceType.TimeSpace, id, IsLoserMode: true));
 
         private void TheCharacterFailedTimeSpace_Twice(short id)
         {

@@ -39,8 +39,10 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Tests.TestSupport;
+using NosCore.Instances.Abstractions;
 using NosCore.Tests.Shared;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
@@ -69,6 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IEquipmentStatsService> _equipment;
         private Mock<IDropRarityService> _dropRarity;
         private MonsterComponentBundle _monster;
+        private Mock<IScriptedInstanceService> _instances;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -98,6 +101,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.HandleKillCreditsInline();
             _dropRarity = World.Freeze<Mock<IDropRarityService>>();
             _dropRarity.Setup(d => d.RollRange).Returns(100);
+            _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _service = World.Create<RewardService>();
 
             var template = new NpcMonsterDto
@@ -140,6 +144,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 2000, 300, 0, 0, It.IsAny<int>()), Times.Once);
             _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
                 It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task AKillInALoserModeRunIsWorthNothing(bool isLoserMode)
+        {
+            MonsterDrops(DroppableVNum, 1_000_000);
+            var run = World.CreateInstanceRun(new Mock<IInstanceRunHost>().Object, new Mock<InstanceScript>().Object,
+                new Dictionary<int, MapInstance> { [1] = _map });
+            run.IsLoserMode = isLoserMode;
+            _instances.Setup(s => s.GetRun(_map.MapInstanceId)).Returns(run);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(100, 0));
+
+            Assert.AreEqual(isLoserMode, _map.MapItemCount == 0);
+            _experience.Verify(e => e.AddExperienceAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), isLoserMode ? Times.Never : Times.Once);
         }
 
         [TestMethod]

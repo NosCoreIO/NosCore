@@ -7,6 +7,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -16,6 +18,7 @@ using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -41,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const short Bonus = 1013;
         private const short Special = 1015;
         private const short Drawn = 1012;
+        private const short SoundFlower = 1087;
         private const long FamilyId = 7;
 
         private TestWorld World;
@@ -83,9 +87,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WithReputation(30)
                 .WithFamilyExperience(200)
                 .WithReward(Bonus, 2)
+                .WithReward(SoundFlower, 1)
                 .WithSpecialReward(Special, 1)
                 .WithDraw(Drawn, 3)
                 .Build();
+            World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Main, VNum = SoundFlower, Effect = ItemEffectType.SoundFlower });
+            World.UseReal<IItemCatalog, ItemCatalog>();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _families = World.Freeze<Mock<IFamilyContributionService>>();
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
@@ -142,6 +149,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ASoundFlowerIsListedButNeverGiven()
+        {
+            await new Spec("The stone's window lists a Sound Flower that the chest never holds")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheEntranceListsTheSoundFlower)
+                .And(NoSoundFlowerShouldBeGiven)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnUndrawnRewardIsHandedOverOnTheWayOut()
         {
             await new Spec("Winners have two minutes to draw their reward; one still undrawn is given as they are sent home")
@@ -165,13 +183,37 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task ALoserModeWinGivesNoDrawnItem()
+        public async Task ALoserModeWinGivesOnlyTheSpecialItem()
         {
-            await new Spec("A time-space won in Loser Mode offers no draw, so its chest holds only the bonus and special rewards")
-                .GivenAsync(TheTimeSpaceWasWon)
-                .And(TheRunWasInLoserMode)
+            await new Spec("A time-space won in Loser Mode pays its special item and nothing else")
+                .Given(ThePlayerIsInAFamily)
+                .AndAsync(TheTimeSpaceWasWonInLoserMode)
                 .WhenAsync(_SecondsPass, 120)
-                .Then(ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems)
+                .Then(ThePlayerShouldReceiveOnlyTheSpecialItem)
+                .And(ThePlayerShouldHave_Gold_Reputation, 0L, 0L)
+                .And(NoFamilyShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClearingATimeSpaceAgainGivesNoSpecialItem()
+        {
+            await new Spec("The special item comes with the first clear only; a repeat gives the bonus and drawn items")
+                .Given(TheTimeSpaceWasClearedBefore)
+                .AndAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(ThePlayerShouldReceiveOnlyTheBonusAndDrawnItems)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFirstClearStillGivesItsSpecialItemOnceItIsRecorded()
+        {
+            await new Spec("The clear is recorded before the reward is drawn, and a first clear still gives its special item")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .And(TheTimeSpaceWasClearedBefore)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .ExecuteAsync();
         }
 
@@ -308,9 +350,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task TheTimeSpaceWasWon() => EndAsync(wins: true);
 
+        private Task TheTimeSpaceWasWonInLoserMode() => EndAsync(wins: true, inLoserMode: true);
+
         private Task TheTimeSpaceWasLost() => EndAsync(wins: false);
 
-        private async Task EndAsync(bool wins)
+        private async Task EndAsync(bool wins, bool inLoserMode = false)
         {
             var room = World.CreateTimeSpaceRoom();
             var script = new Script(_definition) { Wins = wins };
@@ -318,6 +362,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = room });
+            _run.IsLoserMode = inLoserMode;
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, room.MapInstanceId);
             _instances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(_run);
@@ -420,12 +465,29 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(reputation, _session.Character.Reputation);
         }
 
-        private void TheRunWasInLoserMode() => _run.IsLoserMode = true;
+        private void TheEntranceListsTheSoundFlower() =>
+            Assert.AreEqual(SoundFlower, new GameObject.Services.ScriptedInstanceService.ScriptedInstance { Logic = new Script(_definition) }
+                .GenerateRbr().BonusRewards?[1]?.ItemId);
 
-        private void ThePlayerShouldReceiveOnlyTheBonusAndSpecialItems()
+        private void NoSoundFlowerShouldBeGiven()
         {
-            CollectionAssert.AreEquivalent(new[] { Bonus, Special }, _delivered);
-            Assert.AreEqual((short)0, _session.LastPackets.OfType<RepayPacket>().Single().DrawnReward.Amount);
+            CollectionAssert.DoesNotContain(_delivered, SoundFlower);
+            Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Single().BonusRewards.Any(r => r.ItemId == SoundFlower));
+        }
+
+        private void ThePlayerShouldReceiveOnlyTheSpecialItem()
+        {
+            CollectionAssert.AreEqual(new[] { Special }, _delivered);
+            var repay = _session.LastPackets.OfType<RepayPacket>().Single();
+            Assert.IsFalse(repay.BonusRewards.Any(r => r.ItemId != null));
+            Assert.AreEqual(Special, repay.SpecialRewards.Single().ItemId);
+            Assert.IsNull(repay.DrawnReward.ItemId);
+        }
+
+        private void ThePlayerShouldReceiveOnlyTheBonusAndDrawnItems()
+        {
+            CollectionAssert.AreEquivalent(new[] { Bonus, Drawn }, _delivered);
+            Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Single().SpecialRewards.Any(r => r.ItemId != null));
         }
 
         private void ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems()

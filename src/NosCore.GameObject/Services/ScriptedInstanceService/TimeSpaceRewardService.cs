@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -18,7 +19,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceRewardService(IScriptedInstanceService scriptedInstanceService,
-            IItemGenerationService itemGenerationService, IItemDeliveryService itemDeliveryService, IRandomProvider random)
+            IItemGenerationService itemGenerationService, IItemDeliveryService itemDeliveryService, IItemCatalog itemCatalog,
+            IRandomProvider random)
         : ITimeSpaceRewardService
     {
         public async Task<bool> OpenChestAsync(ClientSession session)
@@ -35,8 +37,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var drawn = run.IsLoserMode || definition.DrawItems.Count == 0
                 ? null
                 : definition.DrawItems[random.Next(0, definition.DrawItems.Count)];
+            var bonuses = run.IsLoserMode ? [] : definition.GiftItems.Where(IsHandedOut).ToList();
+            var specials = host.IsFirstClearOf(character.CharacterId) ? definition.SpecialItems : [];
             var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);
-            foreach (var gift in definition.GiftItems.Concat(definition.SpecialItems).Append(drawn).OfType<InstanceGift>())
+            foreach (var gift in bonuses.Concat(specials).Append(drawn).OfType<InstanceGift>())
             {
                 if (await itemDeliveryService.DeliverAsync(character,
                         itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design)) != DeliveryResult.Refused)
@@ -49,12 +53,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             InstanceGift? Given(InstanceGift? gift) => gift != null && given.Contains(gift) ? gift : null;
             await session.SendPacketAsync(new RepayPacket
             {
-                BonusRewards = Slots(definition.GiftItems.Select(Given), 3),
-                SpecialRewards = Slots(definition.SpecialItems.Select(Given), 2),
+                BonusRewards = Slots(bonuses.Select(Given), 3),
+                SpecialRewards = Slots(specials.Select(Given), 2),
                 DrawnReward = Slot(Given(drawn))
             });
             return true;
         }
+
+        // Captures show the stones list a Sound Flower that no clear ever gives.
+        private bool IsHandedOut(InstanceGift gift) => itemCatalog.GetItem(gift.VNum)?.Effect != ItemEffectType.SoundFlower;
 
         private static List<RepaySubPacketItem> Slots(IEnumerable<InstanceGift?> gifts, int count) =>
             [.. gifts.Take(count).Select(Slot)];

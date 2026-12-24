@@ -17,6 +17,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
 using NosCore.Shared.Enumerations;
 
@@ -27,7 +28,8 @@ public sealed class RewardService(
     ILootBonusService lootBonus,
     IEnumerable<IKillLoot> loot,
     IRandomProvider random,
-    ISessionRegistry sessionRegistry) : IRewardService
+    ISessionRegistry sessionRegistry,
+    IScriptedInstanceService scriptedInstances) : IRewardService
 {
     private readonly IKillLoot[] lootInOrder = loot.OrderBy(l => l.Order).ToArray();
 
@@ -44,6 +46,11 @@ public sealed class RewardService(
             }
 
             if (hitSnapshot.Values.Sum() <= 0)
+            {
+                return;
+            }
+
+            if (scriptedInstances.GetRun(mapInstance.MapInstanceId) is { IsLoserMode: true })
             {
                 return;
             }

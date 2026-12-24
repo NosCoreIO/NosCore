@@ -15,7 +15,7 @@ namespace NosCore.GameObject.Messaging.Events
     // client's id for it, as the rbr window and the quest data use it. Points is the time-space score
     // the player was given, 0 for a raid.
     public sealed record ScriptedInstanceSucceededEvent(PlayerComponentBundle Character, ScriptedInstanceType Type, short InstanceId,
-        int Points = 0)
+        int Points = 0, bool IsLoserMode = false)
         : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => Character;
