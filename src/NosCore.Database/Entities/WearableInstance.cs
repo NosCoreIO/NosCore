@@ -87,6 +87,9 @@ namespace NosCore.Database.Entities
 
         public short? Mp { get; set; }
 
+        // The level of the shell put on this gear, which its option values were rolled for.
+        public byte? AppliedShellLevel { get; set; }
+
         public byte? ShellRarity { get; set; }
 
         public byte? WaterElement { get; set; }

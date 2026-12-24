@@ -149,6 +149,7 @@ namespace NosCore.Parser.Parsers
                 [13448] = ItemEffectType.ShellProtectionScroll,
                 [13589] = ItemEffectType.PowerfulShellProtectionScroll,
                 [13590] = ItemEffectType.DivineShellUpgradeScroll,
+                [13799] = ItemEffectType.ShellEngravingPen,
             }
             .WithRange(5892, 5899, ItemEffectType.MedalOfHonour)
             .WithRange(9101, 9108, ItemEffectType.MedalOfHonour)

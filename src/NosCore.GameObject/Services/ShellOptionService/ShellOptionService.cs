@@ -13,7 +13,9 @@ using System.Threading.Tasks;
 using NosCore.Algorithm.ShellService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.CharacterService.Parts;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.GameObject.Services.BattleService;
@@ -96,12 +98,24 @@ public sealed class ShellOptionService(
                 WearableInstanceId = shell.Id,
                 Level = slot.Level,
                 Type = optionType,
-                Value = shellService.GetValue(minimum + Pick(maximum - minimum + 1), shell.Upgrade),
+                Value = RollValue(minimum, maximum, shell.Upgrade),
             });
         }
 
         return rolled;
     }
+
+    public IReadOnlyList<EquipmentOptionDto> Reroll(WearableInstance gear, byte shellLevel) =>
+        EquipmentOptions.Of(gear).Select(option =>
+        {
+            var rolled = option.CopyFor(gear.Id);
+            rolled.Value = Pool(gear.Item.ItemType == ItemType.Weapon, option.Level)
+                .Where(o => o.Type == option.Type)
+                .Select(o => RollValue(o.Minimum, o.Maximum, shellLevel))
+                .DefaultIfEmpty(option.Value)
+                .First();
+            return rolled;
+        }).ToList();
 
     public async Task<bool> CopyAsync(Guid fromWearableInstanceId, IItemWithOptions copy)
     {
@@ -120,6 +134,9 @@ public sealed class ShellOptionService(
     private IEnumerable<(byte Type, int Minimum, int Maximum)> Pool(bool weapon, byte level) => weapon
         ? shellService.GetWeaponOptions(level).Select(o => ((byte)o.Type, o.Minimum, o.Maximum))
         : shellService.GetArmorOptions(level).Select(o => ((byte)o.Type, o.Minimum, o.Maximum));
+
+    private int RollValue(int minimum, int maximum, byte shellLevel) =>
+        shellService.GetValue(minimum + Pick(maximum - minimum + 1), shellLevel);
 
     private int Pick(int count) => Math.Min((int)(random.NextDouble() * count), count - 1);
 }

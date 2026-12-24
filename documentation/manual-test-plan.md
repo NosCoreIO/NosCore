@@ -3511,6 +3511,11 @@ weapon or armour (4447, 8828) with an identified shell on it, the powder and sta
       last, and does it once until the next successful upgrade
 - [ ] Do the same with a Shell Upgrade Purifier (13449): every raise is gone and the options are as they were
 - [ ] Wear the weapon: a raised option counts for its new value
+- [ ] Double-click a Golden Shell Engraving Pen (`$CreateItem 13799`): the engraving window opens. Drop the champion
+      weapon into it and confirm: one pen is gone, "The shell engraving is complete." appears, the same options have
+      new values, and the shell's level and raises are kept
+- [ ] Gear that is not champion gear, gear bound to someone else, and gear whose shell was put on before this
+      feature existed (its shell level is not known) are refused and the pen stays
 
 ### Specialist wings
 

@@ -54,6 +54,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             equipment.ChangeOptions([]);
             equipment.ShellRarity = null;
+            equipment.AppliedShellLevel = null;
             equipment.ResetShellUpgrades();
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await SendAsync(evt, Game18NConstString.AllOptionsRemoved);

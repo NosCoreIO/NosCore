@@ -86,5 +86,6 @@ namespace NosCore.Data.Enumerations.Items
         AncientMagicDragonCrystal = 74,
         RichEnergySource = 75,
         PolishedDimensiolith = 76,
+        ShellEngravingPen = 77,
     }
 }

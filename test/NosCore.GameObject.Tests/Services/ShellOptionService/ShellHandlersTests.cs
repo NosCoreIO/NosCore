@@ -482,6 +482,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             var equipment = (WearableInstance)_equipment.ItemInstance;
             Assert.AreEqual(_session.Character.CharacterId, equipment.BoundCharacterId);
             Assert.AreEqual(rarity, equipment.ShellRarity);
+            Assert.AreEqual((byte)60, equipment.AppliedShellLevel);
         }
 
         private void TheShellShouldStillBeInTheBag() =>

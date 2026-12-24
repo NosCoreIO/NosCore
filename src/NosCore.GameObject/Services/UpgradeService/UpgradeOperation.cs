@@ -273,6 +273,15 @@ public abstract class UpgradeOperation(IInventoryService inventoryService, IRand
     protected static InventoryItemInstance? LoadSource(ClientSession session, UpgradePacket packet) =>
         session.Character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType);
 
+    // A weapon or armour in the Equipment pocket with a shell on it.
+    protected static InventoryItemInstance? LoadShelledGear(ClientSession session, UpgradePacket packet) =>
+        packet.InventoryType == PocketType.Equipment && LoadSource(session, packet) is
+        {
+            ItemInstance: WearableInstance { EquipmentOptions.Count: > 0 } gear
+        } source && IsWeaponOrArmor(gear)
+            ? source
+            : null;
+
     protected static IPacket RefreshSource(UpgradeContext ctx, bool destroyed = false) =>
         (destroyed ? null : ctx.Source).GeneratePocketChange(ctx.Source.Type.ToPocketType(), ctx.Source.Slot);
 
