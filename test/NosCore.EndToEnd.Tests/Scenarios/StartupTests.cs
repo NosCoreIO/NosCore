@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -22,6 +23,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.AreEqual("", string.Join(Environment.NewLine, warnings));
             await Task.CompletedTask;
+        }
+
+        // It runs without the game servers, and may be the first ASP.NET program its machine ever ran.
+        [TestMethod]
+        public async Task TheWebApiStartsWithoutAWarning()
+        {
+            _ = Harness.Stack;
+            await using var database = await TestDatabase.TryCreateAsync()
+                ?? throw new InvalidOperationException("PostgreSQL stopped answering.");
+            var home = Directory.CreateTempSubdirectory("noscore-e2e-home-");
+
+            try
+            {
+                var written = await ServerStack.StartAloneAsync("NosCore.WebApi", database.Name, "Successfully Loaded!", home.FullName);
+
+                var warnings = written.Where(line => ProblemLevels.Any(level => $": {line}".Contains(level, StringComparison.Ordinal)));
+                Assert.AreEqual("", string.Join(Environment.NewLine, warnings));
+            }
+            finally
+            {
+                home.Delete(true);
+            }
         }
 
         private static readonly string[] ProblemLevels = [": WARN ", ": EROR ", ": FATL "];

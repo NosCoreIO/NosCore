@@ -154,7 +154,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // One server on its own, for a scenario about how a server starts: what it wrote by the
         // time the expected line arrived. It is stopped before this returns.
-        public static async Task<IReadOnlyList<string>> StartAloneAsync(string name, string databaseName, string expectedLine)
+        public static async Task<IReadOnlyList<string>> StartAloneAsync(string name, string databaseName, string expectedLine,
+            string? home = null)
         {
             var root = RepositoryRoot();
             await using var stack = new ServerStack(FreePort());
@@ -163,7 +164,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 ["MASTER_PORT"] = FreePort().ToString(),
                 ["LOGIN_PORT"] = stack.LoginPort.ToString(),
                 ["WORLD_PORT"] = FreePort().ToString(),
+                ["API_PORT"] = FreePort().ToString(),
             };
+            if (home != null)
+            {
+                environment["HOME"] = home;
+            }
+
             await stack.StartAsync(Path.Combine(root, "build", "net11.0"), name, expectedLine,
                 stack.WriteConfiguration(root, databaseName, 0), environment);
             return stack._servers.SelectMany(s => s.Output).ToList();
