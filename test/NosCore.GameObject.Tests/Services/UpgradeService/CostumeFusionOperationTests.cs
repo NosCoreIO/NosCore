@@ -89,6 +89,22 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow(CostumeFusionVNumValue, BoundCostumeFusionVNum)]
+        [DataRow(BoundCostumeFusionVNum, CostumeFusionVNumValue)]
+        public async Task TheFusionItemThatOpenedTheWindowIsSpent(short used, short other)
+        {
+            await new Spec("With both Costume Fusion items in the bag, the one used to open the window pays for the fusion")
+                .Given(TwoBoundPermanentSuits)
+                .And(FusionItems_, used, (short)1)
+                .And(AlsoHolding_, other)
+                .WhenAsync(OpeningTheWindowThenFusing)
+                .Then(TheEffectsCostumeShouldLookLike_, DesignVNum)
+                .And(FusionItemsLeftShouldBe_, used, 0)
+                .And(FusionItemsLeftShouldBe_, other, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WithoutTheGoldNothingIsFused()
         {
             await new Spec("Without a million gold the fusion is refused and both costumes stay as they are")
@@ -246,10 +262,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             return costume;
         }
 
-        private void FusionItems_(short vnum, short amount)
+        private void FusionItems_(short vnum, short amount) => HoldFusionItem(vnum, amount, FusionSlot);
+
+        private void AlsoHolding_(short vnum) => HoldFusionItem(vnum, 1, (short)(FusionSlot + 1));
+
+        private void HoldFusionItem(short vnum, short amount, short slot)
         {
             Session.Character.Hold(new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main, Effect = ItemEffectType.CostumeFusion }) { Amount = amount },
-                NoscorePocketType.Main, FusionSlot);
+                NoscorePocketType.Main, slot);
         }
 
         private void TheDesignCostumeExpires() => _design.Item.ItemValidTime = 30 * 24 * 3600;
@@ -278,6 +298,12 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 InventoryType2 = PocketType.Equipment,
                 Slot2 = (byte)DesignSlot,
             });
+
+        private async Task OpeningTheWindowThenFusing()
+        {
+            await UsingTheFusionItem();
+            await Fusing();
+        }
 
         private async Task FusingThenWearingTheCostume()
         {
