@@ -8,7 +8,9 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Commands;
+using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
+using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 
 namespace NosCore.PacketHandlers.Family
 {
@@ -16,7 +18,11 @@ namespace NosCore.PacketHandlers.Family
         : PacketHandler<FamilyKeeperPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(FamilyKeeperPacket packet, ClientSession session) =>
-            familyManagementService.ChangeAuthorityAsync(session, packet.CharacterName,
-                Data.Enumerations.Family.FamilyAuthority.Manager);
+            packet.Action switch
+            {
+                FamilyKeeperAction.Appointment => familyManagementService.ChangeAuthorityAsync(session, packet.CharacterName, FamilyAuthority.Manager),
+                FamilyKeeperAction.Dismiss => familyManagementService.DismissKeeperAsync(session, packet.CharacterName),
+                _ => Task.CompletedTask
+            };
     }
 }

@@ -415,11 +415,51 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task ADismissedMemberCanJoinAgainAtOnce()
+        public async Task ADismissedMemberWaitsADayBeforeJoiningAgain()
         {
             Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, HeadId, DeputyId));
 
+            World.Clock.AdvanceHours(23);
+            Assert.AreEqual(FamilyMemberAddition.StillWaiting, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+
+            World.Clock.AdvanceHours(1);
             Assert.AreEqual(FamilyMemberAddition.Added, await _service.AddMemberAsync(_familyId, HeadId, DeputyId));
+        }
+
+        [TestMethod]
+        public async Task SomeoneStillWaitingFoundsNoFamily()
+        {
+            Assert.IsTrue(await _service.RemoveMemberAsync(_familyId, DeputyId, DeputyId));
+
+            Assert.IsNull(await _service.CreateAsync("Founders", 50, 10, [DeputyId, 12]));
+
+            World.Clock.AdvanceHours(24);
+            Assert.IsNotNull(await _service.CreateAsync("Founders", 50, 10, [DeputyId, 12]));
+        }
+
+        [TestMethod]
+        public async Task ADeputyMakesRoomForAnotherInTheSameChange()
+        {
+            const long secondDeputy = 20;
+            const long newDeputy = 21;
+            foreach (var (id, authority) in new[] { (secondDeputy, FamilyAuthority.Assistant), (newDeputy, FamilyAuthority.Member) })
+            {
+                await _familyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
+                {
+                    FamilyId = _familyId, CharacterId = id, Authority = authority, DailyMessage = string.Empty
+                }).OrThrowAsync();
+            }
+
+            Assert.IsFalse(await _service.ChangeAsync(_familyId, HeadId, null,
+                [new FamilyMemberChange(newDeputy) { Authority = FamilyAuthority.Assistant }]));
+            Assert.IsTrue(await _service.ChangeAsync(_familyId, HeadId, null,
+            [
+                new FamilyMemberChange(DeputyId) { Authority = FamilyAuthority.Member },
+                new FamilyMemberChange(newDeputy) { Authority = FamilyAuthority.Assistant }
+            ]));
+
+            Assert.AreEqual(FamilyAuthority.Member, (await MemberAsync(DeputyId)).NotNull().Authority);
+            Assert.AreEqual(FamilyAuthority.Assistant, (await MemberAsync(newDeputy)).NotNull().Authority);
         }
 
         [TestMethod]

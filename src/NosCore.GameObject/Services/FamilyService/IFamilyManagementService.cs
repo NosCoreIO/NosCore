@@ -15,6 +15,11 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         Task ChangeAuthorityAsync(ClientSession session, string? characterName, FamilyAuthority authority);
 
+        Task DismissKeeperAsync(ClientSession session, string? characterName);
+
+        // Names a deputy, or takes the rank back from one; with a second name, that deputy makes room.
+        Task ChangeDeputyAsync(ClientSession session, string? characterName, string? replacedName);
+
         Task<FamilyAuthorityChange> ChangeAuthorityAsync(ClientSession session, long targetId, FamilyAuthority authority);
 
         Task SendMemberListAsync(ClientSession session);

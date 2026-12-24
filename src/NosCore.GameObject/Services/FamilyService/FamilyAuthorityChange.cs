@@ -12,6 +12,7 @@ namespace NosCore.GameObject.Services.FamilyService
         NotInFamily,
         NotAuthorized,
         OnlyAssistantCanBecomeHead,
-        TooManyAssistants
+        TooManyAssistants,
+        TooManyManagers
     }
 }

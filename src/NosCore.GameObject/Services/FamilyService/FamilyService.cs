@@ -126,6 +126,37 @@ namespace NosCore.GameObject.Services.FamilyService
             return FamilyAuthorityChange.Changed;
         }
 
+        public async Task<FamilyAuthorityChange> ReplaceDeputyAsync(Family family, long actorId, long targetId, long replacedId)
+        {
+            var check = family.CheckAuthorityChange(actorId, replacedId, FamilyAuthority.Member);
+            if (check == FamilyAuthorityChange.Changed)
+            {
+                check = family.CheckAuthorityChange(actorId, targetId, FamilyAuthority.Assistant);
+            }
+
+            if (check is not (FamilyAuthorityChange.Changed or FamilyAuthorityChange.TooManyAssistants))
+            {
+                return check;
+            }
+
+            List<FamilyMemberChange> changes =
+            [
+                new(replacedId) { Authority = FamilyAuthority.Member },
+                new(targetId) { Authority = FamilyAuthority.Assistant }
+            ];
+            if (!await familyHub.ChangeAsync(family.FamilyId, actorId, null, changes))
+            {
+                return FamilyAuthorityChange.NotInFamily;
+            }
+
+            foreach (var change in changes)
+            {
+                change.ApplyTo(family.Members.First(s => s.CharacterId == change.CharacterId));
+            }
+
+            return FamilyAuthorityChange.Changed;
+        }
+
         public Task<bool> UpdateAsync(long familyId, long actorId, FamilyChange? family, IReadOnlyList<FamilyMemberChange> members) =>
             familyHub.ChangeAsync(familyId, actorId, family, members);
     }

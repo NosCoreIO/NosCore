@@ -15,6 +15,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public class Family : FamilyDto
     {
         private const int MaxAssistants = 2;
+        private const int MaxManagers = 3;
 
         public IReadOnlyList<FamilyCharacterDto> Members { get; set; } = [];
 
@@ -92,6 +93,9 @@ namespace NosCore.GameObject.Services.FamilyService
                     return FamilyAuthorityChange.OnlyAssistantCanBecomeHead;
                 case FamilyAuthority.Assistant when Members.Count(s => s.Authority == FamilyAuthority.Assistant) >= MaxAssistants:
                     return FamilyAuthorityChange.TooManyAssistants;
+                case FamilyAuthority.Manager when membership.Authority != FamilyAuthority.Manager
+                    && Members.Count(s => s.Authority == FamilyAuthority.Manager) >= MaxManagers:
+                    return FamilyAuthorityChange.TooManyManagers;
                 case FamilyAuthority.Manager or FamilyAuthority.Member
                     when membership.Authority == FamilyAuthority.Assistant && actorAuthority != FamilyAuthority.Head:
                     return FamilyAuthorityChange.NotAuthorized;
