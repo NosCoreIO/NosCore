@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         private ClientSession _elsewhere;
         private MapInstance _camp;
         private Mock<IFamilyContributionService> _familyContributions;
-        private Act4RaidType? _openRaid;
+        private (Act4RaidType? Raid, System.Guid? Opening) _openRaid;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -487,9 +487,13 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private void TheServerGetsAnotherNumber() => World.WorldConfiguration.Value.ServerId++;
 
-        private void TheOpenRaidIsNoted() => _openRaid = _service.OpenRaid(FactionType.Angel);
+        private void TheOpenRaidIsNoted() => _openRaid = (_service.OpenRaid(FactionType.Angel), _service.RaidOpening(FactionType.Angel));
 
-        private void TheSameRaidShouldBeOpen() => Assert.AreEqual(_openRaid, _service.OpenRaid(FactionType.Angel));
+        private void TheSameRaidShouldBeOpen()
+        {
+            Assert.IsNotNull(_openRaid.Opening);
+            Assert.AreEqual(_openRaid, (_service.OpenRaid(FactionType.Angel), _service.RaidOpening(FactionType.Angel)));
+        }
 
         private void TheAngelSideShouldBeIn_(Act4WarMode mode) => Assert.AreEqual(mode, _service.Mode(FactionType.Angel));
 

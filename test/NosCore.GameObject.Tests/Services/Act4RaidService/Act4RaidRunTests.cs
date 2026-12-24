@@ -27,6 +27,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
@@ -51,6 +52,8 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         private Mock<IMapChangeService> _mapChange;
         private Mock<IMessageBus> _bus;
         private Mock<IParcelPostService> _parcels;
+        private Mock<ISaveService> _saves;
+        private Act4Raid _service;
         private ScriptedInstanceRun _run;
         private MapInstance _room;
         private short _giftVNum;
@@ -82,6 +85,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             factionWar.Setup(s => s.OpenRaid(FactionType.Angel)).Returns(Act4RaidType.Morcos);
             factionWar.Setup(s => s.RaidClosesAt(FactionType.Angel))
                 .Returns(World.Clock.GetCurrentInstant() + Duration.FromMinutes(40));
+            factionWar.Setup(s => s.RaidOpening(FactionType.Angel)).Returns(Guid.NewGuid());
 
             var script = new Mock<IInstanceScript>();
             script.SetupGet(s => s.Definition).Returns(new ScriptedInstanceDefinition
@@ -96,9 +100,12 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             instances.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _bus = World.Freeze<Mock<IMessageBus>>();
-            var service = World.Create<Act4Raid>();
+            _saves = World.Freeze<Mock<ISaveService>>();
+            _saves.Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>()))
+                .Returns((ClientSession _, Func<Task<bool>> alongside) => alongside());
+            _service = World.Create<Act4Raid>();
 
-            Assert.IsTrue(await service.UseGateAsync(_session, confirmed: true));
+            Assert.IsTrue(await _service.UseGateAsync(_session, confirmed: true));
             World.SessionRegistry.UpdateCharacter(_session.ConnectedChannel.Id, _session.Character.CharacterId, _room.MapInstanceId);
             _session.Character.MapInstance = World.GetBaseMap(0);
             _session.LastPackets.Clear();
@@ -137,6 +144,19 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             Assert.AreEqual(reputation + Act4Raid.Reputation, _session.Character.Reputation);
             Assert.AreEqual(2, _session.Character.Inventory.CountItem(_giftVNum));
             Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.ReceivedThisItem));
+        }
+
+        [TestMethod]
+        public async Task TheWinIsStoredWithTheWinnersReward()
+        {
+            await _run.Host.EndedAsync(_run, EndStateType.Success);
+            Assert.AreEqual(0, (await World.Act4RaidWinDao.LoadAllAsync()).Count());
+
+            await _service.StoreWinsAsync();
+            await _service.StoreWinsAsync();
+
+            _saves.Verify(s => s.SaveAsync(_session, It.IsAny<Func<Task<bool>>>()), Times.Once);
+            Assert.AreEqual(3, (await World.Act4RaidWinDao.LoadAllAsync()).Single().FamilyId);
         }
 
         [TestMethod]

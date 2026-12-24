@@ -7,6 +7,7 @@
 using Microsoft.EntityFrameworkCore;
 using NosCore.Database.Entities.Base;
 using NosCore.Packets.Enumerations;
+using System;
 
 namespace NosCore.Database.Entities
 {
@@ -24,5 +25,7 @@ namespace NosCore.Database.Entities
         public Act4WarMode Mode { get; set; }
 
         public Act4RaidType? Raid { get; set; }
+
+        public Guid? RaidOpeningId { get; set; }
     }
 }

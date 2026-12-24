@@ -7,7 +7,7 @@ using NodaTime;
 namespace NosCore.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261224230726_GlacernonWarState : Migration
+public partial class _20261224234436_GlacernonWarState : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -130,6 +130,21 @@ public partial class _20261224230726_GlacernonWarState : Migration
             .OldAnnotation("Npgsql:Enum:warehouse_type", "warehouse,family_ware_house,pet_warehouse");
 
         migrationBuilder.CreateTable(
+            name: "Act4RaidWin",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                ServerId = table.Column<byte>(type: "smallint", nullable: false),
+                Faction = table.Column<byte>(type: "smallint", nullable: false),
+                RaidOpeningId = table.Column<Guid>(type: "uuid", nullable: false),
+                FamilyId = table.Column<long>(type: "bigint", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Act4RaidWin", x => x.Id);
+            });
+
+        migrationBuilder.CreateTable(
             name: "BaseCamp",
             columns: table => new
             {
@@ -156,12 +171,19 @@ public partial class _20261224230726_GlacernonWarState : Migration
                 Faction = table.Column<byte>(type: "smallint", nullable: false),
                 Progress = table.Column<int>(type: "integer", nullable: false),
                 Mode = table.Column<byte>(type: "smallint", nullable: false),
-                Raid = table.Column<byte>(type: "smallint", nullable: true)
+                Raid = table.Column<byte>(type: "smallint", nullable: true),
+                RaidOpeningId = table.Column<Guid>(type: "uuid", nullable: true)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_FactionWarSide", x => x.Id);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Act4RaidWin_RaidOpeningId_FamilyId",
+            table: "Act4RaidWin",
+            columns: new[] { "RaidOpeningId", "FamilyId" },
+            unique: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_BaseCamp_ServerId_Faction",
@@ -179,6 +201,9 @@ public partial class _20261224230726_GlacernonWarState : Migration
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropTable(
+            name: "Act4RaidWin");
+
         migrationBuilder.DropTable(
             name: "BaseCamp");
 

@@ -95,6 +95,14 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         }
     }
 
+    public Guid? RaidOpening(FactionType faction)
+    {
+        lock (_lock)
+        {
+            return SideOf(faction) is { Mode: Act4WarMode.RaidOpen } side ? side.RaidOpeningId : null;
+        }
+    }
+
     public FcPacket GenerateFc(PlayerComponentBundle player)
     {
         var now = clock.GetCurrentInstant();
@@ -248,6 +256,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             opened.Guardian = null;
             opened.Mode = Act4WarMode.RaidOpen;
             opened.Raid = Raids[random.Next(0, Raids.Length)];
+            opened.RaidOpeningId = Guid.NewGuid();
             opened.EndsAt = clock.GetCurrentInstant() + RaidTime;
             _unsaved = true;
         }
@@ -274,6 +283,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
                 side.Mode = Act4WarMode.Gathering;
                 side.Guardian = null;
                 side.Raid = null;
+                side.RaidOpeningId = null;
                 side.EndsAt = null;
                 _unsaved = true;
             }
@@ -454,6 +464,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         public Act4WarMode Mode { get; set; } = Act4WarMode.Gathering;
         public Instant? EndsAt { get; set; }
         public Act4RaidType? Raid { get; set; }
+        public Guid? RaidOpeningId { get; set; }
         public (Guid MapInstanceId, long MonsterId)? Guardian { get; set; }
 
         private Guid _rowId = Guid.NewGuid();
@@ -464,6 +475,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             Progress = row.Progress;
             Mode = row.Mode;
             Raid = row.Raid;
+            RaidOpeningId = row.RaidOpeningId;
             EndsAt = Mode switch
             {
                 Act4WarMode.Guardian => now + GuardianTime,
@@ -480,6 +492,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
             Progress = Progress,
             Mode = Mode,
             Raid = Raid,
+            RaidOpeningId = RaidOpeningId,
         };
 
         public FcSubPacket GenerateFcSubPacket(Instant now) => new()

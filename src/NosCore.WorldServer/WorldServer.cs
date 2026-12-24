@@ -14,6 +14,7 @@ using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.Act4RaidService;
 using NosCore.GameObject.Services.BaseCampService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
@@ -33,7 +34,8 @@ namespace NosCore.WorldServer
             ILogger<WorldServer> logger, IMapInstanceGeneratorService mapInstanceGeneratorService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
             ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog,
-            ISessionReclaimService sessionReclaimService, IFactionWarService factionWarService, IBaseCampService baseCampService)
+            ISessionReclaimService sessionReclaimService, IFactionWarService factionWarService, IBaseCampService baseCampService,
+            IAct4RaidService act4RaidService)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -61,6 +63,7 @@ namespace NosCore.WorldServer
                 logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
                 await Task.WhenAll(sessionRegistry.GetAllSessions().ToList().Select(LeaveAsync)).WaitAsync(cancellationToken);
                 await factionWarService.SaveAsync();
+                await act4RaidService.StoreWinsAsync();
             }
             finally
             {

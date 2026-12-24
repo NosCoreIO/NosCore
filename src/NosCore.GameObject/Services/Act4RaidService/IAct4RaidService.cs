@@ -14,5 +14,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
         // False when the player is not standing at their side's open raid gate.
         // The entry costs contribution points, so an unconfirmed request only asks.
         Task<bool> UseGateAsync(ClientSession session, bool confirmed);
+
+        // Stores the families that have won since the last call, together with what their players won.
+        Task StoreWinsAsync();
     }
 }

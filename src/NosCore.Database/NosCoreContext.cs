@@ -96,6 +96,8 @@ namespace NosCore.Database
 
         public virtual DbSet<BaseCamp>? BaseCamp { get; set; }
 
+        public virtual DbSet<Act4RaidWin>? Act4RaidWin { get; set; }
+
         public virtual DbSet<Fish>? Fish { get; set; }
 
         public virtual DbSet<FishingGround>? FishingGround { get; set; }

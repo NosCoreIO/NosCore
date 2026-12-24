@@ -20,13 +20,15 @@ namespace Internal.Generated.WolverineHandlers
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
+            var act4RaidService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.Act4RaidService.IAct4RaidService>(serviceScope.ServiceProvider);
+            // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var factionWarService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.Services.FactionWarService.IFactionWarService>(serviceScope.ServiceProvider);
             // The actual message body
             var tickFactionWarMessage = (NosCore.GameObject.Messaging.ScheduledJobs.TickFactionWarMessage)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.Messaging.ScheduledJobs.TickFactionWarHandler");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.Messaging.ScheduledJobs.TickFactionWarHandler");
-            var tickFactionWarHandler = new NosCore.GameObject.Messaging.ScheduledJobs.TickFactionWarHandler(factionWarService);
+            var tickFactionWarHandler = new NosCore.GameObject.Messaging.ScheduledJobs.TickFactionWarHandler(factionWarService, act4RaidService);
             
             // The actual message execution
             await tickFactionWarHandler.Handle(tickFactionWarMessage).ConfigureAwait(false);

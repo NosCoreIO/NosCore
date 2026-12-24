@@ -9753,7 +9753,8 @@ Kill the Act 4 world server, start it again and log back in after each of these.
 - [ ] A base camp standing: it stands on the same cell with full HP, and its scroll works 30 minutes
       after the flag was used, not after the restart. A camp torn down before stays gone
 - [ ] Lord Mukraju out: he is back in the same camp for a full five minutes, and killing him opens the raid
-- [ ] A raid open: the same raid is open for a full hour. A family that was inside enters again
+- [ ] A raid open: the same raid is open for a full hour. A family that was inside enters again;
+      one that had already won reads "The portal has closed." and keeps its points
 
 ### Sealed Vessel
 

@@ -72,6 +72,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             [nameof(CharacterCreationService)] = "stores the whole character in one transaction of its own",
             [nameof(CharacterSelectionService)] = "loads the character, and gives a new one its miniland",
             [nameof(ExpiredItemService)] = "the furniture is as expired after a crash as before",
+            ["Act4RaidService"] = "a family's win is stored in the save of its first winner's reward",
             [nameof(TimeSpaceRunHost)] = "a record that was beaten stays beaten",
             [nameof(MinilandDisconnectHandler)] = "what visitors earned the owner is stored again once the owner is",
             [nameof(NrunPacketHandler)] = "runs one handler out of many",

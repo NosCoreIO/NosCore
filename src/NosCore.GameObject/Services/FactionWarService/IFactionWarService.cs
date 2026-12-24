@@ -10,6 +10,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Portals;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FactionWarService;
@@ -24,6 +25,9 @@ public interface IFactionWarService
     Act4RaidType? OpenRaid(FactionType faction);
 
     Instant? RaidClosesAt(FactionType faction);
+
+    // Tells one opening of a side's raid from the next. A raid opened again by a restart is still the same opening.
+    Guid? RaidOpening(FactionType faction);
 
     FcPacket GenerateFc(PlayerComponentBundle player);
 

@@ -14,8 +14,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace NosCore.Database.Migrations;
 
 [DbContext(typeof(NosCoreContext))]
-[Migration("20261224230726_GlacernonWarState")]
-partial class _20261224230726_GlacernonWarState
+[Migration("20261224234436_GlacernonWarState")]
+partial class _20261224234436_GlacernonWarState
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -170,6 +170,31 @@ partial class _20261224230726_GlacernonWarState
                 b.HasKey("ActId");
 
                 b.ToTable("Act");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.Act4RaidWin", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("Faction")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("FamilyId")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("RaidOpeningId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RaidOpeningId", "FamilyId")
+                    .IsUnique();
+
+                b.ToTable("Act4RaidWin");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.ActPart", b =>
@@ -1042,6 +1067,9 @@ partial class _20261224230726_GlacernonWarState
 
                 b.Property<byte?>("Raid")
                     .HasColumnType("smallint");
+
+                b.Property<Guid?>("RaidOpeningId")
+                    .HasColumnType("uuid");
 
                 b.Property<byte>("ServerId")
                     .HasColumnType("smallint");

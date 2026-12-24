@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.GameObject.Networking.ClientSession;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,15 @@ namespace NosCore.GameObject.Services.SaveService
                 }
 
                 await saveService.SaveAsync(session);
+            }
+        }
+
+        // The same with something else stored in the save's own transaction. False when neither was stored.
+        public static async Task<bool> SaveIfLiveAsync(this ISaveService saveService, ClientSession session, Func<Task<bool>> alongside)
+        {
+            using (await session.PacketLock.AcquireAsync())
+            {
+                return session.HasPlayerEntity && !session.IsHandedOver && await saveService.SaveAsync(session, alongside);
             }
         }
     }

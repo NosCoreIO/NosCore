@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224230726_GlacernonWarState";
+    public override string LastMigrationId => "20261224234436_GlacernonWarState";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -172,6 +172,31 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasKey("ActId");
 
                 b.ToTable("Act");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.Act4RaidWin", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("Faction")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("FamilyId")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("RaidOpeningId")
+                    .HasColumnType("uuid");
+
+                b.Property<byte>("ServerId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RaidOpeningId", "FamilyId")
+                    .IsUnique();
+
+                b.ToTable("Act4RaidWin");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.ActPart", b =>
@@ -1044,6 +1069,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<byte?>("Raid")
                     .HasColumnType("smallint");
+
+                b.Property<Guid?>("RaidOpeningId")
+                    .HasColumnType("uuid");
 
                 b.Property<byte>("ServerId")
                     .HasColumnType("smallint");
