@@ -173,6 +173,7 @@ public sealed class SunWolfService(INpcMonsterCatalog npcMonsters, INpcCombatCat
         var wolf = map.SummonNpc(mateStats.Grown(kind, player.Level), x, y);
         wolf.World.AddComponent(wolf.Entity, new SummonerComponent(player.Entity, true, null));
         wolf.World.AddComponent(wolf.Entity, new SunWolfOrderComponent(null));
+        wolf.LeaderId = player.CharacterId;
         wolf.Level = player.Level;
         wolf.Hp = wolf.MaxHp * hpPercent / 100;
         player.SunWolfId = (int)wolf.VisualId;

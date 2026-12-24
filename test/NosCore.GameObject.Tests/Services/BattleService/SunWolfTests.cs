@@ -18,14 +18,13 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
-using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.PathfindingService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
@@ -114,6 +113,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>())).ReturnsAsync(true);
             World.Inject<IMateStatsService>(World.Create<MateStatsService>());
             World.Inject<IBuffService>(World.Create<BuffService>());
+            World.Inject<IMateAttackService>(World.Create<MateAttackService>());
             World.Inject<IAggroService>(World.Create<AggroService>());
             World.Inject<IPathfindingService>(World.Create<GameObject.Services.PathfindingService.PathfindingService>());
             _service = World.Create<SunWolfService>();
@@ -233,12 +233,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
 
         [TestMethod]
-        public async Task TheWolfFollowsItsOwner() =>
-            await new Spec("A wolf with nobody to fight walks after its owner")
+        public async Task TheOwnersClientWalksTheWolf() =>
+            await new Spec("The owner's client walks the wolf, and everyone on the map sees each step")
                 .GivenAsync(TheSpecialistTransforms)
+                .WhenAsync(_WalksTheWolfTo__, _session, (short)13, (short)12)
+                .Then(TheWolfShouldStandAt__, (short)13, (short)12)
+                .And(TheWolfsStepShouldHaveBeenShown)
+                .ExecuteAsync();
+
+        [TestMethod]
+        public async Task NobodyElseWalksTheWolf() =>
+            await new Spec("Another player's client cannot walk the wolf")
+                .GivenAsync(TheSpecialistTransforms)
+                .WhenAsync(AnotherPlayerWalksTheWolf)
+                .Then(TheWolfShouldStandBesideItsOwner)
+                .ExecuteAsync();
+
+        [TestMethod]
+        public async Task TheServerLeavesTheWalkToTheOwnersClient() =>
+            await new Spec("A wolf within sixteen cells of its owner only moves when the owner's client walks it")
+                .GivenAsync(TheSpecialistTransforms)
+                .AndAsync(_WalksTheWolfTo__, _session, (short)12, (short)10)
                 .And(TheOwnerStandsAt__, (short)18, (short)18)
                 .WhenAsync(TheWolfActs)
-                .Then(TheWolfShouldHaveWalkedTowardsItsOwner)
+                .Then(TheWolfShouldStandAt__, (short)12, (short)10)
                 .ExecuteAsync();
 
         [TestMethod]
@@ -262,7 +280,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         [TestMethod]
         public async Task TheWolfPicksNoFight() =>
-            await new Spec("A hostile monster in the wolf's sight is left alone until its owner fights it")
+            await new Spec("A hostile monster in the wolf's sight is left alone until the owner's client sends the wolf at it")
                 .GivenAsync(TheSpecialistTransforms)
                 .And(TheEnemyStandsAt__, (short)12, (short)10)
                 .WhenAsync(TheWolfActs)
@@ -270,23 +288,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
 
         [TestMethod]
-        public async Task TheWolfStrikesWhatItsOwnerStrikes() =>
-            await new Spec("The wolf strikes the monster its owner hit")
+        public async Task TheWolfStrikesWhatItsOwnersClientSendsItAt() =>
+            await new Spec("The wolf gives a plain blow to the monster the owner's client sends it at, once every 1.2 seconds")
                 .GivenAsync(TheSpecialistTransforms)
                 .And(TheEnemyStandsAt__, (short)12, (short)10)
-                .AndAsync(TheOwnerHitsTheEnemy)
-                .WhenAsync(TheWolfActs)
+                .WhenAsync(TheOwnerSendsTheWolfAtTheEnemyAfter_Milliseconds, 0)
                 .Then(TheWolfShouldHaveStruckTheEnemyWith_, (short?)null)
-                .ExecuteAsync();
-
-        [TestMethod]
-        public async Task TheWolfDefendsItsOwner() =>
-            await new Spec("A wolf with no fight of its own turns on whoever hits its owner")
-                .GivenAsync(TheSpecialistTransforms)
-                .And(TheEnemyStandsAt__, (short)12, (short)10)
-                .AndAsync(TheEnemyHitsTheOwner)
-                .WhenAsync(TheWolfActs)
-                .Then(TheWolfShouldHaveStruckTheEnemyWith_, (short?)null)
+                .WhenAsync(TheOwnerSendsTheWolfAtTheEnemyAfter_Milliseconds, 1100)
+                .Then(TheWolfShouldHaveStruck_Times, 1)
+                .WhenAsync(TheOwnerSendsTheWolfAtTheEnemyAfter_Milliseconds, 100)
+                .Then(TheWolfShouldHaveStruck_Times, 2)
                 .ExecuteAsync();
 
         [TestMethod]
@@ -314,13 +325,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         [TestMethod]
         public async Task AnOrderIsCarriedOutOnce() =>
-            await new Spec("After the ordered skill the wolf goes back to its plain blows")
+            await new Spec("The wolf casts the ordered skill once and then waits for its owner's client")
                 .GivenAsync(TheSpecialistTransforms)
                 .AndAsync(TheOwnerCasts_AtTheEnemy, WolfCharge)
                 .AndAsync(TheWolfActs)
-                .WhenAsync(TheWolfActsAfter_Milliseconds, 1200)
-                .Then(TheWolfShouldHaveStruck_Times, 2)
-                .And(TheWolfsLastBlowShouldBePlain)
+                .WhenAsync(TheWolfActsAfter_Milliseconds, 5000)
+                .Then(TheWolfShouldHaveStruck_Times, 1)
                 .ExecuteAsync();
 
         [TestMethod]
@@ -450,11 +460,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             return _service.FollowCastAsync(Player, skill, null);
         }
 
-        private Task TheOwnerHitsTheEnemy() =>
-            World.Create<SunWolfAggroHandler>().Handle(new EntityDamagedEvent(Player, _enemy, 10, false, 90, 100));
+        private Task<bool> _WalksTheWolfTo__(ClientSession session, short x, short y)
+        {
+            World.Clock.Advance(Duration.FromSeconds(1));
+            return World.UseReal<IWalkService, WalkService>().Create<MateControlService>().MoveAsync(session.Character, Wolf.VisualId, x, y);
+        }
 
-        private Task TheEnemyHitsTheOwner() =>
-            World.Create<SunWolfAggroHandler>().Handle(new EntityDamagedEvent(_enemy, Player, 10, false, 90, 100));
+        private async Task AnotherPlayerWalksTheWolf()
+        {
+            var other = await World.CreateSessionAsync();
+            other.Character.MapInstance = _map;
+            Assert.IsFalse(await _WalksTheWolfTo__(other, 13, 12));
+        }
+
+        private Task TheOwnerSendsTheWolfAtTheEnemyAfter_Milliseconds(int milliseconds)
+        {
+            World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
+            return World.Create<MateControlService>().AttackAsync(Player, Wolf.VisualId, _enemy);
+        }
 
         private async Task TheWolfHitsTheEnemy_Times(int times)
         {
@@ -502,11 +525,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(buffs.HasBuff(Player, NaturesHealingCard) && buffs.HasBuff(Wolf, NaturesHealingCard));
         }
 
-        private void TheWolfShouldHaveWalkedTowardsItsOwner()
-        {
-            Assert.IsTrue(Wolf.PositionX > 11 && Wolf.PositionY > 11, $"({Wolf.PositionX},{Wolf.PositionY})");
-            Assert.AreEqual(14, Sent<MovePacket>().Last(p => p.VisualType == VisualType.Npc).Speed);
-        }
+        private void TheWolfShouldStandAt__(short x, short y) => Assert.AreEqual((x, y), (Wolf.PositionX, Wolf.PositionY));
+
+        private void TheWolfsStepShouldHaveBeenShown() => PacketAssert.AreEqual(
+            new MovePacket { VisualType = VisualType.Npc, VisualEntityId = Wolf.VisualId, MapX = 13, MapY = 12, Speed = 14 },
+            Sent<MovePacket>().Single());
 
         private void TheWolfShouldHaveTeleported() => Assert.AreEqual(1, Sent<TpPacket>().Count(p => p.VisualType == VisualType.Npc));
 
@@ -529,9 +552,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _battle.Verify(b => b.Hit(It.Is<IAliveEntity>(o => o.IsSunWolf()),
                 It.Is<IAliveEntity>(t => t.VisualType == VisualType.Monster && t.VisualId == _enemy.VisualId),
                 It.Is<HitArguments>(a => skillVNum == null ? a.Skill == null : a.Skill != null && a.Skill.SkillVNum == skillVNum)), Times.Once);
-
-        private void TheWolfsLastBlowShouldBePlain() => Assert.IsNull(
-            _battle.Invocations.Select(i => i.Arguments.OfType<HitArguments>().SingleOrDefault()).OfType<HitArguments>().Last().Skill);
 
         private void DeathsTouchShouldEndIn_Seconds(int seconds)
         {
