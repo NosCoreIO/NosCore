@@ -7939,7 +7939,7 @@ them on a specialist card. The map (2009) and the sheep (monster 9) come from a 
 - [ ] A click on a sheep selects it, as on any monster, instead of walking the character there
 - [ ] When the catching opens a catch button (key Y) shows beside the character; it goes for the ten
       seconds after a catch and comes back
-- [ ] Not verifiable yet: that the catch button on a selected sheep is what sends the catch
+- [ ] With a sheep selected within two cells, the catch button (key Y) catches it
 - [ ] A skill used on a sheep or on a player does nothing and says "Can't be used here"
 - [ ] Clicking a sheep from three cells or more says it is too far away; from two cells or less the
       character plays its catch, the sheep falls and the ranking shows 5 points and one sheep more
