@@ -534,8 +534,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
-        // Some of those that explode on an enemy or wear away are peaceful in their own data, and would never look for one.
-        monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster.LosesHpOverTime);
+        // Some of those that explode on an enemy or wear away while they walk are peaceful in their own data, and would never look for one.
+        monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster is { LosesHpOverTime: true, CanWalk: true });
         monster.Direction = direction;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
             (lifetime ?? (npcMonster.DisappearAfterSeconds ? AllyLifetime : null)) is { } stays ? clock.GetCurrentInstant().Plus(stays) : null));

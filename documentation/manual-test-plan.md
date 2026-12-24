@@ -1719,6 +1719,7 @@ In the arena or Act 4, as a Holy Mage (906) with a party member and an enemy pla
 Holy Totem (872).
 
 - [ ] You and your party member get Power of the Holy Totem (card 4020); the enemy player does not
+- [ ] Cast it beside monsters: the totem never strikes them and their HP stays full; it only hands out its card
 - [ ] Not verifiable yet: whether the enemy player can hit the totem (#5489)
 
 In the arena, on an enemy player standing beside you:
