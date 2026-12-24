@@ -224,6 +224,8 @@ several times.
 - [ ] On quest 1586 (four Underworld Devils per wave) kill the wave next to the quest giver: about four seconds
       later the next wave of four appears, until the count is reached; a wave still alive holds the
       next one back
+- [ ] On the same quest hit the wave with an area skill (Swordsman: Blow Wield) while standing next to the quest
+      giver: only the devils are struck, and the next wave still comes about four seconds after they are dead
 - [ ] On quest 1655 (Whirl of War, chapter 6) click the Broken Red Plate at Mount Krem (5) 102,154 carrying the
       Magic Powder: the powder is taken and the quest completes; without it nothing happens
 - [ ] On quest 5499 (The Burning Sword, chapter 23) talk to Priestess Serizad in Aster Temple (179) carrying the

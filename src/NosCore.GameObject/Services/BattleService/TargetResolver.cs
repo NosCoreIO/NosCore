@@ -149,8 +149,13 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     {
         results.AddRange(Everyone(mapInstance).Where(entity => !IsSame(entity, attacker)
             && (primaryTarget == null || !IsSame(entity, primaryTarget))
+            && !IsQuestGiver(entity)
             && Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range)));
     }
+
+    // Struck only by an attack aimed at it: an area skill on the wave it called must not cost the player the next one.
+    private static bool IsQuestGiver(IAliveEntity entity) =>
+        entity is MonsterComponentBundle { NpcMonster.SummonsForQuestId: not null };
 
     private static bool IsSame(IAliveEntity one, IAliveEntity other) =>
         one.VisualId == other.VisualId && one.VisualType == other.VisualType;

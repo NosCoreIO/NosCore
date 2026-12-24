@@ -138,6 +138,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnAreaSkillHitsTheWaveAndLeavesTheGiverAlone()
+        {
+            await new Spec("An area skill cast on the wave next to the giver strikes the wave and not the giver, which a direct attack can still hit")
+                .Given(ThePlayerHoldsTheQuest)
+                .WhenAsync(TheGiverTakesItsTurn)
+                .Then(AnAreaSkillShouldStrikeOnlyTheWave)
+                .And(TheGiverCanStillBeAttackedDirectly)
+                .ExecuteAsync();
+        }
+
         private void ThePlayerHoldsTheQuest()
         {
             _quest = new CharacterQuest
@@ -187,6 +198,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(count, hunted.Count);
             Assert.IsTrue(hunted.All(m => _map.EcsWorld.TryGetComponent<QuestWaveComponent>(m.Entity)?.CharacterId == Player.CharacterId));
         }
+
+        private void AnAreaSkillShouldStrikeOnlyTheWave()
+        {
+            var struck = World.Create<TargetResolver>().ResolveAround(Player, _map, 5);
+            CollectionAssert.AreEquivalent(Hunted_().Select(m => m.VisualId).ToList(), struck.Select(t => t.VisualId).ToList());
+        }
+
+        private void TheGiverCanStillBeAttackedDirectly() => Assert.IsTrue(Hostility.CanAttack(Player, _giver));
 
         private void _LivingHuntedMonstersShouldBeOnTheMap(int count) => Assert.AreEqual(count, Hunted_().Count(m => m.IsAlive));
 
