@@ -11,6 +11,8 @@ using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.BroadcastService;
@@ -28,7 +30,7 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 namespace NosCore.GameObject.Services.CollectService;
 
 public sealed class CollectService(IInventoryService inventoryService, INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
-    IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
+    IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery, IGameEventDispatcher gameEvents)
     : ICollectService
 {
     // Objects whose harvest time is 0 (raid seals and obelisks, which drop nothing) keep the bar they had before.
@@ -149,15 +151,20 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
     private async Task<bool> GiveAsync(PlayerComponentBundle character, DropDto drop)
     {
         var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
-        if (await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
-                character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount))
-            == DeliveryResult.Refused)
+        var delivery = await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
+            character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount));
+        if (delivery == DeliveryResult.Refused)
         {
             return false;
         }
 
         await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
             2, drop.VNum.ToString(), amount));
+        if (delivery == DeliveryResult.Inventory)
+        {
+            await gameEvents.RaiseAsync(new ItemsReceivedEvent(character, drop.VNum, amount));
+        }
+
         return true;
     }
 }

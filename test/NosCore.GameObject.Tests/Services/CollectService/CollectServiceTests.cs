@@ -43,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private ClientSession _session;
         private Mock<IQuestService> _quests;
         private Mock<IRandomProvider> _random;
+        private Mock<IGameEventDispatcher> _gameEvents;
         private GameObject.Services.CollectService.CollectService _service;
         private bool _started;
         private readonly DropDto _drop = new() { VNum = ItemVNum, Amount = 1, MonsterVNum = ObjectVNum, DropChance = 100000 };
@@ -59,7 +60,8 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             catalog.Setup(c => c.GetDrops(It.Is<short>(v => v != ObjectVNum))).Returns(new List<DropDto>());
             _service = new GameObject.Services.CollectService.CollectService(World.InventoryService, catalog.Object,
                 World.GenerateItemProvider(), World.Clock, (_quests = new Mock<IQuestService>()).Object,
-                (_random = new Mock<IRandomProvider>()).Object, World.Create<ItemDeliveryService>());
+                (_random = new Mock<IRandomProvider>()).Object, World.Create<ItemDeliveryService>(),
+                (_gameEvents = new Mock<IGameEventDispatcher>()).Object);
         }
 
         [TestMethod]
@@ -387,6 +389,33 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(TheQuestShouldCountTheItem)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AHarvestThatReachesTheBagIsReportedAsReceived()
+        {
+            await new Spec("A harvested item that goes into the bag is reported as received, so a quest that only names the item counts it")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .WhenAsync(HarvestingTheObject)
+                .Then(ThePlayerShouldHave_OfTheItem, 1)
+                .And(TheItemShouldBeReportedAsReceived_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHarvestThatComesByPostIsNotReportedAsReceived()
+        {
+            await new Spec("The harvest of a player who is just leaving comes by post and is not reported as received")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .And(ThePlayerIsLeaving)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(TheItemShouldBeReportedAsReceived_Times, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheItemShouldBeReportedAsReceived_Times(int times) =>
+            _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemsReceivedEvent>(r => r.VNum == ItemVNum && r.Amount == 1)), Times.Exactly(times));
 
         [TestMethod]
         public async Task EachItemOfAnObjectIsRolledOnItsOwn()
