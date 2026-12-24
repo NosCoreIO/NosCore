@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         private bool IsUncleared(int room) => !_visited.Contains(room)
-            || _rooms[room].EnumerateMonsters().Any(m => m.IsAlive && m.ControllingCharacterId() == null);
+            || _rooms[room].EnumerateMonsters().Any(m => m.IsAlive && !m.IsSummoned());
 
         private Task ShowRoomAsync(int room, bool isUncleared) =>
             _host.DrawsRoomMap && _script.Definition.Rooms.FirstOrDefault(r => r.Key == room) is { } shown

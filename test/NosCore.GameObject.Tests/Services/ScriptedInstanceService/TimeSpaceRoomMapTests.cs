@@ -4,11 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Arch.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Map;
@@ -138,6 +140,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ASummonLeftBehindDoesNotOpenAClearedRoomAgain()
+        {
+            await new Spec("A cleared room left with the player's own trap still standing stays filled in")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .AndAsync(TheMonsterOfRoom_IsKilled, 2)
+                .And(ASummonWhoseSummonerLeftStandsInRoom_, 2)
+                .WhenAsync(ThePlayerEntersRoom_, 3)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APartnerArrivingLaterSeesWhatTheRunCleared()
         {
             await new Spec("A party member entering later sees the cleared rooms filled in and the others open, and gets the map opened")
@@ -231,6 +247,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void AMonsterIsCalledInRoom_(int room) =>
             _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, true, isHostile: true);
+
+        private void ASummonWhoseSummonerLeftStandsInRoom_(int room)
+        {
+            var summon = _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, false);
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(Entity.Null, true, null));
+        }
 
         private async Task TheMonsterOfRoom_IsKilled(int room)
         {

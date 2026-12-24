@@ -1569,6 +1569,8 @@ monsters with it.
 - [ ] Call the partner back: its Mini-Infernos collapse at once
 - [ ] In a time-space, a room whose last monster dies while Mini-Infernos are around still clears,
       and their deaths add nothing to the kill counter or the score
+- [ ] In a time-space, plant a trap in a cleared room and walk out while it stands: the room stays
+      filled in on the mission map
 - [ ] Not verifiable yet: in the packet trace the Mini-Infernos never walk and a blow out of reach
       is reported as out of range; here one walks up to a monster beyond its reach. The trace also
       gives the player experience for a monster a Mini-Inferno finished, while here its blow counts
