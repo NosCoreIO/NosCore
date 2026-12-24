@@ -53,7 +53,8 @@ public sealed class QuestRules(QuestWorld world)
             case QuestType.TimesSpace or QuestType.TsPoint or QuestType.CollectInTs:
                 return Lacking(Missing.TimeSpace, objective.FirstData, world.TimeSpaces);
             case QuestType.WinRaid:
-                return Lacking(Missing.Raid, objective.FirstData, world.Raids);
+                return Lacking(Missing.Raid, objective.FirstData, world.Raids)
+                    .Concat(Lacking(Missing.Npc, objective.NpcVNum(type), world.Creatures));
             default:
                 return [];
         }

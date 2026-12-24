@@ -80,7 +80,8 @@ namespace NosCore.GameObject.Services.QuestService
 
         public bool AreObjectivesComplete()
         {
-            if (!IsCountableObjective(Quest.QuestType))
+            // A won raid still has to be told to the NPC who asked for it.
+            if (!IsCountableObjective(Quest.QuestType) || Quest.QuestType == Packets.Enumerations.QuestType.WinRaid)
             {
                 return ObjectivesCompletedOn != null;
             }

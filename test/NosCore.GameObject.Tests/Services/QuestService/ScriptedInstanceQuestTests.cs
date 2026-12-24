@@ -9,6 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Messaging;
@@ -31,10 +32,13 @@ namespace NosCore.GameObject.Tests.Services.QuestService
     {
         private const byte TimeSpaceId = 4;
         private const byte OtherId = 5;
+        private const short RaidGiverVNum = 305;
+        private const short OtherNpcVNum = 301;
 
         private TestWorld World;
         private ClientSession Session;
         private OnScriptedInstanceSucceededHandler Handler;
+        private OnNpcTalkedHandler TalkedHandler;
         private CharacterQuest TrackedQuest;
 
         [TestInitialize]
@@ -62,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new Mock<IQuestRewardService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             Handler = new OnScriptedInstanceSucceededHandler(questService, handlers);
+            TalkedHandler = new OnNpcTalkedHandler(questService, handlers);
         }
 
         [TestMethod]
@@ -107,12 +112,56 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
-        public async Task WinningTheNamedRaidCompletesTheQuest()
+        public async Task WinningARaidNobodyWaitsToHearAboutCompletesTheQuest()
         {
-            await new Spec("Winning the named raid completes a WinRaid quest")
+            await new Spec("Winning the named raid completes a WinRaid quest that names no NPC")
                 .Given(CharacterHasQuest_For_Times, QuestType.WinRaid, TimeSpaceId, 1)
                 .WhenAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
                 .Then(QuestShouldBeComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidWonForAnNpcStillHasToBeToldToIt()
+        {
+            await new Spec("A raid won for an NPC counts at once and leaves the quest open")
+                .Given(CharacterHasARaidQuestFrom_, RaidGiverVNum)
+                .WhenAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
+                .Then(TheQuestWindowShouldRead_Of_, 1, 1)
+                .And(TheQuestWindowShouldShowItUnfinished)
+                .And(QuestShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TellingTheNpcAboutTheRaidCompletesTheQuest()
+        {
+            await new Spec("Talking to the NPC after the raid completes the quest")
+                .Given(CharacterHasARaidQuestFrom_, RaidGiverVNum)
+                .AndAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
+                .WhenAsync(TalkingTo_, RaidGiverVNum)
+                .Then(QuestShouldBeComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TellingAnotherNpcAboutTheRaidIsIgnored()
+        {
+            await new Spec("Talking to another NPC after the raid leaves the quest open")
+                .Given(CharacterHasARaidQuestFrom_, RaidGiverVNum)
+                .AndAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
+                .WhenAsync(TalkingTo_, OtherNpcVNum)
+                .Then(QuestShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TalkingToTheNpcBeforeTheRaidIsNotEnough()
+        {
+            await new Spec("Talking to the NPC before winning the raid leaves the quest open")
+                .Given(CharacterHasARaidQuestFrom_, RaidGiverVNum)
+                .WhenAsync(TalkingTo_, RaidGiverVNum)
+                .Then(QuestShouldBeOpen)
                 .ExecuteAsync();
         }
 
@@ -215,6 +264,19 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var window = Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Quest.QstiPacket>().Last().QuestSubPacket;
             Assert.AreEqual(((short)current, (short)required), (window.Objective1Current, window.Objective1Required));
         }
+
+        private void TheQuestWindowShouldShowItUnfinished() =>
+            Assert.IsFalse(Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Quest.QstiPacket>().Last().QuestSubPacket.ObjectivesCompleted);
+
+        private void CharacterHasARaidQuestFrom_(short npcVNum)
+        {
+            CharacterHasQuest_For_Times(QuestType.WinRaid, TimeSpaceId, 1);
+            TrackedQuest.Quest.QuestObjectives[0].ThirdData = npcVNum;
+        }
+
+        private Task TalkingTo_(short npcVNum) =>
+            TalkedHandler.Handle(new NpcTalkedEvent(Session.Character,
+                Mock.Of<INonPlayableEntity>(n => n.NpcMonster == new NpcMonsterDto { NpcMonsterVNum = npcVNum })));
 
         private void CharacterHasQuest_For_Times(QuestType type, byte instanceId, int times)
         {
