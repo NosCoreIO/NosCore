@@ -28,6 +28,7 @@ public static class QuestObjectiveLayout
     {
         QuestType.Brings or QuestType.Use => objective.SecondData,
         QuestType.Required or QuestType.Needed or QuestType.Wear => objective.FirstData,
+        QuestType.WinRaid => objective.ThirdData,
         _ => null
     };
 

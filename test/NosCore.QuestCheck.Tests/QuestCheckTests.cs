@@ -81,7 +81,16 @@ namespace NosCore.QuestCheck.Tests
             StringAssert.Contains(report, "| 25 Kenko Spy | 1 | 1 Quest 1 | 1 |");
         }
 
+        [TestMethod]
+        public void ARaidQuestNeedsTheNpcWhoAsksForIt()
+        {
+            var objective = new QuestObjectiveDto { FirstData = 0, SecondData = 1, ThirdData = 25 };
+
+            Assert.AreEqual(new Blocker(Missing.Npc, 25),
+                Rules.BlockersOf(new CheckedQuest(1, "Quest 1", QuestType.WinRaid, 1, [], [objective])).Single());
+        }
+
         private static CheckedQuest Quest(short id, QuestType type, int first, int? second, params short[] next) =>
-            new(id, $"Quest {id}", type, 1, next, [new QuestObjectiveDto { FirstData = first, SecondData = second, ThirdData = 1 }]);
+            new(id, $"Quest {id}", type, 1, next, [new QuestObjectiveDto { FirstData = first, SecondData = second, ThirdData = type == QuestType.WinRaid ? 333 : 1 }]);
     }
 }
