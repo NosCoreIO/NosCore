@@ -94,10 +94,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Buffs,
                 cards.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.MateService.PetSkillBarService>(),
+                Vitality.Object, World.UseReal<NosCore.GameObject.Services.MateService.IPetSkillBarService, NosCore.GameObject.Services.MateService.PetSkillBarService>()
+                    .Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(),
                 World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
-                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>());
+                World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock);
         }
 
         [TestMethod]

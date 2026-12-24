@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // A hidden player stays on the map but the other clients stop drawing them; their own client draws
     // them see-through. A half hidden one is drawn, and only those more than five cells away lose sight of them.
     [UsedImplicitly]
-    public sealed class HiddenHandler(IBuffService buffService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog)
+    public sealed class HiddenHandler(IBuffService buffService, ITeamPresenceService teamPresence)
     {
         [UsedImplicitly]
         public Task Handle(HiddenChangedEvent evt)
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 return Task.CompletedTask;
             }
 
-            return player.SetHidingAsync(hiding, clock.GetCurrentInstant(), partnerSkillCatalog);
+            return teamPresence.SetHidingAsync(player, hiding);
         }
     }
 }

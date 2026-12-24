@@ -25,7 +25,6 @@ using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -47,14 +46,12 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ICardCatalog cardCatalog,
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
-            MateService.IPartnerSkillCatalog partnerSkillCatalog,
-            MateService.IPetSkillBarService petSkillBarService,
+            MateService.ITeamPresenceService teamPresence,
             SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
-            BattleService.ISunWolfService sunWolves, TimeProvider time, IGameEventDispatcher gameEvents)
+            BattleService.ISunWolfService sunWolves, TimeProvider time)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
-        private const byte TeamWaitsForRider = 1;
 
         public async Task RemoveSpAsync(ClientSession session)
         {
@@ -215,18 +212,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await mapInstance.SendPacketAsync(cModePacket);
             await session.SendPacketAsync(condPacket);
 
-            // The team waits off the map while its owner rides.
-            foreach (var mate in character.Mates.Values.Where(m => m.IsTeamMember))
-            {
-                await mate.WaitForRiderAsync(mapInstance);
-            }
-
-            if (character.Mates.Values.Any(m => m.IsTeamMember && m.SpecialistMorph != null))
-            {
-                await session.SendPacketAsync(new DpskiPacket { State = TeamWaitsForRider });
-            }
-
-            await petSkillBarService.RefreshAsync(character);
+            await teamPresence.SendAwayAsync(character);
         }
 
         public async Task ChangeMonsterFormAsync(ClientSession session, int morph)
@@ -299,20 +285,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await session.SendPacketAsync(condPacket);
             await mapInstance.SendPacketAsync(cModePacket);
 
-            var team = character.Mates.Values.Where(m => m.State == MateState.WithOwner && m.Entity == null).ToList();
-            foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, team))
-            {
-                await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
-            }
-
-            // Without a fresh party list the client keeps the returned mates marked as away.
-            await character.SendPartyPanelAsync();
-            foreach (var mate in team)
-            {
-                await mate.RefreshMovementAsync(gameEvents);
-            }
-
-            await petSkillBarService.RefreshAsync(character);
+            await teamPresence.BringBackAsync(character);
         }
     }
 }

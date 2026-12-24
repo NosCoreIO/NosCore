@@ -54,6 +54,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _session = await World.CreateSessionAsync();
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
+            _pet.NpcMonster.RespawnTime = 600;
             _session.Character.PetAutoRelive = true;
             _session.Character.PartnerAutoRelive = true;
             await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
@@ -96,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await new Spec("Five seeds bring the NosMate back after three minutes")
                 .Given(TheOwnerHas_Seeds, (short)7)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .And(TheOwnerHas_SeedsLeft, 2)
                 .And(TheOwnerIsToldNothingInTheMiddleOfTheScreen)
                 .And(TheChatSaysInYellowThatSeedsWereUsed)
@@ -174,6 +175,19 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task TheBodyLiesOnTheMapUntilItsCreatureWouldComeBack()
+        {
+            await new Spec("The body of a NosMate whose creature takes a minute to come back leaves a minute before the revival")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .AndAsync(TheNosMateDies)
+                .WhenAsync(TheMapTicksAfter_Seconds, 119)
+                .Then(TheNosMatesBodyLiesOnTheMap)
+                .WhenAsync(TheMapTicksAfter_Seconds, 1)
+                .Then(TheNosMateLeftTheMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ANosMateSentHomeLosesItsTransformation()
         {
             await new Spec("A NosMate that goes home because nothing revives it is turned back from its specialist")
@@ -227,7 +241,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Given(TheOwnerHas_Seeds, (short)5)
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
@@ -243,7 +257,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Given(TheOwnerTurnedPetRevivalOff)
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 100)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 100)
                 .And(TheNosMateIsStillInTheTeam)
@@ -257,7 +271,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Given(TheOwnerHas_Seeds, (short)5)
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PartnerGuardianAngel, 50)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .And(TheOwnerHas_SeedsLeft, 0)
                 .ExecuteAsync();
         }
@@ -270,7 +284,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .And(TheChanceRolls_, 19)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerStillHasA_Angel, ItemEffectType.PetGuardianAngel)
@@ -285,7 +299,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
                 .And(TheChanceRolls_, 20)
                 .WhenAsync(TheNosMateDies)
-                .Then(TheNosMateLeftTheMap)
+                .Then(TheNosMatesBodyLiesOnTheMap)
                 .WhenAsync(TheMapTicksAfter_Seconds, 2)
                 .Then(TheNosMateIsBackWith_PercentHealth, 50)
                 .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
@@ -388,6 +402,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             World.Clock.AdvanceSeconds(seconds);
             return _service.TickAsync(_session.Character.MapInstance);
+        }
+
+        private void TheNosMatesBodyLiesOnTheMap()
+        {
+            Assert.IsNull(_pet.Entity);
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<OutPacket>().Any());
         }
 
         private void TheNosMateLeftTheMap()

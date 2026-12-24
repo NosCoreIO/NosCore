@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (owner.IsVehicled || TeamPartner(owner) is not { } partner)
+            if (owner.KeepsTeamAway() || TeamPartner(owner) is not { } partner)
             {
                 return;
             }

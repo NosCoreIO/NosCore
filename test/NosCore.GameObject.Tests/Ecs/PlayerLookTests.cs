@@ -141,11 +141,11 @@ namespace NosCore.GameObject.Tests.Ecs
             () => Player.SetReputationAsync(5_000_000));
 
         [TestMethod]
-        public Task Hiding() => BothSeeTheSameAfter("hiding", Nothing, () => Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>()));
+        public Task Hiding() => BothSeeTheSameAfter("hiding", Nothing, () => World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Hidden));
 
         [TestMethod]
-        public Task Reappearing() => BothSeeTheSameAfter("reappearing", () => Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>()),
-            () => Player.SetHidingAsync(CamouflageType.Shown, Now, World.Create<PartnerSkillCatalog>()));
+        public Task Reappearing() => BothSeeTheSameAfter("reappearing", () => World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Hidden),
+            () => World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Shown));
 
         [TestMethod]
         [DataRow(AuthorityType.User, AuthorityType.User)]
@@ -246,7 +246,7 @@ namespace NosCore.GameObject.Tests.Ecs
 
         private async Task HidingAndIntroducing()
         {
-            await Player.SetHidingAsync(CamouflageType.Hidden, Now, World.Create<PartnerSkillCatalog>());
+            await World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Hidden);
             _introduced = Player.Look.Introduce(Now).ToList();
             _onlookers.Invocations.Clear();
         }
@@ -261,7 +261,7 @@ namespace NosCore.GameObject.Tests.Ecs
         [TestMethod]
         public async Task ANewcomerIsToldThatAPlayerIsHalfHidden()
         {
-            await Player.SetHidingAsync(CamouflageType.Attacking, Now, World.Create<PartnerSkillCatalog>());
+            await World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Attacking);
 
             var introduced = Player.Look.Introduce(Now).ToList();
 
@@ -276,7 +276,7 @@ namespace NosCore.GameObject.Tests.Ecs
             Assert.IsEmpty(Player.Look.Introduce(Now).OfType<ClPacket>().ToList());
         }
 
-        private Task Revealing() => Player.SetHidingAsync(CamouflageType.Shown, Now, World.Create<PartnerSkillCatalog>());
+        private Task Revealing() => World.Create<TeamPresenceService>().SetHidingAsync(Player, CamouflageType.Shown);
 
         private void TheMapIsSentTheRest()
         {

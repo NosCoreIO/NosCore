@@ -9,6 +9,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MateService;
 using NosCore.PacketHandlers.Command;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -29,7 +30,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session.Character.MapInstance = World.GetBaseMap(1);
-            Handler = World.Create<InvisibleCommandPacketHandler>();
+            Handler = World.UseReal<ITeamPresenceService, TeamPresenceService>().Create<InvisibleCommandPacketHandler>();
         }
 
         [TestMethod]

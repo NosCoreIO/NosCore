@@ -60,10 +60,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     new Mock<NosCore.GameObject.Services.BattleService.ICardCatalog>().Object,
                     World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
-                    World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.MateService.PetSkillBarService>(),
+                    World.UseReal<NosCore.GameObject.Services.MateService.IPetSkillBarService, NosCore.GameObject.Services.MateService.PetSkillBarService>()
+                    .Create<NosCore.GameObject.Services.MateService.TeamPresenceService>(),
                     World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
-                    World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>()),
+                    World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock),
                 new SpecialistCardService(new SpecialistPointService()),
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 World.Create<NosCore.GameObject.Services.BattleService.BuffService>(),
