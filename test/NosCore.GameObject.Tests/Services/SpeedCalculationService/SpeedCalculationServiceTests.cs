@@ -25,6 +25,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NosCore.Algorithm.SpeedService;
+using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Shared.Enumerations;
@@ -210,6 +211,22 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
                 }, NoscorePocketType.Wear, (short)EquipmentType.CostumeSuit);
 
             Assert.AreEqual(14, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
+        [DataRow(false, 12)]
+        [DataRow(true, 14)]
+        public async Task ATitleAddsItsSpeedOnlyWhileItsEffectIsOn(bool active, int expected)
+        {
+            const short titleVNum = 13068;
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            Catalog.Setup(c => c.GetItemBCards(titleVNum))
+                .Returns(new[] { Move(BCardEffect.MoveMovementSpeedIncreased, 2) });
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            character.Titles = [new TitleDto { TitleType = titleVNum, Visible = true, Active = active }];
+
+            Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));
         }
 
         [TestMethod]

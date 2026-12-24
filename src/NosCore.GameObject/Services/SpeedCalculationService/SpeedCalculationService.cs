@@ -67,6 +67,10 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                 }
 
                 Add(totals, equipmentSets.GetWornSets(worn).SelectMany(s => s.BCards), aliveEntity.Level);
+                if (character.Titles.FirstOrDefault(t => t.Active) is { } title)
+                {
+                    Add(totals, cardCatalog.GetItemBCards(title.TitleType), aliveEntity.Level);
+                }
             }
 
             return (byte)Math.Clamp((baseSpeed + totals.Bonus) * Math.Max(0, 100 + totals.Percent) / 100, 0, maxSpeed);

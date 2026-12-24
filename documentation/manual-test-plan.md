@@ -4874,6 +4874,8 @@ Have a partner in the team wearing a partner specialist card.
 - [ ] Use a title item whose effect gives a stat, then turn its effect on in the title window: the
       stat window shows the bonus at once. Turn the effect off: the bonus goes. Turning only the
       title's visibility on or off leaves the stats alone
+- [ ] Turn on the effect of a title that raises the movement speed (item 13068, +2): the character walks
+      faster at once, still does after a map change and a new login, and slows down when the effect is off
 - [ ] A second client on the map while A uses a title item: B's title window does not change
 - [ ] Transform a partner wearing a partner specialist card (Foxy, card 4807): the name under the partner
       becomes the card's name ("Foxy"); a second player entering the map sees the same; turning the partner
