@@ -462,6 +462,35 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AFallenPlayerStandsUpInARunTheOthersWon()
+        {
+            await new Spec("A player lying dead when the run is won stands up thirty seconds later instead of lying there until the way home")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)3)
+                .AndAsync(ThePlayerDies)
+                .And(TheRunIsWon)
+                .AndAsync(_SecondsPass, 0)
+                .WhenAsync(_SecondsPass, 29)
+                .Then(ThePlayerShouldBeDead)
+                .AndAsync(_SecondsPass, 1)
+                .Then(ThePlayerShouldHaveOneHpAndOneMp)
+                .And(ThePlayerShouldNotBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerStandsUpInARunThatRanOutOfTime()
+        {
+            await new Spec("A player lying dead when the clock runs out stands up thirty seconds later")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)3)
+                .AndAsync(ThePlayerDies)
+                .AndAsync(TheClockRunsOut)
+                .WhenAsync(_SecondsPass, 30)
+                .Then(ThePlayerShouldHaveOneHpAndOneMp)
+                .And(ThePlayerShouldNotBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFailedRunCostsTheLevelInDignity()
         {
             await new Spec("A player whose time-space failed, by time or by lives, loses their level in dignity and is told so")
