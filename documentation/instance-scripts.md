@@ -139,8 +139,13 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnFirstKill(step)` | Once, as it first fells a player, one of their mates or an NPC |
 | `OnHpBelow(percent, step)` | Once, on the hit that takes its HP below that share of its maximum |
 | `Boss()` | Shows its HP bar to the players in its room |
+| `Level(level)`, `Level(level, maxHp: hp)` | Another level than its kind's, with the HP, damage, defences and experience that go with it, or with that HP |
+| `FallsAt(percent)` | Dies on the hit that leaves it with less than that share of its maximum HP |
 | `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
 | `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
+
+`MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster of the kind; `Level` on one
+monster wins over it.
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
