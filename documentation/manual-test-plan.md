@@ -5061,6 +5061,15 @@ Have a pet and a partner out, and a second client on the same map watching.
 - [ ] In a time-space with an escort following you, attack a monster: the escort hits it with
       skill 0 and animation 11 too
 
+### A partner's card for more gold
+
+Have a partner in the team transformed with Specialist Partner Card 4821, whose third skill Thunderous Anchor
+gives the partner Plunder for 30 seconds (30% chance).
+
+- [ ] Pick up gold while the partner holds Plunder: the chat line names the amount and what was added, 10% at
+      skill rank F up to 40% at rank S, and your gold goes up by both
+- [ ] Pick up gold once Plunder has ended, or after sending the partner away: nothing is added
+
 ### A NosMate knocked out
 
 `/mnt/project-files/partner-skills/scene.sh` (stop the stack first) puts a Baby Dander that hits
