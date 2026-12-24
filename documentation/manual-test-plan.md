@@ -191,6 +191,9 @@ several times.
       per course and the centre line says the basic skills were learned. Later runs hand over Strong
       Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
       Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
+- [ ] With the bag full and 20 parcels waiting, claim a quest whose reward is an item: a box says there is
+      no space in the inventory and postbox, and the quest stays in the quest window. Free a slot and claim
+      it again: the reward window opens and the item is in the bag
 - [ ] Capture the pet of quest 1513 and finish it: the story takes you to your own Miniland by itself, with
       your pet beside you, before the talk about the Miniland starts
 - [ ] Play the story past step 703 (run 15) at level 9: you reach level 10 with no experience, full HP and MP and
