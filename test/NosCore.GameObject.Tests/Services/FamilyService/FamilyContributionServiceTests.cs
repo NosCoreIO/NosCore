@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,6 +18,7 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.Enumerations.Interaction;
 using Act4RaidType = NosCore.Packets.Enumerations.Act4RaidType;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.FamilyService;
@@ -113,6 +115,23 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Given(TheMasterStoresNothing)
                 .WhenAsync(TheMemberEarns_, 250)
                 .Then(TheGainShouldBeReportedAs_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberIsNotHeldUpWhenTheMasterDoesNotAnswer()
+        {
+            await new Spec("A level, an Instant Combat, a Glacernon kill and a raid go on when the master cannot credit the family")
+                .Given(TheMasterDoesNotAnswer)
+                .WhenAsync(TheMemberGoesFromLevel_To_, 29, 30)
+                .AndAsync(TheMemberWinsAnInstantCombat)
+                .AndAsync(TheMemberDefeatsAnEnemyInGlacernon)
+                .AndAsync(Members_And_WinRaid_, 7, 8, 0)
+                .AndAsync(TheMemberEarns_, 250)
+                .Then(TheGainShouldBeReportedAs_, false)
+                .And(TheMemberShouldAdvance_Once, FamilyQuestObjective.InstantCombat)
+                .And(TheMemberShouldAdvance_Once, FamilyQuestObjective.GlacernonEnemy)
+                .And(EachOf_And_ShouldAdvanceRaid_, 7, 8, 0)
                 .ExecuteAsync();
         }
 
@@ -340,6 +359,18 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await World.Create<IPenaltyService>().GiveAsync(member.Account.AccountId, PenaltyType.BlockFExp,
                 World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(30)), "", "Moderator");
         }
+
+        private void TheMasterDoesNotAnswer()
+        {
+            var unavailable = new MasterUnavailableException("Family", new TimeoutException());
+            _hub.Setup(s => s.AddExperienceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<int>())).ThrowsAsync(unavailable);
+            _hub.Setup(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), It.IsAny<FamilyQuestObjective>(), It.IsAny<int>(), It.IsAny<int?>()))
+                .ThrowsAsync(unavailable);
+            _hub.Setup(s => s.AdvanceMembersQuestsAsync(It.IsAny<long>(), It.IsAny<IReadOnlyList<long>>(), It.IsAny<FamilyQuestObjective>(), It.IsAny<int?>()))
+                .ThrowsAsync(unavailable);
+        }
+
+        private Task TheMemberWinsAnInstantCombat() => _service.InstantCombatWonAsync(FamilyId, CharacterId);
 
         private void TheMasterStoresNothing() =>
             _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, It.IsAny<int>()))

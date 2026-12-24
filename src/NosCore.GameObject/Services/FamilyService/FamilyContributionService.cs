@@ -5,12 +5,14 @@
 //
 
 using NosCore.Algorithm.FamilyExperienceService;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Interaction;
 using Act4RaidType = NosCore.Packets.Enumerations.Act4RaidType;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -46,7 +48,14 @@ namespace NosCore.GameObject.Services.FamilyService
                 experience *= familyExperienceService.BoostMultiplier;
             }
 
-            return await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience) != null;
+            try
+            {
+                return await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience) != null;
+            }
+            catch (MasterUnavailableException)
+            {
+                return false;
+            }
         }
 
         public Task DailyMessageWrittenAsync(long familyId) => AdvanceAsync(familyId, null, FamilyQuestObjective.DailyMessage);
@@ -100,12 +109,24 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         private Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null) =>
-            familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter);
+            CreditAsync(() => familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter));
 
         private Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
             int? parameter = null) =>
             characterIds.Count == 0
                 ? Task.CompletedTask
-                : familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter);
+                : CreditAsync(() => familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter));
+
+        // The family's share comes after what its member did, so a master that does not answer must not stop the member's own steps.
+        private static async Task CreditAsync(Func<Task> credit)
+        {
+            try
+            {
+                await credit();
+            }
+            catch (MasterUnavailableException)
+            {
+            }
+        }
     }
 }
