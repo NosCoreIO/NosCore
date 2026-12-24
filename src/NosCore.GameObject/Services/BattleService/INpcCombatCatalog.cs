@@ -5,6 +5,8 @@
 //
 
 using System.Collections.Generic;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -39,4 +41,11 @@ public interface INpcCombatCatalog
 
     // Whether another skill names this one as what it opens (68/11).
     bool IsFollowUpSkill(short skillVnum);
+}
+
+public static class NpcCombatCatalogExtensions
+{
+    // The mode cards that count for the entity right now: those of a monster that wears its mode look.
+    public static IReadOnlyList<BCardDto> CurrentModeBCards(this INpcCombatCatalog catalog, IAliveEntity entity) =>
+        entity is MonsterComponentBundle { Morph: not 0, NpcMonster: { } kind } ? catalog.GetModeBCards(kind.NpcMonsterVNum) : [];
 }

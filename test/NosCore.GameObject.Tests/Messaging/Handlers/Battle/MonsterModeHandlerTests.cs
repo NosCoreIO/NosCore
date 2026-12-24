@@ -103,6 +103,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _buffs = World.Freeze<Mock<IBuffService>>();
             _buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns([]);
             World.Inject<ISpeedCalculationService>(World.Create<SpeedCalculationService>());
+            World.UseReal<IMonsterModeService, MonsterModeService>();
             _handler = World.Create<MonsterModeHandler>();
         }
 

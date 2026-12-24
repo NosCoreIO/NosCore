@@ -68,6 +68,11 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         return results;
     }
 
+    public IReadOnlyList<IAliveEntity> ResolveAroundBody(IAliveEntity holder, MapInstance mapInstance, int range) =>
+        Everyone(mapInstance).Where(other => !IsSame(holder, other) && !IsQuestGiver(other)
+            && Hostility.CanBeStruck(holder, other)
+            && WithinRange(holder.PositionX, holder.PositionY, other.PositionX, other.PositionY, range)).ToList();
+
     public IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range) =>
         FriendsAround(holder, mapInstance, range).Where(friend => friend is PlayerComponentBundle or MonsterComponentBundle).ToList();
 

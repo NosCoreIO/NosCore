@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
@@ -22,6 +23,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -33,6 +35,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short SmallWiggler = 229;
         private const int Radius = 2;
         private const int ExplosionDamage = 500;
+        private const int FullHp = 5000;
+        private const int CaughtEffect = 194;
 
         private TestWorld World;
         private MapInstance _map;
@@ -53,6 +57,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _farAway = await PlayerAtAsync(10, 14);
 
             World.UseReal<ITargetResolver, TargetResolver>();
+            World.UseReal<IExplosionService, ExplosionService>();
             _skills = World.Freeze<Mock<ISkillResolver>>();
             CastsASkillCarrying();
             World.Freeze<Mock<IHitQueue>>()
@@ -61,6 +66,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns<HitRequest>(h => Task.FromResult(new HitOutcome(HitStatus.Landed, h.Skill.FixedDamage ?? 10,
                     SuPacketHitMode.SuccessAttack, false)));
             _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
+            foreach (var session in new[] { _target, _nearby, _farAway })
+            {
+                session.Character.MaxHp = FullHp;
+                session.Character.Hp = FullHp;
+            }
         }
 
         private async Task<ClientSession> PlayerAtAsync(short x, short y)
@@ -104,46 +114,67 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Hit(monster, _target.Character, new HitArguments { BasicAttack = true });
 
         [TestMethod]
-        public async Task AnExplosionHitsEveryPlayerWithinItsRadiusForItsDamage()
+        public async Task ABlowThatLandsTakesTheExplosionOffEveryPlayerWithinItsRadius()
         {
             var wiggler = Spawn(10, 11);
             Explodes(wiggler);
 
             await SwingsAtTheTargetAsync(wiggler);
 
-            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
-            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
-                blasts.Select(su => su.TargetId).ToArray());
-            var nearby = _nearby.Character;
-            PacketAssert.AreEqual(new SuPacket
+            TheExplosionTook(ExplosionDamage);
+            Assert.AreEqual(1, _hits.Count, "only the blow is a hit, the explosion is not one");
+            PacketAssert.AreEqual(new EffectPacket
             {
-                VisualType = VisualType.Monster,
-                VisualId = wiggler.VisualId,
-                TargetVisualType = VisualType.Player,
-                TargetId = nearby.VisualId,
-                SkillVnum = 0,
-                SkillCooldown = 12,
-                AttackAnimation = 11,
-                SkillEffect = 0,
-                TargetIsAlive = true,
-                HpPercentage = BarPercentages.StruckHp(nearby.Hp, nearby.MaxHp, true),
-                Damage = ExplosionDamage,
-                HitMode = SuPacketHitMode.AttackedInAoe,
-                TargetCurrentHp = nearby.Hp,
-                TargetMaxHp = nearby.MaxHp,
-            }, blasts.Single(su => su.TargetId == nearby.VisualId));
+                EffectType = VisualType.Player,
+                VisualEntityId = _nearby.Character.VisualId,
+                Id = CaughtEffect,
+            }, _map.LastPackets.OfType<EffectPacket>().Single(e => e.VisualEntityId == _nearby.Character.VisualId));
+        }
+
+        [TestMethod]
+        public async Task ABlowThatMissesSetsOffNoExplosion()
+        {
+            var wiggler = Spawn(10, 11);
+            Explodes(wiggler);
+            World.Freeze<Mock<IHitQueue>>().Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(HitStatus.Missed, 0, SuPacketHitMode.Miss, false));
+
+            await SwingsAtTheTargetAsync(wiggler);
+
+            TheExplosionTook(0);
+        }
+
+        [TestMethod]
+        public async Task AnExplosionLeavesItsVictimsAtOneHp()
+        {
+            var wiggler = Spawn(10, 11);
+            Explodes(wiggler);
+            _nearby.Character.Hp = 100;
+
+            await SwingsAtTheTargetAsync(wiggler);
+
+            Assert.AreEqual(1, _nearby.Character.Hp);
+        }
+
+        private void TheExplosionTook(int damage)
+        {
+            Assert.AreEqual(FullHp - damage, _target.Character.Hp);
+            Assert.AreEqual(FullHp - damage, _nearby.Character.Hp);
+            Assert.AreEqual(FullHp, _farAway.Character.Hp);
         }
 
         [TestMethod]
         public async Task AnExplosionSparesTheMonstersAroundIt()
         {
             var wiggler = Spawn(10, 11);
-            Spawn(11, 11);
+            var neighbour = Spawn(11, 11);
+            neighbour.MaxHp = FullHp;
+            neighbour.Hp = FullHp;
             Explodes(wiggler);
 
             await SwingsAtTheTargetAsync(wiggler);
 
-            Assert.IsFalse(_hits.Any(h => h.Target.VisualType == VisualType.Monster));
+            Assert.AreEqual(FullHp, neighbour.Hp);
         }
 
         [TestMethod]
@@ -158,17 +189,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ASkillCarryingAnExplosionHitsEveryPlayerWithinItsRadiusForItsDamage()
+        public async Task ASkillCarryingAnExplosionTakesItsDamageOffEveryPlayerWithinItsRadius()
         {
             var monster = Spawn(10, 11);
             CastsASkillCarrying(SkillExplosion(Radius, ExplosionDamage));
 
             await SwingsAtTheTargetAsync(monster);
 
-            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
-            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
-                blasts.Select(su => su.TargetId).ToArray());
-            Assert.IsTrue(blasts.All(su => su.Damage == ExplosionDamage));
+            TheExplosionTook(ExplosionDamage);
         }
 
         [TestMethod]
@@ -180,9 +208,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await SwingsAtTheTargetAsync(monster);
 
-            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
-            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
-                blasts.Select(su => su.TargetId).ToArray());
+            TheExplosionTook(ExplosionDamage);
         }
 
         private void TheBlowPushesItsTargetTo(short x, short y) =>
@@ -191,11 +217,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Callback<HitRequest>(h =>
                 {
                     _hits.Add(h);
-                    if (h.Skill.FixedDamage == null)
-                    {
-                        h.Target.PositionX = x;
-                        h.Target.PositionY = y;
-                    }
+                    h.Target.PositionX = x;
+                    h.Target.PositionY = y;
                 })
                 .Returns<HitRequest>(h => Task.FromResult(new HitOutcome(HitStatus.Landed, h.Skill.FixedDamage ?? 10,
                     SuPacketHitMode.SuccessAttack, false)));
@@ -209,10 +232,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await SwingsAtTheTargetAsync(wiggler);
 
-            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
-            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
-                blasts.Select(su => su.TargetId).ToArray());
-            Assert.IsTrue(blasts.All(su => su.Damage == ExplosionDamage + 200));
+            TheExplosionTook(ExplosionDamage + 200);
         }
 
         [TestMethod]
@@ -245,6 +265,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(monster.IsAlive);
             Assert.IsFalse(_map.LastPackets.OfType<DiePacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheBodyOfAFallenMonsterExplodesOnEveryoneWithinItsRadius()
+        {
+            var lanetan = Spawn(10, 11);
+            Explodes(lanetan);
+            lanetan.Hp = 0;
+            lanetan.IsAlive = false;
+
+            var exploding = World.Create<ExplosionService>().ExplodeAfterDeathAsync(lanetan, Radius, ExplosionDamage);
+            TheExplosionTook(0);
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await exploding;
+
+            TheExplosionTook(ExplosionDamage);
         }
     }
 }

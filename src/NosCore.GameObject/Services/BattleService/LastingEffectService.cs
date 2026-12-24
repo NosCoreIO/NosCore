@@ -41,7 +41,8 @@ public sealed class LastingEffectService(IEquipmentStatsService equipmentStats, 
                 return new LastingEffects(gear,
                     [.. gear.BCards ?? [], .. MonsterBCards(mate.Mate.VNum), .. mate.FamilyBonusBCards(sessionRegistry), .. owner is { } holder ? OwnerGearBCards(holder) : []]);
             case INonPlayableEntity { NpcMonster: { } monster }:
-                return new LastingEffects(EquipmentStats.None, MonsterBCards(monster.NpcMonsterVNum));
+                return new LastingEffects(EquipmentStats.None,
+                    [.. MonsterBCards(monster.NpcMonsterVNum), .. npcCombatCatalog.CurrentModeBCards(entity)]);
             default:
                 return new LastingEffects(EquipmentStats.None, []);
         }

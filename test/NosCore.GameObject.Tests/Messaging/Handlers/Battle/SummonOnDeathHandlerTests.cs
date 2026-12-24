@@ -115,11 +115,52 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
-        public async Task APassiveSummonCardAlsoFiresOnDeath()
+        public async Task ASummonAmongTheAlwaysActiveCardsDoesNotFireOnDeath()
         {
             DeathCards(new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = PiiVnum, Slot = 0 });
 
             await Handler().Handle(new EntityDiedEvent(Pod(), null));
+
+            Assert.AreEqual(0, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatCallsWhenItAttacksCallsAHostileOneInsteadOfStriking()
+        {
+            DeathCards(new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = PiiVnum, Slot = 0 });
+
+            Assert.IsTrue(await Summons().SummonInsteadOfStrikingAsync(Pod()));
+
+            Assert.IsTrue(_map.EnumerateMonsters().Single(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum).IsHostile);
+        }
+
+        [TestMethod]
+        public async Task AMonsterInAModeOfDirectDamageStrikes()
+        {
+            DeathCards(new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = PiiVnum, Slot = 0 });
+            _catalog.Setup(c => c.GetModeBCards(PodVnum)).Returns(new[]
+            {
+                new BCardDto { Type = BCardEffect.ModeDirectDamage.Type(), SubType = BCardEffect.ModeDirectDamage.SubType(), FirstData = 1 },
+            });
+            var pod = Pod();
+            pod.Morph = 482;
+
+            Assert.IsFalse(await Summons().SummonInsteadOfStrikingAsync(pod));
+
+            Assert.AreEqual(1, _map.EnumerateMonsters().Count());
+        }
+
+        [TestMethod]
+        public async Task ABeehiveSendsBeesWhenItIsHit()
+        {
+            _random.SetupSequence(r => r.Next(0, 100)).Returns(39).Returns(40);
+            var bees = new BCardDto
+            {
+                NpcMonsterVNum = PodVnum, Type = BCardType.CardType.Summons, SubType = 22, FirstData = 40, SecondData = PiiVnum,
+            };
+
+            await Summons().SummonOnDefenceAsync(Pod(), new[] { bees });
+            await Summons().SummonOnDefenceAsync(Pod(), new[] { bees });
 
             Assert.AreEqual(1, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
         }

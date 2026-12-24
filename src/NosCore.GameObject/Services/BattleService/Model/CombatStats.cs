@@ -115,7 +115,7 @@ public readonly record struct CombatStats(
     // SurroundingDamageRadius cells of the target.
     int SurroundingDamageChance = 0,
     int SurroundingDamageRadius = 0,
-    // Type 29 subtype 2: every attack blows up and deals ExplosionDamage to each enemy within
+    // Type 29 subtype 2: an attack that lands blows up and takes ExplosionDamage off each enemy within
     // ExplosionRadius cells of the attacker.
     int ExplosionRadius = 0,
     int ExplosionDamage = 0,

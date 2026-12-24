@@ -26,8 +26,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 112 | 51 | MateAndSquadSummonSquad | Summons Squad %s. | 5 cards |
 | 115 | 22 | FishingLineBreakChanceReduced | The probability of your fishing line breaking is reduced by %s%%. | 1 card, 4 items |
 | 128 | 21 | CelestialSpireCatacombsAttack | All attacks in the Celestial Spire Catacombs are increased by %s%%. | 1 card, 4 items |
-| 41 | 11 | ModeRange | Range changed to %s. | 4 monsters |
-| 41 | 22 | ModeDirectDamage | Causes direct damage. | 4 monsters |
 | 44 | 31 | ItemDropItemsWhenAttacked | For %s rounds, items drop whenever you are attacked. | 4 monsters |
 | 63 | 31 | FocusEnemyAttentionSkillCookingExperienceIncreased | Cooking experience gain is increased by %s%%. | 1 card, 3 items |
 | 63 | 41 | FocusEnemyAttentionSkillCookingMajorSuccessIncreased | Chance of major success when cooking increased by %s%%. | 3 cards, 1 item |
@@ -141,7 +139,7 @@ Columns of the imported tables no server code reads, other than to copy the row.
 | Item | CellonLvl, Concentrate, DarkElement, FireElement, Flag1, Flag2, Flag3, Flag4, Flag6, Flag7, Flag8, HpRegeneration, IsConsumable, IsMinilandActionable, LightElement, MoreHp, MoreMp, MpRegeneration, PvpDefence, PvpStrength, ReduceOposantResistance, WaitDelay, WaterElement |
 | Map | Name |
 | MapType | MapTypeName |
-| NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, RangeThreshold, RegenerateHpOverTime, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
+| NpcMonster | CanOnlyBeDmgedByJajamaruLastSkill, CantTargetInfo, CellMinRange, CellSize, DashSpeed, GiveDamagePercentage, HasDash, HasMode, IsPercent, IsPercentileDmg, IsValhallaPartner, Limiter, OnDefenseOnlyOnce, RegenerateHpOverTime, SpriteSize, TakeDamages, VisibleOnMinimapAsGreenDot |
 | NpcMonsterSkill | Force |
 | NpcTalkButton | NextDialogId |
 | Quest | AutoFinish, Desc, SpecialData, Title |

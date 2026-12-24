@@ -118,6 +118,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterWhoseModeForbidsAttackingDoesNotSwing()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+            InModeWith(monster, BCardEffect.SpecialAttackNoAttack);
+
+            await _ai.TickAsync(monster);
+
+            SwingsAtThePlayer(Times.Never());
+        }
+
+        [TestMethod]
+        public async Task AModeCanShortenTheReachOfTheBlow()
+        {
+            var monster = SpawnMonster(4, 1, m => m.BasicRange = 6);
+            PlacePlayer(4, 5);
+            InModeWith(monster, BCardEffect.ModeRange);
+
+            await _ai.TickAsync(monster);
+
+            SwingsAtThePlayer(Times.Never());
+        }
+
+        private void InModeWith(MonsterComponentBundle monster, BCardEffect effect)
+        {
+            monster.Morph = 462;
+            _catalog.Setup(c => c.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)).Returns(new[]
+            {
+                new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = 1 },
+            });
+        }
+
+        [TestMethod]
         public async Task HostileMonsterChasesAPlayerOutOfReachWithoutSwinging()
         {
             var monster = SpawnMonster(4, 1);

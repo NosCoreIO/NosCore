@@ -20,6 +20,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class ExplosionTests
     {
         private const int MostHp = 221;
+        private const int Flash = 194;
 
         [TestMethod]
         public async Task AMonsterThatExplodesHurtsEveryoneAroundItAndIsGone()
@@ -30,12 +31,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await Steps.HitUntilAsync(alice, alice, WorldData.Wiggler, hit => hit.Damage != 0);
 
-            var blast = await bob.ExpectSinceAsync<SuPacket>(before,
-                p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Wiggler
-                    && p.TargetVisualType == VisualType.Player && p.TargetId == bob.CharacterId,
+            await bob.ExpectSinceAsync<EffectPacket>(before,
+                p => p.EffectType == VisualType.Player && p.VisualEntityId == bob.CharacterId && p.Id == Flash,
                 "the blast reaching Bob", TimeSpan.FromSeconds(20));
-            Assert.AreEqual((uint)WorldData.WigglerBlast, blast.Damage);
-            Assert.AreEqual(SuPacketHitMode.AttackedInAoe, blast.HitMode);
             var stat = await bob.ExpectSinceAsync<StatPacket>(before, p => p.Hp < MostHp, "Bob's HP after the blast");
             Assert.AreEqual(MostHp - WorldData.WigglerBlast, stat.Hp);
             PacketAssert.AreEqual(new DiePacket
@@ -45,6 +43,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 TargetVisualType = VisualType.Monster,
                 TargetId = WorldData.Wiggler,
             }, await bob.ExpectSinceAsync<DiePacket>(before, p => p.VisualId == WorldData.Wiggler, "the wiggler gone"));
+            Assert.IsTrue(await bob.NoneSinceAsync<SuPacket>(before,
+                p => p.TargetVisualType == VisualType.Player && p.TargetId == bob.CharacterId, TimeSpan.FromSeconds(1)),
+                "the blast is no blow at Bob");
         }
     }
 }

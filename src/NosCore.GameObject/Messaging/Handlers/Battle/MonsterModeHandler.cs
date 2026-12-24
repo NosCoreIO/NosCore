@@ -11,10 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Networking;
-using NosCore.Packets.ServerPackets.Player;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
@@ -23,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // Wiggler, switches to it there, shows it to players arriving later, and drops it again as it dies.
     [UsedImplicitly]
     public sealed class MonsterModeHandler(INpcCombatCatalog catalog, IBuffService buffService,
-        ISpeedCalculationService speedCalculationService)
+        IMonsterModeService modes)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDamagedEvent evt)
@@ -37,15 +34,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 if (monster.Morph != 0)
                 {
-                    monster.Morph = 0;
-                    monster.Speed = speedCalculationService.CalculateSpeed(monster);
-                    await monster.MapInstance.SendPacketAsync(LookPacket(monster, -1));
+                    await modes.DropLookAsync(monster);
                 }
 
                 return;
             }
 
-            if (npcMonster.HpThreshold <= 0)
+            // With a range to its mode, the map's tick watches who stands near.
+            if (npcMonster.HpThreshold <= 0 || npcMonster is { RangeThreshold: > 0, CModeVNum: > 0 })
             {
                 return;
             }
@@ -57,9 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (npcMonster.CModeVNum > 0)
             {
-                monster.Morph = npcMonster.CModeVNum;
-                monster.Speed = speedCalculationService.CalculateSpeed(monster);
-                await monster.MapInstance.SendPacketAsync(LookPacket(monster, npcMonster.CModeVNum));
+                await modes.TakeLookAsync(monster);
             }
 
             var cards = catalog.GetModeBCards(npcMonster.NpcMonsterVNum)
@@ -70,13 +64,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 await buffService.InflictCardsAsync(monster, monster, cards);
             }
         }
-
-        private static CModePacket LookPacket(MonsterComponentBundle monster, int look) => new()
-        {
-            VisualType = VisualType.Monster,
-            VisualId = monster.VisualId,
-            Morph = look,
-        };
 
         private static bool Crossed(long hpBefore, long hpAfter, int percent, long maxHp) =>
             hpBefore * 100 >= percent * maxHp && hpAfter * 100 < percent * maxHp;

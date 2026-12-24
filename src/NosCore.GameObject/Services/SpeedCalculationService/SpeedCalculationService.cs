@@ -88,9 +88,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
         // stands still.
         public byte CalculateSpeed(INonPlayableEntity nonPlayableEntity)
         {
-            var modeCards = nonPlayableEntity is MonsterComponentBundle { Morph: not 0 } monster
-                ? npcCombatCatalog.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)
-                : null;
+            var modeCards = npcCombatCatalog.CurrentModeBCards(nonPlayableEntity);
             var baseSpeed = nonPlayableEntity.NpcMonster.Speed
                 + (nonPlayableEntity is MateComponentBundle { Mate: var mate } ? mate.SpecialistSpeed + SkinSpeed(mate) : 0);
             return CalculateSpeed(nonPlayableEntity, baseSpeed, speedService.MaxSpeedOnFoot, modeCards);

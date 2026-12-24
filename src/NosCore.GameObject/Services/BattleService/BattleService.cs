@@ -63,6 +63,7 @@ namespace NosCore.GameObject.Services.BattleService
         SpecialistGaugeService.ISpecialistGaugeService specialistGauges,
         ISunWolfService sunWolves,
         ISummonedStrikeService summonedStrikes,
+        IExplosionService explosions,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
@@ -159,8 +160,14 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
+            if (skill.SkillVnum == 0 && await summonService.SummonInsteadOfStrikingAsync(origin))
+            {
+                await ShowOnItselfAsync(origin, skill);
+                await FinishCastAsync(origin, skill);
+                return true;
+            }
+
             var targets = targetResolver.Resolve(origin, target, skill);
-            var explosion = PrepareExplosion(origin, skill);
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
             {
                 targets = targets
@@ -195,7 +202,6 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await PullTogetherAsync(origin, target, skill);
-            await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill, target);
             await summonService.SummonClonesAsync(origin, target, skill.SkillVnum, skill.BCards);
             return true;
@@ -248,52 +254,6 @@ namespace NosCore.GameObject.Services.BattleService
                 await buffService.RevealAsync(enemy);
             }
         }
-
-        // Type 29 subtype 2, on the attacker or on the skill it casts: the attacker blows up, and
-        // every enemy within the radius takes the card's damage as it is. Who is caught is settled
-        // when the cast lands, before its hits push anyone out of the radius.
-        private Explosion? PrepareExplosion(IAliveEntity origin, SkillInfo skill)
-        {
-            var stats = statsProvider.GetStats(origin);
-            var skillCards = skill.BCards
-                .Where(card => card.Effect() == BCardEffect.SpecialDamageAndExplosionsExplosionCauses)
-                .ToList();
-            var radius = skillCards.Select(card => (int)card.FirstData).Append(stats.ExplosionRadius).Max();
-            var damage = stats.ExplosionDamage + skillCards.Sum(card => BattleStatsProvider.ScaleSecondByLevel(card, origin.Level));
-            if (radius <= 0 || damage <= 0 || origin.MapInstance is not { } map)
-            {
-                return null;
-            }
-
-            var blast = skill with
-            {
-                TargetRange = (byte)Math.Min(radius, byte.MaxValue),
-                FixedDamage = damage,
-                BCards = [],
-                ChargeBCards = null,
-            };
-            var victims = targetResolver.ResolveArea(origin, map, origin.PositionX, origin.PositionY, blast)
-                .Where(victim => !(victim.VisualType == origin.VisualType && victim.VisualId == origin.VisualId))
-                .Where(victim => !(origin is MonsterComponentBundle && victim is MonsterComponentBundle))
-                .ToList();
-            return new Explosion(blast, victims);
-        }
-
-        private async Task ExplodeAsync(IAliveEntity origin, Explosion? explosion)
-        {
-            if (explosion is not { } blast)
-            {
-                return;
-            }
-
-            // The cast's own hits can have changed who may still be hit, though not who stood in the radius.
-            foreach (var victim in blast.Victims.Where(victim => Hostility.CanAttack(origin, victim)))
-            {
-                await TryProcessHitAsync(origin, victim, blast.Skill, false, HitPresentation.Area);
-            }
-        }
-
-        private sealed record Explosion(SkillInfo Skill, IReadOnlyList<IAliveEntity> Victims);
 
         // Type 29 subtype 3: a lucky single-target hit also lands on everyone around the target.
         private IReadOnlyList<IAliveEntity> SurroundingTargets(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
@@ -369,10 +329,8 @@ namespace NosCore.GameObject.Services.BattleService
             });
             var presentation = new HitPresentation(mapX, mapY, true);
             var targets = targetResolver.ResolveArea(origin, mapInstance, mapX, mapY, skill);
-            var explosion = PrepareExplosion(origin, skill);
             await StrikeAllAsync(origin, targets, skill, presentation, presentation);
 
-            await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
             return true;
         }
@@ -393,7 +351,20 @@ namespace NosCore.GameObject.Services.BattleService
         // where the monster stands. Whoever the monster was fighting is struck only when caught in that area.
         private async Task StrikeAroundAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill)
         {
-            await mapInstance.SendPacketAsync(new SuPacket
+            await ShowOnItselfAsync(origin, skill);
+            IReadOnlyList<IAliveEntity> targets = skill.TargetRange > 0
+                ? targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill)
+                : [];
+            for (var i = 0; i < targets.Count; i++)
+            {
+                await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
+            }
+
+            await FinishCastAsync(origin, skill);
+        }
+
+        private static Task ShowOnItselfAsync(IAliveEntity origin, SkillInfo skill) =>
+            origin.MapInstance.SendPacketAsync(new SuPacket
             {
                 VisualType = origin.VisualType,
                 VisualId = origin.VisualId,
@@ -410,16 +381,6 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetCurrentHp = origin.Hp,
                 TargetMaxHp = origin.MaxHp,
             });
-            IReadOnlyList<IAliveEntity> targets = skill.TargetRange > 0
-                ? targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill)
-                : [];
-            for (var i = 0; i < targets.Count; i++)
-            {
-                await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
-            }
-
-            await FinishCastAsync(origin, skill);
-        }
 
         // A monster's own skill lands on itself and on whoever stands in its area, never on the
         // one it was looking at; with a single hit and an area it is still a blow at that one.
@@ -655,10 +616,17 @@ namespace NosCore.GameObject.Services.BattleService
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
                 Cancellation: CancellationToken.None);
 
+            // Before the blow, which can push someone out of the radius.
+            var explosion = isPrimary ? explosions.Prepare(origin, skill) : null;
             var outcome = await hitQueue.EnqueueAsync(request);
             if (outcome.Status == HitStatus.Cancelled)
             {
                 return outcome;
+            }
+
+            if (explosion != null && outcome.Status == HitStatus.Landed)
+            {
+                await explosions.ExplodeAsync(explosion);
             }
 
             StoredDamage.Store(origin, skill, outcome.Damage);
