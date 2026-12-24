@@ -80,10 +80,24 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     // What someone who starts seeing the player is sent. A hidden player is flagged so that nobody draws them, and
     // their family badge and effects wait until they are revealed.
-    public IEnumerable<IPacket> Introduce(Instant now, bool fromAnotherMap = false) =>
-        player.Invisible
-            ? [player.GenerateIn(fromAnotherMap)]
-            : [player.GenerateIn(fromAnotherMap), .. OnceVisible(now)];
+    public IEnumerable<IPacket> Introduce(Instant now, bool fromAnotherMap = false)
+    {
+        yield return player.GenerateIn(fromAnotherMap);
+        if (player.Camouflage != CamouflageType.Shown)
+        {
+            yield return player.GenerateInvisible();
+        }
+
+        if (player.Invisible)
+        {
+            yield break;
+        }
+
+        foreach (var packet in OnceVisible(now))
+        {
+            yield return packet;
+        }
+    }
 
     public IEnumerable<IPacket> OnceVisible(Instant now) =>
         [player.GenerateGidx(), .. player.GenerateLastingEffects(now), .. player.GenerateShadows(now)];

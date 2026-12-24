@@ -2670,6 +2670,8 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
 - [ ] As an Avenging Angel (4488) cast Magical Fetters (1187) and let a monster hit you: the icon goes with the first
       blow that hurts, a miss leaves it
 - [ ] `$Buff 613` (Darkness): you are half hidden (`cl` 2) for six seconds, and an attack of yours or a blow that hurts ends it
+- [ ] While one player is hidden or half hidden, bring a second one onto the map: it receives the first one's `in` and
+      then their `cl`, 1 or 2
 
 ### Hits around a target
 

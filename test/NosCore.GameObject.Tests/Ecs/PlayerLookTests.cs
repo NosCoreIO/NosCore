@@ -254,7 +254,26 @@ namespace NosCore.GameObject.Tests.Ecs
         private void OnlyTheFlaggedPlayerIsShown()
         {
             Assert.IsTrue(_introduced.OfType<InPacket>().Single().InCharacterSubPacket.NotNull().Invisible);
-            Assert.HasCount(1, _introduced);
+            Assert.AreEqual(CamouflageType.Hidden, _introduced.OfType<ClPacket>().Single().Camouflage);
+            Assert.HasCount(2, _introduced);
+        }
+
+        [TestMethod]
+        public async Task ANewcomerIsToldThatAPlayerIsHalfHidden()
+        {
+            await Player.SetHidingAsync(CamouflageType.Attacking, Now, World.Create<PartnerSkillCatalog>());
+
+            var introduced = Player.Look.Introduce(Now).ToList();
+
+            Assert.IsFalse(introduced.OfType<InPacket>().Single().InCharacterSubPacket.NotNull().Invisible);
+            Assert.AreEqual(CamouflageType.Attacking, introduced.OfType<ClPacket>().Single().Camouflage);
+            Assert.HasCount(1, introduced.OfType<GidxPacket>().ToList());
+        }
+
+        [TestMethod]
+        public void ANewcomerIsToldNothingAboutHidingOfAPlayerInTheOpen()
+        {
+            Assert.IsEmpty(Player.Look.Introduce(Now).OfType<ClPacket>().ToList());
         }
 
         private Task Revealing() => Player.SetHidingAsync(CamouflageType.Shown, Now, World.Create<PartnerSkillCatalog>());
