@@ -1152,6 +1152,38 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task ARaidLostOnLivesSendsTheFallenOutFirst()
+        {
+            await new Spec("A raid lost on lives shows the banner, sends the fallen member out after three seconds and the rest a second later")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .AndAsync(Player_FallsAsync, 0)
+                .Then(Player_SawTheBanner_, 0, RaidBannerType.MemberOut)
+                .And(Player_SawTheBanner_, 1, RaidBannerType.MemberOut)
+                .WhenAsync(_SecondsPassAsync, 3)
+                .Then(Player_IsOutOfTheRaidAndAlive, 0)
+                .And(Player_WasTold_, 0, Game18NConstString.DiedAndLeftTeam)
+                .And(Player_IsStillInARoomOfTheRaid, 1)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(Player_IsOutOfTheRaidAndAlive, 1)
+                .And(TheTeamIsDissolved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberLeavingWithNoLifeLeftLosesTheRaid()
+        {
+            await new Spec("Once the team has used its last life, a member who leaves loses the raid for the others")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_LeavesAsync, 1)
+                .Then(TheRaidEnded_, EndStateType.LivesExhausted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMemberGoneLeavesTheTeamOneLifeShort()
         {
             await new Spec("Once a member has left, the team runs out of lives one fall sooner")
@@ -2246,6 +2278,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await Run.TickAsync();
         }
 
+        private async Task _SecondsPassAsync(int seconds)
+        {
+            World.Clock.Advance(Duration.FromSeconds(seconds));
+            await Run.TickAsync();
+        }
+
         private async Task TwentySecondsPassAsync()
         {
             World.Clock.Advance(Duration.FromSeconds(20));
@@ -2452,6 +2490,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_HasReputation_(int player, long reputation) =>
             Assert.AreEqual(reputation, _players[player].Character.Reputation);
+
+        private void Player_IsStillInARoomOfTheRaid(int player) =>
+            Assert.IsTrue(Run.Rooms.Values.Contains(_players[player].Character.MapInstance.MapInstanceId));
 
         private void Player_IsOutOfTheRaidAndAlive(int player)
         {

@@ -823,7 +823,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void Fail() => End(EndStateType.Fail);
 
+        // For a host's hooks only, like StoodUp.
         public void RunOutOfLives() => End(EndStateType.LivesExhausted);
+
+        public Task RunOutOfLivesAsync() => RunAsync(() =>
+        {
+            RunOutOfLives();
+            return Task.CompletedTask;
+        });
 
         private void End(EndStateType state)
         {
@@ -846,7 +853,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _clockPausedAt = null;
             _scheduled.Clear();
             _delayed.Clear();
-            _returnAt = _clock.GetCurrentInstant().Plus(state == EndStateType.Timeout ? TimeoutReturnDelay : Duration.FromTimeSpan(_host.ReturnDelay));
+            _returnAt = _clock.GetCurrentInstant().Plus(state switch
+            {
+                EndStateType.Timeout => TimeoutReturnDelay,
+                EndStateType.LivesExhausted => Duration.FromTimeSpan(_host.OutOfLivesReturnDelay),
+                _ => Duration.FromTimeSpan(_host.ReturnDelay)
+            });
             foreach (var room in _rooms.Values)
             {
                 room.IsPvp = false;

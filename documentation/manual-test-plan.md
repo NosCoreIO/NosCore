@@ -7731,13 +7731,15 @@ confirms "Do you want to create the raid map?".
 - [ ] Members die until the panel shows 1 of 5 lives, then one more dies: instead of the usual line,
       that member reads "You will be revived in 20 seconds. If you die again, the raid will be
       cancelled." and the panel shows 0 of 5
-- [ ] Any member dies once more: the raid fails, nobody gets a box, and everyone is sent back
+- [ ] Any member dies once more: every member sees the raid's failure banner at once. About 3 seconds later the
+      fallen one reads that they died and left the team, and is outside the raid's gate with 1 HP; the others
+      follow a second later with the HP they had. Nobody gets a box
+- [ ] With 0 lives left, a member leaves the raid instead: it ends the same way for the others
 - [ ] A member above the raid's level range joins: the others read "As <name>'s level does not
       correspond to that of the raid, the player will not be included in the lives or rewards
       received.", and once the raid starts the panel counts one life fewer than the team has members
 - [ ] That member dies: the team's lives stay where they were
-- [ ] Not verifiable yet: whether the official raid shows a banner when the team's lives run out;
-      NosCore shows none, as for a raid lost to the clock
+- [ ] Not verifiable yet: what a raid lost to its clock shows and how long it waits; NosCore shows no banner
 - [ ] Killing Mother Cuby: her bar shows empty once and disappears, then the "boss defeated" banner
       shows for every member
 - [ ] Loot thrown by a Glacernon raid boss flies out of the boss's cell and lands up to 10 cells

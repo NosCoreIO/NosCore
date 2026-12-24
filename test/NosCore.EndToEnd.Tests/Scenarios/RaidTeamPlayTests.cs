@@ -304,8 +304,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await team.Leader.SendAsync(new KillPacket());
             await team.Leader.ExpectSinceAsync<Msgi2Packet>(lost[team.Leader], p => p.Message == Game18NConstString.TeammateDied,
                 "the fall the team had no life for");
-            await LivesAsync(team.Leader, lost[team.Leader], 0);
-            await Task.Delay(500);
+            foreach (var member in team.Clients)
+            {
+                await member.ExpectSinceAsync<RaidbfPacket>(lost[member], p => p.Type == RaidBannerType.MemberOut, "the lost raid's banner");
+            }
+
 
             await Harness.Stack.AdvanceClockAsync(0, SentBack);
             foreach (var member in team.Clients)
