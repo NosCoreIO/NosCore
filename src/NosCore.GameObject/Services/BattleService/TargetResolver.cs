@@ -89,12 +89,13 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
             return [recipient];
         }
 
-        // A monster's and an NPC's group skills help their own kind; everyone else's help players and NosMates.
+        // A monster's and an NPC's group skills help their own kind; everyone else's help players, NosMates and
+        // the NPCs that fight or walk about, not the shopkeepers.
         return [caster, .. FriendsAround(caster, mapInstance, skill.TargetRange).Where(friend => caster switch
         {
             MonsterComponentBundle => friend is MonsterComponentBundle,
             NpcComponentBundle => friend is NpcComponentBundle,
-            _ => friend is PlayerComponentBundle or MateComponentBundle,
+            _ => friend is PlayerComponentBundle or MateComponentBundle || friend is NpcComponentBundle npc && (npc.IsHostile || npc.IsMoving || npc.IsEscort),
         })];
     }
 
@@ -155,7 +156,7 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         results.AddRange(Everyone(mapInstance).Where(entity => !IsSame(entity, attacker)
             && (primaryTarget == null || !IsSame(entity, primaryTarget))
             && !IsQuestGiver(entity)
-            && Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range)));
+            && Hostility.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity, range)));
     }
 
     // Struck only by an attack aimed at it: an area skill on the wave it called must not cost the player the next one.
@@ -165,14 +166,18 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
     private static bool IsSame(IAliveEntity one, IAliveEntity other) =>
         one.VisualId == other.VisualId && one.VisualType == other.VisualType;
 
-    private static bool IsHit(HashSet<(short X, short Y)>? cells, short cx, short cy, short x,
-        short y, int range)
+    private static bool IsHit(HashSet<(short X, short Y)>? cells, short cx, short cy, IAliveEntity entity, int range)
     {
-        return cells != null ? cells.Contains((x, y)) : WithinRange(cx, cy, x, y, range);
+        return cells != null ? cells.Contains((entity.PositionX, entity.PositionY))
+            : WithinRange(cx, cy, entity.PositionX, entity.PositionY, range + SizeOf(entity));
     }
 
+    // A large monster is struck that many cells further out.
+    private static int SizeOf(IAliveEntity entity) => entity is MonsterComponentBundle monster ? monster.NpcMonster.CellSize : 0;
+
+    // An area is a square with its corners cut off.
     private static bool WithinRange(short cx, short cy, short x, short y, int range)
     {
-        return Math.Abs(cx - x) <= range && Math.Abs(cy - y) <= range;
+        return Math.Abs(cx - x) <= range && Math.Abs(cy - y) <= range && Math.Abs(cx - x) + Math.Abs(cy - y) <= 2 * ((2 * range + 1) / 3) + 1;
     }
 }

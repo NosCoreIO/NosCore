@@ -78,6 +78,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(1, 1, 1, 0, true)]
+        [DataRow(2, 2, 1, 0, true)]
+        [DataRow(2, 2, 2, 0, false)]
+        [DataRow(3, 3, 2, 0, true)]
+        [DataRow(3, 3, 3, 0, false)]
+        [DataRow(4, 4, 3, 0, true)]
+        [DataRow(4, 4, 4, 0, false)]
+        [DataRow(5, 5, 2, 0, true)]
+        [DataRow(5, 5, 3, 0, false)]
+        [DataRow(5, 4, 4, 0, false)]
+        [DataRow(1, 2, 1, 0, false)]
+        [DataRow(1, 2, 1, 1, true)]
+        [DataRow(1, 2, 2, 1, false)]
+        [DataRow(0, 1, 0, 0, false)]
+        [DataRow(0, 1, 1, 1, true)]
+        public void AnAreaIsASquareWithCutCornersThatWidensWithTheMonstersSize(int area, int dx, int dy, int size, bool struck)
+        {
+            var monster = _map.SummonMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, Level = 5, CellSize = (byte)size },
+                (short)(1 + dx), (short)(1 + dy), true);
+
+            var targets = _resolver.ResolveArea(_caster.Character, _map, 1, 1, AreaSkill() with { TargetRange = (short)area });
+
+            Assert.AreEqual(struck, targets.Any(t => t.VisualType == VisualType.Monster && t.VisualId == monster.VisualId));
+        }
+
+        [TestMethod]
         public void AMonstersAlliesAreTheMonstersAroundIt()
         {
             var monsters = SpawnMonsters((5, 5), (5, 7), (5, 15));
@@ -94,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             SpawnMonsters((1, 1));
 
-            var allies = _resolver.ResolveAlliesAround(_caster.Character, _map, 5);
+            var allies = _resolver.ResolveAlliesAround(_caster.Character, _map, 7);
 
             CollectionAssert.AreEquivalent(new[] { _bystander.Character.VisualId },
                 allies.Select(a => a.VisualId).ToArray());
@@ -182,6 +208,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(_resolver.CanSupport(_caster.Character, _bystander.Character));
             Assert.AreEqual(1, _resolver.ResolveSupported(_caster.Character, _caster.Character, _map, GroupSkill()).Count);
+        }
+
+        [TestMethod]
+        public void APlayersGroupSkillReachesTheNpcsThatFightOrWalkAbout()
+        {
+            var person = new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, Level = 1 };
+            _map.SummonNpc(person, 1, 1);
+            var walker = _map.SummonNpc(person, 1, 2, isMoving: true);
+            var soldier = _map.SummonNpc(person, 1, 3);
+            soldier.IsHostile = true;
+            var escort = _map.SummonNpc(person, 1, 4);
+            escort.IsEscort = true;
+
+            var helped = _resolver.ResolveSupported(_caster.Character, _caster.Character, _map, GroupSkill());
+
+            CollectionAssert.AreEquivalent(new[] { walker.VisualId, soldier.VisualId, escort.VisualId },
+                helped.OfType<NpcComponentBundle>().Select(n => n.VisualId).ToArray());
         }
 
         [TestMethod]
