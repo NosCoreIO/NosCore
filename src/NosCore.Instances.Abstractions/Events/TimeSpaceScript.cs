@@ -17,6 +17,9 @@ namespace NosCore.Instances.Abstractions
 
         protected void Lives(byte lives) => Builder.WithLives(lives);
 
+        // Every monster of that kind the script brings in, unless it is given a level of its own.
+        protected void MonsterLevel(short vNum, byte level, int? maxHp = null) => Builder.WithMonsterLevel(vNum, level, maxHp);
+
         // Entered alone: a player still in a group is refused.
         protected void Solo() => Builder.ForTeams(1, 1);
 

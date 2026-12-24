@@ -3,6 +3,8 @@ public class TimeSpace33 : TimeSpaceScript
     public TimeSpace33() : base(33, LanguageKey.TIMESPACE_33_TITLE)
     {
         Levels(43, 99);
+        MonsterLevel(253, 55, maxHp: 2935);
+        MonsterLevel(316, 47);
         Start(10, 7);
         Requires(1012, 4);
         Lives(3);

@@ -47,7 +47,7 @@ public class TimeSpace5 : TimeSpaceScript
 
         room5.Spawn(
             Monster(55).At(13, 21).OnDeath(r => r.Spawn(Monster(55).At(13, 16), Monster(55).At(18, 20))),
-            Monster(270).At(17, 16).Bonus());
+            Monster(270).At(17, 16).FallsAt(50).Bonus());
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPROACHING))
             .OnCleared(r => r
                 .OpenDoor(room5ToRoom6)

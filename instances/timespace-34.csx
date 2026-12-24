@@ -3,6 +3,7 @@ public class TimeSpace34 : TimeSpaceScript
     public TimeSpace34() : base(34, LanguageKey.TIMESPACE_34_TITLE)
     {
         Levels(44, 99);
+        MonsterLevel(271, 60);
         Start(11, 11);
         Requires(1012, 4);
         Lives(2);

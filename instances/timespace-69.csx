@@ -107,7 +107,7 @@ public class TimeSpace69 : TimeSpaceScript
         // falls, the mages still standing walking off.
         var (firstYaksNorth, secondYaksSouth) = firstYaks.Connect(new(21, 5), secondYaks, new(22, 37));
         firstYaks.ClearedAfter(1, 446)
-            .OnKills(3, r => r.Spawn(Monster(446).At(21, 16), Monster(447).At(16, 12)))
+            .OnKills(3, r => r.Spawn(Monster(446).At(21, 16).Level(73), Monster(447).At(16, 12)))
             .OnKills(5, r => r.Spawn(Monster(447).At(22, 26), Monster(447).At(26, 12)))
             .OnEnter(r => r.Dialog(7120))
             .OnDialogClosed(7120, r => r
@@ -129,7 +129,7 @@ public class TimeSpace69 : TimeSpaceScript
                 Monster(193).At(13, 21).Bonus())
             .ClearedAfter(1, 447)
             .OnKills(2, r => r.Spawn(Monster(192).At(18, 24), Monster(193).At(20, 22)))
-            .OnKills(3, r => r.Spawn(Monster(447).At(21, 13), Monster(446).At(13, 16)))
+            .OnKills(3, r => r.Spawn(Monster(447).At(21, 13).Level(73), Monster(446).At(13, 16)))
             .OnKills(6, r => r.Spawn(Monster(446).At(27, 21)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -140,9 +140,9 @@ public class TimeSpace69 : TimeSpaceScript
         // Treekun comes with the third wave; its fall ends the fight and sends its yaks away.
         var (treekunNorth, _) = treekun.Connect(new(21, 5), clearing, new(22, 37), backLocked: false);
         treekun.ClearedAfter(1, 466)
-            .OnKills(1, r => r.Spawn(Monster(446).At(15, 15)))
-            .OnKills(2, r => r.Spawn(Monster(447).At(25, 15)))
-            .OnKills(3, r => r.Spawn(Monster(466).At(20, 9), Monster(447).At(12, 7), Monster(446).At(29, 10)))
+            .OnKills(1, r => r.Spawn(Monster(446).At(15, 15).Level(73)))
+            .OnKills(2, r => r.Spawn(Monster(447).At(25, 15).Level(73)))
+            .OnKills(3, r => r.Spawn(Monster(466).At(20, 9).Level(75), Monster(447).At(12, 7), Monster(446).At(29, 10)))
             .OnEnter(r => r.Dialog(7121))
             .OnDialogClosed(7121, r => r
                 .Spawn(Monster(179).At(12, 21).Bonus())

@@ -9,6 +9,7 @@ using NosCore.Dao;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.MonsterStatService;
+using NosCore.Core.Services;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
@@ -333,14 +334,12 @@ namespace NosCore.Parser.Parsers
 
         private int ImportJxp(Dictionary<string, string[][]> chunk)
         {
-            var perKill = Level(chunk) <= 60 ? 120 : 105;
-            return Math.Max(0, Convert.ToInt32(chunk["EXP"][0][3]) + perKill);
+            return Math.Max(0, MonsterExperience.JobOfLevel(Level(chunk)) + Convert.ToInt32(chunk["EXP"][0][3]));
         }
 
         private int ImportXp(Dictionary<string, string[][]> chunk)
         {
-            var perLevel = Level(chunk) >= 19 ? 70 : 60;
-            return Math.Max(0, Level(chunk) * perLevel + Convert.ToInt32(chunk["EXP"][0][2]));
+            return Math.Max(0, MonsterExperience.OfLevel(Level(chunk)) + Convert.ToInt32(chunk["EXP"][0][2]));
         }
 
         private short Defence(Dictionary<string, string[][]> chunk, Func<byte, byte, byte, int> curve, int modifierColumn) =>

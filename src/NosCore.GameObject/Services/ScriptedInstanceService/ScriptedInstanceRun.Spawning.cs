@@ -73,6 +73,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 .Where(s => s.HasPlayerEntity)
                 .Select(s => s.Character);
 
+        internal MonsterStrength? StrengthOf(short vNum) =>
+            _script.Definition.MonsterLevels.TryGetValue(vNum, out var strength) ? strength : null;
+
         internal NpcMonsterDto? MonsterOrLog(short vNum)
         {
             var npcMonster = _npcMonsters.GetNpcMonster(vNum);

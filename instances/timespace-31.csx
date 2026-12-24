@@ -33,7 +33,7 @@ public class TimeSpace31 : TimeSpaceScript
         room1.OnEnter(r => r
                 .SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        room2.Spawn(Monster(329).At(17, 13).Bonus());
+        room2.Spawn(Monster(329).At(17, 13).FallsAt(70).Bonus());
         room2.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .Unlock(room2ToRoom3)
@@ -42,7 +42,7 @@ public class TimeSpace31 : TimeSpaceScript
 
         room3.OnEnter(r => r.Dialog(6140))
             .OnDialogClosed(6140, r => r
-                .Spawn(Monster(315).At(16, 13).Bonus())
+                .Spawn(Monster(315).At(16, 13).FallsAt(50).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room3ToRoom4)
@@ -51,7 +51,7 @@ public class TimeSpace31 : TimeSpaceScript
 
         room4.OnEnter(r => r.Dialog(6141))
             .OnDialogClosed(6141, r => r
-                .Spawn(Monster(315).At(13, 15))
+                .Spawn(Monster(315).At(13, 15).FallsAt(30))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room4ToRoom5)

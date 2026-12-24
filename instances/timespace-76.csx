@@ -20,6 +20,7 @@ public class TimeSpace76 : TimeSpaceScript
     public TimeSpace76() : base(76, LanguageKey.TIMESPACE_76_TITLE)
     {
         Levels(78, 99);
+        MonsterLevel(445, 82);
         Start(9, 8);
         Requires(1012, 9);
         Lives(2);

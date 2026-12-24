@@ -3,6 +3,8 @@ public class TimeSpace18 : TimeSpaceScript
     public TimeSpace18() : base(18, LanguageKey.TIMESPACE_18_TITLE)
     {
         Levels(28, 99);
+        MonsterLevel(72, 30);
+        MonsterLevel(338, 30);
         Start(11, 11);
         Requires(1012, 2);
         Lives(2);

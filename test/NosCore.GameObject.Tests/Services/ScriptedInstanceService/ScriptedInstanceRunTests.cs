@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.MateHpService;
+using NosCore.Algorithm.MateMpService;
+using NosCore.Algorithm.MonsterStatService;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -120,6 +123,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             public TalkingGruntScript() : base(1, LanguageKey.TIMESPACE_1_TITLE) =>
                 Room(2004, 0, 0).Spawn(Monster(Grunt).At(1, 1).Talk(6028));
+        }
+
+        private sealed class LevelledScript : TimeSpaceScript
+        {
+            public LevelledScript() : base(1, LanguageKey.TIMESPACE_1_TITLE)
+            {
+                MonsterLevel(LevelTwentySevenMonster, 18);
+                Room(2004, 0, 0).Spawn(
+                    Monster(LevelTwentySevenMonster).At(1, 1).FallsAt(70),
+                    Monster(LevelTwentySevenMonster).At(2, 2).Level(20),
+                    Monster(LevelTenMonster).At(3, 3));
+            }
         }
 
         private sealed class LobbyScript : TimeSpaceScript
@@ -401,6 +416,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(2, _second.EnumerateMonsters().Count());
             Assert.AreEqual(2, _second.EnumerateMonsters().Select(s => s.VisualId).Distinct().Count());
             Assert.IsTrue(_second.EnumerateMonsters().All(s => s.IsHostile));
+        }
+
+        [TestMethod]
+        public async Task MonstersComeInAtTheLevelTheScriptGivesThem()
+        {
+            World.Inject<IMonsterLevelService>(new MonsterLevelService(
+                new MonsterStatService(new MateHpService(), new MateMpService()), new MateHpService()));
+
+            await Run(new LevelledScript()).StartAsync();
+
+            CollectionAssert.AreEqual(new[] { (18, 70), (20, 0), (10, 0) },
+                _first.EnumerateMonsters().OrderBy(m => m.PositionX).Select(m => ((int)m.Level, (int)m.FallsAtPercent)).ToArray());
         }
 
         [TestMethod]

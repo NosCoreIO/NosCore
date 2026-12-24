@@ -339,6 +339,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(30, false)]
+        [DataRow(31, true)]
+        public async Task AMonsterThatFallsAtAShareOfItsHpDiesOnTheHitThatLeavesItWithLess(int damage, bool falls)
+        {
+            var monster = World.SpawnMonster(100);
+            monster.FallsAtPercent = 70;
+
+            var outcome = await QueueDealing(damage).EnqueueAsync(Request(Fighter(), monster));
+
+            Assert.AreEqual(falls, outcome.Killed);
+            Assert.AreEqual(falls, outcome.FellEarly);
+            Assert.AreEqual(!falls, monster.IsAlive);
+            Assert.AreEqual(100 - damage, monster.Hp);
+        }
+
+        [TestMethod]
         public async Task ALandedBlowIsReportedForTheRaidRankingBeforeTheHitCompletes()
         {
             var target = Fighter(50, maxHp: 1000);

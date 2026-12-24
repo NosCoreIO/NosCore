@@ -65,7 +65,7 @@ public class TimeSpace68 : TimeSpaceScript
         crossroads.Connect(new(25, 4), northHall, new(22, 38), locked: false);
         crossroads.Connect(new(22, 41), southHall, new(24, 4), locked: false);
         crossroads.Spawn(
-            Monster(484).At(24, 23).Bonus().OnDeath(r => r.Spawn(Monster(476).At(22, 33))),
+            Monster(484).At(24, 23).Level(68).Bonus().OnDeath(r => r.Spawn(Monster(476).At(22, 33))),
             Monster(476).At(24, 14).OnDeath(r => r.Spawn(Monster(476).At(15, 23))));
 
         northHall.Connect(new(41, 19), northWay, new(4, 15), locked: false);
@@ -128,8 +128,8 @@ public class TimeSpace68 : TimeSpaceScript
             Monster(177).At(18, 11).Bonus().OnDeath(r => r.Spawn(
                 Monster(177).At(23, 9).OnDeath(r => r.Spawn(
                     Monster(177).At(19, 20).OnDeath(r => r.Spawn(
-                        Monster(484).At(11, 11).OnDeath(r => r.Spawn(Monster(484).At(15, 17))))),
-                    Monster(484).At(22, 13),
+                        Monster(484).At(11, 11).OnDeath(r => r.Spawn(Monster(484).At(15, 17).Level(68))))),
+                    Monster(484).At(22, 13).Level(68),
                     Monster(177).At(31, 17).OnDeath(r => r.Spawn(Monster(484).At(25, 20))))))));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -174,11 +174,11 @@ public class TimeSpace68 : TimeSpaceScript
 
         var (secondBattleEast, thirdBattleWest) = secondBattle.Connect(new(42, 14), thirdBattle, new(4, 14));
         secondBattle.Spawn(
-            Monster(484).At(27, 16).OnDeath(r => r.Spawn(
+            Monster(484).At(27, 16).Level(68).OnDeath(r => r.Spawn(
                 Monster(476).At(17, 12).Bonus(),
                 Monster(476).At(18, 19).OnDeath(r => r.Spawn(
                     Monster(476).At(23, 18).OnDeath(r => r.Spawn(Monster(467).At(21, 14))))))),
-            Monster(484).At(25, 12).Bonus());
+            Monster(484).At(25, 12).Level(68).Bonus());
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(secondBattleWest, secondBattleEast)
@@ -188,7 +188,7 @@ public class TimeSpace68 : TimeSpaceScript
         var (thirdBattleEast, _) = thirdBattle.Connect(new(42, 14), northCrossroads, new(4, 21), backLocked: false);
         thirdBattle.Spawn(
             Monster(484).At(27, 16),
-            Monster(484).At(27, 11),
+            Monster(484).At(27, 11).Level(68),
             Monster(476).At(16, 17).Bonus(),
             Monster(467).At(21, 15).OnDeath(r => r.Spawn(Monster(484).At(23, 20))));
         thirdBattle.ClearedAfter(1, 467);
@@ -240,7 +240,7 @@ public class TimeSpace68 : TimeSpaceScript
 
         eastHall.Connect(new(29, 35), eastTurn, new(24, 4), locked: false);
         eastHall.Spawn(
-            Monster(484).At(27, 20).Bonus(),
+            Monster(484).At(27, 20).Level(68).Bonus(),
             Monster(476).At(26, 30),
             Monster(476).At(11, 19));
 
