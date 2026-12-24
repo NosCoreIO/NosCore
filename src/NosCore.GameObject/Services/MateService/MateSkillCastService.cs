@@ -50,7 +50,11 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            var mpCost = buffService.KeepsMp(entity) ? 0 : SkillCosts.Mp(entity, heldEffects.Of(entity), skill.MpCost);
+            // Both are settled before the blow, so a card the skill itself gives only counts from the next cast.
+            var held = heldEffects.Of(entity);
+            var mpCost = buffService.KeepsMp(entity) ? 0 : SkillCosts.Mp(entity, held, skill.MpCost);
+            var cooldown = Math.Max(MinimumCooldownMs, SkillCosts.Cooldown(entity, held, skill.Cooldown * 100,
+                DamageCalculator.KindOf(skill.Type, CharacterClassType.Adventurer, skill.UsesSecondaryWeapon)));
             if (entity.Mp < mpCost)
             {
                 return false;
@@ -65,9 +69,7 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            entity.NextUsableAt[skill.SkillVNum] =
-                now.Plus(Duration.FromMilliseconds(Math.Max(MinimumCooldownMs, SkillCosts.Cooldown(entity, heldEffects.Of(entity), skill.Cooldown * 100,
-                    DamageCalculator.KindOf(skill.Type, CharacterClassType.Adventurer, skill.UsesSecondaryWeapon)))));
+            entity.NextUsableAt[skill.SkillVNum] = now.Plus(Duration.FromMilliseconds(cooldown));
             entity.Mp -= mpCost;
             await buffService.ApplyCastingEffectsAsync(entity, mpCost, skill.Kind == SkillKind.Attack);
             await owner.SendPacketAsync(mate.GeneratePst());

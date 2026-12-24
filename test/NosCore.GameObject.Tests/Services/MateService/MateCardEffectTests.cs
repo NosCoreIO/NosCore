@@ -120,6 +120,16 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ASkillThatShortensCooldownsKeepsItsOwn()
+        {
+            await new Spec("The skill that gives a card shortening cooldowns waits its own cooldown in full")
+                .Given(ItsSkillGivesACardOf_Percent, 50)
+                .WhenAsync(ThePetUsesItsSkill)
+                .Then(TheSkillShouldBeReadyAfter_Seconds, 10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         [DataRow(BCardEffect.CastingManaForSkillsDecreased, 20, 4)]
         [DataRow(BCardEffect.CastingManaForSkillsIncreased, 40, 7)]
         [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption, 0, 0)]
@@ -145,6 +155,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task ThePetHolds_Of_(BCardEffect effect, int value) => _buffs.ApplyAsync(Pet, new CardDto { CardId = CardId, Duration = 600 },
             [new BCardDto { CardId = CardId, Type = effect.Type(), SubType = effect.SubType(), FirstData = value, ThirdData = effect == BCardEffect.HealingBurningAndCastingDecreaseHp ? 1 : 0 }], _owner.Character);
+
+        private void ItsSkillGivesACardOf_Percent(int percent) => World.Freeze<Mock<IBattleService>>()
+            .Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+            .Returns(async () =>
+            {
+                await ThePetHolds_Of_(BCardEffect.MoraleSkillCooldownDecreased, percent);
+                return true;
+            });
 
         private Task TheCardEnds() => _buffs.RemoveAsync(Pet, CardId);
 
