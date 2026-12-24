@@ -25,6 +25,7 @@ namespace NosCore.Parser.Parsers
                 [(2550, 19, 3)] = "raid-chicken-king",
                 [(2567, 16, 1)] = "raid-draco",
                 [(2587, 12, 43)] = "raid-glacerus",
+                [(2590, 15, 43)] = "raid-robber-gang",
             };
     }
 }

@@ -68,6 +68,8 @@ namespace NosCore.Instances.Abstractions
 
         public IButton Lever(Spot at, short offVNum = 1000, short onVNum = 1045) => Button(at, offVNum, onVNum, ButtonKind.Lever);
 
+        public IButton Decoy(Spot at, short offVNum = 1000, short onVNum = 1045) => Button(at, offVNum, onVNum, ButtonKind.Decoy);
+
         public ISwitch Switch(Spot at, short offVNum, short onVNum)
         {
             var handle = new SwitchHandle(_buttons.Count + 1);

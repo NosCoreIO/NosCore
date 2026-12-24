@@ -71,6 +71,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null) =>
             Do(new TeleportRandomPlayersVerb(room, count, to, says));
 
+        public void BringEveryone(int fromRoom, int toRoom, Spot to) => Do(new BringEveryoneVerb(fromRoom, toRoom, to));
+
         // Runs on the room's own executor, from the packet of the player who stepped on the portal.
         public async Task<bool> CarryRoomAsync(PlayerComponentBundle player)
         {

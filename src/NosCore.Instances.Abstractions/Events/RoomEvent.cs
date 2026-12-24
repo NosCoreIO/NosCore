@@ -304,6 +304,13 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // Everyone still on their feet in the other room, with their pets and partners, comes to that cell of this one.
+        public RoomEvent BringEveryoneFrom(IRoom other, Spot to)
+        {
+            Run.BringEveryone(RoomHandle.Of(other).Key, _room.Key, to);
+            return this;
+        }
+
         // Every living monster of that kind in the room speaks the line.
         public RoomEvent SayAs(short vNum, Game18NConstString line)
         {

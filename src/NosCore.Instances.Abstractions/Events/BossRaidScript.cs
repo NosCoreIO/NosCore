@@ -40,41 +40,44 @@ namespace NosCore.Instances.Abstractions
 
         // Opens the way, telling the run a door has opened, once the room is cleared and every lever has been used,
         // whichever comes last.
-        protected static void Gate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, true, levers);
+        protected static void Gate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, [way], true, levers);
+
+        // The same for several ways that open together.
+        protected static void Gate(IRoom room, IPortal[] ways, params IButton[] levers) => Gate(room, ways, true, levers);
 
         // The same, opening the way without a word.
-        protected static void QuietGate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, way, false, levers);
+        protected static void QuietGate(IRoom room, IPortal way, params IButton[] levers) => Gate(room, [way], false, levers);
 
-        private static void Gate(IRoom room, IPortal way, bool announced, IButton[] levers)
+        private static void Gate(IRoom room, IPortal[] ways, bool announced, IButton[] levers)
         {
             room.OnCleared(cleared =>
             {
                 if (levers.All(cleared.WasUsed))
                 {
-                    Open(cleared, way, announced);
+                    Open(cleared, ways, announced);
                 }
             });
             foreach (var lever in levers)
             {
                 lever.OnUse(used =>
                 {
-                    if (used.WasCleared(room) && levers.All(used.WasUsed) && !used.IsOpen(way))
+                    if (used.WasCleared(room) && levers.All(used.WasUsed) && !ways.All(used.IsOpen))
                     {
-                        Open(used, way, announced);
+                        Open(used, ways, announced);
                     }
                 });
             }
         }
 
-        private static void Open(RoomEvent at, IPortal way, bool announced)
+        private static void Open(RoomEvent at, IPortal[] ways, bool announced)
         {
             if (announced)
             {
-                at.OpenDoor(way);
+                at.OpenDoor(ways);
             }
             else
             {
-                at.Unlock(way);
+                at.Unlock(ways);
             }
         }
 

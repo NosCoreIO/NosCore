@@ -27,4 +27,6 @@ public sealed record SpawnWayOutVerb(int Room, Spot At);
 
 public sealed record TeleportVerb(int Room, Spot From, short Radius, Spot To);
 
+public sealed record BringEveryoneVerb(int FromRoom, int ToRoom, Spot To);
+
 public sealed record TeleportRandomPlayersVerb(int Room, short Count, Spot To, Game18NConstString? Says);
