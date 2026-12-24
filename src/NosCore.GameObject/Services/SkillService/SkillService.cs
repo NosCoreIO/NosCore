@@ -115,7 +115,13 @@ namespace NosCore.GameObject.Services.SkillService
                          .ToList())
             {
                 character.Skills.TryRemove(entry.Key, out _);
-                character.PendingResets.Remove(entry.Value.Skill.CastId);
+                // A class skill can share the cast id, and its own timer keeps running.
+                var castId = entry.Value.Skill.CastId;
+                if (entry.Value.LastUse is { } used
+                    && !character.Skills.Values.Any(s => s.Skill?.CastId == castId && s.LastUse > used))
+                {
+                    character.PendingResets.Remove(castId);
+                }
             }
         }
 

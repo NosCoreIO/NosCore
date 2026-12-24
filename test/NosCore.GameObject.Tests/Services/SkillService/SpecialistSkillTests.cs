@@ -173,18 +173,26 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         [TestMethod]
-        public async Task RemovingTheCardDropsTheTimersOfItsSkillsOnly()
+        [DataRow(false, DisplayName = "The timer of a specialist skill goes with it")]
+        [DataRow(true, DisplayName = "The timer of a class skill used since on the same cast id stays")]
+        public async Task RemovingTheCardDropsTheTimersOfItsSkillsOnly(bool classSkillUsedSince)
         {
-            var ready = NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0);
+            var used = NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0);
             await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 99);
-            var cast = _session.Character.Skills[901].Skill.CastId;
-            var other = (short)(cast + 100);
-            _session.Character.PendingResets[cast] = ready;
-            _session.Character.PendingResets[other] = ready;
+            var specialist = _session.Character.Skills[901];
+            specialist.LastUse = used;
+            var castId = specialist.Skill.CastId;
+            _session.Character.Skills[1] = new CharacterSkill
+            {
+                SkillVNum = 1,
+                Skill = new SkillDto { SkillVNum = 1, Class = 1, CastId = castId },
+                LastUse = classSkillUsedSince ? used.Plus(NodaTime.Duration.FromSeconds(1)) : null
+            };
+            _session.Character.PendingResets[castId] = used.Plus(NodaTime.Duration.FromMinutes(1));
 
             await _service.UnloadSpecialistSkillsAsync(_session.Character);
 
-            CollectionAssert.AreEqual(new long[] { other }, _session.Character.PendingResets.Keys.ToArray());
+            Assert.AreEqual(classSkillUsedSince, _session.Character.PendingResets.ContainsKey(castId));
         }
 
         [TestMethod]
