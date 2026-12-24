@@ -274,6 +274,9 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Assert.IsTrue(GameEvents.Invocations.Select(i => i.Arguments[0]).OfType<GameObject.Messaging.Events.QuestCompletedEvent>()
                 .Any(e => e.Quest.QuestId == questId));
 
+        private void TheYellowLineShouldBe_(Game18NConstString line) =>
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, line), Session.LastPackets.OfType<SayiPacket>().Single());
+
         [TestMethod]
         public async Task AQuestThatPaysARewardWaitsForItsClaim()
         {
@@ -793,6 +796,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(AddingHighLevelQuest)
                 .Then(QuestShouldNotBeAdded)
                 .And(AddResultShouldBeFalse)
+                .And(TheYellowLineShouldBe_, Game18NConstString.LevelTooLowToContinue)
                 .ExecuteAsync();
         }
 
@@ -803,6 +807,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(AddingLowLevelQuest)
                 .Then(QuestShouldNotBeAdded)
                 .And(AddResultShouldBeFalse)
+                .And(TheYellowLineShouldBe_, Game18NConstString.LevelTooHigh)
                 .ExecuteAsync();
         }
 
