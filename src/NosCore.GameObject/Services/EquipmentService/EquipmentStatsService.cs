@@ -7,6 +7,7 @@
 using NosCore.GameObject.Services.InventoryService;
 using System;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Dto;
@@ -269,6 +270,7 @@ public sealed class EquipmentStatsService(
             .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
             .Concat(titleBCards)
             .Concat(Slots.Select(slot => Worn(worn, slot)).OfType<WearableInstance>().SelectMany(runeEffects.GetEffects))
+            .Concat((character.BuffState()?.Values ?? []).SelectMany(buff => buff.BCards))
             .ToList();
         int Points(BCardEffect increase, BCardEffect decrease) =>
             effects.Where(b => b.Effect() == increase).Sum(b => b.FirstData)

@@ -303,6 +303,26 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)5372, 6, 387)]
+        [DataRow((short)9824, 5, 4002)]
+        [DataRow((short)5837, 14, 663)]
+        [DataRow((short)9776, 27, 1444)]
+        [DataRow((short)13245, 36, 4183)]
+        [DataRow((short)13580, 45, 4252)]
+        [DataRow((short)13780, 55, 4333)]
+        [DataRow((short)13872, 57, 4445)]
+        public async Task ItemParser_SpecialistWingsGrantTheirDesignsCard(short vnum, int design, int card)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, indexType: 1, indexSubType: 4, data: $"650\t0\t{design}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(design, _savedItems.Single().EffectValue);
+            Assert.AreEqual(card, _savedBCards.Single(b => b.ItemVNum == vnum).SecondData);
+        }
+
+        [TestMethod]
         [DataRow((short)1285)]
         [DataRow((short)1499)]
         [DataRow((short)5210)]
