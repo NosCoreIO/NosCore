@@ -556,7 +556,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await new Spec("A second daily message on the same day is refused")
                 .Given(TheSessionHasWrittenItsDailyMessageToday)
                 .WhenAsync(TheSessionWritesTheDailyMessage_, "hello")
-                .Then(TheSessionShouldBeTold_, Game18NConstString.OnlyOncePerDay)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.QuotePublished)
                 .And(NothingShouldBeStored)
                 .And(TheDailyMessageShouldBeRewarded_Times, 0)
                 .ExecuteAsync();

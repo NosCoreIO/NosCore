@@ -133,6 +133,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ACompletedMissionIsAHistoryLineAndAnAchievementIsNot()
+        {
+            await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.DailyMessage, 2, null);
+            await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.Raid, 2, MotherCuby);
+
+            var (type, arguments) = _logs.Single();
+            Assert.AreEqual(FamilyLogType.MissionCompleted, type);
+            CollectionAssert.AreEqual(new object[] { MotherCubyRaids }, arguments);
+        }
+
+        [TestMethod]
         public async Task FillingTheBarLevelsTheFamilyUp()
         {
             var bar = (int)_curve.GetFamilyExperience(1);

@@ -136,6 +136,14 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task TheMapSeesTheNewFamilyLevelOnTheTag()
+        {
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, ReachedFamilyLevel = 2 });
+
+            Assert.AreEqual(_member.Character.VisualId, _bystander.LastPackets.OfType<GidxPacket>().Single().VisualId);
+        }
+
+        [TestMethod]
         public async Task EveryMemberHearsWhichAchievementWasUnlocked()
         {
             _family.Quests =

@@ -83,13 +83,14 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 await SendUnlockedAchievementsAsync(session, family, data.CompletedQuestIds);
             }
 
-            if (!data.CharacterIds.Contains(character.CharacterId))
+            var membershipChanged = data.CharacterIds.Contains(character.CharacterId);
+            if (!membershipChanged && data.ReachedFamilyLevel == null)
             {
                 return;
             }
 
             // The history change that came with the join reached this session before it had the family.
-            if (character.Family != null)
+            if (membershipChanged && character.Family != null)
             {
                 await session.SendPacketAsync(new FhisStcPacket());
             }

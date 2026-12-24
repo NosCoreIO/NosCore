@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.HeroExperienceService;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -77,6 +78,18 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(TheCharacterEarns_Experience, 1L)
                 .Then(NoFamilyShouldBeTold)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberWhoGainsAChampionLevelTellsTheFamily()
+        {
+            TheCharacterIsInAFamily();
+            _session.Character.HeroLevel = 9;
+
+            await _service.AddExperienceAsync(_session.Character, 0, 0, new HeroExperienceService().GetHeroExperience(9), 0, 0);
+
+            var name = _session.Character.Name;
+            _contribution.Verify(s => s.ChampionLevelledUpAsync(FamilyId, name, 9, 10), Times.Once);
         }
 
         private void TheCharacterIsInAFamily() =>

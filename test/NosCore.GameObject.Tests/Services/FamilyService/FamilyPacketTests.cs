@@ -16,6 +16,7 @@ using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Family = NosCore.GameObject.Services.FamilyService.Family;
@@ -191,7 +192,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 FamilyRank = null,
                 FamilyName = null,
                 FamilyLevel = 0,
-                FamilyIcons = [0, 0, 0],
+                FamilyIcons = [],
             }, _session.Character.GenerateGidx());
         }
 
@@ -208,6 +209,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     Assert.IsFalse(tag.Contains(' '), $"{authority} in {language} splits the tag: {tag}");
                 }
             }
+        }
+
+        [TestMethod]
+        [DataRow(FamilyLogType.MissionCompleted, Packets.Enumerations.FamilyLogType.MissionCompleted)]
+        [DataRow(FamilyLogType.ChampionLevelUp, Packets.Enumerations.FamilyLogType.ChampionLevelUp)]
+        [DataRow(FamilyLogType.DailyMessage, Packets.Enumerations.FamilyLogType.DailyMessage)]
+        public void AHistoryEntryGoesOutWithTheTypeTheClientKnows(FamilyLogType stored, Packets.Enumerations.FamilyLogType sent)
+        {
+            var now = World.Clock.GetCurrentInstant();
+
+            Assert.AreEqual(sent, new[] { new FamilyLogDto { FamilyLogType = stored, Timestamp = now } }.GenerateGhis(now).Entries.NotNull().Single().NotNull().Type);
         }
 
         [TestMethod]

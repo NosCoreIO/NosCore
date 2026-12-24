@@ -328,7 +328,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (await familyLogService.HasWrittenDailyMessageTodayAsync(family.FamilyId, session.Character.Name))
             {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OnlyOncePerDay));
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.QuotePublished));
                 return;
             }
 

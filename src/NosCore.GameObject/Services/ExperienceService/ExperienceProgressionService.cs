@@ -52,6 +52,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             long spXpDelta, int fairyXpDelta)
         {
             var previousLevel = player.Level;
+            var previousHeroLevel = player.HeroLevel;
             var leveledUp = false;
             var jobLeveledUp = false;
             var heroLeveledUp = false;
@@ -228,6 +229,11 @@ namespace NosCore.GameObject.Services.ExperienceService
                 {
                     await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
                         player.HasFamilyExperienceBooster);
+                }
+
+                if (heroLeveledUp && player.Family is { } championFamily)
+                {
+                    await familyContributionService.ChampionLevelledUpAsync(championFamily.FamilyId, player.Name, previousHeroLevel, player.HeroLevel);
                 }
 
                 if (jobLeveledUp)
