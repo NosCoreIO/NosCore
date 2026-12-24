@@ -128,10 +128,11 @@ namespace NosCore.GameObject.Services.SkillService
                 : skills.Where(s => s.Class == (byte)character.Class);
 
         // Cast ids are numbered per class, so a skill of another class left behind would answer to the same cast.
+        // The opening story gives an adventurer skills ahead of their job level.
         private void ForgetUnlearnableSkills(PlayerComponentBundle character)
         {
             var keep = Learnable(character)
-                .Where(skill => skill.LevelMinimum <= character.JobLevel)
+                .Where(skill => skill.IsAdventurerSkill || skill.LevelMinimum <= character.JobLevel)
                 .Select(skill => skill.SkillVNum)
                 .ToHashSet();
             foreach (var stale in character.Skills.Values

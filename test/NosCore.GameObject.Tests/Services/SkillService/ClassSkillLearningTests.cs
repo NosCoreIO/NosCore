@@ -45,6 +45,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             // the Adventurer's skills, flagged by the parser
             new SkillDto { SkillVNum = 200, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 0, SkillType = 1 },
             new SkillDto { SkillVNum = 201, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 1, SkillType = 1 },
+            new SkillDto { SkillVNum = 204, IsAdventurerSkill = true, Class = 0, LevelMinimum = 90, CastId = 4, SkillType = 1 },
             new SkillDto { SkillVNum = 208, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 8, SkillType = 1 },
             new SkillDto { SkillVNum = 210, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 9, SkillType = 1 },
             // 209 is the Adventurer's Capture: class 0, cast id 16, LevelMinimum 1 in Skill.dat.
@@ -216,6 +217,23 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         // Passives are bought, not tied to a class, so neither a class change nor a login drops them.
+        [TestMethod]
+        public async Task AnAdventurerKeepsASkillTheStoryGaveAheadOfItsJobLevel()
+        {
+            _session.Character.Class = CharacterClassType.Adventurer;
+            _session.Character.JobLevel = 1;
+            _dao.Rows.Add(new CharacterSkillDto
+            {
+                Id = Guid.NewGuid(),
+                CharacterId = _session.Character.VisualId,
+                SkillVNum = 204
+            });
+
+            await _service.LoadSkill(_session.Character);
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(204));
+        }
+
         [TestMethod]
         public async Task APassiveIsKept()
         {

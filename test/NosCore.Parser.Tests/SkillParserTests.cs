@@ -261,6 +261,23 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(15, skill.LevelMinimum);
         }
 
+        [TestMethod]
+        public async Task AnAdventurerSkillTaughtLaterThanTheFileSaysHasTheLevelItIsTaughtAt()
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: 207, castId: 7, classType: 0, levelMinimum: 12));
+
+            Assert.IsTrue(skill.IsAdventurerSkill);
+            Assert.AreEqual(14, skill.LevelMinimum);
+        }
+
+        [TestMethod]
+        public async Task TheUpgradeTheStoryGivesIsAnAdventurerSkill()
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: 301, castId: 0, classType: 0, levelMinimum: 10));
+
+            Assert.IsTrue(skill.IsAdventurerSkill);
+        }
+
         // An empty CELL is the overwhelming majority - 1890 of the 1958 skills - and has to come
         // out as nothing rather than as a pattern of zero-zero cells.
         [TestMethod]

@@ -2559,6 +2559,9 @@ As a martial artist with the Draconic Fist card (`$CreateItem 4486`), transforme
 - [ ] As an Adventurer at job level 7, kill monsters until job level 8: "You've learned a new skill" is
       written in yellow in the chat and across the screen, the skill appears under Skill Info and the
       quick bar is redrawn
+- [ ] An Adventurer learns 203 at job level 5, 210 at 6, 204 at 8, 206 at 12, 205 at 13, 207 at 14 and 208 at 15
+- [ ] Play the opening story until it gives the upgrade of the first attack (301), then **relog**: Skill Info
+      still shows it
 - [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job level 9:
       no skill is learned and the chat says nothing about one. Taunting Shot (230) is now sold by the skill
       teacher

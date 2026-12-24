@@ -37,10 +37,19 @@ namespace NosCore.Parser.Parsers
         // The Adventurer's skills cannot be told apart by class: Skill.dat files them under class 0
         // with every emote, course, shop action and passive. 209 is Capture, the pet catcher every
         // new character gets. 211 and 212 are excluded on purpose: the file calls them "Ultra Super
-        // Cheating Skill" and "Admin Cheating Skill". 300 to 306 look like upgraded forms of 200 to
-        // 206 but carry the same cast ids, and nothing in the files says how one replaces the other,
-        // so they stay out.
-        private static readonly HashSet<short> AdventurerSkills = [200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210];
+        // Cheating Skill" and "Admin Cheating Skill". 300 to 306 are upgrades of the
+        // others; 301 is the only one a player gets, from the opening story.
+        private static readonly HashSet<short> AdventurerSkills = [200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 301];
+
+        // The job levels the game teaches these at, one skill each: later than the level the file asks for.
+        private static readonly Dictionary<short, byte> TaughtAtJobLevel = new()
+        {
+            [203] = 5,
+            [210] = 6,
+            [205] = 13,
+            [207] = 14,
+            [208] = 15,
+        };
 
         private const short HuntingFalconAttack = 1249;
         private const short Meditation = 1096;
@@ -226,6 +235,7 @@ namespace NosCore.Parser.Parsers
             {
                 skill.ItemVNum = SkillReagents.BySkillVNum.GetValueOrDefault(skill.SkillVNum, skill.ItemVNum);
                 skill.IsAdventurerSkill = AdventurerSkills.Contains(skill.SkillVNum);
+                skill.LevelMinimum = TaughtAtJobLevel.GetValueOrDefault(skill.SkillVNum, skill.LevelMinimum);
                 skill.HoldsPose = skill.SkillVNum == GrowthShield;
                 skill.Trigger = skill.SkillVNum switch
                 {
