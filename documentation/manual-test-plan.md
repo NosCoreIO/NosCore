@@ -493,6 +493,8 @@ same damage means only one of the two is being read.
 - [ ] After a re-parse, fight in Heaven's Gate, Hell's Gate, the ruins behind them and Celestial Lagoon:
       about one kill in twenty leaves the diary the quests of that side ask for (5880, 5881, 5866 or 5872),
       and gems (2446) fall now and then
+- [ ] After a re-parse, walk from Heaven's Gate (map 229) into the ruins: you arrive on map 2600, whose way back leads
+      to Heaven's Gate again. The other ways into the ruins, on maps 232, 233 and 236, lead to 2601, 2603 and 2604
 - [ ] After a re-parse, kill Crazed and Brainwashed Crusaders (2566, 2567) on Ancelloan's Will: Prayer Notes
       (5864) and Rosary Beads (5865) fall now and then, about one kill in twenty each, and quest 6113
       takes ten of each
@@ -4846,6 +4848,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Use a Wing of Return (Desert) (`$CreateItem 2384`) in NosVille: it says it cannot be used here.
       In the desert (around Mortaz Desert Port) it asks the same question and lands you on the
       desert's place of revival, and the Amulet of Return brings you back from an Act 5 map
+- [ ] After a re-parse, use a Wing of Return in Cylloan (map 228): you stay in Cylloan. Fall on map 2553, off the
+      desert, and decline the revival: you wake up in the desert's place of revival, not in NosVille
 - [ ] Use Fafnir's Bugle (`$CreateItem 2611`) away from the village: it behaves like a Wing of
       Return but stays in the inventory afterwards
 

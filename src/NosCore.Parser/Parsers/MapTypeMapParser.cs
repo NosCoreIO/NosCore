@@ -22,6 +22,7 @@ namespace NosCore.Parser.Parsers
         public async Task InsertMapTypeMapsAsync()
         {
             var maptypemaps = new List<MapTypeMapDto>();
+            var typed = new HashSet<(short, MapTypeType)>();
             var mapTypeId = MapTypeType.Act1;
             var mapsdb = await mapDao.LoadAllAsync();
             var maptypemapdb = await mapTypeMapDao.LoadAllAsync();
@@ -69,9 +70,9 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.Act42;
                     objectset = true;
                 }
-                else if ((i > 169) && (i < 205))
+                else if (((i > 169) && (i < 205)) || i is 2536 or 2553 or 2556 or 2567 or 2587 or 2590)
                 {
-                    // "act5.1"
+                    // "act5.1", with the caves and paths that open off the desert
                     mapTypeId = MapTypeType.Act51;
                     objectset = true;
                 }
@@ -81,12 +82,12 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.Act52;
                     objectset = true;
                 }
-                else if (((i > 228) && (i < 238)) || i is 2600 or 2601 or 2603 or 2604)
+                else if (((i > 227) && (i < 241)) || i is 2600 or 2601 or 2603 or 2604)
                 {
                     mapTypeId = MapTypeType.Act61;
                     objectset = true;
                 }
-                else if (((i > 239) && (i < 251)) || (i == 299))
+                else if (((i > 240) && (i < 251)) || (i == 299))
                 {
                     // "act6.2"
                     mapTypeId = MapTypeType.Act62;
@@ -197,11 +198,11 @@ namespace NosCore.Parser.Parsers
                 }
 
                 // Heaven's Gate and Hell's Gate, with the ruins behind them, are Act 6.1 maps whose monsters also drop their side's loot.
-                if (i is > 228 and < 233 or 2600 or 2601)
+                if (i is > 228 and < 233 or 237 or 238 or 2600 or 2601)
                 {
                     Add(i, MapTypeType.Act61A);
                 }
-                else if (i is > 232 and < 237 or 2603 or 2604)
+                else if (i is > 232 and < 237 or 239 or 240 or 2603 or 2604)
                 {
                     Add(i, MapTypeType.Act61D);
                 }
@@ -217,11 +218,18 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            var stale = maptypemapdb.Where(s => !typed.Contains((s.MapId, s.MapTypeId))).Select(s => s.MapTypeMapId).ToList();
+            if (stale.Count > 0)
+            {
+                await mapTypeMapDao.TryDeleteAsync(stale).OrThrowAsync();
+            }
+
             IEnumerable<MapTypeMapDto> mapDtos = maptypemaps;
             await mapTypeMapDao.TryInsertOrUpdateAsync(mapDtos).OrThrowAsync();
 
             void Add(int mapId, MapTypeType type)
             {
+                typed.Add(((short)mapId, type));
                 if (mapsdb.Any(s => s.MapId == mapId)
                     && !maptypemapdb.Any(s => s.MapId == mapId && s.MapTypeId == type))
                 {

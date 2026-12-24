@@ -158,6 +158,8 @@ namespace NosCore.Parser.Parsers
             }
 
             var grids = SharedGrids(packets, maps);
+            var lastShown = new Dictionary<(short, short, short, short), int>();
+            var shown = 0;
             foreach (var packet in packets)
             {
                 if (ShownMaps.Follow(packet, ref map))
@@ -182,6 +184,7 @@ namespace NosCore.Parser.Parsers
                     DestinationY = -1,
                     IsDisabled = false
                 };
+                lastShown[Way(portal)] = shown++;
 
                 if (_listPortals1.Any(s =>
                         (s.SourceMapId == map) && (s.SourceX == portal.SourceX) && (s.SourceY == portal.SourceY)
@@ -216,7 +219,10 @@ namespace NosCore.Parser.Parsers
                 _listPortals2.Add(portal);
             }
 
-            portals.AddRange(_listPortals2);
+            // A cell leads to one place: when the game moved it, such as the way from Heaven's Gate to its ruins, the
+            // last visit shows where it leads now.
+            portals.AddRange(_listPortals2.GroupBy(p => (p.SourceMapId, p.SourceX, p.SourceY))
+                .Select(sameCell => sameCell.MaxBy(p => lastShown[Way(p)])).OfType<PortalDto>());
             portals = portals.DistinctBy(Way).ToList();
 
             // A stored portal this import no longer yields is removed, such as one stored before its destination had a
