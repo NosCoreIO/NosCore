@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using NosCore.Algorithm.BankService;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -49,6 +50,19 @@ public static class PlayerGoldExtensions
             }
         });
         return added;
+    }
+
+    // Adds what fits under the most a player may carry and returns it. In one step, because what a bazaar sale or a
+    // warehouse brings is added while the map plays on.
+    public static long EarnGold(this PlayerComponentBundle player, long gold, long maxGold)
+    {
+        var earned = 0L;
+        player.Update((ref GoldComponent purse) =>
+        {
+            earned = Math.Clamp(maxGold - purse.Gold, 0, Math.Max(0, gold));
+            purse = purse with { Gold = purse.Gold + earned };
+        });
+        return earned;
     }
 
     // For callers that send their packets as one batch.

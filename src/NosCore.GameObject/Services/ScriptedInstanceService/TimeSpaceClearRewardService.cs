@@ -43,14 +43,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public async Task PayGoldAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled)
         {
-            var amount = definition.GoldFor(monstersKilled);
-            var gold = Math.Min(amount, Math.Max(0, worldConfiguration.Value.MaxGoldAmount - character.Gold));
+            var gold = character.EarnGold(definition.GoldFor(monstersKilled), worldConfiguration.Value.MaxGoldAmount);
             if (gold <= 0)
             {
                 return;
             }
 
-            character.Gold += gold;
             await character.SendPacketAsync(character.GenerateGold());
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
                 Game18NConstString.RewardForCompletion, 4, gold));

@@ -27,8 +27,7 @@ public class QuestGoldService(IMonsterGoldService monsterGoldService, IRandomPro
 
     public async Task<long> PayAsync(PlayerComponentBundle character, long amount)
     {
-        var gold = Math.Min(amount, Math.Max(0, worldConfiguration.Value.MaxGoldAmount - character.Gold));
-        character.Gold += gold;
+        var gold = character.EarnGold(amount, worldConfiguration.Value.MaxGoldAmount);
         await character.SendPacketAsync(character.GenerateGold());
         return gold;
     }
