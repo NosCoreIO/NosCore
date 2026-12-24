@@ -1998,6 +1998,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       line in the same colour says its side effects have started.
 - [ ] `$Buff 965` (Fog of Fear, 30 seconds, side effect after 29.9) at full HP: when the icon goes, the HP is down
       to 1 every time, and the chat says the side effects have started before it says the effect is lost.
+- [ ] Cast Power of the Volcano (Volcano specialist, card 512), wait for its cooldown and cast it again: the
+      fairy's percentage stays 10 higher throughout, and the second cast adds no line to the chat.
 
 ### Debuff resistance
 

@@ -141,8 +141,28 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     // A card applied again while it still runs keeps pulsing on the rhythm it started with.
     private static BuffInstance Refresh(BuffInstance current, BuffInstance applied, Instant now) =>
         current.ExpiresAt > now && !current.Static
-            ? applied with { StartedAt = current.StartedAt, PulsedUntil = current.PulsedUntil, AuraPulsedUntil = current.AuraPulsedUntil }
+            ? KeepStartedSideEffects(current, applied) with
+            {
+                StartedAt = current.StartedAt, PulsedUntil = current.PulsedUntil, AuraPulsedUntil = current.AuraPulsedUntil,
+            }
             : applied;
+
+    // The lasting side effects of a good card run on when it is applied again. A one-off amount waits its time once more.
+    private static BuffInstance KeepStartedSideEffects(BuffInstance current, BuffInstance applied)
+    {
+        if (applied.BuffType != BuffType.Good)
+        {
+            return applied;
+        }
+
+        var kept = applied.PendingSideEffects
+            .Where(b => (b.ThirdData > 0 || !BCardVitals.TryGet(b.Effect(), out _))
+                && current.BCards.Any(c => c.IsSideEffect && c.Effect() == b.Effect()))
+            .ToList();
+        return kept.Count == 0
+            ? applied
+            : applied with { BCards = [.. applied.BCards, .. kept], PendingSideEffects = applied.PendingSideEffects.Except(kept).ToArray() };
+    }
 
     public async Task ApplyPermanentAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards)
     {
