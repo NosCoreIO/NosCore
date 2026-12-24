@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
@@ -79,6 +80,34 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        [DataRow(CharacterClassType.Adventurer, GenderType.Male, Game18NConstString.CantUseItem)]
+        [DataRow(CharacterClassType.Swordsman, GenderType.Female, Game18NConstString.NotCorrectGenderForItem)]
+        public async Task AWaxTheCharacterCannotWearIsRefused(CharacterClassType characterClass, GenderType gender, Game18NConstString line)
+        {
+            await new Spec("A male wax no adventurer may use tells an adventurer or a woman why and stays in the bag")
+                .Given(AMaleWaxForEveryClassButAdventurer)
+                .And(TheCharacterIsA_, characterClass, gender)
+                .And(CharacterHairStyleIs_, HairStyleType.HairStyleB)
+                .WhenAsync(UsingTheItem)
+                .Then(HairStyleShouldBe_, HairStyleType.HairStyleB)
+                .And(ItemStackCountShouldBe_, (short)1)
+                .And(TheyAreTold_, line)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWaxTheCharacterFitsIsApplied()
+        {
+            await new Spec("A male swordsman uses a male wax no adventurer may use")
+                .Given(AMaleWaxForEveryClassButAdventurer)
+                .And(TheCharacterIsA_, CharacterClassType.Swordsman, GenderType.Male)
+                .WhenAsync(UsingTheItem)
+                .Then(HairStyleShouldBe_, (HairStyleType)2)
+                .And(ItemStackCountShouldBe_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PetFoodSharingTheEffectNumberLeavesTheHairAlone()
         {
             await new Spec("A pet item whose effect number matches the hair style keeps the hair and the item")
@@ -104,6 +133,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void ItemInInventoryWithEffect_Value_(ItemEffectType effect, int value) =>
             ItemOfType_InInventoryWithEffect_Value_(ItemType.Magical, effect, value);
+
+        private void AMaleWaxForEveryClassButAdventurer()
+        {
+            ItemInInventoryWithEffect_Value_(ItemEffectType.ApplyHairStyle, 2);
+            _item.ItemInstance.Item.Class = 0b11110;
+            _item.ItemInstance.Item.Sex = 1;
+        }
+
+        private void TheCharacterIsA_(CharacterClassType characterClass, GenderType gender)
+        {
+            _session.Character.Class = characterClass;
+            _session.Character.Gender = gender;
+        }
+
+        private void TheyAreTold_(Game18NConstString line) =>
+            Assert.AreEqual(line, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
 
         private void ItemOfType_InInventoryWithEffect_Value_(ItemType type, ItemEffectType effect, int value)
         {
