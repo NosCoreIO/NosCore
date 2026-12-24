@@ -35,6 +35,9 @@ public class MapWorld : IDisposable
     private readonly IClock _clock;
     private readonly long _order = Interlocked.Increment(ref _lastOrder);
     private readonly ConcurrentDictionary<Entity, (EntityLocation Location, long At)> _forwards = new();
+
+    // Held weakly: the bundles still in use keep the location, and with it who the player was.
+    private readonly ConcurrentDictionary<Entity, WeakReference<EntityLocation>> _departed = new();
     private readonly MapExecutor? _executor;
     private bool _disposed;
 
@@ -202,6 +205,11 @@ public class MapWorld : IDisposable
 
             if (MovedTo(entity, tried) is not { } moved)
             {
+                if (world.TryReadDeparted<T>(current) is { } identity)
+                {
+                    return read(in identity);
+                }
+
                 throw new InvalidOperationException($"{typeof(T).Name} missing on entity {entity}");
             }
 
@@ -334,11 +342,44 @@ public class MapWorld : IDisposable
                 return false;
             }
 
+            ForgetUnusedDeparted();
+            RememberDeparted(entity);
             _world.Destroy(entity);
             ClearRows(keepLive: true);
             return true;
         }
     }
+
+    // Work that waited for something may still name a player who left meanwhile. Who they were never changes, so
+    // that stays readable; anything that does change, such as their gold, is refused as before.
+    private void RememberDeparted(Entity entity)
+    {
+        if (!_world.Has<EntityLocationComponent>(entity)
+            || _world.Get<EntityLocationComponent>(entity).Location is not { } location
+            || location.Current.Entity != entity || location.Current.World != this)
+        {
+            return;
+        }
+
+        location.Departed = new DepartedIdentity(Here<EntityIdentityComponent>(entity), Here<NameComponent>(entity), Here<PlayerComponent>(entity));
+        _departed[entity] = new WeakReference<EntityLocation>(location);
+    }
+
+    private void ForgetUnusedDeparted()
+    {
+        foreach (var (left, reference) in _departed)
+        {
+            if (!reference.TryGetTarget(out _))
+            {
+                _departed.TryRemove(left, out _);
+            }
+        }
+    }
+
+    private T? Here<T>(Entity entity) where T : struct => _world.Has<T>(entity) ? _world.Get<T>(entity) : null;
+
+    private T? TryReadDeparted<T>(Entity entity) where T : struct =>
+        _departed.TryGetValue(entity, out var reference) && reference.TryGetTarget(out var location) ? location.Departed?.Get<T>() : null;
 
     // Arch moves the last row into a removed one but leaves the old copy behind the chunk's count,
     // and a disposed world keeps all its rows; either way a player who left would keep their
@@ -387,6 +428,7 @@ public class MapWorld : IDisposable
                     return;
                 }
 
+                _world.Query(new QueryDescription().WithAll<EntityLocationComponent>(), RememberDeparted);
                 _disposed = true;
                 ClearRows(keepLive: false);
                 _world.Dispose();

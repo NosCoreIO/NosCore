@@ -255,6 +255,22 @@ namespace NosCore.PacketHandlers.Tests.Family
             Assert.AreEqual(times, _other.LastPackets.OfType<Dlgi2Packet>().Count());
 
         [TestMethod]
+        public async Task JoiningIsAnnouncedWhenTheInviterLeavesMeanwhile()
+        {
+            await InviteAsync(_head, _other.Character.Name);
+            _familyService.Setup(s => s.AddMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()))
+                .Returns(async () =>
+                {
+                    await _head.ClearPlayerEntityAsync();
+                    return FamilyMemberAddition.Added;
+                });
+
+            await AnswerAsync(FamilyInviteAnswerType.Accept);
+
+            Assert.AreEqual(_otherName, ((FamilyChangedData)_published.Single()).JoinedCharacterName);
+        }
+
+        [TestMethod]
         public async Task AcceptingAnInvitationJoinsTheFamily()
         {
             await InviteAsync(_head, _other.Character.Name);
