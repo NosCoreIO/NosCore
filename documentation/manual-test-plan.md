@@ -3383,7 +3383,7 @@ The partner holders are the box items of subtype 6 with effect 0, such as 4801.
       partner, select the partner and use 4801 on it, then confirm: the card leaves the partner
 - [ ] Hover the filled holder in the bag: its tooltip names the card, its three skills with their
       ranks (A, D, and the unlearned one) and the card's upgrade and points
-- [ ] Double-click the filled holder: the card is back in the bag; put it on the partner and open its
+- [ ] Double-click the filled holder and confirm: the card is back in the bag; put it on the partner and open its
       page in the character window: the same ranks and agility as before
 
 ### Fairy Bead
@@ -4756,14 +4756,15 @@ Bushi Scarecrow (2478) work the same way.
 
 `$CreateItem 4801` gives the holder; have a partner in the team wearing a partner specialist card.
 
-- [ ] Click the partner, double-click the holder and confirm: "Do you want to put the Specialist Card in the Card
-      Holder?" shows; confirm it and "You have placed the Specialist Card in the Card Holder." shows, and the
+- [ ] Click the partner, double-click the holder and confirm: "Do you want to put the Specialist Partner Card into a
+      Card Holder?" shows; confirm it and "You have put the Specialist Partner Card into a Card Holder." shows, and the
       partner's equipment page no longer shows the card
 - [ ] With the partner transformed, the holder answers "You cannot put Specialist Cards in the Card Holder while
       the transformation is in progress." and the card stays
 - [ ] With no partner selected, or a partner without a card: "No Specialist Card equipped."
-- [ ] Double-click the filled holder: the card is back in the bag with its level and upgrade, the holder is gone
-      and "The Specialist Card has been removed from the Card Holder." shows
+- [ ] Double-click the filled holder and confirm "Do you want to remove the Specialist Partner Card from the Card
+      Holder?": the card is back in the bag with its level and upgrade, the holder is gone and "You took the Specialist
+      Partner Card out of the Card Holder." shows
 
 ### Partner specialist side effect
 

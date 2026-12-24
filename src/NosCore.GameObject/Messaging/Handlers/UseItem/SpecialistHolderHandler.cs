@@ -54,6 +54,16 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            if (forPartner && evt.Packet.Mode == 0)
+            {
+                await character.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = character.GenerateUseItem(source.Type.ToPocketType(), source.Slot, 1, 0),
+                    Question = Game18NConstString.AskRemoveSpecialistFromHolder
+                });
+                return;
+            }
+
             var inventory = character.Inventory;
             var card = specialistHolderService.TakeOut(holder);
             if (!inventoryService.HasRoomFor(character, card))
@@ -81,7 +91,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await session.SendPacketAsync(inventory.LoadBySlotAndType(source.Slot, source.Type)
                 .GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
-            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistOutOfHolder));
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, forPartner
+                ? Game18NConstString.SpecialistPartnerCardOutOfHolder
+                : Game18NConstString.SpecialistOutOfHolder));
         }
 
         private async Task StorePartnerCardAsync(ItemUsedEvent evt, BoxInstance holder)
@@ -124,7 +136,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                         Mode = 1,
                         Parameter = 0
                     },
-                    Question = Game18NConstString.AskPutSpecialistInHolder
+                    Question = Game18NConstString.AskPutSpecialistIntoHolder
                 });
                 return;
             }
@@ -137,7 +149,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             specialistHolderService.Store(card, holder);
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
-            await SendAsync(evt, Game18NConstString.SpecialistInTheHolder);
+            await SendAsync(evt, Game18NConstString.PutSpecialistIntoHolder);
         }
 
         private static Task SendNotEnoughSpaceAsync(ItemUsedEvent evt) => SendAsync(evt, Game18NConstString.NotEnoughSpace);

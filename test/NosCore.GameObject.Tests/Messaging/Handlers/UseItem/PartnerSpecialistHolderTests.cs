@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(TheHolderIsUsedOnThePartner_, (short)1)
                 .Then(TheHolderKeepsTheCard)
                 .And(ThePartnerWearsNoCard)
-                .And(ShouldReceiveMessage, Game18NConstString.SpecialistInTheHolder)
+                .And(ShouldReceiveMessage, Game18NConstString.PutSpecialistIntoHolder)
                 .ExecuteAsync();
         }
 
@@ -113,10 +113,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Given(APartnerWearingACard)
                 .And(AnEmptyHolder)
                 .AndAsync(TheHolderIsUsedOnThePartner_, (short)1)
-                .WhenAsync(TheHolderIsUsedOnThePartner_, (short)0)
+                .WhenAsync(TheHolderIsUsedOnThePartner_, (short)1)
                 .Then(TheCardIsInTheBag)
                 .And(TheHolderIsGone)
-                .And(ShouldReceiveMessage, Game18NConstString.SpecialistOutOfHolder)
+                .And(ShouldReceiveMessage, Game18NConstString.SpecialistPartnerCardOutOfHolder)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFilledHolderAsksBeforeGivingTheCardBack()
+        {
+            await new Spec("A filled partner holder asks before giving the card back")
+                .Given(APartnerWearingACard)
+                .And(AnEmptyHolder)
+                .AndAsync(TheHolderIsUsedOnThePartner_, (short)1)
+                .WhenAsync(TheHolderIsUsedOnThePartner_, (short)0)
+                .Then(TheQuestionIsAboutTakingTheCardOut)
+                .And(TheHolderKeepsTheCard)
                 .ExecuteAsync();
         }
 
@@ -163,10 +176,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheQuestionTargetsThePartner()
         {
             var question = GetLastPacket<QnaiPacket>().NotNull();
-            Assert.AreEqual(Game18NConstString.AskPutSpecialistInHolder, question.Question);
+            Assert.AreEqual(Game18NConstString.AskPutSpecialistIntoHolder, question.Question);
             var yes = (UseItemPacket)question.YesPacket.NotNull();
             Assert.AreEqual(_partner.MateTransportId, yes.VisualId);
             Assert.AreEqual(1, yes.Mode);
+        }
+
+        private void TheQuestionIsAboutTakingTheCardOut()
+        {
+            var question = GetLastPacket<QnaiPacket>().NotNull();
+            Assert.AreEqual(Game18NConstString.AskRemoveSpecialistFromHolder, question.Question);
+            Assert.AreEqual(1, ((UseItemPacket)question.YesPacket.NotNull()).Mode);
         }
 
         private SpecialistInstance? WornCard() =>
