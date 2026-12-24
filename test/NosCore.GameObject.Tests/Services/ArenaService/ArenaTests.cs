@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ArenaService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Tests.Shared;
@@ -66,6 +67,31 @@ namespace NosCore.GameObject.Tests.Services.ArenaService
         }
 
         [TestMethod]
+        [DataRow(ArenaType.Family, 1L, false, DisplayName = "the same family in the Family Arena")]
+        [DataRow(ArenaType.Family, 2L, true, DisplayName = "another family in the Family Arena")]
+        [DataRow(ArenaType.Individual, 1L, true, DisplayName = "the same family in the Individual Arena")]
+        public async Task AFamilyStandsTogetherOnlyInTheFamilyArena(ArenaType arena, long defendersFamily, bool expected)
+        {
+            await new Spec("Members of one family are on the same side in the Family Arena alone")
+                .Given(TheMapIsAnArena)
+                .And(ItIsThe_Arena, arena)
+                .And(_IsInFamily_, _attacker, 1L)
+                .And(_IsInFamily_, _defender, defendersFamily)
+                .Then(TheyShouldBeOpponents_, expected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayersWithoutAFamilyFightInTheFamilyArena()
+        {
+            await new Spec("Two players without a family are opponents in the Family Arena")
+                .Given(TheMapIsAnArena)
+                .And(ItIsThe_Arena, ArenaType.Family)
+                .Then(TheyShouldBeOpponents_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task NobodyFightsOnThePlatform()
         {
             await new Spec("A player standing on the merchants' platform can neither hit nor be hit")
@@ -100,6 +126,11 @@ namespace NosCore.GameObject.Tests.Services.ArenaService
         }
 
         private void TheMapIsAnArena() => _map.MapInstanceType = MapInstanceType.ArenaInstance;
+
+        private void ItIsThe_Arena(ArenaType arena) => _map.Map.Arena = arena;
+
+        private static void _IsInFamily_(ClientSession session, long familyId) =>
+            session.Character.Family = new Family { FamilyId = familyId };
 
         private void BothAreInTheSameGroup()
         {

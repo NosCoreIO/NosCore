@@ -41,7 +41,8 @@ namespace NosCore.GameObject.Services.ArenaService
             return cells.Count == 0 ? null : cells[random.Next(0, cells.Count)];
         }
 
-        // Players only ever fight each other inside an arena, and never a member of their own group.
+        // Players only ever fight each other inside an arena, and never a member of their own group or, in the
+        // Family Arena, of their own family.
         public static bool AreOpponents(PlayerComponentBundle attacker, PlayerComponentBundle defender)
         {
             if (attacker.CharacterId == defender.CharacterId) return false;
@@ -50,6 +51,12 @@ namespace NosCore.GameObject.Services.ArenaService
             if (defender.MapInstance?.MapInstanceId != mapInstance.MapInstanceId) return false;
             if (attacker.Group.Count > 1
                 && attacker.Group.ContainsKey(new Tuple<VisualType, long>(VisualType.Player, defender.VisualId)))
+            {
+                return false;
+            }
+
+            if (mapInstance.Map.Arena == ArenaType.Family && attacker.Family is { } family
+                && defender.Family?.FamilyId == family.FamilyId)
             {
                 return false;
             }

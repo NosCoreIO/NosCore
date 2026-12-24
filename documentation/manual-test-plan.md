@@ -5884,6 +5884,8 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] Both players inside: each can target and hit the other, and the damage is half what the
       same skill does to a monster of similar defence
 - [ ] Two players in the same group cannot hit each other
+- [ ] In the Family Arena, two members of the same family cannot hit each other either, with or without a
+      group; in the Individual Arena they can
 - [ ] A player standing on the central platform can neither hit nor be hit
 - [ ] Bring one player to 0 HP: they fall and are asked "When you are revived, your HP and MP
       are fully restored and in PvP mode you are invincible for 5 seconds..."; no dignity or
