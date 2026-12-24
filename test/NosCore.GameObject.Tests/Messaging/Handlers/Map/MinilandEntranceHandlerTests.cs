@@ -31,6 +31,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
     {
         private TestWorld World;
         private ClientSession _session;
+        private ClientSession _owner;
         private Mock<IMinilandService> _minilandService;
         private MinilandEntranceHandler _handler;
         private Miniland _miniland;
@@ -70,6 +71,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
                 .And(VisitCountShouldStillBe_, 1)
                 .And(TotalVisitorsSayPacketShouldCarryVisitCount_, 1)
                 .And(TodayVisitorsSayPacketShouldCarryDailyCount_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOwnerSeesTheVisitCounted()
+        {
+            await new Spec("The owner's client gets the new visit counts, wherever the owner is")
+                .Given(MinilandIsRegisteredWithOwner_, false)
+                .AndAsync(TheOwnerIsOnlineAsync)
+                .WhenAsync(HandlingEnterEvent)
+                .Then(TheOwnerShouldSee_VisitsInAll_Today, 1, 1)
                 .ExecuteAsync();
         }
 
@@ -189,6 +201,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
                 .Setup(s => s.GetMinilandFromMapInstanceId(mapInstanceId))
                 .Returns(_miniland);
         }
+
+        private async Task TheOwnerIsOnlineAsync()
+        {
+            _owner = await World.CreateSessionAsync();
+            _miniland.OwnerId = _owner.Character.CharacterId;
+        }
+
+        private void TheOwnerShouldSee_VisitsInAll_Today(int total, int today) =>
+            PacketAssert.AreEqual(new MlvisitPacket { TotalVisits = total, DailyVisits = today, Unknown = 10 },
+                _owner.LastPackets.OfType<MlvisitPacket>().Single());
 
         private void NoMinilandRegisteredForThisMapInstance()
         {

@@ -243,6 +243,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var left = team.Clients.ToDictionary(c => c, c => c.Mark());
             await quitter.SendAsync(new RdPacket { Type = RdPacketType.Leave, CharacterId = quitter.CharacterId });
+            await quitter.ExpectSinceAsync<MsgiPacket>(left[quitter], p => p.Message == Game18NConstString.OnlyUseOnGeneralMap,
+                "the team window refused inside the raid");
+            await quitter.SendAsync(new EscapePacket());
 
             await BackOutsideAsync(quitter, left[quitter]);
             await heir.ExpectSinceAsync<Msgi2Packet>(left[heir], p => p.Message == Game18NConstString.PlayerBecameNewRaidLeader,
@@ -330,7 +333,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await team.Clients[^1].DisposeAsync();
                 team.Clients.RemoveAt(team.Clients.Count - 1);
 
-                await team.Leader.ExpectSinceAsync<Msgi2Packet>(heard, p => p.Message == Game18NConstString.PlayerLeftTeam2, "the team told who left");
+                await team.Leader.ExpectSinceAsync<Sayi2Packet>(heard, p => p.Message == Game18NConstString.PlayerLeftTeam1, "the team told who left");
                 await LivesAsync(team.Leader, heard, WorldData.RaidTeamMinimum - 1);
 
                 await using var back = await Harness.ComeBackAsync(dropped);

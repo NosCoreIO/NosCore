@@ -53,6 +53,7 @@ namespace NosCore.GameObject.Services.CharacterService
             [GopPacketType.EmoticonsBlocked] = (Game18NConstString.SmileysDisabled, Game18NConstString.SmileysEnabled),
             [GopPacketType.HpBlocked] = (Game18NConstString.HpStatusDisabled, Game18NConstString.HpStatusEnabled),
             [GopPacketType.BuffBlocked] = (Game18NConstString.BuffSequenceHidden, Game18NConstString.BuffSequenceShown),
+            [GopPacketType.LockInterface] = (Game18NConstString.UIElementsAreNowLocked, Game18NConstString.UIElementsAreNowUnlocked),
             [GopPacketType.MinilandInviteBlocked] = (Game18NConstString.MinilandInviteBlocked, Game18NConstString.MinilandInvitePermitted),
         };
 

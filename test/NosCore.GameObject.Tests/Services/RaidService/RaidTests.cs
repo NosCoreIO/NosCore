@@ -549,12 +549,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("The team is told who left a raid under way")
                 .GivenAsync(AStartedRaidOf_Async, 3)
                 .WhenAsync(Player_LeavesAsync, 2)
-                .Then(Player_WasToldThat_, 0, new Msgi2Packet
+                .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
                 {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.PlayerLeftTeam2,
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.PlayerLeftTeam1,
                     ArgumentType = 1,
-                    Game18NArguments = new Game18NArguments(1) { _players[2].Character.Name }
+                    Game18NArguments = { _players[2].Character.Name }
                 })
                 .ExecuteAsync();
         }
@@ -1325,12 +1327,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(Player_sCharacterIsGone, 1)
                 .WhenAsync(Player_DisconnectsAsync, 2)
                 .Then(Player_IsNotInTheTeam, 2)
-                .And(Player_WasToldThat_, 0, new Msgi2Packet
+                .And(Player_LastSawInTheChat_, 0, new Sayi2Packet
                 {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.PlayerLeftTeam2,
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.PlayerLeftTeam1,
                     ArgumentType = 1,
-                    Game18NArguments = new Game18NArguments(1) { _players[2].Character.Name }
+                    Game18NArguments = { _players[2].Character.Name }
                 })
                 .ExecuteAsync();
         }

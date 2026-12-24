@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -16,7 +17,7 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.Map
 {
     [UsedImplicitly]
-    public sealed class MinilandEntranceHandler(IMinilandService minilandProvider)
+    public sealed class MinilandEntranceHandler(IMinilandService minilandProvider, ISessionRegistry sessionRegistry)
     {
         private static readonly string WelcomeId = ((short)Game18NConstString.Welcome).ToString();
 
@@ -43,6 +44,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
 
                 miniland.DailyVisitCount++;
                 miniland.VisitCount++;
+                if (sessionRegistry.GetSessionByCharacterId(miniland.OwnerId) is { } owner)
+                {
+                    await owner.SendPacketAsync(miniland.GenerateMlvisit());
+                }
+
                 await session.SendPacketAsync(miniland.GenerateMlinfobr());
                 await session.SendPacketAsync(evt.MapInstance.GenerateMltobj());
             }

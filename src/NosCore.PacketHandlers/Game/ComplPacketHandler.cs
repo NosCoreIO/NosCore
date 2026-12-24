@@ -8,9 +8,11 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ComplimentService;
+using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 
@@ -27,6 +29,7 @@ namespace NosCore.PacketHandlers.Game
                 case Complimented(var target):
                     await session.SendPacketAsync(character.GenerateSayi2(SayColorType.Green, Game18NConstString.HaveCommendedPercentZero, 1, target.Name));
                     await target.SendPacketAsync(target.GenerateSayi2(SayColorType.Green, Game18NConstString.HaveBeenCommendedByPercentZero, 1, character.Name));
+                    await target.MapInstance.SendPacketAsync(new ServerComplPacket { VisualId = target.CharacterId, Compliment = target.Compliment });
                     return;
 
                 case ComplimentTooSoon(var minutesToWait):

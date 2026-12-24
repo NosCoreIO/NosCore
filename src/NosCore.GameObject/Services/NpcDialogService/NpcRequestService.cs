@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
+using NodaTime;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
@@ -34,9 +36,11 @@ namespace NosCore.GameObject.Services.NpcDialogService
 
     public class NpcRequestService(ILogger<NpcRequestService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
             IGameEventDispatcher gameEvents, INpcDialogService npcDialogService,
-            IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening)
+            IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening, IClock clock)
         : INpcRequestService
     {
+        private static readonly Duration TalkLockAfterSkill = Duration.FromSeconds(2.5);
+
         public async Task RequestAsync(ClientSession clientSession, RequestNpcPacket requestNpcPacket)
         {
             var character = clientSession.Character;
@@ -58,6 +62,12 @@ namespace NosCore.GameObject.Services.NpcDialogService
                         if (found.NpcMonster is { CanCollect: true })
                         {
                             await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
+                            return;
+                        }
+
+                        if (clock.GetCurrentInstant() < character.LastSkillUse + TalkLockAfterSkill)
+                        {
+                            await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotUseInCombat));
                             return;
                         }
 

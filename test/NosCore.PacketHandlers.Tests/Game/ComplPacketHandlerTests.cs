@@ -13,6 +13,7 @@ using NosCore.PacketHandlers.Game;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Linq;
@@ -48,6 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .Then(TheServiceShouldBeAskedToComplimentTheTarget)
                 .And(SenderShouldReceiveHaveCommended)
                 .And(TargetShouldReceiveCommendedMessage)
+                .And(TheTargetsCountShouldBeShownOnTheMap)
                 .ExecuteAsync();
         }
 
@@ -127,6 +129,10 @@ namespace NosCore.PacketHandlers.Tests.Game
             Assert.AreEqual(Game18NConstString.HaveBeenCommendedByPercentZero, packet.Message);
             Assert.AreEqual(Session.Character.Name, packet.Game18NArguments[0]);
         }
+
+        private void TheTargetsCountShouldBeShownOnTheMap() =>
+            PacketAssert.AreEqual(new ServerComplPacket { VisualId = Target.Character.CharacterId, Compliment = Target.Character.Compliment },
+                Target.Character.MapInstance.LastPackets.OfType<ServerComplPacket>().Single());
 
         private void SenderShouldBeToldToWait_Minutes(long minutes)
         {

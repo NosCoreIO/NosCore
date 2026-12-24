@@ -40,7 +40,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // An archer by the sturdy monster, wearing a bow with the given shots left and carrying boxes of arrows.
         private static async Task<Player> ArcherAsync(string name, byte? shotsLeft, short boxes)
         {
-            var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, 60, 61);
+            var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, 60, 61, c => c.Class = CharacterClassType.Archer);
+            await Harness.TeachAsync(player, WorldData.ArcherShot);
             await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Bow, Amount = 1, Ammo = shotsLeft },
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
             if (boxes > 0)

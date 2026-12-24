@@ -122,6 +122,17 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         [TestMethod]
+        [DataRow(false, Game18NConstString.UIElementsAreNowLocked)]
+        [DataRow(true, Game18NConstString.UIElementsAreNowUnlocked)]
+        public async Task LockingTheInterfaceIsSaid(bool wasLocked, Game18NConstString said)
+        {
+            await new Spec("Clicking the interface lock, which sends the state before the click, says the new state")
+                .WhenAsync(SettingOption_To_, GopPacketType.LockInterface, wasLocked)
+                .Then(MessageShouldBe_, said)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BlockingHeroChatIsStored()
         {
             await new Spec("Blocking hero chat is stored and echoed in the stat packet")

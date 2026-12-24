@@ -631,6 +631,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // A bow that holds two shots, reloaded from a box of arrows in the bag.
         public const short Bow = 4009;
         public const byte BowShots = 2;
+        public const short ArcherShot = 402;
         public const short Arrows = 2033;
 
         // Pet food that gives the pet this much experience.
@@ -1217,6 +1218,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 SkillVNum = SwordsmanSwing, Name = "skill401", CastId = 0, SkillType = 1, Class = (byte)CharacterClassType.Swordsman,
                 Type = 0, Range = 1, CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ArcherShot, Name = "skill402", CastId = 0, SkillType = 1, Class = (byte)CharacterClassType.Archer,
+                Type = 1, Range = 7, CastTime = 2, Cooldown = 6, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             await context.SaveChangesAsync();
             context.Add(new BCard { SkillVNum = TauntSkill, Type = BCardType.CardType.SpecialEffects2, SubType = 11, FirstData = 1 });
