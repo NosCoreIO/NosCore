@@ -205,7 +205,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         {
             await messageBus.PublishAsync(new GlacernonRaidWonEvent(host.FamilyId, host.Raid,
                 clock.GetCurrentInstant() - host.StartedAt <= QuickWin, !host.LostSomeone));
-            await run.Players().ForEveryPlayerAtOnceAsync(async (_, character) =>
+            await run.Players().PayBeforeTheyLeaveAsync(winners => winners.ForEveryPlayerAtOnceAsync(async (_, character) =>
             {
                 await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                             character.CharacterId);
                     }
                 }
-            });
+            }));
         }
 
         private Task AskToReviveAsync(PlayerComponentBundle player) => player.SendPacketAsync(new DlgiPacket

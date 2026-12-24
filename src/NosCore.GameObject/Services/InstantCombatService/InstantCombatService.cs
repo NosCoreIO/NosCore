@@ -233,7 +233,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var requirement = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave);
             var required = requirement?.RequiredDamage ?? 1;
             var gold = requirement?.Gold ?? 0;
-            await sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId).ForEveryPlayerAtOnceAsync(async (session, character) =>
+            await sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId).PayBeforeTheyLeaveAsync(players => players.ForEveryPlayerAtOnceAsync(async (session, character) =>
             {
                 if (damageDealt.GetValueOrDefault(character.CharacterId) < required)
                 {
@@ -254,7 +254,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     await itemDelivery.DeliverAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount),
                         ItemOverflow.Refuse);
                 }
-            });
+            }));
         }
 
         private Task TimedOutAsync(ScriptedInstanceRun run) => run.Players().ForEachPlayerAsync(async (session, _) =>
@@ -266,7 +266,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         private Task RewardSurvivorsAsync(ScriptedInstanceRun run) => run.Players()
             .Where(s => s.TryGetCharacter(out var player) && player.IsAlive)
-            .ForEveryPlayerAtOnceAsync((_, player) => RewardAsync(player));
+            .PayBeforeTheyLeaveAsync(survivors => survivors.ForEveryPlayerAtOnceAsync((_, player) => RewardAsync(player)));
 
         public async Task ReturnAsync(ClientSession session)
         {

@@ -148,6 +148,28 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         [TestMethod]
+        public async Task AWinnerAlreadyLeavingGetsNoPartOfTheReward()
+        {
+            await new Spec("A winner whose connection is already closing as the Icebreaker ends gets none of the reward rather than half of it")
+                .GivenAsync(TheSignUpOpensAsync)
+                .AndAsync(TheWinnerIsLeavingAsync)
+                .WhenAsync(TheIcebreakerEnds_Async, EndStateType.Success)
+                .Then(TheWinnerShouldHave_Gold, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerOutsideTheBracketStaysOut()
+        {
+            await new Spec("A player whose level is outside the bracket is not let in, and pays nothing")
+                .Given(TheVeteranHas_Gold, 1000L)
+                .AndAsync(TheSignUpOpensAsync)
+                .WhenAsync(TheVeteranJoinsAsync)
+                .Then(TheVeteranShouldHave_Gold, 1000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task NobodyIsRewardedWhenEveryoneIsFrozen()
         {
             await new Spec("When everyone is frozen at the end, nobody is rewarded")
@@ -208,6 +230,14 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         private void TheWinnerHas_Gold(long gold) => _winner.Character.Gold = gold;
+
+        private Task TheWinnerIsLeavingAsync() => _winner.Departure.StartAsync(TimeSpan.FromSeconds(5));
+
+        private void TheVeteranHas_Gold(long gold) => _veteran.Character.Gold = gold;
+
+        private Task TheVeteranJoinsAsync() => _service.JoinAsync(_veteran);
+
+        private void TheVeteranShouldHave_Gold(long gold) => Assert.AreEqual(gold, _veteran.Character.Gold);
 
         private void TheWinnerHasLostDignity() => _winner.Character.Dignity = -50;
 
