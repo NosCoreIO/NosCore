@@ -2863,7 +2863,8 @@ values from its race, level and equipment levels, then adds the flat modifiers o
 - [ ] Hit an Angry Beehive (208) without killing it: 40% of the hits release an Angry Swarm of Bees
       (210). Killing it releases only the Angry Queen Bee (212)
 - [ ] Bring a Rock Turtle (207) below 30% of its HP while standing next to it: it pulls into its
-      shell, neither moves nor attacks, and your hits lose 85% of their damage. Walk more than three
+      shell, neither moves nor attacks, and 85% comes off your attack before its defence, so weak hits
+      take next to nothing. Walk more than three
       cells away: it comes out
 - [ ] Stand next to a Bone Drake (2662) until it uses its skill (1506): a Skull Swordsman (2665)
       and the two other skeletons (2666, 2667) appear within a few cells of it. An Erenia
