@@ -754,6 +754,7 @@ namespace NosCore.Tests.Shared
                 null,
                 new ConcurrentDictionary<long, long>(),
                 new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, Guid>(),
                 new ConcurrentDictionary<long, Instant>(),
                 null,
                 new Dictionary<(InviteType Type, long TargetId), Instant>(),

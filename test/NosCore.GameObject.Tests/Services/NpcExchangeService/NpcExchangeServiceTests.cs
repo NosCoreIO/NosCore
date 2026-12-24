@@ -363,6 +363,23 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
 
         private void TheBackpackHas_Slots(int slots) => World.WorldConfiguration.Value.BackpackSize = (byte)slots;
 
+        [TestMethod]
+        public async Task AnAdventurerIsToldTheyCannotReceiveASpecialistCard()
+        {
+            await new Spec("An Adventurer asking for a Specialist card is told they cannot receive one")
+                .Given(TheCharacterIsA_, CharacterClassType.Adventurer)
+                .And(TheCharacterHas__, Claw, (short)50)
+                .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForSP5)
+                .Then(TheAdventurerIsRefused)
+                .ExecuteAsync();
+        }
+
+        private void TheAdventurerIsRefused()
+        {
+            Assert.AreEqual(Game18NConstString.AdventurerCannotReceiveSpecialist, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.AreEqual(50, _session.Character.Inventory.CountItem(Claw));
+        }
+
         private void TheCharacterIsA_(CharacterClassType characterClass) => _session.Character.Class = characterClass;
 
         private void TheCharacterHas__(short vnum, short amount) =>

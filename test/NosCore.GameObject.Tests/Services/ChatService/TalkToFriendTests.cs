@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChatService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -83,7 +84,8 @@ namespace NosCore.GameObject.Tests.Services.ChatService
                 channel,
                 World.GameLanguageLocalizer,
                 SessionRegistry.Object,
-                World.Create<IPenaltyService>());
+                World.Create<IPenaltyService>(),
+                new Mock<IScriptedInstanceService>().Object);
         }
 
         [TestMethod]

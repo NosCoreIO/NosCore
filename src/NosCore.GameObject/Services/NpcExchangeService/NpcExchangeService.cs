@@ -8,6 +8,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -41,6 +42,13 @@ namespace NosCore.GameObject.Services.NpcExchangeService
             var exchange = offered.FirstOrDefault(s => _materials[s.NpcExchangeId].All(m => Holds(m)))
                 ?? offered.FirstOrDefault();
             var cost = exchange == null ? new List<NpcExchangeMaterialDto>() : _materials[exchange.NpcExchangeId].ToList();
+            if (exchange == null && character.Class == CharacterClassType.Adventurer
+                && exchanges.Any(s => s.Runner == runner && itemCatalog.GetItem(s.ItemVNum)?.ItemType == ItemType.Specialist))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AdventurerCannotReceiveSpecialist));
+                return;
+            }
+
             if (exchange == null || cost.Count == 0)
             {
                 return;

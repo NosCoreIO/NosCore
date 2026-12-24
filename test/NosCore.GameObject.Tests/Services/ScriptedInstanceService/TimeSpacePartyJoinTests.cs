@@ -32,6 +32,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.Services.BlackListService;
 
 namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 {
@@ -52,8 +54,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class Script : InstanceScript
         {
-            public Script(short id) => Definition = InstanceDefinitionBuilder.Named(id, "timespace", "timespace")
-                .WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Requiring(SeedOfPower, 2).Build();
+            public Script(short id, byte maximum = 0) => Definition = InstanceDefinitionBuilder.Named(id, "timespace", "timespace")
+                .WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Requiring(SeedOfPower, 2).ForTeams(0, maximum).Build();
         }
 
         [TestInitialize]
@@ -64,6 +66,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _member = await World.CreateSessionAsync();
             _entrance = Entrance(TimeSpaceId);
             _scripted = World.Freeze<Mock<IScriptedInstanceService>>();
+            var blacklist = World.Freeze<Mock<IBlacklistCacheService>>();
+            blacklist.Setup(b => b.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             _scripted.Setup(s => s.LoadAsync(It.IsAny<GameObject.Services.ScriptedInstanceService.ScriptedInstance>())).ReturnsAsync(true);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _firstRoom = Room();
@@ -184,6 +188,136 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnInvitedPlayerIsAskedAndJoinsAsync()
+        {
+            await new Spec("A player outside the party who is invited into the run is asked, and saying yes takes them into the first room")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberCarries_Seeds, 2)
+                .WhenAsync(TheLeaderInvites_, "")
+                .AndAsync(TheMemberAnswersTheInvite_, true)
+                .Then(TheMemberShouldBeAskedToAccompanyTheLeader)
+                .And(TheLeaderShouldBeTold_, Game18NConstString.CompanyRequested)
+                .And(TheMemberShouldBeMovedToTheFirstRoom_Times, 1)
+                .And(TheMemberShouldCarry_Seeds, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SayingNoToTheInviteTellsTheInviterAsync()
+        {
+            await new Spec("Saying no to the invite moves nobody and tells the inviter")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .WhenAsync(TheLeaderInvites_, "")
+                .AndAsync(TheMemberAnswersTheInvite_, false)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheLeaderShouldBeToldTheMemberDeclined)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAnswerWithoutAnInviteIsNotTakenAsync()
+        {
+            await new Spec("A yes from a player who was not invited moves nobody")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberCarries_Seeds, 2)
+                .WhenAsync(TheMemberAnswersTheInvite_, true)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheAnswerShouldBeTaken_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingAfterTheRunStartedIsRefusedAsync()
+        {
+            await new Spec("Accepting the invite after the run started is refused")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberCarries_Seeds, 2)
+                .WhenAsync(TheLeaderInvites_, "")
+                .AndAsync(TheLeaderStartsTheRun)
+                .AndAsync(TheMemberAnswersTheInvite_, true)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldBeToldTheMissionHasStarted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingFromAStartedRunIsRefusedAsync()
+        {
+            await new Spec("A started run cannot be joined, so inviting from it is refused")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .AndAsync(TheLeaderStartsTheRun)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldBeTold_, Game18NConstString.CannotRequestAccompanyStartedMission)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingIntoAFullRunIsRefusedAsync()
+        {
+            await new Spec("A run that already holds as many players as it takes cannot invite one more")
+                .Given(TheLeaderIsInARunOf_For_Players, TimeSpaceId, (byte)2)
+                .AndAsync(ASecondPlayerIsInside)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldBeTold_, Game18NConstString.TimeSpaceAlreadyFull)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingFromTheOpenWorldIsRefusedAsync()
+        {
+            await new Spec("Inviting without being in a time-space is refused")
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldBeTold_, Game18NConstString.MissionDisappearedAccompanyImpossible)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task InvitingSomeoneOfflineIsRefusedAsync()
+        {
+            await new Spec("Inviting a name nobody online has says so")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .WhenAsync(TheLeaderInvites_, "Nobody")
+                .Then(TheLeaderShouldReadThatNobodyIsOnline)
+                .ExecuteAsync();
+        }
+
+        private bool _answerTaken;
+
+        private Task TheLeaderInvites_(string name) =>
+            World.Create<TimeSpaceEntryService>().InviteAsync(_leader, name.Length == 0 ? _member.Character.Name : name);
+
+        private async Task TheMemberAnswersTheInvite_(bool yes) =>
+            _answerTaken = await World.Create<TimeSpaceEntryService>().AnswerInviteAsync(_member, _leader.Character.CharacterId, yes);
+
+        private void TheAnswerShouldBeTaken_(bool taken) => Assert.AreEqual(taken, _answerTaken);
+
+        private void TheMemberShouldNotBeAsked() => Assert.IsFalse(_member.LastPackets.OfType<Dlgi2Packet>().Any());
+
+        private void TheMemberShouldBeAskedToAccompanyTheLeader() =>
+            PacketAssert.AreEqual(new Dlgi2Packet
+            {
+                YesPacket = new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = _leader.Character.CharacterId },
+                NoPacket = new WreqPacket { Value = WreqPacketType.DailyTeamTimeSpaceEntry, Param = _leader.Character.CharacterId },
+                Question = Game18NConstString.AcceptRequestAccompany,
+                ArgumentType = 1,
+                Game18NArguments = { _leader.Character.Name }
+            }, _member.LastPackets.OfType<Dlgi2Packet>().Single());
+
+        private void TheLeaderShouldBeTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(_leader.Character.GenerateSayi(SayColorType.Yellow, message),
+                _leader.LastPackets.OfType<SayiPacket>().Single(p => p.Message == message));
+
+        private void TheLeaderShouldBeToldTheMemberDeclined() =>
+            PacketAssert.AreEqual(_leader.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.DeclinedAccompanied, 1, _member.Character.Name),
+                _leader.LastPackets.OfType<Sayi2Packet>().Single());
+
+        private void TheLeaderShouldReadThatNobodyIsOnline() =>
+            Assert.AreEqual(Game18NConstString.PlayerIsNotLoggedIn, _leader.LastPackets.OfType<InfoiPacket>().Single().Message);
+
         private async Task TheLeaderStartsTheRun()
         {
             await _run.StartAsync();
@@ -194,9 +328,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissionAlreadyStarted2),
                 _member.LastPackets.OfType<SayiPacket>().Single());
 
-        private void TheLeaderIsInARunOf_(short timeSpaceId)
+        private async Task ASecondPlayerIsInside()
         {
-            var script = new Script(timeSpaceId);
+            var other = await World.CreateSessionAsync();
+            World.SessionRegistry.UpdateCharacter(other.Channel?.Id ?? string.Empty, other.Character.CharacterId, _firstRoom.MapInstanceId);
+        }
+
+        private void TheLeaderIsInARunOf_(short timeSpaceId) => TheLeaderIsInARunOf_For_Players(timeSpaceId, 0);
+
+        private void TheLeaderIsInARunOf_For_Players(short timeSpaceId, byte maximum)
+        {
+            var script = new Script(timeSpaceId, maximum);
             var entrance = new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = timeSpaceId, Logic = script, LevelMinimum = 1 };
             _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(entrance),
@@ -230,7 +372,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             PacketAssert.AreEqual(new DlgiPacket
             {
                 YesPacket = new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = _leader.Character.VisualId },
-                NoPacket = new WreqPacket { Value = WreqPacketType.DailyTeamTimeSpaceEntry, Param = 1 },
+                NoPacket = new WreqPacket { Value = WreqPacketType.DailyTeamTimeSpaceEntry, Param = 0 },
                 Question = Game18NConstString.WantJoinParty
             }, _member.LastPackets.OfType<DlgiPacket>().Single());
 

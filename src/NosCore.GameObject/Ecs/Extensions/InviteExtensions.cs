@@ -15,7 +15,8 @@ public enum InviteType
 {
     Friend,
     Family,
-    Miniland
+    Miniland,
+    TimeSpace
 }
 
 public static class InviteExtensions

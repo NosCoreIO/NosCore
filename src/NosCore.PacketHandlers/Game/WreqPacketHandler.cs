@@ -23,6 +23,13 @@ namespace NosCore.PacketHandlers.Game
     {
         public override async Task ExecuteAsync(WreqPacket packet, ClientSession session)
         {
+            if (packet is { Value: WreqPacketType.TeamTimeSpaceEntry or WreqPacketType.DailyTeamTimeSpaceEntry, Param: { } inviterId }
+                && await timeSpaceEntryService.AnswerInviteAsync(session, inviterId,
+                    accepted: packet.Value == WreqPacketType.TeamTimeSpaceEntry))
+            {
+                return;
+            }
+
             var character = session.Character;
             var entrance = scriptedInstanceService.GetNear(character.MapId, character.PositionX, character.PositionY);
             if (entrance == null || entrance.Type != ScriptedInstanceType.TimeSpace)

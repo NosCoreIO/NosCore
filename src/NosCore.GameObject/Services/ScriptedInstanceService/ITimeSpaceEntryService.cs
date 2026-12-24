@@ -26,6 +26,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task JoinAsync(ClientSession session, ScriptedInstance entrance, long memberId);
 
+        // Asks another player, wherever they are on this channel, to come into the run the player is in.
+        Task InviteAsync(ClientSession session, string characterName);
+
+        // False when the inviter has no invitation out for this player.
+        Task<bool> AnswerInviteAsync(ClientSession session, long inviterId, bool accepted);
+
         Task EnterWithStoneAsync(ClientSession session, InventoryItemInstance stone);
     }
 }

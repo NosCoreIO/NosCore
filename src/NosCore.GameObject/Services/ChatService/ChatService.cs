@@ -30,6 +30,7 @@ using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 
 namespace NosCore.GameObject.Services.ChatService
 {
@@ -47,9 +48,12 @@ namespace NosCore.GameObject.Services.ChatService
     public class ChatService(ILogger<ChatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISerializer packetSerializer, IFriendHub friendHub, IPubSubHub pubSubHub, IChannelHub channelHub,
             ISubscriberCacheService subscriberCache, IBlacklistCacheService blacklistCache, Channel channel,
-            IGameLanguageLocalizer gameLanguageLocalizer, ISessionRegistry sessionRegistry, IPenaltyService penaltyService)
+            IGameLanguageLocalizer gameLanguageLocalizer, ISessionRegistry sessionRegistry, IPenaltyService penaltyService,
+            IScriptedInstanceService scriptedInstanceService)
         : IChatService
     {
+        private const char TimeSpaceChatMark = '!';
+
         public async Task SayAsync(ClientSession session, string? message)
         {
             var character = session.Character;
@@ -57,6 +61,12 @@ namespace NosCore.GameObject.Services.ChatService
             {
                 await character.MapInstance.SendPacketAsync(
                     character.GenerateSayi(SayColorType.BubbleOnly, Game18NConstString.IAmUnderPenalty));
+                return;
+            }
+
+            if (message?.StartsWith(TimeSpaceChatMark) == true)
+            {
+                await SayInTimeSpaceAsync(session, message[1..]);
                 return;
             }
 
@@ -75,6 +85,32 @@ namespace NosCore.GameObject.Services.ChatService
                 Message = ChatLine.Clip(message),
                 Type = SayColorType.Default
             }), new EveryoneExcept(deaf));
+        }
+
+        private async Task SayInTimeSpaceAsync(ClientSession session, string text)
+        {
+            var character = session.Character;
+            if (scriptedInstanceService.GetRun(character.MapInstance.MapInstanceId) is not { Host: TimeSpaceRunHost } run)
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouMustBeInTimeSpaceToTimeSpaceChat));
+                return;
+            }
+
+            var line = new SayPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = -1,
+                Type = SayColorType.LightYellow,
+                Message = $"{character.Name}> {ChatLine.Clip(text)}"
+            };
+            foreach (var player in run.Players().ToList())
+            {
+                var blocked = await blacklistCache.GetBlacklistedAsync(player.Character.CharacterId);
+                if (blocked.All(b => b.CharacterId != character.CharacterId))
+                {
+                    await player.SendPacketAsync(line);
+                }
+            }
         }
 
         public async Task WhisperAsync(ClientSession session, string? text)
