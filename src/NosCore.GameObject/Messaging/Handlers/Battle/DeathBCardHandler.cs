@@ -18,12 +18,14 @@ using NosCore.Networking;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
-    // A monster's cry (BCard 27/11) takes a share of its killer's HP. Whoever bears the special
+    // A monster's cry (BCard 27/11) takes a share of the HP its killer has left. Whoever bears the special
     // immunity (BCard 25/41: Mandra Ear Defenders, Antler Hat, Donkey Hat) is spared. The data
     // gives that immunity no chance, so it always holds.
     [UsedImplicitly]
     public sealed class DeathBCardHandler(INpcCombatCatalog catalog, IHeldEffectService heldEffects, IBuffService buffService)
     {
+        private const int CryEffect = 6004;
+
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
         {
@@ -33,6 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             var bcards = catalog.GetDeathBCards(victim.NpcMonster.NpcMonsterVNum);
             if (bcards.Count == 0) return;
 
+            var cried = false;
             var changed = await killer.OnMapAsync(() =>
             {
                 var adjusted = false;
@@ -41,9 +44,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                     switch (bcard.Effect())
                     {
                         case BCardEffect.SpecialEffectsDecreaseKillerHp when !IsImmuneToTheCry(killer) && !buffService.KeepsHp(killer):
-                            var damage = killer.MaxHp * bcard.FirstData / 100;
+                            var damage = killer.Hp * bcard.FirstData / 100;
                             killer.Hp = Math.Max(1, killer.Hp - damage);
-                            adjusted = true;
+                            cried = adjusted = true;
                             break;
                         case BCardEffect.SpecialEffectsIncreaseKillerHp when !buffService.BlocksHpRecovery(killer):
                             var heal = killer.MaxHp * bcard.FirstData / 100;
@@ -62,6 +65,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (killer.MapInstance != null)
             {
                 await killer.MapInstance.SendPacketAsync(killer.GenerateStatInfo());
+                if (cried)
+                {
+                    await killer.MapInstance.SendPacketAsync(killer.GenerateEff(CryEffect));
+                }
             }
         }
 

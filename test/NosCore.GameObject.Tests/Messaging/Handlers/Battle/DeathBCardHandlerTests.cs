@@ -24,6 +24,8 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -68,10 +70,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AMandraCryTakesAShareOfItsKillersHp()
         {
-            await new Spec("A Mandra's cry takes the share of its killer's max HP its card names")
+            await new Spec("A Mandra's cry takes the share its card names of the HP its killer has left")
                 .Given(TheCharacterHas_HpOutOf_, 1000, 1000)
                 .WhenAsync(TheCharacterKillsTheMandra)
                 .Then(TheCharacterShouldHave_Hp, 700)
+                .And(TheMapShouldSeeTheCryOnTheCharacter)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACryNeverTakesMoreThanAShareOfWhatIsLeft()
+        {
+            await new Spec("A hurt killer loses a share of the HP they have left, not of their max HP")
+                .Given(TheCharacterHas_HpOutOf_, 200, 1000)
+                .WhenAsync(TheCharacterKillsTheMandra)
+                .Then(TheCharacterShouldHave_Hp, 140)
                 .ExecuteAsync();
         }
 
@@ -145,6 +158,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private Task TheCharacterKillsTheMandra() =>
             new DeathBCardHandler(_catalog.Object, Effects.Held(_buffs.Object, _equipment.Object, _passives.Object), _buffs.Object)
                 .Handle(new EntityDiedEvent(_map.EnumerateMonsters().Single(), _session.Character));
+
+        private void TheMapShouldSeeTheCryOnTheCharacter() =>
+            PacketAssert.AreEqual(new EffectPacket
+            {
+                EffectType = VisualType.Player, VisualEntityId = _session.Character.VisualId, Id = 6004,
+            }, _map.LastPackets.OfType<EffectPacket>().Single());
 
         private void TheCharacterShouldHave_Hp(int hp) => Assert.AreEqual(hp, _session.Character.Hp);
 

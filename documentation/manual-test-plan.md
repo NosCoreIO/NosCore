@@ -2143,11 +2143,13 @@ restart the world server:
 
 ### The Mandra's cry and the special immunity — BCard type 27 subtype 11, type 25 subtype 41
 
-A Mandra cries when it dies and takes a share of its killer's max HP (Monster.dat: 20% for the Happy
+A Mandra cries when it dies and takes a share of the HP its killer has left (Monster.dat: 20% for the Happy
 Mandra 18, 30% for the Mandra 19, 40% for the Angry Mandra 20). Three hats carry the special immunity
 against it: Mandra Ear Defenders (203), Antler Hat (215) and Donkey Hat (338, 8014).
 
-- [ ] With full HP and no hat, kill a Mandra (19): the HP bar drops by 30% of the max
+- [ ] With full HP and no hat, kill a Mandra (19): the HP bar drops by 30%, with an effect on the character
+- [ ] Kill a second and a third one without healing: each takes 30% of the HP that is left, so the bar
+      goes to 49% and then 34%, never to 1 HP
 - [ ] `$CreateItem 203`, wear the Mandra Ear Defenders and kill another Mandra: the HP bar does not move
 - [ ] Do the same with an Antler Hat (215) and a Donkey Hat (338): no HP is taken either
 - [ ] Wear any other hat: the cry takes its share again
