@@ -31,8 +31,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class TradeTests
     {
-        private const int BagSlots = 48;
-
         // A portal cannot be taken in the four seconds after arriving on a map.
         private static readonly TimeSpan PortalRest = TimeSpan.FromSeconds(4.2);
 
@@ -257,7 +255,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
             await Harness.GiveAsync(seller, WorldData.Seed, 5);
             var buyer = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
-            for (short slot = 0; slot < BagSlots; slot++)
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
             }

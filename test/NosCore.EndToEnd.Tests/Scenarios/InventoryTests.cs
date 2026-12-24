@@ -278,7 +278,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 var moved = alice.Mark();
 
-                await alice.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 5, DestinationSlot = (byte)BagSlots });
+                await alice.SendAsync(new MviPacket { InventoryType = PocketType.Etc, Slot = 0, Amount = 5, DestinationSlot = (byte)WorldData.EtcSlots });
 
                 await alice.ExpectSinceAsync(moved, Slot(PocketType.Etc, 0, WorldData.Seed, 5), "the stack where it was");
             }
@@ -389,7 +389,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task WithAFullBagADropStaysOnTheMap()
         {
             var owner = await Harness.AddPlayerAsync("Alice");
-            for (short slot = 0; slot < BagSlots; slot++)
+            for (short slot = 0; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(owner, WorldData.Pebble, 1, slot);
             }

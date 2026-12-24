@@ -487,7 +487,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AQuestPrizeWonWithAFullBagIsStoredWhileTheMasterIsDown()
         {
-            const short bagSlots = 48;
             var (database, stack) = await StartStackAsync();
             await using var _ = database;
             await using var __ = stack;
@@ -496,7 +495,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 player = await WorldData.AddPlayerAsync(context, $"Alice{Interlocked.Increment(ref _players)}", WorldData.Meadow, 30, 71);
                 await WorldData.GiveQuestAsync(context, player.CharacterId, WorldData.PrizeQuest);
-                for (short slot = 0; slot < bagSlots; slot++)
+                for (short slot = 0; slot < WorldData.EtcSlots; slot++)
                 {
                     await WorldData.GiveAsync(context, player.CharacterId, WorldData.Pebble, 1, slot);
                 }

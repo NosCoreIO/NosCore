@@ -612,14 +612,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AFullBagStillTakesWhatFillsAStackItHolds()
         {
-            const short bagSlots = 48;
             var seller = await SellerAsync(1000, 5);
             await using var alice = await Harness.EnterAsync(seller);
             await OpenBazaarAsync(alice);
             await ListAsync(alice, 5, 100);
             var buyer = await AtTheBrokerAsync("Bob", 1000);
             await Harness.GiveAsync(buyer, WorldData.Seed, 4);
-            for (short slot = 1; slot < bagSlots; slot++)
+            for (short slot = 1; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
             }

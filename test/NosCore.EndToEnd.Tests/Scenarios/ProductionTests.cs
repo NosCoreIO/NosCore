@@ -25,8 +25,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     [TestClass]
     public class ProductionTests
     {
-        private const int BagSlots = 48;
-
         private static Task<Player> CrafterAsync(string name, short x = WorldData.CrafterX + 1) =>
             Harness.AddPlayerAsync(name, WorldData.Market, x, WorldData.CrafterY);
 
@@ -135,7 +133,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CrafterAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Gem, (short)(WorldData.GemsPerCharm + 1));
-            for (short slot = 1; slot < BagSlots; slot++)
+            for (short slot = 1; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
             }
@@ -159,7 +157,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await CrafterAsync("Alice");
             await Harness.GiveAsync(player, WorldData.Gem, WorldData.GemsPerCharm);
-            for (short slot = 1; slot < BagSlots; slot++)
+            for (short slot = 1; slot < WorldData.EtcSlots; slot++)
             {
                 await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
             }
