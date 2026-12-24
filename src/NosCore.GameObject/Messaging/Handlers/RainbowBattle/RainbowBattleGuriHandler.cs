@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.RainbowBattle
                 { Type: GuriPacketType.RainbowBattleRegistration } => rainbowBattleService.RegisterAsync(session),
                 { Type: GuriPacketType.RainbowBattleCapture, Argument: { } crystalId } when session.HasPlayerEntity =>
                     rainbowBattleField.CompleteCaptureAsync(session.Character, crystalId),
-                { Type: GuriPacketType.RainbowBattleUnfreeze, VisualId: { } frozenId } when session.HasPlayerEntity =>
+                { Type: GuriPacketType.RainbowBattleUnfreeze, Argument: { } frozenId } when session.HasPlayerEntity =>
                     rainbowBattleField.CompleteRescueAsync(session.Character, frozenId),
                 _ => Task.CompletedTask,
             };

@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 Packet = new ClientGuriPacket
                 {
                     Type = GuriPacketType.RainbowBattleUnfreeze,
-                    VisualId = frozen.CharacterId,
+                    Argument = (int)frozen.CharacterId,
                 },
             }, frozen.CharacterId, clock.GetCurrentInstant());
 

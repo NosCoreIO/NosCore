@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.RainbowBattle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -23,6 +24,7 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
+using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
@@ -32,6 +34,7 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using Wolverine;
 using NosCore.GameObject.Services.RainbowBattleService;
+using GuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
 
 namespace NosCore.GameObject.Tests.Services.RainbowBattleService
@@ -96,6 +99,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 });
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
             World.UseReal<IRainbowBattleRunHostProvider, RainbowBattleRunHostProvider>();
+            World.UseReal<IRainbowBattleFieldService, RainbowBattleFieldService>();
             _service = World.Create<RainbowBattle>();
             _field = World.Create<RainbowBattleFieldService>();
 
@@ -409,7 +413,10 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         {
             await _field.TakeOverAttackAsync(rescuer.Character, frozen.Character);
             World.Clock.AdvanceSeconds((int)RainbowBattleRules.RescueTime.TotalSeconds);
-            await _field.CompleteRescueAsync(rescuer.Character, frozen.Character.CharacterId);
+            var followUp = rescuer.LastPackets.OfType<DelayPacket>().Last().Packet.NotNull();
+            var line = new Serializer([typeof(GuriPacket)]).Serialize(followUp);
+            var answer = (GuriPacket)new Deserializer([typeof(GuriPacket)]).Deserialize(line);
+            await World.Create<RainbowBattleGuriHandler>().Handle(new GuriPacketReceivedEvent(rescuer, answer));
         }
 
         private Task _StartsRescuing_Async(ClientSession rescuer, ClientSession frozen) =>
