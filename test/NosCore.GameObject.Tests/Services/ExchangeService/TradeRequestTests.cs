@@ -281,6 +281,29 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        [DataRow(true, Game18NConstString.CanNotTradeDuringCombat)]
+        [DataRow(false, Game18NConstString.CanNotTradeSomeoneInCombat)]
+        public async Task AcceptingATradeInCombatOpensNothing(bool acceptingFights, Game18NConstString message)
+        {
+            TargetAllowsExchange();
+            if (acceptingFights)
+            {
+                TheRequesterAttacked_SecondsAgo(5);
+            }
+            else
+            {
+                TheTargetWasHit_SecondsAgo(5);
+            }
+
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
+
+            NoExchangeShouldBeOpened();
+            ShouldBeTold_(message);
+        }
+
+        [TestMethod]
         public async Task AcceptingATradeFromSomeoneOnTheBlacklistOpensNothing()
         {
             TargetIsBlacklisted();

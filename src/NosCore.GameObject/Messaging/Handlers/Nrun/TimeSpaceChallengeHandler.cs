@@ -7,10 +7,13 @@
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 
@@ -19,13 +22,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // n_run 1000 {timeSpaceId}: the "Time-Space Challenge" of a held quest's dialog enters the time-space
     // the quest asks the player to complete, from where the player stands.
     [UsedImplicitly]
-    public sealed class TimeSpaceChallengeHandler(ITimeSpaceEntryService timeSpaceEntryService) : INrunEventHandler
+    public sealed class TimeSpaceChallengeHandler(ITimeSpaceEntryService timeSpaceEntryService, IClock clock) : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => runner == NrunRunnerType.GoToXTimeSpace;
 
         public NrunOrigin Origin => NrunOrigin.Anywhere;
 
-        public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
+        public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             var character = session.Character;
             if (packet.Type is not { } timeSpaceId
@@ -34,10 +37,16 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     && q.Quest.QuestType is QuestType.TimesSpace or QuestType.TsPoint
                     && q.Quest.QuestObjectives.Any(o => o.FirstData == timeSpaceId)))
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return timeSpaceEntryService.EnterAsync(session, new ScriptedInstance
+            if (character.IsInCombat(clock.GetCurrentInstant()))
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantEnterInCombat));
+                return;
+            }
+
+            await timeSpaceEntryService.EnterAsync(session, new ScriptedInstance
             {
                 MapId = character.MapId,
                 PositionX = character.PositionX,

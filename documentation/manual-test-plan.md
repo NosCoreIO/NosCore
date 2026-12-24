@@ -2985,6 +2985,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] The bound item in the bag leaves its slot with the same message for its own name
 - [ ] Log out before the time passes and back in after it: the items are gone at login with the
       same messages
+- [ ] Put a worn timed specialist card in a card holder (or a timed fairy in a fairy bead) and take it out:
+      the time left carries on, and neither the filled holder nor the card can be traded
 - [ ] A timed item never worn (no delete time yet) stays in the bag
 - [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
       again: the remaining time keeps counting down instead of starting over

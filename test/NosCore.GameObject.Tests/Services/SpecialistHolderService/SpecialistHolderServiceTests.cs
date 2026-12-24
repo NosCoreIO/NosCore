@@ -86,6 +86,34 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
         }
 
         [TestMethod]
+        public async Task ATimedCardKeepsItsEndTimeThroughTheHolder()
+        {
+            await new Spec("A timed card that was worn still ends at the same time after a stay in a holder")
+                .Given(ACardInTheBag)
+                .And(TheCardEndsInAnHour)
+                .And(AnEmptyHolder)
+                .And(TheCardIsDroppedOnTheHolder)
+                .And(TheHolderEndsWithTheCard)
+                .WhenAsync(TheHolderIsUsed)
+                .Then(TheCardStillEndsInAnHour)
+                .ExecuteAsync();
+        }
+
+        private NodaTime.Instant InAnHour => World.Clock.GetCurrentInstant() + NodaTime.Duration.FromHours(1);
+
+        private void TheCardEndsInAnHour() =>
+            CardIn(NoscorePocketType.Equipment).NotNull().ItemInstance.ItemDeleteTime = InAnHour;
+
+        private void TheHolderEndsWithTheCard()
+        {
+            Assert.AreEqual(InAnHour, Holder.ItemDeleteTime);
+            Assert.IsFalse(Holder.CanChangeHands());
+        }
+
+        private void TheCardStillEndsInAnHour() =>
+            Assert.AreEqual(InAnHour, CardIn(NoscorePocketType.Equipment).NotNull().ItemInstance.ItemDeleteTime);
+
+        [TestMethod]
         public async Task TheCardComesBackWithoutItsSkin()
         {
             await new Spec("A skin worn by a card does not survive the card holder")

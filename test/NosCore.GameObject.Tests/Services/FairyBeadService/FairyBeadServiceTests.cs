@@ -73,6 +73,30 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
         }
 
         [TestMethod]
+        public async Task ATimedFairyKeepsItsEndTimeThroughTheBead()
+        {
+            await new Spec("A timed fairy that was worn still ends at the same time after a stay in a bead")
+                .Given(A_InTheBeadSlot, FairyBeadVNum)
+                .And(ABoundFairyAt_Percent, (short)40)
+                .And(TheFairyEndsInAnHour)
+                .And(StoringTheFairyFrom_, NoscorePocketType.Equipment)
+                .When(TakingTheFairyOut)
+                .Then(TheBeadAndTheFairyEndInAnHour)
+                .ExecuteAsync();
+        }
+
+        private NodaTime.Instant InAnHour => World.Clock.GetCurrentInstant() + NodaTime.Duration.FromHours(1);
+
+        private void TheFairyEndsInAnHour() => Session.Character.Inventory.Values
+            .Single(i => i.ItemInstance.ItemVNum == FairyVNum).ItemInstance.ItemDeleteTime = InAnHour;
+
+        private void TheBeadAndTheFairyEndInAnHour()
+        {
+            Assert.AreEqual(InAnHour, Bead().ItemDeleteTime);
+            Assert.AreEqual(InAnHour, _takenOut.NotNull().ItemDeleteTime);
+        }
+
+        [TestMethod]
         public async Task OnlyTheEquipmentPocketHoldsTheFairy()
         {
             await new Spec("A fairy slot named in another pocket is refused")

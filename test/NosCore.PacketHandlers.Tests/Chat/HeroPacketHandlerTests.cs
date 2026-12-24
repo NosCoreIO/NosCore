@@ -53,7 +53,8 @@ namespace NosCore.PacketHandlers.Tests.Chat
                 .Callback<IMessage>(message => Posted.Add((PostedPacket)message))
                 .ReturnsAsync(true);
 
-            Handler = new HeroPacketHandler(serializer.Object, PubSubHub.Object, Ranking.Object);
+            Handler = new HeroPacketHandler(serializer.Object, PubSubHub.Object, Ranking.Object,
+                World.Create<GameObject.Services.PenaltyService.PenaltyService>());
         }
 
         [TestMethod]

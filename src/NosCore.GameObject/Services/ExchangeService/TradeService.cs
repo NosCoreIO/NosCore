@@ -157,6 +157,15 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return;
             }
 
+            var now = clock.GetCurrentInstant();
+            if (clientSession.Character.IsInCombat(now) || target.IsInCombat(now))
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(clientSession.Character.IsInCombat(now)
+                    ? Game18NConstString.CanNotTradeDuringCombat
+                    : Game18NConstString.CanNotTradeSomeoneInCombat));
+                return;
+            }
+
             if (!exchangeService.OpenExchange(clientSession.Character, target))
             {
                 await clientSession.SendPacketAsync(clientSession.Character.InExchange
