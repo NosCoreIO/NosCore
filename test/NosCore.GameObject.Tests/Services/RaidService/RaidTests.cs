@@ -155,6 +155,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private ClientSession? _dropsOut;
         private ClientSession? _paidSlowly;
+        private ClientSession? _leaves;
+        private Task<bool>? _departure;
+        private bool? _stayedToBePaid;
         private readonly TaskCompletionSource _anotherIsPaid = new();
 
         [TestInitialize]
@@ -196,6 +199,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.Inject(new InlineGameEvents<RaidMemberWonEvent>(async won =>
             {
                 _dropsOut?.Player.Clear();
+                if (_leaves != null)
+                {
+                    _departure ??= _leaves.Departure.StartAsync(TimeSpan.FromSeconds(5));
+                }
+
                 if (_paidSlowly?.Character.CharacterId == won.Character.CharacterId)
                 {
                     await _anotherIsPaid.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -203,6 +211,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
                 await World.Create<RaidWinnerRewardHandler>().Handle(won);
                 _anotherIsPaid.TrySetResult();
+                if (_leaves?.Character.CharacterId == won.Character.CharacterId)
+                {
+                    _stayedToBePaid = _departure is { IsCompleted: false };
+                }
+
                 await new RaidBossHuntHandler(_questService.Object, World.Create<INpcMonsterCatalog>()).Handle(won);
             }).Object);
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
@@ -852,6 +865,26 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private void Player_DropsOutWhileTheFirstIsPaid(int index) => _dropsOut = _players[index];
+
+        [TestMethod]
+        public async Task AWinnerWhoseConnectionDropsStaysUntilTheyArePaid()
+        {
+            await new Spec("A winner whose connection drops as the raid is won gets their box before they leave the world")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_StartsLeavingWhileTheFirstIsPaid, 1)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 1, BoxesWon)
+                .AndAsync(TheyLeftOnceTheyWerePaid)
+                .ExecuteAsync();
+        }
+
+        private void Player_StartsLeavingWhileTheFirstIsPaid(int index) => _leaves = _players[index];
+
+        private async Task TheyLeftOnceTheyWerePaid()
+        {
+            Assert.IsTrue(_stayedToBePaid);
+            Assert.IsTrue(await _departure.NotNull());
+        }
 
         [TestMethod]
         public async Task NoMemberWaitsForAnotherToBePaid()

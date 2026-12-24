@@ -47,7 +47,8 @@ namespace NosCore.GameObject.Services.InventoryService
                 return DeliveryResult.Refused;
             }
 
-            if (!await HasParcelRoomForAsync(player, 1))
+            // A full parcel box refuses a player who can still make room, not one who is gone.
+            if (!leaving && !await HasParcelRoomForAsync(player, 1))
             {
                 return DeliveryResult.Refused;
             }
@@ -58,6 +59,11 @@ namespace NosCore.GameObject.Services.InventoryService
 
         public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
         {
+            if (player.IsDisconnecting)
+            {
+                return true;
+            }
+
             var fitting = new List<IItemInstance>();
             foreach (var item in items)
             {

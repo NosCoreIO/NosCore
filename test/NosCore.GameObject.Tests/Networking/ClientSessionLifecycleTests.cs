@@ -186,6 +186,27 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task ALeavingPlayerIsPaidBeforeTheyAreSavedAndGone()
+        {
+            var paying = new TaskCompletionSource();
+            var paid = new[] { Session }.ForEveryPlayerAtOnceAsync(async (_, player) =>
+            {
+                await paying.Task;
+                Assert.IsFalse(player.IsDisconnecting);
+                Events.Add("paid");
+            });
+
+            var leaving = Session.OnDisconnectedAsync();
+            Assert.IsFalse(leaving.IsCompleted);
+            paying.SetResult();
+            await paid;
+            await leaving.WaitAsync(TimeSpan.FromSeconds(5));
+
+            CollectionAssert.AreEqual(new[] { "paid", "save" }, Events.Take(2).ToArray());
+            Assert.IsFalse(Session.Departure.WaitFor(Task.CompletedTask));
+        }
+
+        [TestMethod]
         public async Task DisconnectWaitsForThePacketInFlight()
         {
             await new Spec("Disconnect waits for the packet in flight")

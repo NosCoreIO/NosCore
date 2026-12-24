@@ -25,10 +25,23 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
         }
 
-        // The same for what a player must not lose by leaving while the others are served: nobody waits for their turn.
-        public static Task ForEveryPlayerAtOnceAsync(this IEnumerable<ClientSession> sessions,
-            Func<ClientSession, PlayerComponentBundle, Task> serve) =>
-            Task.WhenAll(sessions.ToList().Select(session => ServeAsync(session, serve)));
+        // The same for what a player must not lose by leaving: nobody waits for their turn, and who leaves meanwhile is
+        // served first.
+        public static async Task ForEveryPlayerAtOnceAsync(this IEnumerable<ClientSession> sessions,
+            Func<ClientSession, PlayerComponentBundle, Task> serve)
+        {
+            var players = sessions.ToList();
+            var served = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            players.ForEach(session => session.Departure.WaitFor(served.Task));
+            try
+            {
+                await Task.WhenAll(players.Select(session => ServeAsync(session, serve)));
+            }
+            finally
+            {
+                served.SetResult();
+            }
+        }
 
         private static async Task ServeAsync(ClientSession session, Func<ClientSession, PlayerComponentBundle, Task> serve)
         {
