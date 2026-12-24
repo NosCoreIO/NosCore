@@ -14,4 +14,7 @@ public static class MessagingConfigurationExtensions
         configuration.Transport == MessagingTransport.RabbitMq
             ? new Uri($"rabbitmq://queue/{queueName}")
             : new Uri($"postgresql://{queueName}");
+
+    public static Uri NewsQueueUri(this MessagingConfiguration configuration, string queueName) =>
+        configuration.QueueUri(InterChannelNode.NewsQueueOf(queueName));
 }

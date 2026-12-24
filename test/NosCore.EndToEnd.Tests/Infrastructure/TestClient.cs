@@ -453,9 +453,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var buffer = new byte[16384];
             try
             {
+                var stream = world.GetStream();
                 while (!_closing.IsCancellationRequested)
                 {
-                    var read = await world.GetStream().ReadAsync(buffer, _closing.Token);
+                    var read = await stream.ReadAsync(buffer, _closing.Token);
                     if (read == 0)
                     {
                         break;

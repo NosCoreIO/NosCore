@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             {
                 var endpoint = new Mock<IDestinationEndpoint>();
                 Endpoints[channel] = endpoint;
-                bus.Setup(b => b.EndpointFor(Messaging.QueueUri(channel))).Returns(endpoint.Object);
+                bus.Setup(b => b.EndpointFor(Messaging.NewsQueueUri(channel))).Returns(endpoint.Object);
             }
 
             Hub = new PubSubHub(clients, bus.Object, Messaging, new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)));

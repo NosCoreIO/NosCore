@@ -45,7 +45,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 return false;
             }
 
-            await bus.EndpointFor(messaging.QueueUri(claim.ChannelKey)).SendAsync(new ChannelMessage(new DisconnectSessionData
+            await bus.EndpointFor(messaging.NewsQueueUri(claim.ChannelKey)).SendAsync(new ChannelMessage(new DisconnectSessionData
             {
                 SessionId = claim.SessionId,
                 AccountName = accountName,
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
                 .Select(c => c.Key);
             foreach (var channelKey in recipients)
             {
-                var endpoint = bus.EndpointFor(messaging.QueueUri(channelKey));
+                var endpoint = bus.EndpointFor(messaging.NewsQueueUri(channelKey));
                 foreach (var message in messages)
                 {
                     await endpoint.SendAsync(new ChannelMessage(message));

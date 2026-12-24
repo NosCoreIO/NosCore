@@ -18,6 +18,7 @@ using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -174,9 +175,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await stack.StartMasterAgainAsync();
             await ListedAsync(database, stack, 2);
-            var asked = alice.Mark();
-            await alice.SendAsync(new CBListPacket { ItemVNumFilter = [] });
-            await alice.ExpectSinceAsync<RcbListPacket>(asked, null, "the bazaar's list");
+            await SearchIsAnsweredWithinAsync(alice, ComingBack);
+        }
+
+        // The master may list a channel that gave up on its answer, and that channel refuses until it asks again.
+        private static async Task SearchIsAnsweredWithinAsync(TestClient client, TimeSpan limit)
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                var asked = client.Mark();
+                await client.SendAsync(new CBListPacket { ItemVNumFilter = [] });
+                var answer = await client.ExpectSinceAsync<IPacket>(asked,
+                    p => p is RcbListPacket or MsgiPacket { Message: Game18NConstString.SorryThisIsCurrentlyUnavailable }, "the bazaar's answer");
+                if (answer is RcbListPacket)
+                {
+                    return;
+                }
+
+                Assert.IsTrue(waited.Elapsed < limit, "the bazaar works again once the master is back");
+                await Task.Delay(500);
+            }
         }
 
         private static async Task SearchIsRefusedWithinAsync(TestClient client, TimeSpan limit)
