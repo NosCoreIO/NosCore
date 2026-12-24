@@ -154,6 +154,12 @@ namespace NosCore.GameObject.Services.MapChangeService
             character.IsChangingMapInstance = true;
             try
             {
+                if (newMapInstance == null || newMapInstance.Executor.IsClosed)
+                {
+                    logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
+                    return;
+                }
+
                 if (character.Shop != null)
                 {
                     await character.CloseShopAsync();
@@ -167,11 +173,6 @@ namespace NosCore.GameObject.Services.MapChangeService
                 }
 
                 var currentMapInstance = character.MapInstance;
-                if (newMapInstance == null || newMapInstance.Executor.IsClosed)
-                {
-                    logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
-                    return;
-                }
 
                 // A warehouse only stays usable on the map where it was opened.
                 character.CloseWarehouses();

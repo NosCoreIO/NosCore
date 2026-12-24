@@ -122,14 +122,16 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
-        public async Task AMapBeingTornDownLeavesThePlayerWhereTheyStand()
+        public async Task AMapBeingTornDownLeavesThePlayerWhereTheyStandWithTheirTrade()
         {
             var before = Session.Character.MapInstance;
+            Assert.IsTrue(Exchange.OpenExchange(Session.Character, (await World.CreateSessionAsync()).Character));
             World.GetBaseMap(1).Door.TryClose(() => true);
 
             await Service.ChangeMapInstanceAsync(Session, World.GetBaseMap(1).MapInstanceId, 12, 12);
 
             Assert.AreSame(before, Session.Character.MapInstance);
+            Assert.IsTrue(Session.Character.InExchange);
         }
 
         [TestMethod]
