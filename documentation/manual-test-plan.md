@@ -3344,6 +3344,8 @@ the Amulet of Reinforcement worn with 3 uses, Teoman's upgrade tab).
 - [ ] Without the card's own stone, "Not enough ingredients" appears and nothing is spent
 - [ ] A second-generation card takes the full-size stone each stone's description names (a
       Death Reaper spends an Obsidian of Completion)
+- [ ] The Martial Artist's first four cards take the small stones, and every later card the stone its window shows
+      (`$CreateItem 4581 1` spends an Orc Hero's Jewel, 2624); the Chicken card is not taken by the window
 
 ### Soul Revival Stone
 
@@ -5694,6 +5696,9 @@ Use an accessory that is not in the first inventory slot, and keep another one i
 - [ ] Confirm: "You have successfully added an option.", the gold drops by the price and one
       cellon leaves the stack
 - [ ] The option is on the accessory you chose, and the one in the first slot has not changed
+- [ ] The accessory's window names what is really added: a maximum MP option raises the maximum MP once worn, an
+      HP recovery option does not
+- [ ] An accessory made before the parser was last run still gives its wearer the same bonuses, now under their right names
 - [ ] Keep adding level 1 cellons to the same accessory: once a roll lands on a type it already
       has, "The Cellon has disappeared because you failed to add options." appears, the gold still
       drops by the price and one cellon still leaves the stack

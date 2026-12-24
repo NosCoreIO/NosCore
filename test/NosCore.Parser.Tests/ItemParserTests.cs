@@ -386,6 +386,8 @@ namespace NosCore.Parser.Tests
         [DataRow((short)1364, MaterialType.HigherSpProtectionScroll)]
         [DataRow((short)2516, MaterialType.SmallObsidianOfCompletion)]
         [DataRow((short)2521, MaterialType.TopazOfCompletion)]
+        [DataRow((short)2624, MaterialType.OrcHerosJewel)]
+        [DataRow((short)13793, MaterialType.PolishedDimensiolith)]
         [DataRow((short)1012, MaterialType.SeedOfPower)]
         [DataRow((short)1, MaterialType.None)]
         public async Task ItemParser_MarksTheUpgradeMaterials(short vnum, MaterialType expected)
@@ -489,6 +491,11 @@ namespace NosCore.Parser.Tests
         [DataRow(14, MaterialType.SmallSapphireOfCompletion)]
         [DataRow(25, MaterialType.ObsidianOfCompletion)]
         [DataRow(26, MaterialType.TopazOfCompletion)]
+        [DataRow(34, MaterialType.SmallObsidianOfCompletion)]
+        [DataRow(39, MaterialType.OrcHerosJewel)]
+        [DataRow(48, MaterialType.AncientMagicDragonCrystal)]
+        [DataRow(54, MaterialType.RichEnergySource)]
+        [DataRow(55, MaterialType.PolishedDimensiolith)]
         [DataRow(1, MaterialType.None)]
         public async Task ItemParser_GivesEachSpecialistItsPerfectionStone(int look, MaterialType expected)
         {

@@ -52,6 +52,7 @@ public sealed class PersistenceModule : Autofac.Module
                 if (context.Database.GetPendingMigrations().Any())
                 {
                     context.SeparateWarehouseDuplicatesAsync().GetAwaiter().GetResult();
+                    context.RenumberCellonOptionsAsync().GetAwaiter().GetResult();
                     context.Database.Migrate();
                 }
             });

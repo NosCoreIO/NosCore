@@ -9,8 +9,7 @@ using NosCore.Data.Enumerations.Items;
 
 namespace NosCore.Parser.Parsers
 {
-    // The stone that perfects each specialist card, by its morph. Each stone's description names the
-    // cards it perfects; none names Jajamaru or Chicken, so their stones are unconfirmed.
+    // The stone that perfects each specialist card, by its morph, as the client's window asks for it.
     public static class PerfectionStones
     {
         public static readonly IReadOnlyDictionary<short, MaterialType> ByMorph = new Dictionary<short, MaterialType>
@@ -26,13 +25,20 @@ namespace NosCore.Parser.Parsers
             [11] = MaterialType.SmallObsidianOfCompletion,
             [15] = MaterialType.SmallObsidianOfCompletion,
             [7] = MaterialType.SmallTopazOfCompletion,
-            [8] = MaterialType.SmallTopazOfCompletion,
             [10] = MaterialType.SmallTopazOfCompletion,
             [13] = MaterialType.SmallTopazOfCompletion,
+            [29] = MaterialType.SmallRubyOfCompletion,
+            [31] = MaterialType.SmallSapphireOfCompletion,
+            [33] = MaterialType.SmallTopazOfCompletion,
+            [34] = MaterialType.SmallObsidianOfCompletion,
         }
             .WithRange(17, 19, MaterialType.RubyOfCompletion)
             .WithRange(20, 22, MaterialType.SapphireOfCompletion)
             .WithRange(23, 25, MaterialType.ObsidianOfCompletion)
-            .WithRange(26, 28, MaterialType.TopazOfCompletion);
+            .WithRange(26, 28, MaterialType.TopazOfCompletion)
+            .WithRange(39, 42, MaterialType.OrcHerosJewel)
+            .WithRange(45, 48, MaterialType.AncientMagicDragonCrystal)
+            .WithRange(51, 54, MaterialType.RichEnergySource)
+            .WithRange(55, 58, MaterialType.PolishedDimensiolith);
     }
 }
