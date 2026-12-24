@@ -63,6 +63,8 @@ namespace NosCore.Database.Entities
         public Guid? CurrentScriptId { get; set; }
         public virtual Script? Script { get; set; }
 
+        public Guid? RewardedScriptRunId { get; set; }
+
         public virtual ICollection<BazaarItem> BazaarItem { get; set; }
 
         public virtual ICollection<Miniland> Miniland { get; set; }
