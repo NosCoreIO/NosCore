@@ -7452,6 +7452,7 @@ other buffs.
       Mission Clear shows 8 rooms and no "Perfect" stamp on rooms
 - [ ] Clear it a second time and compare the window with the first clear's: the server now marks
       the run as cleared before, so note what the client shows differently
+- [ ] Clear a time-space whose window lists a Sound Flower, such as `timespace-24`: the reward has none
 - [ ] Press Draw Item on that second clear: the bonus and drawn items come, and the special slot, filled on
       the first clear, stays empty
 - [ ] Fail a time-space never cleared twice and enter through the Loser Mode button. Kills raise neither the

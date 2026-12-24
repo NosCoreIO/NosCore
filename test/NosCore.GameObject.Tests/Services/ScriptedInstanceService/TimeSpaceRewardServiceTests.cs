@@ -7,6 +7,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -16,6 +18,7 @@ using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -41,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const short Bonus = 1013;
         private const short Special = 1015;
         private const short Drawn = 1012;
+        private const short SoundFlower = 1087;
         private const long FamilyId = 7;
 
         private TestWorld World;
@@ -83,9 +87,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WithReputation(30)
                 .WithFamilyExperience(200)
                 .WithReward(Bonus, 2)
+                .WithReward(SoundFlower, 1)
                 .WithSpecialReward(Special, 1)
                 .WithDraw(Drawn, 3)
                 .Build();
+            World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Main, VNum = SoundFlower, Effect = ItemEffectType.SoundFlower });
+            World.UseReal<IItemCatalog, ItemCatalog>();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _families = World.Freeze<Mock<IFamilyContributionService>>();
             World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
@@ -138,6 +145,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(TheChestShouldShowWhatWasWon)
                 .And(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
                 .And(NoGoldShouldComeWithTheChest)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASoundFlowerIsListedButNeverGiven()
+        {
+            await new Spec("The stone's window lists a Sound Flower that the chest never holds")
+                .GivenAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheEntranceListsTheSoundFlower)
+                .And(NoSoundFlowerShouldBeGiven)
                 .ExecuteAsync();
         }
 
@@ -445,6 +463,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             Assert.AreEqual(gold, _session.Character.Gold);
             Assert.AreEqual(reputation, _session.Character.Reputation);
+        }
+
+        private void TheEntranceListsTheSoundFlower() =>
+            Assert.AreEqual(SoundFlower, new GameObject.Services.ScriptedInstanceService.ScriptedInstance { Logic = new Script(_definition) }
+                .GenerateRbr().BonusRewards?[1]?.ItemId);
+
+        private void NoSoundFlowerShouldBeGiven()
+        {
+            CollectionAssert.DoesNotContain(_delivered, SoundFlower);
+            Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Single().BonusRewards.Any(r => r.ItemId == SoundFlower));
         }
 
         private void ThePlayerShouldReceiveOnlyTheSpecialItem()
