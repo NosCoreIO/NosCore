@@ -70,6 +70,7 @@ public sealed class DamageFormula(IRandomProvider random, IMonsterLevelDamageSer
         new ElementShare(elements),
         new CriticalRoll(random),
         new CriticalBonus(),
+        new WeakestBlowUnderElement(random),
         new ElementAdded(),
         new DamageDealtPercent(),
         new DamageDealtChances(random),

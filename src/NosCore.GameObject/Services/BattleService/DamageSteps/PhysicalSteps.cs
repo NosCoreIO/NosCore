@@ -63,6 +63,18 @@ public sealed class LevelDifference : IDamageStep
     public void Apply(DamageRoll roll) => roll.Damage += roll.LevelDifference;
 }
 
+[Description("A blow whose own damage is under 5 does 1 to 5 before its elemental share is added.")]
+public sealed class WeakestBlowUnderElement(IRandomProvider random) : IDamageStep
+{
+    public void Apply(DamageRoll roll)
+    {
+        if (roll.ElementalDamage > 0)
+        {
+            roll.Damage = random.AtLeastAScratch(roll.Damage);
+        }
+    }
+}
+
 [Description("Adds the elemental share to whatever is left of the damage.")]
 public sealed class ElementAdded : IDamageStep
 {
