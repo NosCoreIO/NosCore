@@ -9,6 +9,8 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
@@ -74,6 +76,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     character.Hp = 999999;
                     character.Mp = 99999;
                 }, AuthorityType.GameMaster);
+            // A monster given a level by its script has that level's HP and defence.
+            await Harness.GiveAsync(player, new WearableInstance
+            {
+                ItemVNum = WorldData.Blade, Amount = 1, DamageMinimum = 30000, DamageMaximum = 30000, HitRate = 30000
+            }, NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
             var loserMode = LoserModeRuns.Contains(script);
             var attempts = loserMode ? LoserModeFailures + 1 : 1;
             short slot = 0;
