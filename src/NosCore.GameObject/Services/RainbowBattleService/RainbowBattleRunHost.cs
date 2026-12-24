@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 _ => Game18NConstString.Draw,
             }));
             var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
-            await run.Players().ForEachPlayerAsync(async (_, player) =>
+            await run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (_, player) =>
             {
                 if (player.RainbowBattleTeam is not { } team)
                 {
@@ -248,7 +248,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     await itemDelivery.DeliverAsync(player, itemGenerationService.Create(gift.VNum, gift.Amount), ItemOverflow.Refuse);
                 }
-            });
+            }));
 
             await messageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
         }

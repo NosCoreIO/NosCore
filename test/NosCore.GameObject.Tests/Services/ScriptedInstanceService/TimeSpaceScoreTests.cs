@@ -80,6 +80,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Mock<IExperienceProgressionService> _progression;
         private ClientSession _second;
         private long _awarded;
+        private Task<bool> _departure;
+        private bool _leftBeforeTheRecord;
 
         private sealed class Script : InstanceScript
         {
@@ -456,6 +458,29 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayerWhoDropsAsTheClearIsRewardedLeavesOnceItIsRecorded()
+        {
+            await new Spec("A player whose connection drops as the score is sent stays in the world until the clear is recorded")
+                .Given(ThePlayerDropsAsTheClearIsRecorded)
+                .AndAsync(ATimeSpaceThatSucceeds)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheClearShouldBeRecorded)
+                .AndAsync(ThePlayerShouldHaveLeftOnlyAfterwards)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerAlreadyLeavingWhenTheRunIsWonGetsNoPartOfTheReward()
+        {
+            await new Spec("A player already leaving as the run is won, and saved without what it pays, is not told of a reward")
+                .GivenAsync(ATimeSpaceThatSucceeds)
+                .AndAsync(ThePlayerIsLeaving)
+                .WhenAsync(TheExitIsReached)
+                .Then(NoClearedScoreShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFailedRunAwardsNoExperience()
         {
             await new Spec("A failed run awards no experience")
@@ -704,6 +729,23 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             scriptedInstances.Setup(s => s.GetRun(_room.MapInstanceId)).Returns(_run);
             return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(_room.EnumerateNpcs().First(), null));
         }
+
+        private void ThePlayerDropsAsTheClearIsRecorded() => _gameEvents
+            .Setup(g => g.RaiseAsync(It.IsAny<ScriptedInstanceSucceededEvent>()))
+            .Returns((ScriptedInstanceSucceededEvent evt) =>
+            {
+                _departure = _session.Departure.StartAsync(TimeSpan.FromSeconds(5));
+                _leftBeforeTheRecord = _departure.IsCompleted;
+                return World.Create<TimeSpaceSucceededHandler>().Handle(evt);
+            });
+
+        private async Task ThePlayerShouldHaveLeftOnlyAfterwards()
+        {
+            Assert.IsFalse(_leftBeforeTheRecord);
+            Assert.IsTrue(await _departure);
+        }
+
+        private Task ThePlayerIsLeaving() => _session.Departure.StartAsync(TimeSpan.FromSeconds(5));
 
         private Task TheExitIsReached() => _run.ExitReachedAsync(_room.MapInstanceId);
 

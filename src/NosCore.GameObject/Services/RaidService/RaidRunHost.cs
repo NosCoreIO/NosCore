@@ -92,15 +92,8 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            var paid = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            try
-            {
-                await RewardAsync(run, run.Players().Where(s => s.Departure.WaitFor(paid.Task)).Select(Winning).OfType<Winner>().ToList());
-            }
-            finally
-            {
-                paid.SetResult();
-            }
+            await run.Players().PayBeforeTheyLeaveAsync(members =>
+                RewardAsync(run, members.Select(Winning).OfType<Winner>().ToList()));
         }
 
         private async Task RewardAsync(ScriptedInstanceRun run, IReadOnlyList<Winner> winners)

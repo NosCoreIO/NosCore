@@ -346,7 +346,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         {
             catalog.Remove(run);
             var result = TalentArenaRules.Result(_fighters.Select(f => (f.Team, f.IsOut)).ToList()) ?? ArenaResultType.Draw;
-            await run.Players().ForEachPlayerAsync(async (session, player) =>
+            await run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (session, player) =>
             {
                 if (_fighters.Find(f => f.CharacterId == player.CharacterId && f.State != FighterState.Left) is not { } fighter)
                 {
@@ -386,7 +386,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 {
                     await RewardAsync(player, gift.VNum, gift.Amount);
                 }
-            });
+            }));
         }
 
         // Counted as the fighter goes: a player who disconnects is saved right after, and one who comes back

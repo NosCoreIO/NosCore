@@ -498,9 +498,12 @@ namespace NosCore.GameObject.Services.SheepFarmService
 
             // Whoever reached a score first ranks before the others with the same one. In the packet traces every
             // player who ended above 0 points was paid, and none who ended on 0 or below, not even in third place.
-            public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
+                run.Players().PayBeforeTheyLeaveAsync(players => PayRankingAsync(run, players));
+
+            private async Task PayRankingAsync(ScriptedInstanceRun run, IReadOnlyList<ClientSession> players)
             {
-                var ranking = run.Players().Where(s => s.HasPlayerEntity && s.Character.SheepFarm is { Score: > 0 })
+                var ranking = players.Where(s => s.HasPlayerEntity && s.Character.SheepFarm is { Score: > 0 })
                     .Select(s => (Session: s, Hunter: s.Character.SheepFarm.GetValueOrDefault()))
                     .OrderByDescending(r => r.Hunter.Score).ThenBy(r => r.Hunter.ScoredAt).ToList();
                 await run.BroadcastAsync(new SrlstPacket { Type = SrlstType.End });
