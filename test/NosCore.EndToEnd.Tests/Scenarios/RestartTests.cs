@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.ExperienceService;
 using NosCore.Data.CommandPackets;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -21,7 +22,10 @@ using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Auction;
 using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.ClientPackets.Quest;
@@ -176,6 +180,55 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await stack.StartMasterAgainAsync();
             await ListedAsync(database, stack, 2);
             await SearchIsAnsweredWithinAsync(alice, ComingBack);
+        }
+
+        [TestMethod]
+        public async Task WhatAMemberEarnsWhileTheMasterIsDownReachesTheFamilyOnceItIsBack()
+        {
+            const int levelThirtyReward = 600;
+            var (database, stack) = await StartStackAsync();
+            await using var _ = database;
+            await using var __ = stack;
+            var head = await AddPlayerAsync(database, "Alice");
+            Player member;
+            FoundedFamily family;
+            await using (var context = database.CreateContext())
+            {
+                member = await WorldData.AddPlayerAsync(context, "Bob", WorldData.Meadow, 30, 71, configure: c =>
+                {
+                    c.Level = 29;
+                    c.LevelXp = new ExperienceService().GetExperience(29) - 1;
+                });
+                family = await WorldData.AddFamilyAsync(context, "Testers", null, head, member);
+            }
+
+            await using var alice = Client(stack, head);
+            await alice.EnterWorldAsync(head.Slot);
+            await using var bob = Client(stack, member);
+            await bob.EnterWorldAsync(member.Slot);
+            await bob.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey, "the prey");
+
+            await stack.KillMasterAsync();
+            var (_, cast) = await Steps.KillAsync(bob, WorldData.Prey);
+            await bob.ExpectSinceAsync<LevelUpPacket>(cast, p => p.CharacterId == bob.CharacterId, "the level-up");
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            Assert.AreEqual(0, await FamilyExperienceAsync(database, family), "nothing is added without the master");
+
+            var restarted = alice.Mark();
+            await stack.StartMasterAgainAsync();
+            await alice.ExpectSinceAsync<GInfoPacket>(restarted, p => p.FamilyXp == levelThirtyReward, "the family with what Bob earned", ComingBack);
+
+            await stack.KillMasterAsync();
+            await stack.StartMasterAgainAsync();
+            await ListedAsync(database, stack, 2);
+            await Task.Delay(TimeSpan.FromSeconds(10));
+            Assert.AreEqual(levelThirtyReward, await FamilyExperienceAsync(database, family), "it is added once");
+        }
+
+        private static async Task<int> FamilyExperienceAsync(TestDatabase database, FoundedFamily family)
+        {
+            await using var context = database.CreateContext();
+            return await context.Set<Family>().Where(f => f.FamilyId == family.FamilyId).Select(f => f.FamilyExperience).SingleAsync();
         }
 
         // The master may list a channel that gave up on its answer, and that channel refuses until it asks again.

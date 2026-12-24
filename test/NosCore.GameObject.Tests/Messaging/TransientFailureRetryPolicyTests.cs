@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 using System;
 using System.Data.Common;
 using System.Linq;
@@ -46,6 +47,16 @@ namespace NosCore.GameObject.Tests.Messaging
                 .Given(TheRequestIs_, typeof(DeleteWarehouseItemRequest))
                 .When(ThePolicyIsApplied)
                 .Then(ItIsRetried_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReportIsTriedForLonger()
+        {
+            await new Spec("Nobody waits for a report, so one that could not be stored is tried again for over an hour")
+                .Given(TheRequestIs_, typeof(FamilyAddExperienceReport))
+                .When(ThePolicyIsApplied)
+                .Then(ItIsRetried_Times, 6)
                 .ExecuteAsync();
         }
 

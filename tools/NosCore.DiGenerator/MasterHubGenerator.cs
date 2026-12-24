@@ -21,6 +21,7 @@ public class MasterHubGenerator : IIncrementalGenerator
     private const string RetrySafeAttribute = "NosCore.GameObject.InterChannelCommunication.RetrySafeAttribute";
     private const string ContactAttribute = "NosCore.GameObject.InterChannelCommunication.ContactAttribute";
     private const string HandWrittenAttribute = "NosCore.GameObject.InterChannelCommunication.HandWrittenAttribute";
+    private const string ReportAttribute = "NosCore.GameObject.InterChannelCommunication.ReportAttribute";
     private const string Communication = "global::NosCore.GameObject.InterChannelCommunication";
 
     private static readonly DiagnosticDescriptor MissingImplementation = new(
@@ -43,6 +44,14 @@ public class MasterHubGenerator : IIncrementalGenerator
         "NOSHUB003",
         "Master hub methods need distinct names",
         "'{0}' would send the same request as another method of the hub; give it a name of its own",
+        "NosCore.Hubs",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor ReportWithAnswer = new(
+        "NOSHUB004",
+        "Master hub report has no answer",
+        "'{0}' is a report, which the master may read much later, so it must return Task",
         "NosCore.Hubs",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -137,10 +146,18 @@ public class MasterHubGenerator : IIncrementalGenerator
                 continue;
             }
 
+            var isReport = HasAttribute(method, ReportAttribute);
+            if (isReport && returnType.IsGenericType)
+            {
+                diagnostics.Add(new DiagnosticInfo(ReportWithAnswer, method.Locations.FirstOrDefault(),
+                    method.Name, string.Empty));
+                continue;
+            }
+
             var operation = method.Name.EndsWith("Async", System.StringComparison.Ordinal)
                 ? method.Name.Substring(0, method.Name.Length - 5)
                 : method.Name;
-            var request = (operation.Contains(prefix) ? operation : prefix + operation) + "Request";
+            var request = (operation.Contains(prefix) ? operation : prefix + operation) + (isReport ? "Report" : "Request");
             if (methods.Any(m => m.Request == request))
             {
                 diagnostics.Add(new DiagnosticInfo(DuplicateRequest, method.Locations.FirstOrDefault(),
@@ -154,7 +171,8 @@ public class MasterHubGenerator : IIncrementalGenerator
                     char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1)))
                 .ToImmutableArray();
             methods.Add(new MethodModel(method.Name, request, result, HasAttribute(method, CallerChannelAttribute),
-                HasAttribute(method, ContactAttribute) ? "IContactRequest"
+                isReport ? "IMasterReport"
+                    : HasAttribute(method, ContactAttribute) ? "IContactRequest"
                     : HasAttribute(method, RetrySafeAttribute) ? "IRetrySafeRequest" : "IMasterRequest",
                 new EquatableArray<ParameterModel>(parameters)));
         }
@@ -198,8 +216,8 @@ public class MasterHubGenerator : IIncrementalGenerator
         sb.AppendLine("    {");
         foreach (var method in hub.Methods)
         {
-            var call = method.Result is null
-                ? "master.SendAsync("
+            var call = method.RequestKind == "IMasterReport" ? "master.ReportAsync("
+                : method.Result is null ? "master.SendAsync("
                 : $"master.RequestAsync<{method.Result}>(";
             sb.Append("        public ").Append(TaskOf(method.Result)).Append(' ').Append(method.Name).Append('(')
                 .Append(string.Join(", ", method.Parameters.Select(p => p.Type + " @" + p.Name))).AppendLine(") =>");

@@ -7,6 +7,7 @@
 using NodaTime;
 using NosCore.Core;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using System.Collections.Concurrent;
 
 namespace NosCore.GameObject.InterChannelCommunication;
@@ -28,6 +29,9 @@ public class MasterClientList
 
     // Channels that outlived the previous master bind again within ChannelHub.ReturnWindow of this.
     public Instant? StartedAt { get; init; }
+
+    public Duration ReturnTimeLeft(Instant now) =>
+        StartedAt is { } startedAt ? Duration.Max(Duration.Zero, startedAt + ChannelHub.ReturnWindow - now) : Duration.Zero;
 
     public int ConnectionCounter { get; set; }
     public ConcurrentDictionary<string, long> ReadyForAuth { get; } = new();

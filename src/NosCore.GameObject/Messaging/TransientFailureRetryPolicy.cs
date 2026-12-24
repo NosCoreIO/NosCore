@@ -10,6 +10,7 @@ using System.Data.Common;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using JasperFx.Core;
+using NosCore.Dao;
 using NosCore.GameObject.InterChannelCommunication;
 using Wolverine.Configuration;
 using Wolverine.ErrorHandling;
@@ -18,7 +19,8 @@ using Wolverine.Runtime.Handlers;
 namespace NosCore.GameObject.Messaging
 {
     // A master request that only reads is run again when the database drops it for a moment,
-    // within the caller's ten second wait, instead of failing back to the channel.
+    // within the caller's ten second wait, instead of failing back to the channel. Nobody waits for a
+    // report, so one that could not be stored is tried for longer.
     public sealed class TransientFailureRetryPolicy : IHandlerPolicy
     {
         public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
@@ -28,6 +30,13 @@ namespace NosCore.GameObject.Messaging
                 if (chain.MessageType.IsAssignableTo(typeof(IRetrySafeRequest)))
                 {
                     chain.OnException(IsTransient).RetryWithCooldown(50.Milliseconds(), 250.Milliseconds(), 1.Seconds());
+                }
+
+                if (chain.MessageType.IsAssignableTo(typeof(IMasterReport)))
+                {
+                    chain.OnException(e => e is DaoWriteFailedException || IsTransient(e))
+                        .RetryWithCooldown(50.Milliseconds(), 250.Milliseconds(), 1.Seconds())
+                        .Then.ScheduleRetry(1.Minutes(), 10.Minutes(), 1.Hours());
                 }
             }
         }

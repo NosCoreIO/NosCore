@@ -11,14 +11,17 @@ namespace NosCore.GameObject.InterChannelCommunication;
 public record InterChannelNode(string ServiceName, string QueueName)
 {
     public const string MasterQueue = "noscore_master";
+    public const string ReportQueue = $"{MasterQueue}_reports";
 
     // What the master tells every channel comes in on a queue of its own: a handler of one may ask the master
     // something, and the answer must not wait behind the handlers that are waiting for theirs.
     public bool HearsNews { get; init; }
 
+    public bool HearsReports { get; init; }
+
     public static string NewsQueueOf(string queueName) => $"{queueName}_news";
 
-    public static InterChannelNode Master() => new("NosCore.MasterServer", MasterQueue);
+    public static InterChannelNode Master() => new("NosCore.MasterServer", MasterQueue) { HearsReports = true };
 
     public static InterChannelNode For(string serviceName, string kind, string? host, int port) =>
         new(serviceName, Sanitize($"noscore_{kind}_{host}_{port}"));
