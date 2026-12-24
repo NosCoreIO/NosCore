@@ -12,7 +12,8 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 namespace NosCore.GameObject.Messaging.Events
 {
     // Raised for each player still inside when a raid run is won, before the run is recorded as succeeded.
-    public sealed record RaidMemberWonEvent(PlayerComponentBundle Character, ScriptedInstance Raid) : IGameEvent, IPlayerEvent
+    // A helper started it above the raid's level range.
+    public sealed record RaidMemberWonEvent(PlayerComponentBundle Character, ScriptedInstance Raid, bool IsHelper) : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => Character;
 

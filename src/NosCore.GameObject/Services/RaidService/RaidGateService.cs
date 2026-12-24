@@ -141,24 +141,28 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             // The run only brings back those who fall inside it. Done before anyone moves, while the whole team is on this map.
-            foreach (var fallen in members.Where(s => !s.Character.IsAlive))
+            await members.ForEachPlayerAsync(async (_, player) =>
             {
-                await fallen.Character.ReviveAsync(fully: false);
-            }
+                if (!player.IsAlive)
+                {
+                    await player.ReviveAsync(fully: false);
+                }
+            });
 
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
-            for (var i = 0; i < members.Count; i++)
+            var entered = 0;
+            await members.ForEachPlayerAsync(async (session, player) =>
             {
                 // An Act 6 raid closes its team window before the member is moved; the others close it on arrival.
                 if (definition.IsAct6)
                 {
-                    await members[i].SendPacketAsync(TeamState(raid, InTeam, 0));
+                    await session.SendPacketAsync(TeamState(raid, InTeam, 0));
                 }
 
-                var start = definition.StartOf(i);
-                await mapChangeService.ChangeMapInstanceAsync(members[i], firstRoom, start.X, start.Y);
-                await raidWins.TellWinsLeftAsync(members[i].Character, definition);
-            }
+                var start = definition.StartOf(entered++);
+                await mapChangeService.ChangeMapInstanceAsync(session, firstRoom, start.X, start.Y);
+                await raidWins.TellWinsLeftAsync(player, definition);
+            });
 
             await run.StartAsync();
         }

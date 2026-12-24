@@ -211,7 +211,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 foreach (var gift in definition.GiftItems)
                 {
                     if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
-                            ItemOverflow.Refuse) == DeliveryResult.Refused)
+                            ItemOverflow.Parcel) == DeliveryResult.Refused)
                     {
                         logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum,
                             character.CharacterId);

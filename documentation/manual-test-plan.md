@@ -1609,6 +1609,16 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Form a raid team, `$Kill` one member on the gate's map and start the raid while their revival
       question is open: they enter the raid on their feet with 1 HP and can move and fight
 
+### A raid box with no room for it
+
+- [ ] Fill the bag the raid's box goes to and win the raid (or a Glacernon raid): the box arrives as a parcel, and
+      can be taken from the postbox once there is room. With the parcel box full as well, it is lost
+
+### Levelling past a raid's range inside it
+
+- [ ] Start a raid at its highest level and `$Lev` above it before the boss falls: the raid box still comes.
+      A member already above the range at the start gets no box and is told so on joining
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its

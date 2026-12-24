@@ -44,7 +44,8 @@ namespace NosCore.GameObject.Services.RaidService
 
         private readonly HashSet<long> _arrived = [];
         private readonly Dictionary<long, int> _falls = [];
-        // Members above the level range at the start, who bring the team no life and cost it none.
+        // Members above the level range at the start, who bring the team no life, cost it none and win no box. Levelling
+        // up inside does not make a member one.
         private readonly HashSet<long> _helpers = [];
         private readonly Dictionary<long, Instant> _revivesAt = [];
         private readonly Dictionary<long, Instant> _leavesAt = [];
@@ -142,7 +143,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 player.HasWonRaid = true;
-                await gameEvents.RaiseAsync(new RaidMemberWonEvent(player, raid));
+                await gameEvents.RaiseAsync(new RaidMemberWonEvent(player, raid, _helpers.Contains(player.CharacterId)));
                 if (raid.Definition is { } definition)
                 {
                     await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(player, raid.Type, definition.Id));
@@ -365,8 +366,8 @@ namespace NosCore.GameObject.Services.RaidService
                 return helped;
             }
 
-            var recommended = winners.Count(w => w.Level >= raid.EffectiveLevelMinimum && w.Level <= raid.EffectiveLevelMaximum);
-            await winners.Where(w => w.IsAboveLevel).Select(w => w.Session).ForEachPlayerAsync(async (_, helper) =>
+            var recommended = winners.Count(w => !w.IsHelper);
+            await winners.Where(w => w.IsHelper).Select(w => w.Session).ForEachPlayerAsync(async (_, helper) =>
             {
                 if (!raidHelpService.TryRecord(helper, definition.Id))
                 {
@@ -416,10 +417,10 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         private Winner? Winning(ClientSession session) => session.TryGetCharacter(out var player)
-            ? new Winner(session, player.CharacterId, player.Family?.FamilyId, player.Level, RaidRules.IsAboveLevel(player, raid))
+            ? new Winner(session, player.CharacterId, player.Family?.FamilyId, _helpers.Contains(player.CharacterId))
             : null;
 
         // A winner as they were when the boss fell: anyone can leave while the others are paid.
-        private sealed record Winner(ClientSession Session, long CharacterId, long? FamilyId, byte Level, bool IsAboveLevel);
+        private sealed record Winner(ClientSession Session, long CharacterId, long? FamilyId, bool IsHelper);
     }
 }

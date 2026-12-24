@@ -17,6 +17,9 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.FamilyService;
@@ -47,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChange;
         private Mock<IMessageBus> _bus;
+        private Mock<IParcelPostService> _parcels;
         private ScriptedInstanceRun _run;
         private MapInstance _room;
         private short _giftVNum;
@@ -56,6 +60,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            _parcels = World.Freeze<Mock<IParcelPostService>>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _giftVNum = World.ItemList.First(i => i.Type == NoscorePocketType.Main).VNum;
             var gateMap = World.MapInstanceGeneratorService.CreateMapInstance(
@@ -181,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
-        public async Task AGiftThatDoesNotFitIsReportedAsNoSpace()
+        public async Task AGiftThatDoesNotFitIsSentAsAParcel()
         {
             World.WorldConfiguration.Value.BackpackSize = 0;
             while (World.InventoryService.AddItemToPocket(_session.Character, GameObject.Services.InventoryService.InventoryItemInstance.Create(
@@ -191,7 +196,9 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
 
             await _run.Host.EndedAsync(_run, EndStateType.Success);
 
-            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughSpace));
+            var id = _session.Character.CharacterId;
+            _parcels.Verify(p => p.SendAsync(It.Is<PlayerComponentBundle>(c => c.CharacterId == id),
+                It.Is<IItemInstance>(item => item.ItemVNum == _giftVNum), 2), Times.Once);
         }
 
         [TestMethod]
