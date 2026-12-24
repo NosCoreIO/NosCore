@@ -8,6 +8,6 @@ using System;
 
 namespace NosCore.GameObject.InterChannelCommunication;
 
-// The method only reads, so the master may run it again when the database fails for a moment.
+// The method tells the master of something that already happened. It is stored on its way, and may be read again.
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class ReportAttribute : Attribute;

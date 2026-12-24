@@ -9,6 +9,7 @@ using NosCore.Algorithm.FamilyExperienceService;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Interaction;
@@ -51,7 +52,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 experience *= familyExperienceService.BoostMultiplier;
             }
 
-            await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience, clock.GetCurrentInstant());
+            await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience, Occurrence.Now(clock));
             return true;
         }
 
@@ -106,12 +107,12 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         private Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null) =>
-            familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter, clock.GetCurrentInstant());
+            familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter, Occurrence.Now(clock));
 
         private Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
             int? parameter = null) =>
             characterIds.Count == 0
                 ? Task.CompletedTask
-                : familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter, clock.GetCurrentInstant());
+                : familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter, Occurrence.Now(clock));
     }
 }

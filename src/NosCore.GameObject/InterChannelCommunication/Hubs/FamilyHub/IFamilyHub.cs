@@ -19,14 +19,14 @@ public interface IFamilyHub
     Task<FamilyExtensionPurchase> PurchaseExtensionAsync(long familyId, long characterId, short itemVNum);
 
     [Report]
-    Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Instant earnedAt);
+    Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Occurrence earned);
 
     [Report]
-    Task AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter, Instant earnedAt);
+    Task AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter, Occurrence earned);
 
     [Report]
     Task AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective, int? parameter,
-        Instant earnedAt);
+        Occurrence earned);
 
     Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds);
 

@@ -19,24 +19,24 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub
         public Task<FamilyExtensionPurchase> PurchaseExtensionAsync(long familyId, long characterId, short itemVNum) =>
             familyExtensionService.PurchaseAsync(familyId, characterId, itemVNum);
 
-        public async Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Instant earnedAt)
+        public async Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Occurrence earned)
         {
             await ChannelsHaveReturnedAsync();
-            await familyProgressionService.AddExperienceAsync(familyId, characterId, characterName, experience, earnedAt);
+            await familyProgressionService.AddExperienceAsync(familyId, characterId, characterName, experience, earned);
         }
 
         public async Task AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter,
-            Instant earnedAt)
+            Occurrence earned)
         {
             await ChannelsHaveReturnedAsync();
-            await familyProgressionService.AdvanceQuestsAsync(familyId, characterId, objective, amount, parameter, earnedAt);
+            await familyProgressionService.AdvanceQuestsAsync(familyId, characterId, objective, amount, parameter, earned);
         }
 
         public async Task AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective,
-            int? parameter, Instant earnedAt)
+            int? parameter, Occurrence earned)
         {
             await ChannelsHaveReturnedAsync();
-            await familyProgressionService.AdvanceMembersQuestsAsync(familyId, characterIds, objective, parameter, earnedAt);
+            await familyProgressionService.AdvanceMembersQuestsAsync(familyId, characterIds, objective, parameter, earned);
         }
 
         // Reports kept while the master was down are read as soon as it starts, before the channels that
