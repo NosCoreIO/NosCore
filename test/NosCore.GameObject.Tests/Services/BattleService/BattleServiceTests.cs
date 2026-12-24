@@ -213,6 +213,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ATargetThatLeavesTheMapDuringTheCastEndsItForTheCaster()
+        {
+            var session = await World.CreateSessionAsync();
+            IAliveEntity origin = session.Character;
+            var target = Monster(100);
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
+                .Callback(() => target.MapInstance.EcsWorld.DestroyEntity(target.Entity))
+                .Returns(Task.CompletedTask);
+            session.LastPackets.Clear();
+
+            Assert.IsFalse(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = 1 },
+                session.LastPackets.OfType<CancelPacket>().Single());
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task APlayerIsCastingUntilTheWindUpEnds()
         {
             var origin = await PlayerAsync(100);
