@@ -236,8 +236,9 @@ namespace NosCore.Instances.Abstractions
         // The room's running clock; null while the room has none.
         RoomClock? RoomClockOf(int room);
 
-        // Opens that NPC dialog for the players in the room.
-        void Dialog(int room, int dialog);
+        // Opens that NPC dialog for the players in the room. With standStill, the monsters, NPCs and pets there
+        // neither move nor attack until it is closed.
+        void Dialog(int room, int dialog, bool standStill = false);
 
         // Shows the room a clock that ends nothing when it runs out.
         void ShowCountdown(int room, TimeSpan length);

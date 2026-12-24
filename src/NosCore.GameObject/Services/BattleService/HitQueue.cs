@@ -98,7 +98,8 @@ public sealed class HitQueue(
         // still alive and on the target's map, and is no monster of an instance that has ended since.
         if (!map.EcsWorld.IsAlive(request.Target.Entity) || !request.Origin.IsAlive
             || !ReferenceEquals(request.Origin.MapInstance, map)
-            || (map.MonstersStandStill && request.Origin is MonsterComponentBundle))
+            || (map.MonstersStandStill && request.Origin is MonsterComponentBundle)
+            || (map.OnlyPlayersAct && request.Origin is not PlayerComponentBundle))
         {
             Cancel(request);
             return Task.CompletedTask;
@@ -183,6 +184,13 @@ public sealed class HitQueue(
         {
             damage = damage with { Damage = (int)((long)damage.Damage * request.Skill.DamagePercent / 100) };
         }
+
+        if (request.Origin is MonsterComponentBundle && request.Skill.FixedDamage == null && damage.Damage > 0
+            && target.MapInstance.MonsterDamagePercent is not 100 and var kept)
+        {
+            damage = damage with { Damage = Math.Max(1, damage.Damage * kept / 100) };
+        }
+
         if (damage.HitMode == SuPacketHitMode.CriticalAttack)
         {
             limitedUseChance.CountCriticalHit(request.Origin);

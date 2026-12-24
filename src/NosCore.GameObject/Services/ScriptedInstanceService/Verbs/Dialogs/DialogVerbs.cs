@@ -12,7 +12,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Dialogs;
 
 public sealed record SayVerb(int Room, short VNum, Game18NConstString Line);
 
-public sealed record DialogVerb(int Room, int Dialog);
+public sealed record DialogVerb(int Room, int Dialog, bool StandStill = false);
 
 public sealed record ShowCountdownVerb(int Room, TimeSpan Length);
 

@@ -31,6 +31,20 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool IsLoserMode { get; set; }
 
+        private const int LoserModeClockScale = 2;
+
+        private const int LoserModeMonsterDamagePercent = 70;
+
+        internal void TurnOnLoserMode()
+        {
+            IsLoserMode = true;
+            ClockScale = LoserModeClockScale;
+            foreach (var room in _rooms.Values)
+            {
+                room.MonsterDamagePercent = LoserModeMonsterDamagePercent;
+            }
+        }
+
         public void StartClock(TimeSpan limit) => Do(new StartClockVerb(limit));
 
         internal Instant Now => _clock.GetCurrentInstant();

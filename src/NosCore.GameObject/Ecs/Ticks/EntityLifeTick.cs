@@ -19,6 +19,11 @@ public sealed class EntityLifeTick(IMonsterAi monsterAi, IHeuristic distanceCalc
 {
     public async Task TickAsync(MapInstance map, Instant now)
     {
+        if (map.OnlyPlayersAct)
+        {
+            return;
+        }
+
         if (!map.MonstersStandStill)
         {
             await TickMonstersAsync(map);

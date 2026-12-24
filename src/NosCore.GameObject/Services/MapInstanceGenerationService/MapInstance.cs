@@ -185,6 +185,12 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         // Monsters neither move nor attack, but can still be hit.
         public bool MonstersStandStill { get; set; }
 
+        // Only players act here while a talk that stops the room is open.
+        public bool OnlyPlayersAct { get; set; }
+
+        // What the monsters' blows here keep of their damage.
+        public int MonsterDamagePercent { get; set; } = 100;
+
         // Glacernon: angels and demons fight each other here, and nobody else.
         public bool IsAct4 { get; set; }
 

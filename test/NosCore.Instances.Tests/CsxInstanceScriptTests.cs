@@ -151,7 +151,7 @@ namespace NosCore.Instances.Tests
 
         public List<(int Room, int Dialog)> Dialogs { get; } = [];
 
-        public void Dialog(int room, int dialog)
+        public void Dialog(int room, int dialog, bool standStill = false)
         {
             Dialogs.Add((room, dialog));
             Calls.Add($"dialog({room},{dialog})");

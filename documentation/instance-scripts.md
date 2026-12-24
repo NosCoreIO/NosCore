@@ -174,7 +174,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Remove(lever)` | Takes a lever or key off the map, such as the key not chosen |
 | `IsOpen(portal)`, `WasUsed(lever)`, `WasCleared(room)` | What the run has done so far, for a step that depends on another room; a room is not yet cleared while its own `OnCleared` steps run |
 | `Spawn(monsters…)` | Brings monsters into the room |
-| `Dialog(id)` | Opens that NPC dialog for the players in the room |
+| `Dialog(id, standStill)` | Opens that NPC dialog for the players in the room; with `standStill: true` the monsters, NPCs and pets there neither move nor attack until it is closed |
 | `Objective(key)` | The room's line in the mission panel until it is cleared |
 | `Objective()` | Starts the room's mission with an empty panel, for a fight that comes with no line |
 | `StartRoomClock(length)` | The room's red clock, which drives `Every` and `OnClockOut` |

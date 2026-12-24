@@ -1033,6 +1033,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ATalkCanStopTheRoomUntilItIsClosedAsync(bool standStill)
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script { Enter = r => r.Dialog(1, 6024, standStill) });
+            await run.StartAsync();
+
+            Assert.AreEqual(standStill, _first.OnlyPlayersAct);
+
+            await run.DialogClosedAsync(session.Character.CharacterId);
+
+            Assert.IsFalse(_first.OnlyPlayersAct);
+        }
+
+        [TestMethod]
         public async Task TheClockStandsStillWhileATalkIsOpenAsync()
         {
             var session = await PlayerInFirstRoomAsync();
