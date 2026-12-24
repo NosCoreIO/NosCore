@@ -20,6 +20,6 @@ namespace NosCore.GameObject.Services.ProductionService
 
         Task ShowExchangeAsync(ClientSession session, short itemVNum);
 
-        Task ProduceAsync(ClientSession session, short itemVNum);
+        Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null);
     }
 }

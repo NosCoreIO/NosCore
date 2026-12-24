@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -41,6 +42,9 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const byte ScrollSlot = 9;
         private const short ScrollProduct = 1015;
         private const short Filler = 1258;
+        private const short Sword = 1;
+        private const short Shell = 565;
+        private const short AnyShell = 8761;
 
         private ClientSession _session;
         private IItemGenerationService _itemProvider;
@@ -54,6 +58,11 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            World.ItemList.Add(new GameObject.Services.ItemGenerationService.Item.Item { VNum = Shell, Type = NoscorePocketType.Equipment, ItemType = ItemType.Shell });
+            World.ItemList.Add(new GameObject.Services.ItemGenerationService.Item.Item
+            {
+                VNum = AnyShell, Type = NoscorePocketType.Equipment, ItemType = ItemType.Shell, AnyShellMinimumRarity = 4, AnyShellMaximumRarity = 5
+            });
             _itemProvider = World.GenerateItemProvider();
             _service = new GameObject.Services.ProductionService.ProductionService(World.InventoryService, _itemProvider, World.DistanceCalculator,
                 new List<RecipeDto>
@@ -317,6 +326,92 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .And(ThePartnerShouldStillWear_Materials, 5)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ThePieceOfEquipmentPutInTheWindowIsTheOneUsedUp()
+        {
+            await new Spec("With two copies of a piece of equipment, the one the player put in the window is taken")
+                .Given(ARecipeTakesOne_, Sword)
+                .And(TheCharacterHas_InSlot_OfRarity_, Sword, (short)0, (sbyte)7)
+                .And(TheCharacterHas_InSlot_OfRarity_, Sword, (short)1, (sbyte)0)
+                .WhenAsync(TheItemIsProducedWithSlot_, (short)1)
+                .Then(TheCharacterShouldHave_Products, 2)
+                .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ProducingWithAPieceOfEquipmentThatIsNoMaterialIsRefused()
+        {
+            await new Spec("When the slot put in the window no longer holds a material, no other copy is taken for it")
+                .Given(ARecipeTakesOne_, Sword)
+                .And(TheCharacterHas_InSlot_OfRarity_, Sword, (short)0, (sbyte)7)
+                .WhenAsync(TheItemIsProducedWithSlot_, (short)1)
+                .Then(TheCharacterShouldHave_Products, 0)
+                .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
+                .And(RawMaterialsMissingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMaterialThatStandsForAnyShellTakesAShellOfItsRarities()
+        {
+            await new Spec("A recipe for any shell of rarity 4 to 5 takes the shell the player put in the window")
+                .Given(ARecipeTakesOne_, AnyShell)
+                .And(TheCharacterHas_InSlot_OfRarity_, Shell, (short)0, (sbyte)4)
+                .And(TheCharacterHas_InSlot_OfRarity_, Shell, (short)1, (sbyte)5)
+                .WhenAsync(TheItemIsProducedWithSlot_, (short)1)
+                .Then(TheCharacterShouldHave_Products, 2)
+                .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(Shell, (sbyte)3)]
+        [DataRow(Shell, (sbyte)6)]
+        [DataRow(Sword, (sbyte)4)]
+        public async Task AMaterialThatStandsForAnyShellRefusesTheRest(short vNum, sbyte rarity)
+        {
+            await new Spec("A recipe for any shell of rarity 4 to 5 refuses shells of other rarities and other equipment")
+                .Given(ARecipeTakesOne_, AnyShell)
+                .And(TheCharacterHas_InSlot_OfRarity_, vNum, (short)0, rarity)
+                .WhenAsync(TheItemIsProducedWithSlot_, (short)0)
+                .Then(TheCharacterShouldHave_Products, 0)
+                .And(TheEquipmentLeftShouldBeInSlots_, new short[] { 0 })
+                .And(RawMaterialsMissingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RecipesThatTakeAnyShellOpenTheShellPowderWindow()
+        {
+            await new Spec("The client only takes a shell in the window made for shell powder")
+                .Given(ARecipeTakesOne_, AnyShell)
+                .WhenAsync(TheProductionWindowIsOpened)
+                .Then(TheShellPowderWindowShouldBeOpened)
+                .ExecuteAsync();
+        }
+
+        private void TheShellPowderWindowShouldBeOpened() =>
+            Assert.AreEqual(WindowType.ProduceShellPowder, _session.LastPackets.OfType<WopenPacket>().Single().Type);
+
+        private void ARecipeTakesOne_(short material)
+        {
+            AnNpcAt_CellsMakes_From_Materials(0, 1);
+            _session.Character.MapInstance.GetNpcById(NpcId).NotNull().Recipes.NotNull()
+                .Single(s => s.ItemVNum == Product).Items.Single().ItemVNum = material;
+        }
+
+        private void TheCharacterHas_InSlot_OfRarity_(short vNum, short slot, sbyte rarity) =>
+            World.InventoryService.AddItemToPocket(_session.Character,
+                InventoryItemInstance.Create(_itemProvider.Create(vNum, 1, rarity), _session.Character.CharacterId),
+                NoscorePocketType.Equipment, slot);
+
+        private Task TheItemIsProducedWithSlot_(short slot) => _service.ProduceAsync(_session, Product, slot);
+
+        private void TheEquipmentLeftShouldBeInSlots_(short[] slots) =>
+            CollectionAssert.AreEquivalent(slots, _session.Character.Inventory.Values
+                .Where(s => s.Type == NoscorePocketType.Equipment).Select(s => s.Slot).ToArray());
 
         private void APartnerWears_Materials(short amount) =>
             World.InventoryService.AddItemToPocket(_session.Character,

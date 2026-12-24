@@ -141,6 +141,11 @@ namespace NosCore.Database.Entities
         // On a hidden time-space stone, the map whose energy field the stone rises on.
         public short HiddenTimeSpaceMapId { get; set; }
 
+        // On an item that stands for any shell in a recipe, the rarities it accepts.
+        public byte AnyShellMinimumRarity { get; set; }
+
+        public byte AnyShellMaximumRarity { get; set; }
+
         public bool IsSoldable { get; set; }
 
         public bool IsTradable { get; set; }
