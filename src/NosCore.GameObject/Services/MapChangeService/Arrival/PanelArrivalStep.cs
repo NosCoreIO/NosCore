@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.GroupService;
@@ -13,7 +14,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.MapChangeService.Arrival;
 
 // The party panel, the player's own effects, and reminders of items about to run out.
-public sealed class PanelArrivalStep(IClock clock) : IMapArrivalStep
+public sealed class PanelArrivalStep(IClock clock, IGameEventDispatcher gameEvents) : IMapArrivalStep
 {
     public int Order => 200;
 
@@ -33,7 +34,11 @@ public sealed class PanelArrivalStep(IClock clock) : IMapArrivalStep
             await session.SendPacketsAsync(group.GeneratePst());
         }
 
-        await session.SendPacketsAsync(arrival.TeamMates.Select(s => s.GenerateCond()));
+        foreach (var mate in arrival.TeamMates)
+        {
+            await mate.RefreshMovementAsync(gameEvents);
+        }
+
         await session.SendPacketsAsync(arrival.TeamMates.Select(s => s.GeneratePst()));
         await session.SendPacketsAsync(character.GenerateTimedItemReminders(clock.GetCurrentInstant()));
     }

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.InventoryService;
 using System;
 using System.Linq;
@@ -86,8 +87,15 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             var modeCards = nonPlayableEntity is MonsterComponentBundle { Morph: not 0 } monster
                 ? npcCombatCatalog.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)
                 : null;
-            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, speedService.MaxSpeedOnFoot, modeCards);
+            var baseSpeed = nonPlayableEntity.NpcMonster.Speed
+                + (nonPlayableEntity is MateComponentBundle { Mate: var mate } ? mate.SpecialistSpeed + SkinSpeed(mate) : 0);
+            return CalculateSpeed(nonPlayableEntity, baseSpeed, speedService.MaxSpeedOnFoot, modeCards);
         }
+
+        private byte SkinSpeed(Mate mate) => mate.Skin == 0
+            ? (byte)0
+            : itemCatalog.GetItemsWithEffect(ItemEffectType.ApplySkinPartner)
+                .FirstOrDefault(s => s.EffectValue == mate.VNum && s.Morph == mate.Skin)?.Speed ?? 0;
 
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)
         {

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Ecs.Lifecycles;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -59,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                     World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
                     World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
-                    World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock),
+                    World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>()),
                 new SpecialistCardService(new SpecialistPointService()),
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 TimeSpaces.Object,

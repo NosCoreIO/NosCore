@@ -696,6 +696,11 @@ namespace NosCore.Parser.Parsers
                 : item.ItemType == ItemType.Event && item.EffectValue > 1 ? ItemEffectType.PlayEffect
                 : item.Effect;
 
+            if (item is { ItemType: ItemType.Special, Effect: ItemEffectType.ApplySkinPartner })
+            {
+                item.Speed = ItemEffectValues.PartnerSkinSpeed;
+            }
+
             item.Material = ItemMaterials.ByVNum.GetValueOrDefault(item.VNum, MaterialType.None);
 
             // The production objects keep their minigame in the INDEX slot column, three tiers per game;

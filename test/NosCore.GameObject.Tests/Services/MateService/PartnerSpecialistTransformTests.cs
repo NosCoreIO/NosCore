@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 {
                     Type = NoscorePocketType.Equipment, VNum = PartnerSpecialist, ItemType = ItemType.Specialist,
                     EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, Morph = SpecialistMorph,
-                    PartnerSkillSet = SkillSet, PartnerSpecialistName = Game18NConstString.Foxy
+                    PartnerSkillSet = SkillSet, PartnerSpecialistName = Game18NConstString.Foxy, Speed = 3
                 },
                 new Item
                 {
@@ -86,6 +86,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { SkillVNum = 1318, CastId = 0, SkillType = 5, UpgradeType = SkillSet + 1 },
                 new() { SkillVNum = 1000, CastId = 0, SkillType = 1, UpgradeType = SkillSet }
             });
+            World.UseRealHandlersOf<MovementConditionChangedEvent>();
             _specialists = World.Create<PartnerSpecialistService>();
             _equipment = new PartnerEquipmentService(World.InventoryMoves, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock);
         }

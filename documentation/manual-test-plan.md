@@ -1374,6 +1374,14 @@ Two players in the arena, each with a pet and a partner out.
 - [ ] With a dignity of -790 and a pet and a partner out, die to a monster: the same line shows and both are gone from the
       team panel; they stand in your Miniland
 
+### Speed and stuns of pets and partners
+
+- [ ] Order a pet and a partner in a skin (Skin for Bob, 1103) to walk the same distance: the partner, who is as fast
+      as the pet without it, arrives first
+- [ ] Transform a partner in a card with a speed bonus (4807): it keeps up better, and is back to its own pace once
+      it turns back
+- [ ] Let a monster stun your pet, then order it to walk: it stays where it is until the icon beside its portrait is gone
+
 ### Guardian angels on a knocked-out pet or partner
 
 - [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it

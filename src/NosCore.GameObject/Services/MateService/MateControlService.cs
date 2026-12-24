@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -20,7 +21,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public class MateControlService(IHeuristic distanceCalculator, IMateAttackService mateAttackService)
+    public class MateControlService(IHeuristic distanceCalculator, IMateAttackService mateAttackService, IBuffService buffService)
         : IMateControlService
     {
         public async Task<bool> MoveAsync(PlayerComponentBundle owner, long mateTransportId, short x, short y)
@@ -32,6 +33,7 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!entity.IsAlive
                 || entity.NoMove
+                || buffService.HasEffect(entity, BCardEffect.MoveMovementImpossible)
                 || !owner.MapInstance.Map.IsWalkableForMate(x, y))
             {
                 return false;
@@ -39,7 +41,7 @@ namespace NosCore.GameObject.Services.MateService
 
             // The same one-step allowance a player's own walk gets, so a client cannot teleport its mate.
             var distance = (int)distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (x, y));
-            if (!SkillReach.IsWithinOneStep(distance, mate.NpcMonster.Speed))
+            if (!SkillReach.IsWithinOneStep(distance, entity.Speed))
             {
                 return false;
             }
@@ -56,7 +58,7 @@ namespace NosCore.GameObject.Services.MateService
                     VisualEntityId = mate.MateTransportId,
                     MapX = x,
                     MapY = y,
-                    Speed = mate.NpcMonster.Speed
+                    Speed = entity.Speed
                 }, new EveryoneBut(channel.Id));
             }
 
@@ -69,6 +71,7 @@ namespace NosCore.GameObject.Services.MateService
                 || owner.MapInstance.GetNpcById((int)npcId) is not { IsAlive: true } escort
                 || escort.LeaderId != owner.CharacterId
                 || escort.NoMove
+                || buffService.HasEffect(escort, BCardEffect.MoveMovementImpossible)
                 || !owner.MapInstance.Map.IsWalkableForMate(x, y))
             {
                 return false;

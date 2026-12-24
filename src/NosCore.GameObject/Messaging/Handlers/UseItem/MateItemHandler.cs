@@ -31,7 +31,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.ApplySkinPartner)]
     public sealed class MateItemHandler(IInventoryService inventoryService, IMateService mateService, IMateStatsService mateStatsService,
         IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog,
-        ILevelRequirementService levelRequirementService, ILoyaltyService loyaltyService)
+        ILevelRequirementService levelRequirementService, ILoyaltyService loyaltyService,
+        IGameEventDispatcher gameEvents)
     {
         private const int LevelUpEffect = 6;
         private const int LevelUpAura = 198;
@@ -292,6 +293,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 entity.Morph = mate.Morph;
                 await owner.MapInstance.SendPacketAsync(entity.GenerateCMode());
+                await mate.RefreshMovementAsync(gameEvents);
             }
 
             await RefreshAsync(owner, mate);

@@ -8,7 +8,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -26,6 +29,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
     {
         private TestWorld World;
         private MateControlService _service;
+        private Mock<IBuffService> _buffs;
         private ClientSession _session;
         private ClientSession _otherSession;
         private MapInstance _map;
@@ -42,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _map = World.GetBaseMap(0);
             _session.Character.MapInstance = _map;
             _otherSession.Character.MapInstance = _map;
+            _buffs = World.Freeze<Mock<IBuffService>>();
             _service = World.Create<MateControlService>();
         }
 
@@ -112,6 +117,39 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .Then(ThePetShouldStandAt_, (short)5, (short)5)
                 .And(NothingShouldBeBroadcast)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARootedPetStaysPut()
+        {
+            await new Spec("A pet held in place by an effect does not walk")
+                .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .And(ThePetIsHeldInPlace)
+                .WhenAsync(OrderingTo_, (short)6, (short)4)
+                .Then(ThePetShouldStandAt_, (short)5, (short)5)
+                .And(NothingShouldBeBroadcast)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASlowedPetTakesAShorterStep()
+        {
+            await new Spec("A slowed pet cannot take the step it takes at full speed")
+                .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .And(ThePetsSpeedIs_, (byte)2)
+                .WhenAsync(OrderingTo_, (short)2, (short)2)
+                .Then(ThePetShouldStandAt_, (short)5, (short)5)
+                .And(NothingShouldBeBroadcast)
+                .ExecuteAsync();
+        }
+
+        private void ThePetIsHeldInPlace() =>
+            _buffs.Setup(b => b.HasEffect(_pet.Entity.NotNull(), BCardEffect.MoveMovementImpossible)).Returns(true);
+
+        private void ThePetsSpeedIs_(byte speed)
+        {
+            var pet = _pet.Entity.NotNull();
+            pet.Speed = speed;
         }
 
         [TestMethod]
