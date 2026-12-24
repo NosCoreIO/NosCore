@@ -118,22 +118,11 @@ namespace NosCore.GameObject.Services.FriendService
                             return LanguageKey.FRIENDLIST_FULL_FOR_TARGET;
                         }
 
-                        var data = new CharacterRelationDto
+                        // Both sides in one write: a master that stops halfway must not leave a friend only one of them has.
+                        await characterRelationDao.TryInsertOrUpdateAsync(new[]
                         {
-                            CharacterId = characterId,
-                            RelatedCharacterId = secondCharacterId,
-                            RelationType = CharacterRelationType.Friend
-                        };
-
-                        await characterRelationDao.TryInsertOrUpdateAsync(data).OrThrowAsync();
-                        var data2 = new CharacterRelationDto
-                        {
-                            CharacterId = secondCharacterId,
-                            RelatedCharacterId = characterId,
-                            RelationType = CharacterRelationType.Friend
-                        };
-
-                        await characterRelationDao.TryInsertOrUpdateAsync(data2).OrThrowAsync();
+                            NewFriend(characterId, secondCharacterId), NewFriend(secondCharacterId, characterId)
+                        }).OrThrowAsync();
                         DropRequestsBetween(characterId, secondCharacterId);
                         return LanguageKey.FRIEND_ADDED;
                     default:
@@ -147,6 +136,14 @@ namespace NosCore.GameObject.Services.FriendService
             DropRequestsBetween(characterId, secondCharacterId);
             return LanguageKey.USER_NOT_CONNECTED;
         }
+
+        private static CharacterRelationDto NewFriend(long characterId, long friendId) => new()
+        {
+            CharacterRelationId = Guid.NewGuid(),
+            CharacterId = characterId,
+            RelatedCharacterId = friendId,
+            RelationType = CharacterRelationType.Friend
+        };
 
         private void DropRequestsBetween(long characterId, long secondCharacterId)
         {
@@ -185,13 +182,9 @@ namespace NosCore.GameObject.Services.FriendService
             foreach (var relation in relations)
             {
                 relation.RelationType = CharacterRelationType.Spouse;
-                if (await characterRelationDao.TryInsertOrUpdateAsync(relation) == null)
-                {
-                    return false;
-                }
             }
 
-            return true;
+            return await characterRelationDao.TryInsertOrUpdateAsync(relations);
         }
 
         public async Task<long?> SeparateAsync(long characterId)
@@ -207,17 +200,10 @@ namespace NosCore.GameObject.Services.FriendService
             var mirror = await characterRelationDao.FirstOrDefaultAsync(s =>
                 s.CharacterId == relation.RelatedCharacterId && s.RelatedCharacterId == characterId
                 && s.RelationType == CharacterRelationType.Spouse);
-            if (await characterRelationDao.TryDeleteAsync(relation.CharacterRelationId) == null)
-            {
-                return null;
-            }
-
-            if (mirror != null)
-            {
-                await characterRelationDao.TryDeleteAsync(mirror.CharacterRelationId).OrThrowAsync();
-            }
-
-            return relation.RelatedCharacterId;
+            var ids = mirror == null
+                ? new[] { relation.CharacterRelationId }
+                : new[] { relation.CharacterRelationId, mirror.CharacterRelationId };
+            return await characterRelationDao.TryDeleteAsync(ids) == null ? null : relation.RelatedCharacterId;
         }
 
         public async Task<bool> DeleteAsync(Guid id)
@@ -236,13 +222,8 @@ namespace NosCore.GameObject.Services.FriendService
             {
                 return false;
             }
-            if (await characterRelationDao.TryDeleteAsync(rel.CharacterRelationId) == null)
-            {
-                return false;
-            }
 
-            await characterRelationDao.TryDeleteAsync(rel2.CharacterRelationId).OrThrowAsync();
-            return true;
+            return await characterRelationDao.TryDeleteAsync(new[] { rel.CharacterRelationId, rel2.CharacterRelationId }) != null;
         }
     }
 }

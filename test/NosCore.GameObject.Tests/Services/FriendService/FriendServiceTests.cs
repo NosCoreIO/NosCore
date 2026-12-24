@@ -6,6 +6,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
+using NosCore.Dao.Interfaces;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
@@ -23,6 +24,7 @@ using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests.Services.FriendService
@@ -311,6 +313,86 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         public async Task SeparatingWithoutASpouseDoesNothing()
         {
             Assert.IsNull(await Service.SeparateAsync(CharacterId));
+        }
+
+        // The master stops after its first write to the relations.
+        private GameObject.Services.FriendService.FriendService StoppingAfterOneWrite()
+        {
+            var stored = World.CharacterRelationDao;
+            var written = false;
+            Task<T> Write<T>(Func<Task<T>> write)
+            {
+                if (written)
+                {
+                    throw new InvalidOperationException("the master has stopped");
+                }
+
+                written = true;
+                return write();
+            }
+
+            var dao = new Mock<IDao<CharacterRelationDto, Guid>>();
+            dao.Setup(s => s.Where(It.IsAny<Expression<Func<CharacterRelationDto, bool>>>()))
+                .Returns((Expression<Func<CharacterRelationDto, bool>> filter) => stored.Where(filter));
+            dao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterRelationDto, bool>>>()))
+                .Returns((Expression<Func<CharacterRelationDto, bool>> filter) => stored.FirstOrDefaultAsync(filter));
+            dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<CharacterRelationDto>()))
+                .Returns((CharacterRelationDto relation) => Write(() => stored.TryInsertOrUpdateAsync(relation)));
+            dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<CharacterRelationDto>>()))
+                .Returns((IEnumerable<CharacterRelationDto> relations) => Write(() => stored.TryInsertOrUpdateAsync(relations)));
+            dao.Setup(s => s.TryDeleteAsync(It.IsAny<Guid>()))
+                .Returns((Guid id) => Write(() => stored.TryDeleteAsync(id)));
+            dao.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<Guid>>()))
+                .Returns((IEnumerable<Guid> ids) => Write(() => stored.TryDeleteAsync(ids)));
+            return new GameObject.Services.FriendService.FriendService(Logger, dao.Object, World.CharacterDao, FriendRequestHolder,
+                PubSubHub.Object, ChannelHub.Object, World.LogLanguageLocalizer);
+        }
+
+        private Task<List<CharacterRelationDto>> RelationsAsync(CharacterRelationType type) =>
+            World.CharacterRelationDao.Where(s => s.RelationType == type).ToListAsync();
+
+        [TestMethod]
+        public async Task BothSidesOfAFriendshipAreStoredAtOnce()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+
+            Assert.AreEqual(LanguageKey.FRIEND_ADDED,
+                await StoppingAfterOneWrite().AddFriendAsync(CharacterId, TargetCharacterId, FinsPacketType.Accepted));
+
+            CollectionAssert.AreEquivalent(new[] { (CharacterId, TargetCharacterId), (TargetCharacterId, CharacterId) },
+                (await RelationsAsync(CharacterRelationType.Friend)).Select(s => (s.CharacterId, s.RelatedCharacterId)).ToArray());
+        }
+
+        [TestMethod]
+        public async Task BothSpousesAreMarriedAtOnce()
+        {
+            await RelateAsync(CharacterId, TargetCharacterId, CharacterRelationType.Friend);
+
+            Assert.IsTrue(await StoppingAfterOneWrite().MarryAsync(CharacterId, TargetCharacterId));
+
+            Assert.HasCount(2, await RelationsAsync(CharacterRelationType.Spouse));
+        }
+
+        [TestMethod]
+        public async Task BothSpousesAreSeparatedAtOnce()
+        {
+            await RelateAsync(CharacterId, TargetCharacterId, CharacterRelationType.Spouse);
+
+            Assert.AreEqual(TargetCharacterId, await StoppingAfterOneWrite().SeparateAsync(CharacterId));
+
+            Assert.IsEmpty(await RelationsAsync(CharacterRelationType.Spouse));
+        }
+
+        [TestMethod]
+        public async Task BothSidesOfAFriendshipEndAtOnce()
+        {
+            await RelateAsync(CharacterId, TargetCharacterId, CharacterRelationType.Friend);
+            var relation = (await RelationsAsync(CharacterRelationType.Friend)).First();
+
+            Assert.IsTrue(await StoppingAfterOneWrite().DeleteAsync(relation.CharacterRelationId));
+
+            Assert.IsEmpty(await RelationsAsync(CharacterRelationType.Friend));
         }
 
         [TestMethod]
