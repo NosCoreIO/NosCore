@@ -88,8 +88,11 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     // A packet trace of 56 such attacks shows one, two or three allies about as often each.
     private const int MostAlliesPerAttack = 3;
 
-    // In the trace an ally that never attacks dies by its own hand about five seconds after it appears.
+    // How long the traces show a summon staying that lives by neither its HP nor its first blow, such as a Smog Cloud.
     private static readonly Duration AllyLifetime = Duration.FromSeconds(5);
+
+    // A Soul Spider's 20,210 HP would keep it for over an hour, and the traces show none beyond seven seconds.
+    private const int MostHpToWearAway = 1000;
 
     // In the traces the monster a worn armour calls leaves 19 to 20 seconds after it appears.
     private static readonly Duration DefenderLifetime = Duration.FromSeconds(20);
@@ -538,10 +541,17 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         monster.IsHostile = fights && (monster.IsHostile || npcMonster.DisappearAfterHitting || npcMonster is { LosesHpOverTime: true, CanWalk: true });
         monster.Direction = direction;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
-            (lifetime ?? (npcMonster.DisappearAfterSeconds ? AllyLifetime : null)) is { } stays ? clock.GetCurrentInstant().Plus(stays) : null));
+            (lifetime ?? LifetimeOf(npcMonster)) is { } stays ? clock.GetCurrentInstant().Plus(stays) : null));
         await map.SendPacketAsync(monster.GenerateIn());
         return monster;
     }
+
+    private static Duration? LifetimeOf(NpcMonsterDto npcMonster) => npcMonster switch
+    {
+        { DisappearAfterSeconds: false } => null,
+        { DisappearAfterHitting: true, MaxHp: <= MostHpToWearAway } => Duration.FromSeconds((double)npcMonster.MaxHp / WearAwayService.HpPerSecond),
+        _ => AllyLifetime,
+    };
 
     public async Task ReturnHpToSummonerAsync(MonsterComponentBundle summon)
     {
