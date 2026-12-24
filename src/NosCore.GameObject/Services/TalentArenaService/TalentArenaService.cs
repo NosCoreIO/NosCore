@@ -614,11 +614,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private LocalDateTime? NextOpening()
         {
-            var now = ServerCalendar.Local.At(clock.GetCurrentInstant());
-            return worldConfiguration.Value.Events
+            var now = clock.GetCurrentInstant();
+            var next = worldConfiguration.Value.Events
                 .Where(e => e.Type == EventType.TalentArena)
-                .Select(e => EventSchedule.Start(e, now, TimeSpan.Zero))
+                .Select(e => EventSchedule.Start(e, now, TimeSpan.Zero, ServerCalendar.Local))
                 .Min();
+            return next is { } opening ? ServerCalendar.Local.At(opening) : null;
         }
 
         private sealed record Pairing(List<Registrant> Zenas, List<Registrant> Erenia);
