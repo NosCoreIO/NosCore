@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
@@ -31,8 +32,16 @@ public abstract class ItemQuestReward(IQuestItemRewardService items) : IQuestRew
 
     protected abstract IEnumerable<short> Candidates(PlayerComponentBundle character, QuestRewardDto reward);
 
+    // Null when none of the items suits the character.
+    public IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward) =>
+        items.Roll(character, reward, Candidates(character, reward).ToList());
+
+    public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item) =>
+        items.GiveAsync(character, reward, item);
+
+    // Reached only when the roll gave nothing.
     public Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, CharacterQuest quest, QuestRewardDto reward) =>
-        items.GiveAsync(character, reward, Candidates(character, reward).ToList());
+        Task.FromResult<QuestRewardSlot?>(null);
 
     public SayiPacket? ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) => items.ChatLine(character, slot);
 

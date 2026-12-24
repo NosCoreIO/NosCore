@@ -155,7 +155,11 @@ namespace NosCore.GameObject.Services.QuestService
                 charQuest.CompletedOn = clock.GetCurrentInstant();
             }
 
-            await questRewardService.GiveAsync(character, charQuest);
+            if (!await questRewardService.GiveAsync(character, charQuest))
+            {
+                charQuest.CompletedOn = null;
+                return false;
+            }
 
             await gameEvents.RaiseAsync(new QuestCompletedEvent(character, charQuest));
             return true;

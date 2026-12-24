@@ -332,6 +332,30 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        [DataRow(1, true)]
+        [DataRow(2, false)]
+        public async Task ItemsTheBagCannotTakeNeedAParcelPlaceEach(int items, bool expected)
+        {
+            FillMain();
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+            _session.LastPackets.Clear();
+
+            var room = await _delivery.HasRoomForAsync(_session.Character,
+                Enumerable.Range(0, items).Select(_ => World.GenerateItemProvider().Create(1012, 5)).ToList());
+
+            Assert.AreEqual(expected, room);
+            Assert.AreEqual(expected ? 0 : 1, _session.LastPackets.OfType<InfoiPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task ItemsThatFitTheBagNeedNoParcelPlace()
+        {
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
+
+            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [World.GenerateItemProvider().Create(1012, 5)]));
+        }
+
+        [TestMethod]
         public async Task ARewardReachesTheParcelBoxWhileTheMasterDoesNotAnswer()
         {
             _mail.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ThrowsAsync(new TimeoutException());

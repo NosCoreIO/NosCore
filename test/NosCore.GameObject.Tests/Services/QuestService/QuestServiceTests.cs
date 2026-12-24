@@ -58,6 +58,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            RewardService.Setup(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>())).ReturnsAsync(true);
             Session = await World.CreateSessionAsync();
             Session.Character.MapInstance = World.GetBaseMap(0);
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
@@ -312,6 +313,29 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .And(QuestCompletedShouldBeRaisedFor_, (short)2)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AQuestWhosePrizeHasNoRoomStaysToBeClaimed()
+        {
+            await new Spec("A quest whose prize fits nowhere is not paid and can be claimed again once there is room")
+                .Given(Quest_PaysAReward, (short)2)
+                .And(ThePrizeHasRoom_, false)
+                .AndAsync(TakingQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .WhenAsync(ClaimingTheSlotOf_, (short)2)
+                .Then(Quest_ShouldBeDone_, (short)2, false)
+                .And(QuestCompletedShouldBeRaisedTimes_, 0)
+                .ExecuteAsync();
+            await new Spec("Once there is room the claim pays")
+                .Given(ThePrizeHasRoom_, true)
+                .WhenAsync(ClaimingTheSlotOf_, (short)2)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .And(QuestCompletedShouldBeRaisedTimes_, 1)
+                .ExecuteAsync();
+        }
+
+        private void ThePrizeHasRoom_(bool room) =>
+            RewardService.Setup(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>())).ReturnsAsync(room);
 
         private void TheSentPacketsAreForgotten() => Session.LastPackets.Clear();
 

@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.I18N;
@@ -26,7 +27,9 @@ namespace NosCore.GameObject.Services.QuestService.Rewards;
 
 public interface IQuestItemRewardService
 {
-    Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates);
+    IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates);
+
+    Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item);
 
     SayiPacket ChatLine(PlayerComponentBundle character, QuestRewardSlot slot);
 }
@@ -38,7 +41,7 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
 {
     private const byte ItemArgument = 2;
 
-    public async Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates)
+    public IItemInstance? Roll(PlayerComponentBundle character, QuestRewardDto reward, List<short> candidates)
     {
         if (candidates.Count == 0)
         {
@@ -47,14 +50,18 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
         }
 
         var vnum = candidates[random.Next(0, candidates.Count)];
-        var amount = (short)Math.Max(1, reward.Amount);
-        var created = itemGenerationService.Create(vnum, amount, (sbyte)reward.Rarity);
-        var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(created, character.VisualId));
+        return itemGenerationService.Create(vnum, (short)Math.Max(1, reward.Amount), (sbyte)reward.Rarity);
+    }
+
+    public async Task<QuestRewardSlot?> GiveAsync(PlayerComponentBundle character, QuestRewardDto reward, IItemInstance item)
+    {
+        var slot = new QuestRewardSlot(reward.RewardType, item.ItemVNum, item.Amount);
+        var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, character.VisualId));
         if (added == null || added.Count == 0)
         {
             // A full bag sends the prize to the parcel box; the quest window still lists it.
-            await itemDeliveryService.DeliverAsync(character, created);
-            return new QuestRewardSlot(reward.RewardType, vnum, amount);
+            await itemDeliveryService.DeliverAsync(character, item);
+            return slot;
         }
 
         foreach (var inv in added)
@@ -62,7 +69,7 @@ public class QuestItemRewardService(IInventoryService inventoryService, IItemCat
             await character.SendPacketAsync(inv.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
         }
 
-        return new QuestRewardSlot(reward.RewardType, vnum, amount);
+        return slot;
     }
 
     public SayiPacket ChatLine(PlayerComponentBundle character, QuestRewardSlot slot) =>

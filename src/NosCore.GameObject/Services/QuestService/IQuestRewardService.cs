@@ -13,6 +13,7 @@ public interface IQuestRewardService
 {
     bool HasRewards(short questId);
 
-    // Grants every prize of the quest and opens the reward window.
-    Task GiveAsync(PlayerComponentBundle character, CharacterQuest quest);
+    // Grants every prize of the quest and opens the reward window. False, with nothing granted, when its items fit
+    // neither the bag nor the parcel box.
+    Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest);
 }

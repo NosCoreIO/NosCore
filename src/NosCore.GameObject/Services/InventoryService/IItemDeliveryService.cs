@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -21,6 +22,9 @@ namespace NosCore.GameObject.Services.InventoryService
         // and received, when given, replaces the line naming the item.
         Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item, ItemOverflow overflow,
             IPacket? received = null);
+
+        // Whether DeliverAsync would take every one of the items, in the inventory or the parcel box; tells the player when not.
+        Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items);
 
         // Gives back an amount taken with TryConsume, refreshing its old slot and wherever it went;
         // when the inventory has no room it goes to the parcel box.
