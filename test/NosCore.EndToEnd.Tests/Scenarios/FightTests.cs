@@ -102,7 +102,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var died = await DieAsync(alice);
 
-            await alice.ExpectSinceAsync<StatPacket>(died, p => p.Hp == 0 && p.Mp == 0, "neither HP nor MP left");
+            await alice.ExpectSinceAsync<StatPacket>(died, p => p is { Hp: 0, Mp: > 0 }, "no HP left and her MP kept");
             var question = alice.Since<DlgiPacket>(died).First();
             Assert.IsTrue(AskedHowToRevive(question), "revive here or at the save point");
             Assert.AreEqual(Game18NConstString.ContinueHereFree, question.Question);
