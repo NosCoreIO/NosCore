@@ -12,6 +12,12 @@ public record InterChannelNode(string ServiceName, string QueueName)
 {
     public const string MasterQueue = "noscore_master";
 
+    // What the master tells every channel comes in on a queue of its own: a handler of one may ask the master
+    // something, and the answer must not wait behind the handlers that are waiting for theirs.
+    public bool HearsNews { get; init; }
+
+    public static string NewsQueueOf(string queueName) => $"{queueName}_news";
+
     public static InterChannelNode Master() => new("NosCore.MasterServer", MasterQueue);
 
     public static InterChannelNode For(string serviceName, string kind, string? host, int port) =>

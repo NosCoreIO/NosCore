@@ -23,6 +23,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.Shared.Configuration;
 using Wolverine;
 using Wolverine.Postgresql;
+using Wolverine.Postgresql.Transport;
 using Wolverine.RabbitMQ;
 using IMessage = NosCore.GameObject.InterChannelCommunication.Messages.IMessage;
 
@@ -119,6 +120,11 @@ namespace NosCore.GameObject.Messaging
                     ?? throw new InvalidOperationException("Messaging.RabbitMqUri is required when Messaging.Transport is RabbitMq")))
                     .AutoProvision();
                 opts.ListenToRabbitQueue(node.QueueName).BufferedInMemory();
+                if (node.HearsNews)
+                {
+                    opts.ListenToRabbitQueue(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory();
+                }
+
                 opts.Publish(rule =>
                 {
                     rule.MessagesImplementing<IMasterRequest>();
@@ -134,16 +140,23 @@ namespace NosCore.GameObject.Messaging
                 .AutoProvision()
                 .EnableQueueNotifications();
             opts.Durability.Mode = DurabilityMode.Solo;
-            opts.ListenToPostgresqlQueue(node.QueueName)
-                .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
-                .ScheduledMessagePollingInterval(ScheduledMessagePolling)
-                .MaximumMessagesToReceive(MessagesPerPoll)
-                .BufferedInMemory();
+            Listen(node.QueueName).UseForReplies();
+            if (node.HearsNews)
+            {
+                Listen(InterChannelNode.NewsQueueOf(node.QueueName));
+            }
+
             opts.Publish(rule =>
             {
                 rule.MessagesImplementing<IMasterRequest>();
                 rule.ToPostgresqlQueue(InterChannelNode.MasterQueue).BufferedInMemory();
             });
+
+            PostgresqlListenerConfiguration Listen(string queue) => opts.ListenToPostgresqlQueue(queue)
+                .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
+                .ScheduledMessagePollingInterval(ScheduledMessagePolling)
+                .MaximumMessagesToReceive(MessagesPerPoll)
+                .BufferedInMemory();
         }
     }
 }

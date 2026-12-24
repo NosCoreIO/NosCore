@@ -198,7 +198,7 @@ namespace NosCore.WorldServer
             var server = configuration.Get<ServerConfiguration>() ?? new ServerConfiguration();
             return Host.CreateDefaultBuilder(args)
                 .UseNosCoreLogging("NosCore.WorldServer")
-                .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port),
+                .UseNosCoreWolverine(configuration, InterChannelNode.For("NosCore.WorldServer", "world", server.Host, server.Port) with { HearsNews = true },
                     opts =>
                     {
                         // Game events and NPC dialog choices are dispatched by NosCore itself, so Wolverine

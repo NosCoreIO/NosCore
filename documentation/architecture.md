@@ -16,7 +16,8 @@ How NosCore is put together, for someone about to change it. Setting it up is in
 
 They talk through [Wolverine](https://wolverinefx.net). A channel never reaches another channel
 directly: it sends the master a request through a hub (`InterChannelCommunication/Hubs`), and the
-master publishes what the other channels need to hear. By default the queues live in the same
+master publishes what the other channels need to hear. That news reaches a channel on a queue apart
+from the answers to its own requests, so its handlers may ask the master something. By default the queues live in the same
 PostgreSQL database as the game data; RabbitMQ is a configuration switch.
 
 ## Where things belong

@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -140,6 +141,39 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var entering = carol.Mark();
             await carol.EnterWorldAsync(later.Slot);
             await carol.ExpectSinceAsync<GInfoPacket>(entering, p => p.FamilyMessage == "raid at nine", "a member who enters later is shown it too");
+        }
+
+        // Each channel asks the master who is online for every family it hears has changed, so with more families at once
+        // than a server handles messages side by side, an answer stuck behind them stalls everyone until they give up.
+        [TestMethod]
+        public async Task ManyFamiliesChangedAtOnceAreAllShownRightAway()
+        {
+            const int Families = 24;
+            var clients = new List<TestClient>();
+            try
+            {
+                for (var i = 0; i < Families; i++)
+                {
+                    var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+                    await Harness.AddFamilyAsync(head);
+                    clients.Add(await Harness.EnterAsync(head));
+                }
+
+                await Task.WhenAll(clients.Select(async alice =>
+                {
+                    var noticed = alice.Mark();
+                    await alice.SendAsync(new FamilyNoticePacket { Message = "raid at nine" });
+                    await alice.ExpectSinceAsync<GInfoPacket>(noticed, p => p.FamilyMessage == "raid at nine",
+                        "the family with its notice", TimeSpan.FromSeconds(8));
+                }));
+            }
+            finally
+            {
+                foreach (var client in clients)
+                {
+                    await client.DisposeAsync();
+                }
+            }
         }
 
         [TestMethod]
