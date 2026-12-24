@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Services.FamilyService
         /// What a member earns for the family, whatever earned it: added on the master, written to the
         /// history under the member's name and shown to every online member.
         /// </summary>
-        /// <returns>false when the character is not in that family or nothing was stored.</returns>
+        /// <returns>false when the character may not earn family experience.</returns>
         Task<bool> ExperienceEarnedAsync(long familyId, long characterId, string characterName, int experience, bool boosted);
 
         Task CharacterLevelledUpAsync(long familyId, long characterId, string characterName, byte previousLevel, byte level,

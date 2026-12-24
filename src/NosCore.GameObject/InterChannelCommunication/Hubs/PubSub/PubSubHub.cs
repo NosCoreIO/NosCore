@@ -91,9 +91,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.PubSub
             return true;
         }
 
-        private bool ChannelsAreReturning() =>
-            masterClientList.StartedAt is { } startedAt
-            && clock.GetCurrentInstant() - startedAt < ChannelHub.ChannelHub.ReturnWindow;
+        private bool ChannelsAreReturning() => masterClientList.ReturnTimeLeft(clock.GetCurrentInstant()) > Duration.Zero;
 
         public bool Unsubscribe(string channelKey, long id)
         {

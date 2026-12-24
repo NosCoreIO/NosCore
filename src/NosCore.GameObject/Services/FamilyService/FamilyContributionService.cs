@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Algorithm.FamilyExperienceService;
 using System;
 using System.Collections.Generic;
@@ -12,13 +13,12 @@ using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Interaction;
 using Act4RaidType = NosCore.Packets.Enumerations.Act4RaidType;
-using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyContributionService(IFamilyLogService familyLogService, IFamilyHub familyHub,
-        IPenaltyService penaltyService, IFamilyExperienceService familyExperienceService) : IFamilyContributionService
+        IPenaltyService penaltyService, IFamilyExperienceService familyExperienceService, IClock clock) : IFamilyContributionService
     {
         public async Task CharacterLevelledUpAsync(long familyId, long characterId, string characterName,
             byte previousLevel, byte level, bool boosted)
@@ -51,14 +51,8 @@ namespace NosCore.GameObject.Services.FamilyService
                 experience *= familyExperienceService.BoostMultiplier;
             }
 
-            try
-            {
-                return await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience) != null;
-            }
-            catch (MasterUnavailableException)
-            {
-                return false;
-            }
+            await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience, clock.GetCurrentInstant());
+            return true;
         }
 
         public Task DailyMessageWrittenAsync(long familyId) => AdvanceAsync(familyId, null, FamilyQuestObjective.DailyMessage);
@@ -112,24 +106,12 @@ namespace NosCore.GameObject.Services.FamilyService
         }
 
         private Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null) =>
-            CreditAsync(() => familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter));
+            familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter, clock.GetCurrentInstant());
 
         private Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
             int? parameter = null) =>
             characterIds.Count == 0
                 ? Task.CompletedTask
-                : CreditAsync(() => familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter));
-
-        // The family's share comes after what its member did, so a master that does not answer must not stop the member's own steps.
-        private static async Task CreditAsync(Func<Task> credit)
-        {
-            try
-            {
-                await credit();
-            }
-            catch (MasterUnavailableException)
-            {
-            }
-        }
+                : familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter, clock.GetCurrentInstant());
     }
 }

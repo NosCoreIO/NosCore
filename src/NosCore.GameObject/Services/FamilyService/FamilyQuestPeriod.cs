@@ -15,6 +15,9 @@ namespace NosCore.GameObject.Services.FamilyService
         public static bool HasExpired(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant now) =>
             quest.ResetsDaily && progress.ProgressedAt is { } progressedAt && progressedAt.InUtc().Date < now.InUtc().Date;
 
+        public static bool IsOver(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant earnedAt) =>
+            quest.ResetsDaily && progress.ProgressedAt is { } progressedAt && progressedAt.InUtc().Date > earnedAt.InUtc().Date;
+
         public static FamilyQuestProgressDto Current(FamilyQuestDto quest, FamilyQuestProgressDto progress, Instant now) =>
             HasExpired(quest, progress, now)
                 ? new FamilyQuestProgressDto

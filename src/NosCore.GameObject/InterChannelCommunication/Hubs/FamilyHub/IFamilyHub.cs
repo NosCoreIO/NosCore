@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.Services.FamilyService;
 using System.Collections.Generic;
@@ -17,12 +18,15 @@ public interface IFamilyHub
 {
     Task<FamilyExtensionPurchase> PurchaseExtensionAsync(long familyId, long characterId, short itemVNum);
 
-    Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName, int experience);
+    [Report]
+    Task AddExperienceAsync(long familyId, long characterId, string characterName, int experience, Instant earnedAt);
 
-    Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter);
+    [Report]
+    Task AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter, Instant earnedAt);
 
-    Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective,
-        int? parameter);
+    [Report]
+    Task AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective, int? parameter,
+        Instant earnedAt);
 
     Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds);
 

@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: FamilyAdvanceMembersQuestsRequestHandler2038106341
+    // START: FamilyAdvanceMembersQuestsReportHandler477372534
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class FamilyAdvanceMembersQuestsRequestHandler2038106341 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class FamilyAdvanceMembersQuestsReportHandler477372534 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
 
-        public FamilyAdvanceMembersQuestsRequestHandler2038106341(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
+        public FamilyAdvanceMembersQuestsReportHandler477372534(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
         {
             _serviceScopeFactory = serviceScopeFactory;
         }
@@ -22,21 +22,17 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var familyHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHub>(serviceScope.ServiceProvider);
             // The actual message body
-            var familyAdvanceMembersQuestsRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyAdvanceMembersQuestsRequest)context.Envelope.Message;
+            var familyAdvanceMembersQuestsReport = (NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyAdvanceMembersQuestsReport)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver");
             
             // The actual message execution
-            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver.Handle(familyAdvanceMembersQuestsRequest, familyHub).ConfigureAwait(false);
-
-            
-            // Outgoing, cascaded message
-            await context.EnqueueCascadingAsync(outgoing1).ConfigureAwait(false);
+            await NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver.Handle(familyAdvanceMembersQuestsReport, familyHub).ConfigureAwait(false);
         }
     }
 
-    // END: FamilyAdvanceMembersQuestsRequestHandler2038106341
+    // END: FamilyAdvanceMembersQuestsReportHandler477372534
     
     
 }

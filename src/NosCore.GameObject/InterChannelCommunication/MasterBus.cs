@@ -30,6 +30,13 @@ public sealed class MasterBus(IMessageBus bus, MasterLink link)
             return true;
         });
 
+    public Task ReportAsync(IMasterReport report) =>
+        MapExecutor.StepAwayAsync(async () =>
+        {
+            await bus.SendAsync(report);
+            return true;
+        });
+
     // A packet handler gives its map back while it waits on the master.
     private async Task<T> AskAsync<T>(IMasterRequest request, Func<Task<T>> invoke)
     {

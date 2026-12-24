@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Messaging
         private const int MessagesPerPoll = 1000;
 
         // Nothing here is sent for later, so the loop that releases scheduled messages only has
-        // Wolverine's own retries to move.
+        // retries to move.
         private static readonly TimeSpan ScheduledMessagePolling = TimeSpan.FromSeconds(5);
 
         // Pinning ApplicationAssembly scopes Wolverine's default scan so it doesn't
@@ -125,10 +125,20 @@ namespace NosCore.GameObject.Messaging
                     opts.ListenToRabbitQueue(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory();
                 }
 
+                if (node.HearsReports)
+                {
+                    opts.ListenToRabbitQueue(InterChannelNode.ReportQueue).ProcessInline();
+                }
+
                 opts.Publish(rule =>
                 {
                     rule.MessagesImplementing<IMasterRequest>();
                     rule.ToRabbitQueue(InterChannelNode.MasterQueue).BufferedInMemory();
+                });
+                opts.Publish(rule =>
+                {
+                    rule.MessagesImplementing<IMasterReport>();
+                    rule.ToRabbitQueue(InterChannelNode.ReportQueue).SendInline();
                 });
                 return;
             }
@@ -140,10 +150,15 @@ namespace NosCore.GameObject.Messaging
                 .AutoProvision()
                 .EnableQueueNotifications();
             opts.Durability.Mode = DurabilityMode.Solo;
-            Listen(node.QueueName).UseForReplies();
+            Listen(node.QueueName).BufferedInMemory().UseForReplies();
             if (node.HearsNews)
             {
-                Listen(InterChannelNode.NewsQueueOf(node.QueueName));
+                Listen(InterChannelNode.NewsQueueOf(node.QueueName)).BufferedInMemory();
+            }
+
+            if (node.HearsReports)
+            {
+                Listen(InterChannelNode.ReportQueue).UseDurableInbox().Sequential();
             }
 
             opts.Publish(rule =>
@@ -151,12 +166,16 @@ namespace NosCore.GameObject.Messaging
                 rule.MessagesImplementing<IMasterRequest>();
                 rule.ToPostgresqlQueue(InterChannelNode.MasterQueue).BufferedInMemory();
             });
+            opts.Publish(rule =>
+            {
+                rule.MessagesImplementing<IMasterReport>();
+                rule.ToPostgresqlQueue(InterChannelNode.ReportQueue).UseDurableOutbox();
+            });
 
             PostgresqlListenerConfiguration Listen(string queue) => opts.ListenToPostgresqlQueue(queue)
                 .PollingInterval(messaging.PollingIntervalMs.Milliseconds())
                 .ScheduledMessagePollingInterval(ScheduledMessagePolling)
-                .MaximumMessagesToReceive(MessagesPerPoll)
-                .BufferedInMemory();
+                .MaximumMessagesToReceive(MessagesPerPoll);
         }
     }
 }

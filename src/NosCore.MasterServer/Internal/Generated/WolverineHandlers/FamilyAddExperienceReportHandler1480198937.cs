@@ -4,13 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: FamilyAddExperienceRequestHandler1214772370
+    // START: FamilyAddExperienceReportHandler1480198937
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class FamilyAddExperienceRequestHandler1214772370 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class FamilyAddExperienceReportHandler1480198937 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
 
-        public FamilyAddExperienceRequestHandler1214772370(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
+        public FamilyAddExperienceReportHandler1480198937(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory)
         {
             _serviceScopeFactory = serviceScopeFactory;
         }
@@ -22,21 +22,17 @@ namespace Internal.Generated.WolverineHandlers
             // This service has been marked as requiring service location independent of Wolverine's ability to use constructor injection of everything else
             var familyHub = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHub>(serviceScope.ServiceProvider);
             // The actual message body
-            var familyAddExperienceRequest = (NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyAddExperienceRequest)context.Envelope.Message;
+            var familyAddExperienceReport = (NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyAddExperienceReport)context.Envelope.Message;
 
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver");
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver");
             
             // The actual message execution
-            var outgoing1 = await NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver.Handle(familyAddExperienceRequest, familyHub).ConfigureAwait(false);
-
-            
-            // Outgoing, cascaded message
-            await context.EnqueueCascadingAsync(outgoing1).ConfigureAwait(false);
+            await NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub.FamilyHubReceiver.Handle(familyAddExperienceReport, familyHub).ConfigureAwait(false);
         }
     }
 
-    // END: FamilyAddExperienceRequestHandler1214772370
+    // END: FamilyAddExperienceReportHandler1480198937
     
     
 }
