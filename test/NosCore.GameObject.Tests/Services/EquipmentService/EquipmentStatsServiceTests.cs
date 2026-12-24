@@ -20,6 +20,7 @@ using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -891,6 +892,26 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             Assert.AreEqual(without.MinHit + raised.Damage - own.Damage, with.MinHit);
             Assert.AreEqual(without.CloseDefence + raised.Defence - own.Defence, with.CloseDefence);
             Assert.IsTrue(with.MinHit > without.MinHit);
+        }
+
+        [TestMethod]
+        public void AHeldCardsAllPointsEffectRaisesTheTransformedCardsPoints()
+        {
+            WearSpecialist();
+            _session.Character.Transform();
+            const short wingsCard = 4277;
+            _session.Character.BuffState().NotNull()[wingsCard] = new BuffInstance(wingsCard, BuffType.Good, null,
+                Instant.MinValue, Instant.MaxValue,
+                [
+                    new BCardDto
+                    {
+                        Type = BCardEffect.SpCardUpgradeAllSpecialistPointsIncreased.Type(),
+                        SubType = BCardEffect.SpCardUpgradeAllSpecialistPointsIncreased.SubType(),
+                        FirstData = 1
+                    }
+                ]);
+
+            Assert.AreEqual(new SpecialistLevelBoost(1, 1, 1, 1), _service.SpecialistLevelBoost(_session.Character));
         }
 
         [TestMethod]

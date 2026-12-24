@@ -1182,6 +1182,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With title 13006 (39/41, 3%) active, the maximum HP grows by 3% (5650 to 5819 at level 90 mage)
 - [ ] With title 13065 (49/41, 5) active and the specialist worn, each of the card's four point groups counts 5 more
 
+### Specialist wings
+
+- [ ] Transformed with a +1 or better card, use Dragon Bone Wings (13821): the wings' effect icon (card 4433) shows
+      beside the portrait, both attacks in the Character Info window grow by 15% and you walk 2 faster
+- [ ] Runic Wings (13770-13780) give Runic Blessing (card 4335) again every 30 seconds
+- [ ] Party Firework Wings (13664) add 1 to each of the card's four point groups
+- [ ] Leaving the transformation takes the icon and the bonuses away
+
 ### Monsters that ignore the bearer — BCard types 46/51 and 47/51
 
 - [ ] Under card 848 (46/51) on a normal map, a hostile monster next to the character does not attack it until the
