@@ -1917,6 +1917,29 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AProtectedNpcTheScriptSendsAlongJoinsThePlayerNearItAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.SummonNpcs(1, new NpcSpawn(Villager, new Spot(2, 2), IsProtected: true))
+            });
+            var player = await PlayerInFirstRoomAsync();
+            player.Character.PositionX = 1;
+            player.Character.PositionY = 1;
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.TickAsync();
+            var guard = _first.EnumerateNpcs().Single();
+            Assert.AreEqual(0, guard.LeaderId);
+
+            await run.RunStepAsync(_first.MapInstanceId, r => r.EscortNpcs(1, Villager));
+            await run.TickAsync();
+
+            Assert.IsTrue(guard.IsEscort);
+            Assert.IsFalse(guard.IsProtected);
+            Assert.AreEqual(player.Character.CharacterId, guard.LeaderId);
+        }
+
+        [TestMethod]
         public async Task AnEscortWhoseLeaderLeftJoinsTheNextPlayerWhoComesNearAsync()
         {
             var run = Run(new Script

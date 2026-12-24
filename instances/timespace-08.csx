@@ -99,13 +99,14 @@ public class TimeSpace8 : TimeSpaceScript
             Monster(63).At(8, 16).Bonus(),
             Imp().At(15, 14).FallsAt(30));
         guardRoom.ClearedAfter(1, SmallImp);
-        guardRoom.Spawn(Npc(320).At(15, 7).Protected());
+        guardRoom.Spawn(Npc(320).At(15, 7).Protected().Ally());
         guardRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PROTECT_GUARD_SOLDIER))
             .OnKills(1, r => r.Spawn(Monster(130).At(17, 18)))
             .OnKills(2, r => r.Spawn(Monster(63).At(20, 9)))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
                 .Unlock(guardToFourth)
+                .Escort(320)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6045));

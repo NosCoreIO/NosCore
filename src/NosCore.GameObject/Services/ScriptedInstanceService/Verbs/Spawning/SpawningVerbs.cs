@@ -17,4 +17,6 @@ public sealed record SummonNpcsVerb(int Room, NpcSpawn[] Npcs);
 // The monster appears on the player who entered the room last, and goes for them.
 public sealed record HuntVerb(int Room, short VNum);
 
+public sealed record EscortNpcsVerb(int Room, short VNum);
+
 public sealed record PlaceNpcVerb(int Room, short VNum, Spot At);

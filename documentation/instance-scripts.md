@@ -181,6 +181,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `SayToRoom(message)` | A line for the players standing in the room only |
 | `Spawn(npcs…)` | Brings NPCs into the room |
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
+| `Escort(vnum)` | The living NPCs of that vnum in the room join the first player near them and follow them, as those placed with `.Escort()` do |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
 | `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
@@ -322,7 +323,7 @@ and `OnTimeout`.
 
 | Members | For |
 |---|---|
-| `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
+| `Summon`, `SummonWave`, `SummonNpcs`, `EscortNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
 | `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
 | `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
 | `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |

@@ -205,6 +205,13 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // The living NPCs of that kind in the room join the first player near them, as those placed with Escort do.
+        public RoomEvent Escort(short vNum)
+        {
+            Run.EscortNpcs(_room.Key, vNum);
+            return this;
+        }
+
         // Shown only to the players standing in the room.
         public RoomEvent SayToRoom(Game18NConstString message)
         {

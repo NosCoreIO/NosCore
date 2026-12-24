@@ -97,6 +97,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         internal void AddEscort(MapInstance room, int npcId) => _escorts.Add((room, npcId));
 
+        internal void MakeEscort(MapInstance room, NpcComponentBundle npc)
+        {
+            npc.IsEscort = true;
+            npc.IsProtected = false;
+            _livingNpcs.TryRemove((room.MapInstanceId, npc.VisualId), out _);
+            AddEscort(room, (int)npc.VisualId);
+        }
+
         internal void AddLivingNpc(MapInstance room, long npcId) => _livingNpcs.TryAdd((room.MapInstanceId, npcId), 0);
 
         internal long? NewestArrival(int room) => _newestArrival.TryGetValue(room, out var characterId) ? characterId : null;
@@ -239,6 +247,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Dismiss(int room, short vNum) => Do(new DismissVerb(room, vNum));
 
         public void Dismiss(int room) => Do(new DismissVerb(room));
+
+        public void EscortNpcs(int room, short vNum) => Do(new EscortNpcsVerb(room, vNum));
 
         public void SetRates(int room, int experience, int drops) => Do(new SetRatesVerb(room, experience, drops));
 

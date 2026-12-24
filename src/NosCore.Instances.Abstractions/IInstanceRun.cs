@@ -109,6 +109,10 @@ namespace NosCore.Instances.Abstractions
         // Takes that monster's living copies out of the room.
         void Dismiss(int room, short vNum);
 
+        // The living NPCs of that kind in the room join whoever stands near them, as an escort does.
+        void EscortNpcs(int room, short vNum);
+
+
         // Takes every living monster out of the room.
         void Dismiss(int room);
 

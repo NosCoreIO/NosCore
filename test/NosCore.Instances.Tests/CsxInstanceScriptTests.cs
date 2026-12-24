@@ -71,6 +71,8 @@ namespace NosCore.Instances.Tests
 
         public void Dismiss(int room) => Calls.Add($"dismiss({room})");
 
+        public void EscortNpcs(int room, short vNum) => Calls.Add($"escort({room},{vNum})");
+
         public void SetRates(int room, int experience, int drops) => Calls.Add($"rates({room},{experience},{drops})");
 
         public List<(int From, int To, bool Locked)> Portals { get; } = [];
