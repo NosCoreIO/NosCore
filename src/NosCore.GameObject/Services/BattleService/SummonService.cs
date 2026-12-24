@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -171,6 +172,11 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
 
                 var monster = map.SpawnMonster(npcMonster, x, y, true, startsFighting ? true : null);
                 await map.SendPacketAsync(monster.GenerateIn());
+            }
+
+            if (!source.FightsForPlayers())
+            {
+                await gameEvents.RaiseAsync(new MonstersCalledEvent(source, summons.Count));
             }
         });
     }

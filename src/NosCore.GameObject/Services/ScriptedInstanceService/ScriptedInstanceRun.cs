@@ -231,7 +231,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 _killedByRoom[room.Value] = _killedByRoom.GetValueOrDefault(room.Value) + 1;
                 if (_cleared.Contains(room.Value))
                 {
-                    // Monsters called by other monsters can outlive the clear, and keep the room open until they fall.
+                    // In a room cleared some other way than by its last fall, the monsters left keep it open until they fall.
                     _pending.Add(() => IsUncleared(room.Value) ? Task.CompletedTask : ShowRoomAsync(room.Value, isUncleared: false));
                 }
 
@@ -296,6 +296,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             });
         }
+
+        // Monsters called by a monster of the room are part of it: it clears once they have fallen too.
+        public Task MonstersCalledAsync(Guid mapInstanceId, int count) => RunAsync(() =>
+        {
+            if (RoomOf(mapInstanceId) is { } room)
+            {
+                _aliveByRoom[room] = _aliveByRoom.GetValueOrDefault(room) + count;
+            }
+
+            return Task.CompletedTask;
+        });
 
         // A player's own hit on a monster of the run, whose damage is kept only for a host that ranks it. The hit queue
         // reports it as the blow is applied, before the death it may cause, and never lands a blow on a dead monster.

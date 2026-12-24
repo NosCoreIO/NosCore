@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession Session;
         private MonsterComponentBundle Egg;
+        private int Called;
         private readonly Mock<INpcCombatCatalog> Catalog = new();
         private readonly Mock<IRandomProvider> Random = new();
         private readonly List<NpcMonsterDto> NpcMonsters = new()
@@ -63,6 +64,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(ManaDrainTakes_MpEveryStepFor_Steps, 3, 1)
                 .Then(TheEggShouldHave_Mp, 0)
                 .And(_HatchlingsShouldBeOnTheMap, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ItsTimeSpaceLearnsHowManyItCalled()
+        {
+            await new Spec("The monsters it called are reported, so that a time-space's room waits for them")
+                .Given(AnEggThatSummons_When_, Card(BCardEffect.CountSummon, 2, HatchlingVnum))
+                .WhenAsync(TheEggRunsOutOfMp)
+                .Then(_MonstersShouldBeReportedAsCalled, 2)
                 .ExecuteAsync();
         }
 
@@ -165,6 +176,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 await buffs.TickAsync(Egg);
             }
         }
+
+        private Task TheEggRunsOutOfMp()
+        {
+            World.Inject(new InlineGameEvents<MonstersCalledEvent>(evt =>
+            {
+                Called += evt.Count;
+                return Task.CompletedTask;
+            }).Object);
+            return World.Create<SummonService>().SummonOutOfMpAsync(Egg);
+        }
+
+        private void _MonstersShouldBeReportedAsCalled(int count) => Assert.AreEqual(count, Called);
 
         private Task AHitLeeches_Mp(int mp) => World.Create<DamageLeechService>().DrainAsync(Session.Character, Egg,
             [Card(BCardEffect.DrainAndStealLeechEnemyMp, 100, mp)]);
