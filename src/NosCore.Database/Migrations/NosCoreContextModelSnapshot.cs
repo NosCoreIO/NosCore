@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224163934_MapChampionLevels";
+    public override string LastMigrationId => "20261224193948_BlowAbsorbedCardTrigger";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,7 +33,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "buff_type", new[] { "good", "neutral", "bad" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_kind", new[] { "general", "magic", "toxic", "disease" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "card_trigger", new[] { "none", "spouse_in_group", "arena_revival", "low_level_character", "mission_ended", "low_champion_level_character", "blow_absorbed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_class_type", new[] { "adventurer", "swordsman", "archer", "mage", "martial_artist" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_relation_type", new[] { "friend", "hidden_spouse", "spouse", "blocked" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "character_state", new[] { "active", "inactive" });

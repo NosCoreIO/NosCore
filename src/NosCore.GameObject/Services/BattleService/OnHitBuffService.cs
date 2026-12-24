@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // chance to cause a card (25/11) says on whom, and the piece says when: weapons roll on the wearer's own hits,
 // everything else on the hits the wearer takes.
 public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectService heldEffects,
-        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog)
+        INpcCombatCatalog npcCombatCatalog, IItemCatalog itemCatalog, ICardCatalog cardCatalog)
     : IOnHitBuffService
 {
     public async Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled,
@@ -64,6 +64,11 @@ public sealed class OnHitBuffService(IBuffService buffService, IHeldEffectServic
 
     public Task DodgedAsync(IAliveEntity defender) =>
         InflictAsync(defender, defender, heldEffects.Of(defender), OnHitTrigger.SelfWhenDodging);
+
+    public Task AbsorbedAsync(IAliveEntity defender) =>
+        cardCatalog.GetTriggeredCard(CardTrigger.BlowAbsorbed) is { } charge
+            ? buffService.ApplyAsync(defender, charge, cardCatalog.GetCardBCards(charge.CardId), defender)
+            : Task.CompletedTask;
 
     // A card the skill used already rolls for is not rolled a second time.
     private Task InflictMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards)

@@ -115,7 +115,7 @@ namespace NosCore.Parser.Tests
         public async Task CardParser_MarksTheCardsTheServerAppliesOnItsOwn()
         {
             CreateTestFile(CreateCardData(cardId: 319) + "\r\n" + CreateCardData(cardId: 169) + "\r\n" + CreateCardData(cardId: 684)
-                + "\r\n" + CreateCardData(cardId: 1424));
+                + "\r\n" + CreateCardData(cardId: 1424) + "\r\n" + CreateCardData(cardId: 1420));
 
             var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
@@ -123,6 +123,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(CardTrigger.SpouseInGroup, _savedCards.Single(c => c.CardId == 319).Trigger);
             Assert.AreEqual(CardTrigger.ArenaRevival, _savedCards.Single(c => c.CardId == 169).Trigger);
             Assert.AreEqual(CardTrigger.LowLevelCharacter, _savedCards.Single(c => c.CardId == 684).Trigger);
+            Assert.AreEqual(CardTrigger.BlowAbsorbed, _savedCards.Single(c => c.CardId == 1420).Trigger);
             var heroic = _savedCards.Single(c => c.CardId == 1424);
             Assert.AreEqual((CardTrigger.LowChampionLevelCharacter, (byte?)79), (heroic.Trigger, heroic.LastChampionLevel));
         }

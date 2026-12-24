@@ -198,7 +198,7 @@ public sealed class HitQueue(
         }
         if (request.IsPrimaryTarget && !debuffOnly)
         {
-            await buffService.CountAttackMadeAsync(request.Origin);
+            await buffService.CountAttackMadeAsync(request.Origin, damage.HitMode != SuPacketHitMode.Miss);
         }
 
         if (rolled && damage.HitMode != SuPacketHitMode.Miss)
@@ -239,11 +239,11 @@ public sealed class HitQueue(
 
         var critical = damage.HitMode == SuPacketHitMode.CriticalAttack;
 
-        // The client draws a blow that KeepsHp blocks as a miss; the line still carries what it would have dealt.
-        var blocked = (defenderStats.KeepsHp || defenderStats.HpLocked) && !debuffOnly && damage.HitMode != SuPacketHitMode.Miss && damage.Damage > 0;
+        // The client draws a blow that KeepsHp or AbsorbsBlows blocks as a miss; the line still carries what it would have dealt.
+        var blocked = (defenderStats.KeepsHp || defenderStats.HpLocked || defenderStats.AbsorbsBlows) && !debuffOnly && damage.HitMode != SuPacketHitMode.Miss && damage.Damage > 0;
         if (blocked)
         {
-            damage = damage with { HitMode = defenderStats.KeepsHp ? SuPacketHitMode.Miss : damage.HitMode, OnyxDragon = false };
+            damage = damage with { HitMode = defenderStats.KeepsHp || defenderStats.AbsorbsBlows ? SuPacketHitMode.Miss : damage.HitMode, OnyxDragon = false };
         }
 
         var powers = debuffOnly || damage.HitMode == SuPacketHitMode.Miss ? RunePowerHit.None : runePowers.Roll(request.Origin);
@@ -414,6 +414,11 @@ public sealed class HitQueue(
             && !buffService.KeepsMp(target))
         {
             target.Mp = Math.Max(0, target.Mp - blow.Attacker.PvpShell.MpDrain);
+        }
+
+        if (blow.Blocked && blow.Defender.AbsorbsBlows)
+        {
+            await onHitBuffService.AbsorbedAsync(target);
         }
 
         await onHitBuffService.TriggerAsync(request.Origin, target, killed, request.Skill.BCards,

@@ -19,4 +19,7 @@ public interface IOnHitBuffService
 
     // An attack the defender dodged: its cards that answer a dodge roll their card on the defender.
     Task DodgedAsync(IAliveEntity defender);
+
+    // 39/31, "Enemy's attack power becomes your own": a blow absorbed under the card charges the defender's next attack.
+    Task AbsorbedAsync(IAliveEntity defender);
 }

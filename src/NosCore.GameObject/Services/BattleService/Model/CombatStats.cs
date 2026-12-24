@@ -159,6 +159,7 @@ public readonly record struct CombatStats(
     bool KeepsHp = false,
     // Type 36/21: the same, but a blow still shows its damage, as packet traces show on a sleeping Ginseng.
     bool HpLocked = false,
+    bool AbsorbsBlows = false,
     bool CannotKill = false,
     // Type 53 subtype 41: the most one of this entity's hits can deal.
     int? DamageCap = null,

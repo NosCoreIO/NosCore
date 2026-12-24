@@ -338,6 +338,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
       the same vnum
 - [ ] Transformed into the Ninja card with a water fairy, hit a monster, then wear wing skin
       4442 ("+20 to the equipped fairy's element") and hit again: the second hit is higher
+- [ ] As a transformed Ninja, let a monster hit you and cast Blade Protection (the fifth skill) just before its blow:
+      the blow shows as a miss, HP does not move and Improved Charging appears among the buffs. The next attack that
+      lands is critical and Improved Charging goes away; an attack that misses leaves it
 - [ ] With an elemental SP and a fairy of its element, use the same elemental skill on a low-level
       monster and on a high-level monster of the same element and resistance: the high-level one
       takes less only by its extra defence and the level gap, not by a multiple of them, because

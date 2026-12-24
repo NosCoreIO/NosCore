@@ -74,6 +74,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnAbsorbedBlowGivesTheDefenderTheChargeCard()
+        {
+            var charge = new CardDto { CardId = 1420, Trigger = CardTrigger.BlowAbsorbed };
+            IReadOnlyList<BCardDto> lines = [new BCardDto { CardId = 1420 }];
+            var cards = World.Freeze<Mock<ICardCatalog>>();
+            cards.Setup(c => c.GetTriggeredCard(CardTrigger.BlowAbsorbed)).Returns(charge);
+            cards.Setup(c => c.GetCardBCards(1420)).Returns(lines);
+
+            await World.Create<OnHitBuffService>().AbsorbedAsync(_defender.Character);
+
+            var defenderId = _defender.Character.VisualId;
+            _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == defenderId), charge, lines,
+                It.Is<IAliveEntity>(e => e.VisualId == defenderId), -1), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AttackerGearCanGiveTheAttackerACard()
         {
             Wear(_attacker, BCardEffect.ChanceReceivingXBuffOnAttack, 8, 4426);

@@ -38,7 +38,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 28 | 31 | CaptureThrowAcorn | Throw the acorn as hard as you can. | 2 skills |
 | 28 | 51 | CaptureAdditionalEssenceChance | There's a %s%% chance to get an additional essence when extracting the essence from %s-star pets. | 1 card, 1 item |
 | 36 | 11 | TimeCircleSkillsGatherEnergy | Gather %s points for the next attack. | 1 card, 1 item |
-| 39 | 31 | NoDefeatAndNoDamageTransferAttackPower | Enemy's attack power becomes your own. | 2 cards |
 | 44 | 41 | ItemScrollPower | The power of scroll is safe. | 2 items |
 | 46 | 12 | SpecialBehaviourTeleportRandomNegated | Teleport to a random place on the map. | 2 skills |
 | 47 | 31 | QuestSeeHiddenWithinRange | You can see hidden characters within %s spaces of you. | 2 cards |

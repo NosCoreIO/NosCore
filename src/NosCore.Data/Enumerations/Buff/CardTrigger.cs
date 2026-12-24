@@ -14,6 +14,7 @@ namespace NosCore.Data.Enumerations.Buff
         ArenaRevival = 2,
         LowLevelCharacter = 3,
         MissionEnded = 4,
-        LowChampionLevelCharacter = 5
+        LowChampionLevelCharacter = 5,
+        BlowAbsorbed = 6
     }
 }
