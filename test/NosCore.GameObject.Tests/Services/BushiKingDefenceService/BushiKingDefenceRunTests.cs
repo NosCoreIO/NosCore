@@ -36,6 +36,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -66,6 +67,7 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private int _dropRoll = 1;
         private int _armed;
         private int _seen;
+        private ClientSession _beaten;
 
         private sealed class OneField : InstanceScript
         {
@@ -541,15 +543,50 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         }
 
         [TestMethod]
-        public async Task TheSkillNeverTakesTheLastOfAPlayersHp()
+        public async Task ThePlayerWhoseLastHpTheSkillTakesIsHeldInPlace()
         {
-            await new Spec("A player with almost no HP left is struck by the skill and stays standing with 1 HP")
-                .GivenAsync(TheRaidBeginsAsync)
-                .AndAsync(TheKingsAppearAsync)
-                .And(TheRedAndBluePlayersStand_CellsApart, 6)
-                .And(TheBluePlayerHas_Hp, 5)
-                .WhenAsync(TheRedPlayerUsesTheSkillOnTheBluePlayerAsync)
-                .Then(TheBluePlayerShouldBeStandingWith_Hp, 1)
+            await new Spec("A player whose last HP the skill takes is held in place and can neither strike nor be struck again")
+                .GivenAsync(TheBluePlayerIsBeatenAsync)
+                .Then(TheBluePlayerShouldBeHeldInPlace)
+                .WhenAsync(_SecondsOfTheRaidPassAsync, 1)
+                .Then(TheFieldShouldSeeTheBluePlayerHeld)
+                .And(TheBluePlayerShouldBeHeldInPlace)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABeatenPlayerFallsAfterTenSeconds()
+        {
+            await new Spec("Ten seconds after being beaten the player falls and is told so")
+                .GivenAsync(TheBluePlayerIsBeatenAsync)
+                .WhenAsync(_SecondsOfTheRaidPassAsync, 10)
+                .Then(TheBluePlayerShouldBeDown)
+                .And(TheBluePlayerShouldBeToldTheyAreDefeated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(290, 285)]
+        [DataRow(0, 0)]
+        public async Task AFallenPlayerStandsUpAtTheirEndWithFewerPoints(int before, int after)
+        {
+            await new Spec("Ten seconds after the fall the player stands up at their side's end with full HP and five points less")
+                .GivenAsync(TheBluePlayerIsBeatenAsync)
+                .And(TheBluePlayerHas_ActionPoints, before)
+                .AndAsync(_SecondsOfTheRaidPassAsync, 10)
+                .WhenAsync(_SecondsOfTheRaidPassAsync, 10)
+                .Then(TheBluePlayerShouldStandAtTheirEnd)
+                .And(TheBluePlayerShouldBeToldTheyHave_Points, after)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerSentHomeWhileHeldCanMoveAgain()
+        {
+            await new Spec("A player sent home while held in place is free again")
+                .GivenAsync(TheBluePlayerIsBeatenAsync)
+                .WhenAsync(TheBluePlayerIsSentBackAsync)
+                .Then(TheBluePlayerShouldBeFree)
                 .ExecuteAsync();
         }
 
@@ -1296,11 +1333,62 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
             Assert.AreEqual(player.MaxHp - hits * (player.MaxHp * BushiKing.SkillDamagePercent / 100), player.Hp);
         }
 
-        private void TheBluePlayerShouldBeStandingWith_Hp(int hp)
+        private async Task TheBluePlayerIsBeatenAsync()
         {
-            Assert.IsTrue(Blue.Character.IsAlive);
-            Assert.AreEqual(hp, Blue.Character.Hp);
+            await TheRaidBeginsAsync();
+            await TheKingsAppearAsync();
+            TheRedAndBluePlayersStand_CellsApart(6);
+            TheBluePlayerHas_Hp(5);
+            _beaten = Blue;
+            await TheRedPlayerUsesTheSkillOnTheBluePlayerAsync();
         }
+
+        private Task _SecondsOfTheRaidPassAsync(int seconds)
+        {
+            World.Clock.AdvanceSeconds(seconds);
+            return Run.Host.HudTickAsync(Run);
+        }
+
+        private void TheBluePlayerHas_ActionPoints(int points) =>
+            Blue.Character.BushiKing = Blue.Character.BushiKing.NotNull() with { ActionPoints = points };
+
+        private Task TheBluePlayerIsSentBackAsync() => Run.Host.ReturnAsync(_beaten);
+
+        private void TheBluePlayerShouldBeHeldInPlace()
+        {
+            Assert.IsTrue(Blue.Character is { IsAlive: true, NoMove: true, NoAttack: true });
+            Assert.AreEqual(Blue.Character.MaxHp, Blue.Character.Hp);
+        }
+
+        private void TheFieldShouldSeeTheBluePlayerHeld() =>
+            Assert.IsTrue(Broadcast().OfType<EffectPacket>().Any(p => p.Id == 35 && p.VisualEntityId == Blue.Character.CharacterId));
+
+        private void TheBluePlayerShouldBeDown()
+        {
+            Assert.IsFalse(Blue.Character.IsAlive);
+            Assert.AreEqual(0, Blue.Character.Hp);
+            Assert.IsTrue(Broadcast().OfType<DiePacket>().Any(p => p.VisualId == Blue.Character.CharacterId));
+        }
+
+        private void TheBluePlayerShouldBeToldTheyAreDefeated()
+        {
+            Assert.IsTrue(Blue.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.ReviveInTenSeconds));
+            Assert.IsTrue(Blue.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.YouHaveBeenDefeated));
+        }
+
+        private void TheBluePlayerShouldStandAtTheirEnd()
+        {
+            TheBluePlayerShouldBeFree();
+            Assert.AreEqual(Blue.Character.MaxHp, Blue.Character.Hp);
+            var spot = Blue.Character.BushiKing.NotNull().Side == BushiKingSide.Red ? BushiKing.RedArrival : BushiKing.BlueArrival;
+            Assert.AreEqual((spot.X, spot.Y), (Blue.Character.PositionX, Blue.Character.PositionY));
+        }
+
+        private void TheBluePlayerShouldBeToldTheyHave_Points(int points) =>
+            Assert.AreEqual(points, Blue.LastPackets.OfType<SayiPacket>().Last(p => p.Message == Game18NConstString.ActionPoints).Game18NArguments[0]);
+
+        private void TheBluePlayerShouldBeFree() =>
+            Assert.IsTrue(_beaten.Character is { IsAlive: true, NoMove: false, NoAttack: false });
 
         private void TheOtherRedPlayerShouldHaveAllTheirHp() => Assert.AreEqual(OtherRed.Character.MaxHp, OtherRed.Character.Hp);
 

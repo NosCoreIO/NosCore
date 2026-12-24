@@ -8160,8 +8160,10 @@ lands on each side. The map (9307), the kings (monster 839), the soldiers (2200 
       that felled it; walking over it and picking it up puts nothing in the bag and sends one more
       soldier from the character's own end
 - [ ] The skill button on a player of the other side within eight cells takes a fifth of their
-      HP, never the last of it, and leaves them under a two-second effect; it works again 12 seconds
-      later
+      HP and leaves them under a two-second effect; it works again 12 seconds later
+- [ ] The skill on a player with less than a fifth of their HP left beats them: their HP bar shows full, they
+      stand frozen for ten seconds, then fall and read "You have been defeated."; ten seconds later they stand
+      up at their own end with full HP and five action points less (a yellow line shows the new number)
 - [ ] When a king's HP reaches 0 everything on the field disappears and "Red team won" or "Blue team
       won" shows; a character that felled no soldier reads "Not enough action points"
 - [ ] A character that felled a soldier receives ten of item 5947 and two of item 5957 on the side

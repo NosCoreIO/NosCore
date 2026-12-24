@@ -125,6 +125,12 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         // two strikes of three of the trace, 0.6 s in the others.
         public static readonly TimeSpan StrikeCooldown = TimeSpan.FromMilliseconds(500);
 
+        // A player whose last HP the skill takes is held in place this long, then falls, and stands up at their
+        // side's end after as long again, with fewer points.
+        public static readonly TimeSpan HeldTime = TimeSpan.FromSeconds(10);
+        public static readonly TimeSpan DownTime = TimeSpan.FromSeconds(10);
+        public const int PointsLostByFalling = 5;
+
         // The players of the traces used the skill 12.4 s apart at the fastest.
         public static readonly TimeSpan SkillCooldown = TimeSpan.FromSeconds(12);
 
@@ -375,7 +381,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
                 player.BushiKing = new BushiKingDefender(side);
                 await transformationService.ChangeMonsterFormAsync(session, PlayerLooks[random.Next(0, PlayerLooks.Count)]);
-                var arrival = side == BushiKingSide.Red ? RedArrival : BlueArrival;
+                var arrival = Arrival(side);
                 await mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, arrival.X, arrival.Y);
                 await GiveArrivalCardAsync(player);
             }
@@ -388,6 +394,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             await run.StartAsync();
             return true;
         }
+
+        private static Spot Arrival(BushiKingSide side) => side == BushiKingSide.Red ? RedArrival : BlueArrival;
 
         private IClock Clock => clock;
 
@@ -411,6 +419,8 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
         {
             var player = session.Character;
             player.BushiKing = null;
+            player.NoMove = false;
+            player.NoAttack = false;
             if (!player.IsAlive)
             {
                 await player.ReviveAsync(fully: true);
@@ -562,6 +572,11 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
             public async Task HudTickAsync(ScriptedInstanceRun run)
             {
+                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                {
+                    await FallOrStandUpAsync(run, session.Character);
+                }
+
                 if (_timesUpSaid || _endedAt is not { } endedAt
                     || service.Clock.GetCurrentInstant() < endedAt.Plus(Duration.FromTimeSpan(TimesUpDelay)))
                 {
@@ -591,7 +606,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             public async Task StrikeAsync(ScriptedInstanceRun run, PlayerComponentBundle player, long targetId)
             {
                 var now = service.Clock.GetCurrentInstant();
-                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { } defender
+                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { FallsAt: null } defender
                     || defender.StrikesAgainAt is { } again && now < again
                     || _soldiers.Find(s => s.Monster.VisualId == targetId) is not { } target
                     || !target.Monster.IsAlive || target.Side == defender.Side)
@@ -669,10 +684,10 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
             public async Task UseSkillAsync(ScriptedInstanceRun run, PlayerComponentBundle player, long targetId)
             {
                 var now = service.Clock.GetCurrentInstant();
-                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { } defender
+                if (!_open || _endedAt != null || !player.IsAlive || player.BushiKing is not { FallsAt: null } defender
                     || defender.SkillAgainAt is { } again && now < again
                     || service.Sessions.GetSessionByCharacterId(targetId) is not { HasPlayerEntity: true } session
-                    || session.Character is not { IsAlive: true, BushiKing: { } enemy } target
+                    || session.Character is not { IsAlive: true, BushiKing: { FallsAt: null } enemy } target
                     || enemy.Side == defender.Side
                     || target.MapInstance?.MapInstanceId != player.MapInstance?.MapInstanceId
                     || TooFar(player, target, SkillRange))
@@ -681,8 +696,18 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                 }
 
                 player.BushiKing = defender with { SkillAgainAt = now.Plus(Duration.FromTimeSpan(SkillCooldown)) };
-                // The skill brought nobody of the trace down, so it leaves its target standing.
-                target.Hp = Math.Max(1, target.Hp - target.MaxHp * SkillDamagePercent / 100);
+                var left = target.Hp - target.MaxHp * SkillDamagePercent / 100;
+                var beaten = left <= 0;
+                // A beaten player is shown with full HP again until the fall.
+                target.Hp = beaten ? target.MaxHp : left;
+                if (beaten)
+                {
+                    target.BushiKing = enemy with { FallsAt = now.Plus(Duration.FromTimeSpan(HeldTime)) };
+                    target.NoMove = true;
+                    target.NoAttack = true;
+                    await target.SendPacketAsync(target.GenerateCond());
+                }
+
                 await target.SendPacketAsync(target.GenerateStat());
                 await run.BroadcastAsync(new SuPacket
                 {
@@ -697,17 +722,79 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     PositionX = -1,
                     PositionY = -1,
                     TargetIsAlive = true,
-                    HpPercentage = Math.Max((byte)1, Percent(target.Hp, target.MaxHp)),
+                    HpPercentage = Math.Max((byte)1, Percent(Math.Max(0, left), target.MaxHp)),
                     Damage = 0,
                     HitMode = SuPacketHitMode.SuccessAttack,
                     SkillTypeMinusOne = 0,
                 });
-                if (service.Cards.GetCard(SkillCard) is { } card)
+                if (!beaten && service.Cards.GetCard(SkillCard) is { } card)
                 {
                     await service.Buffs.ApplyAsync(target, card, service.Cards.GetCardBCards(card.CardId), player);
                 }
 
                 await run.BroadcastAsync(Swing(player));
+            }
+
+            private async Task FallOrStandUpAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
+            {
+                var now = service.Clock.GetCurrentInstant();
+                if (player.BushiKing is { FallsAt: { } fallsAt } held)
+                {
+                    if (now < fallsAt)
+                    {
+                        await run.BroadcastAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
+                        return;
+                    }
+
+                    await FallAsync(run, player, held with { FallsAt = null, RevivesAt = now.Plus(Duration.FromTimeSpan(DownTime)) });
+                }
+                else if (player.BushiKing is { RevivesAt: { } revivesAt } down && now >= revivesAt)
+                {
+                    await StandUpAsync(player, down with
+                    {
+                        RevivesAt = null,
+                        ActionPoints = Math.Max(0, down.ActionPoints - PointsLostByFalling),
+                    });
+                }
+            }
+
+            private async Task FallAsync(ScriptedInstanceRun run, PlayerComponentBundle player, BushiKingDefender down)
+            {
+                await player.OnMapAsync(() =>
+                {
+                    player.BushiKing = down;
+                    player.NoMove = false;
+                    player.NoAttack = false;
+                    player.Update(static (ref HealthComponent health) =>
+                    {
+                        health.Hp = 0;
+                        health.IsAlive = false;
+                    });
+                    return Task.CompletedTask;
+                });
+                await run.BroadcastAsync(new DiePacket
+                {
+                    VisualType = player.VisualType,
+                    VisualId = player.VisualId,
+                    TargetVisualType = player.VisualType,
+                    TargetId = player.VisualId,
+                });
+                await service.Buffs.ClearAsync(player);
+                await player.SendPacketAsync(player.GenerateStat());
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ReviveInTenSeconds));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Center, Game18NConstString.YouHaveBeenDefeated));
+            }
+
+            private async Task StandUpAsync(PlayerComponentBundle player, BushiKingDefender defender)
+            {
+                player.BushiKing = defender;
+                await player.ReviveAsync(fully: true);
+                await player.SendPacketAsync(player.GenerateCond());
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.ActionPoints,
+                    NumberArgument, defender.ActionPoints));
+                var arrival = Arrival(defender.Side);
+                await player.TeleportAsync(arrival.X, arrival.Y);
+                await service.GiveArrivalCardAsync(player);
             }
 
             public Task ReinforceAsync(BushiKingSide side, short vNum) =>
