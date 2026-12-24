@@ -17,6 +17,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.KillRewards;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -152,6 +153,24 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerShouldSeeThePetsHp)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(BCardEffect.ItemIncreaseEarnedGold, true, 60)]
+        [DataRow(BCardEffect.ItemIncreaseEarnedGoldNegated, true, -60)]
+        [DataRow(BCardEffect.ItemIncreaseEarnedGold, false, 0)]
+        public async Task AMatesGoldCardCountsForItsOwner(BCardEffect effect, bool withItsOwner, int bonus)
+        {
+            await new Spec("Gold is the owner's, so a pet or partner that holds a card for earned gold raises what its owner earns while it is out")
+                .GivenAsync(ThePetHolds_Of_, effect, 60)
+                .And(ThePetIsWithItsOwner_, withItsOwner)
+                .Then(TheOwnerShouldEarn_MoreOn100Gold, bonus)
+                .ExecuteAsync();
+        }
+
+        private void ThePetIsWithItsOwner_(bool with) => _pet.IsTeamMember = with;
+
+        private void TheOwnerShouldEarn_MoreOn100Gold(int bonus) =>
+            Assert.AreEqual(bonus, World.Create<LootBonusService>().GoldBonus(_owner.Character, 100));
 
         private Task ThePetHolds_Of_(BCardEffect effect, int value) => _buffs.ApplyAsync(Pet, new CardDto { CardId = CardId, Duration = 600 },
             [new BCardDto { CardId = CardId, Type = effect.Type(), SubType = effect.SubType(), FirstData = value, ThirdData = effect == BCardEffect.HealingBurningAndCastingDecreaseHp ? 1 : 0 }], _owner.Character);
