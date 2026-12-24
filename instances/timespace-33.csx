@@ -169,7 +169,7 @@ public class TimeSpace33 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, fourthAmbushBack) = camp.Connect(new(12, 23), fourthAmbush, new(12, 1), locked: false, backLocked: true);
-        camp.Spawn(Npc(329).At(12, 6), Npc(307).At(10, 6));
+        camp.Spawn(Npc(329).At(12, 6), Npc(307).At(10, 6).Ally());
         camp.OnEnter(r => r.Dialog(6210));
 
         var (fourthAmbushOut, meetingBack) = fourthAmbush.Connect(new(1, 12), meeting, new(23, 11));
@@ -185,7 +185,7 @@ public class TimeSpace33 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (meetingOut, _) = meeting.Connect(new(1, 11), exitHall, new(23, 11), backLocked: false);
-        meeting.Spawn(Npc(315).At(20, 14), Npc(307).At(20, 12));
+        meeting.Spawn(Npc(315).At(20, 14).Ally(), Npc(307).At(20, 12).Ally());
         meeting.OnEnter(r => r.Dialog(6211).Say(LanguageKey.TIMESPACE_KORRKOAREN_MEETS_KENKO))
             .OnDialogClosed(6211, r => r
                 .Spawn(Monster(316).At(20, 10), Monster(253).At(14, 5))

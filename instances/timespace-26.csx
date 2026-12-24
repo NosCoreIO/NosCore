@@ -27,7 +27,7 @@ public class TimeSpace26 : TimeSpaceScript
         entrance.OnEnter(r => r.SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         var (battlefieldToPassage, _) = battlefield.Connect(new(25, 48), passage, new(12, 1), backLocked: false);
-        battlefield.Spawn(Npc(311).At(25, 34), Npc(311).At(22, 45), Npc(311).At(22, 42), Npc(311).At(22, 39), Npc(311).At(22, 36), Npc(311).At(22, 33), Npc(311).At(22, 29), Npc(311).At(22, 26), Npc(311).At(20, 45), Npc(311).At(20, 42), Npc(311).At(20, 39), Npc(311).At(20, 36), Npc(311).At(20, 33), Npc(311).At(20, 29), Npc(311).At(20, 26));
+        battlefield.Spawn(Npc(311).At(25, 34).Ally(), Npc(311).At(22, 45).Ally(), Npc(311).At(22, 42).Ally(), Npc(311).At(22, 39).Ally(), Npc(311).At(22, 36).Ally(), Npc(311).At(22, 33).Ally(), Npc(311).At(22, 29).Ally(), Npc(311).At(22, 26).Ally(), Npc(311).At(20, 45).Ally(), Npc(311).At(20, 42).Ally(), Npc(311).At(20, 39).Ally(), Npc(311).At(20, 36).Ally(), Npc(311).At(20, 33).Ally(), Npc(311).At(20, 29).Ally(), Npc(311).At(20, 26).Ally());
         battlefield.OnEnter(r => r.Dialog(6125))
             .OnDialogClosed(6125, r => r.Spawn(
                 Monster(151).At(31, 42).Level(38),
@@ -54,7 +54,7 @@ public class TimeSpace26 : TimeSpaceScript
         passage.Connect(new(23, 12), hall, new(1, 12), locked: false);
         passage.Spawn(Monster(145).At(11, 5));
         passage.OnKills(1, r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10)));
-        passage.Spawn(Npc(311).At(21, 12), Npc(311).At(15, 13), Npc(311).At(17, 8), Npc(311).At(16, 15), Npc(311).At(18, 10));
+        passage.Spawn(Npc(311).At(21, 12).Ally(), Npc(311).At(15, 13).Ally(), Npc(311).At(17, 8).Ally(), Npc(311).At(16, 15).Ally(), Npc(311).At(18, 10).Ally());
 
         hall.Connect(new(23, 12), corner, new(1, 12), locked: false);
         hall.Spawn(Monster(148).At(19, 11), Monster(148).At(13, 13));
@@ -74,7 +74,7 @@ public class TimeSpace26 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(145).At(17, 8)));
 
         var way = stand.Exit(new(48, 25));
-        stand.Spawn(Npc(312).At(32, 15), Npc(311).At(25, 6), Npc(312).At(23, 44), Npc(312).At(23, 39), Npc(312).At(23, 34), Npc(312).At(23, 26), Npc(311).At(21, 26), Npc(311).At(20, 44), Npc(311).At(20, 34), Npc(311).At(20, 29), Npc(311).At(19, 38), Npc(312).At(17, 22));
+        stand.Spawn(Npc(312).At(32, 15), Npc(311).At(25, 6).Ally(), Npc(312).At(23, 44), Npc(312).At(23, 39), Npc(312).At(23, 34), Npc(312).At(23, 26), Npc(311).At(21, 26).Ally(), Npc(311).At(20, 44).Ally(), Npc(311).At(20, 34).Ally(), Npc(311).At(20, 29).Ally(), Npc(311).At(19, 38).Ally(), Npc(312).At(17, 22));
         stand.OnEnter(r => r.Dialog(6127).SayToRoom(Game18NConstString.EnemiesReinforcements))
             .OnDialogClosed(6127, r => r
                 .StartRoomClock(TimeSpan.FromSeconds(180))
