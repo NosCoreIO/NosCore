@@ -15,6 +15,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.FishingService;
 using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
@@ -54,7 +55,8 @@ namespace NosCore.GameObject.Services.BattleService
         IHeuristic distanceCalculator,
         IWalkService walkService,
         IBuffService buffService,
-        IRainbowBattleFieldService rainbowBattleField)
+        IRainbowBattleFieldService rainbowBattleField,
+        IFishingService fishing)
         : ISkillUseService
     {
         // Has the client put the name of the item whose vnum follows into the line.
@@ -105,6 +107,13 @@ namespace NosCore.GameObject.Services.BattleService
             var dashes = learned?.Type == SkillInfo.DashType;
             var moved = !dashes && AcceptReportedPosition(character, packet);
 
+            if (learned != null && await fishing.RefusesAsync(character, learned))
+            {
+                (character.PositionX, character.PositionY) = (previousX, previousY);
+                await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                return;
+            }
+
             if (!TryConsumeSkill(clientSession, packet.CastId, target, out var consumed, out var refusal, out var itemVNum))
             {
                 (character.PositionX, character.PositionY) = (previousX, previousY);
@@ -112,12 +121,12 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            var accepted = await battleService.Hit(character, target, new HitArguments
+            var accepted = await fishing.CastAsync(character, learned, () => battleService.Hit(character, target, new HitArguments
             {
                 SkillId = packet.CastId,
                 ListedTargets = ListedTargetsInReach(clientSession, packet.CastId, target, listed),
                 LandingCell = dashes ? LandingCell(character, learned, packet) : null,
-            });
+            }));
 
             // A cast BattleService refuses spends neither mana nor cooldown, so the player can
             // retry straight away.

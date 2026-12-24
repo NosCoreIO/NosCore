@@ -10,6 +10,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -44,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Mp = 100;
             World.Freeze<Mock<IEquipmentStatsService>>()
                 .Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            World.UseReal<IBuffService, BuffService>();
             _service = World.Create<SkillCastService>();
         }
 
@@ -120,6 +123,30 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .And(NoBagChangeShouldBeSent)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task PlasticBaitIsKept()
+        {
+            await new Spec("A cast of the fishing line with an effect that keeps the bait takes none from the bag")
+                .Given(TheCharacterKnowsASkillNeeding_, Bandage)
+                .And(TheSkillCastsAFishingLine)
+                .And(TheCharacterCarries_Of_, (short)3, Bandage)
+                .AndAsync(TheBaitIsKept)
+                .WhenAsync(TheCastIsSpent)
+                .Then(TheCharacterShouldCarry_Of_, 3, Bandage)
+                .ExecuteAsync();
+        }
+
+        private void TheSkillCastsAFishingLine() => _skill.Skill.NotNull().Trigger = SkillTrigger.CastLine;
+
+        private Task TheBaitIsKept() => World.Create<IBuffService>().ApplyPermanentAsync(_session.Character, new CardDto { CardId = 847 },
+        [
+            new BCardDto
+            {
+                Type = BCardEffect.FishingBaitNotConsumedChance.Type(), SubType = BCardEffect.FishingBaitNotConsumedChance.SubType(),
+                FirstData = 100, CardId = 847,
+            },
+        ]);
 
         private void TheCharacterKnowsASkillNeeding_(short itemVNum) =>
             _skill = new CharacterSkill

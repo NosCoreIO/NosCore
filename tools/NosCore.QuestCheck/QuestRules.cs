@@ -48,6 +48,8 @@ public sealed class QuestRules(QuestWorld world)
                 return objective.FallsForTheQuest(type) ? [] : Lacking(Missing.Item, objective.ItemVNum(type), world.Items);
             case QuestType.Product:
                 return Lacking(Missing.Recipe, objective.ItemVNum(type), world.ProducedItems);
+            case QuestType.CatchBiggestFish:
+                return Lacking(Missing.Item, objective.ItemVNum(type), world.Fish);
             case QuestType.TimesSpace or QuestType.TsPoint or QuestType.CollectInTs:
                 return Lacking(Missing.TimeSpace, objective.FirstData, world.TimeSpaces);
             case QuestType.WinRaid:

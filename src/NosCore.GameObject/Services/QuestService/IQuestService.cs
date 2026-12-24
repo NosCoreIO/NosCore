@@ -20,6 +20,9 @@ namespace NosCore.GameObject.Services.QuestService
 
         Task OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character);
 
+        // size is in cm.
+        Task OnFishCaughtAsync(PlayerComponentBundle character, short fishVNum, short size);
+
         Task<bool> AddQuestAsync(PlayerComponentBundle character, QuestActionType type, short questId);
 
         // Flips CompletedOn (if not already), sends the client-side UI packet

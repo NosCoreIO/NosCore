@@ -26,6 +26,7 @@ using NosCore.Database.Mapping;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
+using NosCore.GameObject.Services.FishingService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.QuestService;
@@ -45,6 +46,7 @@ namespace NosCore.Persistence.Tests
         private const short QuestId = 1;
         private const short PetVNum = 0;
         private const short SkillVNum = 20;
+        private const short FishVNum = 1012;
         private static readonly Guid ScriptId = Guid.NewGuid();
         private static readonly Guid ObjectiveId = Guid.NewGuid();
 
@@ -90,6 +92,7 @@ namespace NosCore.Persistence.Tests
             var skills = new List<SkillDto> { new() { SkillVNum = SkillVNum } };
             World.Inject(skills);
             World.Inject<ISkillCatalog>(new SkillCatalog(skills));
+            World.Inject<IFishingCatalog>(new FishingCatalog([new FishDto { ItemVNum = FishVNum }], [], [], []));
             World.Inject<ISkillService>(World.Create<SkillService>());
             World.UseReal<IMateStatsService, MateStatsService>();
             World.Inject<IMateService>(World.Create<MateService>());
@@ -132,6 +135,7 @@ namespace NosCore.Persistence.Tests
                 typeof(Entities.InventoryItemInstance), typeof(Entities.CharacterQuest), typeof(Entities.QuicklistEntry),
                 typeof(Entities.StaticBonus), typeof(Entities.StaticBuff), typeof(Entities.Title), typeof(Entities.Respawn),
                 typeof(Entities.Mate), typeof(Entities.Miniland), typeof(Entities.CharacterSkill), typeof(Entities.CompletedTimeSpace),
+                typeof(Entities.CharacterFish),
             };
 
             Assert.AreEqual(string.Join(", ", saved.Concat(StoredAsTheyChange).Select(t => t.Name).Order()), string.Join(", ", owned.Select(t => t.Name).Order()),
@@ -145,6 +149,7 @@ namespace NosCore.Persistence.Tests
             context.Add(new Entities.Skill { SkillVNum = SkillVNum, Name = "skill" });
             context.Add(new Entities.Quest { QuestId = QuestId, Title = "title", Desc = "desc" });
             context.Add(new Entities.QuestObjective { QuestObjectiveId = ObjectiveId, QuestId = QuestId });
+            context.Add(new Entities.Fish { ItemVNum = FishVNum });
             context.Add(new Entities.Script { Id = ScriptId, StepType = "step" });
             context.Add(new Entities.RespawnMapType { RespawnMapTypeId = RespawnType.DefaultAct1, MapId = TestWorld.ShopMapId, Name = "respawn" });
             context.Add(new Entities.Portal
@@ -178,6 +183,7 @@ namespace NosCore.Persistence.Tests
             Add(context, new Entities.Mate());
             Add(context, new Entities.CharacterSkill());
             Add(context, new Entities.CompletedTimeSpace());
+            Add(context, new Entities.CharacterFish());
             Add(context, new Entities.QuicklistEntry());
             Add(context, new Entities.StaticBonus());
             Add(context, new Entities.StaticBuff());
@@ -223,6 +229,7 @@ namespace NosCore.Persistence.Tests
             nameof(Entities.QuestObjective) => ObjectiveId,
             nameof(Entities.NpcMonster) => PetVNum,
             nameof(Entities.Skill) => SkillVNum,
+            nameof(Entities.Fish) => FishVNum,
             nameof(Entities.RespawnMapType) => RespawnType.DefaultAct1,
             _ => current
         };

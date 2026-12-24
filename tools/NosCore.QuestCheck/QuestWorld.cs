@@ -27,6 +27,7 @@ public sealed partial record QuestWorld(
     HashSet<int> Creatures,
     HashSet<int> Items,
     HashSet<int> ProducedItems,
+    HashSet<int> Fish,
     HashSet<int> TimeSpaces,
     HashSet<int> Raids)
 {
@@ -54,6 +55,10 @@ public sealed partial record QuestWorld(
             .Where(o => o.Quest.QuestType == QuestType.Collect || o.Quest.QuestType == QuestType.CollectInRaid || o.Quest.QuestType == QuestType.CollectInTs)
             .Select(o => o.SecondData ?? 0).ToListAsync();
 
+        var catches = await database.Set<FishingCatch>()
+            .Where(row => database.Set<FishingSpot>().Any(spot => spot.FishingGroundId == row.FishingGroundId))
+            .Select(row => new { row.ItemVNum, row.IsExtra }).ToListAsync();
+
         var rewards = await database.Set<QuestReward>()
             .Where(r => r.RewardType == QuestRewardType.EtcMainItem || r.RewardType == QuestRewardType.WearItem
                 || r.RewardType == QuestRewardType.ClassItem || r.RewardType == QuestRewardType.ConsecutiveItem)
@@ -71,7 +76,7 @@ public sealed partial record QuestWorld(
             ],
             Items:
             [
-                .. inScripts, .. recipes, .. questItems,
+                .. inScripts, .. recipes, .. questItems, .. catches.Select(row => (int)row.ItemVNum),
                 .. await database.Set<Drop>().Select(d => (int)d.VNum).ToListAsync(),
                 .. await database.Set<ShopItem>().Select(s => (int)s.ItemVNum).ToListAsync(),
                 .. await database.Set<RollGeneratedItem>().Select(r => (int)r.ItemGeneratedVNum).ToListAsync(),
@@ -83,6 +88,7 @@ public sealed partial record QuestWorld(
                 .. await database.Set<InstantCombatDrop>().Select(d => (int)d.ItemVNum).ToListAsync(),
             ],
             ProducedItems: recipes,
+            Fish: catches.Where(row => !row.IsExtra).Select(row => (int)row.ItemVNum).ToHashSet(),
             TimeSpaces: InstanceIds("timespace-"),
             Raids: InstanceIds("raid-"));
 

@@ -64,6 +64,12 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             return WalkResult.Refused;
         }
 
+        if (character.CastLine != null)
+        {
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotMoveWhileCastingLine));
+            return WalkResult.Refused;
+        }
+
         var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y)) - 1;
 
         var now = clock.GetCurrentInstant();

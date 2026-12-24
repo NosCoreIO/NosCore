@@ -8,6 +8,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -44,6 +45,12 @@ namespace NosCore.GameObject.Services.WarehouseService
 
         public async Task OpenAsync(ClientSession session, WarehouseType warehouseType)
         {
+            if (session.Character.CastLine != null)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotWarehouseWhileFishing));
+                return;
+            }
+
             var slots = Slots(session, warehouseType);
             if (warehouseType == WarehouseType.Warehouse)
             {

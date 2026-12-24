@@ -49,11 +49,23 @@ namespace NosCore.Parser.Parsers
             [205] = 13,
             [207] = 14,
             [208] = 15,
+            // The Angler card's
+            [967] = 3,
+            [968] = 6,
+            [970] = 10,
+            [971] = 15,
+            [1006] = 20,
+            [1007] = 25,
+            [1008] = 25,
+            [CastLinePro] = 45,
         };
 
         private const short HuntingFalconAttack = 1249;
         private const short Meditation = 1096;
         private const short GrowthShield = 896;
+        private const short CastLine = 797;
+        private const short ReelIn = 798;
+        private const short CastLinePro = 1009;
 
         // After CELL's thirty triples: 1 centres the cells on the target instead of the caster.
         private const int CellAnchorField = 94;
@@ -241,6 +253,8 @@ namespace NosCore.Parser.Parsers
                 {
                     HuntingFalconAttack => SkillTrigger.HuntingFalconAttack,
                     Meditation => SkillTrigger.Meditation,
+                    CastLine or CastLinePro => SkillTrigger.CastLine,
+                    ReelIn => SkillTrigger.ReelIn,
                     _ => SkillTrigger.None,
                 };
             }

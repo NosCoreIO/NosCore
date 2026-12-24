@@ -26,6 +26,7 @@ namespace NosCore.Database.Entities
             StaticBonus = new HashSet<StaticBonus>();
             Title = new HashSet<Title>();
             CompletedTimeSpace = new HashSet<CompletedTimeSpace>();
+            CharacterFish = new HashSet<CharacterFish>();
             MallDelivery = new HashSet<MallDelivery>();
             TimeSpaceRecord = new HashSet<TimeSpaceRecord>();
             RaidHelp = new HashSet<RaidHelp>();
@@ -159,6 +160,8 @@ namespace NosCore.Database.Entities
         public virtual ICollection<CharacterQuest> CharacterQuest { get; set; }
 
         public virtual ICollection<CompletedTimeSpace> CompletedTimeSpace { get; set; }
+
+        public virtual ICollection<CharacterFish> CharacterFish { get; set; }
 
         public virtual ICollection<MallDelivery> MallDelivery { get; set; }
         public virtual ICollection<TimeSpaceRecord> TimeSpaceRecord { get; set; }

@@ -11,6 +11,8 @@ namespace NosCore.Data.Enumerations.Battle
     {
         None = 0,
         HuntingFalconAttack = 1,
-        Meditation = 2
+        Meditation = 2,
+        CastLine = 3,
+        ReelIn = 4
     }
 }

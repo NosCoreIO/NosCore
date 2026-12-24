@@ -168,6 +168,7 @@ namespace NosCore.Tests.Shared
             QuicklistEntryDao = Dao<QuicklistEntry, QuicklistEntryDto, Guid>();
             CompletedTimeSpaceDao = Dao<CompletedTimeSpace, CompletedTimeSpaceDto, Guid>();
             TimeSpaceRecordDao = Dao<TimeSpaceRecord, TimeSpaceRecordDto, Guid>();
+            CharacterFishDao = Dao<CharacterFish, CharacterFishDto, Guid>();
             RaidHelpDao = Dao<RaidHelp, RaidHelpDto, Guid>();
             RaidWinDao = Dao<RaidWin, RaidWinDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
@@ -182,6 +183,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BattleService.ILastingEffectService, GameObject.Services.BattleService.LastingEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.IHeldEffectService, GameObject.Services.BattleService.HeldEffectService>();
             Fixture.UseReal<GameObject.Services.BattleService.INpcMonsterCatalog, GameObject.Services.BattleService.NpcMonsterCatalog>();
+            Fixture.UseReal<GameObject.Services.FishingService.IFishingCatalog, GameObject.Services.FishingService.FishingCatalog>();
+            Fixture.UseReal<GameObject.Services.FishingService.IFishingService, GameObject.Services.FishingService.FishingService>();
             Fixture.UseReal<GameObject.Services.QuestService.IQuestCatalog, GameObject.Services.QuestService.QuestCatalog>();
             Fixture.UseReal<GameObject.Services.SkillService.ISkillCatalog, GameObject.Services.SkillService.SkillCatalog>();
             Fixture.Inject(new List<MountMapSpeedDto>());
@@ -496,6 +499,8 @@ namespace NosCore.Tests.Shared
         public IDao<MallDeliveryDto, Guid> MallDeliveryDao { get; }
         public IDao<PlayerActionLogDto, long> PlayerActionLogDao { get; }
         public IDao<TimeSpaceRecordDto, Guid> TimeSpaceRecordDao { get; }
+
+        public IDao<CharacterFishDto, Guid> CharacterFishDao { get; }
         public IDao<RaidHelpDto, Guid> RaidHelpDao { get; }
 
         public IDao<RaidWinDto, Guid> RaidWinDao { get; }

@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -165,6 +166,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task FishingFiresNoArrow()
+        {
+            await new Spec("Casting a fishing line with an empty bow needs no arrows")
+                .Given(TheCharacterWears_, Bow)
+                .And(TheCharacterKnowsHowToFish)
+                .WhenAsync(TheCastIsChecked_AndSpent)
+                .Then(TheCastShouldBe_, SkillCastRefusal.None)
+                .And(NoReloadLineShouldBeSent)
+                .ExecuteAsync();
+        }
+
         private void TheCharacterWears_(short vnum)
         {
             var item = World.ItemList.Single(i => i.VNum == vnum);
@@ -179,12 +192,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheCharacterKnowsASkillFiringTheSecondaryWeapon() => KnowsASkill(true);
 
-        private void KnowsASkill(bool secondary) =>
+        private void TheCharacterKnowsHowToFish() => KnowsASkill(false, SkillTrigger.CastLine);
+
+        private void KnowsASkill(bool secondary, SkillTrigger trigger = SkillTrigger.None) =>
             _skill = new CharacterSkill
             {
                 CharacterId = _session.Character.CharacterId,
                 SkillVNum = 240,
-                Skill = new SkillDto { SkillVNum = 240, CastId = 0, Cooldown = 10, UsesSecondaryWeapon = secondary },
+                Skill = new SkillDto { SkillVNum = 240, CastId = 0, Cooldown = 10, UsesSecondaryWeapon = secondary, Trigger = trigger },
             };
 
         private void TheCharacterCarries_Of_(short amount, short vnum) =>

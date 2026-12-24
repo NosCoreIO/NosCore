@@ -58,7 +58,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
                 World.Create<BuffService>(),
-                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>());
+                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>(),
+                World.Create<NosCore.GameObject.Services.FishingService.IFishingService>());
         }
 
         [TestMethod]

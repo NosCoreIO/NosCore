@@ -148,6 +148,7 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.CollectMapEntity => true,
             Packets.Enumerations.QuestType.FlowerQuest => true,
             Packets.Enumerations.QuestType.TamePets => true,
+            Packets.Enumerations.QuestType.CatchBiggestFish => true,
             _ => false
         };
 
