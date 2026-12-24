@@ -67,10 +67,7 @@ namespace NosCore.Parser.Parsers
             {
                 new PortalDto { SourceMapId = 1, SourceX = 48, SourceY = 132 },
                 new PortalDto { SourceMapId = 145, SourceX = 9, SourceY = 171 },
-                new PortalDto { SourceMapId = 280, SourceX = 78, SourceY = 130 },
-                new PortalDto { SourceMapId = 293, SourceX = 20, SourceY = 42 },
                 new PortalDto { SourceMapId = 2628, SourceX = 60, SourceY = 120 },
-                new PortalDto { SourceMapId = 2700, SourceX = 78, SourceY = 48 },
             }.Where(s => maps.Any(m => m.MapId == s.SourceMapId)))
             {
                 minilandEntrance.DestinationMapId = 20001;
@@ -219,36 +216,23 @@ namespace NosCore.Parser.Parsers
                 _listPortals2.Add(portal);
             }
 
-
-            // A trace that visits both maps knows its portals better.
-            foreach (var way in MinimapPortals.Ways.Where(w => maps.Any(m => m.MapId == w.MapId) && maps.Any(m => m.MapId == w.OtherMapId)
-                         && !_listPortals2.Any(s => s.SourceMapId == w.MapId && s.DestinationMapId == w.OtherMapId)))
-            {
-                portals.AddRange(OneWay(way.MapId, way.Cells, way.OtherMapId, way.OtherCells));
-                portals.AddRange(OneWay(way.OtherMapId, way.OtherCells, way.MapId, way.Cells));
-            }
-
-            // A portal stored before its destination had a map of its own led to the grid it is shown on.
-            var regridded = portalsdb.Where(stale => _listPortals2.Any(portal => portal.SourceMapId == stale.SourceMapId
-                    && portal.SourceX == stale.SourceX && portal.SourceY == stale.SourceY
-                    && maps.Any(m => m.MapId == portal.DestinationMapId && m.GridMapId == stale.DestinationMapId)))
-                .ToList();
-            // A gp leading to the map it is shown on is a portal of another map that the capture filed under
-            // the wrong one, so no portal leads to its own map.
-            regridded.AddRange(portalsdb.Where(stale => stale.SourceMapId == stale.DestinationMapId));
-            if (regridded.Count > 0)
-            {
-                await portalDao.TryDeleteAsync(regridded.Select(s => s.PortalId).ToList()).OrThrowAsync();
-                portalsdb = portalsdb.Except(regridded).ToList();
-            }
-
             portals.AddRange(_listPortals2);
-            portals = portals.DistinctBy(p => (p.SourceMapId, p.SourceX, p.SourceY, p.DestinationMapId)).ToList();
+            portals = portals.DistinctBy(Way).ToList();
+
+            // A stored portal this import no longer yields is removed, such as one stored before its destination had a
+            // map of its own, or one leading to the map it is shown on.
+            var yielded = portals.Select(Way).ToHashSet();
+            var gone = portalsdb.Where(s => !yielded.Contains(Way(s))).ToList();
+            if (gone.Count > 0)
+            {
+                await portalDao.TryDeleteAsync(gone.Select(s => s.PortalId).ToList()).OrThrowAsync();
+                portalsdb = portalsdb.Except(gone).ToList();
+            }
+
             var changed = new List<PortalDto>();
             foreach (var portal in portals)
             {
-                var stored = portalsdb.FirstOrDefault(s => s.SourceMapId == portal.SourceMapId && s.SourceX == portal.SourceX
-                    && s.SourceY == portal.SourceY && s.DestinationMapId == portal.DestinationMapId);
+                var stored = portalsdb.FirstOrDefault(s => Way(s) == Way(portal));
                 if (stored != null)
                 {
                     if ((stored.DestinationX, stored.DestinationY, stored.Type, stored.IsDisabled)
@@ -267,18 +251,8 @@ namespace NosCore.Parser.Parsers
             logger.LogInformation(logLanguage[LogLanguageKey.PORTALS_PARSED], changed.Count);
         }
 
-        // A wide gate is entered through any of its cells and arrived at in its middle.
-        private static IEnumerable<PortalDto> OneWay(short from, (short X, short Y)[] cells, short to, (short X, short Y)[] arrivals) =>
-            cells.Select(cell => new PortalDto
-            {
-                SourceMapId = from,
-                SourceX = cell.X,
-                SourceY = cell.Y,
-                DestinationMapId = to,
-                DestinationX = arrivals[arrivals.Length / 2].X,
-                DestinationY = arrivals[arrivals.Length / 2].Y,
-                Type = PortalType.MapPortal,
-            });
+        private static (short, short, short, short) Way(PortalDto portal) =>
+            (portal.SourceMapId, portal.SourceX, portal.SourceY, portal.DestinationMapId);
 
         // A map shown on another map's grid, such as Sunny Meadows' hidden chicken place (2110 on grid
         // 2104), is its own map once the map import has given it a row. Without one, its portals stand on

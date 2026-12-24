@@ -146,7 +146,7 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task TheCrusaderCaptainShownWithoutATalkGetsHisOwn()
+        public async Task AnNpcTheTraceShowsWithoutATalkHasNone()
         {
             _npcMonsterDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync([new NpcMonsterDto { NpcMonsterVNum = 2535 }]);
             _npcTalkDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync([new NpcTalkDto { DialogId = 517 }]);
@@ -161,7 +161,7 @@ namespace NosCore.Parser.Tests
                 DaoMock.Create<RecipeDto, short>().Object, DaoMock.Create<RecipeItemDto, short>().Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertMapNpcsAsync(packets);
 
-            Assert.AreEqual((short)517, _savedNpcs.First(n => n.VNum == 2535).Dialog);
+            Assert.IsNull(_savedNpcs.First(n => n.VNum == 2535).Dialog);
         }
 
         [TestMethod]
