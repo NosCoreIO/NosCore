@@ -348,7 +348,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock runs out.
+            // A room on its own clock is not over when one wave dies: its objective stays up, and it scores when the clock stops.
             if (!_roomClocks.ContainsKey(room) && _roomObjectives.Remove(room))
             {
                 foreach (var session in SessionsIn(room))

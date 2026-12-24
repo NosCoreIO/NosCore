@@ -7746,6 +7746,8 @@ each flashing (the marked monster) while it is the one to kill. Kill nothing bef
       is not always the same one from run to run
 - [ ] In `timespace-11`, the room with the red clock: nothing flashes while the clock runs, emptying the
       room of a wave adds no 50, and the 50 comes once, as the clock runs out
+- [ ] In `timespace-00`, kill both monsters of the room with the red clock before its two minutes are over: the clock
+      goes, the door opens and the score rises by 50
 - [ ] The Mission Clear window counts up to the clear's points: the running score shown when the
       run ended, plus 30% of it (rounded down) for the "Perfect" stamp on monsters, 10% for the one on
       rooms and 30% for the one on NPCs, plus 5 for each whole percent of the clock left when the run
