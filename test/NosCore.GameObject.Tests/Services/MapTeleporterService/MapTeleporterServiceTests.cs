@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
@@ -32,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
     {
         private const int StoneId = 7282;
         private const short TeleportationStone = 856;
+        private const short Fruit = 1012;
         private const short DestinationX = 22;
         private const short DestinationY = 72;
 
@@ -40,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
         private Mate _pet;
         private bool _started;
         private readonly List<TeleporterDto> _teleporters = [];
+        private readonly NpcMonsterDto _kind = new() { NpcMonsterVNum = TeleportationStone };
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -116,6 +119,56 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnObjectAskingForAnItemRefusesAPlayerWithoutIt()
+        {
+            await new Spec("A tree stump asking for 8 fruits starts no bar for a player with 7, and names what it asks for")
+                .Given(AnObjectAskingFor_Fruits, 8)
+                .And(ThePlayerCarries_Fruits, 7)
+                .WhenAsync(TalkingToTheStone)
+                .Then(TheFruitsAreAskedForWithoutABar)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(true, 2)]
+        [DataRow(false, 10)]
+        public async Task CrossingTakesTheItemOnlyWhereTheObjectUsesItUp(bool usedUp, int left)
+        {
+            await new Spec("On arrival a tree stump takes the 8 fruits it asks for, and an object that keeps nothing leaves them")
+                .Given(AnObjectAskingFor_Fruits, 8)
+                .And(TheObjectUsesItsItemUp_, usedUp)
+                .And(ThePlayerCarries_Fruits, 10)
+                .AndAsync(TalkingToTheStone)
+                .And(ThePlayerShouldCarry_Fruits, 10)
+                .And(TheBarRunsOut)
+                .WhenAsync(TheBarSendsItsFollowUpFor__, DestinationX, DestinationY)
+                .Then(ThePlayerIsAt__, DestinationX, DestinationY)
+                .And(ThePlayerShouldCarry_Fruits, left)
+                .ExecuteAsync();
+        }
+
+        private void AnObjectAskingFor_Fruits(int amount)
+        {
+            (_kind.PetInfoVal1, _kind.PetInfoVal2) = (Fruit, amount);
+            AStoneLeadingTo__(DestinationX, DestinationY);
+        }
+
+        private void TheObjectUsesItsItemUp_(bool usedUp) => _kind.PetInfoVal3 = usedUp ? 1 : 0;
+
+        private void ThePlayerCarries_Fruits(int amount) => World.Create<GameObject.Services.InventoryService.InventoryService>().AddItemToPocket(_session.Character,
+            InventoryItemInstance.Create(World.GenerateItemProvider().Create(Fruit, (short)amount), _session.Character.CharacterId));
+
+        private void ThePlayerShouldCarry_Fruits(int amount) =>
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(Fruit));
+
+        private void TheFruitsAreAskedForWithoutABar()
+        {
+            Assert.IsFalse(_session.LastPackets.OfType<DelayPacket>().Any());
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FollowingItemRequired, 2, Fruit.ToString(), 8),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
         private void AStone()
         {
             var character = _session.Character;
@@ -124,7 +177,7 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
                 {
                     new() { MapNpcId = StoneId, MapId = character.MapInstance.Map.MapId, MapX = character.PositionX, MapY = character.PositionY, VNum = TeleportationStone }
                 },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = TeleportationStone } }));
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { _kind }));
         }
 
         private void AStoneLeadingTo__(short x, short y)

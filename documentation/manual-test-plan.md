@@ -4013,6 +4013,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 - [ ] Let it run out: the character, and each pet and partner following it, jump to (22, 72)
       and the cells beside it without a map change
 - [ ] Walk away or get hit while the bar runs: nobody moves
+- [ ] Where the packet.txt gives a Tree Stump on map 49 its other side: with fewer than 8 Blossom Tree Fruits
+      (1162) a line names what is missing and no bar runs. With 8 the bar runs and the fruits go on arrival, not
+      before. A Kovolt Statue asks for a Hellhound Necklace (331) and leaves it in the bag
 - [ ] Click an ordinary NPC: its talk opens as before
 - [ ] On Rock Cliff (map 120) click the stone at (11, 101): the bar runs and drops you at (42, 125)
 - [ ] On Rock Canyon (map 121) talk to the Chrysos Statue at (6, 119): its own talk answers and you
