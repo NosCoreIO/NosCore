@@ -33,9 +33,8 @@ namespace NosCore.Persistence.Tests
         [TestInitialize]
         public async Task SetupAsync()
         {
-            _database = await PostgresDatabase.CreateEmptyAsync();
+            _database = await PostgresDatabase.CreateBeforeAsync(WarehouseDuplicates.UniqueSlotsMigration);
             _context = _database.CreateContext();
-            await _context.MigrateToBeforeAsync(WarehouseDuplicates.UniqueSlotsMigration);
             await _context.InsertExistingColumnsAsync(new Map { MapId = 1, Data = [], Name = "map" });
             await _context.InsertExistingColumnsAsync(new Account { AccountId = 1, Name = "account", Password = "password" });
             await _context.InsertExistingColumnsAsync(new Character { CharacterId = CharacterId, AccountId = 1, MapId = 1, Name = "character" });

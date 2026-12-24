@@ -33,9 +33,8 @@ namespace NosCore.Persistence.Tests
         [TestInitialize]
         public async Task SetupAsync()
         {
-            _database = await PostgresDatabase.CreateEmptyAsync();
+            _database = await PostgresDatabase.CreateBeforeAsync(CellonOptionNumbers.RenumberingMigration);
             _context = _database.CreateContext();
-            await _context.MigrateToBeforeAsync(CellonOptionNumbers.RenumberingMigration);
             await _context.InsertExistingColumnsAsync(new Item { VNum = Ring, Name = "ring", EquipmentSlot = EquipmentType.Ring });
             await _context.InsertExistingColumnsAsync(new Item { VNum = Fairy, Name = "fairy", EquipmentSlot = EquipmentType.Fairy });
         }
