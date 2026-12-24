@@ -814,6 +814,10 @@ quick bar.
       HP rises by 20 x your level and they get its card. In the arena, aimed at an enemy, the cast is
       refused and the enemy takes no damage
 - [ ] Cast Group Healing (873) with friends around: each of them and you get HP back
+- [ ] As a Mage in time-space 15, cast Recovery Aura (272) next to the soldiers and your companion: they get its
+      card and HP every 2 seconds, like you. In NosVille the shopkeepers around you get nothing, the Big Chicken does
+- [ ] Cast a skill of area 3 on a group of monsters: one 3 cells away on both axes is not struck, one 3 cells one way
+      and 2 the other is. A large monster is struck from one cell or more further out
 - [ ] Healing (867) also gives its target 5% of your maximum HP, but not when you cast it on yourself. Group Healing (873)
       gives everyone, you included, 10% of your maximum HP. So do Shining Effect (894), Buddha's Words (1098) and
       Engorgement (1064)

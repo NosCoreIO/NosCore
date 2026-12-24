@@ -398,7 +398,7 @@
 | 4 | Parsed | QuestWaveSize | Byte | Monsters per wave a quest-giving monster calls up |
 | 4 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 5 | Parsed | SpriteSize | Int16 | Sprite scale bonus % (negative shrinks, positive grows) |
-| 6 | Parsed | CellSize | Byte | Collision cell footprint (used for big-boss AOE math) |
+| 6 | Parsed | CellSize | Byte | Cells its size adds to the reach of an area skill that strikes it |
 | 7 | NonParsed | unknown0 |  | Always 0. |
 
 ## SKILL
