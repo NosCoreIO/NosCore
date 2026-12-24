@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using NodaTime;
 using NosCore.Data.Enumerations;
@@ -63,7 +64,9 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     public int FairyElementRate => (_fairy?.ElementRate ?? 0) + (_fairy?.Item.ElementRate ?? 0);
 
-    public int FairyMorph => player.FairyMorph(_fairy);
+    public int ShownFairyElementRate => _fairy == null ? 0 : Math.Max(0, FairyElementRate + player.FairyElementFromCards());
+
+    public int FairyMorph => _fairy == null ? 0 : _fairy.Item.Morph + (player.HasFairyBooster() ? 5 : 0);
 
     // The client reads the authority as flags: GameMaster's bit makes a name a staff one, and Root's number lacks it.
     public AuthorityType Authority =>

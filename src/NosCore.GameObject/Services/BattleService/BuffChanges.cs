@@ -29,7 +29,7 @@ public static class BuffChanges
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
         }
 
-        if (buff.BCards.Any(b => b.Effect() == BCardEffect.IncreaseFairyElement))
+        if (buff.BCards.Any(b => b.Effect() is BCardEffect.IncreaseFairyElement or BCardEffect.DecreaseFairyElement))
         {
             await gameEvents.RaiseAsync(new FairyLookChangedEvent(target));
         }

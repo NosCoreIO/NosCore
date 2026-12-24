@@ -338,21 +338,23 @@ namespace NosCore.GameObject.Ecs.Extensions
                 VisualId = player.VisualId,
                 FairyMoveType = look.FairyMoveType,
                 Element = look.FairyElement,
-                ElementRate = look.FairyElementRate,
+                ElementRate = look.ShownFairyElementRate,
                 Morph = look.FairyMorph
             };
         }
 
-        // A buff that raises the worn fairy's element shows the fairy in its boosted look.
-        public static int FairyMorph(this IAliveEntity aliveEntity, WearableInstance? fairy) =>
-            fairy == null ? 0 : fairy.Item.Morph + (aliveEntity.HasFairyElementBuff() ? 5 : 0);
+        // Only a Fairy Booster, the one item buff that raises the fairy's element, changes how the fairy looks.
+        public static bool HasFairyBooster(this PlayerComponentBundle player) =>
+            player.BuffState()?.Values.Any(buff => buff.Static
+                && buff.BCards.Any(b => b.Effect() == BCardEffect.IncreaseFairyElement)) == true;
 
-        public static bool HasFairyElementBuff(this IAliveEntity aliveEntity)
-        {
-            var buffs = aliveEntity is PlayerComponentBundle ? aliveEntity.BuffState() : null;
-            return buffs != null && buffs.Values.Any(buff =>
-                buff.BCards.Any(b => b.Effect() == BCardEffect.IncreaseFairyElement));
-        }
+        public static int FairyElementFromCards(this PlayerComponentBundle player) =>
+            player.BuffState()?.Values.SelectMany(buff => buff.BCards).Sum(b => b.Effect() switch
+            {
+                BCardEffect.IncreaseFairyElement => b.FirstData,
+                BCardEffect.DecreaseFairyElement => -b.FirstData,
+                _ => 0,
+            }) ?? 0;
 
         public static ConcurrentDictionary<short, BuffInstance>? BuffState(this IAliveEntity aliveEntity) =>
             aliveEntity switch

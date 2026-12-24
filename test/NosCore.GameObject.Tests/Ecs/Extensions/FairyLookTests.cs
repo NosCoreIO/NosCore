@@ -76,7 +76,22 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             Assert.AreEqual(17, pairy.Morph);
             Assert.AreEqual((byte)17, _session.Character.GenerateIn().InCharacterSubPacket.NotNull().FairyMorph);
-            Assert.AreEqual(50, pairy.ElementRate);
+            Assert.AreEqual(80, pairy.ElementRate);
+        }
+
+        [TestMethod]
+        public async Task ACardThatRaisesTheFairyElementOnlyChangesThePercentage()
+        {
+            await _buffs.ApplyAsync(_session.Character, new CardDto { CardId = 512, Duration = 2400 }, BoosterBCards, null);
+
+            var pairy = _session.Character.GeneratePairy();
+
+            Assert.AreEqual(12, pairy.Morph);
+            Assert.AreEqual(80, pairy.ElementRate);
+
+            await _buffs.RemoveAsync(_session.Character, 512);
+
+            Assert.AreEqual(50, _session.Character.GeneratePairy().ElementRate);
         }
 
         [TestMethod]

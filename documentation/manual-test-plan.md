@@ -1847,6 +1847,8 @@ parser) after a change to how these are read.
 - [ ] With the booster running, leave the map and come back with a second client watching: it draws the
       boosted fairy on your return, not the plain one
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
+- [ ] Open Character Info (P) and cast Power of the Volcano (card 512): the percentage beside the fairy's element
+      goes up by 10, by 30 with a Fairy Booster, and only the booster changes how the fairy looks
 - [ ] With the booster running, double-click the fairy in Character Info (P): it stays worn and the
       line "You cannot unequip fairies whilst a Fairy Booster is being used." shows. Once the booster
       is gone, the same double-click takes it off
