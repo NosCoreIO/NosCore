@@ -30,7 +30,8 @@ public sealed class SummonNpcsHandler(IMonsterLevelService monsterLevels) : IScr
                 npcMonster = monsterLevels.AtLevel(npcMonster, strength.Level, strength.MaxHp);
             }
 
-            if (mapInstance.MapInstanceType == MapInstanceType.TimeSpaceInstance)
+            var walks = mapInstance.MapInstanceType == MapInstanceType.TimeSpaceInstance;
+            if (walks)
             {
                 npcMonster = monsterLevels.AsTimeSpaceNpc(npcMonster);
             }
@@ -38,7 +39,7 @@ public sealed class SummonNpcsHandler(IMonsterLevelService monsterLevels) : IScr
             run.NpcsSummoned++;
             run.OnRoomLater(mapInstance, () =>
             {
-                var npc = mapInstance.SummonNpc(npcMonster, spawn.At.X, spawn.At.Y);
+                var npc = mapInstance.SummonNpc(npcMonster, spawn.At.X, spawn.At.Y, walks);
                 npc.IsHostile |= spawn.IsAlly;
                 npc.DeathStep = spawn.OnDeath;
                 npc.IsProtected = spawn.IsProtected;

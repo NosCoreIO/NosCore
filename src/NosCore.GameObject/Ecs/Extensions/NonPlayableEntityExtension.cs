@@ -59,6 +59,9 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        // Whoever leads an escort walks it from their client.
+        public static bool IsLed(this INonPlayableEntity entity) => entity is NpcComponentBundle { LeaderId: not 0 };
+
         // One AI step, driven by the owning map's life loop. When the AI is absent
         // (or the entity has no aggro target this tick) we fall back to the original
         // random-wander behaviour. Both monsters (targeting players) and NPCs

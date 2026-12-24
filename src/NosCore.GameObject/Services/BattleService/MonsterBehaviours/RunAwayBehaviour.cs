@@ -37,7 +37,7 @@ public sealed class RunAwayBehaviour(IBuffService buffService, IHeuristic distan
     {
         entity.ChasePath = null;
         var map = entity.MapInstance;
-        if (map == null || entity.Speed == 0 || !entity.NpcMonster.CanWalk) return;
+        if (map == null || entity.Speed == 0 || !entity.NpcMonster.CanWalk || entity.IsLed()) return;
 
         var x = entity.PositionX;
         var y = entity.PositionY;

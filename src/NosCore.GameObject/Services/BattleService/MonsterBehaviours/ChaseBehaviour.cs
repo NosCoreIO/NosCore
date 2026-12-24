@@ -6,6 +6,7 @@
 
 using System;
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Services.BattleService.MonsterBehaviours;
@@ -20,7 +21,7 @@ public sealed class ChaseBehaviour(IChasePathService chasePath) : IMonsterBehavi
     {
         if (target == null) return BehaviourOutcome.PassOn(target);
 
-        if (entity.NpcMonster.CanWalk)
+        if (entity.NpcMonster.CanWalk && !entity.IsLed())
         {
             await chasePath.StepTowardAsync(entity, target.PositionX, target.PositionY, cellsToLeave: 1, ChaseSpeed(entity.Speed));
         }

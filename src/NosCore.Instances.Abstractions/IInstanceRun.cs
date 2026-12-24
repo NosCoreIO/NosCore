@@ -43,7 +43,7 @@ namespace NosCore.Instances.Abstractions
 
     // An escort joins the first player who comes near it, walks where that player's client sends it and goes
     // with them from room to room. The run fails if it falls, and that failure takes the place of its OnDeath.
-    // A protected NPC stays where it is put, but its fall fails the run just as an escort's does.
+    // A protected NPC follows nobody, but its fall fails the run just as an escort's does.
     // An ally fights the monsters around it. An NPC that Says a line speaks it as it appears.
     public readonly record struct NpcSpawn(short VNum, Spot At, bool IsEscort = false, bool IsAlly = false,
         Action<IInstanceRun>? OnDeath = null, bool IsProtected = false, Game18NConstString? Says = null);

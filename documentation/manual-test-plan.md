@@ -2736,6 +2736,9 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] Run off: it follows, then gives up; a monster that gave up walks home at the pace it
       chased at and wanders around its spawn point from there
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back
+- [ ] In the third room of time-space 11 (level 21), stand by the way out at the right: the 14 guards leave
+      their two rows within seconds, walk about and run at the miners that come near; in NosVille guards
+      of the same kind stand still
 - [ ] In a time-space, monsters of a peaceful kind come for you all the same: in The Kovolt
       Riot (time-space 9) the Happy Miners of the first room notice you and attack before you
       hit them, while the Happy Miners of Western Mine 1 leave you alone

@@ -54,6 +54,8 @@ public sealed class MonsterLevelService(IMonsterStatService monsterStats, IMateH
     {
         var tougher = GameObjectMapper.ToNpcMonsterDto(npcMonster);
         tougher.MaxHp = npcMonster.MaxHp * TimeSpaceNpcHpFactor;
+        // An NPC of a time-space walks and gives chase even when its kind stands still in the open world.
+        tougher.CanWalk = tougher.Speed > 0;
         return tougher;
     }
 }

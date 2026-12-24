@@ -48,6 +48,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
         // Whether killed monsters leave the items of their own and their map's drop lists.
         public virtual bool DropsItems => true;
 
+        // Whether an idle walker drifts back towards the cell it appeared on.
+        public virtual bool WalkersStayNearHome => true;
+
         public virtual bool AllowsCapture => false;
 
         public virtual bool AnnouncesPickups => false;

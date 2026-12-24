@@ -21,7 +21,8 @@ public sealed class ReturnHomeBehaviour(IChasePathService chasePath) : IMonsterB
         if (!entity.IsMoving) return BehaviourOutcome.Idle;
 
         // Anywhere the idle drift can reach, it takes over; only a walker pulled further away heads back.
-        if (WalkPath.Steps(entity.PositionX, entity.PositionY, entity.FirstX, entity.FirstY) <= Map.Map.WanderLimit)
+        if (!entity.MapInstance.Kind.WalkersStayNearHome
+            || WalkPath.Steps(entity.PositionX, entity.PositionY, entity.FirstX, entity.FirstY) <= Map.Map.WanderLimit)
         {
             entity.ChasePath = null;
             return BehaviourOutcome.Idle;

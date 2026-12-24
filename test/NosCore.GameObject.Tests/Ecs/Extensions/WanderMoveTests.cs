@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -64,6 +65,40 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             await World.Clock.WhenArmedAsync(armed);
             World.Clock.AdvanceSeconds(1);
             await Eventually.TrueAsync(() => monster.PositionX == move.MapX && monster.PositionY == move.MapY, 200);
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.BaseMapInstance, false)]
+        [DataRow(MapInstanceType.TimeSpaceInstance, true)]
+        public async Task OnlyTheWalkersOfATimeSpaceDriftFurtherFromHome(MapInstanceType type, bool leaves)
+        {
+            _map.MapInstanceType = type;
+            var monster = Spawn(isMoving: true);
+            monster.PositionX = Home + 4;
+            World.Clock.AdvanceSeconds(5);
+            // The cells are weighed row by row, so the last one is two cells further out.
+            var weight = 0;
+            _random.Setup(r => r.Next(0, int.MaxValue)).Returns(() => --weight);
+
+            await WanderAsync(monster);
+
+            Assert.AreEqual(leaves, _map.LastPackets.OfType<MovePacket>().Single().MapX > Home + 4);
+        }
+
+        [TestMethod]
+        [DataRow(0L, true)]
+        [DataRow(7L, false)]
+        public async Task AnNpcWalksOnlyWhileNobodyLeadsIt(long leaderId, bool walks)
+        {
+            var npc = _map.SummonNpc(
+                new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, MaxMp = 50, Level = 1, Speed = Speed }, Home, Home, isMoving: true);
+            npc.LeaderId = leaderId;
+            npc.LastMove = World.Clock.GetCurrentInstant();
+            World.Clock.AdvanceSeconds(5);
+
+            await _map.Executor.RunAsync(() => npc.MoveAsync(World.DistanceCalculator, World.Clock, _random.Object));
+
+            Assert.AreEqual(walks, _map.LastPackets.OfType<MovePacket>().Any());
         }
 
         [TestMethod]
