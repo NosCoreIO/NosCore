@@ -29,6 +29,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(RespawnComponent),
     typeof(EscortComponent),
     typeof(ScriptedNpcComponent),
+    typeof(HarvestComponent),
     typeof(SignpostComponent),
     typeof(HiddenTimeSpaceStoneComponent)
 )]

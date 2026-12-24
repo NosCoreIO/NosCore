@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -85,6 +86,13 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
             return false;
         }
 
+        if (RetryAfter(npc, mapObject) is { } wait)
+        {
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DoesNotWorkRetryInSeconds,
+                4, (int)Math.Ceiling(wait.TotalSeconds)));
+            return false;
+        }
+
         // Every listed item has its own chance, so one harvest can give several of them.
         var drops = catalog.GetDrops(mapObject.NpcMonsterVNum);
         var found = drops.Where(d => d.DropChance <= 0 || random.Next(0, ItemKillLoot.DropChanceScale) < d.DropChance).ToList();
@@ -114,8 +122,28 @@ public sealed class CollectService(IInventoryService inventoryService, INpcComba
             await character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, mapObject.VNumRequired, mapObject.AmountRequired));
         }
 
-        // The object stays on the map, so it can be harvested again straight away.
+        CountHarvest(npc, mapObject);
         return true;
+    }
+
+    // monster.dat PETINFO c1 and c2: an object gives that many harvests in that many seconds, shared by everyone,
+    // counted from the first one. An object with neither has no limit.
+    private Duration? RetryAfter(NpcComponentBundle npc, NpcMonsterDto mapObject)
+    {
+        var left = npc.HarvestsSince + Duration.FromSeconds(mapObject.PetInfoVal2) - clock.GetCurrentInstant();
+        return mapObject.PetInfoVal1 > 0 && npc.Harvests >= mapObject.PetInfoVal1 && left > Duration.Zero ? left : null;
+    }
+
+    private void CountHarvest(NpcComponentBundle npc, NpcMonsterDto mapObject)
+    {
+        var now = clock.GetCurrentInstant();
+        if (now - npc.HarvestsSince >= Duration.FromSeconds(mapObject.PetInfoVal2))
+        {
+            npc.HarvestsSince = now;
+            npc.Harvests = 0;
+        }
+
+        npc.Harvests++;
     }
 
     private async Task<bool> GiveAsync(PlayerComponentBundle character, DropDto drop)

@@ -114,6 +114,7 @@ public static class MapWorldSpawns
                 new RespawnComponent(null, respawns),
                 new EscortComponent(false, 0),
                 new ScriptedNpcComponent(null, false),
+                new HarvestComponent(Instant.MinValue, 0),
                 new SignpostComponent(0, null, Instant.MinValue),
                 new HiddenTimeSpaceStoneComponent(0, 0, null)
             );

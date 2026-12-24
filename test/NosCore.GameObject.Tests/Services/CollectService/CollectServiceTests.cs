@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Messaging;
@@ -137,6 +138,65 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .And(ThePlayerShouldHave_Bottles, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnObjectHarvestedToItsLimitSaysWhenToTryAgain()
+        {
+            await new Spec("An object that gives two harvests in thirty seconds refuses a third and names the seconds left since the first")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGives_HarvestsIn_Seconds, 2, 30)
+                .AndAsync(HarvestingTheObject)
+                .AndAsync(HarvestingTheObject)
+                .WhenAsync(HarvestingTheObject)
+                .Then(ThePlayerShouldHave_OfTheItem, 2)
+                .And(ThePlayerShouldBeToldToRetryIn_Seconds, 20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnObjectGivesAgainOnceItsPeriodIsOver()
+        {
+            await new Spec("Thirty seconds after its first harvest, an object that was harvested to its limit gives again")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGives_HarvestsIn_Seconds, 2, 30)
+                .AndAsync(HarvestingTheObject)
+                .AndAsync(HarvestingTheObject)
+                .And(SecondsPass_, 20)
+                .WhenAsync(HarvestingTheObject)
+                .Then(ThePlayerShouldHave_OfTheItem, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedHarvestDoesNotCountTowardsTheLimit()
+        {
+            await new Spec("A failed attempt leaves an object that gives one harvest in thirty seconds free to give it")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGives_HarvestsIn_Seconds, 1, 30)
+                .And(TheHarvestFails)
+                .AndAsync(HarvestingTheObject)
+                .And(TheRollIs_, 0)
+                .WhenAsync(HarvestingTheObject)
+                .Then(ThePlayerShouldHave_OfTheItem, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheObjectGives_HarvestsIn_Seconds(int harvests, int seconds)
+        {
+            _object.PetInfoVal1 = harvests;
+            _object.PetInfoVal2 = seconds;
+        }
+
+        private async Task HarvestingTheObject()
+        {
+            await OpeningTheObject();
+            SecondsPass_(5);
+            await SendingTheCollectGuri();
+        }
+
+        private void ThePlayerShouldBeToldToRetryIn_Seconds(int seconds) =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DoesNotWorkRetryInSeconds, 4, seconds),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private const short BottleVNum = 1013;
 
