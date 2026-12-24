@@ -62,7 +62,8 @@ public static class MapWorldSpawns
                 new RespawnComponent(null, respawns),
                 new ScriptedMonsterComponent(false, null, null, [], false),
                 new ObjectiveMarkComponent(false),
-                new FactionComponent(npcMonster.Faction)
+                new FactionComponent(npcMonster.Faction),
+                new ModeCallsComponent()
             );
             return entity;
         });

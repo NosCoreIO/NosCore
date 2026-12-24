@@ -160,6 +160,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | HeroStrike | HeroSummonAndSyncHeroSummonChanceOnAttackSkill |
 | CannotDie | NoDefeatAndNoDamageDecreaseHpNoDeath |
 | KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption, TauntSkillReflectsMaximumDamageFrom, TauntSkillReflectsMaximumDamageFromNegated, DamageConvertingSkillReflectMaximumReceivedDamage |
+| HpLocked | TimeCircleSkillsDisableHpConsumption |
 | CannotKill | NoDefeatAndNoDamageDecreaseHpNoKill |
 | DamageCap | LordHatusDamageCap |
 

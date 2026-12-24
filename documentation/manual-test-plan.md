@@ -2284,7 +2284,10 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       it walked. Have a second character arrive on the map while it is curled: they see the ball too.
       Kill it: it uncurls as it dies, and comes back as a normal Wiggler
 - [ ] Walk up to a Ginseng (284): it already shows its other look and does not move
-- [ ] Not verifiable yet: how long a Ginseng keeps that look, and why only some Wigglers curl up
+- [ ] Hit the sleeping Ginseng: the damage shows, its HP stays full. Fell the seven Ginseng Pots (291) around
+      it: it lights up at each one, and at the seventh it takes its own look, moves and strikes back
+- [ ] Hit a player under Invincibility Shield (card 53): the damage shows, the HP bar does not move
+- [ ] Not verifiable yet: why only some Wigglers curl up
       below half HP
 
 ### Drop chances

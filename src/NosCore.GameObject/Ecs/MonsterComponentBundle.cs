@@ -28,7 +28,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(RespawnComponent),
     typeof(ScriptedMonsterComponent),
     typeof(ObjectiveMarkComponent),
-    typeof(FactionComponent)
+    typeof(FactionComponent),
+    typeof(ModeCallsComponent)
 )]
 public readonly partial struct MonsterComponentBundle : INonPlayableEntity
 {

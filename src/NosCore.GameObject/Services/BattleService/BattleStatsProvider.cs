@@ -344,6 +344,7 @@ public sealed class BattleStatsProvider(
             NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             CannotDie = stats.CannotDie || totals.CannotDie,
             KeepsHp = stats.KeepsHp || totals.KeepsHp,
+            HpLocked = stats.HpLocked || totals.HpLocked,
             CannotKill = stats.CannotKill || totals.CannotKill,
             DamageCap = totals.DamageCap ?? stats.DamageCap,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,

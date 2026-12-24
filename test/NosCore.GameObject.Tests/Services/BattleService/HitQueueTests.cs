@@ -914,6 +914,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ABlowOnLockedHpShowsItsDamageAndTakesNoHp()
+        {
+            var attacker = Fighter();
+            var target = Fighter(200, maxHp: 200);
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats());
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { HpLocked = true });
+
+            var outcome = await QueueDealing(500, statsProvider: stats.Object).EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual((HitStatus.Landed, 500, SuPacketHitMode.SuccessAttack), (outcome.Status, outcome.Damage, outcome.HitMode));
+            Assert.AreEqual((200, 0), (target.Hp, target.HitList.Values.Sum()));
+        }
+
+        [TestMethod]
         public async Task ABlockedCriticalIsStillReflectedAndHealsNoLifeStealer()
         {
             var attacker = Fighter();

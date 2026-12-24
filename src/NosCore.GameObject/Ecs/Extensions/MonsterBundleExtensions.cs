@@ -41,6 +41,7 @@ public static class MonsterBundleExtensions
         monster.HitList.Clear();
         monster.FirstHitCharacterId = null;
         monster.Morph = SpawnLook(monster.NpcMonster);
+        monster.ModeCalls = 0;
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
     }

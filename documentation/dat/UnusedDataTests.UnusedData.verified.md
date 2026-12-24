@@ -69,7 +69,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 29 | 11 | SpecialDamageAndExplosionsChanceExplosion | There is a %s%% chance of causing an explosion which inflicts %s damage. | 1 skill |
 | 30 | 51 | SpecialEffects2BefriendMonsters | Certain monster groups mistake you as a friend. | 1 item |
 | 31 | 11 | CalculatingLevelCalculatedAttackLevel | Calculated Attack Level 0 | 1 card |
-| 41 | 51 | ModeOccuringChance | With a probability of %s%% %s occurs. | 1 monster |
 | 47 | 11 | QuestSummonMonsterBased | Summons monsters based on the rules. | 1 skill |
 | 50 | 11 | HugeSnowmanSnowStorm | A snowstorm. All standing users suffer damage of up to 99%. | 1 skill |
 | 50 | 21 | HugeSnowmanEarthQuake | An earthquake. All lying players suffer damage of up to 99%. | 1 skill |
