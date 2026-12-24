@@ -628,7 +628,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    public async Task CountAttackMadeAsync(IAliveEntity attacker)
+    public async Task CountAttackMadeAsync(IAliveEntity attacker, bool landed = true)
     {
         var buffs = attacker.BuffState();
         if (buffs == null)
@@ -638,7 +638,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var (cardId, buff) in buffs)
         {
-            var limits = buff.BCards.Where(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks).ToList();
+            var limits = !landed ? [] : buff.BCards.Where(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks).ToList();
             if (limits.Count == 0 && buff.BCards.All(b => b.Effect() != BCardEffect.AttackPerStack))
             {
                 continue;

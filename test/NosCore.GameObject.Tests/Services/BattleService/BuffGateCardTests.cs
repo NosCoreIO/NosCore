@@ -162,6 +162,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMissDoesNotUseUpACardThatEndsAfterAttacks()
+        {
+            await GiveAsync(OneShotId);
+
+            await _service.CountAttackMadeAsync(_target);
+            await _service.CountAttackMadeAsync(_target, landed: false);
+
+            Assert.IsTrue(_service.HasBuff(_target, OneShotId));
+        }
+
+        [TestMethod]
         public async Task APoisonedPlayerHealsTheirKillerByAShareOfTheMissingHp()
         {
             await GiveAsync(PoisonId);

@@ -345,6 +345,7 @@ public sealed class BattleStatsProvider(
             CannotDie = stats.CannotDie || totals.CannotDie,
             KeepsHp = stats.KeepsHp || totals.KeepsHp,
             HpLocked = stats.HpLocked || totals.HpLocked,
+            AbsorbsBlows = totals.AbsorbsBlows,
             CannotKill = stats.CannotKill || totals.CannotKill,
             DamageCap = totals.DamageCap ?? stats.DamageCap,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,

@@ -1,4 +1,4 @@
-# Damage formula
+﻿# Damage formula
 
 Generated from the code by `DamageFormulaPageTests`. The steps run from top to bottom, each on what the one
 before it left. `skill.` marks what the skill brings; the rest are stats of either fighter. A hit that a step
@@ -161,6 +161,7 @@ makes miss stops there. What happens to the damage afterwards (marks, PvP, caps,
 | CannotDie | NoDefeatAndNoDamageDecreaseHpNoDeath |
 | KeepsHp | SummonedMonsterAttackNoHpMpConsumption, HideBarrelSkillNoHpConsumption, TauntSkillReflectsMaximumDamageFrom, TauntSkillReflectsMaximumDamageFromNegated, DamageConvertingSkillReflectMaximumReceivedDamage |
 | HpLocked | TimeCircleSkillsDisableHpConsumption |
+| AbsorbsBlows | NoDefeatAndNoDamageTransferAttackPower |
 | CannotKill | NoDefeatAndNoDamageDecreaseHpNoKill |
 | DamageCap | LordHatusDamageCap |
 

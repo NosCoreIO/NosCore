@@ -75,7 +75,8 @@ public interface IBuffService
     // times as the line says.
     Task ProlongAsync(IAliveEntity target, BCardEffect effect);
 
-    Task CountAttackMadeAsync(IAliveEntity attacker);
+    // A miss does not use up a card that ends after so many attacks.
+    Task CountAttackMadeAsync(IAliveEntity attacker, bool landed = true);
 
     // A player killed by another player: the cards they wore move the killer's HP by a share of what the killer is missing.
     Task ApplyKillerHpCardsAsync(IAliveEntity victim, IAliveEntity killer);

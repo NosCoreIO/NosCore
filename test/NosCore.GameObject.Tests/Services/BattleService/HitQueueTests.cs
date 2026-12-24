@@ -345,7 +345,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
             bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null,
             IDamageAbsorptionService? absorption = null, IBuffService? buffs = null,
-            SuPacketHitMode hitMode = SuPacketHitMode.SuccessAttack, IDamageReflectionService? reflection = null)
+            SuPacketHitMode hitMode = SuPacketHitMode.SuccessAttack, IDamageReflectionService? reflection = null,
+            IOnHitBuffService? onHit = null)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -353,7 +354,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             return new HitQueue(calc.Object, statsProvider ?? stats.Object, buffs ?? new Mock<IBuffService>().Object,
-                new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object,
+                new Mock<IRegenerationService>().Object, onHit ?? new Mock<IOnHitBuffService>().Object,
                 leech ?? new Mock<IDamageLeechService>().Object, reflection ?? new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 absorption ?? new Mock<IDamageAbsorptionService>().Object, new Mock<IDamageTransferService>().Object, new Mock<NosCore.GameObject.Services.ExtraVitalsService.IExtraVitalsService>().Object,
                 new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), raidDamage ?? new Mock<IRaidDamageService>().Object, RuneMock.Powerless(), new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
@@ -911,6 +912,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual((HitStatus.Landed, 500, hitMode), (outcome.Status, outcome.Damage, outcome.HitMode));
             Assert.AreEqual(hp, target.Hp);
             Assert.AreEqual(credited, target.HitList.Values.Sum());
+        }
+
+        [TestMethod]
+        [DataRow(500, SuPacketHitMode.SuccessAttack, 1)]
+        [DataRow(0, SuPacketHitMode.Miss, 0)]
+        public async Task AnAbsorbedBlowTakesNoHpAndChargesItsTargetOnce(int damage, SuPacketHitMode rolled, int charges)
+        {
+            var attacker = Fighter();
+            var target = Fighter(200, maxHp: 200);
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats());
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { AbsorbsBlows = true });
+            var onHit = new Mock<IOnHitBuffService>();
+
+            var outcome = await QueueDealing(damage, statsProvider: stats.Object, hitMode: rolled, onHit: onHit.Object)
+                .EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual((damage, SuPacketHitMode.Miss, 200), (outcome.Damage, outcome.HitMode, target.Hp));
+            onHit.Verify(o => o.AbsorbedAsync(target), Times.Exactly(charges));
         }
 
         [TestMethod]

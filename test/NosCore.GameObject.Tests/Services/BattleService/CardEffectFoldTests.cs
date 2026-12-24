@@ -415,6 +415,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.DamageConvertingSkillReflectMaximumReceivedDamage, nameof(CombatStats.KeepsHp))]
         [DataRow(BCardEffect.SummonedMonsterAttackNoHpMpConsumption, nameof(CombatStats.KeepsHp))]
         [DataRow(BCardEffect.TimeCircleSkillsDisableHpConsumption, nameof(CombatStats.HpLocked))]
+        [DataRow(BCardEffect.NoDefeatAndNoDamageTransferAttackPower, nameof(CombatStats.AbsorbsBlows))]
         [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, nameof(CombatStats.CannotKill))]
         [DataRow(BCardEffect.MoraleIgnoreEnemyMorale, nameof(CombatStats.IgnoresEnemyMorale))]
         public void SwitchCardsTurnTheirFlagOn(BCardEffect effect, string property)
