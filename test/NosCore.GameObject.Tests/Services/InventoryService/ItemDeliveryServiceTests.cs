@@ -101,6 +101,18 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             var parcel = await ParcelAsync();
             Assert.AreEqual(((short)1012, (short)5), (parcel.ItemVNum, parcel.Amount));
+            Assert.AreEqual(_session.Character.CharacterId, (await World.MailDao.LoadAllAsync()).Single().ReceiverId);
+        }
+
+        [TestMethod]
+        public async Task AFullParcelBoxStillTakesWhatALeavingPlayerIsGiven()
+        {
+            await ParcelBoxHoldsAsync(World.WorldConfiguration.Value.ParcelBoxSize);
+            _session.Character.IsDisconnecting = true;
+            var item = World.GenerateItemProvider().Create(1012, 5);
+
+            Assert.IsTrue(await _delivery.HasRoomForAsync(_session.Character, [item]));
+            Assert.AreEqual(DeliveryResult.ParcelBox, await _delivery.DeliverAsync(_session.Character, item, ItemOverflow.Refuse));
         }
 
         [TestMethod]

@@ -52,6 +52,8 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public SessionPacketLock PacketLock { get; } = new();
 
+        public SessionDeparture Departure { get; } = new();
+
         public SessionPlayer Player { get; } = new();
 
         public SessionAuth Auth { get; } = new(pubSubHub, authHub, logger, logLanguage);
@@ -220,6 +222,11 @@ namespace NosCore.GameObject.Networking.ClientSession
                 if (!HasSelectedCharacter)
                 {
                     return;
+                }
+
+                if (!await Departure.StartAsync(SessionPacketLock.DisconnectTimeout))
+                {
+                    _logger.LogWarning(logLanguage[LogLanguageKey.REWARD_IN_FLIGHT_ON_DISCONNECT], SessionId);
                 }
 
                 var character = Character;
