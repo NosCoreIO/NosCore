@@ -140,7 +140,8 @@ namespace NosCore.GameObject.Services.BattleService
             var windUp = await CastAsync(origin, target, skill);
             if (windUp != WindUp.Ready)
             {
-                await RefuseCastAsync(origin, arguments.SkillId, windUp, AttackRefusal(origin, target));
+                await RefuseCastAsync(origin, arguments.SkillId, windUp,
+                    windUp == WindUp.TargetGone ? CancelPacketType.CancelAutoAttack : AttackRefusal(origin, target));
                 return false;
             }
 
@@ -844,6 +845,12 @@ namespace NosCore.GameObject.Services.BattleService
                 }
             }
 
+            // Whoever left the map during the cast can't be read any more, so this comes before any look at the target.
+            if (target != null && map?.EcsWorld.IsAlive(target.Entity) == false)
+            {
+                return WindUp.TargetGone;
+            }
+
             if (!ReferenceEquals(origin.MapInstance, map) || IsStunned(origin)
                 || !(target == null ? Hostility.CanCast(origin) : Hostility.CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map)))
             {
@@ -887,6 +894,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             Ready,
             Refused,
+            TargetGone,
             Interrupted,
         }
 
