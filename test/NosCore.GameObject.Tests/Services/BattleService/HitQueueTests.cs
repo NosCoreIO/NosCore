@@ -18,6 +18,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
@@ -144,6 +145,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             target.MapInstance.MonsterDamagePercent = 70;
 
             var outcome = await BuildQueue(d => d.Damage = 40).EnqueueAsync(Request(player, target));
+
+            Assert.AreEqual(40, outcome.Damage);
+        }
+
+        [TestMethod]
+        public async Task ASummonFightingForAPlayerKeepsAllOfItsDamage()
+        {
+            var player = (await World.CreateSessionAsync()).Character;
+            var target = World.SpawnMonster(100, map: player.MapInstance, maxHp: 100);
+            var trap = World.SpawnMonster(map: player.MapInstance);
+            trap.World.AddComponent(trap.Entity, new SummonerComponent(player.Entity, true, null));
+            target.MapInstance.MonsterDamagePercent = 70;
+
+            var outcome = await BuildQueue(d => d.Damage = 40).EnqueueAsync(Request(trap, target));
 
             Assert.AreEqual(40, outcome.Damage);
         }

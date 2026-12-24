@@ -1172,23 +1172,23 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
-        public async Task AMemberLeavingWithNoLifeLeftLosesTheRaid()
+        public async Task AMemberDisconnectingWithNoLifeLeftLosesTheRaid()
         {
-            await new Spec("Once the team has used its last life, a member who leaves loses the raid for the others")
+            await new Spec("Once the team has used its last life, a member who disconnects loses the raid for the others")
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 0)
                 .AndAsync(Player_FallsAndStandsUpAsync, 1)
-                .WhenAsync(Player_LeavesAsync, 1)
+                .WhenAsync(Player_DisconnectsAsync, 1)
                 .Then(TheRaidEnded_, EndStateType.LivesExhausted)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AMemberGoneLeavesTheTeamOneLifeShort()
+        public async Task ADisconnectedMemberLeavesTheTeamOneLifeShort()
         {
-            await new Spec("Once a member has left, the team runs out of lives one fall sooner")
+            await new Spec("Once a member has lost their connection, the team runs out of lives one fall sooner")
                 .GivenAsync(AStartedRaidOf_Async, 3)
-                .AndAsync(Player_LeavesAsync, 2)
+                .AndAsync(Player_DisconnectsAsync, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 0)
                 .AndAsync(Player_FallsAndStandsUpAsync, 1)
                 .WhenAsync(Player_FallsAsync, 0)
@@ -1242,12 +1242,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
-        public async Task AMemberAboveTheLevelRangeLeavingCostsTheTeamNoLife()
+        public async Task AMemberAboveTheLevelRangeDisconnectingCostsTheTeamNoLife()
         {
-            await new Spec("A member above the level range who leaves takes no life with them")
+            await new Spec("A member above the level range who disconnects takes no life with them")
                 .Given(Player_IsLevel_, 2, (byte)91)
                 .AndAsync(AStartedRaidOf_Async, 3)
-                .AndAsync(Player_LeavesAsync, 2)
+                .AndAsync(Player_DisconnectsAsync, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 0)
                 .WhenAsync(Player_FallsAsync, 1)
                 .Then(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid)
@@ -1692,12 +1692,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
-        public async Task AMemberLeavingARaidUnderWayCostsTheTeamALife()
+        public async Task AMemberLeavingARaidUnderWayCostsTheTeamNoLife()
         {
-            await new Spec("A member who leaves the raid while it runs takes one of the team's lives with them")
+            await new Spec("A member who leaves the raid while it runs leaves the team all of its lives")
                 .GivenAsync(AStartedRaidOf_Async, 3)
                 .WhenAsync(Player_LeavesAsync, 2)
-                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 3, Unknown = HudValue })
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 3, Lives = 3, Unknown = HudValue })
                 .ExecuteAsync();
         }
 
