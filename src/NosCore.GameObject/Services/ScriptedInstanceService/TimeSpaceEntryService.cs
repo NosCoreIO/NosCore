@@ -215,6 +215,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            if (inside.Entrance.Definition is { } definition && IsFull(definition, inside.Run))
+            {
+                await TellAsync(session, Game18NConstString.TimeSpaceAlreadyFull);
+                return;
+            }
+
             if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
@@ -291,6 +297,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private (ScriptedInstance Entrance, ScriptedInstanceRun Run)? TimeSpaceRun(Guid room) =>
             scriptedInstanceService.GetRun(room) is { Host: TimeSpaceRunHost host, EndState: null } run ? (host.Entrance, run) : null;
 
+        private static bool IsFull(ScriptedInstanceDefinition definition, ScriptedInstanceRun run) =>
+            definition.TeamSizeMaximum > 0 && run.Players().Count() >= definition.TeamSizeMaximum;
+
         private async Task EnterRunAsync(ClientSession session, ScriptedInstance entrance, ScriptedInstanceRun run)
         {
             var character = session.Character;
@@ -318,7 +327,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (definition.TeamSizeMaximum > 0 && run.Players().Count() >= definition.TeamSizeMaximum)
+            if (IsFull(definition, run))
             {
                 await TellAsync(session, Game18NConstString.TimeSpaceAlreadyFull);
                 return;

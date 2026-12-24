@@ -54,8 +54,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private sealed class Script : InstanceScript
         {
-            public Script(short id) => Definition = InstanceDefinitionBuilder.Named(id, "timespace", "timespace")
-                .WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Requiring(SeedOfPower, 2).Build();
+            public Script(short id, byte maximum = 0) => Definition = InstanceDefinitionBuilder.Named(id, "timespace", "timespace")
+                .WithRoom(2004, out _).WithRoom(2004, out _).StartingAt(10, 8).Requiring(SeedOfPower, 2).ForTeams(0, maximum).Build();
         }
 
         [TestInitialize]
@@ -254,6 +254,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task InvitingIntoAFullRunIsRefusedAsync()
+        {
+            await new Spec("A run that already holds as many players as it takes cannot invite one more")
+                .Given(TheLeaderIsInARunOf_For_Players, TimeSpaceId, (byte)2)
+                .AndAsync(ASecondPlayerIsInside)
+                .WhenAsync(TheLeaderInvites_, "")
+                .Then(TheLeaderShouldBeTold_, Game18NConstString.TimeSpaceAlreadyFull)
+                .And(TheMemberShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task InvitingFromTheOpenWorldIsRefusedAsync()
         {
             await new Spec("Inviting without being in a time-space is refused")
@@ -316,9 +328,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissionAlreadyStarted2),
                 _member.LastPackets.OfType<SayiPacket>().Single());
 
-        private void TheLeaderIsInARunOf_(short timeSpaceId)
+        private async Task ASecondPlayerIsInside()
         {
-            var script = new Script(timeSpaceId);
+            var other = await World.CreateSessionAsync();
+            World.SessionRegistry.UpdateCharacter(other.Channel?.Id ?? string.Empty, other.Character.CharacterId, _firstRoom.MapInstanceId);
+        }
+
+        private void TheLeaderIsInARunOf_(short timeSpaceId) => TheLeaderIsInARunOf_For_Players(timeSpaceId, 0);
+
+        private void TheLeaderIsInARunOf_For_Players(short timeSpaceId, byte maximum)
+        {
+            var script = new Script(timeSpaceId, maximum);
             var entrance = new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = timeSpaceId, Logic = script, LevelMinimum = 1 };
             _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(entrance),
