@@ -294,7 +294,8 @@ namespace NosCore.GameObject.Services.ExchangeService
                 await settlement.Closed.Task;
             }
 
-            return player.InExchange ? CloseExchange(player, ExchangeResultType.Failure) : null;
+            // Not InExchange: a trade that is still opening is claimed above before the player counts as trading.
+            return player.Exchange != null ? CloseExchange(player, ExchangeResultType.Failure) : null;
         }
 
         public ExcClosePacket? CloseExchange(PlayerComponentBundle player, ExchangeResultType resultType)
