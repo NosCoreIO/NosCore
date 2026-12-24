@@ -53,11 +53,21 @@ namespace NosCore.QuestCheck.Tests
         public void TheReportCountsTheQuestsHeldUp()
         {
             var report = Report.Write(
-                [Quest(1, QuestType.Hunt, 24, 1, next: 2), Quest(2, QuestType.Hunt, 25, 1, next: 3), Quest(3, QuestType.Hunt, 24, 1, next: 4), Quest(4, QuestType.Hunt, 24, 1)],
-                Rules, new Dictionary<(Missing, int), string> { [(Missing.Monster, 25)] = "Kenko^Spy" });
+                [Quest(1, QuestType.Hunt, 24, 1, next: 2), Quest(2, QuestType.TimesSpace, 2, 1, next: 3), Quest(3, QuestType.Hunt, 24, 1, next: 4), Quest(4, QuestType.Hunt, 24, 1)],
+                Rules, new Dictionary<(Missing, int), string> { [(Missing.TimeSpace, 2)] = "Secret^Lab" });
 
             StringAssert.Contains(report, "1 of 4 quests ask for something that is missing, and 2 more follow one of them.");
-            StringAssert.Contains(report, "| 25 Kenko Spy | 1 | 2 Quest 2 | 2 |");
+            StringAssert.Contains(report, "| 2 Secret Lab | 1 | 2 Quest 2 | 2 |");
+        }
+
+        [TestMethod]
+        public void ACreatureThePacketTraceLacksIsListedButNotCounted()
+        {
+            var report = Report.Write([Quest(1, QuestType.Hunt, 25, 1, next: 2), Quest(2, QuestType.Hunt, 24, 1)],
+                Rules, new Dictionary<(Missing, int), string> { [(Missing.Monster, 25)] = "Kenko^Spy" });
+
+            StringAssert.Contains(report, "0 of 2 quests ask for something that is missing, and 0 more follow one of them.");
+            StringAssert.Contains(report, "| 25 Kenko Spy | 1 | 1 Quest 1 | 1 |");
         }
 
         private static CheckedQuest Quest(short id, QuestType type, int first, int? second, params short[] next) =>

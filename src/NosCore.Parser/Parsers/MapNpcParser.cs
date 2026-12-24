@@ -24,14 +24,21 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // Map NPCs come from the capture, and from QuestNpcs where it has none, so a stored row neither yields is a copy an
-    // earlier import made and is removed with its shops, teleports and recipes; the NPC's own row is
+    // Map NPCs come only from the capture, so a stored row it no longer yields is
+    // removed with its shops, teleports and recipes; the NPC's own row is
     // brought in line with the capture.
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
         IDao<ShopDto, int> shopDao, IDao<ShopItemDto, int> shopItemDao, IDao<ShopSkillDto, int> shopSkillDao,
         IDao<TeleporterDto, short> teleporterDao, IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        // NPCs the capture shows with no talk, which the client cannot click, though npctalk.dat keeps one for them.
+        private static readonly IReadOnlyDictionary<short, short> MissingDialogs = new Dictionary<short, short>
+        {
+            // Crusader Captain, Cylloan
+            [2535] = 517,
+        };
+
         public Task ImportAsync(ImportInput input) => InsertMapNpcsAsync(input.Packets);
 
         // Packet traces number the NPCs standing on a map up to five digits (the soulstones are
@@ -60,7 +67,7 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                var dialog = npc.Dialog == 0 ? QuestNpcs.MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
+                var dialog = npc.Dialog == 0 ? MissingDialogs.GetValueOrDefault(vnum) : npc.Dialog;
                 var npctest = new MapNpcDto
                 {
                     MapX = inPacket.PositionX,
@@ -85,23 +92,7 @@ namespace NosCore.Parser.Parsers
                 npcs.Add(npctest);
             }
 
-            var captured = npcs.Count > 0;
-            var shown = npcs.Select(s => (s.MapId, s.VNum)).ToHashSet();
-            npcs.AddRange(QuestNpcs.All
-                .Where(s => !shown.Contains((s.MapId, s.VNum)) && npcmonsterdb.ContainsKey(s.VNum))
-                .Select(s => new MapNpcDto
-                {
-                    MapNpcId = s.MapNpcId,
-                    MapId = s.MapId,
-                    VNum = s.VNum,
-                    MapX = s.X,
-                    MapY = s.Y,
-                    Dialog = npcTalks.ContainsKey(s.Dialog) ? s.Dialog : null,
-                    Effect = npcmonsterdb[s.VNum].EffectIdConstantly,
-                    EffectDelay = 4750,
-                }));
-
-            if (captured)
+            if (npcs.Count > 0)
             {
                 var ids = npcs.Select(s => s.MapNpcId).ToHashSet();
                 await DeleteCopiesAsync(stored.Keys.Where(id => !ids.Contains(id)).ToList());
