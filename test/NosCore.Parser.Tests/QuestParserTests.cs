@@ -264,6 +264,7 @@ namespace NosCore.Parser.Tests
         [DataRow((short)6500, NrunRunnerType.GetQuestCauseForTheArrival)]
         [DataRow((short)6360, NrunRunnerType.GetQuestAmoraValentinesDay)]
         [DataRow((short)6369, NrunRunnerType.GetQuestTheCursed13)]
+        [DataRow((short)6370, NrunRunnerType.GetQuestTheSearchForBigfoot)]
         [DataRow((short)5930, NrunRunnerType.GetDailyQuestHalloweenTeomanTopp)]
         [DataRow((short)6077, NrunRunnerType.GetQuestMissingScout)]
         [DataRow((short)5954, NrunRunnerType.GetQuestHeroesOfFire)]
