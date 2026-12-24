@@ -50,7 +50,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
     private const int CertainChance = 100_000;
     private const byte PlayerNameArgument = 1;
     private const byte ItemNameArgument = 2;
-    private const byte NumberArgument = 4;
+    private const byte TwoNumbersArgument = 9;
 
     public async Task<bool> RefusesAsync(PlayerComponentBundle character, SkillDto skill)
     {
@@ -208,7 +208,7 @@ public sealed class FishingService(IFishingCatalog catalog, INpcCombatCatalog sk
         // A fish can be the last one missing from several grounds at once.
         foreach (var completed in catalog.Grounds.Where(g => HoldsAllOf(g) && FishVNums(g).Contains(fish.ItemVNum)))
         {
-            await SayAsync(Game18NConstString.CaughtAllFish, NumberArgument, completed.LevelMinimum, completed.LevelMaximum);
+            await SayAsync(Game18NConstString.CaughtAllFish, TwoNumbersArgument, completed.LevelMinimum, completed.LevelMaximum);
             await PostAsync(completed.TitleVNum);
         }
 
