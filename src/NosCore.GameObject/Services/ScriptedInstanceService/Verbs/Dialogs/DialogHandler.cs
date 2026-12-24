@@ -15,6 +15,11 @@ public sealed class DialogHandler : IScriptVerbHandler<DialogVerb>
 {
     public void Handle(ScriptedInstanceRun run, DialogVerb verb)
     {
+        if (run.IsDialogClosed(verb.Room, verb.Dialog))
+        {
+            return;
+        }
+
         var room = run.Room(verb.Room);
         run.HoldRoomDialog(verb.Room, verb.Dialog);
         if (run.PlayersOf(room).Any())

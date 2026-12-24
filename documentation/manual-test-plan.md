@@ -6871,10 +6871,10 @@ dropping their `MaxHp` makes the run quick.
 - [ ] Answer Yes: you go through to the next room, the first room stays marked as found on the
       Mission Map, and the clock appears at its full time and starts counting down. Walking back into the
       first room and out again asks nothing
-- [ ] Time-space 6, last room: pull the lever. The talk that opens names the room's danger, and
-      the first monster that comes in (vnum 33) carries it: click that monster without closing the
-      talk and the same talk opens again. Close the talk and click the monster again: nothing
-      opens. The monsters that follow it carry no talk
+- [ ] Time-space 6, last room: a talk about the room's danger opens on entering. Close it with End
+      Dialogue and pull the lever: no talk opens, and the monster that comes in (vnum 33) can be attacked
+- [ ] Same room, pull the lever without closing the talk first: clicking the monster only asks for the
+      talk. Close the talk and click the monster again: the character attacks it
 - [ ] Inside a run, the client's exit button (`rxit`) sends you back beside the stone, and a
       run you were alone in is gone (entering again starts a new one)
 - [ ] An `escape` sent inside a run does the same as `rxit`: the player is back beside the

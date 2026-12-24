@@ -363,6 +363,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheLabyrinthWayOpensItsTalkAsTheTeamWalksIn()
+        {
+            await LoadAsync("timespace-06");
+            var way = Room(4105, 3, 10);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, way);
+
+            CollectionAssert.AreEqual(new[] { $"dialog({way},6028)", "message(TIMESPACE_ROOM_WITH_A_WAY_OUT)" }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task TheLabyrinthWayLeverBringsInAMonsterCarryingItsTalk()
         {
             await LoadAsync("timespace-06");
