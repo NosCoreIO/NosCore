@@ -79,11 +79,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(1, stored.JobLevel, "the job level starts again");
             Assert.AreNotEqual(FactionType.Neutral, stored.Faction, "a side was joined");
             await using var context = Harness.Database.CreateContext();
-            var worn = await context.Set<InventoryItemInstance>().AsNoTracking()
-                .Where(i => i.CharacterId == player.CharacterId && i.Type == NoscorePocketType.Wear)
+            var given = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.CharacterId == player.CharacterId && (i.Type == NoscorePocketType.Wear || i.Type == NoscorePocketType.Etc))
                 .Select(i => i.ItemInstance.ItemVNum).ToListAsync();
             CollectionAssert.AreEquivalent(
-                new[] { WorldData.SwordsmanSword, WorldData.SwordsmanCrossbow, WorldData.SwordsmanArmor }, worn);
+                new[] { WorldData.SwordsmanSword, WorldData.SwordsmanCrossbow, WorldData.SwordsmanArmor, WorldData.CrossbowBolts }, given);
         }
 
         [TestMethod]

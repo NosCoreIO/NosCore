@@ -127,6 +127,9 @@ BasicEquipments:
     - VNum: 94
       Amount: 1
       NoscorePocketType: 8
+    - VNum: 2082
+      Amount: 10
+      NoscorePocketType: 2
     Create56:
     - VNum: 901
       Amount: 1
@@ -187,6 +190,9 @@ BasicEquipments:
     - VNum: 107
       Amount: 1
       NoscorePocketType: 8
+    - VNum: 2083
+      Amount: 10
+      NoscorePocketType: 2
     Create56:
     - VNum: 903
       Amount: 1

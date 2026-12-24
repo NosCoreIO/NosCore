@@ -173,6 +173,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SwordsmanSword = 18;
         public const short SwordsmanCrossbow = 68;
         public const short SwordsmanArmor = 94;
+        public const short CrossbowBolts = 2082;
 
         // A skill no adventurer starts with: costly, and a long time before it can be used again.
         public const short SlowSkill = 210;
@@ -1108,7 +1109,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 context.Add(Worn(armor, EquipmentType.Armor, ItemType.Armor));
             }
 
-            context.Add(new Item { VNum = 2081, Name = "item2081", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
+            foreach (var ammunition in new short[] { 2081, CrossbowBolts, 2083 })
+            {
+                context.Add(new Item { VNum = ammunition, Name = "item" + ammunition, Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
+            }
+
             // As the client data has them: skill type 1 is an active skill.
             context.Add(new Skill
             {

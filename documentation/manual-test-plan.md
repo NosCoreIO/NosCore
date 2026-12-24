@@ -2894,7 +2894,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 
 - [ ] As an Adventurer of level 15 and job level 20, ask Mimi Mentor for a new class with something worn: it is
       refused. Take everything off and ask again: the new class wears its weapon, second weapon and
-      armour of level 15 at once and Character Info counts them
+      armour of level 15 at once and Character Info counts them. An Archer has arrows and a Swordsman bolts in
+      the bag, and the first shot reloads instead of saying there is no ammunition
 - [ ] Skill Info holds the class's two base attacks and one more skill, and nothing else; the rest is sold by
       the skill teacher. Remaining CP is 42
 - [ ] The job level is 1 and the job experience bar has not moved; HP is full, MP is what it was
