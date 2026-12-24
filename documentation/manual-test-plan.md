@@ -8522,8 +8522,11 @@ Give a level 65+ character quest 2101 (`2100` is the soulstone's start talk), wi
       says "1/1" before "Quest complete"
 - [ ] Claiming a quest from its window sends the reward window, then the window without it, then
       the next quest; the window is not sent twice
-- [ ] Claiming 2134 puts specialist card 914 in the specialist bag with the "received a specialist
-      card" line
+- [ ] Claiming 2134 puts the fourth specialist card of the character's class (Berserker 910 for a
+      swordsman, Wild Keeper 912 for an archer, Dark Gunner 914 for a mage) in the specialist bag
+      with the "received a specialist card" line
+- [ ] Claiming 2095, the last Guardian of Light quest, gives the third card the same way: Crusader 909,
+      Destroyer 911 or Blue Magician 913
 
 ### Collect quest drops
 

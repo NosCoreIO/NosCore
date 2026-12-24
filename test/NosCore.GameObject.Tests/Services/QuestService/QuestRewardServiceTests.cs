@@ -275,6 +275,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             Assert.AreEqual(1, Character.Inventory.CountItem(1013));
             Assert.AreEqual(0, Character.Inventory.CountItem(1012));
+            Assert.AreEqual((QuestRewardType.WearItem, 1013, 1), (Window.Reward1Type, Window.Reward1Data, Window.Reward1Amount));
         }
 
         [TestMethod]
