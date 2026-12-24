@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Services.LoginService
             IAuthHub authHttpClient,
             IPubSubHub pubSubHub, IChannelHub channelHub,
             IDao<CharacterDto, long> characterDao, ISessionRefHolder sessionRefHolder,
-            IPenaltyService penaltyService, TimeProvider time)
+            IPenaltyService penaltyService, IDaoTransactionScope transactionScope, TimeProvider time)
         : ILoginService
     {
         public async Task LoginAsync(string? username, string? md5String, ClientVersionSubPacket? clientVersion,
@@ -100,10 +100,6 @@ namespace NosCore.GameObject.Services.LoginService
                         if (connectedAccount.Any(x => x.Name == acc.Name))
                         {
                             connectedAccount = await TakeOverAsync(acc.Name);
-                            // The closed session saved the account on its way out; writing back the copy
-                            // read before it would undo that save.
-                            var accountId = acc.AccountId;
-                            acc = await accountDao.FirstOrDefaultAsync(s => s.AccountId == accountId) ?? acc;
                         }
 
                         if (connectedAccount.Any(x => x.Name == acc.Name))
@@ -116,10 +112,7 @@ namespace NosCore.GameObject.Services.LoginService
                             return;
                         }
 
-                        acc.Language = language;
-
-                        var savedAccount = await accountDao.TryInsertOrUpdateAsync(acc);
-                        if (savedAccount == null || servers.Count <= 0)
+                        if (!await accountDao.TrySaveLanguageAsync(transactionScope, acc.AccountId, language) || servers.Count <= 0)
                         {
                             await clientSession.SendPacketAsync(new FailcPacket
                             {

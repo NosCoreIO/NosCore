@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Dao.Interfaces;
 using NosCore.Core.Encryption;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
@@ -113,7 +114,7 @@ namespace NosCore.WebApi.Tests.Authentication
         private async Task ATokenIsIssuedAsync()
         {
             var controller = new AuthController(Signing, World.AccountDao, new Mock<ILogger<AuthController>>().Object,
-                new Sha512Hasher(), World.LogLanguageLocalizer, new AuthHub(new AuthCodeService(World.Clock), new MasterClientList()), World.Clock);
+                new Sha512Hasher(), World.LogLanguageLocalizer, new AuthHub(new AuthCodeService(World.Clock), new MasterClientList()), World.Create<IDaoTransactionScope>(), World.Clock);
             var result = (OkObjectResult)await controller.ConnectUserAsync(new ApiSession
             {
                 Identity = Session.Account.Name,

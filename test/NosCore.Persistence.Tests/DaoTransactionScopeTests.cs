@@ -5,6 +5,7 @@
 //
 
 using System.Linq;
+using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -71,6 +72,38 @@ namespace NosCore.Persistence.Tests
                 .Then(TheCharacterIsRefused)
                 .AndAsync(TheAccountIsNotStored)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARowReadAndWrittenInOneScopeStoresOnlyWhatChanged()
+        {
+            await new Spec("A row read and written in one scope leaves alone what someone else stored in between")
+                .GivenAsync(AnAccountIsWrittenAndTheScopeIsCommitted)
+                .WhenAsync(TheLanguageIsChangedWhileAnotherConnectionBanks_Gold, 3000L)
+                .ThenAsync(TheAccountHoldsTheNewLanguageAnd_Gold, 3000L)
+                .ExecuteAsync();
+        }
+
+        private async Task TheLanguageIsChangedWhileAnotherConnectionBanks_Gold(long gold)
+        {
+            await using var transaction = Scope.Begin();
+            var account = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == AccountId)).NotNull();
+            await using (var context = _database.CreateContext())
+            {
+                await context.Set<Account>().Where(a => a.AccountId == AccountId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(a => a.BankMoney, gold));
+            }
+
+            account.Language = RegionType.FR;
+            Assert.IsNotNull(await World.AccountDao.TryInsertOrUpdateAsync(account));
+            await transaction.CommitAsync();
+        }
+
+        private async Task TheAccountHoldsTheNewLanguageAnd_Gold(long gold)
+        {
+            await using var context = _database.CreateContext();
+            var stored = await context.Set<Account>().SingleAsync(a => a.AccountId == AccountId);
+            Assert.AreEqual((RegionType.FR, gold), (stored.Language, stored.BankMoney));
         }
 
         private async Task AnAccountIsWrittenAndTheScopeIsNotCommitted()

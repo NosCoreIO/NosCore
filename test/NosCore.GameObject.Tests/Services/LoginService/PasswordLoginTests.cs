@@ -11,6 +11,7 @@ using Moq;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Core.Encryption;
+using NosCore.Dao.Interfaces;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
@@ -61,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                     World.AccountDao,
                     AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                    World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Clock);
+                    World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<IDaoTransactionScope>(), World.Clock);
         }
 
         [TestMethod]
@@ -197,6 +198,18 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         }
 
         [TestMethod]
+        public async Task LoginKeepsWhatASessionSavedWhileThePasswordWasChecked()
+        {
+            await new Spec("Login keeps what a session on its way out saved while the password was being checked")
+                .Given(ServerIsAvailable)
+                .And(ASessionBanks_GoldDuringThePasswordCheck, 3000L)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(ShouldReceiveNsTestPacket)
+                .AndAsync(TheStoredBankShouldHold_Gold, 3000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LoginOnAFreeAccountClosesNoSession()
         {
             await new Spec("Login on a free account closes no session")
@@ -294,12 +307,25 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         {
             PubSubHub.Setup(s => s.DisconnectAccountAsync(Session.Account.Name)).Returns(async () =>
             {
-                var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId)).NotNull();
-                stored.BankMoney = gold;
-                await World.AccountDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
+                await StoreBankAsync(gold);
                 PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
                 return true;
             });
+        }
+
+        private void ASessionBanks_GoldDuringThePasswordCheck(long gold) =>
+            AuthHttpClient.Setup(s => s.RedeemPasswordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .Returns(async (string _, string _, bool matches) =>
+                {
+                    await StoreBankAsync(gold);
+                    return matches;
+                });
+
+        private async Task StoreBankAsync(long gold)
+        {
+            var stored = (await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId)).NotNull();
+            stored.BankMoney = gold;
+            await World.AccountDao.TryInsertOrUpdateAsync(stored).OrThrowAsync();
         }
 
         private async Task TheStoredBankShouldHold_Gold(long gold)

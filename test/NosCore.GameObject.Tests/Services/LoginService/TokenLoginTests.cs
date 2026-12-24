@@ -12,6 +12,7 @@ using Moq;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Core.Encryption;
+using NosCore.Dao.Interfaces;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
@@ -74,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                 World.AccountDao,
                 AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Clock);
+                World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Create<IDaoTransactionScope>(), World.Clock);
         }
 
         [TestMethod]
