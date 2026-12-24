@@ -28,12 +28,21 @@ namespace NosCore.GameObject.Services.QuestService
 
         public async Task GiveAsync(PlayerComponentBundle character, ScriptDto runStep)
         {
-            if (!_byStep.Contains(runStep.Id) || character.RewardedScriptRun?.Id == runStep.Id)
+            if (!_byStep.Contains(runStep.Id) || character.RewardedScriptRunId == runStep.Id)
             {
                 return;
             }
 
-            character.RewardedScriptRun = runStep;
+            // Nothing is handed over until every item fits, so a run is paid whole or can be reported again.
+            var items = _byStep[runStep.Id].Where(r => r.ItemVNum != null)
+                .Select(r => itemGenerationService.Create(r.ItemVNum ?? 0, r.Amount, r.Rare, r.Upgrade)).ToArray();
+            if (!inventoryService.HasRoomFor(character, items))
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+                return;
+            }
+
+            character.RewardedScriptRunId = runStep.Id;
             var skillLearnt = false;
             foreach (var reward in _byStep[runStep.Id].OrderBy(r => r.Order))
             {

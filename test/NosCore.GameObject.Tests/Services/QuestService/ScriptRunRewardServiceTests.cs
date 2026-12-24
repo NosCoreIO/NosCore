@@ -11,6 +11,8 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
@@ -84,6 +86,51 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(TheRunIsPlayed)
                 .Then(TheBagShouldHold_Items, 1)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARunReportedAgainAfterSigningInAgainGivesNothing()
+        {
+            await new Spec("A run step that paid is remembered with the character, so signing in again does not pay it twice")
+                .GivenAsync(TheRunIsPlayed)
+                .And(TheCharacterIsSavedAndLoadedAgain)
+                .WhenAsync(TheRunIsPlayed)
+                .Then(TheBagShouldHold_Items, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterIsSavedAndLoadedAgain()
+        {
+            var row = CharacterMapping.Save(Session.Character);
+            Session.Character.RewardedScriptRunId = null;
+            CharacterMapping.Load(row, Session.Character);
+        }
+
+        [TestMethod]
+        public async Task ARunThatDoesNotFitInTheBagIsPaidOnceThereIsRoom()
+        {
+            TheBagIsFull();
+
+            await TheRunIsPlayed();
+            Assert.IsFalse(Session.Character.Skills.ContainsKey(StrongHit));
+            TheLinesShouldBe_([Game18NConstString.NotEnoughSpace]);
+
+            foreach (var item in Session.Character.Inventory.Values.ToList())
+            {
+                Session.Character.Inventory.DeleteById(item.ItemInstanceId);
+            }
+
+            await TheRunIsPlayed();
+            TheSkillShouldBeKnown();
+            TheBagShouldHold_Items(1);
+        }
+
+        private void TheBagIsFull()
+        {
+            while (World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(
+                World.Create<IItemGenerationService>().Create(Weapon, 1), Session.Character.CharacterId)) is { Count: > 0 })
+            {
+            }
         }
 
         [TestMethod]
