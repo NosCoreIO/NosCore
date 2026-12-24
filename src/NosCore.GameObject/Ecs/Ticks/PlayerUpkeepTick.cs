@@ -37,6 +37,12 @@ public sealed class PlayerUpkeepTick(IStandingCardService standingCards, IVitali
 
         foreach (var entity in _settled)
         {
+            // A player can leave while the ones before are refreshed.
+            if (!map.EcsWorld.IsAlive(entity))
+            {
+                continue;
+            }
+
             try
             {
                 var character = new PlayerComponentBundle(entity, map.EcsWorld);
