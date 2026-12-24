@@ -80,7 +80,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         internal bool CountsTowardsObjective(MapButton button) =>
-            _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
+            button.Kind != ButtonKind.Decoy
+            && _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
 
         private IEnumerable<IPacket> BossBars(MapInstance room) =>
             _bosses.Keys.Where(b => b.Room == room)
@@ -139,7 +140,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (used.IsOn)
                 {
                     used.TimesSwitchedOn++;
-                    Advance(ObjectiveKind.UseObject, used.OffVNum);
+                    if (used.Kind != ButtonKind.Decoy)
+                    {
+                        Advance(ObjectiveKind.UseObject, used.OffVNum);
+                    }
                 }
 
                 var mapInstance = _rooms[room.Value];

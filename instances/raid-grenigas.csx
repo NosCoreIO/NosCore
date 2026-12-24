@@ -14,6 +14,8 @@ public class GrenigasRaid : BossRaidScript
         Requires(5922, 1);
         Clock(TimeSpan.FromHours(2));
         Start(169, 182);
+        Objective(ObjectiveKind.UseObject, LeverOff, 5);
+        HudValue(25);
         Reward(4698, 1, randomRare: true);
         Reputation(2700);
 

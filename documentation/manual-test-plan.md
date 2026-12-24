@@ -7560,7 +7560,7 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Lord Draco,
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Robber Gang, Glacerus, Lord Draco,
       Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
       went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
@@ -7581,6 +7581,8 @@ levels 40 to 59 first. Dropping `MaxHp` of the Ginseng (284) makes the end quick
       fall
 - [ ] Eight Giant Mandras carry the raid-target mark, at (86,181), (59,74), (32,31), (24,113),
       (160,38), (150,132), (149,178) and (122,123); the other Giant Mandras do not
+- [ ] The raid window counts 8 monsters and 7 levers from the start; only the seven levers below
+      take one off
 - [ ] Pulling the levers at (113,145), (24,158), (83,113), (109,80), (126,14), (142,168) and
       (177,103) and killing the eight marked Giant Mandras opens it; the other twelve levers turn but
       open nothing, and killing unmarked monsters leaves the counter alone
@@ -7634,6 +7636,32 @@ Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to
       around the cell he fell on, wherever his jumps took him
 - [ ] Not verifiable yet: where six of the farm's twelve teleport levers lead, which no trace shows;
       those six are not placed
+
+#### Robber Gang
+
+Seal 1892, levels 80 to 99, gate on the Secret Path (2590 at 15,43). Raise A to E to levels 80 to 99
+first. Dropping `MaxHp` of Ibrahim (1028) makes the end quick.
+
+- [ ] A starts at the gate: the team lands in the hideout (2591) at 52,131 with a one-hour clock,
+      eight levers and the door at 35,43 shut
+- [ ] Neil (114,104) and Melki (74,43) carry the raid-target mark; the raid window counts the two of them
+      and four levers
+- [ ] As the hideout's 2nd, 3rd, 6th and 8th monster falls, Assassins appear at 122,111, then in
+      three groups between 47 and 58 west to east and 164 to 174 north to south
+- [ ] The levers at 109,142, 60,200 and 80,56 call Assassins, Bombers and Hunters and each moves the
+      lever count, as does the one at 78,62, which calls nobody; the levers at 69,27, 72,56, 76,56 and
+      49,207 never move the count, and the first two call five Hunters
+- [ ] Each commander calls seven men around itself once its HP drops to half
+- [ ] With both commanders down and the four counted levers pulled, "A door has opened" appears; the
+      first member through brings the whole team into the pass (2592) at 30,117
+- [ ] In the pass, Keru (87,213) and Garton (169,85) and the levers at 23,134, 87,209 and 202,209
+      open the way on to 172,30 and the way back to the hideout
+- [ ] The first member through brings the team into Ibrahim's room (2593) at 63,29; the way back
+      never opens. Ibrahim waits at 63,59 with Shoran, Shay and two Hunters, and every 30 s two each of
+      Elite Samurai, Assassins, Hunters and Bombers join him until he falls
+- [ ] Killing Ibrahim wins: three Raid Seals of Hardcore Ibrahim (13264), materials and thirty piles
+      of about 19 500 gold scatter around the spot he fell on, every member still inside gets
+      Ibrahim's Bag (1877) and 2400 reputation
 
 #### Glacerus
 
@@ -7704,6 +7732,7 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 
 - [ ] A starts at the gate: the team lands in the south-east of the Lava Path (2537) with a
       two-hour clock
+- [ ] The raid window counts 2 monsters and 2 levers in the Lava Path, and 3 and 3 in the next field
 - [ ] The portal at (17,21) stays shut while one of the levers at (41,162) and (147,31) is up,
       and while either Fiery Giant lives; other monsters do not count
 - [ ] With both levers pulled and both giants dead it opens onto Way of the Phoenix (2538)

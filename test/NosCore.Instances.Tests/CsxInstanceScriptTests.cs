@@ -201,9 +201,16 @@ namespace NosCore.Instances.Tests
 
         public List<(int Room, int Button)> Buttons { get; } = [];
 
+        public List<(int Room, int Button)> Decoys { get; } = [];
+
         public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever)
         {
             Buttons.Add((room, button));
+            if (kind == ButtonKind.Decoy)
+            {
+                Decoys.Add((room, button));
+            }
+
             Calls.Add($"button({room},{button},{at.X},{at.Y},{offVNum},{onVNum},{toggles})");
         }
 
@@ -226,6 +233,8 @@ namespace NosCore.Instances.Tests
             Calls.Add(says is { } line
                 ? $"teleportRandom({room},{count}->{to.X},{to.Y},{line})"
                 : $"teleportRandom({room},{count}->{to.X},{to.Y})");
+
+        public void BringEveryone(int fromRoom, int toRoom, Spot to) => Calls.Add($"bringEveryone({fromRoom}->{toRoom},{to.X},{to.Y})");
 
         public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
@@ -1005,6 +1014,7 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685, true)]
         [DataRow("raid-castra", 2, 1129, 50, 69, 4686, true)]
         [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689, true)]
+        [DataRow("raid-robber-gang", 9, 1892, 80, 99, 1877, false)]
         [DataRow("raid-draco", 16, 5500, 75, 99, 9871, false)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772, true)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698, true)]
@@ -1670,6 +1680,174 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 2, 285);
 
             CollectionAssert.AreEqual(new[] { "throwWhereFell(2,285,51)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheRobberGangHideoutAndPassEachWaitForTwoCommandersAndTheirCountingLevers()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(52, script.Definition.StartX);
+            Assert.AreEqual(131, script.Definition.StartY);
+            CollectionAssert.AreEqual(new short[] { 2591, 2592, 2593 }, script.Definition.Rooms.Select(r => r.VNum).ToArray());
+            CollectionAssert.IsSubsetOf(new[] { "clock(60m)", "targetLocker(1,2)", "targetLocker(2,2)", "monsterLocker(3,1,1028)" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { (1, 2, true), (2, 1, true), (2, 3, true), (3, 2, true) }, run.Portals);
+            Assert.AreEqual(8, run.Calls.Count(c => c.StartsWith("button(1,")));
+            Assert.AreEqual(9, run.Calls.Count(c => c.StartsWith("button(2,")));
+            Assert.AreEqual(4 + 6, run.Decoys.Count);
+            Assert.AreEqual(7, script.Definition.Objectives.Single(o => o.Kind == ObjectiveKind.UseObject).Count);
+            CollectionAssert.AreEquivalent(new short[] { 1356, 1357, 1358, 1359 },
+                run.Summoned.Where(m => m.IsTarget).Select(m => m.VNum).ToArray());
+            Assert.IsTrue(run.Summoned.Where(m => m.IsTarget).All(m => m.OnHpBelow is [{ Percent: 50 }]));
+            Assert.AreEqual(91 + 108 + 5, run.Summoned.Count);
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 1028).IsBoss);
+        }
+
+        [TestMethod]
+        public async Task ACommanderCallsSevenMenAtHalfHp()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var garton = run.Summoned.Single(m => m.VNum == 1359);
+            run.Summoned.Clear();
+
+            garton.OnHpBelow![0].Step(run);
+
+            Assert.AreEqual(7, run.Summoned.Count(m => m.VNum == 1355));
+        }
+
+        [TestMethod]
+        public async Task TheHideoutDoorOpensOnlyOnceItsCommandersAndFourCountingLeversAreDone()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun { LockerLeft = 1 };
+            for (var lever = 1; lever <= 4; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+            }
+
+            script.OnButtonUsed(run, 1, 4);
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a commander still standing keeps the door shut");
+
+            run.LockerLeft = 0;
+            script.OnRoomCleared(run, 1);
+
+            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheDecoysOfThePassAreNotNeededAndItsDoorOpensTheWayBackToo()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun();
+            for (var decoy = 4; decoy <= 9; decoy++)
+            {
+                run.ButtonsOn.Add(decoy);
+            }
+
+            script.OnRoomCleared(run, 2);
+            Assert.IsFalse(run.Calls.Contains("unlock(2->3)"), "a counting lever is still up");
+
+            run.ButtonsOn.UnionWith([1, 2, 3]);
+            script.OnRoomCleared(run, 2);
+
+            CollectionAssert.AreEqual(new[] { "unlock(2->3)", "unlock(2->1)", "message(ADoorHasOpened)" }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow(1, 1, 1353, 12)]
+        [DataRow(1, 2, 1355, 10)]
+        [DataRow(1, 3, 1354, 10)]
+        [DataRow(1, 4, 0, 0)]
+        [DataRow(1, 5, 1354, 5)]
+        [DataRow(2, 2, 1354, 15)]
+        [DataRow(2, 5, 1355, 7)]
+        [DataRow(2, 9, 0, 0)]
+        public async Task EachRobberGangLeverCallsItsOwnWave(int room, int lever, int vNum, int count)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-robber-gang")).OnButtonUsed(run, room, lever);
+
+            Assert.AreEqual(count, run.Summoned.Count);
+            Assert.IsTrue(run.Summoned.All(m => m.VNum == vNum));
+        }
+
+        [TestMethod]
+        [DataRow(1, 0)]
+        [DataRow(2, 1)]
+        [DataRow(3, 4)]
+        [DataRow(4, 0)]
+        [DataRow(6, 4)]
+        [DataRow(8, 2)]
+        public async Task AssassinsComeOutOfHidingAsTheHideoutsMonstersFall(int kills, int assassins)
+        {
+            var run = new RecordingRun();
+            run.Kills[1] = kills;
+
+            (await LoadAsync("raid-robber-gang")).OnMonsterKilled(run, 1, 1352);
+
+            Assert.AreEqual(assassins, run.Summoned.Count(m => m.VNum == 1353));
+        }
+
+        [TestMethod]
+        [DataRow(2, "bringEveryone(1->2,30,117)")]
+        [DataRow(3, "bringEveryone(2->3,63,29)")]
+        public async Task TheTeamFollowsItsFirstMemberThroughEachRobberGangDoor(int room, string brought)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-robber-gang")).OnRoomEntered(run, room);
+
+            CollectionAssert.AreEqual(new[] { brought }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task IbrahimsMenComeEveryThirtySeconds()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(300) };
+
+            script.OnRoomEntered(run, 3);
+            run.Elapsed = TimeSpan.FromSeconds(330);
+            run.Scheduled[0].Step(run);
+
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(330), TimeSpan.FromSeconds(360) }, run.Scheduled.Select(s => s.At).ToArray());
+            CollectionAssert.AreEquivalent(new short[] { 1352, 1352, 1353, 1353, 1354, 1354, 1355, 1355 },
+                run.Summoned.Select(m => m.VNum).ToArray());
+        }
+
+        [TestMethod]
+        public async Task IbrahimThrowsHisLootWhereHeFellAsTheRaidIsWon()
+        {
+            var script = await LoadAsync("raid-robber-gang");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 3, 1360);
+            script.OnMonsterKilled(run, 3, 1028);
+
+            CollectionAssert.AreEqual(new[] { "throwWhereFell(3,1028,46)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow("raid-ginseng", 7, 12)]
+        [DataRow("raid-grenigas", 5, 0)]
+        [DataRow("raid-robber-gang", 7, 10)]
+        public async Task TheRaidWindowCountsTheLeversThatHoldADoor(string raid, int counted, int decoys)
+        {
+            var script = await LoadAsync(raid);
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(counted, script.Definition.Objectives.Single(o => o.Kind == ObjectiveKind.UseObject).Count);
+            Assert.AreEqual(decoys, run.Decoys.Count);
+            Assert.AreEqual(counted + decoys, run.Buttons.Count);
+            Assert.AreEqual(25, script.Definition.RaidHudValue);
         }
 
         [TestMethod]

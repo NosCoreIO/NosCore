@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -163,6 +164,9 @@ namespace NosCore.GameObject.Services.RaidService
                 await raidTeams.DissolveAsync(team, null);
             }
         }
+
+        public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
+            mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
 
         private async Task SendHomeAsync(ClientSession session)
         {

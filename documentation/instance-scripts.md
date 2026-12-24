@@ -96,6 +96,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Connect(at, to, arrival, locked, backLocked)` | A portal each way, at leading to arrival and arrival back to at, returned as the pair `(There, Back)` to unlock later; the way back is locked like the way there unless `backLocked` says otherwise |
 | `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
 | `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button |
+| `Decoy(at, off, on)` | A lever like the others to pull, that no objective counts: the raid window leaves it out |
 | `LeverOnOneOf(cells)` | A lever on one of those cells, picked anew for each run |
 | `SculptureOnOneOf(cells, off, on)` | A sculpture on one of those cells, picked anew for each run |
 | `Switch(at, off, on)` | A lever each use switches back and forth, with `OnSwitchedOn(step)`, `OnFirstSwitchedOn(step)` (after `OnSwitchedOn`, the first time only) and `OnSwitchedOff(step)` |
@@ -188,6 +189,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Jump(vnum, reach, skills, landed)` | The monster jumps to a cell within reach and lands with one of the skills; `landed` gets the landing cell |
 | `Teleport(from, radius, to)` | Moves the players standing within radius of a cell to another cell |
 | `TeleportRandomPlayers(count, to, says)` | Moves that many players of the room, picked at random, alone to the cell, each saying the line |
+| `BringEveryoneFrom(room, to)` | Everyone still on their feet in the other room, with their pets and partners, comes to that cell of this one, as when a team follows its first member through a door |
 | `SayAs(vnum, line)` | Every living monster of that kind in the room speaks the line |
 | `Squad(monsters…)` | Monsters the room brings in together, made once per run, usually as the room is entered |
 | `Call(squad)` | Brings the squad in, unless some of those its last call brought still stand |
@@ -248,7 +250,7 @@ A seal raid described room by room derives from `BossRaidScript`, which takes it
 declared like a time-space, with `Teams(min, max)`, `HelperReward(vnum, amount)`, `AlsoStart(x, y)` (another start cell the members are dealt
 between), `WinsPerDay(n)`, `HudValue(n)`, `InAct6()`, `Loot(spread, piles…)` and
 `Gate(room, way, levers…)` (the way opens once the room is cleared and every lever is used; `QuietGate` opens it
-without the door line) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
+without the door line, and `Gate(room, [way, back], levers…)` opens several at once) on top; the run is won when the boss falls, its loot thrown around the cell it fell on, and lost when the clock
 runs out. A fight that comes back again and again is a round under `Every`, with its spawns drawn `Anywhere`
 so each round lands somewhere new. From `instances/raid-draco.csx`:
 
@@ -325,7 +327,7 @@ and `OnTimeout`.
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
 | `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
 | `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
-| `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
+| `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `BringEveryone`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
 | `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
 | `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc`, `RandomCell` | Levers, switches, fixed NPCs and the walkable cells to put them on |
 | `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `RoomClockOf`, `ShowCountdown` | The run's clock and a room's own |

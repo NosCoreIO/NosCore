@@ -49,10 +49,11 @@ namespace NosCore.Instances.Abstractions
         Action<IInstanceRun>? OnDeath = null, bool IsProtected = false, Game18NConstString? Says = null);
 
     // A lever says it has been pulled, a sculpture is moved without a word, and a key is taken
-    // off the map by whoever uses it.
+    // off the map by whoever uses it. A decoy is a lever that no objective counts.
     public enum ButtonKind
     {
         Lever,
+        Decoy,
         Sculpture,
         Key
     }
@@ -187,6 +188,9 @@ namespace NosCore.Instances.Abstractions
         // alone: their pets and partners stay where they are. Fewer move when fewer are standing. Each player moved
         // says the line, when one is given.
         void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null);
+
+        // Moves the players of one room still on their feet, with their pets and partners, to a cell of another room.
+        void BringEveryone(int fromRoom, int toRoom, Spot to);
 
         // Every living monster of that kind in the room speaks the line.
         void Say(int room, short vNum, Game18NConstString line);

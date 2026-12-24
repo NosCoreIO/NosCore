@@ -43,8 +43,10 @@ public class GinsengRaid : BossRaidScript
         Requires(1128, 1);
         Clock(TimeSpan.FromHours(2));
         Start(23, 179);
+        Objective(ObjectiveKind.UseObject, LeverOff, (short)CountingLevers.Length);
         Reward(4685, 1, randomRare: true);
         HelperReward(2320, 1);
+        HudValue(25);
         Reputation(1200);
         Loot(10, Drops);
 
@@ -82,7 +84,7 @@ public class GinsengRaid : BossRaidScript
         QuietGate(field, way, CountingLevers.Select(cell => field.Lever(cell, LeverOff, LeverOn)).ToArray());
         foreach (var cell in DecoyLevers)
         {
-            field.Lever(cell, LeverOff, LeverOn);
+            field.Decoy(cell, LeverOff, LeverOn);
         }
 
         farm.ClearedAfter(1, Ginseng)

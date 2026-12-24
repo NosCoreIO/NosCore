@@ -31,6 +31,9 @@ namespace NosCore.Instances.Abstractions
         // Drawn as offVNum until it is used, then as onVNum; says it has been pulled.
         IButton Lever(Spot at, short offVNum = 1000, short onVNum = 1045);
 
+        // Pulled like a lever, but no objective counts it.
+        IButton Decoy(Spot at, short offVNum = 1000, short onVNum = 1045);
+
         // A lever that each use switches between offVNum and onVNum, saying each time it has been pulled.
         ISwitch Switch(Spot at, short offVNum, short onVNum);
 

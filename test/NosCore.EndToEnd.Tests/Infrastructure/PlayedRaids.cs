@@ -30,7 +30,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly string[] Scripts =
         [
             "raid-mother-cuby", "raid-ginseng", "raid-castra", "raid-chicken-king", "raid-glacerus", "raid-grenigas",
-            "raid-witch-laurena", "raid-zenas", "raid-erenia", "raid-draco"
+            "raid-witch-laurena", "raid-zenas", "raid-erenia", "raid-draco", "raid-robber-gang"
         ];
 
         public static string Source(string script) =>
@@ -64,7 +64,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         {
             var constants = Regex.Matches(source, @"const short (\w+) = (\d+);")
                 .ToDictionary(m => m.Groups[1].Value, m => short.Parse(m.Groups[2].Value));
-            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss|Monster)\(\s*(\w+)")
+            return Regex.Matches(source, @"(?:MonsterSpawn|NpcSpawn|Pack|WithBoss|Monster|Commander)\(\s*(\w+)")
                 .Select(m => m.Groups[1].Value)
                 .Select(name => constants.TryGetValue(name, out var vnum) ? vnum : short.TryParse(name, out vnum) ? vnum : (short)0)
                 .Where(vnum => vnum > 0);
