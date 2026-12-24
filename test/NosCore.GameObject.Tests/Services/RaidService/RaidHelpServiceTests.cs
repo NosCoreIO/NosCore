@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.RaidService;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -15,18 +16,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
     [TestClass]
     public class RaidHelpServiceTests
     {
-        private const long CharacterId = 7;
         private TestWorld World;
+        private PlayerComponentBundle _player;
         private readonly bool[] _recorded = new bool[2];
 
         [TestInitialize]
-        public async Task SetupAsync() => World = await TestWorld.CreateAsync();
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _player = (await World.CreateSessionAsync()).Character;
+        }
 
         [TestMethod]
         public async Task AHelpCountsOnceADayPerRaid()
         {
             await new Spec("Helping in the same raid twice on one day counts the first time only")
-                .WhenAsync(TheCharacterHelpsInRaid_ThenRaid_, 0, 0)
+                .When(TheCharacterHelpsInRaid_ThenRaid_, 0, 0)
                 .Then(TheHelpsCounted_And_, true, false)
                 .ExecuteAsync();
         }
@@ -35,7 +40,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task HelpsInTwoRaidsBothCount()
         {
             await new Spec("Helping in two different raids on one day counts both")
-                .WhenAsync(TheCharacterHelpsInRaid_ThenRaid_, 0, 1)
+                .When(TheCharacterHelpsInRaid_ThenRaid_, 0, 1)
                 .Then(TheHelpsCounted_And_, true, true)
                 .ExecuteAsync();
         }
@@ -44,24 +49,24 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task AHelpCountsAgainTheNextDay()
         {
             await new Spec("Helping in the same raid the next day counts again")
-                .WhenAsync(TheCharacterHelpsInRaid_ADayApart, 0)
+                .When(TheCharacterHelpsInRaid_ADayApart, 0)
                 .Then(TheHelpsCounted_And_, true, true)
                 .ExecuteAsync();
         }
 
-        private async Task TheCharacterHelpsInRaid_ThenRaid_(int first, int second)
+        private void TheCharacterHelpsInRaid_ThenRaid_(int first, int second)
         {
             var service = World.Create<RaidHelpService>();
-            _recorded[0] = await service.TryRecordAsync(CharacterId, (short)first);
-            _recorded[1] = await service.TryRecordAsync(CharacterId, (short)second);
+            _recorded[0] = service.TryRecord(_player, (short)first);
+            _recorded[1] = service.TryRecord(_player, (short)second);
         }
 
-        private async Task TheCharacterHelpsInRaid_ADayApart(int raid)
+        private void TheCharacterHelpsInRaid_ADayApart(int raid)
         {
             var service = World.Create<RaidHelpService>();
-            _recorded[0] = await service.TryRecordAsync(CharacterId, (short)raid);
+            _recorded[0] = service.TryRecord(_player, (short)raid);
             World.Clock.AdvanceDays(1);
-            _recorded[1] = await service.TryRecordAsync(CharacterId, (short)raid);
+            _recorded[1] = service.TryRecord(_player, (short)raid);
         }
 
         private void TheHelpsCounted_And_(bool first, bool second)

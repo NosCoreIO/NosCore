@@ -15,10 +15,10 @@ namespace NosCore.GameObject.Services.RaidService
     public interface IRaidWinService
     {
         // The wins the character may still have in the raid today.
-        Task<byte> WinsLeftAsync(long characterId, short raidId, byte perDay);
+        byte WinsLeft(PlayerComponentBundle player, short raidId, byte perDay);
 
         // Counts a win of the raid and returns the wins the character has left today.
-        Task<byte> CountWinAsync(long characterId, short raidId, byte perDay);
+        byte CountWin(PlayerComponentBundle player, short raidId, byte perDay);
 
         // Tells each member out of wins for the day, and returns whether any was.
         Task<bool> RefuseSpentMembersAsync(IReadOnlyCollection<ClientSession> members, ScriptedInstanceDefinition definition);
