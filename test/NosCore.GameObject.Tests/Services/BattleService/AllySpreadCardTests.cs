@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -99,6 +100,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BearerCardId, 5000, DisplayName = "handed by another card, it starts over")]
+        [DataRow(SpreadCardId, 1000, DisplayName = "spreading itself, it runs on")]
+        public async Task ACardHandedAgainStartsOverUnlessItSpreadsItself(short spreadBy, int leftMs)
+        {
+            await new Spec("An ally that still holds the card gets its full time back at each interval")
+                .Given(AnAllyStandsNearby)
+                .And(TheRollIs_, 0)
+                .AndAsync(TheAllyHolds_, SpreadCard)
+                .AndAsync(TheBearerReceivesACardOf_, spreadBy)
+                .WhenAsync(_SecondsPass, 4)
+                .Then(TheAllysCardShouldHave_MillisecondsLeft, leftMs)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APlagueReachesEveryAllyInItsRangeAtEachInterval()
         {
             await new Spec("46/31 hands its card to every ally within its range, whatever the roll")
@@ -152,6 +168,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     ThirdData = interval,
                 },
             ], null);
+
+        private Task TheBearerReceivesACardOf_(short cardId) =>
+            _buffs.ApplyAsync(_bearer, BearerCard,
+            [
+                new BCardDto
+                {
+                    CardId = cardId, Type = BCardEffect.ApplyToAllianceChance.Type(), SubType = BCardEffect.ApplyToAllianceChance.SubType(),
+                    FirstData = 100, SecondData = SpreadCardId, ThirdData = 1,
+                },
+            ], null);
+
+        private void TheAllysCardShouldHave_MillisecondsLeft(int left) =>
+            Assert.AreEqual(Duration.FromMilliseconds(left),
+                _buffs.GetActiveBuffs(_ally).Single(b => b.CardId == SpreadCardId).ExpiresAt - World.Clock.GetCurrentInstant());
 
         private async Task _SecondsPass(int seconds)
         {

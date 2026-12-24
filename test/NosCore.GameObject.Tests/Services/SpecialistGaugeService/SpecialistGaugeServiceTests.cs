@@ -16,6 +16,8 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Lifecycles;
 using NosCore.GameObject.Messaging;
@@ -630,6 +632,41 @@ namespace NosCore.GameObject.Tests.Services.SpecialistGaugeService
                 .Then(TheBarShouldShow_OutOf_, 0, 101)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(25, 15, true)]
+        [DataRow(10, 0, false)]
+        public async Task ASummonLivesOffItsSummonersHolyEnergy(int energy, int left, bool stays)
+        {
+            await new Spec("A summon whose card empties the holy energy takes it from its summoner and goes once none is left")
+                .Given(TheSpecialistFillsAHolyEnergyBar)
+                .AndAsync(TheBarGains_, energy)
+                .AndAsync(ATotemTaking_EveryTwoSecondsStandsAsync, 10)
+                .WhenAsync(TheTotemBeatsAsync)
+                .Then(TheCharacterShouldHold_Points, left)
+                .And(TheTotemShouldStillStand_, stays)
+                .ExecuteAsync();
+        }
+
+        private MonsterComponentBundle Totem;
+
+        private Task ATotemTaking_EveryTwoSecondsStandsAsync(int points)
+        {
+            Events.Setup(e => e.RaiseAsync(It.IsAny<SpecialistGaugeFilledEvent>()))
+                .Returns((SpecialistGaugeFilledEvent filled) => Gauge.FillAsync(filled.Character, filled.Points, filled.SecondPoints));
+            Totem = Session.Character.MapInstance.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2349, MaxHp = 20170 }, 1, 1, false);
+            Totem.World.AddComponent(Totem.Entity, new SummonerComponent(Session.Character.Entity, true, null));
+            return Buffs.ApplyAsync(Totem, new CardDto { CardId = 4026, Duration = 600 },
+                [Card(BCardEffect.SummonAndRecoverHpHolyEnergyEmptied, points, third: 1)], Totem);
+        }
+
+        private Task TheTotemBeatsAsync()
+        {
+            World.Clock.Advance(Duration.FromSeconds(2));
+            return Buffs.TickAsync(Totem);
+        }
+
+        private void TheTotemShouldStillStand_(bool stands) => Assert.AreEqual(stands, Totem.IsAlive);
 
         private void TheSpecialistFillsAHolyEnergyBar() => UseBar(SpecialistGaugeType.HolyEnergy, 100,
             (20, LesserSync), (51, NormalSync), (81, HighSync));
