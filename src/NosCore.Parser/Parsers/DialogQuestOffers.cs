@@ -61,6 +61,8 @@ namespace NosCore.Parser.Parsers
             [NrunRunnerType.GetQuestFromFrigg] = [6208],
             // The Water Heroine's "New Information", which follows The Forgotten Masters.
             [NrunRunnerType.GetSecondMartialArtistQuest] = [6307],
+            // Litatiz's "The Convention (Main Quest Act 7.2)", titled like the first quest of that line.
+            [NrunRunnerType.GetThirdMartialArtistQuest] = [6741],
             // The demon-possession line, the only Martial Artist quest line no other quest leads to.
             [NrunRunnerType.GetQuestFilledWithEvilEnergy] = [6345],
             // Jennifer's only quest, which no other quest leads to.

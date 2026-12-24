@@ -86,6 +86,8 @@ namespace NosCore.Core.Configuration
 
         public Dictionary<string, Dictionary<StarterOrigin, List<short>>> BasicSkills { get; set; } = new();
 
+        public Dictionary<string, StartingStory> StartingStories { get; set; } = new();
+
         public List<ScheduledEventConfiguration> Events { get; set; } = new();
 
 #pragma warning restore CA2227 // Collection properties should be read only
@@ -96,6 +98,13 @@ namespace NosCore.Core.Configuration
         CreateAndUpgrade,
         Create56,
         Create80
+    }
+
+    public class StartingStory
+    {
+        public byte Chapter { get; set; }
+
+        public List<short> Quests { get; set; } = [];
     }
 
     public class BasicEquipment

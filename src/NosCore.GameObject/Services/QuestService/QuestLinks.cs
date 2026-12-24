@@ -4,7 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
+using System.Linq;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.QuestService;
@@ -20,4 +23,24 @@ public static class QuestLinks
             CharacterClassType.MartialArtist => quest.MartialArtistNextQuestId,
             _ => null
         };
+
+    // The first quest of the line that starts here the character has yet to do, or null once all are done.
+    public static QuestDto? FirstToDo(this IQuestCatalog quests, PlayerComponentBundle character, QuestDto first)
+    {
+        var done = character.Quests.Values.Where(q => q.CompletedOn != null && !q.Quest.IsRepeatable)
+            .Select(q => q.QuestId).ToHashSet();
+        var passed = new HashSet<short>();
+        QuestDto? quest = first;
+        while (quest != null && done.Contains(quest.QuestId))
+        {
+            if (!passed.Add(quest.QuestId))
+            {
+                return null;
+            }
+
+            quest = quest.NextQuestFor(character.Class) is { } next ? quests.GetQuest(next) : null;
+        }
+
+        return quest;
+    }
 }

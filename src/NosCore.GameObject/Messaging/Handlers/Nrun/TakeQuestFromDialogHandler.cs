@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (NextToDo(session.Character, offered) is not { } quest || !session.Character.HasDoneRequiredQuest(quest))
+            if (quests.FirstToDo(session.Character, offered) is not { } quest || !session.Character.HasDoneRequiredQuest(quest))
             {
                 return;
             }
@@ -64,25 +64,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             await questService.AddQuestAsync(session.Character, QuestActionType.Achieve, quest.QuestId);
-        }
-
-        private QuestDto? NextToDo(PlayerComponentBundle character, QuestDto offered)
-        {
-            var done = character.Quests.Values.Where(q => q.CompletedOn != null && !q.Quest.IsRepeatable)
-                .Select(q => q.QuestId).ToHashSet();
-            var passed = new HashSet<short>();
-            QuestDto? quest = offered;
-            while (quest != null && done.Contains(quest.QuestId))
-            {
-                if (!passed.Add(quest.QuestId))
-                {
-                    return null;
-                }
-
-                quest = quest.NextQuestFor(character.Class) is { } next ? quests.GetQuest(next) : null;
-            }
-
-            return quest;
         }
     }
 }

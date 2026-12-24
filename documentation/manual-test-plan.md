@@ -8850,6 +8850,12 @@ Give yourself the quest through its script, or by walking the quest line that le
       Amakur Merchant Chest in the Port Surroundings, then 5045 on Harbour Guard Tom's report button. The
       same button at another NPC does nothing, and opening Tom without pressing it leaves 5045 open.
       Quest 5064 names four chests and stays open until all four are inspected
+- [ ] With the Celestial Spire quest 7648 done, talk to Litatiz in Olorun Village and choose "The Convention
+      (Main Quest Act 7.2)": quest 6741 is in the quest window. Without 7648 the quest is refused
+- [ ] Do the first quest of a line a talk's button hands out, give the next one up and press the button again:
+      the quest given up is back. With the whole line done, the button hands out nothing
+- [ ] Create a martial artist and enter the game: the quest window holds "Mastering Martial Arts" and the story
+      starts at the Glacernon chapter, not at the beginner tutorial. Any other new character starts at the tutorial
 
 ## Miniland minigames
 

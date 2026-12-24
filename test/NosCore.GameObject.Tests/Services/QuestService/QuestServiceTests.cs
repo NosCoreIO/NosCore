@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -682,6 +683,29 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .Then(NoQuestNpcShouldBeSent)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AClassWithItsOwnStartingStorySkipsTheTutorial()
+        {
+            await new Spec("A new character of a class with a starting story gets that chapter's first step and its side quests")
+                .Given(CharacterHasNoScript)
+                .And(TheClassStartsAtChapter_WithQuest_, (byte)22, (short)1)
+                .WhenAsync(TheScriptRuns)
+                .Then(TheStoryShouldBeAtStep_OfChapter_, (short)10, (byte)22)
+                .And(Quest_ShouldBeDone_, (short)1, false)
+                .ExecuteAsync();
+        }
+
+        private void TheClassStartsAtChapter_WithQuest_(byte chapter, short questId)
+        {
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = chapter, ScriptStepId = 50, StepType = "quest" });
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = chapter, ScriptStepId = 10, StepType = "talk" });
+            World.WorldConfiguration.Value.StartingStories[Session.Character.Class.ToString()] =
+                new StartingStory { Chapter = chapter, Quests = [questId] };
+        }
+
+        private void TheStoryShouldBeAtStep_OfChapter_(short step, byte chapter) =>
+            Assert.AreEqual((chapter, step), (Session.Character.Script?.ScriptId, Session.Character.Script?.ScriptStepId));
 
         [TestMethod]
         public async Task AddingQuestShouldAddToCharacterQuests()
