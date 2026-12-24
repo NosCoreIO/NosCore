@@ -4,11 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.PacketHandlers.Inventory;
+using Moq;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -128,6 +131,29 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(NothingShouldBeDropped)
                 .And(InventoryShouldNotBeEmpty)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemStaysInTheBagWhenTheBagCannotBeSaved()
+        {
+            await new Spec("An item is only put down once the bag is saved without it")
+                .Given(CharacterHasDroppableItem)
+                .And(TheCharacterCannotBeSaved)
+                .WhenAsync(DroppingOneItem)
+                .Then(NothingShouldBeDropped)
+                .And(InventoryShouldNotBeEmpty)
+                .And(ShouldReceiveCantDropMessage)
+                .And(NothingShouldBeRecorded)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterCannotBeSaved()
+        {
+            World.Freeze<Mock<ISaveService>>().Setup(s => s.SaveAsync(It.IsAny<ClientSession>(), It.IsAny<Func<Task<bool>>>())).ReturnsAsync(false);
+            World.UseReal<IBagTransferService, BagTransferService>();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            World.UseReal<IItemDropService, ItemDropService>();
+            PutPacketHandler = World.Create<PutPacketHandler>();
         }
 
         private async Task Dropping_(short amount) =>

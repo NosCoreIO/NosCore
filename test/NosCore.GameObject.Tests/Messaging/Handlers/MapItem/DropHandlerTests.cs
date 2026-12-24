@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         {
             await new Spec("A collect quest's drop (1258, quest 3271) is counted for the quest, never "
                     + "reaches the bag, and the get closes the pick-up after the quest's lines")
-                .Given(ADropOf_Of_, 1, CollectQuestItem)
+                .GivenAsync(ADropOf_Of_, 1, CollectQuestItem)
                 .And(AnOpenQuestCollects_, CollectQuestItem)
                 .WhenAsync(PickingItUp)
                 .Then(TheQuestShouldCount_, CollectQuestItem)
@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task AQuestItemNoQuestWantsGoesToTheBag()
         {
             await new Spec("A quest item no open quest collects is picked up into the bag")
-                .Given(ADropOf_Of_, 1, CollectQuestItem)
+                .GivenAsync(ADropOf_Of_, 1, CollectQuestItem)
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 1, CollectQuestItem)
                 .ExecuteAsync();
@@ -140,12 +140,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         [TestMethod]
-        public void AnOrdinaryItemShowsNoQuestFlag()
+        public async Task AnOrdinaryItemShowsNoQuestFlag()
         {
-            new Spec("An ordinary drop carries no quest flag")
-                .Given(ADropOf_Of_, 1, PickedItem)
+            await new Spec("An ordinary drop carries no quest flag")
+                .GivenAsync(ADropOf_Of_, 1, PickedItem)
                 .Then(TheDropShouldBeFlaggedAsQuestItem_, false)
-                .Execute();
+                .ExecuteAsync();
         }
 
         private void AnOpenQuestCollects_(short vNum)
@@ -181,7 +181,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task PickingUpAnItemAnnouncesIt()
         {
             await new Spec("A drop that lands in the inventory raises the item and amount received")
-                .Given(ADropOf_Of_, 3, PickedItem)
+                .GivenAsync(ADropOf_Of_, 3, PickedItem)
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 3, PickedItem)
                 .And(TheReceivedItemsShouldBeRaised_Of_, 3, PickedItem)
@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task APickUpThatOverflowsAStackShowsBothSlots()
         {
             await new Spec("A pick-up too big for the stack held fills it and shows the rest in a new slot")
-                .Given(ADropOf_Of_, 5, PickedItem)
+                .GivenAsync(ADropOf_Of_, 5, PickedItem)
                 .And(TheCharacterHolds_Of_, 997, PickedItem)
                 .WhenAsync(PickingItUp)
                 .Then(TheCharacterShouldCarry_Of_, 1002, PickedItem)
@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         public async Task APetThatCannotFitTheItemSaysTheBagIsFull()
         {
             await new Spec("A pet picking up for a full bag says the inventory is full and is refused the item")
-                .Given(ADropOf_Of_, 3, PickedItem)
+                .GivenAsync(ADropOf_Of_, 3, PickedItem)
                 .And(TheBagIsFull)
                 .WhenAsync(ThePetPicksItUp)
                 .Then(TheOwnerShouldBeToldTheInventoryIsFullAndThePetRefused)
@@ -262,11 +262,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             Assert.AreEqual(amount, shown.RareAmount);
         }
 
-        private void ADropOf_Of_(int amount, short vNum)
+        private async Task ADropOf_Of_(int amount, short vNum)
         {
             var item = World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
-                World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId)).NotNull().First().ItemInstance;
-            _drop = World.Create<ItemDropService>().PutItem(_session, item, (short)amount).NotNull();
+                World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId)).NotNull().First();
+            _drop = (await World.Create<ItemDropService>().PutItemAsync(_session, item, (short)amount)).NotNull();
             _droppedVNum = vNum;
             _droppedAmount = (short)amount;
             _dropId = _drop.VisualId;

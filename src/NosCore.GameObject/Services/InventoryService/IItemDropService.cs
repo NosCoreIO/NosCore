@@ -18,6 +18,6 @@ namespace NosCore.GameObject.Services.InventoryService
         Task PutAsync(ClientSession clientSession, PocketType pocketType, byte slot, short amount);
 
         // Puts part of a stack down next to the character, or nothing when every cell around is blocked.
-        MapItemComponentBundle? PutItem(ClientSession session, IItemInstance item, short amount);
+        Task<MapItemComponentBundle?> PutItemAsync(ClientSession session, InventoryItemInstance source, short amount);
     }
 }
