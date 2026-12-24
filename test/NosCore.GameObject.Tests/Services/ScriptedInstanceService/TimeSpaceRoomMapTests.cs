@@ -204,6 +204,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APartnerWhoLeavesAndJoinsAgainIsShownTheMapAgain()
+        {
+            await new Spec("A party member who left the time-space and joins it again gets every room and the map once more")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePartnerEntersRoom_, 1)
+                .And(ThePartnerLeavesTheTimeSpace)
+                .WhenAsync(ThePartnerEntersRoom_, 1)
+                .Then(ThePartnerShouldBeShownRooms_, "3.11.0 3.10.1 3.9.1")
+                .And(TheMapShouldOpenForThePartner)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task OutsideARunTheMarkerIsCleared()
         {
             await new Spec("Entering a map that belongs to no run clears the room marker")
@@ -305,6 +319,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task ThePlayerEntersRoom_(int room) => Enter(_session, room);
 
         private Task ThePartnerEntersRoom_(int room) => Enter(_partner, room);
+
+        private void ThePartnerLeavesTheTimeSpace() => _run.PlayerLeft(_partner.Character.CharacterId);
 
         private void ClearSent()
         {

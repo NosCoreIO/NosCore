@@ -55,7 +55,7 @@ public sealed class ReturnPointShareService(IRespawnService respawnService, ISes
 
     public async Task AcceptAsync(PlayerComponentBundle member, PlayerComponentBundle sharer)
     {
-        if (member.Group.Count == 1 || !TakeOffer(sharer, member.CharacterId))
+        if (!TakeOffer(sharer, member.CharacterId) || !sharer.Group.IsMember(member.CharacterId))
         {
             return;
         }

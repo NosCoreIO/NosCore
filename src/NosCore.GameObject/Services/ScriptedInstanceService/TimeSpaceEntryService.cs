@@ -334,8 +334,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             await character.TakeRequiredItemsAsync(inventoryService, entrance);
-            await mapChangeService.ChangeMapInstanceAsync(session, run.Rooms[first.Key],
-                definition.StartX, definition.StartY);
+            var start = run.StartCell();
+            await mapChangeService.ChangeMapInstanceAsync(session, run.Rooms[first.Key], start.X, start.Y);
         }
 
         // A party member's unfinished run of the same time-space, if one is going on.

@@ -1695,6 +1695,30 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task TheClockRunsAgainOnceTheLastPlayerClosesATalkSharedByThePartyAsync()
+        {
+            var first = await PlayerInFirstRoomAsync();
+            var second = await PlayerInFirstRoomAsync();
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartClock(TimeSpan.FromSeconds(60));
+                    r.Dialog(1, 6024);
+                }
+            });
+            await run.StartAsync();
+
+            await run.DialogClosedAsync(first.Character.CharacterId);
+            World.Clock.AdvanceSeconds(10);
+            await run.DialogClosedAsync(second.Character.CharacterId);
+            World.Clock.AdvanceSeconds(61);
+            await run.TickAsync();
+
+            Assert.IsNotNull(run.EndState);
+        }
+
+        [TestMethod]
         public async Task ASucceededTimeSpaceTellsEachPlayerItWasWonAsync()
         {
             var run = Run(new Script(42) { Enter = r => r.Succeed() });

@@ -676,6 +676,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _down.Remove(characterId);
             _showingObjective.Remove(characterId);
             _standingIn.Remove(characterId);
+            _shownRoomMap.Remove(characterId);
             if (_openDialogs.Remove(characterId) && _openDialogs.Count == 0)
             {
                 ResumeClock();

@@ -46,8 +46,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private async Task CloseDialogAsync(long characterId)
         {
-            if (IsOver || !_openDialogs.Remove(characterId, out var closed)
-                || !_closedDialogs.Add(closed))
+            if (IsOver || !_openDialogs.Remove(characterId, out var closed))
+            {
+                return;
+            }
+
+            if (_openDialogs.Count == 0)
+            {
+                ResumeClock();
+            }
+
+            if (!_closedDialogs.Add(closed))
             {
                 return;
             }
@@ -75,11 +84,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     await closedRoom.SendPacketAsync(monster.GenerateIn());
                 }
             }));
-
-            if (_openDialogs.Count == 0)
-            {
-                ResumeClock();
-            }
 
             await CallScriptAsync(run => _script.OnDialogClosed(run, closed.Room, closed.Dialog));
             if (!IsOver && !_roomDialogs.ContainsKey(closed.Room)

@@ -152,7 +152,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Pushable = CellId(Meadow, 54, 90);
 
         // Hits back once and blows up doing it: every enemy within two cells takes WigglerBlast, and
-        // it is gone.
+        // it is gone. Its blow is magic, which never misses: a miss sets off no blast.
         private const short WigglerVNum = 1100;
         public const int WigglerBlast = 50;
         public const short WigglerX = 50;
@@ -1339,7 +1339,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = WigglerVNum, Name = "wiggler", Level = 1, MaxHp = 100000, DamageMinimum = 1, DamageMaximum = 1,
-                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5, DisappearAfterHitting = true
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, BasicHitChance = 5, AttackClass = 2, DisappearAfterHitting = true
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Wiggler, WigglerVNum));

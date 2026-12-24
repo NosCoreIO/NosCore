@@ -146,6 +146,20 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task TakingAnOfferedPointFromAnotherPartyDoesNothing()
+        {
+            Party(0, 2);
+            Party(3, 1);
+            Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
+            SharerOffered(0, 1);
+
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
+
+            Assert.IsNull(Respawns().GetReturnPoint(_sessions[1].Character, 1));
+            Assert.IsFalse(_sessions[1].LastPackets.Any());
+        }
+
+        [TestMethod]
         public async Task TakingAnOfferedPointTheSharerNoLongerHasIsRefused()
         {
             Party(0, 1);
