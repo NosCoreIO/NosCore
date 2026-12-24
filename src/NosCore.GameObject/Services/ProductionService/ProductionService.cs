@@ -117,7 +117,8 @@ namespace NosCore.GameObject.Services.ProductionService
                 .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
                 .ToList();
 
-        public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null)
+        public async Task ProduceAsync(ClientSession session, short itemVNum, short? equipmentSlot = null,
+            bool? useLimitedMaterials = null)
         {
             var character = session.Character;
             var recipe = FindRecipe(session, itemVNum);
@@ -127,7 +128,7 @@ namespace NosCore.GameObject.Services.ProductionService
             }
 
             var inventory = character.Inventory;
-            var consumed = Consumption(inventory, recipe, equipmentSlot);
+            var consumed = Consumption(inventory, recipe, equipmentSlot, useLimitedMaterials);
             if (consumed == null)
             {
                 await RefuseAsync(session, Game18NConstString.NotEnoughIngredients);
@@ -150,8 +151,10 @@ namespace NosCore.GameObject.Services.ProductionService
                 return;
             }
 
+            var product = itemProvider.Create(recipe.ItemVNum, recipe.Amount);
+            product.IsLimited = consumed.Any(c => c.Source.ItemInstance.IsLimited);
             var produced = inventoryService.ConsumeAndAdd(character, consumed,
-                [InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId)]);
+                [InventoryItemInstance.Create(product, character.CharacterId)]);
             if (produced == null || produced.Count == 0)
             {
                 await RefuseAsync(session, Game18NConstString.FullInventory);
@@ -199,10 +202,14 @@ namespace NosCore.GameObject.Services.ProductionService
 
         // The materials are taken before the product is placed, so a slot they empty can hold it. The piece of equipment
         // the player put in the window goes first. Null when a material, or that piece, is missing.
-        private List<(InventoryItemInstance Source, short Amount)>? Consumption(Inventory inventory, Recipe recipe, short? equipmentSlot)
+        private List<(InventoryItemInstance Source, short Amount)>? Consumption(Inventory inventory, Recipe recipe,
+            short? equipmentSlot, bool? useLimitedMaterials)
         {
-            var stacks = inventory.Values.Where(s => !s.Type.IsWorn() && s.ItemInstance != null)
-                .OrderByDescending(s => IsChosen(s, equipmentSlot)).ThenBy(s => s.Type).ThenBy(s => s.Slot).ToList();
+            var stacks = inventory.Values.Where(s => !s.Type.IsWorn() && s.ItemInstance != null
+                    && (useLimitedMaterials != false || !s.ItemInstance.IsLimited))
+                .OrderByDescending(s => IsChosen(s, equipmentSlot))
+                .ThenBy(s => s.ItemInstance.IsLimited != (useLimitedMaterials == true))
+                .ThenBy(s => s.Type).ThenBy(s => s.Slot).ToList();
             var consumed = new List<(InventoryItemInstance Source, short Amount)>();
             foreach (var material in recipe.Items)
             {

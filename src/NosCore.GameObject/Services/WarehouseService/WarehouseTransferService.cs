@@ -316,6 +316,13 @@ namespace NosCore.GameObject.Services.WarehouseService
             return true;
         }
 
+        public async Task SortAsync(WarehouseSlots warehouse)
+        {
+            var items = await GetItemsAsync(warehouse.OwnerId, warehouse.Type);
+            _ = await warehouseHub.SortWarehouseItemsAsync(warehouse.OwnerId, warehouse.Type,
+                BagSortOrder.Sort(items).Select(s => s.Item.Id).ToList());
+        }
+
         // Another member may have changed these slots since the window was opened.
         private async Task ShowSlotsAsync(ClientSession session, WarehouseSlots warehouse, params short[] slots)
         {

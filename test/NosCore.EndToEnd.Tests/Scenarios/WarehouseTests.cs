@@ -15,6 +15,7 @@ using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Families;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.ClientPackets.Warehouse;
@@ -484,6 +485,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(moved, Stored(3, 5), "the five in their new slot");
             await alice.ExpectSinceAsync(moved, EmptyStorageSlot(0), "the emptied slot");
             CollectionAssert.AreEqual(new[] { ((short)3, (short)5) }, await StoredInWarehouseAsync(player.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task SortingTheWarehouseIsAskedThenPacksItAndIsKept()
+        {
+            var player = await OwnerAsync(seeds: 9);
+            await using (var alice = await EnterWithWarehouseOpenAsync(player))
+            {
+                await alice.SendAsync(Deposit(0, 5, 2));
+                await alice.ExpectAsync(Stored(2, 5), "the first stack");
+                await alice.SendAsync(Deposit(0, 4, 3));
+                await alice.ExpectAsync(Stored(3, 4), "the second stack");
+
+                await alice.SendAsync(new ISortPacket { PocketType = PocketType.Warehouse });
+                var asked = await alice.ExpectAsync<QnaiPacket>(p => p.Question == Game18NConstString.SortInventoryQuestion, "the sort question");
+                var answered = alice.Mark();
+                await alice.SendAsync(asked.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
+
+                var sorted = await alice.ExpectSinceAsync<StashAllPacket>(answered, description: "the sorted warehouse");
+                CollectionAssert.AreEqual(new[] { (0, 5), (1, 4) },
+                    (sorted.Items ?? []).OfType<WarehouseSubPacket>().Select(s => ((int)s.Slot, (int)s.Amount)).ToArray());
+            }
+
+            CollectionAssert.AreEquivalent(new (short, short)[] { (0, 5), (1, 4) }, await StoredInWarehouseAsync(player.CharacterId));
         }
 
         [TestMethod]

@@ -16,6 +16,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Warehouse;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.InventoryService;
@@ -57,13 +58,18 @@ namespace NosCore.GameObject.Services.WarehouseService
                 _ = await warehouseService.ShareAsync(slots.OwnerId, slots.Size);
             }
 
-            var items = (await transfer.OpenItemsAsync(session, slots.OwnerId, slots.Type))
-                .Select(s => s.Item.GenerateWarehouseSubPacket(s.Slot)).ToList();
-            IPacket packet = warehouseType == WarehouseType.PetWarehouse
+            var items = await transfer.OpenItemsAsync(session, slots.OwnerId, slots.Type);
+            session.Character.OpenWarehouse(warehouseType);
+            await SendAllAsync(session, slots, items);
+        }
+
+        private static Task SendAllAsync(ClientSession session, WarehouseSlots slots, List<StoredItem> stored)
+        {
+            var items = stored.Select(s => s.Item.GenerateWarehouseSubPacket(s.Slot)).ToList();
+            IPacket packet = slots.Type == WarehouseType.PetWarehouse
                 ? new PStashAllPacket { WarehouseSize = (byte)slots.Size, Items = items }
                 : new StashAllPacket { WarehouseSize = (byte)slots.Size, Items = items };
-            session.Character.OpenWarehouse(warehouseType);
-            await session.SendPacketAsync(packet);
+            return session.SendPacketAsync(packet);
         }
 
         public Task<IItemInstance?> GetItemAsync(ClientSession session, WarehouseType warehouseType, short warehouseSlot) =>
@@ -97,6 +103,18 @@ namespace NosCore.GameObject.Services.WarehouseService
             !CanUse(session, warehouseType)
                 ? Task.CompletedTask
                 : transfer.MoveAsync(session, Slots(session, warehouseType), sourceSlot, amount, destinationSlot);
+
+        public async Task SortAsync(ClientSession session, WarehouseType warehouseType)
+        {
+            if (!CanUse(session, warehouseType))
+            {
+                return;
+            }
+
+            var slots = Slots(session, warehouseType);
+            await transfer.SortAsync(slots);
+            await SendAllAsync(session, slots, await transfer.GetItemsAsync(slots.OwnerId, slots.Type));
+        }
 
         private static bool CanUse(ClientSession session, WarehouseType warehouseType) =>
             session.Character.IsWarehouseOpen(warehouseType) && !session.Character.InExchangeOrShop;

@@ -5,8 +5,11 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Miniland;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.WarehouseService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -25,11 +28,13 @@ namespace NosCore.PacketHandlers.Tests.Inventory
     public class ISortPacketHandlerTests : SpecBase
     {
         private ISortPacketHandler Handler;
+        private Mock<IPersonalWarehouseService> Warehouse;
 
         [TestInitialize]
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
+            Warehouse = World.Freeze<Mock<IPersonalWarehouseService>>();
             Handler = World.Create<ISortPacketHandler>();
         }
 
@@ -66,6 +71,36 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(ItemShouldBeInSlot_, 1)
                 .And(NoPacketShouldBeSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(PocketType.Specialist, NoscorePocketType.Specialist)]
+        [DataRow(PocketType.Costume, NoscorePocketType.Costume)]
+        [DataRow(PocketType.Mount, NoscorePocketType.Mount)]
+        [DataRow(PocketType.Raid, NoscorePocketType.Raid)]
+        public async Task EveryTabWithASortButtonIsSorted(PocketType tab, NoscorePocketType pocket)
+        {
+            var item = InventoryItemInstance.Create(ItemProvider.Create(1012, 1), Session.Character.CharacterId);
+            (item.Type, item.Slot) = (pocket, 5);
+            Session.Character.Inventory[item.Id] = item;
+
+            await Answering_For_(true, tab);
+
+            Assert.IsNotNull(Session.Character.Inventory.LoadBySlotAndType(0, pocket));
+            Assert.AreEqual(tab, Session.LastPackets.OfType<InvPacket>().Single().Type);
+        }
+
+        [TestMethod]
+        [DataRow(PocketType.Warehouse, WarehouseType.Warehouse)]
+        [DataRow(PocketType.PartnerBackpack, WarehouseType.PetWarehouse)]
+        public async Task TheWarehouseWindowsAreSortedOnceAnswered(PocketType tab, WarehouseType warehouse)
+        {
+            await Sorting_(tab);
+            TheSortOf_ShouldBeAsked(tab);
+            Warehouse.VerifyNoOtherCalls();
+
+            await Answering_For_(true, tab);
+            Warehouse.Verify(s => s.SortAsync(Session, warehouse), Times.Once);
         }
 
         [TestMethod]
