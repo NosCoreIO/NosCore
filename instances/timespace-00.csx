@@ -31,7 +31,8 @@ public class TimeSpace0 : TimeSpaceScript
 
         firstFight.Connect(new(14, 1), ambush, new(14, 28), locked: false, backLocked: true);
         firstFight.OnEnter(r => r.Dialog(8005))
-            .OnDialogClosed(8005, r => r.Spawn(Monster(24).At(13, 14).OnDeath(r => r.Spawn(Monster(24).At(17, 12)))));
+            .OnDialogClosed(8005, r => r.Spawn(Monster(24).At(13, 14)));
+        firstFight.OnKills(1, r => r.Spawn(Monster(24).At(17, 12)));
 
         var (ambushToLever, _) = ambush.Connect(new(14, 1), leverRoom, new(14, 28));
         ambush.OnEnter(r => r.Dialog(8006))
@@ -55,7 +56,7 @@ public class TimeSpace0 : TimeSpaceScript
                 .Dialog(8010)
                 .StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnDialogClosed(8010, r => r
-                .Spawn(Monster(333).At(11, 14).OnDeath(r => r.Spawn(Monster(24).At(16, 17))))
+                .Spawn(Monster(333).At(11, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_IN_TIME))
             .OnCleared(r => r
                 .Unlock(timedToGuard)
@@ -63,6 +64,7 @@ public class TimeSpace0 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
+        timedRoom.OnKills(1, r => r.Spawn(Monster(24).At(16, 17)));
 
         var (guardToWay, _) = guardRoom.Connect(new(14, 1), way, new(14, 28));
         guardRoom.Spawn(Npc(320).At(14, 14));

@@ -44,14 +44,12 @@ public class TimeSpace33 : TimeSpaceScript
 
         var (firstAmbushOut, _) = firstAmbush.Connect(new(23, 11), secondAmbush, new(1, 11));
         firstAmbush.Spawn(
-            Monster(148).At(15, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(151).At(12, 14).OnDeath(r => r.Spawn(
-                    Monster(151).At(11, 7).Bonus(),
-                    Monster(151).At(15, 9).OnDeath(r => r.Spawn(
-                        Monster(152).At(16, 15))))),
-                Monster(151).At(18, 14).Bonus())),
+            Monster(148).At(15, 9).Bonus(),
             Monster(148).At(7, 12).Bonus(),
             Monster(148).At(8, 9));
+        firstAmbush.OnKills(3, r => r.Spawn(Monster(151).At(12, 14), Monster(151).At(18, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(151).At(11, 7).Bonus(), Monster(151).At(15, 9)))
+            .OnKills(6, r => r.Spawn(Monster(152).At(16, 15)));
         firstAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(firstAmbushOut)
@@ -59,14 +57,12 @@ public class TimeSpace33 : TimeSpaceScript
 
         var (secondAmbushOut, _) = secondAmbush.Connect(new(23, 11), firstCrossing, new(1, 12));
         secondAmbush.Spawn(
-            Monster(148).At(13, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(151).At(12, 14).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(11, 7),
-                    Monster(151).At(15, 9).OnDeath(r => r.Spawn(
-                        Monster(152).At(16, 15))))),
-                Monster(151).At(18, 14).Bonus())),
+            Monster(148).At(13, 9).Bonus(),
             Monster(148).At(9, 12),
             Monster(148).At(6, 8));
+        secondAmbush.OnKills(3, r => r.Spawn(Monster(151).At(12, 14).Bonus(), Monster(151).At(18, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(151).At(11, 7), Monster(151).At(15, 9)))
+            .OnKills(6, r => r.Spawn(Monster(152).At(16, 15)));
         secondAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(secondAmbushOut)
@@ -78,32 +74,25 @@ public class TimeSpace33 : TimeSpaceScript
         firstCrossing.Lever(new(12, 12))
             .OnUse(r => r.OpenDoor(firstCrossingNorth, firstCrossingSouth));
 
-        firstNorth.Spawn(
-            Monster(148).At(7, 10).Bonus().OnDeath(r => r.Spawn(
-                Monster(148).At(14, 11).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(15, 9).Bonus())))),
-            Monster(148).At(7, 7).Bonus().OnDeath(r => r.Spawn(
-                Monster(149).At(18, 8).Bonus().OnDeath(r => r.Spawn(
-                    Monster(152).At(16, 15).Bonus().OnDeath(r => r.Spawn(
-                        Monster(152).At(16, 8).Bonus().OnDeath(r => r.Spawn(
-                            Monster(147).At(13, 7).Bonus())))))),
-                Monster(151).At(18, 14))));
+        firstNorth.Spawn(Monster(148).At(7, 10).Bonus(), Monster(148).At(7, 7).Bonus());
+        firstNorth.OnKills(1, r => r.Spawn(Monster(148).At(14, 11).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(151).At(15, 9).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(149).At(18, 8).Bonus(), Monster(151).At(18, 14)))
+            .OnKills(6, r => r.Spawn(Monster(152).At(16, 15).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(152).At(16, 8).Bonus()))
+            .OnKills(8, r => r.Spawn(Monster(147).At(13, 7).Bonus()));
         firstNorth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(firstNorthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        firstSouth.Spawn(
-            Monster(148).At(9, 12).Bonus().OnDeath(r => r.Spawn(
-                Monster(151).At(12, 14).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(11, 7).Bonus(),
-                    Monster(151).At(15, 9).Bonus().OnDeath(r => r.Spawn(
-                        Monster(152).At(16, 15).Bonus().OnDeath(r => r.Spawn(
-                            Monster(152).At(16, 8).Bonus().OnDeath(r => r.Spawn(
-                                Monster(149).At(18, 8))))),
-                        Monster(151).At(18, 14).Bonus())))))),
-            Monster(148).At(8, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(148).At(14, 11).Bonus())));
+        firstSouth.Spawn(Monster(148).At(9, 12).Bonus(), Monster(148).At(8, 9).Bonus());
+        firstSouth.OnKills(1, r => r.Spawn(Monster(148).At(14, 11).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(151).At(12, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(151).At(11, 7).Bonus(), Monster(151).At(15, 9).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(152).At(16, 15).Bonus(), Monster(151).At(18, 14).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(152).At(16, 8).Bonus()))
+            .OnKills(8, r => r.Spawn(Monster(149).At(18, 8)));
         firstSouth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(firstSouthOut)
@@ -119,28 +108,22 @@ public class TimeSpace33 : TimeSpaceScript
         secondCrossing.Lever(new(12, 12))
             .OnUse(r => r.OpenDoor(secondCrossingNorth, secondCrossingSouth));
 
-        secondNorth.Spawn(
-            Monster(148).At(8, 12).Bonus().OnDeath(r => r.Spawn(
-                Monster(151).At(11, 7),
-                Monster(151).At(15, 9).Bonus().OnDeath(r => r.Spawn(
-                    Monster(149).At(18, 8).Bonus())))),
-            Monster(148).At(10, 11).OnDeath(r => r.Spawn(
-                Monster(148).At(14, 11).OnDeath(r => r.Spawn(
-                    Monster(151).At(12, 14).OnDeath(r => r.Spawn(
-                        Monster(151).At(18, 14))))))));
+        secondNorth.Spawn(Monster(148).At(8, 12).Bonus(), Monster(148).At(10, 11));
+        secondNorth.OnKills(1, r => r.Spawn(Monster(148).At(14, 11)))
+            .OnKills(2, r => r.Spawn(Monster(151).At(12, 14)))
+            .OnKills(3, r => r.Spawn(Monster(151).At(18, 14)))
+            .OnKills(4, r => r.Spawn(Monster(151).At(11, 7), Monster(151).At(15, 9).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(149).At(18, 8).Bonus()));
         secondNorth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(secondNorthOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        secondSouth.Spawn(
-            Monster(148).At(14, 11),
-            Monster(148).At(10, 8).Bonus().OnDeath(r => r.Spawn(
-                Monster(152).At(16, 8).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(18, 14).Bonus().OnDeath(r => r.Spawn(
-                        Monster(149).At(18, 8).Bonus().OnDeath(r => r.Spawn(
-                            Monster(151).At(15, 9),
-                            Monster(152).At(16, 15).Bonus())))))))));
+        secondSouth.Spawn(Monster(148).At(14, 11), Monster(148).At(10, 8).Bonus());
+        secondSouth.OnKills(1, r => r.Spawn(Monster(152).At(16, 8).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(151).At(18, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(149).At(18, 8).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(151).At(15, 9), Monster(152).At(16, 15).Bonus()));
         secondSouth.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(secondSouthOut)
@@ -153,16 +136,14 @@ public class TimeSpace33 : TimeSpaceScript
         var (leverHallOut, _) = leverHall.Connect(new(23, 11), hideout, new(1, 12), backLocked: false);
         leverHall.Lever(new(12, 5))
             .OnUse(r => r
-                .Spawn(
-                    Monster(148).At(8, 9).Bonus().OnDeath(r => r.Spawn(
-                        Monster(148).At(9, 12).Bonus().OnDeath(r => r.Spawn(
-                            Monster(151).At(11, 7).Bonus().OnDeath(r => r.Spawn(
-                                Monster(151).At(12, 14).Bonus().OnDeath(r => r.Spawn(
-                                    Monster(147).At(13, 7).Bonus().OnDeath(r => r.Spawn(
-                                        Monster(148).At(14, 11).Bonus(),
-                                        Monster(151).At(15, 9).Bonus().OnDeath(r => r.Spawn(
-                                            Monster(149).At(18, 8).Bonus())))))))))))))
+                .Spawn(Monster(148).At(8, 9).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK));
+        leverHall.OnKills(1, r => r.Spawn(Monster(148).At(9, 12).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(151).At(11, 7).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(151).At(12, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(147).At(13, 7).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(148).At(14, 11).Bonus(), Monster(151).At(15, 9).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(149).At(18, 8).Bonus()));
         leverHall.OnCleared(r => r
             .Unlock(leverHallOut)
             .AddTime(TimeSpan.FromSeconds(30))
@@ -174,18 +155,14 @@ public class TimeSpace33 : TimeSpaceScript
         hideout.OnEnter(r => r.Say(LanguageKey.TIMESPACE_VIOLENT_KENKO_HIDE).Dialog(6209));
 
         var (thirdAmbushOut, _) = thirdAmbush.Connect(new(12, 23), camp, new(12, 1), backLocked: false);
-        thirdAmbush.Spawn(
-            Monster(148).At(9, 12),
-            Monster(148).At(8, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(148).At(14, 11).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(12, 14).OnDeath(r => r.Spawn(
-                        Monster(151).At(11, 7).Bonus().OnDeath(r => r.Spawn(
-                            Monster(152).At(16, 8).Bonus().OnDeath(r => r.Spawn(
-                                Monster(149).At(18, 8).Bonus())))),
-                        Monster(151).At(15, 9).Bonus().OnDeath(r => r.Spawn(
-                            Monster(152).At(16, 15).Bonus().OnDeath(r => r.Spawn(
-                                Monster(153).At(16, 11))))))),
-                    Monster(151).At(18, 14).Bonus())))));
+        thirdAmbush.Spawn(Monster(148).At(9, 12), Monster(148).At(8, 9).Bonus());
+        thirdAmbush.OnKills(1, r => r.Spawn(Monster(148).At(14, 11).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(151).At(12, 14), Monster(151).At(18, 14).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(151).At(11, 7).Bonus(), Monster(151).At(15, 9).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(152).At(16, 15).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(152).At(16, 8).Bonus()))
+            .OnKills(8, r => r.Spawn(Monster(149).At(18, 8).Bonus()))
+            .OnKills(9, r => r.Spawn(Monster(153).At(16, 11)));
         thirdAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(thirdAmbushBack, thirdAmbushOut)
@@ -196,16 +173,12 @@ public class TimeSpace33 : TimeSpaceScript
         camp.OnEnter(r => r.Dialog(6210));
 
         var (fourthAmbushOut, meetingBack) = fourthAmbush.Connect(new(1, 12), meeting, new(23, 11));
-        fourthAmbush.Spawn(
-            Monster(148).At(14, 11).Bonus().OnDeath(r => r.Spawn(
-                Monster(152).At(16, 15).Bonus().OnDeath(r => r.Spawn(
-                    Monster(151).At(12, 14).Bonus().OnDeath(r => r.Spawn(
-                        Monster(151).At(15, 9).Bonus(),
-                        Monster(149).At(18, 8).Bonus().OnDeath(r => r.Spawn(
-                            Monster(147).At(13, 7).Bonus().OnDeath(r => r.Spawn(
-                                Monster(153).At(16, 11).Bonus())))))),
-                    Monster(151).At(18, 14))))),
-            Monster(148).At(9, 10).Bonus());
+        fourthAmbush.Spawn(Monster(148).At(14, 11).Bonus(), Monster(148).At(9, 10).Bonus());
+        fourthAmbush.OnKills(2, r => r.Spawn(Monster(152).At(16, 15).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(151).At(12, 14).Bonus(), Monster(151).At(18, 14)))
+            .OnKills(4, r => r.Spawn(Monster(151).At(15, 9).Bonus(), Monster(149).At(18, 8).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(147).At(13, 7).Bonus()))
+            .OnKills(8, r => r.Spawn(Monster(153).At(16, 11).Bonus()));
         fourthAmbush.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_SURPRISE_ATTACK))
             .OnCleared(r => r
                 .OpenDoor(fourthAmbushBack, fourthAmbushOut)

@@ -116,16 +116,7 @@ public class TimeSpace29 : TimeSpaceScript
                     Monster(119).At(48, 21).Bonus(),
                     Monster(122).At(43, 24),
                     Monster(122).At(42, 38),
-                    Monster(116).At(37, 28).OnDeath(r => r
-                        .Spawn(
-                            Monster(116).At(36, 52),
-                            Monster(116).At(37, 16),
-                            Monster(116).At(37, 22).OnDeath(r => r
-                                .Spawn(
-                                    Monster(122).At(43, 31),
-                                    Monster(122).At(43, 45),
-                                    Monster(119).At(47, 43).OnDeath(r => r
-                                        .Spawn(Monster(119).At(48, 36), Monster(119).At(48, 49).Bonus())))))),
+                    Monster(116).At(37, 28),
                     Monster(116).At(36, 47),
                     Monster(116).At(36, 42),
                     Monster(116).At(36, 34))
@@ -135,6 +126,9 @@ public class TimeSpace29 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(240))
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6134));
+        room4.OnKills(3, r => r.Spawn(Monster(116).At(36, 52), Monster(116).At(37, 16), Monster(116).At(37, 22)))
+            .OnKills(6, r => r.Spawn(Monster(122).At(43, 31), Monster(122).At(43, 45), Monster(119).At(47, 43)))
+            .OnKills(8, r => r.Spawn(Monster(119).At(48, 36), Monster(119).At(48, 49).Bonus()));
 
         room5.Spawn(
             Npc(311).At(24, 45),
@@ -150,29 +144,9 @@ public class TimeSpace29 : TimeSpaceScript
             .OnDialogClosed(6135, r => r
                 .Spawn(
                     Monster(121).At(39, 43),
-                    Monster(121).At(37, 55).Bonus().OnDeath(r => r
-                        .Spawn(
-                            Monster(121).At(40, 34),
-                            Monster(121).At(40, 48),
-                            Monster(122).At(40, 57),
-                            Monster(121).At(41, 17))),
-                    Monster(116).At(36, 27).OnDeath(r => r
-                        .Spawn(
-                            Monster(119).At(45, 35),
-                            Monster(119).At(45, 42).Bonus().OnDeath(r => r
-                                .Spawn(
-                                    Monster(122).At(49, 53),
-                                    Monster(122).At(51, 31),
-                                    Monster(122).At(51, 46))),
-                            Monster(119).At(45, 50).Bonus(),
-                            Monster(122).At(49, 21))),
-                    Monster(116).At(36, 23).Bonus().OnDeath(r => r
-                        .Spawn(
-                            Monster(121).At(42, 23),
-                            Monster(121).At(42, 28),
-                            Monster(122).At(43, 14),
-                            Monster(119).At(44, 28),
-                            Monster(119).At(45, 21))),
+                    Monster(121).At(37, 55).Bonus(),
+                    Monster(116).At(36, 27),
+                    Monster(116).At(36, 23).Bonus(),
                     Monster(116).At(35, 45),
                     Monster(116).At(35, 34).Bonus(),
                     Monster(116).At(34, 51),
@@ -184,6 +158,23 @@ public class TimeSpace29 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.NewGoal)
                 .Dialog(6136))
             .OnDialogClosed(6136, r => r.Succeed());
+        room5.OnKills(5, r => r.Spawn(
+                Monster(121).At(40, 34),
+                Monster(121).At(40, 48),
+                Monster(122).At(40, 57),
+                Monster(121).At(41, 17)))
+            .OnKills(8, r => r.Spawn(
+                Monster(121).At(42, 23),
+                Monster(121).At(42, 28),
+                Monster(122).At(43, 14),
+                Monster(119).At(44, 28),
+                Monster(119).At(45, 21)))
+            .OnKills(10, r => r.Spawn(
+                Monster(119).At(45, 35),
+                Monster(119).At(45, 42).Bonus(),
+                Monster(119).At(45, 50).Bonus(),
+                Monster(122).At(49, 21)))
+            .OnKills(14, r => r.Spawn(Monster(122).At(49, 53), Monster(122).At(51, 31), Monster(122).At(51, 46)));
     }
 }
 

@@ -47,10 +47,12 @@ public class TimeSpace17 : TimeSpaceScript
         var (yardToGauntlet, _) = yard.Connect(new(29, 15), gauntlet, new(1, 15), backLocked: false);
         yard.Spawn(
             Monster(58).At(25, 13).Bonus(),
-            Monster(58).At(20, 11).Bonus().OnDeath(r => r.Spawn(Monster(58).At(12, 20))),
-            Monster(58).At(14, 8).OnDeath(r => r.Spawn(
-                Monster(58).At(6, 14).Bonus().OnDeath(r => r.Spawn(
-                    Monster(66).At(20, 17).OnDeath(r => r.Spawn(Monster(66).At(11, 17), Monster(66).At(16, 13))))))));
+            Monster(58).At(20, 11).Bonus(),
+            Monster(58).At(14, 8));
+        yard.OnKills(1, r => r.Spawn(Monster(58).At(6, 14).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(58).At(12, 20)))
+            .OnKills(4, r => r.Spawn(Monster(66).At(20, 17)))
+            .OnKills(5, r => r.Spawn(Monster(66).At(11, 17), Monster(66).At(16, 13)));
 
         firstDuel.OnEnter(r => r.Dialog(6085))
             .OnDialogClosed(6085, r => r
@@ -65,10 +67,13 @@ public class TimeSpace17 : TimeSpaceScript
 
         gauntlet.Connect(new(14, 28), secondDuel, new(14, 1), locked: false);
         gauntlet.Spawn(
-            Monster(58).At(21, 13).Bonus().OnDeath(r => r.Spawn(Monster(66).At(16, 12))),
-            Monster(58).At(15, 15).OnDeath(r => r.Spawn(Monster(58).At(7, 14), Monster(58).At(10, 10))),
-            Monster(58).At(12, 19).OnDeath(r => r.Spawn(
-                Monster(66).At(19, 18).OnDeath(r => r.Spawn(Monster(66).At(12, 12))))));
+            Monster(58).At(21, 13).Bonus(),
+            Monster(58).At(15, 15),
+            Monster(58).At(12, 19));
+        gauntlet.OnKills(1, r => r.Spawn(Monster(58).At(7, 14), Monster(58).At(10, 10)))
+            .OnKills(4, r => r.Spawn(Monster(66).At(19, 18)))
+            .OnKills(5, r => r.Spawn(Monster(66).At(16, 12)))
+            .OnKills(6, r => r.Spawn(Monster(66).At(12, 12)));
 
         var way = secondDuel.Exit(new(14, 28));
         secondDuel.OnEnter(r => r.Dialog(6087))

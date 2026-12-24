@@ -7110,6 +7110,12 @@ dropping their `MaxHp` makes the run quick.
       Dialogue and pull the lever: no talk opens, and the monster that comes in (vnum 33) can be attacked
 - [ ] Same room, pull the lever without closing the talk first: clicking the monster only asks for the
       talk. Close the talk and click the monster again: the character attacks it
+- [ ] Time-space 2, the room east of the lever: two monsters wait. Whichever falls first, a third comes at
+      once; it comes no later when the one standing at (8,10) falls first
+- [ ] Time-space 14, the mine with the lever: miners attack on entering and every 30 seconds after, nine
+      times in all. The last two attacks bring one miner each and none comes after four minutes
+- [ ] Time-space 15, ninth floor: the boss comes on the fourth kill; as it falls the other miners leave
+      and both doors open
 - [ ] Inside a run, the client's exit button (`rxit`) sends you back beside the stone, and a
       run you were alone in is gone (entering again starts a new one)
 - [ ] An `escape` sent inside a run does the same as `rxit`: the player is back beside the

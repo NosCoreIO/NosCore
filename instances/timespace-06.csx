@@ -40,18 +40,22 @@ public class TimeSpace6 : TimeSpaceScript
         firstCorridor.Connect(new(14, 28), keyRoom, new(14, 1), locked: false);
         firstCorridor.Spawn(
             Monster(33).At(17, 15),
-            Monster(33).At(14, 13).OnDeath(r => r.Spawn(Monster(63).At(21, 14).Bonus())),
-            Monster(33).At(5, 14).OnDeath(r => r.Spawn(Monster(63).At(14, 19))));
+            Monster(33).At(14, 13),
+            Monster(33).At(5, 14));
+        firstCorridor.OnKills(1, r => r.Spawn(Monster(63).At(14, 19)))
+            .OnKills(2, r => r.Spawn(Monster(63).At(21, 14).Bonus()));
         firstCorridor.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         northCorridor.Connect(new(28, 15), northEast, new(1, 15), locked: false);
         northCorridor.Connect(new(14, 28), middle, new(14, 1), locked: false);
         northCorridor.Spawn(
             Monster(64).At(20, 14),
-            Monster(28).At(20, 15).OnDeath(r => r.Spawn(Monster(64).At(13, 11))),
-            Monster(64).At(17, 20).OnDeath(r => r.Spawn(Monster(64).At(10, 12), Monster(64).At(12, 16))),
+            Monster(28).At(20, 15),
+            Monster(64).At(17, 20),
             Monster(64).At(15, 11),
             Monster(28).At(11, 18));
+        northCorridor.OnKills(2, r => r.Spawn(Monster(64).At(10, 12), Monster(64).At(12, 16)))
+            .OnKills(3, r => r.Spawn(Monster(64).At(13, 11)));
         northCorridor.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         var (_, holdoutToNorthEast) = northEast.Connect(new(14, 28), holdout, new(14, 1), locked: false, backLocked: true);
@@ -83,19 +87,18 @@ public class TimeSpace6 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(91))
                 .Say(Game18NConstString.DoorOpenedSomewhere)
                 .Say(Game18NConstString.FindKey));
-        keyRoom.Spawn(
-            Monster(130).At(15, 20).OnDeath(r => r.Spawn(
-                Monster(130).At(18, 19).OnDeath(r => r.Spawn(Monster(130).At(20, 12))),
-                Monster(130).At(20, 18))),
-            Monster(130).At(12, 15).Bonus());
+        keyRoom.Spawn(Monster(130).At(15, 20), Monster(130).At(12, 15).Bonus());
+        keyRoom.OnKills(2, r => r.Spawn(Monster(130).At(18, 19), Monster(130).At(20, 18)))
+            .OnKills(3, r => r.Spawn(Monster(130).At(20, 12)));
         keyRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_FIND_KEY_FOR_BONUS_TIME));
 
         westCorridor.Connect(new(14, 28), southWest, new(14, 1), backLocked: false);
         westCorridor.Connect(new(1, 15), westEnd, new(28, 15), locked: false);
         westCorridor.Spawn(
-            Monster(98).At(23, 13).OnDeath(r => r.Spawn(Monster(63).At(10, 18), Monster(63).At(21, 19))),
+            Monster(98).At(23, 13),
             Monster(98).At(13, 11),
             Monster(98).At(11, 17).Bonus());
+        westCorridor.OnKills(1, r => r.Spawn(Monster(63).At(10, 18), Monster(63).At(21, 19)));
 
         var (_, bonusToWestEnd) = westEnd.Connect(new(14, 28), bonusRoom, new(14, 1), locked: false, backLocked: true);
         westEnd.Spawn(
@@ -107,10 +110,9 @@ public class TimeSpace6 : TimeSpaceScript
         westEnd.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         var (bonusToSouthWest, _) = bonusRoom.Connect(new(28, 15), southWest, new(1, 15), backLocked: false);
-        bonusRoom.Spawn(
-            Monster(10).At(12, 19).Bonus(),
-            Monster(10).At(10, 11).OnDeath(r => r.Spawn(
-                Monster(98).At(9, 14).OnDeath(r => r.Spawn(Monster(98).At(15, 8), Monster(10).At(19, 19))))));
+        bonusRoom.Spawn(Monster(10).At(12, 19).Bonus(), Monster(10).At(10, 11));
+        bonusRoom.OnKills(1, r => r.Spawn(Monster(98).At(9, 14)))
+            .OnKills(2, r => r.Spawn(Monster(98).At(15, 8), Monster(10).At(19, 19)));
         bonusRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ENEMIES_FOR_BONUS_TIME))
             .OnCleared(r => r
                 .Unlock(bonusToSouthWest, bonusToWestEnd)
@@ -120,15 +122,16 @@ public class TimeSpace6 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_BONUS_TIME_EARNED, 150 * r.ClockScale));
 
         southWest.Connect(new(28, 15), leverRoom, new(1, 15), locked: false);
-        southWest.Spawn(Monster(10).At(18, 16).OnDeath(r => r.Spawn(
-            Monster(55).At(8, 15),
-            Monster(55).At(10, 11),
-            Monster(55).At(13, 14),
-            Monster(55).At(13, 19),
-            Monster(55).At(14, 8),
-            Monster(55).At(18, 11),
-            Monster(55).At(20, 15),
-            Monster(55).At(23, 16))));
+        southWest.Spawn(Monster(10).At(18, 16));
+        southWest.OnKills(1, r => r.Spawn(
+                Monster(55).At(8, 15),
+                Monster(55).At(10, 11),
+                Monster(55).At(13, 14),
+                Monster(55).At(13, 19),
+                Monster(55).At(14, 8),
+                Monster(55).At(18, 11),
+                Monster(55).At(20, 15),
+                Monster(55).At(23, 16)));
         southWest.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
         var (leverToWay, _) = leverRoom.Connect(new(28, 15), way, new(1, 14), backLocked: false);
@@ -137,9 +140,8 @@ public class TimeSpace6 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(-60))
                 .OpenDoor(leverToWay)
                 .Say(LanguageKey.TIMESPACE_LEVER_TOO_DANGEROUS));
-        leverRoom.Spawn(
-            Monster(27).At(10, 20),
-            Monster(27).At(10, 11).OnDeath(r => r.Spawn(Monster(0).At(18, 16))));
+        leverRoom.Spawn(Monster(27).At(10, 20), Monster(27).At(10, 11));
+        leverRoom.OnKills(1, r => r.Spawn(Monster(0).At(18, 16)));
         leverRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_LEVER_TOO_DANGEROUS));
 
         way.Connect(new(28, 15), southEast, new(1, 14), locked: false);
@@ -147,20 +149,21 @@ public class TimeSpace6 : TimeSpaceScript
         way.Lever(new(15, 15))
             .OnUse(r => r
                 .Dialog(6028)
-                .Spawn(Monster(33).At(16, 10).Talk(6028).OnDeath(r => r.Spawn(
-                    Monster(27).At(11, 17).OnDeath(r => r.Spawn(
-                        Monster(55).At(21, 18).OnDeath(r => r.Spawn(
-                            Monster(55).At(12, 9).OnDeath(r => r.Spawn(Monster(27).At(16, 19))))))))))
+                .Spawn(Monster(33).At(16, 10).Talk(6028))
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES));
+        way.OnKills(1, r => r.Spawn(Monster(27).At(11, 17)))
+            .OnKills(2, r => r.Spawn(Monster(55).At(21, 18)))
+            .OnKills(3, r => r.Spawn(Monster(55).At(12, 9)))
+            .OnKills(4, r => r.Spawn(Monster(27).At(16, 19)));
         way.OnEnter(r => r.Dialog(6028).Say(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT))
             .OnCleared(r => r
                 .OpenDoor(exit)
                 .Dialog(6029));
 
-        southEast.Spawn(
-            Monster(101).At(12, 17).OnDeath(r => r.Spawn(
-                Monster(130).At(13, 16).OnDeath(r => r.Spawn(Monster(101).At(20, 16))),
-                Monster(130).At(16, 14).OnDeath(r => r.Spawn(Monster(101).At(18, 10))))));
+        southEast.Spawn(Monster(101).At(12, 17));
+        southEast.OnKills(1, r => r.Spawn(Monster(130).At(13, 16), Monster(130).At(16, 14)))
+            .OnKills(2, r => r.Spawn(Monster(101).At(18, 10)))
+            .OnKills(3, r => r.Spawn(Monster(101).At(20, 16)));
         southEast.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
     }
 }

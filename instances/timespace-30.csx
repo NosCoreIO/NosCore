@@ -59,16 +59,22 @@ public class TimeSpace30 : TimeSpaceScript
         room2.OnEnter(r => r.SayToRoom(Game18NConstString.NewGoal).Dialog(6137));
 
         room3.Spawn(
-            Monster(67).At(20, 14).OnDeath(r => r.Spawn(Monster(67).At(9, 11))),
-            Monster(67).At(17, 17).Bonus().OnDeath(r => r.Spawn(Monster(67).At(11, 22))),
+            Monster(67).At(20, 14),
+            Monster(67).At(17, 17).Bonus(),
             Monster(67).At(15, 12).Bonus(),
-            Monster(67).At(6, 15).OnDeath(r => r.Spawn(Monster(67).At(20, 10))));
+            Monster(67).At(6, 15));
+        room3.OnKills(1, r => r.Spawn(Monster(67).At(9, 11)))
+            .OnKills(2, r => r.Spawn(Monster(67).At(11, 22)))
+            .OnKills(3, r => r.Spawn(Monster(67).At(20, 10)));
 
         room4.Spawn(
-            Monster(138).At(20, 10).OnDeath(r => r
-                .Spawn(Monster(67).At(12, 15).OnDeath(r => r.Spawn(Monster(138).At(15, 20), Monster(138).At(19, 16))))),
-            Monster(67).At(15, 14).OnDeath(r => r.Spawn(Monster(138).At(22, 14).Bonus())),
-            Monster(138).At(12, 11).OnDeath(r => r.Spawn(Monster(138).At(5, 17))));
+            Monster(138).At(20, 10),
+            Monster(67).At(15, 14),
+            Monster(138).At(12, 11));
+        room4.OnKills(1, r => r.Spawn(Monster(138).At(22, 14).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(138).At(5, 17)))
+            .OnKills(3, r => r.Spawn(Monster(67).At(12, 15)))
+            .OnKills(4, r => r.Spawn(Monster(138).At(15, 20), Monster(138).At(19, 16)));
 
         room5.Spawn(
             Monster(17).At(25, 12),
@@ -80,12 +86,14 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(82).At(12, 14));
 
         room6.Spawn(
-            Monster(67).At(16, 21).OnDeath(r => r
-                .Spawn(Monster(82).At(18, 15).OnDeath(r => r.Spawn(Monster(82).At(17, 9), Monster(82).At(18, 11))))),
-            Monster(67).At(14, 18).OnDeath(r => r
-                .Spawn(Monster(82).At(18, 18).Bonus(), Monster(82).At(18, 21))),
+            Monster(67).At(16, 21),
+            Monster(67).At(14, 18),
             Monster(67).At(14, 11).Bonus(),
-            Monster(67).At(10, 14).OnDeath(r => r.Spawn(Monster(82).At(17, 23))));
+            Monster(67).At(10, 14));
+        room6.OnKills(1, r => r.Spawn(Monster(82).At(17, 23)))
+            .OnKills(2, r => r.Spawn(Monster(82).At(18, 18).Bonus(), Monster(82).At(18, 21)))
+            .OnKills(4, r => r.Spawn(Monster(82).At(18, 15)))
+            .OnKills(5, r => r.Spawn(Monster(82).At(17, 9), Monster(82).At(18, 11)));
         room6.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room6ToRoom5)
@@ -98,24 +106,27 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(138).At(24, 17).Bonus(),
             Monster(82).At(13, 10).Bonus(),
             Monster(82).At(13, 4),
-            Monster(138).At(13, 9).Bonus().OnDeath(r => r
-                .Spawn(Monster(138).At(12, 10).OnDeath(r => r.Spawn(Monster(82).At(17, 16))))));
+            Monster(138).At(13, 9).Bonus());
+        room7.OnKills(2, r => r.Spawn(Monster(138).At(12, 10)))
+            .OnKills(3, r => r.Spawn(Monster(82).At(17, 16)));
 
         room8.Spawn(
             Monster(17).At(23, 16).Bonus(),
-            Monster(17).At(25, 12).OnDeath(r => r
-                .Spawn(
-                    Monster(67).At(20, 17).OnDeath(r => r
-                        .Spawn(Monster(138).At(18, 12).OnDeath(r => r.Spawn(Monster(138).At(8, 12).Bonus())))),
-                    Monster(67).At(12, 18))),
-            Monster(17).At(7, 16).OnDeath(r => r
-                .Spawn(Monster(67).At(16, 17).OnDeath(r => r.Spawn(Monster(138).At(13, 10))))));
+            Monster(17).At(25, 12),
+            Monster(17).At(7, 16));
+        room8.OnKills(1, r => r.Spawn(Monster(67).At(20, 17)))
+            .OnKills(2, r => r.Spawn(Monster(67).At(12, 18), Monster(67).At(16, 17)))
+            .OnKills(4, r => r.Spawn(Monster(138).At(18, 12)))
+            .OnKills(5, r => r.Spawn(Monster(138).At(13, 10)))
+            .OnKills(6, r => r.Spawn(Monster(138).At(8, 12).Bonus()));
 
         room9.Spawn(
             Monster(67).At(16, 21),
-            Monster(67).At(14, 18).Bonus().OnDeath(r => r
-                .Spawn(Monster(60).At(21, 12), Monster(60).At(10, 12).Bonus())),
-            Monster(67).At(7, 15).OnDeath(r => r.Spawn(Monster(60).At(21, 17))));
+            Monster(67).At(14, 18).Bonus(),
+            Monster(67).At(7, 15));
+        room9.OnKills(1, r => r.Spawn(Monster(60).At(21, 17)))
+            .OnKills(2, r => r.Spawn(Monster(60).At(21, 12)))
+            .OnKills(3, r => r.Spawn(Monster(60).At(10, 12).Bonus()));
 
         room10.Spawn(
             Monster(17).At(25, 16),
@@ -128,14 +139,8 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(137).At(13, 21));
 
         room11.Spawn(
-            Monster(67).At(19, 14).OnDeath(r => r
-                .Spawn(
-                    Monster(67).At(16, 23),
-                    Monster(67).At(18, 20).OnDeath(r => r.Spawn(Monster(60).At(23, 16))))),
-            Monster(67).At(18, 8).OnDeath(r => r
-                .Spawn(
-                    Monster(143).At(12, 12).OnDeath(r => r
-                        .Spawn(Monster(143).At(11, 14).OnDeath(r => r.Spawn(Monster(60).At(23, 13))))))),
+            Monster(67).At(19, 14),
+            Monster(67).At(18, 8),
             Monster(23).At(16, 12),
             Monster(23).At(15, 16).Bonus(),
             Monster(67).At(15, 5),
@@ -145,6 +150,11 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(23).At(9, 7).Bonus(),
             Monster(23).At(6, 23),
             Monster(23).At(23, 10));
+        room11.OnKills(1, r => r.Spawn(Monster(67).At(16, 23), Monster(67).At(18, 20)))
+            .OnKills(3, r => r.Spawn(Monster(143).At(12, 12)))
+            .OnKills(4, r => r.Spawn(Monster(143).At(11, 14)))
+            .OnKills(5, r => r.Spawn(Monster(60).At(23, 13)))
+            .OnKills(6, r => r.Spawn(Monster(60).At(23, 16)));
         room11.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(room11ToRoom10)
@@ -163,12 +173,12 @@ public class TimeSpace30 : TimeSpaceScript
             Monster(142).At(15, 17).Bonus(),
             Monster(142).At(14, 20),
             Monster(142).At(14, 12),
-            Monster(142).At(13, 10).OnDeath(r => r
-                .Spawn(
-                    Monster(67).At(9, 12).OnDeath(r => r
-                        .Spawn(Monster(60).At(16, 22).Bonus().OnDeath(r => r.Spawn(Monster(60).At(19, 8))))),
-                    Monster(67).At(9, 15).OnDeath(r => r.Spawn(Monster(60).At(22, 12))),
-                    Monster(67).At(9, 19).OnDeath(r => r.Spawn(Monster(60).At(22, 17))))));
+            Monster(142).At(13, 10));
+        room13.OnKills(3, r => r.Spawn(Monster(67).At(9, 12), Monster(67).At(9, 15), Monster(67).At(9, 19)))
+            .OnKills(5, r => r.Spawn(Monster(60).At(16, 22).Bonus()))
+            .OnKills(6, r => r.Spawn(Monster(60).At(22, 17)))
+            .OnKills(7, r => r.Spawn(Monster(60).At(22, 12)))
+            .OnKills(8, r => r.Spawn(Monster(60).At(19, 8)));
 
         room14.KeyAt(new(15, 15), 1057).OnUse(r => r
             .Unlock(room14ToRoom13)

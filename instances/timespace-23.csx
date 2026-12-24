@@ -210,9 +210,7 @@ public class TimeSpace23 : TimeSpaceScript
                 .Spawn(
                     Monster(121).At(10, 13),
                     Monster(121).At(10, 5),
-                    Monster(121).At(8, 9).OnDeath(r => r.Spawn(
-                        Monster(121).At(7, 6).OnDeath(r => r.Spawn(Monster(121).At(8, 16), Monster(121).At(10, 8))),
-                        Monster(121).At(10, 2))),
+                    Monster(121).At(8, 9),
                     Monster(121).At(8, 0),
                     Monster(121).At(7, 14),
                     Monster(121).At(7, 4),
@@ -220,6 +218,8 @@ public class TimeSpace23 : TimeSpaceScript
                     Monster(121).At(5, 7),
                     Monster(121).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES));
+        sculptureHall.OnKills(1, r => r.Spawn(Monster(121).At(7, 6), Monster(121).At(10, 2)))
+            .OnKills(2, r => r.Spawn(Monster(121).At(8, 16), Monster(121).At(10, 8)));
 
         mine14.Connect(new(17, 9), mine15, new(0, 9), locked: false);
         mine14.OnEnter(r => r.Say(LanguageKey.TIMESPACE_LONG_WAY_AHEAD));
@@ -253,18 +253,18 @@ public class TimeSpace23 : TimeSpaceScript
         lastStand.OnEnter(r => r.Dialog(6206))
             .OnDialogClosed(6206, r => r
                 .Spawn(
-                    Monster(115).At(7, 14).OnDeath(r => r.Spawn(Monster(115).At(7, 3))),
+                    Monster(115).At(7, 14),
                     Monster(115).At(6, 11),
-                    Monster(115).At(3, 8).OnDeath(r => r.Spawn(
-                        Monster(115).At(8, 2).OnDeath(r => r.Spawn(
-                            Monster(121).At(9, 11),
-                            Monster(118).At(9, 15).OnDeath(r => r.Spawn(
-                                Monster(121).At(8, 5),
-                                Monster(118).At(8, 8).OnDeath(r => r.Spawn(Monster(121).At(5, 9))))))))))
+                    Monster(115).At(3, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(way)
                 .Dialog(6207));
+        lastStand.OnKills(2, r => r.Spawn(Monster(115).At(7, 3)))
+            .OnKills(3, r => r.Spawn(Monster(115).At(8, 2)))
+            .OnKills(5, r => r.Spawn(Monster(121).At(9, 11), Monster(118).At(9, 15)))
+            .OnKills(7, r => r.Spawn(Monster(121).At(8, 5), Monster(118).At(8, 8)))
+            .OnKills(8, r => r.Spawn(Monster(121).At(5, 9)));
 
         mine30.Connect(new(8, 17), mine31, new(8, 0), locked: false);
 

@@ -33,9 +33,11 @@ public class TimeSpace25 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         room2.Spawn(
-            Monster(118).At(14, 10).OnDeath(r => r.Spawn(Monster(118).At(13, 19))),
+            Monster(118).At(14, 10),
             Monster(115).At(11, 22),
-            Monster(115).At(9, 15).Bonus().OnDeath(r => r.Spawn(Monster(118).At(14, 15))));
+            Monster(115).At(9, 15).Bonus());
+        room2.OnKills(1, r => r.Spawn(Monster(118).At(13, 19)))
+            .OnKills(2, r => r.Spawn(Monster(118).At(14, 15)));
         room2.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_KOVOLTS))
             .OnCleared(r => r
                 .Unlock(room2ToRoom3)
@@ -43,14 +45,10 @@ public class TimeSpace25 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
-        room3.Spawn(
-            Monster(118).At(15, 18).OnDeath(r => r
-                .Spawn(
-                    Monster(118).At(12, 12).OnDeath(r => r
-                        .Spawn(
-                            Monster(121).At(8, 14).Bonus(),
-                            Monster(121).At(13, 15).OnDeath(r => r.Spawn(Monster(121).At(9, 10), Monster(121).At(13, 10))))))),
-            Monster(118).At(15, 13));
+        room3.Spawn(Monster(118).At(15, 18), Monster(118).At(15, 13));
+        room3.OnKills(1, r => r.Spawn(Monster(118).At(12, 12)))
+            .OnKills(3, r => r.Spawn(Monster(121).At(8, 14).Bonus(), Monster(121).At(13, 15)))
+            .OnKills(4, r => r.Spawn(Monster(121).At(9, 10), Monster(121).At(13, 10)));
         room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_KOVOLTS))
             .OnCleared(r => r
                 .Unlock(room3ToRoom4)
@@ -58,15 +56,13 @@ public class TimeSpace25 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
-        room4.Spawn(
-            Monster(118).At(12, 16).Bonus().OnDeath(r => r.Spawn(Monster(121).At(14, 18))),
-            Monster(118).At(11, 18).OnDeath(r => r
-                .Spawn(
-                    Monster(118).At(9, 15).OnDeath(r => r
-                        .Spawn(
-                            Monster(121).At(8, 9).Bonus().OnDeath(r => r
-                                .Spawn(Monster(121).At(9, 14).OnDeath(r => r.Spawn(Monster(118).At(14, 16).Bonus())))),
-                            Monster(121).At(14, 13).OnDeath(r => r.Spawn(Monster(121).At(16, 12))))))));
+        room4.Spawn(Monster(118).At(12, 16).Bonus(), Monster(118).At(11, 18));
+        room4.OnKills(1, r => r.Spawn(Monster(118).At(9, 15)))
+            .OnKills(2, r => r.Spawn(Monster(121).At(14, 18)))
+            .OnKills(4, r => r.Spawn(Monster(121).At(8, 9).Bonus(), Monster(121).At(14, 13)))
+            .OnKills(5, r => r.Spawn(Monster(121).At(16, 12)))
+            .OnKills(6, r => r.Spawn(Monster(121).At(9, 14)))
+            .OnKills(7, r => r.Spawn(Monster(118).At(14, 16).Bonus()));
         room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_KOVOLTS))
             .OnCleared(r => r
                 .Unlock(room4ToRoom5)
@@ -76,14 +72,11 @@ public class TimeSpace25 : TimeSpaceScript
 
         room5.Spawn(
             Monster(118).At(17, 10).Bonus(),
-            Monster(118).At(16, 12).OnDeath(r => r
-                .Spawn(
-                    Monster(115).At(10, 17),
-                    Monster(118).At(12, 15).OnDeath(r => r
-                        .Spawn(
-                            Monster(115).At(13, 17).OnDeath(r => r.Spawn(Monster(115).At(14, 17))),
-                            Monster(115).At(16, 15))))),
+            Monster(118).At(16, 12),
             Monster(118).At(10, 11));
+        room5.OnKills(2, r => r.Spawn(Monster(115).At(10, 17), Monster(118).At(12, 15)))
+            .OnKills(4, r => r.Spawn(Monster(115).At(13, 17), Monster(115).At(16, 15)))
+            .OnKills(5, r => r.Spawn(Monster(115).At(14, 17)));
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_FIGHT_KOVOLTS))
             .OnCleared(r => r
                 .Unlock(room5ToRoom6)

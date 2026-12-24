@@ -57,8 +57,10 @@ public class TimeSpace9 : TimeSpaceScript
         hall.Spawn(Monster(105).At(15, 10), Monster(108).At(9, 9), Monster(108).At(1, 8));
         // ...
         eastHall.Spawn(
-            Monster(105).At(7, 7).OnDeath(r => r.Spawn(Monster(105).At(14, 9))),
-            Monster(105).At(3, 9).OnDeath(r => r.Spawn(Monster(108).At(10, 9).Bonus(), Monster(108).At(12, 8))));
+            Monster(105).At(7, 7),
+            Monster(105).At(3, 9));
+        eastHall.OnKills(1, r => r.Spawn(Monster(105).At(14, 9)))
+            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9).Bonus(), Monster(108).At(12, 8)));
     }
 }
 
@@ -134,7 +136,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Bonus()` | Flashes while alive and counts towards the combo |
 | `Talk(dialog)` | Clicking it opens that NPC dialog and it can't be attacked, until the room's own `Dialog(dialog)` is closed |
 | `Says(line)` | A client line it speaks over its head as it appears; NPCs take it too |
-| `OnDeath(step)` | When this monster falls |
+| `OnDeath(step)` | When this monster falls. A room's next monsters come by its count of kills instead: `OnKills` |
 | `OnHit(step)` | On each hit it survives |
 | `OnFirstHit(step)` | Once, on the first hit it survives |
 | `OnFirstKill(step)` | Once, as it first fells a player, one of their mates or an NPC |

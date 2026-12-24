@@ -59,8 +59,20 @@ namespace NosCore.Instances.Tests
 
         public List<MonsterSpawn> Summoned { get; } = [];
 
+        private readonly List<int> _summonedIn = [];
+
+        // The monster falls the way a run reports it: the room's count goes up, then its own step runs.
+        public void Fall(IInstanceScript script, int summoned)
+        {
+            var room = _summonedIn[summoned];
+            Kills[room] = Kills.GetValueOrDefault(room) + 1;
+            script.OnMonsterKilled(this, room, Summoned[summoned].VNum);
+            Summoned[summoned].OnDeath?.Invoke(this);
+        }
+
         public void Summon(int room, params MonsterSpawn[] monsters)
         {
+            _summonedIn.AddRange(monsters.Select(_ => room));
             Summoned.AddRange(monsters);
             Calls.Add($"summon({room},{string.Join(",", monsters.Select(m => m.VNum))})");
         }

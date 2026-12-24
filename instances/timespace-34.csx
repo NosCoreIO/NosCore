@@ -47,28 +47,25 @@ public class TimeSpace34 : TimeSpaceScript
 
         var (_, boxRoomWest) = northWing.Connect(new(28, 15), boxRoom, new(1, 15), locked: false, backLocked: true);
         northWing.Spawn(
-            Monster(144).At(21, 13).OnDeath(r => r.Spawn(
-                Monster(82).At(15, 9).Bonus(),
-                Monster(144).At(15, 18).OnDeath(r => r.Spawn(
-                    Monster(82).At(13, 12))))),
+            Monster(144).At(21, 13),
             Monster(82).At(16, 23),
-            Monster(144).At(17, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(82).At(9, 17))));
+            Monster(144).At(17, 9).Bonus());
+        northWing.OnKills(2, r => r.Spawn(Monster(82).At(15, 9).Bonus(), Monster(144).At(15, 18)))
+            .OnKills(3, r => r.Spawn(Monster(82).At(13, 12)))
+            .OnKills(4, r => r.Spawn(Monster(82).At(9, 17)));
 
         var (boxRoomEast, _) = boxRoom.Connect(new(28, 15), northPassage, new(1, 15), backLocked: false);
         var (boxRoomSouth, _) = boxRoom.Connect(new(14, 28), westCentre, new(14, 1), backLocked: false);
         boxRoom.Spawn(
-            Monster(59).At(20, 15).Bonus().OnDeath(r => r.Spawn(
-                Monster(67).At(5, 14).OnDeath(r => r.Spawn(
-                    Monster(144).At(11, 12).OnDeath(r => r.Spawn(
-                        Monster(144).At(15, 8).Bonus())),
-                    Monster(144).At(14, 17).OnDeath(r => r.Spawn(
-                        Monster(144).At(20, 13).Bonus())))),
-                Monster(67).At(17, 14).Bonus())),
+            Monster(59).At(20, 15).Bonus(),
             Monster(59).At(18, 11).Bonus(),
             Monster(59).At(11, 18).Bonus(),
-            Monster(59).At(11, 8).Bonus().OnDeath(r => r.Spawn(
-                Monster(67).At(20, 20).Bonus())));
+            Monster(59).At(11, 8).Bonus());
+        boxRoom.OnKills(2, r => r.Spawn(Monster(67).At(20, 20).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(67).At(5, 14), Monster(67).At(17, 14).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(144).At(11, 12), Monster(144).At(14, 17)))
+            .OnKills(6, r => r.Spawn(Monster(144).At(20, 13).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(144).At(15, 8).Bonus()));
         boxRoom.Spawn(Item(1001).At(7, 19), Item(1001).At(6, 18));
         boxRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
@@ -95,15 +92,13 @@ public class TimeSpace34 : TimeSpaceScript
         northCorner.Spawn(
             Monster(22).At(17, 14).Bonus(),
             Monster(22).At(16, 14),
-            Monster(143).At(12, 19).OnDeath(r => r.Spawn(
-                Monster(139).At(10, 18).OnDeath(r => r.Spawn(
-                    Monster(139).At(14, 8),
-                    Monster(139).At(22, 11).Bonus())),
-                Monster(143).At(16, 12))),
-            Monster(22).At(13, 14).Bonus().OnDeath(r => r.Spawn(
-                Monster(139).At(19, 18))),
+            Monster(143).At(12, 19),
+            Monster(22).At(13, 14).Bonus(),
             Monster(22).At(12, 14),
             Monster(143).At(7, 13));
+        northCorner.OnKills(2, r => r.Spawn(Monster(139).At(10, 18), Monster(143).At(16, 12)))
+            .OnKills(4, r => r.Spawn(Monster(139).At(19, 18)))
+            .OnKills(5, r => r.Spawn(Monster(139).At(14, 8), Monster(139).At(22, 11).Bonus()));
         northCorner.Spawn(Item(1042).At(20, 6));
         northCorner.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED))
             .OnCleared(r => r
@@ -117,19 +112,16 @@ public class TimeSpace34 : TimeSpaceScript
         bonusRoom.Connect(new(1, 15), centre, new(28, 15), backLocked: false);
         bonusRoom.Spawn(
             Monster(142).At(21, 20),
-            Monster(142).At(19, 11).OnDeath(r => r.Spawn(
-                Monster(60).At(23, 19).OnDeath(r => r.Spawn(
-                    Monster(60).At(12, 8).Bonus())))),
-            Monster(142).At(12, 22).OnDeath(r => r.Spawn(
-                Monster(60).At(11, 17).OnDeath(r => r.Spawn(
-                    Monster(83).At(8, 15),
-                    Monster(83).At(16, 19).OnDeath(r => r.Spawn(
-                        Monster(83).At(22, 14))))),
-                Monster(60).At(13, 14))),
+            Monster(142).At(19, 11),
+            Monster(142).At(12, 22),
             Monster(142).At(9, 11).Bonus(),
-            Monster(142).At(4, 17).OnDeath(r => r.Spawn(
-                Monster(83).At(16, 9).Bonus(),
-                Monster(73).At(16, 14))));
+            Monster(142).At(4, 17));
+        bonusRoom.OnKills(2, r => r.Spawn(Monster(60).At(23, 19)))
+            .OnKills(3, r => r.Spawn(Monster(60).At(12, 8).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(60).At(11, 17), Monster(60).At(13, 14)))
+            .OnKills(7, r => r.Spawn(Monster(83).At(8, 15), Monster(83).At(16, 19)))
+            .OnKills(8, r => r.Spawn(Monster(83).At(22, 14)))
+            .OnKills(9, r => r.Spawn(Monster(83).At(16, 9).Bonus(), Monster(73).At(16, 14)));
         bonusRoom.Spawn(Item(1001).At(21, 22));
         bonusRoom.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS)
@@ -166,17 +158,15 @@ public class TimeSpace34 : TimeSpaceScript
             demonRoom.Portal(new(1, 15), westWing, new(28, 15))
         };
         demonRoom.Spawn(
-            Monster(60).At(15, 23).OnDeath(r => r.Spawn(
-                Monster(60).At(23, 17).OnDeath(r => r.Spawn(
-                    Monster(60).At(22, 13).Bonus().OnDeath(r => r.Spawn(
-                        Monster(84).At(11, 9).Bonus(),
-                        Monster(84).At(16, 5).OnDeath(r => r.Spawn(
-                            Monster(103).At(19, 18).Bonus().OnDeath(r => r.Spawn(
-                                Monster(103).At(10, 17).Bonus(),
-                                Monster(73).At(16, 13))))))))))),
-            Monster(60).At(4, 16).OnDeath(r => r.Spawn(
-                Monster(84).At(17, 10))),
+            Monster(60).At(15, 23),
+            Monster(60).At(4, 16),
             Monster(60).At(4, 12).Bonus());
+        demonRoom.OnKills(1, r => r.Spawn(Monster(60).At(23, 17)))
+            .OnKills(2, r => r.Spawn(Monster(60).At(22, 13).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(84).At(11, 9).Bonus(), Monster(84).At(16, 5)))
+            .OnKills(5, r => r.Spawn(Monster(84).At(17, 10)))
+            .OnKills(7, r => r.Spawn(Monster(103).At(19, 18).Bonus()))
+            .OnKills(9, r => r.Spawn(Monster(103).At(10, 17).Bonus(), Monster(73).At(16, 13)));
         demonRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT))
             .OnCleared(r => r
                 .OpenDoor(demonRoomDoors)
@@ -185,12 +175,12 @@ public class TimeSpace34 : TimeSpaceScript
         westWing.Portal(new(28, 15), demonRoom, new(1, 15), locked: false);
         var (_, leverRoomNorth) = westWing.Connect(new(14, 28), leverRoom, new(14, 1), locked: false, backLocked: true);
         westWing.Spawn(
-            Monster(144).At(21, 10).OnDeath(r => r.Spawn(
-                Monster(144).At(12, 18).OnDeath(r => r.Spawn(
-                    Monster(144).At(17, 14))))),
-            Monster(144).At(19, 18).Bonus().OnDeath(r => r.Spawn(
-                Monster(144).At(5, 15).Bonus())),
+            Monster(144).At(21, 10),
+            Monster(144).At(19, 18).Bonus(),
             Monster(144).At(12, 9).Bonus());
+        westWing.OnKills(1, r => r.Spawn(Monster(144).At(12, 18)))
+            .OnKills(2, r => r.Spawn(Monster(144).At(5, 15).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(144).At(17, 14)));
 
         var (leverRoomEast, _) = leverRoom.Connect(new(28, 15), impRoom, new(1, 15), backLocked: false);
         leverRoom.Spawn(
@@ -230,53 +220,50 @@ public class TimeSpace34 : TimeSpaceScript
 
         mimicRoom.Connect(new(29, 15), timeRoom, new(1, 15), locked: false, backLocked: true);
         mimicRoom.Spawn(
-            Monster(142).At(18, 18).Bonus().OnDeath(r => r.Spawn(
-                Monster(82).At(13, 18))),
-            Monster(142).At(20, 14).Bonus().OnDeath(r => r.Spawn(
-                Monster(82).At(12, 13).Bonus(),
-                Monster(82).At(14, 7).Bonus().OnDeath(r => r.Spawn(
-                    Monster(82).At(7, 19))))),
+            Monster(142).At(18, 18).Bonus(),
+            Monster(142).At(20, 14).Bonus(),
             Monster(142).At(15, 12));
+        mimicRoom.OnKills(1, r => r.Spawn(Monster(82).At(12, 13).Bonus(), Monster(82).At(14, 7).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(82).At(13, 18)))
+            .OnKills(4, r => r.Spawn(Monster(82).At(7, 19)));
 
         var (timeRoomNorth, _) = timeRoom.Connect(new(15, 1), eastWing, new(14, 28), backLocked: false);
         timeRoom.Spawn(
             Monster(83).At(21, 9).Bonus(),
-            Monster(139).At(11, 19).OnDeath(r => r.Spawn(
-                Monster(139).At(19, 17).Bonus())),
+            Monster(139).At(11, 19),
             Monster(144).At(10, 14).Bonus(),
-            Monster(83).At(8, 11).OnDeath(r => r.Spawn(
-                Monster(144).At(15, 11).OnDeath(r => r.Spawn(
-                    Monster(83).At(14, 7).Bonus())))));
+            Monster(83).At(8, 11));
+        timeRoom.OnKills(1, r => r.Spawn(Monster(144).At(15, 11)))
+            .OnKills(2, r => r.Spawn(Monster(139).At(19, 17).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(83).At(14, 7).Bonus()));
         timeRoom.Spawn(Item(1042).At(20, 21));
         timeRoom.OnEnter(r => r
             .OpenDoor(timeRoomNorth)
             .Say(LanguageKey.TIMESPACE_TIME_ROOM_TWO_MINUTES));
 
         eastWing.Spawn(
-            Monster(144).At(21, 15).OnDeath(r => r.Spawn(
-                Monster(73).At(15, 12).OnDeath(r => r.Spawn(
-                    Monster(73).At(10, 15).Bonus())),
-                Monster(73).At(18, 10).Bonus())),
+            Monster(144).At(21, 15),
             Monster(144).At(21, 17),
             Monster(144).At(15, 18),
             Monster(144).At(14, 7).Bonus());
+        eastWing.OnKills(3, r => r.Spawn(Monster(73).At(15, 12), Monster(73).At(18, 10).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(73).At(10, 15).Bonus()));
 
         centre.Connect(new(1, 15), westCentre, new(28, 15), locked: false);
         centre.Spawn(
             Monster(144).At(19, 13),
-            Monster(144).At(17, 24).Bonus().OnDeath(r => r.Spawn(
-                Monster(144).At(11, 17).Bonus().OnDeath(r => r.Spawn(
-                    Monster(144).At(19, 7).Bonus())))),
+            Monster(144).At(17, 24).Bonus(),
             Monster(144).At(10, 12));
+        centre.OnKills(2, r => r.Spawn(Monster(144).At(11, 17).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(144).At(19, 7).Bonus()));
 
         westCentre.Portal(new(14, 28), demonRoom, new(14, 1), locked: false);
         westCentre.Spawn(
             Monster(138).At(18, 13),
-            Monster(144).At(18, 8).Bonus().OnDeath(r => r.Spawn(
-                Monster(144).At(13, 20).Bonus())),
-            Monster(138).At(14, 9).Bonus().OnDeath(r => r.Spawn(
-                Monster(144).At(10, 15).Bonus(),
-                Monster(138).At(16, 18))));
+            Monster(144).At(18, 8).Bonus(),
+            Monster(138).At(14, 9).Bonus());
+        westCentre.OnKills(2, r => r.Spawn(Monster(144).At(13, 20).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(144).At(10, 15).Bonus(), Monster(138).At(16, 18)));
     }
 }
 

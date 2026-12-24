@@ -31,12 +31,10 @@ public class TimeSpace5 : TimeSpaceScript
 
         room2.OnEnter(r => r.Dialog(6020));
 
-        room3.Spawn(
-            Monster(129).At(10, 17),
-            Monster(129).At(10, 12).OnDeath(r => r
-                .Spawn(
-                    Monster(129).At(14, 9).Bonus().OnDeath(r => r
-                        .Spawn(Monster(55).At(20, 14).OnDeath(r => r.Spawn(Monster(55).At(13, 13))))))));
+        room3.Spawn(Monster(129).At(10, 17), Monster(129).At(10, 12));
+        room3.OnKills(1, r => r.Spawn(Monster(129).At(14, 9).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(55).At(20, 14)))
+            .OnKills(4, r => r.Spawn(Monster(55).At(13, 13)));
         room3.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(room3ToRoom4)
@@ -46,9 +44,8 @@ public class TimeSpace5 : TimeSpaceScript
         room4.Spawn(Npc(336).At(9, 14));
         room4.OnEnter(r => r.Dialog(6021));
 
-        room5.Spawn(
-            Monster(55).At(13, 21).OnDeath(r => r.Spawn(Monster(55).At(13, 16), Monster(55).At(18, 20))),
-            Monster(270).At(17, 16).FallsAt(50).Bonus());
+        room5.Spawn(Monster(55).At(13, 21), Monster(270).At(17, 16).FallsAt(50).Bonus());
+        room5.OnKills(1, r => r.Spawn(Monster(55).At(13, 16), Monster(55).At(18, 20)));
         room5.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPROACHING))
             .OnCleared(r => r
                 .OpenDoor(room5ToRoom6)
@@ -60,13 +57,14 @@ public class TimeSpace5 : TimeSpaceScript
             .OnDialogClosed(6024, r => r
                 .Spawn(
                     Monster(55).At(22, 22),
-                    Monster(55).At(20, 14).OnDeath(r => r.Spawn(Monster(55).At(19, 19))),
+                    Monster(55).At(20, 14),
                     Monster(270).At(17, 14).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_BOSS_APPEARED))
             .OnCleared(r => r
                 .OpenDoor(room6Exit)
                 .AddTime(TimeSpan.FromSeconds(30))
                 .Dialog(6025));
+        room6.OnKills(1, r => r.Spawn(Monster(55).At(19, 19)));
     }
 }
 

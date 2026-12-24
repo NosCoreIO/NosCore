@@ -51,17 +51,15 @@ public class TimeSpace75 : TimeSpaceScript
         firstFight.OnEnter(r => r.Dialog(7149))
             .OnDialogClosed(7149, r => r
                 .Spawn(
-                    Monster(485).At(54, 47).OnDeath(r => r.Spawn(
-                        Monster(477).At(48, 45),
-                        Monster(477).At(42, 54).OnDeath(r => r.Spawn(
-                            Monster(485).At(46, 34),
-                            Monster(485).At(44, 36))))),
+                    Monster(485).At(54, 47),
                     Monster(485).At(47, 46),
                     Monster(477).At(44, 28).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
+        firstFight.OnKills(2, r => r.Spawn(Monster(477).At(48, 45), Monster(477).At(42, 54)))
+            .OnKills(4, r => r.Spawn(Monster(485).At(46, 34), Monster(485).At(44, 36)));
 
         var secondFightDoors = new[]
         {
@@ -71,19 +69,13 @@ public class TimeSpace75 : TimeSpaceScript
         secondFight.Spawn(Npc(460).At(51, 53).Ally());
         secondFight.OnEnter(r => r.Dialog(7150))
             .OnDialogClosed(7150, r => r
-                .Spawn(
-                    Monster(477).At(53, 51).Bonus(),
-                    Monster(477).At(51, 48).OnDeath(r => r.Spawn(
-                        Monster(477).At(44, 31),
-                        Monster(477).At(51, 44).OnDeath(r => r.Spawn(
-                            Monster(485).At(45, 51),
-                            Monster(485).At(53, 42),
-                            Monster(485).At(51, 44))),
-                        Monster(477).At(54, 51))))
+                .Spawn(Monster(477).At(53, 51).Bonus(), Monster(477).At(51, 48))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
+        secondFight.OnKills(2, r => r.Spawn(Monster(477).At(44, 31), Monster(477).At(51, 44), Monster(477).At(54, 51)))
+            .OnKills(4, r => r.Spawn(Monster(485).At(45, 51), Monster(485).At(53, 42), Monster(485).At(51, 44)));
 
         var thirdFightDoors = new[]
         {
@@ -91,16 +83,13 @@ public class TimeSpace75 : TimeSpaceScript
             thirdFight.Portal(new(57, 59), secondFight, new(45, 34))
         };
         thirdFight.Spawn(Npc(460).At(51, 53).Ally());
+        thirdFight.OnKills(2, r => r.Spawn(Monster(477).At(58, 43), Monster(477).At(55, 52), Monster(477).At(53, 42)))
+            .OnKills(4, r => r.Spawn(Monster(477).At(58, 48), Monster(477).At(39, 35), Monster(477).At(48, 46)))
+            .OnKills(5, r => r.Spawn(Monster(485).At(49, 48).Count(2)));
         thirdFight.OnEnter(r => r.Dialog(7151))
             .OnDialogClosed(7151, r => r
                 .Spawn(
-                    Monster(477).At(53, 50).OnDeath(r => r.Spawn(
-                        Monster(477).At(58, 43),
-                        Monster(477).At(55, 52),
-                        Monster(477).At(53, 42).OnDeath(r => r.Spawn(
-                            Monster(477).At(58, 48),
-                            Monster(477).At(39, 35),
-                            Monster(477).At(48, 46).OnDeath(r => r.Spawn(Monster(485).At(49, 48).Count(2))))))),
+                    Monster(477).At(53, 50),
                     Monster(477).At(50, 46).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
@@ -113,13 +102,13 @@ public class TimeSpace75 : TimeSpaceScript
             fourthFight.Portal(new(57, 59), thirdFight, new(45, 34))
         };
         fourthFight.Spawn(Npc(464).At(52, 53).Ally(), Npc(460).At(51, 53).Ally());
+        fourthFight.OnKills(2, r => r.Spawn(Monster(485).At(54, 48)))
+            .OnKills(3, r => r.Spawn(Monster(485).At(48, 48).Count(2)))
+            .OnKills(4, r => r.Spawn(Monster(485).At(50, 49).Count(2)));
         fourthFight.OnEnter(r => r.Dialog(7152))
             .OnDialogClosed(7152, r => r
                 .Spawn(
-                    Monster(477).At(50, 45).OnDeath(r => r.Spawn(
-                        Monster(485).At(54, 48).OnDeath(r => r.Spawn(
-                            Monster(485).At(48, 48).OnDeath(r => r.Spawn(Monster(485).At(50, 49).Count(2))),
-                            Monster(485).At(48, 48))))),
+                    Monster(477).At(50, 45),
                     Monster(477).At(43, 33),
                     Monster(477).At(56, 46).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
@@ -138,18 +127,16 @@ public class TimeSpace75 : TimeSpaceScript
             .OnDialogClosed(7153, r => r
                 .Spawn(
                     Monster(477).At(54, 46).Bonus(),
-                    Monster(477).At(50, 46).OnDeath(r => r.Spawn(
-                        Monster(477).At(56, 49).OnDeath(r => r.Spawn(
-                            Monster(485).At(48, 34).OnDeath(r => r.Spawn(Monster(485).At(57, 55))),
-                            Monster(485).At(53, 43).OnDeath(r => r.Spawn(
-                                Monster(485).At(44, 38),
-                                Monster(485).At(46, 55),
-                                Monster(485).At(53, 50))))))),
+                    Monster(477).At(50, 46),
                     Monster(477).At(45, 50))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .OpenDoor(fifthFightDoors)
                 .Dialog(7154));
+        fifthFight.OnKills(2, r => r.Spawn(Monster(477).At(56, 49)))
+            .OnKills(4, r => r.Spawn(Monster(485).At(48, 34), Monster(485).At(53, 43)))
+            .OnKills(5, r => r.Spawn(Monster(485).At(44, 38), Monster(485).At(46, 55), Monster(485).At(53, 50)))
+            .OnKills(6, r => r.Spawn(Monster(485).At(57, 55)));
 
         var (_, lastRoomDoor) = crossing.Connect(new(45, 34), lastRoom, new(26, 34), locked: false, backLocked: true);
         crossing.Portal(new(57, 59), fifthFight, new(45, 34), locked: false);
@@ -161,22 +148,21 @@ public class TimeSpace75 : TimeSpaceScript
                 .Spawn(
                     Monster(477).At(29, 16),
                     Monster(477).At(23, 16),
-                    Monster(477).At(17, 14).Bonus().OnDeath(r => r.Spawn(
-                        Monster(485).At(13, 12).OnDeath(r => r.Spawn(
-                            Monster(485).At(30, 12),
-                            Monster(485).At(37, 13).OnDeath(r => r.Spawn(
-                                Monster(485).At(18, 20),
-                                Monster(485).At(24, 26),
-                                Monster(486).At(25, 12),
-                                Monster(485).At(27, 22),
-                                Monster(485).At(33, 25),
-                                Monster(485).At(36, 18))))),
-                        Monster(485).At(18, 11))))
+                    Monster(477).At(17, 14).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
                 .OpenDoor(exit)
                 .Dialog(7157));
+        lastRoom.OnKills(3, r => r.Spawn(Monster(485).At(13, 12), Monster(485).At(18, 11)))
+            .OnKills(5, r => r.Spawn(Monster(485).At(30, 12), Monster(485).At(37, 13)))
+            .OnKills(7, r => r.Spawn(
+                Monster(485).At(18, 20),
+                Monster(485).At(24, 26),
+                Monster(486).At(25, 12),
+                Monster(485).At(27, 22),
+                Monster(485).At(33, 25),
+                Monster(485).At(36, 18)));
         exit.OnReached(r => r.Dialog(7158));
     }
 }

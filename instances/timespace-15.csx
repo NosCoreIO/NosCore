@@ -181,9 +181,7 @@ public class TimeSpace15 : TimeSpaceScript
             .OnDialogClosed(6192, r => r
                 .Spawn(
                     Monster(108).At(16, 9),
-                    // 112 came as one of the miners this one had called fell; nothing ties it to a
-                    // scripted death, so it follows the caller's.
-                    Monster(111).At(10, 9).OnDeath(r => r.Spawn(Monster(112).At(8, 9))),
+                    Monster(111).At(10, 9),
                     Monster(105).At(10, 8).Bonus(),
                     Monster(111).At(9, 4),
                     Monster(111).At(6, 12),
@@ -191,8 +189,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
+                .Dismiss()
                 .OpenDoor(floor9ToFailedAttack, floor9ToFloor8)
                 .Say(Game18NConstString.QuickMissionComplete));
+        floor9.ClearedAfter(1, 112).OnKills(4, r => r.Spawn(Monster(112).At(8, 9)));
 
         failedAttack.Connect(new(17, 9), way, new(0, 9), locked: false);
         failedAttack.Spawn(Npc(320).At(12, 8), Npc(320).At(11, 10), Npc(111).At(10, 8), Npc(320).At(10, 6), Npc(320).At(9, 12), Npc(111).At(9, 8), Npc(337).At(8, 11), Npc(111).At(8, 9), Npc(111).At(8, 7), Npc(320).At(8, 5), Npc(111).At(7, 10), Npc(111).At(7, 8), Npc(320).At(6, 11), Npc(320).At(8, 6), Npc(320).At(5, 8));

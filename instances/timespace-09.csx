@@ -70,9 +70,9 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var (_, eastLeverToEastHall) = eastHall.Connect(new(17, 9), eastLever, new(0, 9), locked: false, backLocked: true);
-        eastHall.Spawn(
-            Monster(105).At(7, 7).Level(18).OnDeath(r => r.Spawn(Monster(105).At(14, 9).Level(18))),
-            Monster(105).At(3, 9).Level(18).OnDeath(r => r.Spawn(Monster(108).At(10, 9).Level(19).Bonus(), Monster(108).At(12, 8).Level(19))));
+        eastHall.Spawn(Monster(105).At(7, 7).Level(18), Monster(105).At(3, 9).Level(18));
+        eastHall.OnKills(1, r => r.Spawn(Monster(105).At(14, 9).Level(18)))
+            .OnKills(3, r => r.Spawn(Monster(108).At(10, 9).Level(19).Bonus(), Monster(108).At(12, 8).Level(19)));
 
         eastLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
@@ -99,46 +99,47 @@ public class TimeSpace9 : TimeSpaceScript
         var (crossroadsToWestHall, _) = crossroads.Connect(new(0, 9), westHall, new(17, 9), backLocked: false);
         crossroads.OnEnter(r => r.Dialog(6178).Say(LanguageKey.TIMESPACE_MINERS_PROTESTING))
             .OnDialogClosed(6178, r => r
-                .Spawn(Monster(105).At(4, 11).OnDeath(r => r.Spawn(Monster(108).At(8, 10))), Monster(105).At(4, 9))
+                .Spawn(Monster(105).At(4, 11), Monster(105).At(4, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(crossroadsToLowerShaft, crossroadsToSouthHall)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        crossroads.OnKills(2, r => r.Spawn(Monster(108).At(8, 10)));
 
         var (southHallToSouthLever, southLeverToSouthHall) = southHall.Connect(new(8, 17), southLever, new(8, 0));
         southHall.OnEnter(r => r.Dialog(6179))
             .OnDialogClosed(6179, r => r
-                .Spawn(
-                    Monster(105).At(10, 5),
-                    Monster(105).At(7, 5).OnDeath(r => r.Spawn(
-                        Monster(105).At(8, 10).OnDeath(r => r.Spawn(Monster(105).At(10, 16))))))
+                .Spawn(Monster(105).At(10, 5), Monster(105).At(7, 5))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(southHallToCrossroads, southHallToSouthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
+        southHall.OnKills(2, r => r.Spawn(Monster(105).At(8, 10)))
+            .OnKills(3, r => r.Spawn(Monster(105).At(10, 16)));
 
         southLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
             .Unlock(crossroadsToGallery));
         southLever.OnEnter(r => r.Dialog(6180))
             .OnDialogClosed(6180, r => r
-                .Spawn(Monster(105).At(10, 5).Bonus(), Monster(105).At(8, 5).OnDeath(r => r.Spawn(Monster(108).At(10, 8))))
+                .Spawn(Monster(105).At(10, 5).Bonus(), Monster(105).At(8, 5))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(southLeverToSouthHall)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        southLever.OnKills(1, r => r.Spawn(Monster(108).At(10, 8)));
 
         gallery.Connect(new(17, 9), farGallery, new(0, 9), locked: false);
-        gallery.Spawn(Monster(108).At(1, 9).Level(19).Bonus().OnDeath(r => r.Spawn(Monster(108).At(6, 8).Level(19))));
+        gallery.Spawn(Monster(108).At(1, 9).Level(19).Bonus());
+        gallery.OnKills(1, r => r.Spawn(Monster(108).At(6, 8).Level(19)));
 
         var (_, galleryLeverToFarGallery) = farGallery.Connect(new(17, 9), galleryLever, new(0, 9), locked: false, backLocked: true);
-        farGallery.Spawn(
-            Monster(105).At(5, 8).OnDeath(r => r.Spawn(Monster(108).At(12, 9).Level(19), Monster(108).At(16, 8).Level(19).Bonus())),
-            Monster(105).At(3, 10).Level(18));
+        farGallery.Spawn(Monster(105).At(5, 8), Monster(105).At(3, 10).Level(18));
+        farGallery.OnKills(1, r => r.Spawn(Monster(108).At(12, 9).Level(19), Monster(108).At(16, 8).Level(19).Bonus()));
 
         galleryLever.Lever(new(9, 9)).OnUse(r => r.Say(Game18NConstString.NewGoal));
         galleryLever.OnEnter(r => r.Dialog(6181))
@@ -151,17 +152,19 @@ public class TimeSpace9 : TimeSpaceScript
                 .Unlock(crossroadsToWestHall));
 
         westHall.Connect(new(0, 9), westJunction, new(17, 9), locked: false, backLocked: true);
-        westHall.Spawn(Monster(106).At(4, 7).OnDeath(r => r.Spawn(Monster(106).At(3, 9))));
+        westHall.Spawn(Monster(106).At(4, 7));
+        westHall.OnKills(1, r => r.Spawn(Monster(106).At(3, 9)));
 
         var (westJunctionToNorthLever, northLeverToWestJunction) = westJunction.Connect(new(8, 0), northLever, new(8, 17));
         var (westJunctionToWestGallery, _) = westJunction.Connect(new(0, 9), westGallery, new(17, 9), backLocked: false);
         westJunction.OnEnter(r => r.Dialog(6183))
             .OnDialogClosed(6183, r => r
-                .Spawn(Monster(105).At(13, 9), Monster(108).At(8, 7).OnDeath(r => r.Spawn(Monster(105).At(10, 5))))
+                .Spawn(Monster(105).At(13, 9), Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(westJunctionToNorthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
+        westJunction.OnKills(2, r => r.Spawn(Monster(105).At(10, 5)));
 
         northLever.Lever(new(8, 7)).OnUse(r => r
             .AddTime(TimeSpan.FromSeconds(167))
@@ -177,9 +180,8 @@ public class TimeSpace9 : TimeSpaceScript
 
         var (westGalleryToDescent, _) = westGallery.Connect(new(8, 17), descent, new(8, 0), backLocked: false);
         var (_, westLeverToWestGallery) = westGallery.Connect(new(0, 9), westLever, new(17, 9), locked: false, backLocked: true);
-        westGallery.Spawn(
-            Monster(105).At(16, 8),
-            Monster(105).At(14, 9).OnDeath(r => r.Spawn(Monster(105).At(3, 9))));
+        westGallery.Spawn(Monster(105).At(16, 8), Monster(105).At(14, 9));
+        westGallery.OnKills(1, r => r.Spawn(Monster(105).At(3, 9)));
 
         westLever.Lever(new(7, 7)).OnUse(r => r
             .AddTime(TimeSpan.FromSeconds(142))
@@ -187,14 +189,16 @@ public class TimeSpace9 : TimeSpaceScript
             .Unlock(westGalleryToDescent));
         westLever.OnEnter(r => r.Dialog(6185))
             .OnDialogClosed(6185, r => r
-                .Spawn(Monster(105).At(10, 9).OnDeath(r => r.Spawn(Monster(105).At(13, 9))), Monster(105).At(8, 8))
+                .Spawn(Monster(105).At(10, 9), Monster(105).At(8, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .OpenDoor(westLeverToWestGallery)
                 .Say(Game18NConstString.QuickMissionComplete));
+        westLever.OnKills(1, r => r.Spawn(Monster(105).At(13, 9)));
 
         descent.Connect(new(8, 17), lowerDescent, new(8, 0), locked: false);
-        descent.Spawn(Monster(106).At(11, 5).OnDeath(r => r.Spawn(Monster(106).At(8, 10))));
+        descent.Spawn(Monster(106).At(11, 5));
+        descent.OnKills(1, r => r.Spawn(Monster(106).At(8, 10)));
 
         lowerDescent.Connect(new(17, 9), antechamber, new(0, 9), locked: false);
         lowerDescent.Spawn(Monster(105).At(9, 6).Level(18), Monster(105).At(9, 2).Level(18));
@@ -206,11 +210,12 @@ public class TimeSpace9 : TimeSpaceScript
             Monster(106).At(13, 8).Bonus(),
             Monster(108).At(10, 8).Level(19));
 
+        den.OnKills(5, r => r.Spawn(Monster(109).At(19, 19)));
         den.OnEnter(r => r.Dialog(6187))
             .OnDialogClosed(6187, r => r
                 .Spawn(
                     Monster(105).At(29, 19).Bonus(),
-                    Monster(105).At(26, 15).OnDeath(r => r.Spawn(Monster(109).At(21, 18))),
+                    Monster(105).At(26, 15),
                     Monster(105).At(25, 13),
                     Monster(105).At(10, 19),
                     Monster(105).At(10, 8))

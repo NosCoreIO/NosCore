@@ -59,10 +59,7 @@ public class TimeSpace18 : TimeSpaceScript
         var (secondAmbushToHall, _) = secondAmbush.Connect(new(1, 15), hall, new(28, 15), backLocked: false);
         secondAmbush.OnEnter(r => r.Dialog(6092))
             .OnDialogClosed(6092, r => r.Spawn(
-                Monster(338).At(19, 10).Bonus().OnDeath(r => r.Spawn(
-                    Monster(338).At(11, 22),
-                    Monster(338).At(15, 22).Bonus(),
-                    Monster(338).At(22, 22))),
+                Monster(338).At(19, 10).Bonus(),
                 Monster(338).At(15, 10),
                 Monster(338).At(11, 10)))
             .OnCleared(r => r
@@ -70,22 +67,22 @@ public class TimeSpace18 : TimeSpaceScript
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6093));
+        secondAmbush.OnKills(3, r => r.Spawn(Monster(338).At(11, 22), Monster(338).At(15, 22).Bonus(), Monster(338).At(22, 22)));
 
         var (_, thirdAmbushToHall) = hall.Connect(new(1, 15), thirdAmbush, new(28, 15), locked: false, backLocked: true);
 
         var (thirdAmbushToWestTurn, _) = thirdAmbush.Connect(new(1, 15), westTurn, new(28, 15), backLocked: false);
         thirdAmbush.OnEnter(r => r.Dialog(6094))
-            .OnDialogClosed(6094, r => r.Spawn(
-                Monster(338).At(17, 11),
-                Monster(338).At(17, 9).OnDeath(r => r.Spawn(
-                    Monster(338).At(17, 16).OnDeath(r => r.Spawn(Monster(338).At(7, 8))),
-                    Monster(338).At(17, 19).OnDeath(r => r.Spawn(
-                        Monster(338).At(8, 12).OnDeath(r => r.Spawn(Monster(338).At(8, 19), Monster(338).At(8, 22)))))))))
+            .OnDialogClosed(6094, r => r.Spawn(Monster(338).At(17, 11), Monster(338).At(17, 9)))
             .OnCleared(r => r
                 .Unlock(thirdAmbushToWestTurn, thirdAmbushToHall)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6095));
+        thirdAmbush.OnKills(2, r => r.Spawn(Monster(338).At(17, 16), Monster(338).At(17, 19)))
+            .OnKills(3, r => r.Spawn(Monster(338).At(7, 8)))
+            .OnKills(4, r => r.Spawn(Monster(338).At(8, 12)))
+            .OnKills(5, r => r.Spawn(Monster(338).At(8, 19), Monster(338).At(8, 22)));
 
         var (_, fourthAmbushToWestTurn) = westTurn.Connect(new(14, 28), fourthAmbush, new(14, 1), locked: false, backLocked: true);
 
@@ -95,16 +92,18 @@ public class TimeSpace18 : TimeSpaceScript
                 .Spawn(
                     Monster(72).At(25, 15),
                     Monster(72).At(20, 17),
-                    Monster(72).At(10, 18).OnDeath(r => r.Spawn(
-                        Monster(72).At(13, 20).OnDeath(r => r.Spawn(Monster(72).At(7, 12))),
-                        Monster(72).At(17, 20).OnDeath(r => r.Spawn(Monster(72).At(23, 20))))),
-                    Monster(72).At(6, 16).Bonus().OnDeath(r => r.Spawn(Monster(72).At(7, 20), Monster(72).At(21, 12))))
+                    Monster(72).At(10, 18),
+                    Monster(72).At(6, 16).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
                 .Unlock(fourthAmbushToCrossing, fourthAmbushToWestTurn)
                 .AddTime(TimeSpan.FromSeconds(100))
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
+        fourthAmbush.OnKills(3, r => r.Spawn(Monster(72).At(13, 20), Monster(72).At(17, 20)))
+            .OnKills(4, r => r.Spawn(Monster(72).At(7, 12)))
+            .OnKills(6, r => r.Spawn(Monster(72).At(7, 20), Monster(72).At(21, 12)))
+            .OnKills(7, r => r.Spawn(Monster(72).At(23, 20)));
 
         var (_, holdoutToCrossing) = crossing.Connect(new(28, 15), holdout, new(1, 15), locked: false, backLocked: true);
         var (crossingToDescent, _) = crossing.Connect(new(14, 28), descent, new(14, 1));

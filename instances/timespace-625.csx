@@ -18,11 +18,11 @@ public class TimeSpace625 : TimeSpaceScript
 
         room1.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        room2.Spawn(
-            Monster(380).At(12, 18).Bonus().OnDeath(r => r
-                .Spawn(Monster(380).At(18, 16).Bonus().OnDeath(r => r.Spawn(Monster(380).At(11, 10).Bonus())))),
-            Monster(380).At(7, 13).OnDeath(r => r
-                .Spawn(Monster(380).At(21, 14).OnDeath(r => r.Spawn(Monster(380).At(17, 10).Bonus())))));
+        room2.Spawn(Monster(380).At(12, 18).Bonus(), Monster(380).At(7, 13));
+        room2.OnKills(1, r => r.Spawn(Monster(380).At(18, 16).Bonus()))
+            .OnKills(2, r => r.Spawn(Monster(380).At(21, 14)))
+            .OnKills(3, r => r.Spawn(Monster(380).At(11, 10).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(380).At(17, 10).Bonus()));
         room2.OnEnter(r => r
                 .StartClock(TimeSpan.FromSeconds(250))
                 .StartRoomClock(TimeSpan.FromSeconds(150)))
@@ -32,14 +32,11 @@ public class TimeSpace625 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
 
-        room3.Spawn(
-            Monster(380).At(18, 16).Bonus().OnDeath(r => r
-                .Spawn(
-                    Monster(380).At(11, 13).Bonus().OnDeath(r => r
-                        .Spawn(Monster(380).At(11, 11).Bonus().OnDeath(r => r.Spawn(Monster(380).At(18, 11).Bonus())))),
-                    Monster(380).At(18, 13).OnDeath(r => r
-                        .Spawn(Monster(380).At(11, 9), Monster(380).At(18, 8).Bonus())))),
-            Monster(380).At(11, 15));
+        room3.Spawn(Monster(380).At(18, 16).Bonus(), Monster(380).At(11, 15));
+        room3.OnKills(2, r => r.Spawn(Monster(380).At(11, 13).Bonus(), Monster(380).At(18, 13)))
+            .OnKills(3, r => r.Spawn(Monster(380).At(11, 11).Bonus()))
+            .OnKills(4, r => r.Spawn(Monster(380).At(18, 11).Bonus()))
+            .OnKills(5, r => r.Spawn(Monster(380).At(11, 9), Monster(380).At(18, 8).Bonus()));
         room3.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
             .OnCleared(r => r
                 .OpenDoor(room3ToRoom4, room3ToRoom2)
@@ -47,16 +44,12 @@ public class TimeSpace625 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete)
                 .StopRoomClock());
 
-        room4.Spawn(
-            Monster(380).At(18, 17).OnDeath(r => r
-                .Spawn(
-                    Monster(380).At(12, 13).Bonus().OnDeath(r => r
-                        .Spawn(Monster(380).At(15, 9).OnDeath(r => r.Spawn(Monster(380).At(14, 19))))),
-                    Monster(380).At(18, 13).Bonus().OnDeath(r => r
-                        .Spawn(
-                            Monster(380).At(15, 20).Bonus().OnDeath(r => r
-                                .Spawn(Monster(380).At(9, 15).Bonus(), Monster(380).At(21, 15))))))),
-            Monster(380).At(11, 17).Bonus());
+        room4.Spawn(Monster(380).At(18, 17), Monster(380).At(11, 17).Bonus());
+        room4.OnKills(2, r => r.Spawn(Monster(380).At(12, 13).Bonus(), Monster(380).At(18, 13).Bonus()))
+            .OnKills(3, r => r.Spawn(Monster(380).At(15, 9)))
+            .OnKills(4, r => r.Spawn(Monster(380).At(14, 19)))
+            .OnKills(5, r => r.Spawn(Monster(380).At(15, 20).Bonus()))
+            .OnKills(7, r => r.Spawn(Monster(380).At(9, 15).Bonus(), Monster(380).At(21, 15)));
         room4.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(90)))
             .OnCleared(r => r
                 .Unlock(room4Exit)
