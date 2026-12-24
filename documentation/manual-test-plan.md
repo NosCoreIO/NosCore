@@ -535,6 +535,7 @@ same damage means only one of the two is being read.
 
 ### A monster's hit on a player
 
+- [ ] Let a monster kill you: the HP bar is empty and the MP bar keeps what it had until you answer the question
 - [ ] A level 80 swordsman with no gear stands next to a level 60 monster (215): each of its
       non-critical hits is about 180 more than the same monster does at level 44 or below,
       roughly 460 to 560 instead of 265 to 390

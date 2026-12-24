@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (evt.Victim is not PlayerComponentBundle player) return;
 
             player.Fall();
-            player.SetVitals(0, 0);
+            player.Hp = 0;
             // The killing blow leaves a seated player sitting; whoever comes back gets up standing.
             player.IsSitting = false;
             await player.ClearMealAsync();
