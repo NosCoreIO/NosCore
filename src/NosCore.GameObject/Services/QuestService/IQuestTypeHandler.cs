@@ -28,10 +28,12 @@ public interface IQuestTypeHandler
 
     Task<bool> OnQuestDialogAnsweredAsync(PlayerComponentBundle character, NpcMonsterDto npc, CharacterQuest quest) => Task.FromResult(false);
 
-    // The three hooks below return true once every objective of the quest is met.
+    // The four hooks below return true once every objective of the quest is met.
     Task<bool> OnMonsterCapturedAsync(PlayerComponentBundle character, NpcMonsterDto mob, CharacterQuest quest) => Task.FromResult(false);
 
     Task<bool> OnMonsterTamedAsync(PlayerComponentBundle character, NpcMonsterDto mob, CharacterQuest quest) => Task.FromResult(false);
+
+    Task<bool> OnFishCaughtAsync(PlayerComponentBundle character, short fishVNum, short size, CharacterQuest quest) => Task.FromResult(false);
 
     Task<bool> OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character, CharacterQuest quest) => Task.FromResult(false);
 

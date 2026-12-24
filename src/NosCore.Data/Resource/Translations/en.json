@@ -203,6 +203,7 @@
   "PACKET_CAPTURE_UNREADABLE": "{Count} lines of {File} could not be read and were skipped.",
   "SPEED_BOOSTERS_PARSED": "{Mounts} mounts get their Speed Booster effect",
   "PARTNER_SPECIALIST_NAMES_PARSED": "{Cards} partner specialist cards get the name shown while transformed",
+  "FISHING_PARSED": "{Fish} fish and {Spots} fishing spots parsed",
   "PET_TRAINER_BEADS_PARSED": "{Beads} pet beads only take pets at the top star rating",
   "MOUNT_SCROLLS_PARSED": "{Scrolls} mount scrolls draw from {Rolls} mounts",
   "NPC_EXCHANGES_PARSED": "{Exchanges} NPC exchanges imported",

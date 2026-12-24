@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224045025_CellonOptionNumbers";
+    public override string LastMigrationId => "20261224053344_Fishing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -73,7 +73,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack", "meditation" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack", "meditation", "cast_line", "reel_in" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_side", new[] { "first", "second", "balanced" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_gauge_type", new[] { "heat", "gravity", "fuel", "sharpness", "holy_energy", "mineral_tokens", "explosive_charge_tokens", "pyrosphere_tokens", "spare_battery_tokens", "achilles_synchronisation", "admiral_yi_synchronisation", "merlin_synchronisation", "thor_synchronisation" });
@@ -640,6 +640,33 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CharacterId");
 
                 b.ToTable("CharacterActPart");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterFish", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Amount")
+                    .HasColumnType("integer");
+
+                b.Property<short>("BiggestSize")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<short>("FishItemVNum")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FishItemVNum");
+
+                b.HasIndex("CharacterId", "FishItemVNum")
+                    .IsUnique();
+
+                b.ToTable("CharacterFish");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.CharacterQuest", b =>
@@ -1251,6 +1278,105 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasKey("CharacterId");
 
                 b.ToTable("FamilyWait");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.Fish", b =>
+            {
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<bool>("IsLegendary")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("JobExperience")
+                    .HasColumnType("integer");
+
+                b.Property<byte>("LogIndex")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MaximumSize")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MinimumSize")
+                    .HasColumnType("smallint");
+
+                b.HasKey("ItemVNum");
+
+                b.ToTable("Fish");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingCatch", b =>
+            {
+                b.Property<short>("FishingCatchId")
+                    .HasColumnType("smallint");
+
+                b.Property<int>("Chance")
+                    .HasColumnType("integer");
+
+                b.Property<short>("FishingGroundId")
+                    .HasColumnType("smallint");
+
+                b.Property<bool>("IsExtra")
+                    .HasColumnType("boolean");
+
+                b.Property<short>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.HasKey("FishingCatchId");
+
+                b.HasIndex("FishingGroundId");
+
+                b.HasIndex("ItemVNum");
+
+                b.ToTable("FishingCatch");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingGround", b =>
+            {
+                b.Property<short>("FishingGroundId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("LevelMaximum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("LevelMinimum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("TitleVNum")
+                    .HasColumnType("smallint");
+
+                b.HasKey("FishingGroundId");
+
+                b.HasIndex("TitleVNum");
+
+                b.ToTable("FishingGround");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingSpot", b =>
+            {
+                b.Property<short>("FishingSpotId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("FishingGroundId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapX")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("MapY")
+                    .HasColumnType("smallint");
+
+                b.HasKey("FishingSpotId");
+
+                b.HasIndex("FishingGroundId");
+
+                b.HasIndex("MapId", "MapX", "MapY")
+                    .IsUnique();
+
+                b.ToTable("FishingSpot");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.HairStyleDye", b =>
@@ -4822,6 +4948,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.CharacterFish", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Character", "Character")
+                    .WithMany("CharacterFish")
+                    .HasForeignKey("CharacterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Fish", "Fish")
+                    .WithMany()
+                    .HasForeignKey("FishItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Character");
+
+                b.Navigation("Fish");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.CharacterQuest", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Character", "Character")
@@ -5058,6 +5203,66 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Character");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.Fish", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Item");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingCatch", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.FishingGround", "FishingGround")
+                    .WithMany("FishingCatches")
+                    .HasForeignKey("FishingGroundId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("FishingGround");
+
+                b.Navigation("Item");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingGround", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Title")
+                    .WithMany()
+                    .HasForeignKey("TitleVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Title");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingSpot", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.FishingGround", "FishingGround")
+                    .WithMany("FishingSpots")
+                    .HasForeignKey("FishingGroundId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Map", "Map")
+                    .WithMany()
+                    .HasForeignKey("MapId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("FishingGround");
+
+                b.Navigation("Map");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.HairStyleDye", b =>
@@ -5958,6 +6163,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("CharacterActParts");
 
+                b.Navigation("CharacterFish");
+
                 b.Navigation("CharacterQuest");
 
                 b.Navigation("CharacterRelation1");
@@ -6024,6 +6231,13 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("FamilyQuestProgresses");
 
                 b.Navigation("Warehouses");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.FishingGround", b =>
+            {
+                b.Navigation("FishingCatches");
+
+                b.Navigation("FishingSpots");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.InventoryItemInstance", b =>

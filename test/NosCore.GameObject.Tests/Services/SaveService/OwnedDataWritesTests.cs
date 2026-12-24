@@ -28,6 +28,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private static readonly Dictionary<Type, Type[]> Writers = new()
         {
+            [typeof(CharacterFishDto)] = [typeof(CaughtFishPart)],
             [typeof(CharacterQuestDto)] = [typeof(QuestPart)],
             [typeof(CharacterQuestObjectiveDto)] = [typeof(QuestPart)],
             [typeof(CharacterSkillDto)] = [typeof(CharacterCreationService), typeof(GameObject.Services.SkillService.SkillService)],

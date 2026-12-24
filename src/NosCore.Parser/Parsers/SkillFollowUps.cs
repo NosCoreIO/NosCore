@@ -21,6 +21,8 @@ namespace NosCore.Parser.Parsers
 
         public static readonly IReadOnlyDictionary<short, SkillFollowUp[]> BySkillVNum = new Dictionary<short, SkillFollowUp[]>
         {
+            // Cast Line (Pro) doubles the size of every other fish.
+            [1009] = [new(BCardEffect.FishingFishSizeIncreasedChance, 50, 100)],
             // Time Twister spends the absorbed spirit; both of its lines look for it.
             [1177] =
             [

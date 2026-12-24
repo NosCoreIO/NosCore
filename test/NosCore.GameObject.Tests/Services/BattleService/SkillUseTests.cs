@@ -65,7 +65,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
                 Buffs,
-                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>());
+                World.Create<NosCore.GameObject.Services.RainbowBattleService.RainbowBattleFieldService>(),
+                World.Create<NosCore.GameObject.Services.FishingService.IFishingService>());
         }
 
         private readonly Mock<IEquipmentStatsService> Gear = new();

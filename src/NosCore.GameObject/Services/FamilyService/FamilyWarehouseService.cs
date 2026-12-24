@@ -41,6 +41,12 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public async Task OpenAsync(ClientSession session)
         {
+            if (session.Character.CastLine != null)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotWarehouseWhileFishing));
+                return;
+            }
+
             var family = session.Character.Family;
             if (family == null || family.WarehouseSize == 0 || !CanPut(session, family))
             {

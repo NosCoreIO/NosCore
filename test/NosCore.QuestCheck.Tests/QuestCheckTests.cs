@@ -15,7 +15,7 @@ namespace NosCore.QuestCheck.Tests
     [TestClass]
     public class QuestCheckTests
     {
-        private static readonly QuestRules Rules = new(new QuestWorld(Creatures: [24, 333], Items: [1012, 2027], ProducedItems: [2027],
+        private static readonly QuestRules Rules = new(new QuestWorld(Creatures: [24, 333], Items: [1012, 2027], ProducedItems: [2027], Fish: [10401],
             TimeSpaces: [1], Raids: [0]));
 
         [TestMethod]
@@ -25,6 +25,7 @@ namespace NosCore.QuestCheck.Tests
         [DataRow(QuestType.Required, 333, 1012)]
         [DataRow(QuestType.CollectMapEntity, 333, 1012)]
         [DataRow(QuestType.Product, 2027, 1)]
+        [DataRow(QuestType.CatchBiggestFish, 20, 10401)]
         [DataRow(QuestType.TimesSpace, 1, null)]
         [DataRow(QuestType.WinRaid, 0, 1)]
         [DataRow(QuestType.GoTo, -1, -1)]
@@ -36,6 +37,7 @@ namespace NosCore.QuestCheck.Tests
         [TestMethod]
         [DataRow(QuestType.Hunt, 25, 10, Missing.Monster, 25)]
         [DataRow(QuestType.Collect, 25, 1012, Missing.Monster, 25)]
+        [DataRow(QuestType.CatchBiggestFish, 20, 1012, Missing.Item, 1012)]
         [DataRow(QuestType.Dialog2, 25, null, Missing.Npc, 25)]
         [DataRow(QuestType.Brings, 1012, 25, Missing.Npc, 25)]
         [DataRow(QuestType.Brings, 1013, 333, Missing.Item, 1013)]
@@ -44,7 +46,7 @@ namespace NosCore.QuestCheck.Tests
         [DataRow(QuestType.Product, 1012, 1, Missing.Recipe, 1012)]
         [DataRow(QuestType.TimesSpace, 2, null, Missing.TimeSpace, 2)]
         [DataRow(QuestType.WinRaid, 9, 1, Missing.Raid, 9)]
-        [DataRow(QuestType.CatchBiggestFish, 1, 1, Missing.Rule, (int)QuestType.CatchBiggestFish)]
+        [DataRow(QuestType.TrainPet, 1, 1, Missing.Rule, (int)QuestType.TrainPet)]
         public void WhatAQuestLacksIsNamed(QuestType type, int first, int? second, Missing kind, int vNum)
         {
             Assert.AreEqual(new Blocker(kind, vNum), Rules.BlockersOf(Quest(1, type, first, second)).Single());

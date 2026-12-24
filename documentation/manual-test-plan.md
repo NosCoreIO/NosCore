@@ -4328,6 +4328,23 @@ WHERE "ItemVNum" IN (4115, 1012)
 - [ ] Stand while a monster keeps hitting you: the bar does not refill until four seconds after
       its last hit, and changing map in between does not reset that wait
 
+### Fishing
+
+Use the Angler card (4562) with a fire fairy or none, 100 Bait (2614) and one Fishing Line (2615). In
+NosVille, (150, 109) is a fishing spot and (148, 109) is not. The card needs the ground's level: 1 in NosVille.
+
+- [ ] Off a spot, Cast Line says "You can't fish here!". Without bait, without a line, or on a ground above
+      the card's level, it says so too, and no bait is spent.
+- [ ] On a spot, Cast Line spends one bait and shows the Fishing icon for 20 seconds; walking is refused. When a
+      fish bites, the rod bends. Reel In then puts a fish in the bag, and a first catch is announced.
+- [ ] Reel In before a bite brings nothing, and a fish left on the line until the icon goes eats the bait.
+- [ ] With Bait Fishing up, a cast spends no bait.
+- [ ] An archer without arrows can fish.
+- [ ] The fish log shows how many of each fish were caught and the biggest one, also after signing in again.
+- [ ] With quest 6818 open, only a Silver Piranha (10401) of 20 cm or more counts. Its size stays below 20 cm
+      unless something makes it bigger, so use Cast Line (Pro), which doubles every other fish.
+- [ ] With quest 7667 open, each Silver Piranha in the bag moves its count.
+
 ### Pets
 
 Capture is skill 209, which every new character has. Weaken a monster at or below your level to

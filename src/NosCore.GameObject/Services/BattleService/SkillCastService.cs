@@ -114,7 +114,7 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
             ResetNamedCooldowns(character, reset, now);
         }
 
-        if (skill.Skill is { ItemVNum: > 0 } withReagent)
+        if (skill.Skill is { ItemVNum: > 0 } withReagent && !KeepsBait(character, withReagent))
         {
             await character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, withReagent.ItemVNum, ReagentsPerCast));
         }
@@ -140,6 +140,9 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
     }
 
     // Buffs that change a cooldown can end before it does, so the length is fixed when the skill is cast.
+    private bool KeepsBait(PlayerComponentBundle character, SkillDto skill) => skill.Trigger == SkillTrigger.CastLine
+        && random.RollsPercent(heldEffects.Of(character).Where(b => b.Effect() == BCardEffect.FishingBaitNotConsumedChance).Sum(b => b.FirstData));
+
     public bool IsAnySkillCoolingDown(PlayerComponentBundle character)
     {
         var now = clock.GetCurrentInstant();
@@ -183,9 +186,9 @@ public sealed class SkillCastService(IInventoryService inventoryService, IClock 
         weapon.Ammo--;
     }
 
-    // The weapon a skill fires, when that weapon takes ammunition.
+    // The weapon a skill fires, when that weapon takes ammunition. Fishing is done with the rod.
     private static WearableInstance? Firing(PlayerComponentBundle character, SkillDto skill) =>
-        character.Inventory.LoadBySlotAndType(
+        skill.Trigger is not (SkillTrigger.CastLine or SkillTrigger.ReelIn) && character.Inventory.LoadBySlotAndType(
                 skill.UsesSecondaryWeapon ? EquipmentType.SecondaryWeapon : EquipmentType.MainWeapon, NoscorePocketType.Wear)
             ?.ItemInstance is WearableInstance { Item.AmmunitionVNum: > 0 } weapon
             ? weapon

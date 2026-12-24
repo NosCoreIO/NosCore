@@ -66,6 +66,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(SkillComboComponent),
     typeof(WarehouseWindowComponent),
     typeof(ChargeComponent),
+    typeof(FishingComponent),
     typeof(StoredDamageComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
@@ -271,10 +272,16 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public FishPacket GenerateFishLog()
     {
         var titles = GenerateTitInfo();
+        var caught = CaughtFish?.Values.ToDictionary(fish => (int)fish.LogIndex) ?? [];
         return new FishPacket
         {
             Type = FishPacketType.Login,
-            Rows = Enumerable.Range(0, FishLogRows).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
+            Rows = Enumerable.Range(0, FishLogRows).Select(index => new FishLogRowSubPacket
+            {
+                Index = (short)index,
+                A = caught.GetValueOrDefault(index)?.Amount ?? 0,
+                B = caught.GetValueOrDefault(index)?.BiggestSize ?? 0,
+            }).ToList(),
             TitleEntryType = FishTitleEntryType,
             Title = new FishTitleSubPacket { ShownTitleVNum = titles.VisibleTitle, EffectiveTitleVNum = titles.EffectiveTitle }
         };

@@ -344,6 +344,18 @@ namespace NosCore.GameObject.Services.QuestService
             }
         }
 
+        public async Task OnFishCaughtAsync(PlayerComponentBundle character, short fishVNum, short size)
+        {
+            foreach (var quest in character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())
+            {
+                var handler = questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.Quest.QuestType);
+                if (handler != null && await handler.OnFishCaughtAsync(character, fishVNum, size, quest))
+                {
+                    await CompleteQuestAsync(character, quest);
+                }
+            }
+        }
+
         public async Task OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character)
         {
             foreach (var quest in character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())

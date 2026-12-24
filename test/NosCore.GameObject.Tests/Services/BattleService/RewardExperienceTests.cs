@@ -27,6 +27,7 @@ using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -441,6 +442,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(200L, _spAwarded[_session.Character.CharacterId]);
             Assert.AreEqual((1000L, 25L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AnAnglerCardLearnsNothingFromMonsters()
+        {
+            _session.Character.Level = 30;
+            WearSpecialist();
+            _session.Character.Transform();
+            _session.Character.Skills.TryAdd(797, new CharacterSkill { SkillVNum = 797, Skill = new SkillDto { SkillVNum = 797, Trigger = SkillTrigger.CastLine } });
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(0L, _spAwarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]

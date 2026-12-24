@@ -90,6 +90,16 @@ namespace NosCore.Database
 
         public virtual DbSet<FamilyWait>? FamilyWait { get; set; }
 
+        public virtual DbSet<Fish>? Fish { get; set; }
+
+        public virtual DbSet<FishingGround>? FishingGround { get; set; }
+
+        public virtual DbSet<FishingSpot>? FishingSpot { get; set; }
+
+        public virtual DbSet<FishingCatch>? FishingCatch { get; set; }
+
+        public virtual DbSet<CharacterFish>? CharacterFish { get; set; }
+
         public virtual DbSet<MinigameReward>? MinigameReward { get; set; }
 
         public virtual DbSet<MinigameBox>? MinigameBox { get; set; }
@@ -366,6 +376,14 @@ namespace NosCore.Database
                 .HasIndex(e => new { e.CharacterId, e.TimeSpaceId })
                 .IsUnique();
 
+            modelBuilder.Entity<CharacterFish>()
+                .HasIndex(e => new { e.CharacterId, e.FishItemVNum })
+                .IsUnique();
+
+            modelBuilder.Entity<FishingSpot>()
+                .HasIndex(e => new { e.MapId, e.MapX, e.MapY })
+                .IsUnique();
+
             modelBuilder.Entity<TimeSpaceRecord>()
                 .HasIndex(e => e.TimeSpaceId)
                 .IsUnique();
@@ -482,6 +500,12 @@ namespace NosCore.Database
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.CompletedTimeSpace)
+                .WithOne(e => e.Character)
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Character>()
+                .HasMany(e => e.CharacterFish)
                 .WithOne(e => e.Character)
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);
@@ -689,6 +713,48 @@ namespace NosCore.Database
             modelBuilder.Entity<Item>()
                 .HasMany(e => e.ShopItem)
                 .WithOne(e => e.Item)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Fish>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FishingGround>()
+                .HasOne(e => e.Title)
+                .WithMany()
+                .HasForeignKey(e => e.TitleVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FishingSpot>()
+                .HasOne(e => e.FishingGround)
+                .WithMany(e => e.FishingSpots)
+                .HasForeignKey(e => e.FishingGroundId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FishingSpot>()
+                .HasOne(e => e.Map)
+                .WithMany()
+                .HasForeignKey(e => e.MapId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FishingCatch>()
+                .HasOne(e => e.FishingGround)
+                .WithMany(e => e.FishingCatches)
+                .HasForeignKey(e => e.FishingGroundId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<FishingCatch>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<CharacterFish>()
+                .HasOne(e => e.Fish)
+                .WithMany()
+                .HasForeignKey(e => e.FishItemVNum)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<MinigameReward>()

@@ -15,6 +15,7 @@ using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.LowLevelBoostService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
@@ -142,7 +143,7 @@ public sealed class KillExperienceService(
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)
             {
-                spXp = (long)(baseJobXp * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
+                spXp = IsAngler(player) ? 0 : (long)(baseJobXp * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
                 jobXp /= spExperienceService.GetJobExperienceDivisor(spInstance.SpLevel);
             }
         }
@@ -163,4 +164,8 @@ public sealed class KillExperienceService(
 
         await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, credited, bonus));
     }
+
+    // The Angler card only learns by fishing.
+    private static bool IsAngler(PlayerComponentBundle player) =>
+        player.Skills.Values.Any(skill => skill.Skill?.Trigger == SkillTrigger.CastLine);
 }
