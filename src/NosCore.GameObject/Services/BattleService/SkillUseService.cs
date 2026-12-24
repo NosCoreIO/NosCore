@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Services.BattleService
             var map = character.MapInstance.Map;
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y));
             var (range, _) = skill.ReachWith(character.UpgradesOf(skill));
-            return SkillReach.IsTargetInReach(range, distance, rangeBonus: SkillReach.RangeBonus(buffService, character))
+            return SkillReach.IsCellInReach(range, distance, rangeBonus: SkillReach.RangeBonus(buffService, character))
                 && map.IsWalkable(x, y) && map.HasLineOfSight(character.PositionX, character.PositionY, x, y)
                     ? (x, y)
                     : null;
@@ -308,7 +308,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             var skill = skillCastService.FindLearned(character, packet.CastId);
             var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (packet.MapX, packet.MapY));
-            if (skill?.Skill is not { } learned || !SkillReach.IsTargetInReach(learned.ReachWith(character.UpgradesOf(learned)).Range, distance,
+            if (skill?.Skill is not { } learned || !SkillReach.IsCellInReach(learned.ReachWith(character.UpgradesOf(learned)).Range, distance,
                     rangeBonus: SkillReach.RangeBonus(buffService, character)))
             {
                 await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
