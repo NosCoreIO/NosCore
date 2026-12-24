@@ -344,6 +344,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ALearnedUpgradeThatLengthensTheSkillBringsAFurtherTargetIntoReach()
+        {
+            await new Spec("A learned upgrade of a skill adds its range to the skill's")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillHasRange_, (byte)1)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
+                .And(TargetIsAt_, (short)6)
+                .And(CharacterHasAnUpgradeLengtheningTheSkillBy_, (byte)4)
+                .WhenAsync(UsingSkillOnExistingPlayer)
+                .Then(BattleServiceShouldBeCalled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACardThatLengthensTheAttackRangeBringsAFurtherTargetIntoReach()
         {
             await new Spec("A card adding 4 cells to the attack range lets a range 1 skill hit a target 6 cells away")
@@ -719,6 +735,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             BattleService.Verify(x => x.Hit(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(),
                 It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(),
                 It.IsAny<HitArguments>()), Times.Exactly(times));
+        }
+
+        private void CharacterHasAnUpgradeLengtheningTheSkillBy_(byte cells)
+        {
+            Session.Character.Skills[3] = new CharacterSkill
+            {
+                Skill = new SkillDto { SkillVNum = 3, CastId = 1, UpgradeSkill = 1, SkillType = 2, Range = cells },
+            };
         }
 
         private void SkillHasRange_(byte range)
