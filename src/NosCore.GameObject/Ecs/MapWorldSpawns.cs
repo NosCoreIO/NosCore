@@ -241,6 +241,7 @@ public static class MapWorldSpawns
             w.Add(entity, new EntityLocationComponent(new EntityLocation(world, entity)));
             w.Add(entity, default(Act4RecordComponent));
             w.Add(entity, default(GlacernonStayComponent));
+            w.Add(entity, default(LandOfLifeTimeComponent));
             w.Add(entity, default(ArenaRecordComponent));
             w.Add(entity, default(ArenaScoreComponent));
             w.Add(entity, default(MateSlotsComponent));

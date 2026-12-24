@@ -53,7 +53,11 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         [DataRow(MapTypeType.Act7)]
         [DataRow(MapTypeType.CelestialSpire)]
-        public void MoritiusMonstersCarryTenTimesTheGold(MapTypeType type) =>
+        [DataRow(MapTypeType.Act8)]
+        [DataRow(MapTypeType.LandOfLife)]
+        [DataRow(MapTypeType.Act9)]
+        [DataRow(MapTypeType.Act10)]
+        public void MonstersFromAct7OnCarryTenTimesTheGold(MapTypeType type) =>
             Assert.AreEqual(10, (int)_saved.Single(m => m.MapTypeId == type).GoldMultiplier);
 
         [TestMethod]
@@ -95,6 +99,15 @@ namespace NosCore.Parser.Tests
                 Assert.AreEqual(RespawnType.DefaultAct1, act.RespawnMapTypeId, act.MapTypeName);
                 Assert.AreEqual(RespawnType.ReturnAct1, act.ReturnMapTypeId, act.MapTypeName);
             }
+        }
+
+        [TestMethod]
+        [DataRow(MapTypeType.Act8)]
+        [DataRow(MapTypeType.LandOfLife)]
+        public void APlaceSetInDragonveilIsKeptForItsActAlone(MapTypeType type)
+        {
+            Assert.AreEqual(RespawnType.DefaultAct8, _saved.Single(m => m.MapTypeId == type).RespawnMapTypeId);
+            Assert.AreEqual((short)1, _savedRespawns.Single(r => r.RespawnMapTypeId == RespawnType.DefaultAct8).MapId);
         }
 
         [TestMethod]

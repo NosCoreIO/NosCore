@@ -172,10 +172,15 @@ namespace NosCore.Parser.Parsers
                     objectset = true;
                 }
 
-                else if ((i > 2699 && i < 2724) || (i > 2749 && i < 2759))
+                else if (i > 2699 && i < 2724)
                 {
-                    // Act 8: Dragonveil and the Act 8 Land of Life.
+                    // Act 8: Dragonveil and its surroundings.
                     mapTypeId = MapTypeType.Act8;
+                    objectset = true;
+                }
+                else if (i > 2749 && i < 2759)
+                {
+                    mapTypeId = MapTypeType.LandOfLife;
                     objectset = true;
                 }
                 else if ((i > 263) && (i < 284))

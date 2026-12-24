@@ -145,6 +145,13 @@ should give the same NPCs.
       champion of level 30 to the Land of Life, 60 to the Advanced and 80 to the Expert one, for
       free; a champion below the level is told "You must be champion level 30 (60, 80) or above to enter
       this region." with that menu's own level, and stays
+- [ ] At the Land of Life entrance without a family: "Only family members can enter the Land of Life." and you stay
+- [ ] In an even hour of the server's clock (12:xx) a family member gets in; in an odd hour (13:xx) nobody does, and
+      kills inside give twice the experience
+- [ ] "Check Remaining Land of Life Time" writes "Remaining Land of Life Time: 120 min." in the chat, and less after some
+      minutes inside
+- [ ] Set `LandOfLifeMinutes` to 119 in the database and stay inside for a minute: "You must leave the Land of Life as
+      your time has run out.", you land beside the portal, and going back in is refused until the next day
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
 - [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the
@@ -544,6 +551,10 @@ same damage means only one of the two is being read.
 - [ ] After a re-parse, kill many monsters on the Polluted Path (2640): besides their own items they drop common
       loot such as item 1012, and two or three at once of items 2410, 2411, 2416 and 2417. In the
       Celestial Spire item 2407 takes the place of item 2410
+- [ ] After a re-parse, kill many monsters around Dragonveil (2701 to 2712): common loot such as item 1012 falls, and
+      Dragon Gems (2630) now and then. In the Land of Life (2750 and 2751) souls (2283 to 2285), cellons (1023 to 1025),
+      Dragon Gems and Runic Dragon Powder (2660) fall too. On the Act 9 maps (264 to 283) and the Act 10 maps (293 to 307)
+      the common loot falls besides each monster's own items
 
 ### A monster's mana
 
@@ -2679,8 +2690,8 @@ Check how often gold falls with a normal build. To check the amounts outside the
 - [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
       that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
       per level
-- [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641) and in the Celestial Spire (2644 to 2648) the band
-      is ten times that: a level 95 monster drops 3 800 to 11 400 gold
+- [ ] On the Act 7 field maps (2630 to 2638, 2640 and 2641), in the Celestial Spire (2644 to 2648) and on the maps of
+      Acts 8 to 10 the band is ten times that: a level 95 monster drops 3 800 to 11 400 gold
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below
       drops it twenty times more rarely than one at your level
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
@@ -4013,6 +4024,8 @@ nearby.
 - [ ] Confirm it: the client's own "This village is the designated place of revival." appears,
       and after logging out the `Respawn` row for that map's group holds the NPC's map and cell
 - [ ] Die and choose to revive in the village: you come back at that NPC
+- [ ] Do the same at Captain Enrico in Dragonveil (2700), then die on Eastern Skytrail (2701) and in the Land of Life:
+      you come back at the captain, while a death in Act 1 still leads to your Act 1 place
 - [ ] Die and close the client without answering, then log in again: you stand at your place of
       revival with 1 HP and 1 MP, and no revival question is asked
 - [ ] Above level 20, die with 15 Seeds of Power: the dialog asks for 10, and confirming shows

@@ -14,6 +14,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.LandOfLifeService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -56,7 +57,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     new() { MapNpcId = OtherNpcId, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1 },
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
-            _handler = new NpcTeleportHandler(World.InventoryService, _mapChangeService.Object, _teleporters);
+            _handler = new NpcTeleportHandler(World.InventoryService, _mapChangeService.Object, _teleporters,
+                Mock.Of<ILandOfLifeService>());
         }
 
         [TestMethod]

@@ -78,6 +78,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(EntityLocationComponent),
     typeof(Act4RecordComponent),
     typeof(GlacernonStayComponent),
+    typeof(LandOfLifeTimeComponent),
     typeof(ArenaRecordComponent),
     typeof(ArenaScoreComponent),
     typeof(MateSlotsComponent),

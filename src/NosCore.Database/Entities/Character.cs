@@ -157,6 +157,10 @@ namespace NosCore.Database.Entities
 
         public Instant Act4ResetAt { get; set; }
 
+        public int LandOfLifeMinutes { get; set; }
+
+        public Instant LandOfLifeResetAt { get; set; }
+
         public virtual ICollection<CharacterQuest> CharacterQuest { get; set; }
 
         public virtual ICollection<CompletedTimeSpace> CompletedTimeSpace { get; set; }

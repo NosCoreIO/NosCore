@@ -96,6 +96,15 @@ namespace NosCore.Parser.Parsers
                     DefaultX = 39,
                     DefaultY = 42,
                     Name = "Act4Demon"
+                },
+                // Where a player who never set a place in Dragonveil revives is unknown, so that stays the Act 1 place.
+                new()
+                {
+                    RespawnMapTypeId = RespawnType.DefaultAct8,
+                    MapId = 1,
+                    DefaultX = 80,
+                    DefaultY = 116,
+                    Name = "DefaultAct8"
                 }
             };
             await respawnMapTypeDao.TryInsertOrUpdateAsync(respawnmaptypemaps).OrThrowAsync();

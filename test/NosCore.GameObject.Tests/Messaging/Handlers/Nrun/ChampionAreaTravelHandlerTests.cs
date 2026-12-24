@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.LandOfLifeService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -268,6 +269,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
+        public async Task TheLandOfLifeKeepsItsOwnRules()
+        {
+            await new Spec("A champion the land refuses stays where they are")
+                .Given(ChampionLevelIs_, (byte)30)
+                .And(TheLandOfLifeIsClosed)
+                .And(TheMenuIs_, NrunRunnerType.EnterLandOfLife)
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AChampionOfLevelSixtyEntersTheAdvancedLandOfLife()
         {
             await new Spec("At champion level 60 the player is sent to the Advanced Land of Life")
@@ -336,6 +349,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
+
+        private void TheLandOfLifeIsClosed()
+        {
+            var land = World.Freeze<Mock<ILandOfLifeService>>();
+            land.Setup(s => s.IsLandOfLife(LandOfLife)).Returns(true);
+            land.Setup(s => s.CanEnterAsync(_session)).ReturnsAsync(false);
+            _handler = World.Create<NpcTeleportHandler>();
+        }
 
         private void TheCharacterShouldHave_RunePieces(int amount) =>
             Assert.AreEqual(amount, _session.Character.Inventory.CountItem(RunePiece));

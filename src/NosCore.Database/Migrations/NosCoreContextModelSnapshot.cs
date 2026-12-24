@@ -18,7 +18,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224090159_ShellEngraving";
+    public override string LastMigrationId => "20261224103213_AddLandOfLifeTime";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -54,7 +54,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "item_type", new[] { "weapon", "armor", "fashion", "jewelery", "specialist", "box", "shell", "main", "upgrade", "production", "map", "special", "potion", "event", "title", "quest1", "sell", "food", "snack", "magical", "part", "teacher", "ammo", "quest2", "house", "garden", "minigame", "terrace", "miniland_theme" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_spot_type", new[] { "act4ship_landing_angel", "act4ship_landing_demon", "act4raid_gate", "act4raid_return", "act4guardian_angel", "act4guardian_demon", "act5ship_landing", "moritius_ship_landing", "miniland_arrival" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type", new[] { "normal", "time_space", "miniland", "raid", "arena", "land_of_death", "act4", "radikun_beach", "act4raid", "act4ship", "act7ship" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type_type", new[] { "act1", "act2", "act3", "act4", "act42", "act51", "act52", "act61", "act62", "act61a", "act61d", "comet_plain", "mine1", "mine2", "meadow_of_mine", "sunny_plain", "fernon", "fernon_f", "cliff", "land_of_the_dead", "act32", "cleft_of_darkness", "citadel_angel", "citadel_demon", "oasis", "celestial_spire", "act8", "act9", "act10", "act7" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type_type", new[] { "act1", "act2", "act3", "act4", "act42", "act51", "act52", "act61", "act62", "act61a", "act61d", "comet_plain", "mine1", "mine2", "meadow_of_mine", "sunny_plain", "fernon", "fernon_f", "cliff", "land_of_the_dead", "act32", "cleft_of_darkness", "citadel_angel", "citadel_demon", "oasis", "celestial_spire", "act8", "act9", "act10", "act7", "land_of_life" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "mate_type", new[] { "partner", "pet" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "material_type", new[] { "none", "cella_powder", "soul_gem", "complete_soul_gem", "dimensional_force", "dimensiolith_shard", "equipment_protection_scroll", "golden_equipment_protection_scroll", "angels_feather", "full_moon_crystal", "green_soul", "red_soul", "blue_soul", "dragon_skin", "dragon_blood", "dragon_heart", "dragon_gem", "lower_sp_protection_scroll", "higher_sp_protection_scroll", "river_sand", "small_ruby_of_completion", "small_sapphire_of_completion", "small_obsidian_of_completion", "small_topaz_of_completion", "ruby_of_completion", "sapphire_of_completion", "obsidian_of_completion", "topaz_of_completion", "seed_of_power", "saver", "gillion_stone", "orc_soulstone", "ancient_heros_soul", "gleaming_ancient_heros_soul", "loa_runic_powder", "moritius_obsidian", "occult_bone_powder", "jade", "fernon_magic_crystal", "spirit_king_fragment", "tattoo_remover", "mystic_power_crystal", "time_space_shard", "powerful_time_space_shard", "fairy_protection_scroll", "fairy_converter", "fairy_effect_selection_scroll", "black_titanium_bar", "magic_divine_crystal", "beast_king_horn_fragment", "belial_runestone", "paimon_shadow_sliver", "paimon_soul_sliver", "runic_dragon_powder", "dratanium", "ice_dragon_energy", "fire_dragon_energy", "moonlight_dragon_energy", "sky_dragon_energy", "ancient_dragon_runestone", "corrupted_celestial_spire_fragment", "rune_removal_hammer", "premium_fortune_rune_scroll", "fortune_rune_scroll", "premium_rune_scroll", "simple_shell_powder", "shell_powder", "improved_shell_powder", "legendary_shell_powder", "shell_stabiliser", "shell_protection_scroll", "powerful_shell_protection_scroll", "divine_shell_upgrade_scroll", "orc_heros_jewel", "ancient_magic_dragon_crystal", "rich_energy_source", "polished_dimensiolith", "shell_engraving_pen" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "minigame_type", new[] { "quarry", "sawmill", "firing_range", "fishpond", "typewriter", "memory_table" });
@@ -69,7 +69,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_reward_type", new[] { "none", "gold", "gold_per_monster", "experience", "experience_per_monster", "job_experience", "consecutive_item", "etc_main_item", "wear_item", "reputation", "gold_per_kill", "experience_per_kill", "job_experience_per_kill", "not_repeatable", "class_item", "hero_experience", "level", "level_and_job_level" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "quest_type", new[] { "hunt", "special_collect", "collect_in_raid", "brings", "capture_without_getting_the_monster", "capture", "times_space", "product", "number_of_kill", "target_reput", "ts_point", "dialog1", "collect_in_ts", "required", "wear", "needed", "collect", "transmit_gold", "go_to", "collect_map_entity", "use", "dialog2", "un_know", "inspect", "win_raid", "flower_quest", "defeat_enemies", "clear_spire_floors", "catch_biggest_fish", "defend_city", "tame_pets", "train_pet" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "region_type", new[] { "en", "de", "fr", "it", "pl", "es", "ru", "cs", "tr" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "respawn_type", new[] { "default_act1", "return_act1", "default_act5", "return_act5", "default_act6", "default_act62", "default_oasis", "act4angel", "act4demon" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "respawn_type", new[] { "default_act1", "return_act1", "default_act5", "return_act5", "default_act6", "default_act62", "default_oasis", "act4angel", "act4demon", "default_act8" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "service_price_type", new[] { "family_creation", "act4ship", "individual_arena_entry", "family_arena_entry", "arena_revival", "revival", "mate_revival" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
@@ -498,6 +498,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("JobLevelXp")
                     .HasColumnType("bigint");
+
+                b.Property<int>("LandOfLifeMinutes")
+                    .HasColumnType("integer");
+
+                b.Property<Instant>("LandOfLifeResetAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<byte>("Level")
                     .HasColumnType("smallint");
