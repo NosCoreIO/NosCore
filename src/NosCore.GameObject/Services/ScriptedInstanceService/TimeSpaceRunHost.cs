@@ -180,7 +180,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // A category the run had none of is not marked perfect.
         private static List<bool> Perfect(ScriptedInstanceRun run) =>
         [
-            run.MonstersSummoned > 0 && run.MonstersKilled >= run.MonstersSummoned,
+            run.MonstersSummoned > 0 && run.EveryRoomCleared,
             run.RoomsVisited >= run.Rooms.Count,
             run.NpcsSummoned > 0 && run.NpcsLost == 0
         ];

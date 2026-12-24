@@ -87,6 +87,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             private readonly bool _hunts;
             private readonly bool _succeedsOnClear;
 
+            public bool DismissesAtTheExit { get; init; }
+
+            public bool LocksWithOneKill { get; init; }
+
             public Script(bool succeeds, bool hunts, bool succeedsOnClear = false)
             {
                 _succeeds = succeeds;
@@ -109,6 +113,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     run.StartClock(clock);
                 }
 
+                if (LocksWithOneKill)
+                {
+                    run.SetMonsterLocker(1, 1);
+                }
+
                 run.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)));
                 run.SummonNpcs(1, new NpcSpawn(Villager, new Spot(1, 2)), new NpcSpawn(Villager, new Spot(2, 2)));
                 if (_hunts)
@@ -119,6 +128,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public override void OnRoomCleared(IInstanceRun run, int room)
             {
+                if (LocksWithOneKill)
+                {
+                    run.Dismiss(1);
+                }
+
                 if (_succeedsOnClear)
                 {
                     run.Succeed();
@@ -127,6 +141,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public override void OnExitReached(IInstanceRun run, int room)
             {
+                if (DismissesAtTheExit)
+                {
+                    run.Dismiss(room);
+                }
+
                 if (_succeeds)
                 {
                     run.Succeed();
@@ -270,6 +289,28 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     ClearType = TimeSpaceClearType.FirstClear,
                     Unknown = 1
                 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MonstersTakenAwayLeaveTheMonstersPerfectWithoutCountingAsKills()
+        {
+            await new Spec("A clear that kills one monster and takes the other away is perfect on monsters and counts one kill")
+                .GivenAsync(ATimeSpaceThatTakesItsMonstersAwayAtTheExit)
+                .AndAsync(_MonstersAreKilled, 1)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheKillsShouldBe_AndTheMonstersPerfect, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MonstersTakenAwayByTheClearOfTheirRoomCountAsKills()
+        {
+            await new Spec("A room cleared by one kill whose clear takes the other monster away counts both")
+                .GivenAsync(ATimeSpaceWhoseFirstKillClearsTheRoom)
+                .AndAsync(_MonstersAreKilled, 1)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheKillsShouldBe_AndTheMonstersPerfect, (short)2)
                 .ExecuteAsync();
         }
 
@@ -586,6 +627,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task ATimeSpaceThatSucceeds() => ATimeSpaceAsync(true);
 
+        private Task ATimeSpaceThatTakesItsMonstersAwayAtTheExit() =>
+            ATimeSpaceAsync(true, script: new Script(true, false) { DismissesAtTheExit = true });
+
+        private Task ATimeSpaceWhoseFirstKillClearsTheRoom() =>
+            ATimeSpaceAsync(true, script: new Script(true, false) { LocksWithOneKill = true });
+
+        private void TheKillsShouldBe_AndTheMonstersPerfect(short kills)
+        {
+            var score = _session.LastPackets.OfType<ScorePacket>().Single();
+            Assert.AreEqual((kills, true), (score.MonstersKilled, score.Perfect[0]));
+        }
+
         private Task ATimeSpaceWithAHunterThatSucceeds() => ATimeSpaceAsync(true, hunts: true);
 
         private Task ATimeSpaceOpenedWithAStoneThatSucceeds()
@@ -610,10 +663,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
 
         private async Task ATimeSpaceAsync(bool succeeds, bool hunts = false, short? stone = null, bool succeedsOnClear = false,
-            TimeSpan? clock = null)
+            TimeSpan? clock = null, Script? script = null)
         {
             _room = World.CreateTimeSpaceRoom();
-            var script = new Script(succeeds, hunts, succeedsOnClear) { Clock = clock };
+            script ??= new Script(succeeds, hunts, succeedsOnClear) { Clock = clock };
             var timeSpace = World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance
                 {
                     ScriptedInstanceId = 1, MapId = 1, LevelMinimum = LevelMinimum, Logic = script, StoneVNum = stone
@@ -638,6 +691,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             for (var i = 0; i < count; i++)
             {
+                var fallen = _room.EnumerateMonsters().First(m => m.IsAlive);
+                fallen.IsAlive = false;
                 await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum,
                     scorer: _session.Character.CharacterId);
             }

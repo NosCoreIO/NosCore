@@ -35,6 +35,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
     [TestClass]
     public class TimeSpaceRoomMapTests
     {
+        private const short Grunt = 58;
+
         private TestWorld World;
         private ClientSession _session;
         private ClientSession _partner;
@@ -48,6 +50,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public Script(ScriptedInstanceDefinition definition) => Definition = definition;
 
             public override void OnFirstEnter(IInstanceRun run) => run.StartClock(TimeSpan.FromSeconds(60));
+
+            public override void OnRoomEntered(IInstanceRun run, int room)
+            {
+                if (room == 2)
+                {
+                    run.Summon(room, new MonsterSpawn(Grunt, new Spot(1, 1)));
+                }
+            }
         }
 
         [TestInitialize]
@@ -82,41 +92,60 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AFoundRoomIsFilledInForTheWholeRun()
+        public async Task ARoomStaysOpenWhileItsMonstersLive()
         {
-            await new Spec("Walking into a room nobody had found fills it in for the run and moves the marker, without reopening the map")
+            await new Spec("Walking into a room only moves the marker, and walking out with its monster alive leaves it open")
                 .Given(AThreeRoomTimeSpace)
                 .AndAsync(ThePlayerEntersRoom_, 1)
                 .WhenAsync(ThePlayerEntersRoom_, 2)
-                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .Then(TheRunShouldBeShownRooms_, "3.11.0")
                 .And(ThePlayerShouldBeMarkedAt_, 3, 10)
                 .And(TheMapShouldOpen_Times, 0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task GoingBackToAFoundRoomOnlyMovesTheMarker()
-        {
-            await new Spec("Walking back into a room already found only moves the marker")
-                .Given(AThreeRoomTimeSpace)
-                .AndAsync(ThePlayerEntersRoom_, 1)
-                .AndAsync(ThePlayerEntersRoom_, 2)
                 .WhenAsync(ThePlayerEntersRoom_, 1)
-                .Then(ThePlayerShouldBeShownRooms_, "")
-                .And(TheRunShouldBeShownRooms_, "")
+                .Then(TheRunShouldBeShownRooms_, "3.10.1")
                 .And(ThePlayerShouldBeMarkedAt_, 3, 11)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task APartnerArrivingLaterSeesWhatTheRunFound()
+        public async Task ClearingARoomFillsItInForTheWholeRun()
         {
-            await new Spec("A party member entering after rooms were found sees those rooms as found and gets the map opened")
+            await new Spec("The death of a room's last monster fills the room in, and it stays so when the player leaves")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .WhenAsync(ThePlayerEntersRoom_, 3)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatOutlivesTheClearKeepsTheRoomOpenUntilItFalls()
+        {
+            await new Spec("A cleared room left with a called monster alive is open again, and its death fills the room in")
+                .Given(AThreeRoomTimeSpace)
+                .AndAsync(ThePlayerEntersRoom_, 1)
+                .AndAsync(ThePlayerEntersRoom_, 2)
+                .AndAsync(TheMonsterOfRoom_IsKilled, 2)
+                .And(AMonsterIsCalledInRoom_, 2)
+                .WhenAsync(ThePlayerEntersRoom_, 3)
+                .Then(TheRunShouldBeShownRooms_, "3.10.1")
+                .WhenAsync(TheMonsterOfRoom_IsKilled, 2)
+                .Then(TheRunShouldBeShownRooms_, "3.10.0")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartnerArrivingLaterSeesWhatTheRunCleared()
+        {
+            await new Spec("A party member entering later sees the cleared rooms filled in and the others open, and gets the map opened")
                 .Given(AThreeRoomTimeSpace)
                 .AndAsync(ThePlayerEntersRoom_, 1)
                 .AndAsync(ThePlayerEntersRoom_, 2)
                 .WhenAsync(ThePartnerEntersRoom_, 1)
-                .Then(ThePartnerShouldBeShownRooms_, "3.11.0 3.10.0 3.9.1")
+                .Then(ThePartnerShouldBeShownRooms_, "3.11.0 3.10.1 3.9.1")
                 .And(TheMapShouldOpenForThePartner)
                 .ExecuteAsync();
         }
@@ -196,14 +225,26 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _run = World.CreateInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
-                _rooms);
+                _rooms,
+                new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }]));
+        }
+
+        private void AMonsterIsCalledInRoom_(int room) =>
+            _rooms[room].SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, Level = 1 }, 2, 2, true, isHostile: true);
+
+        private async Task TheMonsterOfRoom_IsKilled(int room)
+        {
+            ClearSent();
+            var monster = _rooms[room].EnumerateMonsters().Single(m => m.IsAlive);
+            monster.IsAlive = false;
+            await _run.MonsterKilledAsync(_rooms[room].MapInstanceId, Grunt);
         }
 
         private Task ThePlayerEntersRoom_(int room) => Enter(_session, room);
 
         private Task ThePartnerEntersRoom_(int room) => Enter(_partner, room);
 
-        private async Task Enter(ClientSession session, int room)
+        private void ClearSent()
         {
             _session.LastPackets.Clear();
             _partner.LastPackets.Clear();
@@ -211,6 +252,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             {
                 group.Invocations.Clear();
             }
+        }
+
+        private async Task Enter(ClientSession session, int room)
+        {
+            ClearSent();
             session.Character.MapInstance = _rooms[room];
             await _run.EnteredAsync(session, _rooms[room].MapInstanceId);
         }

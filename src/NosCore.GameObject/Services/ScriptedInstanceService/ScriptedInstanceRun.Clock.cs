@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 if (_host.DrawsRoomMap && _script.Definition.Rooms.FirstOrDefault(r => r.Key == room) is { } first)
                 {
-                    var cell = GenerateRoom(first);
+                    var cell = GenerateRoom(first, IsUncleared(room));
                     _pending.Add(() => session.SendPacketAsync(cell));
                 }
 

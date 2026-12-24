@@ -6818,9 +6818,9 @@ dropping their `MaxHp` makes the run quick.
       1/2 and one heart greys out, never a negative count
 - [ ] Kill time-space 9's boss: its counter reads "1/1"
 - [ ] The minimap turns into the "Mission Map": every room of the time-space is drawn, the one
-      you stand in as found, with your marker on it. Walking into a new room fills it in and moves
-      the marker; walking back only moves the marker
-- [ ] A party member who enters after you sees the rooms you already found
+      you start in as cleared, with your marker on it. A room with monsters stays open until the last
+      one dies, a room without any until you walk out of it; walking back only moves the marker
+- [ ] A party member who enters after you sees the rooms you already cleared
 - [ ] Walk into a room whose script sets a mission text (time-space 2, room 4): the text shows in a
       bar across the screen with the "WARNING!!!" banner, and under "Current Mission" in the window
 - [ ] In time-space 26, walk into the second room and close its talk: the fight starts with the
@@ -6846,7 +6846,7 @@ dropping their `MaxHp` makes the run quick.
       first room?". Yes moves you to the second room, where a single Weak Devil Vampire waits, and
       the clock appears at ten minutes and starts counting down
 - [ ] Killing it shows Mission Clear with the monsters killed, the rooms explored and
-      the "Perfect" stamp on the monsters when every summoned monster died (the full list is
+      the "Perfect" stamp on the monsters when every room was entered and none has monsters left (the full list is
       under "Time-space score")
 - [ ] For a time-space with reputation and gold, the chat shows "Reputation increased: +N" in
       green, then "Reward for mission completion [N Gold]" in yellow, then any level-penalty line,
@@ -7419,6 +7419,9 @@ other buffs.
 - [ ] Clear it killing every monster, walking into all seven rooms and keeping both guards alive:
       Mission Clear shows the points, the monsters killed, 7 rooms, 2 NPCs left, and a "Perfect"
       stamp on monsters, rooms and NPCs. The reward draw offers two draws
+- [ ] In time-space 24, let the second room's clock run out with monsters standing: they are taken away, the
+      kills shown leave them out, and the monsters still get their "Perfect" stamp
+- [ ] Leave one monster alive in a room you pass through: no stamp on the monsters
 - [ ] The window draws no experience, job experience or gold. The `score` line carries them: 15
       experience per monster killed (3 × the minimum level 5), the kills × 21 / 4 rounded down as job
       experience, and 0 gold
