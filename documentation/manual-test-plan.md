@@ -546,7 +546,9 @@ same damage means only one of the two is being read.
 - [ ] Stand between two or three Fire Vampies (58) or Strong Fire Vampies (59) and let them hit
       you: no hit paralyses you (no `cond` with no-attack and no `bf` with card 194), and you can
       attack back between their hits
-- [ ] Their `su` lines read skill 0, cooldown 12, animation 11 and effect 1028, the fire impact
+- [ ] Let the Strong Devil Vampies (62) in the Eastern Exit (map 65) hit you: each hit also takes 47 MP, their
+      level, and one that misses takes none
+- [ ] The Fire Vampies' `su` lines read skill 0, cooldown 12, animation 11 and effect 1028, the fire impact
       on your character
 - [ ] A monster that has its own skills (from its monster data) still casts them with their
       own effects and cards
