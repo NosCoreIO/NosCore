@@ -581,7 +581,8 @@ same damage means only one of the two is being read.
       and its target, with -1 -1 0 for a basic attack and the skill's own cast animation and effect
       otherwise, whether or not the skill has a cast time
 - [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
-      of a second: one with a basic cooldown of 10 hits you at most once every 2 seconds
+      of a second: one with a basic cooldown of 10 hits you at most once every 2.4 seconds, the first
+      0.4 second step of the map after the cooldown ends
 
 ### Status effects on a player — Blackout, Freeze, Sleep, Knockdown, Blind, casting failed
 

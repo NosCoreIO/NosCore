@@ -330,11 +330,16 @@ public sealed class AttackBehaviour(
         }
     }
 
+    // A cooldown of a whole number of map ticks ends together with a tick. In the traces a monster
+    // strikes on the tick after that one, and only a Sun Wolf on that very tick.
+    private static readonly Duration StepMargin = Duration.FromMilliseconds(100);
+
     // A skill takes the place of a basic attack, so the next one waits out the basic cooldown too.
     private void Stamp(INonPlayableEntity entity, SkillCooldownComponent cooldowns, ChosenSkill skill, ChosenSkill basic, Instant now)
     {
-        cooldowns.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
-        cooldowns.NextUsableAt[basic.SkillVnum] = now.Plus(Duration.FromMilliseconds(basic.CooldownMs)).Plus(PauseBeforeNextBlow(entity));
+        var from = now.Plus(entity.IsSunWolf() ? -StepMargin : StepMargin);
+        cooldowns.NextUsableAt[skill.SkillVnum] = from.Plus(Duration.FromMilliseconds(skill.CooldownMs));
+        cooldowns.NextUsableAt[basic.SkillVnum] = from.Plus(Duration.FromMilliseconds(basic.CooldownMs)).Plus(PauseBeforeNextBlow(entity));
     }
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
