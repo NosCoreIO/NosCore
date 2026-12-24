@@ -5286,7 +5286,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] At level 81 or more, open the Daily Quest page of Serizad, the Fire Alchemist, the Akamur
       military engineer or the camp construction NPC and choose "Yes, I understand.": one of that
       NPC's daily quests appears in the quest window.
-- [ ] Ask the same NPC again while the quest is held: nothing new is handed out.
+- [ ] Ask the same NPC again while the quest is held: nothing new is handed out, and a yellow line says
+      "Already completing same quest type."
 - [ ] Finish the quest and ask again the same day: a yellow line says the daily quest is already done.
 - [ ] Below level 81 the NPC answers that your level is too low.
 - [ ] Fortune-Teller Nuki's Accept Quest (level 60+) and Malcolm Mix's daily (level 20+) hand out one
@@ -5369,6 +5370,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       out a hunt again.
 - [ ] Run the parser again first. At level 80+, Ragnar's "Get Quest" hands out The Legend Begins, and
       Frigg's "Get Quest" does nothing until The Rift is done, then hands out A Delicate Issue.
+- [ ] With The Legend Begins done and the quest after it held, Ragnar's "Get Quest" shows "The sub-quest has
+      already been completed." and hands out nothing.
 - [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
       hands out Biting the Bullet; "That's too much. Let's talk to Teodor Topp." hands out Negotiations
       instead. Once one is taken, the other adds nothing.
@@ -8490,7 +8493,8 @@ character next to NPC 2541 with dialog 9771, whose first page offers daily quest
 
 - [ ] Talk to the NPC and press "Calm down!": the quest's start dialog shows and "Chill Out! (Daily)"
       appears in the quest window
-- [ ] Press the button again while holding the quest: nothing changes
+- [ ] Press the button again while holding the quest: a yellow line says "Already completing same quest
+      type." and no quest is added
 - [ ] A dialog quest that follows another one (its quest.dat VNUM names the earlier quest) is not
       handed out until the earlier one is done
 - [ ] A character below the quest's level gets the level-too-low message

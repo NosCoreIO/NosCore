@@ -37,14 +37,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public NrunOrigin Origin => NrunOrigin.DialogLine;
 
-        public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
+        public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             var character = session.Character;
             var runner = packet.Runner;
             var offers = quests.Where(q => q.OfferedBy == runner && character.HasDoneRequiredQuest(q)).ToList();
             if (offers.Count == 0)
             {
-                return Task.CompletedTask;
+                return;
             }
 
             var now = clock.GetCurrentInstant();
@@ -52,20 +52,33 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 q.Quest.OfferedBy == runner && (q.CompletedOn == null || q.IsDoneAt(now)));
             if (taken is { CompletedOn: not null, Quest.IsDaily: true })
             {
-                return session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.DailyQuestAlredyCompleted));
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.DailyQuestAlredyCompleted));
+                return;
             }
 
             if (taken is { CompletedOn: not null })
             {
-                return questCatalog.FirstToDo(character, taken.Quest) is { } next && character.HasDoneRequiredQuest(next)
-                    ? questService.AddQuestAsync(character, QuestActionType.Achieve, next.QuestId)
-                    : Task.CompletedTask;
+                var next = questCatalog.FirstToDo(character, taken.Quest);
+                if (next == null || character.Quests.Values.Any(q => q.QuestId == next.QuestId && q.CompletedOn == null))
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SubQuestDone));
+                }
+                else if (character.HasDoneRequiredQuest(next))
+                {
+                    await questService.AddQuestAsync(character, QuestActionType.Achieve, next.QuestId);
+                }
+
+                return;
             }
 
             var fitting = offers.Where(q => q.LevelMin <= character.Level && character.Level <= q.LevelMax).ToList();
             var questId = taken?.QuestId
                 ?? (fitting.Count == 0 ? offers[0] : fitting[random.Next(0, fitting.Count)]).QuestId;
-            return questService.AddQuestAsync(character, QuestActionType.Achieve, questId);
+            await questService.AddQuestAsync(character, QuestActionType.Achieve, questId);
+            if (taken is { CompletedOn: null, ObjectivesCompletedOn: null })
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.AlreadyCompletingSameQuestType));
+            }
         }
     }
 }

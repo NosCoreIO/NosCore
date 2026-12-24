@@ -13,6 +13,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -146,6 +148,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await AskAsync();
 
             Offered(5515);
+            var said = Session.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.AlreadyCompletingSameQuestType, said.Message);
+            Assert.AreEqual(SayColorType.Yellow, said.Type);
+        }
+
+        [TestMethod]
+        public async Task AskingFinishesAHeldQuestWhoseGoalIsMetWithoutARefusal()
+        {
+            Holds(5515, null);
+            QuestService.Setup(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, 5515))
+                .Callback(() => Session.Character.Quests.Values.Single().ObjectivesCompletedOn = World.Clock.GetCurrentInstant())
+                .ReturnsAsync(false);
+
+            await AskAsync();
+
+            Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
         }
 
         [TestMethod]
@@ -276,7 +294,26 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await AskRagnarAsync();
 
+            RefusedAsAlreadyDone();
+        }
+
+        [TestMethod]
+        public async Task ALineHeldFurtherOnIsNotOfferedAgain()
+        {
+            HasDone(6166);
+            HasDone(6167);
+            Session.Character.Quests.Values.Single(q => q.QuestId == 6167).CompletedOn = null;
+
+            await AskRagnarAsync();
+
+            RefusedAsAlreadyDone();
+        }
+
+        private void RefusedAsAlreadyDone()
+        {
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SubQuestDone),
+                Session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         private Task AskRagnarAsync() => World.Create<DialogQuestOfferHandler>()
