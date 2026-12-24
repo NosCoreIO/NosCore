@@ -54,7 +54,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         byte? casterLevel, int overrideDuration = -1)
     {
         var buffs = target.BuffState();
-        if (buffs == null)
+        if (buffs == null || HoldsAStrongerBadCard(buffs, card))
         {
             return;
         }
@@ -687,6 +687,18 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     }
 
     private static BuffType ClassifyBuffType(CardDto card) => card.BuffType;
+
+    private bool HoldsAStrongerBadCard(ConcurrentDictionary<short, BuffInstance> buffs, CardDto card)
+    {
+        if (card.GroupId == 0 || card.BuffType != BuffType.Bad)
+        {
+            return false;
+        }
+
+        var now = clock.GetCurrentInstant();
+        return buffs.Values.Any(buff => buff.ExpiresAt > now
+            && cardCatalog.GetCard(buff.CardId) is { } held && held.GroupId == card.GroupId && held.Level > card.Level);
+    }
 
     // Group 0 holds unrelated cards (the bleedings among them), so only a real family replaces.
     private async Task ReplaceSameGroupAsync(IAliveEntity target, ConcurrentDictionary<short, BuffInstance> buffs, CardDto card)
