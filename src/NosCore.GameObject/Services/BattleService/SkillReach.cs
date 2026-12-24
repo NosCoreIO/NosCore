@@ -80,10 +80,4 @@ public static class SkillReach
 
     // A shortened range still reaches the cell next to the caster.
     private static int Reach(byte range, int rangeBonus) => Math.Max(Math.Max((int)range, MeleeRange) + rangeBonus, MeleeRange);
-
-    // Same allowance the walk handler gives one step at the entity's speed.
-    public static bool IsWithinOneStep(int distance, byte speed)
-    {
-        return distance - 1 <= speed / 2;
-    }
 }

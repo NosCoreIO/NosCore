@@ -1346,7 +1346,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster
             {
                 NpcMonsterVNum = PetVNum, Name = "pet", Level = 1, MaxHp = 100, MaxMp = 100, HpBonus = 100, MpBonus = 100,
-                BasicRange = 1, BasicCooldown = PetBasicCooldown, BasicHitChance = 5, ConcentrateBonus = 2000
+                BasicRange = 1, BasicCooldown = PetBasicCooldown, BasicHitChance = 5, ConcentrateBonus = 2000, Speed = 5
             });
             await context.SaveChangesAsync();
             context.Add(new NpcMonsterSkill { NpcMonsterVNum = PetVNum, SkillVNum = PetSkill });

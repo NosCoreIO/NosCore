@@ -24,8 +24,9 @@ namespace NosCore.GameObject.Ecs;
     typeof(MateStateComponent),
     typeof(FactionComponent),
     typeof(HitListComponent),
-    typeof(EntityLocationComponent)
+    typeof(EntityLocationComponent),
+    typeof(WalkAllowanceComponent)
 )]
-public readonly partial struct MateComponentBundle : INonPlayableEntity
+public readonly partial struct MateComponentBundle : IWalkedEntity
 {
 }

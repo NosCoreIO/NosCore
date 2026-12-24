@@ -116,7 +116,8 @@ public static class MapWorldSpawns
                 new ScriptedNpcComponent(null, false),
                 new HarvestComponent(Instant.MinValue, 0),
                 new SignpostComponent(0, null, Instant.MinValue),
-                new HiddenTimeSpaceStoneComponent(0, 0, null)
+                new HiddenTimeSpaceStoneComponent(0, 0, null),
+                WalkAllowanceComponent.Fresh
             );
             return entity;
         });
@@ -156,6 +157,7 @@ public static class MapWorldSpawns
                 new HitListComponent(new Dictionary<Entity, int>())
             );
             w.Add(entity, new EntityLocationComponent(new EntityLocation(world, entity)));
+            w.Add(entity, WalkAllowanceComponent.Fresh);
             return entity;
         });
     }

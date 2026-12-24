@@ -4973,6 +4973,8 @@ Have a pet and a partner out, and a second client on the same map watching.
 - [ ] Order the pet to a free cell a few steps away: it walks there on your screen and on the
       second client's, and stays there until you walk
 - [ ] Order the pet and the partner together: both walk, each to its own cell
+- [ ] Walk far away from the pet, so that it has a long way to catch up, then order it across the map: it walks
+  every cell without stopping, and a second player sees it at the same place
 - [ ] Walk after ordering: both NosMates come back to your side
 - [ ] Order the pet onto a wall or into water: it does not move on the second client's screen
 - [ ] Become invisible (`$Invisible`) and order the pet: the second client does not see it move,

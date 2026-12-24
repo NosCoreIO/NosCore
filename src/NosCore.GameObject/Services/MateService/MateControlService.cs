@@ -9,19 +9,19 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Entities;
-using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public class MateControlService(IHeuristic distanceCalculator, IMateAttackService mateAttackService, IBuffService buffService)
+    public class MateControlService(IWalkService walkService, IMateAttackService mateAttackService, IBuffService buffService)
         : IMateControlService
     {
         public async Task<bool> MoveAsync(PlayerComponentBundle owner, long mateTransportId, short x, short y)
@@ -34,14 +34,7 @@ namespace NosCore.GameObject.Services.MateService
             if (!entity.IsAlive
                 || entity.NoMove
                 || buffService.HasEffect(entity, BCardEffect.MoveMovementImpossible)
-                || !owner.MapInstance.Map.IsWalkableForMate(x, y))
-            {
-                return false;
-            }
-
-            // The same one-step allowance a player's own walk gets, so a client cannot teleport its mate.
-            var distance = (int)distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (x, y));
-            if (!SkillReach.IsWithinOneStep(distance, entity.Speed))
+                || !walkService.TryStep(entity, x, y))
             {
                 return false;
             }
@@ -72,13 +65,7 @@ namespace NosCore.GameObject.Services.MateService
                 || escort.LeaderId != owner.CharacterId
                 || escort.NoMove
                 || buffService.HasEffect(escort, BCardEffect.MoveMovementImpossible)
-                || !owner.MapInstance.Map.IsWalkableForMate(x, y))
-            {
-                return false;
-            }
-
-            var distance = (int)distanceCalculator.GetDistance((escort.PositionX, escort.PositionY), (x, y));
-            if (!SkillReach.IsWithinOneStep(distance, escort.Speed))
+                || !walkService.TryStep(escort, x, y))
             {
                 return false;
             }
