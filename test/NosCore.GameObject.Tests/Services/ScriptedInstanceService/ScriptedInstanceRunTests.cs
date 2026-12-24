@@ -2160,6 +2160,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AHunterStillComesWhenTheLastPlayerToArriveHasFallenAsync()
+        {
+            var run = Run(new Script());
+            var last = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(last, _first.MapInstanceId);
+            last.Character.Hp = 0;
+
+            run.Hunt(1, Grunt);
+            await run.TickAsync();
+
+            Assert.AreEqual(1, _first.EnumerateMonsters().Count());
+        }
+
+        [TestMethod]
         public async Task ADismissedMonsterLeavesTheRoomAsync()
         {
             var run = Run(new Script
