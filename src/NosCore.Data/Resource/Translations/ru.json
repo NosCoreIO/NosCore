@@ -83,7 +83,7 @@
   "MAPS_LOADED": "Загружено {0} Maps!",
   "MAPS_PARSED": "Загружено {0} Map!",
   "MAPTYPES_PARSED": "Загружено {0} MapTypes!",
-  "MAP_DONT_EXIST": "Локация не существует!",
+  "MAP_DONT_EXIST": "Локация {0} не существует!",
   "MASTER_SERVER_PING": {
     "text": "Отправляем пинг-запрос на Master сервер",
     "note": "\"Пингуем\" звучит отвратно."

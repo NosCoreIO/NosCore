@@ -221,7 +221,7 @@ namespace NosCore.GameObject.Services.QuestService
             var questDto = questCatalog.GetQuest(questId);
             if (questDto == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]);
+                logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND], questId);
                 return true;
             }
             var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(questId).ToList() };

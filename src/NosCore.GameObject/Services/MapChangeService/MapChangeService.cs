@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             if (mapInstance == null)
             {
                 logger.LogError(
-                    logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST]);
+                    logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], mapId);
                 return;
             }
 
@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var newMapInstance = mapInstanceAccessorService.GetMapInstance(mapInstanceId);
                 if (newMapInstance == null || newMapInstance.Executor.IsClosed)
                 {
-                    logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST]);
+                    logger.LogError(logLanguageLocalizer[LogLanguageKey.MAP_DONT_EXIST], newMapInstance?.Map.MapId.ToString() ?? mapInstanceId.ToString());
                     return;
                 }
 

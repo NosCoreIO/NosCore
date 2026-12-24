@@ -339,7 +339,7 @@ namespace NosCore.GameObject.Services.QuestService
                 return await questService.ValidateQuestAsync(character, questId);
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]);
+            logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND], questId);
             return false;
         }
 

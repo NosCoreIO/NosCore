@@ -38,7 +38,7 @@ public class QuestPart(IDao<CharacterQuestDto, Guid> characterQuestDao,
             {
                 var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList() };
                 GameObjectMapper.CopyTo(questCatalog.GetQuest(x.QuestId)
-                    ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]), quest);
+                    ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND, x.QuestId]), quest);
                 var charquest = new CharacterQuest { Quest = quest };
                 GameObjectMapper.CopyTo(x, charquest);
                 foreach (var progress in daoObjectives.Where(o => o.CharacterQuestId == charquest.Id))
