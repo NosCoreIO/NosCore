@@ -1421,5 +1421,22 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(((byte)0b11110, (byte)0), limits[2161]);
             Assert.AreEqual(((byte)0b11110, (byte)2), limits[2537]);
         }
+
+        [TestMethod]
+        public async Task ItemParser_AnItemWithNoEffectOrCardOfItsOwnGetsBoth()
+        {
+            const string empty = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0";
+            CreateTestFile(string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 5370, indexType: 1, indexSubType: 4, data: empty),
+                CreateItemData(vnum: 5936, indexType: 1, indexSubType: 4, data: empty)));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var fairyPotion = _savedItems.Single(i => i.VNum == 5370);
+            Assert.AreEqual((ItemEffectType.TimedCard, false), (fairyPotion.Effect, fairyPotion.OnlyInTalentArena));
+            Assert.AreEqual(393, _savedBCards.Single(b => b.ItemVNum == 5370).SecondData);
+            Assert.IsTrue(_savedItems.Single(i => i.VNum == 5936).OnlyInTalentArena);
+        }
     }
 }

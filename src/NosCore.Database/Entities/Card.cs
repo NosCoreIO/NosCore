@@ -72,6 +72,8 @@ namespace NosCore.Database.Entities
 
         public short MateExperienceBonus { get; set; }
 
+        public short SpecialistExperienceBonus { get; set; }
+
         public virtual ICollection<BCard> BCards { get; set; }
 
         public virtual ICollection<StaticBuff> StaticBuff { get; set; }

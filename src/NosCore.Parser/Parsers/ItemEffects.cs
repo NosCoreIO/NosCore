@@ -53,6 +53,18 @@ namespace NosCore.Parser.Parsers
                 [9558] = ItemEffectType.BuffPotions,
                 [13795] = ItemEffectType.BuffPotions,
                 [13796] = ItemEffectType.BuffPotions,
+                [1362] = ItemEffectType.TimedCard,
+                [5195] = ItemEffectType.TimedCard,
+                [5211] = ItemEffectType.TimedCard,
+                [9075] = ItemEffectType.TimedCard,
+                [5370] = ItemEffectType.TimedCard,
+                [9116] = ItemEffectType.TimedCard,
+                [9782] = ItemEffectType.TimedCard,
+                [2539] = ItemEffectType.CuarryBankDebitCard,
+                [10066] = ItemEffectType.CuarryBankDebitCard,
+                [9581] = ItemEffectType.CellonEraser,
+                [13255] = ItemEffectType.PartnerSkillUpgradeTicket,
+                [13869] = ItemEffectType.FamilyExperience,
                 [5130] = ItemEffectType.PetSpaceUpgrade,
                 [9072] = ItemEffectType.PetSpaceUpgrade,
                 [1275] = ItemEffectType.PetBackpackUpgrade,
@@ -158,6 +170,8 @@ namespace NosCore.Parser.Parsers
                 [13590] = ItemEffectType.DivineShellUpgradeScroll,
                 [13799] = ItemEffectType.ShellEngravingPen,
             }
+            .WithRange(5936, 5940, ItemEffectType.BuffPotions)
+            .WithRange(5942, 5946, ItemEffectType.BuffPotions)
             .WithRange(5892, 5899, ItemEffectType.MedalOfHonour)
             .WithRange(9101, 9108, ItemEffectType.MedalOfHonour)
             .WithRange(2060, 2069, ItemEffectType.ApplyHairDie)

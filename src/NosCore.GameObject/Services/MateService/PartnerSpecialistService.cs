@@ -341,12 +341,20 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            foreach (var slot in resetsAll ? learned : [skillSlot])
+            if (ticket.ItemInstance.Item.Effect == ItemEffectType.PartnerSkillUpgradeTicket)
             {
-                card.SetPartnerSkillRank(slot, SpPartnerRank.NotIdentifiedYet);
+                card.SetPartnerSkillRank(skillSlot, card.PartnerSkillRank(skillSlot) + 1);
+            }
+            else
+            {
+                foreach (var slot in resetsAll ? learned : [skillSlot])
+                {
+                    card.SetPartnerSkillRank(slot, SpPartnerRank.NotIdentifiedYet);
+                }
+
+                card.Agility = partnerAgilityService.MaxAgility;
             }
 
-            card.Agility = partnerAgilityService.MaxAgility;
             await owner.UseUpOneAsync(inventoryService, ticket);
             await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             await SayAsync(owner, resetsAll ? Game18NConstString.AllSkillReset : Game18NConstString.SkillLevelChanged);

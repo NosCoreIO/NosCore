@@ -65,4 +65,5 @@
 |---|---|---|---|
 | BCards | ICollection`1 | 1ST + 2ST (5 groups of 6) | Up to 5 BCards, first 3 from 1ST then 2 from 2ST |
 | MateExperienceBonus | Int16 | MateExperienceBonuses | Extra experience, in percent, the bearer's team NosMates earn |
+| SpecialistExperienceBonus | Int16 | SpecialistExperienceBonuses | Extra experience, in percent, the bearer's worn specialist earns |
 

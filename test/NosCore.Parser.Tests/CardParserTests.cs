@@ -209,6 +209,18 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CardParser_SoulstoneBlessingRaisesSpecialistExperience()
+        {
+            CreateTestFile(CreateCardData(cardId: 146) + "\r\n" + CreateCardData(cardId: 121));
+
+            var parser = World.Create<CardParser>();
+            await parser.InsertCardsAsync(_tempFolder);
+
+            Assert.AreEqual(50, _savedCards.Single(c => c.CardId == 146).SpecialistExperienceBonus);
+            Assert.AreEqual(0, _savedCards.Single(c => c.CardId == 121).SpecialistExperienceBonus);
+        }
+
+        [TestMethod]
         public async Task CardParser_ParsesSingleCard()
         {
             var content = CreateCardData(cardId: 1, name: "Buff1", level: 5, duration: 100);

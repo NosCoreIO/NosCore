@@ -131,6 +131,8 @@ namespace NosCore.Database.Entities
         // Only works on equipment bound to its user's character.
         public bool OnlyForBoundItems { get; set; }
 
+        public bool OnlyInTalentArena { get; set; }
+
         public bool Flag9 { get; set; }
 
         public bool IsWarehouse { get; set; }

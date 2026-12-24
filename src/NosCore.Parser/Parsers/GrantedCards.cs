@@ -23,6 +23,17 @@ namespace NosCore.Parser.Parsers
             [ItemEffectType.FairyBooster] = 131,
         };
 
+        public static readonly IReadOnlyDictionary<short, short> ByVNum = new Dictionary<short, short>
+        {
+            [1362] = 146,
+            [5195] = 146,
+            [5211] = 146,
+            [9075] = 146,
+            [5370] = 393,
+            [9116] = 393,
+            [9782] = 1455,
+        };
+
         // Each wing design's effect, as its item description lists it, is the card named after those wings.
         public static readonly IReadOnlyDictionary<int, short> ByWingDesign = new Dictionary<int, short>
         {

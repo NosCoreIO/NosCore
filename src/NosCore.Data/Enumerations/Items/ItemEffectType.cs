@@ -230,6 +230,21 @@ namespace NosCore.Data.Enumerations.Items
         DivineShellUpgradeScroll = 1055,
         ShellEngravingPen = 1056,
 
+        // Puts the card its item grants on the user for that card's whole time.
+        TimedCard = 1057,
+
+        // Opens the bank wherever its user stands, once.
+        CuarryBankDebitCard = 1058,
+
+        // Used on a necklace, ring or bracelet: takes its cellon options off.
+        CellonEraser = 1059,
+
+        // Used on a learned skill in the partner window: raises it by one rank.
+        PartnerSkillUpgradeTicket = 1060,
+
+        // EffectValue is the experience the user's family receives.
+        FamilyExperience = 1061,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

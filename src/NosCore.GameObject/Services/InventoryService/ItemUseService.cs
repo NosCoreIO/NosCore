@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -40,6 +41,12 @@ namespace NosCore.GameObject.Services.InventoryService
             if (session.Character.IsVehicled && !WorksOnAMount(inv.ItemInstance.Item))
             {
                 return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.OnlyPotionInVehicle));
+            }
+
+            if (inv.ItemInstance.Item.OnlyInTalentArena
+                && session.Character.MapInstance is not { MapInstanceType: MapInstanceType.TalentArenaMapInstance })
+            {
+                return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));
             }
 
             return gameEvents.RaiseAsync(new ItemUsedEvent(session, inv, useItemPacket));

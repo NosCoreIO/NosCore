@@ -60,6 +60,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.TimeoutBuffChance, "LAST", 0, 3, "% chance the follow-up buff fires")
                 .Field(x => x.MateExperienceBonus, chunk => MateExperienceBonuses.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var bonus) ? bonus : (short)0,
                     source: "MateExperienceBonuses", description: "Extra experience, in percent, the bearer's team NosMates earn")
+                .Field(x => x.SpecialistExperienceBonus, chunk => SpecialistExperienceBonuses.All.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][2])),
+                    source: "SpecialistExperienceBonuses", description: "Extra experience, in percent, the bearer's worn specialist earns")
                 .Field(x => x.BCards, chunk => AddBCards(chunk),
                     source: "1ST + 2ST (5 groups of 6)", description: "Up to 5 BCards, first 3 from 1ST then 2 from 2ST");
         }

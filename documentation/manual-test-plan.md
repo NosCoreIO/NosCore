@@ -3875,6 +3875,26 @@ Re-run the parser first: it marks card 1424 and the last champion level that sti
 - [ ] `$Buff 963`, then an Anti-Venom Potion (9555): the icon goes. The same with 971 and an Anti-Cold Potion (9556)
 - [ ] `$Buff 965`, then Zombie Dragon Energy (9558): the fog goes and its user is stunned for eight seconds
 
+### Blessings that last an hour
+
+- [ ] Use a Soulstone Blessing (1362): its icon shows for an hour and a second one says "Cannot be used twice."
+      Transformed, a kill gives the specialist half as much experience again; job experience stays the same
+- [ ] A Fairy Experience Potion (5370) doubles the worn fairy's experience, a Master Angler's Scroll (9782) shows its icon
+
+### Arena of Talents items
+
+- [ ] On an ordinary map, a Recovery Potion (5935), a Team Arena Snack (2802) and an Attack Potion (5936) say "That cannot
+      be used here." and stay in the bag
+- [ ] In an Arena of Talents match each works and the Attack Potion's icon shows for a minute
+
+### Cuarry Bank Debit Card, Cellon Eraser and family experience
+
+- [ ] A Debit Card (2539) opens the bank with deposits and withdrawals and is used up; in a time-space it is kept
+- [ ] Drop a Cellon Eraser (9581) on a ring with cellon options: they are gone and the eraser is used up; on a ring
+      without options "This item has no options." shows and the eraser stays
+- [ ] A 1000000 FXP item (13869) adds that much to the family; without a family it stays in the bag
+- [ ] Drop a Partner Skill Upgrade Ticket (13255) on a learned skill in the partner window and confirm: it goes up one rank
+
 ### Ice Flower Oil
 
 - [ ] `$CreateItem 5929` (Ice Flower Oil) and double-click it: one is used up, "effect activated"
