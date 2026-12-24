@@ -71,8 +71,8 @@ namespace NosCore.Parser.Parsers
                 // Three Act 5 quests write their minimum as -90, beside siblings at 90.
                 .Field(x => x.LevelMin, chunk => (byte)Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])), [("LEVEL", 0, 1)],
                     description: "Lowest level that can take the quest")
-                .Field(x => x.LevelMax, chunk => Convert.ToByte(chunk["LEVEL"][0][2]), [("LEVEL", 0, 2)],
-                    description: "Highest level that can take the quest")
+                .Field(x => x.LevelMax, chunk => HighestLevel(chunk), [("LEVEL", 0, 2)],
+                    description: "Highest level that can take the quest; no limit where it is below the lowest")
                 .Field(x => x.TitleI18NKey, chunk => chunk["TITLE"][0][1], [("TITLE", 0, 1)], description: "Title key in _code_{lang}_quest.txt")
                 .Field(x => x.DescI18NKey, chunk => chunk["DESC"][0][1], [("DESC", 0, 1)], description: "Description key in _code_{lang}_quest.txt")
                 .Field(x => x.TargetX, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][1]) : null, [("TARGET", 0, 1)],
@@ -107,6 +107,13 @@ namespace NosCore.Parser.Parsers
                     + "their own layout. Rows 9200-9299 are character achievements in that layout too; nothing reads them.")
                 .Describe("DATA", "As many DATA rows as the quest has objectives. What each column holds depends on the quest type.")
                 .Doc("LEVEL", 3, "unknown", "On 536 quests only: 2 on 500 of them between 4530 and 7178, 1 on 36. The client skips it.");
+        }
+
+        // One Act 9 quest asks for levels 90 to 88, which nobody has, and its line would end there.
+        private static byte HighestLevel(Dictionary<string, string[][]> chunk)
+        {
+            var highest = Convert.ToByte(chunk["LEVEL"][0][2]);
+            return highest < Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])) ? byte.MaxValue : highest;
         }
 
         public async Task ImportQuestsAsync(string folder)

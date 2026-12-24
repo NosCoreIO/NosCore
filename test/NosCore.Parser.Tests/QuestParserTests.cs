@@ -455,6 +455,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((byte)90, (byte)88, byte.MaxValue)]
+        [DataRow((byte)56, (byte)58, (byte)58)]
+        [DataRow((byte)60, (byte)60, (byte)60)]
+        public async Task QuestParser_AHighestLevelBelowTheLowestIsNoLimit(byte lowest, byte highest, byte stored)
+        {
+            CreateTestFile(CreateQuestData(questId: 4556, levelMin: lowest, levelMax: highest));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, _characterQuestObjectiveDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual(stored, _savedQuests.Single().LevelMax);
+        }
+
+        [TestMethod]
         public async Task QuestParser_ATargetOnMapZeroIsNoTarget()
         {
             CreateTestFile(CreateQuestData(questId: 1500, targetX: 0, targetY: 0, targetMap: 0));
