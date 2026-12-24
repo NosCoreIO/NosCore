@@ -22,6 +22,9 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         public static readonly TimeSpan CaptureTime = TimeSpan.FromSeconds(5);
         public static readonly TimeSpan RescueTime = TimeSpan.FromSeconds(3);
         public static readonly TimeSpan FrozenTime = TimeSpan.FromSeconds(20);
+
+        // How long the client plays a fall.
+        public static readonly TimeSpan FallTime = TimeSpan.FromSeconds(2);
         public static readonly TimeSpan ScoringInterval = TimeSpan.FromSeconds(10);
 
         public static int PointsOf(RainbowCrystalSize size) => size switch

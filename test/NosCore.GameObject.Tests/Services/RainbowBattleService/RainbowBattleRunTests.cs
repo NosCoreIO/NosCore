@@ -27,6 +27,7 @@ using NosCore.Networking.SessionGroup;
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.RainbowBattle;
 using NosCore.Packets.ServerPackets.UI;
@@ -240,6 +241,48 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .ThenAsync(_ShouldEventuallyBeFrozen, _blue)
                 .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.IceEffect)
                 .And(_ShouldHave_Kills, _red, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFrozenPlayerStandsUpOnceTheirFallIsOver()
+        {
+            await new Spec("The room sees a frozen player stand up once, after the fall has played")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(TheRoomShouldSee_StandUp_Times, _blue, 0)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(TheRoomShouldSee_StandUp_Times, _blue, 1)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(TheRoomShouldSee_StandUp_Times, _blue, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerSentHomeDuringTheirFallStandsUpThere()
+        {
+            await new Spec("A player whose battle ends while they fall stands up once back home")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .AndAsync(TheRunNotices_LeavingDuringTheMapChange, _blue)
+                .WhenAsync(_GoesHomeAsync, _blue)
+                .Then(_ShouldSeeThemselvesStandUp, _blue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerFreedDuringTheirFallStillStandsUp()
+        {
+            await new Spec("A player freed before their fall was over is still shown standing up")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .AndAsync(_IsFreedBy_Async, _blue, _blueMate)
+                .WhenAsync(_SecondsPassAsync, 2)
+                .Then(TheRoomShouldSee_StandUp_Times, _blue, 1)
                 .ExecuteAsync();
         }
 
@@ -471,6 +514,30 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private void TheRoomShouldBeTold2_(Game18NConstString message) =>
             Assert.IsTrue(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == message));
+
+        private void TheRoomShouldSee_StandUp_Times(ClientSession player, int times) =>
+            Assert.AreEqual(times, Broadcast().OfType<RevivePacket>().Count(p => p.VisualId == player.Character.CharacterId));
+
+        private Task _GoesHomeAsync(ClientSession session) => _run.NotNull().Host.ReturnAsync(session);
+
+        private Task TheRunNotices_LeavingDuringTheMapChange(ClientSession session)
+        {
+            _mapChange.Setup(m => m.ChangeMapAsync(session, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()))
+                .Returns(() => _run.NotNull().Host.PlayerLeftAsync(_run.NotNull(), session.Character.CharacterId));
+            return Task.CompletedTask;
+        }
+
+        private Task _IsFreedBy_Async(ClientSession frozen, ClientSession rescuer) =>
+            ((RainbowBattleRunHost)_run.NotNull().Host).RescueAsync(_run.NotNull(), rescuer.Character, frozen.Character);
+
+        private void _ShouldSeeThemselvesStandUp(ClientSession session) =>
+            Assert.AreEqual(1, session.LastPackets.OfType<RevivePacket>().Count(p => p.VisualId == session.Character.CharacterId));
+
+        private async Task _SecondsPassAsync(int seconds)
+        {
+            World.Clock.AdvanceSeconds(seconds);
+            await _run.NotNull().Host.TickAsync(_run.NotNull());
+        }
 
         private void TheRoomShouldBeTold_With_(Game18NConstString message, int amount)
         {
