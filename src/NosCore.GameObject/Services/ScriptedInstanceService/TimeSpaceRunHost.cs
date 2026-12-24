@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private static readonly EventPacket ClearTimeSpaceWindows = new() { Type = EventPacketType.ClearTimeSpaceUI };
 
-        // The last fall offers no question: the player stands up with 1 HP while the finished run waits.
+        // A finished run asks no fallen player to continue: they stand up with 1 HP while it waits.
         private static readonly Duration LastRevivalDelay = Duration.FromSeconds(30);
 
         private static EffObPacket DeathMark => new() { IsVisible = false, EffectId = DeathEffect };
@@ -90,6 +90,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
             var participants = Participants(run);
+            _standsUpAt = clock.GetCurrentInstant() + LastRevivalDelay;
             if (state != EndStateType.Success)
             {
                 // Sent to each player, not to the rooms: one walking between two rooms is on neither's channel.
@@ -100,7 +101,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 if (state == EndStateType.LivesExhausted)
                 {
-                    _standsUpAt = clock.GetCurrentInstant() + LastRevivalDelay;
                     foreach (var fallen in participants.Where(c => !c.IsAlive))
                     {
                         await fallen.SendPacketAsync(DeathMark);
@@ -257,7 +257,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            _standsUpAt = null;
             foreach (var character in Participants(run).Where(c => !c.IsAlive))
             {
                 await character.ReviveInPlaceAsync(percent: 0);
