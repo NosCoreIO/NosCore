@@ -130,12 +130,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // Installs what the character holds of an item in its Miniland. Call it before the character enters the world.
-        public static async Task InstallAsync(Player player, short vnum, short x, short y)
+        public static async Task InstallAsync(Player player, short vnum, short x, short y, byte level1Boxes = 0)
         {
             await using var context = Database.CreateContext();
             var item = await context.Set<InventoryItemInstance>()
                 .SingleAsync(i => i.CharacterId == player.CharacterId && i.ItemInstance.ItemVNum == vnum);
-            context.Add(new MinilandObject { MinilandObjectId = Guid.NewGuid(), InventoryItemInstanceId = item.Id, MapX = x, MapY = y });
+            context.Add(new MinilandObject
+            {
+                MinilandObjectId = Guid.NewGuid(), InventoryItemInstanceId = item.Id, MapX = x, MapY = y, Level1BoxAmount = level1Boxes
+            });
             await context.SaveChangesAsync();
         }
 

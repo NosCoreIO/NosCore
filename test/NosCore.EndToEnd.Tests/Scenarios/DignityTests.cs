@@ -60,10 +60,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the elders on the map");
             var seen = bob.Mark();
 
-            await Steps.KillAsync(alice, WorldData.FirstElder);
+            var (_, cast) = await Steps.KillAsync(alice, WorldData.FirstElder);
 
             Assert.IsTrue(await bob.NoneSinceAsync<InPacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId,
                 TimeSpan.FromSeconds(1)), "half a point moves nothing");
+            await alice.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == 0, "the skill ready again");
             seen = bob.Mark();
 
             await Steps.KillAsync(alice, WorldData.SecondElder);
