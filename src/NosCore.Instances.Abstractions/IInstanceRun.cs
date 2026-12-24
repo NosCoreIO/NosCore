@@ -167,7 +167,8 @@ namespace NosCore.Instances.Abstractions
 
         // A lever or switch drawn with offVNum until it is used, then with onVNum. Button ids run
         // from 1 to 99999 and are unique within their room. A toggling button can be used again
-        // to switch it back; any other button is used once.
+        // to switch it back, and so can a time-space's lever, which only closes and reopens the doors its first
+        // use opened; any other button is used once.
         void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever);
 
         // Takes a placed button off the map, so it can no longer be used.
