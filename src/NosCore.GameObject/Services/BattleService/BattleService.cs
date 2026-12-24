@@ -90,6 +90,12 @@ namespace NosCore.GameObject.Services.BattleService
                     return false;
                 }
 
+                if (StrikesAroundItsPlayer(supportSkill) && IsKindDisabled(origin, supportSkill))
+                {
+                    await RefuseDisabledKindAsync(origin, arguments.SkillId);
+                    return false;
+                }
+
                 return await CastOnSelfOrAllyAsync(origin, target, supportSkill, arguments);
             }
 
@@ -388,6 +394,9 @@ namespace NosCore.GameObject.Services.BattleService
             skill.SkillVnum != 0 && skill.TargetType == SkillReach.SelfSkill
             && (skill.HitType != TargetHitType.SingleTargetHit || skill.TargetRange == 0);
 
+        private static bool StrikesAroundItsPlayer(SkillInfo skill) =>
+            skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
+
         // A skill aimed at the caster or a friendly player: a buff for them, a buff for everyone
         // around, or a blow to every enemy around the caster, by its hit type.
         private static void Land(IAliveEntity origin, HitArguments arguments)
@@ -410,7 +419,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var recipient = skill.TargetType == SkillReach.AllySkill || skill.SupportsItsTarget ? target : origin;
-            var aroundCaster = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
+            var aroundCaster = StrikesAroundItsPlayer(skill);
             if (aroundCaster)
             {
                 skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = buffService.IsHidden(origin) };
