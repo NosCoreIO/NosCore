@@ -13,6 +13,8 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.QuestService.Rewards;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Quest;
@@ -21,7 +23,7 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Services.QuestService;
 
 public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
-        IEnumerable<IQuestReward> rewardTypes, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IEnumerable<IQuestReward> rewardTypes, IItemDeliveryService itemDelivery, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IQuestRewardService
 {
     private const int WindowSlots = 4;
@@ -31,10 +33,10 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
     public bool HasRewards(short questId) =>
         RewardsOf(questId).Any(r => !_rewardTypes.TryGetValue(r.RewardType, out var type) || type.IsPrize);
 
-    public async Task GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
+    public async Task<bool> GiveAsync(PlayerComponentBundle character, CharacterQuest quest)
     {
         var questId = quest.QuestId;
-        var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
+        var prizes = new List<(IQuestReward Type, QuestRewardDto Reward, IItemInstance? Item)>();
         foreach (var reward in RewardsOf(questId))
         {
             if (!_rewardTypes.TryGetValue(reward.RewardType, out var type))
@@ -43,7 +45,21 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
                 continue;
             }
 
-            if (await type.GiveAsync(character, quest, reward) is { } slot)
+            prizes.Add((type, reward, (type as ItemQuestReward)?.Roll(character, reward)));
+        }
+
+        if (!await itemDelivery.HasRoomForAsync(character, prizes.Select(p => p.Item).OfType<IItemInstance>().ToList()))
+        {
+            return false;
+        }
+
+        var slots = new List<(IQuestReward Type, QuestRewardSlot Slot)>();
+        foreach (var (type, reward, item) in prizes)
+        {
+            var given = type is ItemQuestReward items && item != null
+                ? await items.GiveAsync(character, reward, item)
+                : await type.GiveAsync(character, quest, reward);
+            if (given is { } slot)
             {
                 slots.Add((type, slot));
                 if (type.ChatLine(character, slot) is { } line)
@@ -55,7 +71,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
 
         if (slots.Count == 0)
         {
-            return;
+            return true;
         }
 
         var window = new QrPacket { QuestId = questId };
@@ -72,6 +88,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         }
 
         await character.SendPacketAsync(window);
+        return true;
     }
 
     private IEnumerable<QuestRewardDto> RewardsOf(short questId) =>

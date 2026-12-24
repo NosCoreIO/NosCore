@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
@@ -44,14 +45,39 @@ namespace NosCore.GameObject.Services.InventoryService
                 return DeliveryResult.Refused;
             }
 
-            if (await parcelPost.CountAsync(player.CharacterId) >= worldConfiguration.Value.ParcelBoxSize)
+            if (!await HasParcelRoomForAsync(player, 1))
             {
-                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
                 return DeliveryResult.Refused;
             }
 
             await parcelPost.SendAsync(player, item, amount);
             return DeliveryResult.ParcelBox;
+        }
+
+        public async Task<bool> HasRoomForAsync(PlayerComponentBundle player, IReadOnlyCollection<IItemInstance> items)
+        {
+            var fitting = new List<IItemInstance>();
+            foreach (var item in items)
+            {
+                if (inventoryService.HasRoomFor(player, [.. fitting, item]))
+                {
+                    fitting.Add(item);
+                }
+            }
+
+            var parcels = items.Count - fitting.Count;
+            return parcels == 0 || await HasParcelRoomForAsync(player, parcels);
+        }
+
+        private async Task<bool> HasParcelRoomForAsync(PlayerComponentBundle player, int parcels)
+        {
+            if (await parcelPost.CountAsync(player.CharacterId) + parcels <= worldConfiguration.Value.ParcelBoxSize)
+            {
+                return true;
+            }
+
+            await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+            return false;
         }
 
         public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount)
