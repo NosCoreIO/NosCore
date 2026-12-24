@@ -6074,6 +6074,9 @@ to 21 (or 49). Members stand next to Salim (vnum 1431, dialog 462).
 - [ ] Two members dragging the same stack out at once: only one of them receives it
 - [ ] A weapon with shell options dragged in, then out by another member, keeps its options for
       them, also after a relog
+- [ ] With the warehouse open on two members, one takes an item out and the other drags that same item: it
+      leaves the second window and nothing lands in the bag. Dropping an item on a slot the other member
+      has filled shows what is there.
 - [ ] Disbanding the family empties its warehouse
 - [ ] "View Warehouse History" opens the history window: every deposit shows as "List
       <name> > <item> X <amount>Piece" and every withdrawal as "Remove ...", newest first, with

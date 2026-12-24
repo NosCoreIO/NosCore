@@ -570,6 +570,51 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task AStackAnotherMemberTookLeavesTheOpenWindow()
+        {
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            ShownSlotsAre((3, 0, 0));
+        }
+
+        [TestMethod]
+        public async Task AStackAnotherMemberTookPartOfShowsWhatIsLeft()
+        {
+            Store(1012, 2, 3);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
+            ShownSlotsAre((3, 1012, 2));
+        }
+
+        [TestMethod]
+        public async Task ADepositOntoASlotAnotherMemberFilledShowsWhatIsThere()
+        {
+            Store(1, 1, 3);
+            Holds(1012, 5);
+
+            await Service().DepositAsync(_session, PocketType.Main, 0, 5, 3);
+
+            Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
+            ShownSlotsAre((3, 1, 1));
+        }
+
+        [TestMethod]
+        public async Task MovingAStackAnotherMemberTookShowsBothSlots()
+        {
+            Store(1, 1, 4);
+
+            await Service().MoveAsync(_session, 3, 5, 4);
+
+            ShownSlotsAre((3, 0, 0), (4, 1, 1));
+        }
+
+        private void ShownSlotsAre(params (int Slot, int VNum, int Amount)[] slots) =>
+            CollectionAssert.AreEqual(slots, _session.LastPackets.OfType<FStashClientPacket>()
+                .SelectMany(p => p.Items.NotNull()).Select(i => ((int)i.NotNull().Slot, (int)i.VNum, (int)i.Amount)).ToArray());
+
+        [TestMethod]
         public async Task WithdrawingIntoAFullInventoryKeepsTheItemInTheWarehouse()
         {
             while (World.InventoryService.AddItemToPocket(_session.Character,

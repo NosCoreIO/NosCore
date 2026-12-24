@@ -465,7 +465,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Withdraw(0, 4));
 
-            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesAnything, TimeSpan.FromSeconds(1)));
+            await alice.ExpectSinceAsync(asked, Stored(0, 3), "the three still in the warehouse");
+            Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(asked, null, TimeSpan.FromSeconds(1)), "nothing lands in the bag");
             CollectionAssert.AreEqual(new[] { ((short)0, (short)3) }, await StoredInWarehouseAsync(player.CharacterId));
         }
 

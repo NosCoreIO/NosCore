@@ -119,9 +119,15 @@ namespace NosCore.GameObject.Services.WarehouseService
             var occupant = (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).FirstOrDefault(s => s.Slot == warehouseSlot);
             if (occupant.Item != null)
             {
-                return CanStack(source.ItemInstance, occupant.Item)
+                var stacked = CanStack(source.ItemInstance, occupant.Item)
                     ? await StackAsync(session, warehouse, source, pocket, slot, amount, occupant)
                     : null;
+                if (stacked == null)
+                {
+                    await ShowSlotsAsync(session, warehouse, warehouseSlot);
+                }
+
+                return stacked;
             }
 
             var stored = (IItemInstance)source.ItemInstance.Clone();
@@ -133,6 +139,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                     && await warehouseService.DepositItemAsync(warehouse.OwnerId, warehouse.Type,
                         GameObjectMapper.ToItemInstanceDto(stored), warehouseSlot)))
             {
+                await ShowSlotsAsync(session, warehouse, warehouseSlot);
                 return null;
             }
 
@@ -177,6 +184,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             var stored = (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).FirstOrDefault(s => s.Slot == warehouseSlot);
             if (stored.Item == null || amount <= 0 || amount > stored.Item.Amount)
             {
+                await ShowSlotsAsync(session, warehouse, warehouseSlot);
                 return null;
             }
 
@@ -198,10 +206,12 @@ namespace NosCore.GameObject.Services.WarehouseService
             if (state == BagTransferState.NoRoom)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
+                return null;
             }
 
             if (state != BagTransferState.Stored)
             {
+                await ShowSlotsAsync(session, warehouse, warehouseSlot);
                 return null;
             }
 
@@ -235,13 +245,26 @@ namespace NosCore.GameObject.Services.WarehouseService
         public async Task MoveAsync(ClientSession session, WarehouseSlots warehouse, short sourceSlot, short amount,
             short destinationSlot)
         {
+            if (sourceSlot == destinationSlot || amount <= 0 || destinationSlot < 0 || destinationSlot >= warehouse.Size)
+            {
+                return;
+            }
+
+            if (!await TryMoveAsync(session, warehouse, sourceSlot, amount, destinationSlot))
+            {
+                await ShowSlotsAsync(session, warehouse, sourceSlot, destinationSlot);
+            }
+        }
+
+        private async Task<bool> TryMoveAsync(ClientSession session, WarehouseSlots warehouse, short sourceSlot, short amount,
+            short destinationSlot)
+        {
             var items = await GetItemsAsync(warehouse.OwnerId, warehouse.Type);
             var source = items.FirstOrDefault(s => s.Slot == sourceSlot);
             var destination = items.FirstOrDefault(s => s.Slot == destinationSlot);
-            if (source.Item == null || sourceSlot == destinationSlot || amount <= 0 || amount > source.Item.Amount
-                || destinationSlot < 0 || destinationSlot >= warehouse.Size)
+            if (source.Item == null || amount > source.Item.Amount)
             {
-                return;
+                return false;
             }
 
             if (destination.Item != null && CanStack(source.Item, destination.Item))
@@ -250,14 +273,14 @@ namespace NosCore.GameObject.Services.WarehouseService
                     destinationSlot, amount, worldConfiguration.Value.MaxItemAmount);
                 if (merged <= 0)
                 {
-                    return;
+                    return false;
                 }
 
                 destination.Item.Amount += merged;
                 source.Item.Amount -= merged;
                 await SendSlotAsync(session, warehouse.Type, destination.Item, destinationSlot);
                 await SendSlotAsync(session, warehouse.Type, source.Item.Amount > 0 ? source.Item : null, sourceSlot);
-                return;
+                return true;
             }
 
             if (destination.Item == null && amount < source.Item.Amount)
@@ -267,29 +290,40 @@ namespace NosCore.GameObject.Services.WarehouseService
                 split.Amount = amount;
                 if (await itemInstanceDao.TryInsertOrUpdateAsync(split) == null)
                 {
-                    return;
+                    return false;
                 }
 
                 if (!await warehouseHub.SplitWarehouseItemAsync(warehouse.OwnerId, warehouse.Type,
                         sourceSlot, destinationSlot, GameObjectMapper.ToItemInstanceDto(split)))
                 {
                     _ = await itemInstanceDao.TryDeleteAsync(split.Id);
-                    return;
+                    return false;
                 }
 
                 source.Item.Amount -= amount;
                 await SendSlotAsync(session, warehouse.Type, split, destinationSlot);
                 await SendSlotAsync(session, warehouse.Type, source.Item, sourceSlot);
-                return;
+                return true;
             }
 
             if (!await warehouseHub.MoveWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, sourceSlot, destinationSlot))
             {
-                return;
+                return false;
             }
 
             await SendSlotAsync(session, warehouse.Type, source.Item, destinationSlot);
             await SendSlotAsync(session, warehouse.Type, destination.Item, sourceSlot);
+            return true;
+        }
+
+        // Another member may have changed these slots since the window was opened.
+        private async Task ShowSlotsAsync(ClientSession session, WarehouseSlots warehouse, params short[] slots)
+        {
+            var items = await GetItemsAsync(warehouse.OwnerId, warehouse.Type);
+            foreach (var slot in slots.Where(s => s >= 0 && s < warehouse.Size))
+            {
+                await SendSlotAsync(session, warehouse.Type, items.FirstOrDefault(s => s.Slot == slot).Item, slot);
+            }
         }
 
         public Task SendSlotAsync(ClientSession session, WarehouseType warehouseType, IItemInstance? item, short slot)
