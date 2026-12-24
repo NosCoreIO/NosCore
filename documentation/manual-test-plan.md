@@ -264,8 +264,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
 - [ ] Click a monster to attack it while riding: nothing is cast and no MP goes, and the next attack after
       dismounting works straight away
-- [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows and the
-      booster stays in the inventory
+- [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows in yellow in the
+      chat and the booster stays in the inventory
 - [ ] Walk with a second client watching: the walker moves smoothly on both screens and stops on
       the same cell on both
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
@@ -4001,11 +4001,13 @@ The maximum comes from the parser, so re-run it on an existing database first.
 
 - [ ] Die a few times so dignity drops below 0 (from level 10, each death costs the character's
       level, at most 50)
-- [ ] `$CreateItem 2156` and use it: the reputation window shows dignity 100 higher, a green
-      "Dignity increased: +100" line appears in chat, and the item is gone
+- [ ] `$CreateItem 2156` and use it: the reputation window shows dignity 100 higher, a
+      "Dignity increased: +100" line appears in chat (in the same colour as a loss), a message pops up in
+      the middle of the screen, the character glows and the item is gone
 - [ ] `$CreateItem 2168` and use it: dignity lands on 100, and the chat line names only the
       points actually added
-- [ ] Use another one at 100: "Dignity is at maximum." pops up and the item stays
+- [ ] Use another one at 100: the chat says dignity is at maximum, and the item is used up all the same
+- [ ] Use an Attack Potion (1246): the character glows as the potion is drunk
 - [ ] Relog — the restored dignity is still there
 
 ### Dignity lost on death
@@ -4615,6 +4617,7 @@ and the items in the Etc bag.
       name changes above it, on its portrait and in the pet window, "New name has been assigned to
       your teammate." shows, and one tag is used up. Cancelling the window, or using the tag on a
       partner, keeps the tag
+- [ ] Pet Food (2077) with yourself or a partner selected: the chat says in yellow to feed it to your pet, and the food is kept
 - [ ] Pet Food (2077) on the pet: its loyalty in the pet window goes up by 100, it gains some
       experience, the pet plays its eating effect, the yellow chat line "Your pet has eaten
       everything." shows, and the food is used up. A pet at 3000
@@ -7601,7 +7604,7 @@ confirms "Do you want to create the raid map?".
 - [ ] A uses the Raid Seal of Hardcore Mother Cuby (13259) instead: "You are the raid leader" appears and
       the team is the Mother Cuby raid's. Winning it shows every player on the channel "A's team has
       completed the Mother Cuby hardcore raid." The run itself is the normal raid's for now
-- [ ] B in a party with C uses a seal: "cannot create a raid while in a group" appears
+- [ ] B in a party with C uses a seal: "Cannot form a team as a party member." appears, and a second seal used by a raid leader says "Already Raid Leader."
 - [ ] A invites B (the client sends `rd 1 <B>`): B is asked to join A's team; accepting puts B in it and
       A sees that B joined
 - [ ] B answers an invitation A never sent (e.g. from an old dialog): nothing happens

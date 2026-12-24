@@ -60,8 +60,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var owner = evt.ClientSession.Character;
             // The client names the mate the player has selected as the target of the item.
+            var isPetFood = isTeacher && (TeacherItemEffectType)item.Effect == TeacherItemEffectType.PetFood;
             if (evt.Packet.VisualType != VisualType.Npc)
             {
+                if (isPetFood)
+                {
+                    await SayFoodIsForPetsAsync(owner);
+                }
+
                 return;
             }
 
@@ -73,6 +79,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUseOnOtherPlayersNosMates));
                 }
 
+                return;
+            }
+
+            if (isPetFood && mate.MateType != MateType.Pet)
+            {
+                await SayFoodIsForPetsAsync(owner);
                 return;
             }
 
@@ -101,6 +113,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await owner.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
+
+        private static Task SayFoodIsForPetsAsync(PlayerComponentBundle owner) =>
+            owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.FeedPetIncreaseLoyaltyAndExperience));
 
         private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
         {

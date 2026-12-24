@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = session.Character;
             if (!character.IsVehicled)
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanOnlyUseMounted));
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanOnlyUseMounted));
                 return;
             }
 

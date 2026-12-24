@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations.Buff;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -18,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -55,6 +57,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
+            Assert.AreEqual(203, _session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Single().Id);
             _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), PotionBCards),
                 Times.Once);
             Assert.AreEqual(0, _session.Character.Inventory.CountItem(AttackPotionVNum));
