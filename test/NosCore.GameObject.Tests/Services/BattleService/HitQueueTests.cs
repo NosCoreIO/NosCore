@@ -422,14 +422,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ABlowFromAnEnemyEndsTheEffectsThatStopOnDamage()
+        public async Task ABlowFromAnEnemyCountsForTheEffectsThatStopOnDamage()
         {
             var target = Fighter(500, maxHp: 1000);
             var buffs = new Mock<IBuffService>();
 
             await QueueDealing(100, buffs: buffs.Object).EnqueueAsync(Request(Fighter(), target));
 
-            buffs.Verify(b => b.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Once);
+            buffs.Verify(b => b.CountDamageTakenAsync(target, 100), Times.Once);
+            buffs.Verify(b => b.CountDamageTakenAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]

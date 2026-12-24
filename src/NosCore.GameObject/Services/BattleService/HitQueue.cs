@@ -374,7 +374,7 @@ public sealed class HitQueue(
         raidDamage.Landed(request.Origin, target, dealt + landing.Overkill);
         if (!killed && dealt > 0 && !ReferenceEquals(request.Origin, target))
         {
-            await buffService.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken);
+            await buffService.CountDamageTakenAsync(target, dealt);
             await buffService.CountHitTakenAsync(target, dealt);
         }
 

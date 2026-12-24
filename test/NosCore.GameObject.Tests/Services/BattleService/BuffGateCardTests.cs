@@ -37,6 +37,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short PoisonId = 575;
         private const short OneShotId = 1420;
         private const short GlassId = 921;
+        private const short SpiritId = 601;
+        private const short NextSpiritId = 602;
 
         private readonly Dictionary<short, (CardDto Card, BCardDto[] BCards)> _cards = new()
         {
@@ -52,6 +54,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [Card(BCardEffect.BuffEndsAfterHitCount, 2, FragileId)]),
             [GlassId] = (new CardDto { CardId = GlassId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
                 [Card(BCardEffect.BuffEndsAfterDamageTaken, 500, GlassId)]),
+            [SpiritId] = (new CardDto { CardId = SpiritId, Duration = 3000, BuffType = BuffType.Good, Level = 1, TimeoutBuff = NextSpiritId, TimeoutBuffChance = 100 },
+                [Card(BCardEffect.SeSpecialistEndsOnDamageTaken, SpiritId, 50)]),
+            [NextSpiritId] = (new CardDto { CardId = NextSpiritId, Duration = 1500, BuffType = BuffType.Good, Level = 2 },
+                [Card(BCardEffect.SeSpecialistEndsOnDamageTaken, NextSpiritId, 40)]),
             [OneShotId] = (new CardDto { CardId = OneShotId, Duration = 600, BuffType = BuffType.Good, Level = 4 },
                 [Card(BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks, 2, OneShotId)]),
             [PoisonId] = (new CardDto { CardId = PoisonId, Duration = 600, BuffType = BuffType.Bad, Level = 3 },
@@ -135,6 +141,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsFalse(_service.HasBuff(_target, BlessingId));
             Assert.IsTrue(_service.HasBuff(_target, HighBlessingId));
+        }
+
+        [TestMethod]
+        public async Task ASpiritGivesWayToTheNextOnceItHasTakenItsThousandsOfDamage()
+        {
+            await GiveAsync(SpiritId);
+
+            await _service.CountDamageTakenAsync(_target, 30000);
+            await _service.CountDamageTakenAsync(_target, 19999);
+            Assert.IsTrue(_service.HasBuff(_target, SpiritId));
+            Assert.IsFalse(_service.HasBuff(_target, NextSpiritId));
+
+            await _service.CountDamageTakenAsync(_target, 45000);
+            Assert.IsFalse(_service.HasBuff(_target, SpiritId));
+            Assert.IsTrue(_service.HasBuff(_target, NextSpiritId));
         }
 
         [TestMethod]
