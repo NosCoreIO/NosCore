@@ -22,6 +22,7 @@ namespace NosCore.Parser.Tests
         private readonly List<MapDto> _maps = new();
         private readonly List<MapTypeMapDto> _existing = new();
         private readonly List<MapTypeMapDto> _saved = new();
+        private readonly List<short> _deleted = new();
         private MapTypeMapParser _parser;
 
         [TestInitialize]
@@ -32,6 +33,9 @@ namespace NosCore.Parser.Tests
             mapTypeMaps.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapTypeMapDto>>()))
                 .Callback<IEnumerable<MapTypeMapDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
+            mapTypeMaps.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
+                .Callback<IEnumerable<short>>(ids => _deleted.AddRange(ids))
+                .ReturnsAsync(new List<MapTypeMapDto>());
             var maps = DaoMock.Create<MapDto, short>();
             maps.Setup(s => s.LoadAllAsync()).ReturnsAsync(_maps);
             _parser = new MapTypeMapParser(mapTypeMaps.Object, maps.Object);
@@ -53,7 +57,14 @@ namespace NosCore.Parser.Tests
         [DataRow((short)153, MapTypeType.Act42)]
         [DataRow((short)170, MapTypeType.Act51)]
         [DataRow((short)205, MapTypeType.Act52)]
-        [DataRow((short)240, MapTypeType.Act62)]
+        [DataRow((short)2536, MapTypeType.Act51)]
+        [DataRow((short)2553, MapTypeType.Act51)]
+        [DataRow((short)2556, MapTypeType.Act51)]
+        [DataRow((short)2567, MapTypeType.Act51)]
+        [DataRow((short)2587, MapTypeType.Act51)]
+        [DataRow((short)2590, MapTypeType.Act51)]
+        [DataRow((short)228, MapTypeType.Act61)]
+        [DataRow((short)241, MapTypeType.Act62)]
         [DataRow((short)260, MapTypeType.Act32)]
         [DataRow((short)261, MapTypeType.Oasis)]
         [DataRow((short)2630, MapTypeType.Act7)]
@@ -83,7 +94,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task HeavensGateAndHellsGateAreAct61MapsOfTheirSide()
         {
-            GivenMaps(229, 232, 233, 236, 237);
+            GivenMaps(229, 232, 233, 236);
 
             await _parser.InsertMapTypeMapsAsync();
 
@@ -91,16 +102,19 @@ namespace NosCore.Parser.Tests
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(232));
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(233));
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(236));
-            CollectionAssert.AreEqual(new[] { MapTypeType.Act61 }, TypesOf(237));
         }
 
         [TestMethod]
         public async Task TheRuinsBehindTheGatesDropTheirSidesLoot()
         {
-            GivenMaps(2600, 2601, 2602, 2603, 2604);
+            GivenMaps(237, 238, 239, 240, 2600, 2601, 2602, 2603, 2604);
 
             await _parser.InsertMapTypeMapsAsync();
 
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(237));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(238));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(239));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(240));
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2600));
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(2601));
             Assert.AreEqual(0, TypesOf(2602).Count);
@@ -149,6 +163,19 @@ namespace NosCore.Parser.Tests
             await _parser.InsertMapTypeMapsAsync();
 
             CollectionAssert.AreEqual(new short[] { 2 }, _saved.Select(s => s.MapId).ToList());
+        }
+
+        [TestMethod]
+        public async Task ARerunDropsATypeTheMapNoLongerHas()
+        {
+            GivenMaps(240);
+            _existing.Add(new MapTypeMapDto { MapTypeMapId = 5, MapId = 240, MapTypeId = MapTypeType.Act62 });
+            _existing.Add(new MapTypeMapDto { MapTypeMapId = 6, MapId = 240, MapTypeId = MapTypeType.Act61 });
+
+            await _parser.InsertMapTypeMapsAsync();
+
+            CollectionAssert.AreEqual(new short[] { 5 }, _deleted);
+            CollectionAssert.AreEqual(new[] { MapTypeType.Act61D }, TypesOf(240));
         }
 
         [TestMethod]

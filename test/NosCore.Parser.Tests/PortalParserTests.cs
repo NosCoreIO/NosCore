@@ -321,6 +321,22 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task APortalTheGameMovedLeadsWhereTheLastVisitShows()
+        {
+            _mapDaoMock.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapDto> { new() { MapId = 229 }, new() { MapId = 237 }, new() { MapId = 2600 } });
+
+            await ParseAsync(Captured.Arrival(229), Captured.Portal(225, 209, 2600, PortalType.MapPortal),
+                Captured.Arrival(2600), Captured.Portal(36, 156, 229, PortalType.MapPortal),
+                Captured.Arrival(229), Captured.Portal(225, 209, 237, PortalType.MapPortal),
+                Captured.Arrival(237), Captured.Portal(36, 156, 229, PortalType.MapPortal),
+                Captured.Arrival(229), Captured.Portal(225, 209, 2600, PortalType.MapPortal));
+
+            CollectionAssert.AreEquivalent(new List<(short, short, short, short)> { (225, 209, 36, 156) }, Ways(229, 2600));
+            Assert.AreEqual(0, Ways(229, 237).Count);
+            Assert.AreEqual(1, Ways(237, 229).Count);
+        }
+
+        [TestMethod]
         public async Task PortalParser_SkipsDuplicatePortals()
         {
             var packets = new List<IPacket>
