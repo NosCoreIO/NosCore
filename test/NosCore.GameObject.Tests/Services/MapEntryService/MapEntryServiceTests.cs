@@ -93,6 +93,15 @@ namespace NosCore.GameObject.Tests.Services.MapEntryService
         }
 
         [TestMethod]
+        public async Task BeingInAnotherAreaDoesNotOpenThisOne()
+        {
+            _area.MinimumHeroLevel = 10;
+            _session.Character.MapInstance.Map.MinimumHeroLevel = 30;
+
+            Assert.IsFalse(await EnterAsync());
+        }
+
+        [TestMethod]
         public async Task TheLandOfLifeAddsItsOwnReasons()
         {
             var land = World.Freeze<Mock<ILandOfLifeService>>();

@@ -106,13 +106,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!await mapEntryService.CanEnterAsync(session, friend.Value.MapId))
+            var (mapId, x, y) = (friend.Value.MapId, friend.Value.PositionX, friend.Value.PositionY);
+            if (!await mapEntryService.CanEnterAsync(session, mapId))
             {
                 return;
             }
 
             await character.UseUpOneAsync(inventoryService, wings);
-            await mapChangeService.ChangeMapAsync(session, friend.Value.MapId, friend.Value.PositionX, friend.Value.PositionY);
+            await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         }
     }
 }

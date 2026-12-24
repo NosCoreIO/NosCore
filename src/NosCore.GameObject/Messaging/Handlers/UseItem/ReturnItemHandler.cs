@@ -27,7 +27,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // The Wing of Return asks whether to save where it was used, then sends the character to its place
     // of revival either way; the Amulet of Return marks the saved point and brings it back there.
-    // The desert wing works only where the place of revival is the desert's, and the bugle is never used up.
+    // Where the place of revival is the desert's only the desert wing works, elsewhere only the ordinary one.
+    // The bugle works in both and is never used up.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class ReturnItemHandler(IInventoryService inventoryService, IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock,
@@ -59,8 +60,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (effect == TeleportEffectValue.DesertWingOfReturn
-                && respawnService.ResolveRespawnMapTypeId(character.MapInstance.Map.MapId) != RespawnType.DefaultAct5)
+            var inDesert = respawnService.ResolveRespawnMapTypeId(character.MapInstance.Map.MapId) == RespawnType.DefaultAct5;
+            if (effect == (inDesert ? TeleportEffectValue.WingOfReturn : TeleportEffectValue.DesertWingOfReturn))
             {
                 await SayAsync(session, Game18NConstString.CanNotBeUsedHere);
                 return;

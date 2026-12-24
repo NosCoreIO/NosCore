@@ -92,6 +92,14 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void TheOasisRevivesOnItsOwnButSharesThePointOfReturnOfAct1()
+        {
+            var oasis = _saved.Single(m => m.MapTypeId == MapTypeType.Oasis);
+            Assert.AreEqual(RespawnType.DefaultOasis, oasis.RespawnMapTypeId);
+            Assert.AreEqual(RespawnType.ReturnAct1, oasis.ReturnMapTypeId);
+        }
+
+        [TestMethod]
         public void Act1To3MapsShareOnePlaceOfRevival()
         {
             foreach (var act in _saved.Where(m => m.MapTypeId is MapTypeType.Act1 or MapTypeType.Act2 or MapTypeType.Act3))
