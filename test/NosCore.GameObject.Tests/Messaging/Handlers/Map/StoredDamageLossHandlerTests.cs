@@ -62,8 +62,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
         private Task ThePlayerArrivesFromAnotherMap_(bool another) =>
             _handler.Handle(new MapInstanceEnteredEvent(_session, World.GetBaseMap(0), another ? _otherMap : World.GetBaseMap(0)));
 
-        private void TheCardShouldBeRemoved_(bool removed) =>
-            _buffs.Verify(b => b.RemoveEffectAsync(It.IsAny<IAliveEntity>(), BCardEffect.BearSpiritNextSkillDamageFromStored),
-                removed ? Times.Once() : Times.Never());
+        private void TheCardShouldBeRemoved_(bool removed)
+        {
+            foreach (var effect in new[] { BCardEffect.BearSpiritNextSkillDamageFromStored, BCardEffect.BearSpiritNextSkillDamageFromStoredNegated })
+            {
+                _buffs.Verify(b => b.RemoveEffectAsync(It.IsAny<IAliveEntity>(), effect), removed ? Times.Once() : Times.Never());
+            }
+        }
     }
 }

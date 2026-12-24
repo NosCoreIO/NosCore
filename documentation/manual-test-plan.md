@@ -2494,7 +2494,7 @@ as card 0 carrying the bonus, and the next attack spends it.
 - [ ] Not verifiable yet: whether the value the live game shows for a charge matches the skill's
       flat bonus. A trace of a level 92 character shows a charge of 2724, far above any of these
 
-### Stored damage (Soulripper)
+### Stored damage (Soulripper, Iceberg Warning!)
 
 Soulripper (1649, specialist card 4583) puts aside 30% of what it does to each target, at most 3000
 a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
@@ -2503,6 +2503,11 @@ a target, and leaves Concentrated Soul Force (860) on the caster for 20 seconds.
       attack: it deals about 30% of the Soulripper hit more than usual (300 at the least), and the
       icon goes away. The attack after it is back to the usual damage
 - [ ] Use Soulripper, then walk through a portal: the icon is gone on the new map
+- [ ] Iceberg Warning! (1994, specialist card 8892) does the same with Ice Cold (4421) on the caster
+
+### Ancelloan's Apparition — BCard type 33 subtype 51
+
+- [ ] `$Buff 460`: maximum HP and MP go to four times what they were, and back when the card ends
 
 ### Skills that use up an item
 
