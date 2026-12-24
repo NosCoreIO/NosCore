@@ -133,19 +133,23 @@ public sealed class BagTransferService(IInventoryService inventoryService, ISave
 
     private static bool TryTake(ClientSession session, Payment payment)
     {
-        if (!CanTransfer(session) || session.Character.Gold < payment.Gold
-            || payment.Item is { } item && !session.Character.Inventory.TryConsume(item, payment.Amount))
+        if (!CanTransfer(session) || !session.Character.TryAddGold(-payment.Gold))
         {
             return false;
         }
 
-        session.Character.Gold -= payment.Gold;
-        return true;
+        if (payment.Item is not { } item || session.Character.Inventory.TryConsume(item, payment.Amount))
+        {
+            return true;
+        }
+
+        session.Character.TryAddGold(payment.Gold);
+        return false;
     }
 
     private async Task GiveBackAsync(ClientSession session, Payment payment)
     {
-        session.Character.Gold += payment.Gold;
+        session.Character.TryAddGold(payment.Gold);
         if (payment.Item is { } item)
         {
             await itemDelivery.ReturnConsumedAsync(session.Character, item, payment.Amount);

@@ -5,6 +5,7 @@
 //
 
 using NosCore.Algorithm.BankService;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -34,6 +35,21 @@ public static class PlayerGoldExtensions
         player.HasBankVip ? 0 : bankService.GetWithdrawalFee(player.ReputIcon);
 
     public static Task SendGoldAsync(this PlayerComponentBundle player) => player.SendPacketAsync(player.GenerateGold());
+
+    // Checked and changed in one step, so two payments at once can't both see the same gold.
+    public static bool TryAddGold(this PlayerComponentBundle player, long gold)
+    {
+        var added = false;
+        player.Update((ref GoldComponent purse) =>
+        {
+            added = purse.Gold + gold >= 0;
+            if (added)
+            {
+                purse = purse with { Gold = purse.Gold + gold };
+            }
+        });
+        return added;
+    }
 
     // For callers that send their packets as one batch.
     public static GoldPacket TakeGold(this PlayerComponentBundle player, long gold)
