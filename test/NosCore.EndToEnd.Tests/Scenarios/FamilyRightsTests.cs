@@ -37,7 +37,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static async Task AppointKeeperAsync(TestClient head, Player keeper)
         {
-            await head.SendAsync(new FamilyKeeperPacket { CharacterName = keeper.Name });
+            await head.SendAsync(new FamilyKeeperPacket { ActionWord = "Appointment", CharacterName = keeper.Name });
             await head.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.NewFamilyKeeperAppointed, "the keeper-appointed notice");
         }
 
@@ -58,6 +58,50 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync<GInfoPacket>(appointed, p => p.FamilyName == family.Name && p.CharacterFamilyAuthority == FamilyAuthority.Manager,
                 "the family, for its new keeper");
             Assert.AreEqual(StoredAuthority.Manager, (await StoredMembershipAsync(member.CharacterId)).Authority);
+        }
+
+        [TestMethod]
+        public async Task ADismissedKeeperIsAMemberAgain()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            await Harness.AddFamilyAsync(head, member);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(member);
+            await AppointKeeperAsync(alice, member);
+            var dismissed = bob.Mark();
+
+            await alice.SendAsync(new FamilyKeeperPacket { ActionWord = "Dismiss", CharacterName = member.Name });
+
+            await alice.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.Dismissed1, "the keeper-dismissed notice");
+            await bob.ExpectSinceAsync<GInfoPacket>(dismissed, p => p.CharacterFamilyAuthority == FamilyAuthority.Member, "the family, for a member");
+            Assert.AreEqual(StoredAuthority.Member, (await StoredMembershipAsync(member.CharacterId)).Authority);
+        }
+
+        [TestMethod]
+        public async Task ANewDeputyTakesThePlaceOfAnother()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            var former = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
+            var next = await Harness.AddPlayerAsync("Dave", x: 83, y: 116);
+            await Harness.AddFamilyAsync(head, former, other, next);
+            await using var alice = await Harness.EnterAsync(head);
+            await using var bob = await Harness.EnterAsync(former);
+            foreach (var deputy in new[] { former, other })
+            {
+                var named = alice.Mark();
+                await alice.SendAsync(new FamilyDeputyPacket { CharacterName = deputy.Name });
+                await alice.ExpectSinceAsync<InfoiPacket>(named, p => p.Message == Game18NConstString.NewFamilyDeputyAppointed, "a new deputy");
+            }
+
+            var replaced = bob.Mark();
+            await alice.SendAsync(new FamilyDeputyPacket { CharacterName = next.Name, ReplacedCharacterName = former.Name });
+
+            await bob.ExpectSinceAsync<GInfoPacket>(replaced, p => p.CharacterFamilyAuthority == FamilyAuthority.Member, "the family, for a member");
+            Assert.AreEqual(StoredAuthority.Member, (await StoredMembershipAsync(former.CharacterId)).Authority);
+            Assert.AreEqual(StoredAuthority.Assistant, (await StoredMembershipAsync(other.CharacterId)).Authority);
+            Assert.AreEqual(StoredAuthority.Assistant, (await StoredMembershipAsync(next.CharacterId)).Authority);
         }
 
         [TestMethod]

@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private const long DeputyId = 1001;
         private const long MemberId = 1002;
         private const string DeputyName = "Deputy";
+        private const string MemberName = "Member";
         private const long CreationPrice = 200000;
 
         private readonly List<IMessage> _published = new();
@@ -84,10 +85,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             {
                 new() { CharacterId = _sessionId, Name = _session.Character.Name },
                 new() { CharacterId = DeputyId, Name = DeputyName },
-                new() { CharacterId = MemberId, Name = "Member" }
+                new() { CharacterId = MemberId, Name = MemberName }
             });
             _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), DeputyName))
                 .ReturnsAsync(new CharacterDto { CharacterId = DeputyId, Name = DeputyName });
+            _familyService.Setup(s => s.FindMemberAsync(It.IsAny<NosCore.GameObject.Services.FamilyService.Family>(), MemberName))
+                .ReturnsAsync(new CharacterDto { CharacterId = MemberId, Name = MemberName });
             _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
                 .ReturnsAsync(true);
             _familyLog = World.Freeze<Mock<IFamilyLogService>>();
@@ -154,6 +157,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [DataRow(FamilyAuthorityChange.NotAuthorized, Game18NConstString.NotAuthorized)]
         [DataRow(FamilyAuthorityChange.OnlyAssistantCanBecomeHead, Game18NConstString.OnlyFamilyDeputyCanBecomeHEad)]
         [DataRow(FamilyAuthorityChange.TooManyAssistants, Game18NConstString.CanNotAppointMoreDeputy)]
+        [DataRow(FamilyAuthorityChange.TooManyManagers, Game18NConstString.MaxFamilyKeeper)]
         public async Task ARefusedChangeIsExplained(FamilyAuthorityChange refusal, Game18NConstString message)
         {
             await new Spec("A change the rules refuse is explained and neither logged nor shared")
@@ -660,6 +664,117 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .And(TheHeadGenderShouldBe_, GenderType.Male)
                 .And(TheFamilyShouldBeReloadedForTheSession)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DismissingAKeeperTellsTheActor()
+        {
+            await new Spec("Dismissing a keeper by command takes the rank back and says so")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .And(TheDeputyIs_Instead, FamilyAuthority.Manager)
+                .WhenAsync(TheSessionDismissesTheKeeper_, DeputyName)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.Dismissed1)
+                .And(TheAuthorityChangeShouldBeLoggedAs_, FamilyAuthority.Member)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DismissingAKeeperLeavesADeputyAlone()
+        {
+            await new Spec("A deputy is not a keeper to dismiss")
+                .WhenAsync(TheSessionDismissesTheKeeper_, DeputyName)
+                .Then(_ShouldBeReportedMissing, DeputyName)
+                .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NamingADeputyAgainTakesTheRankBack()
+        {
+            await new Spec("Naming someone who is a deputy already makes them a member again")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionNamesTheDeputy_InsteadOf_, DeputyName, (string?)null)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.Dismissed1)
+                .And(TheAuthorityChangeShouldBeLoggedAs_, FamilyAuthority.Member)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewDeputyTakesThePlaceOfTheOneNamedSecond()
+        {
+            await new Spec("Replacing a deputy tells the head, logs both ranks and refreshes both members")
+                .Given(TheMasterReplacesTheDeputy)
+                .WhenAsync(TheSessionNamesTheDeputy_InsteadOf_, MemberName, (string?)DeputyName)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NewFamilyDeputyAppointed)
+                .And(BothRanksShouldBeLogged)
+                .And(TheFamilyShouldBeRefreshedFor_, new[] { MemberId, DeputyId })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADeputyCannotTakeThePlaceOfAnother()
+        {
+            await new Spec("Replacing a deputy with the other deputy is refused and changes nobody")
+                .Given(TheMemberIsADeputyToo)
+                .WhenAsync(TheSessionNamesTheDeputy_InsteadOf_, MemberName, (string?)DeputyName)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.CanNotAppointMoreDeputy)
+                .And(NothingShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyADeputyCanBeReplaced()
+        {
+            await new Spec("A second name that is no deputy is refused")
+                .WhenAsync(TheSessionNamesTheDeputy_InsteadOf_, DeputyName, (string?)MemberName)
+                .Then(_ShouldBeReportedMissing, MemberName)
+                .And(NothingShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFounderStillWaitingStopsTheFounding()
+        {
+            await new Spec("Someone who left a family less than a day ago cannot found one")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .And(TheSecondFounderIsStillWaiting)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeToldTheSecondFounderCannotFoundAFamily)
+                .ExecuteAsync();
+        }
+
+        private void TheDeputyIs_Instead(FamilyAuthority authority) =>
+            _family.Members.Single(s => s.CharacterId == DeputyId).Authority = authority;
+
+        private void TheMemberIsADeputyToo() =>
+            _family.Members.Single(s => s.CharacterId == MemberId).Authority = FamilyAuthority.Assistant;
+
+        private void TheSecondFounderIsStillWaiting() =>
+            _familyService.Setup(s => s.IsWaitingAsync(_secondFounderId)).ReturnsAsync(true);
+
+        private void TheMasterReplacesTheDeputy() =>
+            _familyService.Setup(s => s.ReplaceDeputyAsync(_family, _sessionId, MemberId, DeputyId))
+                .ReturnsAsync(FamilyAuthorityChange.Changed);
+
+        private Task TheSessionDismissesTheKeeper_(string name) => _service.DismissKeeperAsync(_session, name);
+
+        private Task TheSessionNamesTheDeputy_InsteadOf_(string name, string? replacedName) =>
+            _service.ChangeDeputyAsync(_session, name, replacedName);
+
+        private void BothRanksShouldBeLogged()
+        {
+            Assert.AreEqual(2, _logs.Count);
+            CollectionAssert.AreEqual(new object[] { _session.Character.Name, (byte)FamilyAuthority.Assistant, MemberName }, _logs[0].Arguments);
+            CollectionAssert.AreEqual(new object[] { _session.Character.Name, (byte)FamilyAuthority.Member, DeputyName }, _logs[1].Arguments);
+        }
+
+        private void TheSessionShouldBeToldTheSecondFounderCannotFoundAFamily()
+        {
+            var refusal = _session.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.CannotFoundFamily, refusal.Message);
+            Assert.AreEqual(_secondFounder.Character.Name, refusal.Game18NArguments[0]);
+            Assert.IsFalse(_session.LastPackets.OfType<InboxPacket>().Any());
         }
 
         private void TheMasterAnswers_(FamilyAuthorityChange answer) =>

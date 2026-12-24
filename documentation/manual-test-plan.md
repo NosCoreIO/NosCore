@@ -6506,7 +6506,9 @@ same map.
       disappears on both screens. From the head it says the head cannot leave
 - [ ] `%Familyinvite <name>` to that member within a day gives "Player cannot join a family yet." and
       sends nothing, also after they log in again. The wait is their row in `FamilyWait`: with
-      `EndsAt` in the past the invite goes through. A dismissal starts no wait
+      `EndsAt` in the past the invite goes through. A dismissal starts the same wait
+- [ ] A party member within that day keeps the party from founding a family: the founder reads
+      "<name> cannot found a family yet."
 - [ ] After the head disbands a family, the head and the deputies wait three days and the others one
 - [ ] With the Family tab open, a member who leaves or is dismissed sees the tab empty at once, with "You
       don't belong to a family!" and no family name, head or level
@@ -6518,10 +6520,14 @@ same map.
 Same seeded family, with a plain member on the same map as the head.
 
 - [ ] `%Familydeputy <name>` from the head says a new deputy was appointed and the
-      member's tag becomes `Testers(Familydeputy)`; a third deputy is refused
-- [ ] `%Familykeeper <name>` from the head or a deputy appoints a keeper; a deputy cannot
-      change the head or another deputy
-- [ ] `%Familykeeper <name>` from a keeper or a plain member gives "You are not authorised to
+      member's tag becomes `Testers(Familydeputy)`; a third deputy is refused, and the same
+      command on a deputy says "Dismissed" and makes them a member again
+- [ ] `%Familydeputy <new> <former>` with two deputies swaps them; a second name that is no
+      deputy cannot be found
+- [ ] `%Familykeeper Appointment <name>` from the head or a deputy appoints a keeper, and a
+      fourth keeper is refused; `%Familykeeper Dismiss <name>` says "Dismissed" and makes them
+      a member again; a deputy cannot change the head or another deputy
+- [ ] `%Familykeeper Appointment <name>` from a keeper or a plain member gives "You are not authorised to
       change the family keeper." and changes nothing
 - [ ] `%Familyhead <name>` from the head to a deputy says the head changed and swaps both
       tags; to a plain member it says only a deputy can become head
@@ -6607,7 +6613,7 @@ windows"); the table shows the stored arguments:
       writes nothing
 - [ ] `%Familyleave` from the member and `%Familydismiss <name>` from the head each write
       type 10 with the name of whoever left; the head's refused leave writes nothing
-- [ ] `%Familykeeper <name>` from the head writes type 9 with `<head>`, `2`, `<name>`; a refused
+- [ ] `%Familykeeper Appointment <name>` from the head writes type 9 with `<head>`, `2`, `<name>`; a refused
       appointment (a third deputy) writes nothing
 - [ ] Ticking "keepers can read the history" in the family window as the head writes
       type 8 with `<head>`, `2`, `4`, `1`

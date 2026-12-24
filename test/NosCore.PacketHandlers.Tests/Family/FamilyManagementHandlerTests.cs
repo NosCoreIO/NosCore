@@ -75,21 +75,41 @@ namespace NosCore.PacketHandlers.Tests.Family
         }
 
         [TestMethod]
-        public async Task NamingADeputyAsksForTheDeputyAuthority()
+        [DataRow(null)]
+        [DataRow("Former")]
+        public async Task NamingADeputyPassesTheOneItReplaces(string? replacedName)
         {
             await World.Create<FamilyDeputyPacketHandler>()
-                .ExecuteAsync(new FamilyDeputyPacket { CharacterName = "Buddy" }, Session);
+                .ExecuteAsync(new FamilyDeputyPacket { CharacterName = "Buddy", ReplacedCharacterName = replacedName }, Session);
 
-            Management.Verify(s => s.ChangeAuthorityAsync(Session, "Buddy", FamilyAuthority.Assistant), Times.Once);
+            Management.Verify(s => s.ChangeDeputyAsync(Session, "Buddy", replacedName), Times.Once);
         }
 
         [TestMethod]
         public async Task NamingAKeeperAsksForTheKeeperAuthority()
         {
             await World.Create<FamilyKeeperPacketHandler>()
-                .ExecuteAsync(new FamilyKeeperPacket { CharacterName = "Buddy" }, Session);
+                .ExecuteAsync(new FamilyKeeperPacket { ActionWord = "Appointment", CharacterName = "Buddy" }, Session);
 
             Management.Verify(s => s.ChangeAuthorityAsync(Session, "Buddy", FamilyAuthority.Manager), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task DismissingAKeeperTakesTheRankBack()
+        {
+            await World.Create<FamilyKeeperPacketHandler>()
+                .ExecuteAsync(new FamilyKeeperPacket { ActionWord = "Dismiss", CharacterName = "Buddy" }, Session);
+
+            Management.Verify(s => s.DismissKeeperAsync(Session, "Buddy"), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnUnknownKeeperWordChangesNothing()
+        {
+            await World.Create<FamilyKeeperPacketHandler>()
+                .ExecuteAsync(new FamilyKeeperPacket { ActionWord = "Buddy" }, Session);
+
+            Management.VerifyNoOtherCalls();
         }
 
         [TestMethod]

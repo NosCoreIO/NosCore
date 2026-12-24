@@ -33,8 +33,10 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
             var founderIds = deputyIds.Prepend(headId).ToList();
+            var now = clock.GetCurrentInstant();
             if (await familyDao.FirstOrDefaultAsync(s => s.Name == name) != null
-                || await familyCharacterDao.Where(s => founderIds.Contains(s.CharacterId)).AnyAsync())
+                || await familyCharacterDao.Where(s => founderIds.Contains(s.CharacterId)).AnyAsync()
+                || await familyWaitDao.Where(s => founderIds.Contains(s.CharacterId) && s.EndsAt > now).AnyAsync())
             {
                 return null;
             }
@@ -161,7 +163,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             await using var transaction = daoTransactionScope.Begin();
             if (await familyCharacterDao.TryDeleteAsync(membership.FamilyCharacterId) == null
-                || (leaves && !await StartWaitAsync(characterId, WaitAfterLeaving)))
+                || !await StartWaitAsync(characterId, WaitAfterLeaving))
             {
                 return false;
             }
@@ -187,18 +189,9 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
             var stored = await LoadAsync(familyId);
-            if (stored == null || !IsAllowed(stored, actorId, family, members))
+            if (stored == null || !TryApply(stored, actorId, family, members))
             {
                 return false;
-            }
-
-            family?.ApplyTo(stored);
-            var memberships = new List<FamilyCharacterDto>();
-            foreach (var change in members)
-            {
-                var membership = stored.Members.First(s => s.CharacterId == change.CharacterId);
-                change.ApplyTo(membership);
-                memberships.Add(membership);
             }
 
             if (stored.Members.Count(s => s.Authority == FamilyAuthority.Head) != 1)
@@ -212,7 +205,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return false;
             }
 
-            foreach (var membership in memberships)
+            foreach (var membership in members.Select(change => stored.Members.First(s => s.CharacterId == change.CharacterId)))
             {
                 if (await familyCharacterDao.TryInsertOrUpdateAsync(membership) == null)
                 {
@@ -224,7 +217,8 @@ namespace NosCore.GameObject.Services.FamilyService
             return true;
         }
 
-        private static bool IsAllowed(Family stored, long actorId, FamilyChange? family, IReadOnlyList<FamilyMemberChange> members)
+        // Each change is checked against the family as the ones before it leave it, so a deputy can make room for the next.
+        private static bool TryApply(Family stored, long actorId, FamilyChange? family, IReadOnlyList<FamilyMemberChange> members)
         {
             var actor = stored.Members.FirstOrDefault(s => s.CharacterId == actorId);
             if (actor == null || members.Any(change => stored.Members.All(s => s.CharacterId != change.CharacterId)))
@@ -248,6 +242,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var newHead = members.FirstOrDefault(s => s.Authority == FamilyAuthority.Head);
+            family?.ApplyTo(stored);
             foreach (var change in members)
             {
                 if (change.DailyMessage != null && change.CharacterId != actorId)
@@ -260,19 +255,24 @@ namespace NosCore.GameObject.Services.FamilyService
                     return false;
                 }
 
-                if (change.Authority == null)
-                {
-                    continue;
-                }
-
                 // Passing the head makes the old head a deputy in the same request.
                 var steppingDown = change.CharacterId == actorId && change.Authority == FamilyAuthority.Assistant
                     && newHead != null && newHead.CharacterId != actorId;
-                if (!steppingDown && stored.CheckAuthorityChange(actorId, change.CharacterId, change.Authority.Value)
+                if (change.Authority != null && !steppingDown && stored.CheckAuthorityChange(actorId, change.CharacterId, change.Authority.Value)
                     != FamilyAuthorityChange.Changed)
                 {
                     return false;
                 }
+
+                var member = stored.Members.First(s => s.CharacterId == change.CharacterId);
+                // Only a deputy gives their place to a new one.
+                if (change.Authority == FamilyAuthority.Member && member.Authority != FamilyAuthority.Assistant
+                    && members.Any(s => s.Authority == FamilyAuthority.Assistant))
+                {
+                    return false;
+                }
+
+                change.ApplyTo(member);
             }
 
             return true;

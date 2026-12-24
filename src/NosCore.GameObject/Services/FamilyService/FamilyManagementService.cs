@@ -19,6 +19,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Algorithm.FamilyExperienceService;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BroadcastService;
@@ -57,7 +58,87 @@ namespace NosCore.GameObject.Services.FamilyService
             }
         }
 
-        public async Task<FamilyAuthorityChange> ChangeAuthorityAsync(ClientSession session, long targetId, FamilyAuthority authority)
+        public async Task DismissKeeperAsync(ClientSession session, string? characterName)
+        {
+            if (await FindMemberAsync(session, characterName) is not { } keeper)
+            {
+                return;
+            }
+
+            if (keeper.Authority != FamilyAuthority.Manager)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName ?? string.Empty));
+                return;
+            }
+
+            await DemoteAsync(session, keeper.CharacterId);
+        }
+
+        public async Task ChangeDeputyAsync(ClientSession session, string? characterName, string? replacedName)
+        {
+            if (await FindMemberAsync(session, characterName) is not { } target)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(replacedName))
+            {
+                await (target.Authority == FamilyAuthority.Assistant
+                    ? DemoteAsync(session, target.CharacterId)
+                    : ChangeAuthorityAsync(session, target.CharacterId, FamilyAuthority.Assistant));
+                return;
+            }
+
+            if (await FindMemberAsync(session, replacedName) is not { } replaced)
+            {
+                return;
+            }
+
+            if (replaced.Authority != FamilyAuthority.Assistant || replaced.CharacterId == target.CharacterId)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, replacedName));
+                return;
+            }
+
+            if (target.Authority == FamilyAuthority.Assistant)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotAppointMoreDeputy));
+                return;
+            }
+
+            await ChangeAuthorityAsync(session, target.CharacterId, FamilyAuthority.Assistant, replaced.CharacterId);
+        }
+
+        private async Task DemoteAsync(ClientSession session, long characterId)
+        {
+            if (await ChangeAuthorityAsync(session, characterId, FamilyAuthority.Member) == FamilyAuthorityChange.Changed)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Dismissed1));
+            }
+        }
+
+        private async Task<FamilyCharacterDto?> FindMemberAsync(ClientSession session, string? characterName)
+        {
+            if (session.Character.Family is not { } family || string.IsNullOrWhiteSpace(characterName))
+            {
+                return null;
+            }
+
+            var character = await familyService.FindMemberAsync(family, characterName);
+            var member = family.Members.FirstOrDefault(s => s.CharacterId == character?.CharacterId);
+            if (member == null)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
+            }
+
+            return member;
+        }
+
+        public Task<FamilyAuthorityChange> ChangeAuthorityAsync(ClientSession session, long targetId, FamilyAuthority authority) =>
+            ChangeAuthorityAsync(session, targetId, authority, null);
+
+        private async Task<FamilyAuthorityChange> ChangeAuthorityAsync(ClientSession session, long targetId, FamilyAuthority authority,
+            long? replacedDeputyId)
         {
             var family = session.Character.Family;
             if (family == null)
@@ -65,7 +146,10 @@ namespace NosCore.GameObject.Services.FamilyService
                 return FamilyAuthorityChange.NotInFamily;
             }
 
-            var result = await familyService.ChangeAuthorityAsync(family, session.Character.CharacterId, targetId, authority);
+            var actorId = session.Character.CharacterId;
+            var result = replacedDeputyId is { } replacedId
+                ? await familyService.ReplaceDeputyAsync(family, actorId, targetId, replacedId)
+                : await familyService.ChangeAuthorityAsync(family, actorId, targetId, authority);
             if (result == FamilyAuthorityChange.NotInFamily)
             {
                 await ReloadAsync(session, family);
@@ -77,6 +161,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 FamilyAuthorityChange.NotAuthorized => Game18NConstString.NotAuthorized,
                 FamilyAuthorityChange.OnlyAssistantCanBecomeHead => Game18NConstString.OnlyFamilyDeputyCanBecomeHEad,
                 FamilyAuthorityChange.TooManyAssistants => Game18NConstString.CanNotAppointMoreDeputy,
+                FamilyAuthorityChange.TooManyManagers => Game18NConstString.MaxFamilyKeeper,
                 FamilyAuthorityChange.Changed => authority switch
                 {
                     FamilyAuthority.Head => Game18NConstString.FamilyHeadChanged,
@@ -93,14 +178,20 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (result == FamilyAuthorityChange.Changed)
             {
-                var targetName = (await familyService.GetMemberCharactersAsync(family))
-                    .FirstOrDefault(s => s.CharacterId == targetId)?.Name ?? string.Empty;
+                var names = (await familyService.GetMemberCharactersAsync(family)).ToDictionary(s => s.CharacterId, s => s.Name);
                 await familyLogService.AddAsync(family.FamilyId, FamilyLogType.AuthorityChanged,
-                    session.Character.Name, (byte)authority, targetName);
+                    session.Character.Name, (byte)authority, names.GetValueOrDefault(targetId, string.Empty));
                 var changed = new FamilyChangedData { FamilyId = family.FamilyId, CharacterIds = { targetId } };
                 if (authority == FamilyAuthority.Head)
                 {
-                    changed.CharacterIds.Add(session.Character.CharacterId);
+                    changed.CharacterIds.Add(actorId);
+                }
+
+                if (replacedDeputyId is { } replaced)
+                {
+                    changed.CharacterIds.Add(replaced);
+                    await familyLogService.AddAsync(family.FamilyId, FamilyLogType.AuthorityChanged,
+                        session.Character.Name, (byte)FamilyAuthority.Member, names.GetValueOrDefault(replaced, string.Empty));
                 }
 
                 await pubSubHub.AnnounceAsync(changed);
@@ -286,6 +377,15 @@ namespace NosCore.GameObject.Services.FamilyService
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OneOrMoreMemberHaveToChangeClass));
                 return null;
+            }
+
+            foreach (var founder in founders)
+            {
+                if (await familyService.IsWaitingAsync(founder.CharacterId))
+                {
+                    await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CannotFoundFamily, 1, founder.Name));
+                    return null;
+                }
             }
 
             return founders;

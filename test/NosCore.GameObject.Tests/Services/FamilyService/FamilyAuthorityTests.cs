@@ -79,6 +79,55 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task AFamilyHasAtMostThreeKeepers()
+        {
+            const long fourthKeeper = 6;
+            _family.Members = [.. _family.Members, new FamilyCharacterDto { CharacterId = fourthKeeper, Authority = FamilyAuthority.Member }];
+            Assert.AreEqual(FamilyAuthorityChange.Changed, await _service.ChangeAuthorityAsync(_family, Head, Member, FamilyAuthority.Manager));
+            Assert.AreEqual(FamilyAuthorityChange.Changed, await _service.ChangeAuthorityAsync(_family, Assistant, SecondMember, FamilyAuthority.Manager));
+
+            var result = await _service.ChangeAuthorityAsync(_family, Head, fourthKeeper, FamilyAuthority.Manager);
+
+            Assert.AreEqual(FamilyAuthorityChange.TooManyManagers, result);
+            Assert.AreEqual(FamilyAuthority.Member, AuthorityOf(fourthKeeper));
+        }
+
+        [TestMethod]
+        public async Task ADeputyIsReplacedWhenTheFamilyHasTwo()
+        {
+            await _service.ChangeAuthorityAsync(_family, Head, Member, FamilyAuthority.Assistant);
+
+            var result = await _service.ReplaceDeputyAsync(_family, Head, SecondMember, Assistant);
+
+            Assert.AreEqual(FamilyAuthorityChange.Changed, result);
+            Assert.AreEqual(FamilyAuthority.Assistant, AuthorityOf(SecondMember));
+            Assert.AreEqual(FamilyAuthority.Assistant, AuthorityOf(Member));
+            Assert.AreEqual(FamilyAuthority.Member, AuthorityOf(Assistant));
+        }
+
+        [TestMethod]
+        public async Task ADeputyCannotMakeAnotherAKeeperWhateverTheNumberOfKeepers()
+        {
+            const long otherDeputy = 6;
+            _family.Members = [.. _family.Members, new FamilyCharacterDto { CharacterId = otherDeputy, Authority = FamilyAuthority.Assistant }];
+            await _service.ChangeAuthorityAsync(_family, Head, Member, FamilyAuthority.Manager);
+            await _service.ChangeAuthorityAsync(_family, Head, SecondMember, FamilyAuthority.Manager);
+
+            Assert.AreEqual(FamilyAuthorityChange.NotAuthorized,
+                await _service.ChangeAuthorityAsync(_family, Assistant, otherDeputy, FamilyAuthority.Manager));
+        }
+
+        [TestMethod]
+        public async Task ADeputyReplacesNobody()
+        {
+            var result = await _service.ReplaceDeputyAsync(_family, Assistant, Member, Assistant);
+
+            Assert.AreEqual(FamilyAuthorityChange.NotAuthorized, result);
+            Assert.AreEqual(FamilyAuthority.Assistant, AuthorityOf(Assistant));
+            Assert.AreEqual(FamilyAuthority.Member, AuthorityOf(Member));
+        }
+
+        [TestMethod]
         public async Task OnlyTheHeadAppointsDeputies()
         {
             var result = await _service.ChangeAuthorityAsync(_family, Assistant, Member, FamilyAuthority.Assistant);

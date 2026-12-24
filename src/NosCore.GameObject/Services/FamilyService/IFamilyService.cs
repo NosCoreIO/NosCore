@@ -30,6 +30,9 @@ namespace NosCore.GameObject.Services.FamilyService
         Task<CharacterDto?> FindMemberAsync(Family family, string name);
         Task<IReadOnlyList<CharacterDto>> GetMemberCharactersAsync(Family family);
         Task<FamilyAuthorityChange> ChangeAuthorityAsync(Family family, long actorId, long targetId, FamilyAuthority authority);
+        // The replaced deputy becomes a member again in the same change, which makes room for the new one.
+        Task<FamilyAuthorityChange> ReplaceDeputyAsync(Family family, long actorId, long targetId, long replacedId);
+
         Task<bool> UpdateAsync(long familyId, long actorId, FamilyChange? family, IReadOnlyList<FamilyMemberChange> members);
     }
 }

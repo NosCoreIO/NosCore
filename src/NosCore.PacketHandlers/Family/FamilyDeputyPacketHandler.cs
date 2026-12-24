@@ -16,7 +16,6 @@ namespace NosCore.PacketHandlers.Family
         : PacketHandler<FamilyDeputyPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(FamilyDeputyPacket packet, ClientSession session) =>
-            familyManagementService.ChangeAuthorityAsync(session, packet.CharacterName,
-                Data.Enumerations.Family.FamilyAuthority.Assistant);
+            familyManagementService.ChangeDeputyAsync(session, packet.CharacterName, packet.ReplacedCharacterName);
     }
 }
