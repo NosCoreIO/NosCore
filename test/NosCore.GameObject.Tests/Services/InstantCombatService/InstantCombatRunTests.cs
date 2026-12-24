@@ -183,6 +183,18 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         }
 
         [TestMethod]
+        public async Task ASurvivorAlreadyLeavingGetsNoPartOfTheReward()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var gold = _fighter.Character.Gold;
+            await _fighter.Departure.StartAsync(TimeSpan.FromSeconds(5));
+
+            await EndAsync(EndStateType.Success);
+
+            Assert.AreEqual(gold, _fighter.Character.Gold);
+        }
+
+        [TestMethod]
         public async Task AFallenPlayerOfAWonCombatGetsNothing()
         {
             await RunTheSignUpAsync(World.Create<InstantCombat>());

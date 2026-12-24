@@ -653,6 +653,20 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         }
 
         [TestMethod]
+        public async Task APlayerAlreadyLeavingAtTheEndIsNotPaid()
+        {
+            await new Spec("A player whose connection is already closing as the raid ends is paid nothing, and the others are paid as usual")
+                .GivenAsync(ARedAndABluePlayerHaveEachFelledASoldierAsync)
+                .And(TheKingOfSide_Has_Hp, BushiKingSide.Blue, 1000)
+                .And(TheSoldierOfSide_StandsAt__, BushiKingSide.Red, 65, 36)
+                .AndAsync(TheRedPlayerIsLeavingAsync)
+                .WhenAsync(_SecondsPassAsync, 1)
+                .Then(TheRedPlayerShouldHaveReceivedNothing)
+                .And(TheBluePlayerShouldHaveReceived_Of_ToldBy_, 5, (short)5947, Game18NConstString.YouWillReceiveTheFollowingObjectX)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheSideThatWonIsPaidMoreThanTheOther()
         {
             await new Spec("When red wins, a red player who felled a soldier receives two of item 5957 and ten of item 5947, and a blue one five of item 5947")
@@ -1313,6 +1327,15 @@ namespace NosCore.GameObject.Tests.Services.BushiKingDefenceService
         private void TheOtherRedPlayerShouldHaveReceivedNothing()
         {
             var id = OtherRed.Character.CharacterId;
+            _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
+                It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
+        }
+
+        private Task TheRedPlayerIsLeavingAsync() => Red.Departure.StartAsync(TimeSpan.FromSeconds(5));
+
+        private void TheRedPlayerShouldHaveReceivedNothing()
+        {
+            var id = Red.Character.CharacterId;
             _delivery.Verify(d => d.DeliverAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == id),
                 It.IsAny<IItemInstance>(), It.IsAny<ItemOverflow>(), It.IsAny<IPacket>()), Times.Never);
         }

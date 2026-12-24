@@ -135,6 +135,18 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         }
 
         [TestMethod]
+        public async Task APlayerAlreadyLeavingGetsNoPartOfTheReward()
+        {
+            var reputation = _session.Character.Reputation;
+            await _session.Departure.StartAsync(TimeSpan.FromSeconds(5));
+
+            await _run.Host.EndedAsync(_run, EndStateType.Success);
+
+            Assert.AreEqual(reputation, _session.Character.Reputation);
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(_giftVNum));
+        }
+
+        [TestMethod]
         public async Task AQuickWinWithoutLossIsAnnouncedToTheFamilyMissions()
         {
             World.Clock.AdvanceMinutes(5);

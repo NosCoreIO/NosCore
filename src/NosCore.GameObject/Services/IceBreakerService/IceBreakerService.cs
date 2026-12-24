@@ -124,7 +124,13 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            var fee = rewardService.GetEntryFee(Volatile.Read(ref _signUpBracket));
+            var bracket = Volatile.Read(ref _signUpBracket);
+            if (character.Level < rewardService.GetLevelMinimum(bracket) || character.Level > rewardService.GetLevelMaximum(bracket))
+            {
+                return;
+            }
+
+            var fee = rewardService.GetEntryFee(bracket);
             if (!await character.TrySpendGoldAsync(fee, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold)))
             {
                 return;
@@ -279,7 +285,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
-                    await winners.ForEveryPlayerAtOnceAsync((_, winner) => service.RewardAsync(bracket, winner));
+                    await winners.PayBeforeTheyLeaveAsync(paid =>
+                        paid.ForEveryPlayerAtOnceAsync((_, winner) => service.RewardAsync(bracket, winner)));
                 }
 
                 await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));

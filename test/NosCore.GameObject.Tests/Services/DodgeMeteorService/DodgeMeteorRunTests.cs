@@ -383,6 +383,18 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
         }
 
         [TestMethod]
+        public async Task TheMeteorsStillFallingAreForgottenOnceTheRoomIsClosed()
+        {
+            await new Spec("Meteors still on their way down when the last player has left never burst")
+                .GivenAsync(AWaveHasAppearedAt_Async, 5)
+                .And(Player_Has_OfTheirHpAndStandsAt__, 0, 9000, 5, 6)
+                .AndAsync(TheRoomIsClosedAsync)
+                .WhenAsync(TheMeteorsOfSkill_BurstAsync, (short)1265)
+                .Then(Player_ShouldHaveBeenStruck_Times, 0, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APlayerWhoIsOutIsMovedBackThreeSecondsLater()
         {
             await new Spec("Three seconds after their last HP a player is told the raid was not completed, receives ten of item 5947 and is back on their map")
@@ -666,6 +678,8 @@ namespace NosCore.GameObject.Tests.Services.DodgeMeteorService
             await Run.TickAsync();
             await UntilAsync(() => _players.All(p => p.Character.DodgeMeteor is { Rewarded: true }));
         }
+
+        private Task TheRoomIsClosedAsync() => Run.Host.ClosedAsync(Run);
 
         private Task Player_IsSentBackAsync(int player) => Run.Host.ReturnAsync(_players[player]);
 

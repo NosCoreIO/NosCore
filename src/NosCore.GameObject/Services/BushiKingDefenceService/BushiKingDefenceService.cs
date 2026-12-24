@@ -970,18 +970,17 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
                     BushiKingSide.Blue => Game18NConstString.BlueTeamWon,
                     _ => Game18NConstString.Draw,
                 }));
-                foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
+                await run.Players().PayBeforeTheyLeaveAsync(players => players.ForEachPlayerAsync(async (session, player) =>
                 {
-                    var player = session.Character;
                     if (player.BushiKing is not { } defender)
                     {
-                        continue;
+                        return;
                     }
 
                     if (defender.ActionPoints == 0)
                     {
                         await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughActionPoints));
-                        continue;
+                        return;
                     }
 
                     var won = defender.Side == winner;
@@ -992,7 +991,7 @@ namespace NosCore.GameObject.Services.BushiKingDefenceService
 
                     await service.PayAsync(player, Coin, won ? WinnersCoins : LosersCoins,
                         Game18NConstString.YouWillReceiveTheFollowingObjectX);
-                }
+                }));
             }
 
             // Everything on the field goes at once, but for the soldier whose blow ended the raid: it falls.

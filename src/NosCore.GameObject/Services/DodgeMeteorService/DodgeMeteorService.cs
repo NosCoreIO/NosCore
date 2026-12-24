@@ -438,7 +438,7 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
 
             public async Task TickAsync(ScriptedInstanceRun run)
             {
-                if (_room is not { } room || _opensAt is not { } opensAt)
+                if (_closed || _room is not { } room || _opensAt is not { } opensAt)
                 {
                     return;
                 }
@@ -505,13 +505,13 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
                     return;
                 }
 
-                await Standing(run).ForEveryPlayerAtOnceAsync(async (session, player) =>
+                await Standing(run).PayBeforeTheyLeaveAsync(standing => standing.ForEveryPlayerAtOnceAsync(async (session, player) =>
                 {
                     player.DodgeMeteor = new MeteorDodger(Rewarded: true);
                     await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow,
                         Game18NConstString.TheDodgeMeteorRaidSuccessfullyCompleted));
                     await service.PayAsync(player);
-                });
+                }));
             }
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
@@ -658,6 +658,12 @@ namespace NosCore.GameObject.Services.DodgeMeteorService
             // player near enough, and is gone.
             private async Task BurstAsync(ScriptedInstanceRun run, MapInstance room, Instant now)
             {
+                // The last player out closes the room, and its meteors are gone with it.
+                if (_closed)
+                {
+                    return;
+                }
+
                 foreach (var meteor in _meteors.ToList())
                 {
                     var monster = meteor.Monster;
