@@ -58,26 +58,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow((byte)1, (short)66)]
-        [DataRow((byte)3, (short)7)]
-        [DataRow((byte)4, (short)7)]
-        public async Task ABadCardLeavesAStrongerOneOfItsFamilyInPlace(byte level, short expected)
+        [DataRow(BuffType.Bad, (byte)1, (short)66)]
+        [DataRow(BuffType.Bad, (byte)3, (short)7)]
+        [DataRow(BuffType.Bad, (byte)4, (short)7)]
+        [DataRow(BuffType.Good, (byte)1, (short)66)]
+        [DataRow(BuffType.Good, (byte)3, (short)7)]
+        [DataRow(BuffType.Neutral, (byte)1, (short)7)]
+        public async Task ACardLeavesAStrongerOneOfItsFamilyInPlace(BuffType type, byte level, short expected)
         {
-            await ApplyAsync(Card(66, 4, BuffType.Bad, 3));
+            await ApplyAsync(Card(66, 4, type, 3));
 
-            await ApplyAsync(Card(7, 4, BuffType.Bad, level));
+            await ApplyAsync(Card(7, 4, type, level));
 
             CollectionAssert.AreEqual(new[] { expected }, Active());
-        }
-
-        [TestMethod]
-        public async Task AWeakerGoodCardStillReplacesTheActiveOne()
-        {
-            await ApplyAsync(Card(4023, 4022, level: 11));
-
-            await ApplyAsync(Card(4022, 4022, level: 10));
-
-            CollectionAssert.AreEqual(new short[] { 4022 }, Active());
         }
 
         [TestMethod]
