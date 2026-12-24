@@ -28,6 +28,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The room whose clear the script is answering.
         private int? _clearing;
 
+        private bool _clearBringsMonsters;
+
         internal bool IsClearing(int room) => _clearing == room;
 
         // Every room was entered and none still holds monsters; those taken away do not matter.

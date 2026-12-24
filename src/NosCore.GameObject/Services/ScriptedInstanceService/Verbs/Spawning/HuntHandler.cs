@@ -20,7 +20,7 @@ public sealed class HuntHandler : IScriptVerbHandler<HuntVerb>
             return;
         }
 
-        run.MonstersSummoned++;
+        run.Summoned(verb.Room);
         var mapInstance = run.Room(verb.Room);
         var preyId = run.NewestArrival(verb.Room);
         run.OnRoomLater(mapInstance, () =>

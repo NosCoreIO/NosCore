@@ -1571,6 +1571,7 @@ monsters with it.
       and their deaths add nothing to the kill counter or the score
 - [ ] In a time-space, plant a trap in a cleared room and walk out while it stands: the room stays
       filled in on the mission map
+- [ ] Clear room 14 of time-space 520, which brings monsters to another room: it fills in at once
 - [ ] Not verifiable yet: in the packet trace the Mini-Infernos never walk and a blow out of reach
       is reported as out of range; here one walks up to a monster beyond its reach. The trace also
       gives the player experience for a monster a Mini-Inferno finished, while here its blow counts

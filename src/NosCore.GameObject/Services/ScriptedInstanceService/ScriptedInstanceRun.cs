@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private int? FirstRoom => _script.Definition.Rooms is [var first, ..] ? first.Key : null;
 
-        public int MonstersSummoned { get; internal set; }
+        public int MonstersSummoned { get; private set; }
 
         public int MonstersKilled { get; internal set; }
 
@@ -369,7 +369,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var beforeScript = _pending.Count;
-            var summoned = MonstersSummoned;
+            _clearBringsMonsters = false;
             _clearing = room;
             try
             {
@@ -382,8 +382,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             _cleared.Add(room);
 
-            // Shown before anything the clear brings, the score included, unless it brings the next wave.
-            if (MonstersSummoned == summoned && beforeScript <= _pending.Count)
+            // Shown before anything the clear brings, the score included, unless it brings the room's next wave.
+            if (!_clearBringsMonsters && beforeScript <= _pending.Count)
             {
                 _pending.Insert(beforeScript, () => ShowRoomAsync(room, isUncleared: false));
             }
