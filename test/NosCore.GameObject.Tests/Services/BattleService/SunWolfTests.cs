@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IRandomProvider> _random;
         private SunWolfService _service;
         private MonsterAi _ai;
+        private long _fallenWolfId;
 
         private PlayerComponentBundle Player => _session.Character;
 
@@ -174,6 +175,25 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheMapTicksAfter_Seconds, 0)
                 .AndAsync(TheMapTicksAfter_Seconds, 60)
                 .Then(NoWolfShouldBeOnTheMap)
+                .ExecuteAsync();
+
+        [TestMethod]
+        public async Task AFallenWolfDoesNotStayLyingOnTheMap() =>
+            await new Spec("The client keeps a fallen wolf on the ground until it is told that it left")
+                .GivenAsync(TheSpecialistTransforms)
+                .And(TheWolfFalls)
+                .WhenAsync(TheMapTicks)
+                .Then(TheFallenWolfShouldHaveLeft)
+                .ExecuteAsync();
+
+        [TestMethod]
+        public async Task AWolfRaisedAtOnceLeavesNoBodyBehind() =>
+            await new Spec("Nature's Healing cast before the map noticed the fall takes the fallen wolf away as well")
+                .GivenAsync(TheSpecialistTransforms)
+                .And(TheWolfFalls)
+                .WhenAsync(NaturesHealingIsCast)
+                .Then(TheFallenWolfShouldHaveLeft)
+                .And(TheWolfShouldStandBesideItsOwner)
                 .ExecuteAsync();
 
         [TestMethod]
@@ -363,6 +383,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheWolfFalls()
         {
             var wolf = Wolf;
+            _fallenWolfId = wolf.VisualId;
             wolf.Hp = 0;
             wolf.IsAlive = false;
         }
@@ -447,6 +468,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Task TheOwnersBlowLandsOnTheEnemy() => World.Create<OnHitBuffService>().TriggerAsync(Player, _enemy, false, [], false);
 
         private void NoWolfShouldBeOnTheMap() => Assert.IsFalse(_map.EnumerateNpcs().Any(n => n.VNum == SunWolf));
+
+        private void TheFallenWolfShouldHaveLeft() =>
+            Assert.AreEqual(1, Sent<OutPacket>().Count(p => p.VisualType == VisualType.Npc && p.VisualId == _fallenWolfId));
 
         private void TheWolfShouldStandBesideItsOwner() => ShouldStandBeside(Player);
 

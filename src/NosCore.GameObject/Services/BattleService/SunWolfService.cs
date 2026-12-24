@@ -138,7 +138,7 @@ public sealed class SunWolfService(INpcMonsterCatalog npcMonsters, INpcCombatCat
         var wolf = player.SunWolfId == 0 ? null : map.GetNpcById(player.SunWolfId);
         if (wolf is { IsAlive: false } fallen)
         {
-            map.RemoveNpc(fallen);
+            await RemoveAsync(map, fallen);
             player.SunWolfId = 0;
             player.SunWolfReturnsAt = !player.IsAlive ? Instant.MinValue
                 : buffService.HasEffect(player, BCardEffect.BossMonstersSkillSunWolfResurrected) ? clock.GetCurrentInstant() + ReturnDelay
@@ -186,20 +186,16 @@ public sealed class SunWolfService(INpcMonsterCatalog npcMonsters, INpcCombatCat
         await map.SendPacketAsync(packet);
     }
 
-    private Task BringBackAsync(PlayerComponentBundle player, int hpPercent)
+    private async Task BringBackAsync(PlayerComponentBundle player, int hpPercent)
     {
         if (player.LivingSunWolf() != null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        if (player.MapInstance?.GetNpcById(player.SunWolfId) is { } fallen)
-        {
-            player.MapInstance.RemoveNpc(fallen);
-        }
-
+        await LeaveAsync(player);
         player.SunWolfReturnsAt = Instant.MinValue;
-        return AppearAsync(player, SpawnEffectType.Summon, hpPercent);
+        await AppearAsync(player, SpawnEffectType.Summon, hpPercent);
     }
 
     private async Task OrderAsync(PlayerComponentBundle player, short skillVNum, IAliveEntity target)
