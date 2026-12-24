@@ -40,12 +40,14 @@ namespace NosCore.GameObject.Services.RaidService
         private const int RevivesPerRun = 2;
         private const int RankedPlayers = 3;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
+        private static readonly Duration FallenLeaveDelay = Duration.FromSeconds(3);
 
         private readonly HashSet<long> _arrived = [];
         private readonly Dictionary<long, int> _falls = [];
         // Members above the level range at the start, who bring the team no life and cost it none.
         private readonly HashSet<long> _helpers = [];
         private readonly Dictionary<long, Instant> _revivesAt = [];
+        private readonly Dictionary<long, Instant> _leavesAt = [];
         private short _lives;
         private int _departures;
 
@@ -63,6 +65,8 @@ namespace NosCore.GameObject.Services.RaidService
         public bool StartsOnFirstEntry => false;
 
         public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
+        public TimeSpan OutOfLivesReturnDelay => TimeSpan.FromSeconds(4);
 
         public bool AnnouncesLeverPulls => false;
 
@@ -82,11 +86,24 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             _departures++;
+
+            // A third fall already took its life, and only takes the member out.
+            if (LivesLeft < 0 && _falls.GetValueOrDefault(characterId) <= RevivesPerRun)
+            {
+                await run.RunOutOfLivesAsync();
+                return;
+            }
+
             await ShowCountersAsync(run, _ => true);
         }
 
         public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
         {
+            if (state == EndStateType.LivesExhausted)
+            {
+                await teamBroadcast.BroadcastAsync(team, new RaidbfPacket { Type = RaidBannerType.MemberOut, Unknown = HudValue(raid) });
+            }
+
             if (state != EndStateType.Success)
             {
                 return;
@@ -185,13 +202,14 @@ namespace NosCore.GameObject.Services.RaidService
             _falls[player.CharacterId] = falls;
             await teamBroadcast.TellAsync(team, null, Game18NConstString.TeammateDied, player.Name);
             await teamBroadcast.RefreshAsync(team);
-            await ShowCountersAsync(run, _ => true);
-
             if (LivesLeft < 0)
             {
+                _leavesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(FallenLeaveDelay);
                 run.RunOutOfLives();
                 return;
             }
+
+            await ShowCountersAsync(run, _ => true);
 
             if (falls <= RevivesPerRun)
             {
@@ -228,6 +246,21 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
+        // Whoever fell with no life left goes about a second before the rest of the team.
+        private async Task SendFallenOutAsync(ScriptedInstanceRun run)
+        {
+            var now = clock.GetCurrentInstant();
+            foreach (var (characterId, _) in _leavesAt.Where(l => l.Value <= now).ToList())
+            {
+                _leavesAt.Remove(characterId);
+                if (run.Players().FirstOrDefault(s => s.HasPlayerEntity && s.Character.CharacterId == characterId) is { } session)
+                {
+                    await MessageAsync(session, Game18NConstString.DiedAndLeftTeam);
+                    await ReturnAsync(session);
+                }
+            }
+        }
+
         // Every member's HP and MP, to the members inside, about once a second until they are sent back. A member
         // down when the boss falls still stands up in time for the loot.
         public async Task HudTickAsync(ScriptedInstanceRun run)
@@ -236,6 +269,8 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await ReviveDueAsync(run);
             }
+
+            await SendFallenOutAsync(run);
 
             var inside = run.Players().Where(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)).ToList();
             if (inside.Count == 0)

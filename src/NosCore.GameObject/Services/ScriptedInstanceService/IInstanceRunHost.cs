@@ -48,6 +48,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // How long the players stay after any ending but a timeout before they are sent back.
         TimeSpan ReturnDelay => TimeSpan.FromSeconds(10);
 
+        TimeSpan OutOfLivesReturnDelay => ReturnDelay;
+
         // Whether the monsters left in the rooms stop moving and attacking once the run has ended.
         bool FreezesMonstersAtTheEnd => false;
 
