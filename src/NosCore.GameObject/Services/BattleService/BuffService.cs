@@ -58,6 +58,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         bCards = RollChances(bCards);
+        if (casterLevel is { } level)
+        {
+            // Whoever bears the card, its values follow the level it was given with.
+            bCards = bCards.AtLevel(level);
+        }
+
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
         var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
@@ -91,7 +97,6 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         // BuffLevel is the caster's level so the icon shows the effect tier.
         if (target.MapInstance != null)
         {
-            var level = casterLevel ?? 0;
             await target.MapInstance.SendPacketAsync(new BfPacket
             {
                 VisualType = target.VisualType,
@@ -102,7 +107,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     BuffId = card.CardId,
                     Duration = durationMs / 100,
                 },
-                BuffLevel = level,
+                BuffLevel = casterLevel ?? 0,
             });
 
             if (card.EffectId > 0)

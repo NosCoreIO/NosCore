@@ -63,11 +63,11 @@ public sealed class BuffReactions(IBuffService buffService, ICardCatalog cardCat
             var effect = bCard.Effect();
             if (BCardVitals.TryGet(effect, out var vital))
             {
-                totals.Add(vital, vital.AmountOnce(bCard, target, buff.CasterLevel));
+                totals.Add(vital, vital.AmountOnce(bCard, target, target.Level));
             }
             else if (effect == BCardEffect.RecoveryAndDamagePercentEnemyHpDrained)
             {
-                drained += BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
+                drained += BattleStatsProvider.ScaleByLevel(bCard, target.Level);
                 casterShare = Math.Max(casterShare, bCard.SecondData);
             }
         }

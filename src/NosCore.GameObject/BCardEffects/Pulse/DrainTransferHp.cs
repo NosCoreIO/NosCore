@@ -14,5 +14,5 @@ public sealed class DrainTransferHp : IBCardPulseEffect
 {
     public static void Apply(in BCardPulseContext context)
         => context.Totals.DrainedHp += context.Times
-            * BattleStatsProvider.ScaleByLevel(context.Card, context.Buff.CasterLevel ?? context.Totals.Bearer.Level);
+            * BattleStatsProvider.ScaleByLevel(context.Card, context.Totals.Bearer.Level);
 }

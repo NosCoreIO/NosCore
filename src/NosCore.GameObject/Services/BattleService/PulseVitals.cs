@@ -26,8 +26,7 @@ public sealed class PulseVitals
         && _hpGainFixed == 0 && _hpLossFixed == 0 && _mpGainFixed == 0 && _mpLossFixed == 0
         && _hpLostKept == 1 && _hpLeftKept == 1 && _oneOffHpLeftKept == 1 && _mpLostKept == 1 && _mpLeftKept == 1;
 
-    // A fixed amount that scales with a level scales with the level of whoever applied the card.
-    public void Add(VitalEffect vital, BCardDto bCard, long times, IAliveEntity target, BuffInstance buff, bool oneOff)
+    public void Add(VitalEffect vital, BCardDto bCard, long times, IAliveEntity target, bool oneOff)
     {
         if (vital.Basis is VitalBasis.Missing or VitalBasis.Remaining)
         {
@@ -45,7 +44,7 @@ public sealed class PulseVitals
         }
 
         var percent = vital.Basis == VitalBasis.Maximum;
-        var amount = times * BattleStatsProvider.ScaleByLevel(bCard, percent ? target.Level : buff.CasterLevel ?? target.Level);
+        var amount = times * BattleStatsProvider.ScaleByLevel(bCard, target.Level);
         switch (vital.Bar, vital.Gain, percent)
         {
             case (VitalBar.Hp, true, true): _hpGainPercent += amount; break;

@@ -78,7 +78,7 @@ public sealed class BuffVitals(IBuffService buffService)
             {
                 if (bCard.Effect() == BCardEffect.HealingBurningAndCastingDecreaseHpWhenCasting)
                 {
-                    loss += BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? caster.Level);
+                    loss += BattleStatsProvider.ScaleByLevel(bCard, caster.Level);
                 }
                 else if (bCard.Effect() == BCardEffect.HealingBurningAndCastingHpDecreasedByConsumingMp)
                 {
