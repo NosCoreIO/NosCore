@@ -14,6 +14,9 @@ namespace NosCore.Data.Enumerations.Battle
         FactionGuardian = 2,
         LargeRainbowCrystal = 3,
         MediumRainbowCrystal = 4,
-        SmallRainbowCrystal = 5
+        SmallRainbowCrystal = 5,
+
+        // The look of a player an enemy brought down in Glacernon, until they go back to their citadel.
+        GlacernonSeal = 6
     }
 }

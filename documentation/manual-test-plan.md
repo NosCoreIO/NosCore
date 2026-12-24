@@ -9673,10 +9673,19 @@ for example map 134. The war is per channel and starts at 0% on every server sta
 - [ ] The angel attacks the demon in Glacernon and the hit lands; two angels cannot target each
       other, nor can a neutral character hit either side
 - [ ] On a normal map the angel cannot hit the demon
-- [ ] The angel kills the demon: every player in Glacernon gets "<angel> has defeated <demon>"
-      in chat, green for angels and red for demons, and the angel bar of the HUD moves to 1%
-- [ ] The demon loses no dignity for that death; the death dialog's save-point answer sends
-      the demon to the demon citadel (map 131); an angel who falls is sent to map 130
+- [ ] The angel kills the demon: every angel in Glacernon reads "<angel> has defeated a Demon Guardian."
+      in green and every demon "<demon>'s power has been stolen by an Angel Guardian." in red. Neither
+      side learns the enemy's name. The angel bar of the HUD moves to 1%
+- [ ] The demon kills the angel: the same two lines with the sides swapped
+- [ ] The demon loses no dignity for that death and is asked nothing. Two seconds later they get up with
+      half their HP and MP, look like a seal to everyone, and read "The enemy stole your Power of
+      Protection!"
+- [ ] The seal can walk, but not attack, use items or take a portal, does not recover HP or MP, and
+      neither players nor monsters can hit it
+- [ ] Fifteen seconds later the demon is back in the demon citadel (map 131) in their own look, still with
+      half their HP and MP; an angel who falls goes to map 130
+- [ ] Log out as a seal and back in: the character is in its citadel with 1 HP
+- [ ] A fall to a monster in Glacernon still asks whether to continue for 10 Seeds of Power
 - [ ] Right-click the angel: the info card shows one Act 4 kill and 100 contribution points; the demon's
       card shows one death and one point less. A victim more than ten levels away gives no points
 - [ ] Two champions: a victim of the same champion level or lower gives 100 points, up to 5 levels higher

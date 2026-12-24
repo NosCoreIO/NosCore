@@ -142,12 +142,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         victim.Act4Points = Math.Max(0, victim.Act4Points - war.PointsLostPerDeath);
         killer.EarnContribution(war.GetPlayerKillPoints(killer.Level, killer.HeroLevel, victim.Level, victim.HeroLevel), clock.GetCurrentInstant());
 
-        var killerName = killer.Name;
-        var victimName = victim.Name;
-        var killerFaction = killer.Faction;
-        await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(p.GenerateSayi2(
-            p.Faction == killerFaction ? SayColorType.Green : SayColorType.Red,
-            Game18NConstString.PlayerHasDefeteadPlayerX, 2, killerName, victimName))));
+        await AnnounceKillAsync(killer, victim);
 
         if (guardianCalled != null)
         {
@@ -162,6 +157,21 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         }
 
         return true;
+    }
+
+    // Each side reads about its own player only, and never learns the enemy's name.
+    private Task AnnounceKillAsync(PlayerComponentBundle killer, PlayerComponentBundle victim)
+    {
+        var (defeated, stolen) = killer.Faction == FactionType.Angel
+            ? (Game18NConstString.SomeoneDefeatDemon, Game18NConstString.SomeonePowerStolenByAngel)
+            : (Game18NConstString.SomeoneDefeatAngel, Game18NConstString.SomeonePowerStolenByDevil);
+        var forKillers = killer.GenerateSayi2(SayColorType.Green, defeated, 1, killer.Name);
+        var forVictims = victim.GenerateSayi2(SayColorType.Red, stolen, 1, victim.Name);
+        var killerFaction = killer.Faction;
+        var victimFaction = victim.Faction;
+        return Task.WhenAll(Act4Players()
+            .Where(p => p.Faction == killerFaction || p.Faction == victimFaction)
+            .Select(p => p.SendPacketAsync(p.Faction == killerFaction ? forKillers : forVictims)));
     }
 
     public async Task<bool> RecordMonsterKillAsync(PlayerComponentBundle killer)

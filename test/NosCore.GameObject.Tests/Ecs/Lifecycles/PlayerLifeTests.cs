@@ -27,6 +27,11 @@ namespace NosCore.GameObject.Tests.Ecs.Lifecycles
             [(LifeState.AwaitingAnswer, LifeTrigger.Revive)] = LifeState.Reviving,
             [(LifeState.AwaitingAnswer, LifeTrigger.TimeOut)] = LifeState.Reviving,
             [(LifeState.AwaitingAnswer, LifeTrigger.StandUp)] = LifeState.Alive,
+            [(LifeState.Fallen, LifeTrigger.AwaitSeal)] = LifeState.AwaitingSeal,
+            [(LifeState.AwaitingSeal, LifeTrigger.Seal)] = LifeState.Sealed,
+            [(LifeState.AwaitingSeal, LifeTrigger.StandUp)] = LifeState.Alive,
+            [(LifeState.Sealed, LifeTrigger.BreakSeal)] = LifeState.Reviving,
+            [(LifeState.Sealed, LifeTrigger.StandUp)] = LifeState.Alive,
             [(LifeState.Reviving, LifeTrigger.FailToRevive)] = LifeState.Fallen,
             [(LifeState.Reviving, LifeTrigger.StandUp)] = LifeState.Alive,
         };

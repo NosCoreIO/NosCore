@@ -94,6 +94,7 @@ namespace NosCore.GameObject.Tests.Networking
             new RecordingHandler<NrunPacket>(Handled),
             new RecordingHandler<UseSkillPacket>(Handled),
             new RecordingHandler<SCarrierPacket>(Handled),
+            new RecordingHandler<WalkPacket>(Handled),
             new RecordingHandler<RevivalPacket>(Handled),
             new RecordingHandler<ClientSayPacket>(Handled),
             new RecordingHandler<PulsePacket>(Handled),
@@ -295,6 +296,28 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task ASealedPlayerWalks()
+        {
+            await new Spec("A player sealed in Glacernon can walk")
+                .Given(TheCharacterIsSealed)
+                .WhenAsync(A_Arrives, nameof(WalkPacket))
+                .Then(Packet_ShouldHaveRun, nameof(WalkPacket))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(nameof(UseItemPacket))]
+        [DataRow(nameof(UseSkillPacket))]
+        public async Task ASealedPlayerDoesNothingElse(string packet)
+        {
+            await new Spec("A player sealed in Glacernon neither fights nor uses items")
+                .Given(TheCharacterIsSealed)
+                .WhenAsync(A_Arrives, packet)
+                .Then(Packet_ShouldNotHaveRun, packet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GameMasterCommandRunsWhileDead()
         {
             await new Spec("Game master command runs while dead")
@@ -390,6 +413,12 @@ namespace NosCore.GameObject.Tests.Networking
 
         private void TheCharacterIsInAShop() => Session.Character.Occupation = OccupationState.KeepingShop;
 
+        private void TheCharacterIsSealed()
+        {
+            TheCharacterIsDead();
+            Session.Character.DownState = LifeState.Sealed;
+        }
+
         private void TheCharacterIsDead() => Session.Character.IsAlive = false;
 
         private void TheCharacterIsVehicled() => Session.Character.Mount();
@@ -424,6 +453,7 @@ namespace NosCore.GameObject.Tests.Networking
             nameof(NrunPacket) => new NrunPacket { Header = "n_run", Runner = NrunRunnerType.OpenBankFacilities },
             nameof(UseSkillPacket) => new UseSkillPacket { Header = "u_s", TargetVisualType = VisualType.Monster },
             nameof(SCarrierPacket) => new SCarrierPacket { Header = "s_carrier" },
+            nameof(WalkPacket) => new WalkPacket { Header = "walk" },
             nameof(RevivalPacket) => new RevivalPacket { Header = "revival", Type = RevivalType.AtSavePoint },
             nameof(ClientSayPacket) => new ClientSayPacket { Header = "say", Message = "hello" },
             nameof(PulsePacket) => new PulsePacket { Header = "pulse", Tick = 60 },

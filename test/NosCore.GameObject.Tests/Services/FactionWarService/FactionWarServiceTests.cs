@@ -293,12 +293,22 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
         [TestMethod]
         public async Task GlacernonHearsOfTheKill()
         {
-            await new Spec("Everyone in Glacernon is told who defeated whom and gets the new progress")
+            await new Spec("Each side in Glacernon reads about its own player only and gets the new progress")
                 .WhenAsync(TheAngelKillsTheDemon_Times, 1)
-                .Then(TheKillShouldBeAnnouncedTo_In_, "angel", SayColorType.Green)
-                .And(TheKillShouldBeAnnouncedTo_In_, "demon", SayColorType.Red)
+                .Then(_ShouldOnlyRead_About_In_, "angel", Game18NConstString.SomeoneDefeatDemon, "angel", SayColorType.Green)
+                .And(_ShouldOnlyRead_About_In_, "demon", Game18NConstString.SomeonePowerStolenByAngel, "demon", SayColorType.Red)
                 .And(TheHudOf_ShouldShowTheAngelsAt_, "demon", (byte)1)
                 .And(NobodyOutsideGlacernonShouldHearOfIt)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GlacernonHearsOfADemonsKill()
+        {
+            await new Spec("A demon's kill names an angel as the defeated side and a devil as the thief")
+                .WhenAsync(TheDemonKillsTheAngel)
+                .Then(_ShouldOnlyRead_About_In_, "demon", Game18NConstString.SomeoneDefeatAngel, "demon", SayColorType.Green)
+                .And(_ShouldOnlyRead_About_In_, "angel", Game18NConstString.SomeonePowerStolenByDevil, "angel", SayColorType.Red)
                 .ExecuteAsync();
         }
 
@@ -464,12 +474,16 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private ClientSession Named(string who) => who == "angel" ? _angel : _demon;
 
-        private void TheKillShouldBeAnnouncedTo_In_(string who, SayColorType color)
+        private Task TheDemonKillsTheAngel() => _service.RecordKillAsync(_demon.Character, _angel.Character);
+
+        private void _ShouldOnlyRead_About_In_(string who, Game18NConstString message, string about, SayColorType color)
         {
             var say = Named(who).LastPackets.OfType<Sayi2Packet>().Single();
-            Assert.AreEqual(Game18NConstString.PlayerHasDefeteadPlayerX, say.Message);
+            var speaker = Named(about).Character;
+            Assert.AreEqual(message, say.Message);
             Assert.AreEqual(color, say.Type);
-            CollectionAssert.AreEqual(new object[] { _angel.Character.Name, _demon.Character.Name }, say.Game18NArguments.ToArray());
+            Assert.AreEqual(speaker.VisualId, say.VisualId);
+            CollectionAssert.AreEqual(new object[] { speaker.Name }, say.Game18NArguments.ToArray());
         }
 
         private void TheHudOf_ShouldShowTheAngelsAt_(string who, byte percentage) =>

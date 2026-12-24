@@ -18,6 +18,7 @@ namespace NosCore.Parser.Parsers
             [922] = MonsterRole.LargeRainbowCrystal,
             [923] = MonsterRole.MediumRainbowCrystal,
             [924] = MonsterRole.SmallRainbowCrystal,
+            [1564] = MonsterRole.GlacernonSeal,
             [2371] = MonsterRole.OnyxDragon,
         };
     }

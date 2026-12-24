@@ -87,6 +87,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .WhenAsync(PlayerDiesWithoutKiller)
                 .Then(DignityShouldBe_, (short)-50)
                 .And(NoKillShouldBeRecorded)
+                .And(TheReviveQuestionShouldBeOpen)
                 .ExecuteAsync();
         }
 
@@ -127,15 +128,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
-        public async Task AFailureInTheKillersQuestsStillOffersTheVictimARevive()
+        public async Task AFailureInTheKillersQuestsStillSealsTheVictim()
         {
-            await new Spec("The victim is offered a revive even when crediting the killer's quests fails")
+            await new Spec("The victim is sealed even when crediting the killer's quests fails")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .And(TheCharacterIsInGlacernon)
                 .And(TheWarCountsTheKill_, true)
                 .And(TheKillersQuestsFail)
                 .WhenAsync(PlayerDiesKilledByOtherPlayerWhileTheFailureReachesTheBoundary)
-                .Then(TheVictimShouldBeOfferedARevive)
+                .Then(TheVictimShouldBeSealedInsteadOfAsked)
                 .ExecuteAsync();
         }
 
@@ -146,8 +147,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private Task PlayerDiesKilledByOtherPlayerWhileTheFailureReachesTheBoundary() =>
             Assert.ThrowsExactlyAsync<InvalidOperationException>(PlayerDiesKilledByOtherPlayer);
 
-        private void TheVictimShouldBeOfferedARevive() =>
-            Assert.IsTrue(_session.LastPackets.OfType<DlgiPacket>().Any());
+        private void TheVictimShouldBeSealedInsteadOfAsked()
+        {
+            _revival.Verify(r => r.SealUntilReturn(It.IsAny<PlayerComponentBundle>()), Times.Once);
+            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Never);
+            Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
+        }
 
         private void TheWarCountsTheKill_(bool counted) =>
             _factionWar.Setup(w => w.RecordKillAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>()))
@@ -157,6 +162,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             var killer = _killerSession.Character.CharacterId;
             _quests.Verify(q => q.OnEnemyPlayerDefeatedAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == killer)), Times.Exactly(times));
+        }
+
+        private void TheReviveQuestionShouldBeOpen()
+        {
+            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Once);
+            Assert.IsTrue(_session.LastPackets.OfType<DlgiPacket>().Any());
         }
 
         private void TheCharacterIsInGlacernon() => _session.Character.MapInstance.IsAct4 = true;

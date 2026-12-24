@@ -170,8 +170,10 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public bool IsVehicled => Form is FormState.Riding or FormState.RidingAsSpecialist;
     public bool InMonsterForm => Form == FormState.Monster;
 
-    // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
-    public int ShownMorph => InMonsterForm ? MonsterMorph
+    public bool IsSealed => Life == LifeState.Sealed;
+
+    // A mount, a costume scroll's monster or a seal replaces the sprite just as a specialist card does.
+    public int ShownMorph => InMonsterForm || IsSealed ? MonsterMorph
         : IsVehicled ? Morph
         : !UseSp ? 0
         : SpecialistStance.LookOf(BorneLines) ?? Morph;

@@ -31,6 +31,9 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     private readonly WearableInstance? _fairy = player.WornFairy;
 
+    // Packet traces show a leopard without its upgrade, unlike a bear.
+    private bool ShowsSpecialist => player.UseSp && !player.IsSealed && player.Stance != SpecialistStance.Leopard;
+
     public string Name => player.NamePrefix + player.Name;
 
     public GenderType Gender => player.Gender;
@@ -51,10 +54,9 @@ public readonly struct PlayerLook(PlayerComponentBundle player)
 
     public int Morph => player.ShownMorph;
 
-    // Packet traces show a leopard without its upgrade, unlike a bear.
-    public byte MorphUpgrade => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphUpgrade : (byte)0;
+    public byte MorphUpgrade => ShowsSpecialist ? player.MorphUpgrade : (byte)0;
 
-    public short MorphDesign => player.UseSp && player.Stance != SpecialistStance.Leopard ? player.MorphDesign : (short)0;
+    public short MorphDesign => ShowsSpecialist ? player.MorphDesign : (short)0;
 
     public short WingSkinMorph => player.WingSkinMorph;
 

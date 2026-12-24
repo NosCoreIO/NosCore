@@ -12,6 +12,9 @@ public enum LifeTrigger
     Ask,
     TimeOut,
     Revive,
+    AwaitSeal,
+    Seal,
+    BreakSeal,
     FailToRevive,
     StandUp,
 }

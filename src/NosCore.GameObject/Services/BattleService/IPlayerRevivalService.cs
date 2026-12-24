@@ -25,6 +25,10 @@ public interface IPlayerRevivalService
     // or back to the entrance of the Land of Death.
     void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player);
 
+    // A fall to an enemy player in Glacernon asks nothing: the player gets up sealed, and goes back to their
+    // side's citadel with half their HP and MP once the seal breaks.
+    void SealUntilReturn(PlayerComponentBundle player);
+
     // A fall in an Instant Combat takes the player out of it, back where they came from with 1 HP, a moment later.
     void ReturnFromInstantCombatSoon(PlayerComponentBundle player);
 }
