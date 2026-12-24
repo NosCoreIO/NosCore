@@ -148,8 +148,8 @@ should give the same NPCs.
       talked to, and the bar running out carries you and your pet to its destination cell
 - [ ] Step on the portal of Ancelloan's Will 3 (65, 246): you land on the deck of the Airship, the
       Airship Captain stands on it and you can walk around
-- [ ] In Dragonveil, open Captain Enrico's Rainbow Shop, Ain, the Quartermaster, the Rancher and the
-      Transport Supervisor: each sign shows a name, never "NONAME", and the shops that sell list their stock
+- [ ] Where the packet.txt places them in Dragonveil, open Captain Enrico's Rainbow Shop, Ain, the Quartermaster,
+      the Rancher and the Transport Supervisor: each sign shows a name, never "NONAME", and the shops that sell list their stock
 - [ ] Where the packet.txt places them, Elias and Eldin in Tart Hapendam, Fisherman Wade, Chef Terry, the
       Raid Token Manager, the Shell Master and the Undercity traders open their shop: what they sell can be
       bought, and their crafting tabs list products that can be made
@@ -3353,7 +3353,8 @@ its window: Sellaim (274) is accepted, Solaris (273) is refused with "Please pla
 
 ### Fairy upgrade and enchantment
 
-The Undercity Engineer (Undercity, map 280) opens both windows through "Use Shop". Needed: a fairy the window
+The Undercity Engineer (Undercity, map 280, where the packet.txt places it) opens both windows through "Use Shop".
+Needed: a fairy the window
 takes (Sellaim 274), Mystic Power Crystals (2689), Time-Space Shards (2701, 2707 from +6), Fairy Converters
 (13201) and gold.
 
@@ -5160,10 +5161,8 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       and any of the three portals of the gate brings you back.
 - [ ] The miniland entrances of the Undercity (78, 130), Dimensio's Lab (20, 42), Olorun Village (60, 120) and
       Dragonveil (78, 48) lead to your miniland.
-- [ ] Flake the Snow Fairy stands in NosVille at (41, 113) and opens her winter quest dialog.
-- [ ] Ain, Captain Enrico, Mayor Caesar and the others of Dragonveil stand where their quests send you, and
-      talk.
-- [ ] Not verifiable yet: the monsters and the remaining NPCs of these maps, which no trace places.
+- [ ] These maps hold only the NPCs and monsters the packet.txt places: with one that never visits them they are
+      empty, also after running the parser over a database an earlier version filled.
 
 ### The ship to the Mortaz Desert
 

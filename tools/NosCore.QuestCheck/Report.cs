@@ -24,13 +24,19 @@ public static class Report
 
     private static readonly (Missing Kind, string Title)[] Sections =
     [
-        (Missing.Monster, "Monsters that never appear"),
-        (Missing.Npc, "People who stand nowhere"),
         (Missing.Item, "Items nothing gives"),
         (Missing.Recipe, "Items no recipe makes"),
         (Missing.TimeSpace, "Time-spaces without a script"),
         (Missing.Raid, "Raids without a script"),
         (Missing.Rule, "Quest types the server does not complete"),
+    ];
+
+    // The packet trace decides who stands on a map, so a creature it lacks is no fault of the server. A boss met only in
+    // a raid or time-space with no script is listed here too.
+    private static readonly (Missing Kind, string Title)[] UncountedSections =
+    [
+        (Missing.Monster, "Not counted: monsters neither the packet trace nor a script holds"),
+        (Missing.Npc, "Not counted: people neither the packet trace nor a script holds"),
     ];
 
     public static string Write(IReadOnlyList<CheckedQuest> quests, QuestRules rules,
@@ -39,11 +45,11 @@ public static class Report
         // Battle pass and achievement rows share the table; their type is an item number.
         var checkedQuests = quests.Where(quest => Enum.IsDefined(quest.Type)).ToDictionary(quest => quest.Id);
         var blocked = checkedQuests.Values.SelectMany(quest => rules.BlockersOf(quest).Select(blocker => (Quest: quest, Blocker: blocker))).ToList();
-        var blockedIds = blocked.Select(pair => pair.Quest.Id).ToHashSet();
+        var blockedIds = blocked.Where(pair => Sections.Any(section => section.Kind == pair.Blocker.Kind)).Select(pair => pair.Quest.Id).ToHashSet();
 
         var page = new StringBuilder(Introduction);
         page.Append($"\n\n{blockedIds.Count} of {checkedQuests.Count} quests ask for something that is missing, and {HeldUp(blockedIds).Count} more follow one of them.");
-        foreach (var (kind, title) in Sections)
+        foreach (var (kind, title) in Sections.Concat(UncountedSections))
         {
             var rows = blocked.Where(pair => pair.Blocker.Kind == kind).GroupBy(pair => pair.Blocker.VNum)
                 .OrderBy(row => row.Min(pair => pair.Quest.LevelMinimum)).ThenBy(row => row.Key).ToList();
@@ -81,6 +87,7 @@ public static class Report
             }
 
             seen.ExceptWith(blockedIds);
+            seen.ExceptWith(starts);
             return seen;
         }
     }
