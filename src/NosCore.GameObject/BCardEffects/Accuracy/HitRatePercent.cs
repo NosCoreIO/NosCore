@@ -11,8 +11,6 @@ namespace NosCore.GameObject.BCardEffects.Accuracy;
 [HandlesBCard(BCardEffect.IncreaseHitRate)]
 [HandlesBCard(BCardEffect.HitRateIncreasedPercent)]
 [HandlesBCard(BCardEffect.DecreaseHitRate, Reduces = true)]
-[HandlesBCard(BCardEffect.IncreaseConcentration)]
-[HandlesBCard(BCardEffect.DecreaseConcentration, Reduces = true)]
 public sealed class HitRatePercent : IBCardStatEffect
 {
     public static void Apply(in BCardStatContext context) => context.Totals.HitRatePercent += context.Value;

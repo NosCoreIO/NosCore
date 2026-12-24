@@ -62,6 +62,8 @@ public struct AttackProfile
             ctx.MainWeaponMax = attacker.WeaponMaxDistance;
         }
 
+        if (!attacker.IsPlayer && ctx.Kind == AttackKind.Ranged) UseSecondary();
+
         switch (skill.Type)
         {
             case 0: // melee

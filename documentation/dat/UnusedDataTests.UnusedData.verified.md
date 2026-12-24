@@ -11,7 +11,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 76 | 41 | FairyXpIncreaseFullnessIncreased | Increases fullness points by %s. Can only be used when satiety is lower than %s. | 60 items |
 | 63 | 52 | FocusEnemyAttentionSkillExtraMealsChance | Provides a %s%% chance to receive extra meals. | 1 card, 19 items |
 | 114 | 51 | EnemySoftCritDamageReduced | Reduces enemies' soft crit damage by %s%%. | 11 cards, 6 items |
-| 4 | 41 | TargetMagicalConcentrationIncreased | Concentration is increased by %s during the magic attack. | 10 cards, 6 items |
 | 72 | 41 | FearSkillMoveAgainstWill | Move in a different direction against the player's will for %s seconds. | 15 cards |
 | 38 | 51 | CountSummonsNpcs | Summons %s NPCs (%s) | 9 monsters |
 | 60 | 21 | InflictSkillRageBarIncreased | The Rage bar increases by %s%%. | 9 skills |
@@ -65,7 +64,6 @@ Effects some card, item, skill or monster carries and no server code names, most
 | 123 | 21 | DebuffEndsAfterPlayerHits | This debuff disappears when you get hit %sx by other players. | 2 cards |
 | 123 | 31 | UserHpRecovered | %s%% of the user's HP are recovered. | 2 cards |
 | 129 | 21 | NezarunRaidDamageIncreased | Increases damage to all monsters in the Nezarun and Crusher Nezarun raids by %s%%. | 2 cards |
-| 4 | 42 | TargetMagicalConcentrationDecreased | Concentration is decreased by %s during the magic attack. | 1 card |
 | 18 | 51 | CastingInterruptCasting | Interrupt casting (including magic) | 1 card |
 | 19 | 51 | MoveTempMaximized | Your speed is temporarily maximised. | 1 card |
 | 27 | 41 | SpecialEffectsAbleToFightPvp | Able to fight against people in PvP mode. | 1 card |

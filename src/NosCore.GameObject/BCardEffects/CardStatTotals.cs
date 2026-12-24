@@ -18,7 +18,7 @@ public sealed class CardStatTotals
     public int DefenceAll, DefenceMelee, DefenceRanged, DefenceMagical;
     public int FactorAttackAll, FactorAttackMelee, FactorAttackRanged, FactorAttackMagical;
     public int FactorDefenceAll, FactorDefenceMelee, FactorDefenceRanged, FactorDefenceMagical;
-    public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
+    public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Concentration, ConcentrationPercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
     public int AttackLevel, DefenceLevel;
     public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
     public bool CannotDodge, PhysicalAttacksMiss, DefenceLevelNullified, CannotDie, CannotKill, KeepsHp, Hidden;
