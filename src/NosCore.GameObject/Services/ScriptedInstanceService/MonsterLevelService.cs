@@ -26,7 +26,7 @@ public sealed class MonsterLevelService(IMonsterStatService monsterStats, IMateH
         var race = npcMonster.Race;
         var attackClass = (MonsterAttackClass)npcMonster.AttackClass;
 
-        // What the monster's equipment and its own bonuses add does not depend on its level, so only the level's share moves.
+        // Its weapon and armour gain or lose as many levels as it does, whatever level they are of.
         short Moved(short value, Func<byte, int> curve) =>
             (short)Math.Clamp(value + curve(level) - curve(npcMonster.Level), 0, short.MaxValue);
 
@@ -35,14 +35,14 @@ public sealed class MonsterLevelService(IMonsterStatService monsterStats, IMateH
         // The multiplier a monster of level 37 and more has on its HP is not there at a level it was given.
         moved.MaxHp = maxHp ?? (int)baseHp.GetHp(race, level, 0) + npcMonster.HpBonus;
         moved.MaxMp = (int)monsterStats.GetMaxMp(race, level) + npcMonster.MpBonus;
-        moved.DamageMinimum = Moved(npcMonster.DamageMinimum, l => monsterStats.GetMinimumDamage(race, l, 0, attackClass));
-        moved.DamageMaximum = Moved(npcMonster.DamageMaximum, l => monsterStats.GetMaximumDamage(race, l, 0, attackClass));
-        moved.Concentrate = Moved(npcMonster.Concentrate, l => monsterStats.GetHitRate(race, l, 0, attackClass));
-        moved.CloseDefence = Moved(npcMonster.CloseDefence, l => monsterStats.GetCloseDefence(race, l, 0));
-        moved.DistanceDefence = Moved(npcMonster.DistanceDefence, l => monsterStats.GetDistanceDefence(race, l, 0));
-        moved.MagicDefence = Moved(npcMonster.MagicDefence, l => monsterStats.GetMagicDefence(race, l, 0));
-        moved.DefenceDodge = Moved(npcMonster.DefenceDodge, l => monsterStats.GetDodge(race, l, 0));
-        moved.DistanceDefenceDodge = Moved(npcMonster.DistanceDefenceDodge, l => monsterStats.GetDodge(race, l, 0));
+        moved.DamageMinimum = Moved(npcMonster.DamageMinimum, l => monsterStats.GetMinimumDamage(race, l, l, attackClass));
+        moved.DamageMaximum = Moved(npcMonster.DamageMaximum, l => monsterStats.GetMaximumDamage(race, l, l, attackClass));
+        moved.Concentrate = Moved(npcMonster.Concentrate, l => monsterStats.GetHitRate(race, l, l, attackClass));
+        moved.CloseDefence = Moved(npcMonster.CloseDefence, l => monsterStats.GetCloseDefence(race, l, l));
+        moved.DistanceDefence = Moved(npcMonster.DistanceDefence, l => monsterStats.GetDistanceDefence(race, l, l));
+        moved.MagicDefence = Moved(npcMonster.MagicDefence, l => monsterStats.GetMagicDefence(race, l, l));
+        moved.DefenceDodge = Moved(npcMonster.DefenceDodge, l => monsterStats.GetDodge(race, l, l));
+        moved.DistanceDefenceDodge = Moved(npcMonster.DistanceDefenceDodge, l => monsterStats.GetDodge(race, l, l));
         moved.Xp = Math.Max(0, npcMonster.Xp + MonsterExperience.OfLevel(level) - MonsterExperience.OfLevel(npcMonster.Level));
         moved.JobXp = Math.Max(0, npcMonster.JobXp + MonsterExperience.JobOfLevel(level) - MonsterExperience.JobOfLevel(npcMonster.Level));
         return moved;

@@ -27,9 +27,9 @@ public class MonsterLevelServiceTests
         Level = level,
         HpBonus = hpBonus,
         MaxHp = (int)_stats.GetMaxHp(race, level) + hpBonus,
-        DamageMinimum = (short)(_stats.GetMinimumDamage(race, level, 20, MonsterAttackClass.Melee) + 3),
-        DamageMaximum = (short)(_stats.GetMaximumDamage(race, level, 20, MonsterAttackClass.Melee) + 5),
-        CloseDefence = (short)_stats.GetCloseDefence(race, level, 20),
+        DamageMinimum = (short)(_stats.GetMinimumDamage(race, level, (byte)(level + 15), MonsterAttackClass.Melee) + 3),
+        DamageMaximum = (short)(_stats.GetMaximumDamage(race, level, (byte)(level + 15), MonsterAttackClass.Melee) + 5),
+        CloseDefence = (short)_stats.GetCloseDefence(race, level, (byte)(level + 15)),
         Xp = level * (level >= 19 ? 70 : 60) + xpBonus,
         JobXp = 120,
     };
@@ -44,14 +44,15 @@ public class MonsterLevelServiceTests
         Assert.AreEqual(expected, Service.AtLevel(Monster(race, own, hpBonus), level).MaxHp);
 
     [TestMethod]
-    public void ItsDamageAndDefenceMoveWithTheLevelAndKeepWhatItsEquipmentAdds()
+    public void ItsWeaponAndArmourMoveByAsManyLevelsAsItDoes()
     {
-        var moved = Service.AtLevel(Monster(0, 27), 18);
+        var moved = Service.AtLevel(Monster(0, 20), 30);
 
-        Assert.AreEqual(18, moved.Level);
-        Assert.AreEqual(_stats.GetMinimumDamage(0, 18, 20, MonsterAttackClass.Melee) + 3, moved.DamageMinimum);
-        Assert.AreEqual(_stats.GetMaximumDamage(0, 18, 20, MonsterAttackClass.Melee) + 5, moved.DamageMaximum);
-        Assert.AreEqual(_stats.GetCloseDefence(0, 18, 20), moved.CloseDefence);
+        Assert.AreEqual(30, moved.Level);
+        Assert.AreEqual(_stats.GetMinimumDamage(0, 30, 45, MonsterAttackClass.Melee) + 3, moved.DamageMinimum);
+        Assert.AreEqual(_stats.GetMaximumDamage(0, 30, 45, MonsterAttackClass.Melee) + 5, moved.DamageMaximum);
+        // The curve rounds once for the kind and once for the level.
+        Assert.AreEqual(_stats.GetCloseDefence(0, 30, 45), moved.CloseDefence, 1);
     }
 
     [TestMethod]
