@@ -256,6 +256,12 @@ namespace NosCore.GameObject.Services.QuestService
             if (scripts.HandOut(questId))
             {
                 await PayFinishedStoryQuestsAsync(character, except: null);
+                // One whose prize has no room stays open and leaves the story slot to the new one.
+                foreach (var unpaid in character.Quests.Values.Where(q => q.CompletedOn == null
+                    && q.ObjectivesCompletedOn != null && q.Slot == CharacterQuest.StorySlot))
+                {
+                    unpaid.Slot = CharacterQuest.FreeSlot(character.Quests.Values, unpaid.Quest.IsSecondary);
+                }
             }
 
             var added = new CharacterQuest

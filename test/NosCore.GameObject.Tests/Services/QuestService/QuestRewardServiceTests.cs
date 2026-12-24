@@ -241,6 +241,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             Assert.IsFalse(await GiveAsync());
 
+            Delivery.Verify(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()), Times.Never);
             Assert.AreEqual(100, Character.Gold);
             Assert.AreEqual(0, Character.Inventory.CountItem(1012));
             Assert.IsFalse(Session.LastPackets.OfType<QrPacket>().Any());

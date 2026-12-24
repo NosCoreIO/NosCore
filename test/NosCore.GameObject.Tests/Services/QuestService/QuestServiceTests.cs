@@ -1089,6 +1089,27 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AStoryQuestWhosePrizeHasNoRoomLeavesTheStorySlotToTheNextOne()
+        {
+            await new Spec("A finished story quest whose prize has no room stays open outside the story slot, and can be claimed there")
+                .Given(TheStoryHandsOut_, (short)1)
+                .And(TheStoryHandsOut_, (short)2)
+                .And(Quest_PaysAReward, (short)2)
+                .And(ThePrizeHasRoom_, false)
+                .AndAsync(TakingQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .WhenAsync(TakingQuest_, (short)1)
+                .Then(Quest_ShouldBeDone_, (short)2, false)
+                .And(OnlyQuest_ShouldBeInTheStorySlot, (short)1)
+                .ExecuteAsync();
+            await new Spec("Once there is room the claim pays")
+                .Given(ThePrizeHasRoom_, true)
+                .WhenAsync(ClaimingTheSlotOf_, (short)2)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ASideQuestLeavesTheFinishedStoryQuestToBeClaimed()
         {
             await new Spec("Taking a quest outside the story leaves a finished story quest waiting for its claim")
