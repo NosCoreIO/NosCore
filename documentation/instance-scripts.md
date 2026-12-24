@@ -145,8 +145,8 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Holds(skills…)` | Skills it never casts of its own accord, only when a step casts them or leaps with them |
 | `Sound(skill, sounds)` | The sounds played around it as that skill is cast and as its blow lands |
 
-`MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster of the kind; `Level` on one
-monster wins over it.
+`MonsterLevel(vnum, level)` in a time-space's constructor gives that level to every monster and NPC of the kind;
+`Level` on one monster wins over it. An NPC in a time-space has twice the HP of its kind, whatever the script says.
 
 A monster needs one of `At`, `Anywhere` or `Around`. `Npc(vnum).At(x, y)` places an NPC. `.Escort()` makes it
 follow the first player who reaches it, and the run fails if it falls; that failure takes the place of its
@@ -182,6 +182,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `SayToRoom(message)` | A line for the players standing in the room only |
 | `Spawn(npcs…)` | Brings NPCs into the room |
 | `Dismiss(vnums…)` | Takes the living monsters of those vnums out of the room; with no vnum, every living monster, as a holding room does when its clock ends |
+| `Escort(vnum)` | The living NPCs of that vnum in the room join the first player near them and follow them, as those placed with `.Escort()` do |
 | `After(delay, step)` | That long after this event, in the same room |
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
 | `IfFewerMonstersThan(n, step)` | Only while fewer than that many monsters are alive in the room |
@@ -324,7 +325,7 @@ and `OnTimeout`.
 
 | Members | For |
 |---|---|
-| `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
+| `Summon`, `SummonWave`, `SummonNpcs`, `EscortNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
 | `Throw`, `ThrowWhereFell`, `DropWave`, `PlaceItem` | Loot thrown around a spot or around the cell a boss fell on, items handed to a room, items on the floor |
 | `Cast`, `Leap`, `MarkLanding`, `Land` | A monster's skill cast when the script says so, and a leap that takes it out of the fight until it lands |
 | `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `BringEveryone`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |

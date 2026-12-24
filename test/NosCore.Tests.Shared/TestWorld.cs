@@ -190,6 +190,9 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<ActPartDto>());
             Fixture.Inject(new List<InstantCombatPrizeRequirementDto>());
             Fixture.UseReal<GameObject.Services.ActProgressService.IActProgressService, GameObject.Services.ActProgressService.ActProgressService>();
+            Fixture.Inject<GameObject.Services.ScriptedInstanceService.IMonsterLevelService>(new GameObject.Services.ScriptedInstanceService.MonsterLevelService(
+                new Algorithm.MonsterStatService.MonsterStatService(new Algorithm.MateHpService.MateHpService(), new Algorithm.MateMpService.MateMpService()),
+                new Algorithm.MateHpService.MateHpService()));
             Fixture.UseReal<GameObject.Services.ScriptedInstanceService.ITimeSpaceRunHostProvider, GameObject.Services.ScriptedInstanceService.TimeSpaceRunHostProvider>();
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
