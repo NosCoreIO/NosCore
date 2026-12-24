@@ -53,6 +53,8 @@ public sealed class AttackBehaviour(
     {
         if (target == null) return BehaviourOutcome.PassOn(target);
 
+        if (catalog.CurrentModeBCards(entity).Any(card => card.Effect() == BCardEffect.SpecialAttackNoAttack)) return BehaviourOutcome.PassOn(target);
+
         var basic = BasicAttack(entity);
         var ready = IsReady(entity, basic);
         var ordered = ready || entity.IsSunWolf() ? Ordered(entity) : null;
@@ -135,7 +137,7 @@ public sealed class AttackBehaviour(
             return new ChosenSkill(
                 SkillVnum: BasicAttackKey,
                 CastId: dto.CastId,
-                SkillRange: Math.Max(1, Math.Max((int)dto.Range, npcMonster.BasicRange)),
+                SkillRange: Math.Max(1, Math.Max((int)dto.Range, BlowRange(entity))),
                 CooldownMs: cooldownMs,
                 CastTimeMs: CastTimeMs(entity, dto),
                 Skill: dto);
@@ -144,9 +146,14 @@ public sealed class AttackBehaviour(
         return new ChosenSkill(
             SkillVnum: BasicAttackKey,
             CastId: 0,
-            SkillRange: Math.Max(1, (int)npcMonster.BasicRange),
+            SkillRange: Math.Max(1, BlowRange(entity)),
             CooldownMs: cooldownMs);
     }
+
+    // A mode can set the range of the plain blow: an enraged Wiggler closes in on its target.
+    private int BlowRange(INonPlayableEntity entity) =>
+        catalog.CurrentModeBCards(entity).FirstOrDefault(card => card.Effect() == BCardEffect.ModeRange)?.FirstData
+        ?? entity.NpcMonster.BasicRange;
 
     private static NpcMonsterSkillDto? BasicAttackSkill(IReadOnlyList<NpcMonsterSkillDto> skills)
     {
@@ -172,17 +179,24 @@ public sealed class AttackBehaviour(
     // Steps added to or taken off the time between basic attacks, as the basic cooldown counts them.
     private int AttackTimeChange(INonPlayableEntity entity)
     {
-        var change = 0;
+        var change = AttackTimeChange(catalog.CurrentModeBCards(entity));
         foreach (var buff in buffService.GetActiveBuffs(entity))
         {
-            for (var i = 0; i < buff.BCards.Count; i++)
+            change += AttackTimeChange(buff.BCards);
+        }
+
+        return change;
+    }
+
+    private static int AttackTimeChange(IReadOnlyList<BCardDto> bCards)
+    {
+        var change = 0;
+        for (var i = 0; i < bCards.Count; i++)
+        {
+            switch (bCards[i].Effect())
             {
-                var bCard = buff.BCards[i];
-                switch (bCard.Effect())
-                {
-                    case BCardEffect.ModeAttackTimeIncreased: change += Math.Abs(bCard.FirstData); break;
-                    case BCardEffect.ModeAttackTimeDecreased: change -= Math.Abs(bCard.FirstData); break;
-                }
+                case BCardEffect.ModeAttackTimeIncreased: change += Math.Abs(bCards[i].FirstData); break;
+                case BCardEffect.ModeAttackTimeDecreased: change -= Math.Abs(bCards[i].FirstData); break;
             }
         }
 

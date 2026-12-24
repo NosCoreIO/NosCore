@@ -26,9 +26,12 @@ public static class Hostility
     // Monsters are opposing-faction to both and are free to hit either, apart from
     // a monster summoned to fight beside one of them, which takes its side. Area
     // targets go through this too, so PvP only needs deciding here.
-    public static bool CanAttack(IAliveEntity origin, IAliveEntity target)
+    public static bool CanAttack(IAliveEntity origin, IAliveEntity target) => CanCast(origin) && CanBeStruck(origin, target);
+
+    // Whether the target takes a blow from the origin, whatever state the origin itself is in.
+    public static bool CanBeStruck(IAliveEntity origin, IAliveEntity target)
     {
-        if (!CanCast(origin) || !target.IsAlive) return false;
+        if (!target.IsAlive) return false;
         if (target.NoAttack) return false;
         if (FightingPlayer(origin) is { } attacker && StruckPlayer(target) is { } defender)
         {

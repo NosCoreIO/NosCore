@@ -24,6 +24,9 @@ public interface ITargetResolver
     // Everyone on the other side from the holder within range cells of where it stands.
     IReadOnlyList<IAliveEntity> ResolveAround(IAliveEntity holder, MapInstance mapInstance, int range);
 
+    // The same whatever state the holder is in, even fallen.
+    IReadOnlyList<IAliveEntity> ResolveAroundBody(IAliveEntity holder, MapInstance mapInstance, int range);
+
     // The holder's friends among the players and monsters within range, which is who a card's effect reaches.
     IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range);
 

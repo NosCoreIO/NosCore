@@ -5,12 +5,19 @@
 //
 
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public interface IMonsterModeService
 {
-    // Puts its mode cards on every living monster whose mode is always active and that does not carry them.
+    // Puts its mode cards on every living monster whose mode is always active and that does not carry them, and
+    // moves those whose mode depends on an enemy nearby in and out of it.
     Task TickAsync(MapInstance mapInstance);
+
+    // Shows the monster in the look of its mode, whose cards count from then on.
+    Task TakeLookAsync(MonsterComponentBundle monster);
+
+    Task DropLookAsync(MonsterComponentBundle monster);
 }

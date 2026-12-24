@@ -1603,23 +1603,26 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 
 ### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
-- [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)
-      appears. Hit it so it fights back, with a second character two cells from it and a third four
-      cells away: when it strikes, the first two each take 500 and play the hit in the area, the
-      third takes nothing, and the Small Wiggler collapses and is gone
+- [ ] Hit a Wiggy Wiggler (226) or a Wiggler (227) and let it attack: a Small Wiggler (229) appears
+      and runs at you. Have a second character two cells from it and a third four cells away: when
+      its blow lands, which shows next to no damage, the first two each lose 500 HP with a flash
+      (effect 194) and no damage number, the third loses nothing. When its blow misses, nobody loses
+      anything. Either way the Small Wiggler collapses and is gone
 - [ ] The same with an Angry Wiggler (228), whose Small Wiggler (231) deals 1200
 - [ ] A monster standing next to the Small Wiggler takes nothing from the explosion
 - [ ] Damage the Small Wiggler without killing it before it explodes: no experience, gold or drop
       comes from it
-- [ ] Not verifiable yet: whether the explosion goes off when the Small Wiggler strikes or when it
-      comes into reach, and whether its own blow lands as well as the explosion; no trace shows
-      one
+- [ ] Not verifiable yet: whether an explosion can kill; here it leaves its victims at 1 HP
 - [ ] Find a monster that casts skill 958 or 1215 (Gigantic Lava Eruption), with a second
       character inside the radius the skill's type 29 subtype 21 card gives and a third outside
-      it: when the skill lands, everyone inside takes the card's damage as an area hit, the one
-      outside takes nothing, and no monster around the caster is hurt by the blast
+      it: when the skill lands, everyone inside loses the card's damage with a flash, the one
+      outside loses nothing, and no monster around the caster is hurt by the blast
 - [ ] Not verifiable yet: whether 1215's radius and damage are meant as they are in the data or
       scaled by the caster's level; no trace of the skill shows its numbers
+- [ ] Kill a Lanetan (154) standing next to it, with a second character five cells away: about 0.7
+      seconds after it falls you flash and lose 550 HP (ten times the Lanetan's level), without a
+      damage number; the one farther away loses nothing. Killed from more than four cells away it
+      hurts nobody. The Thousand-Year-Old Potato (592) does the same for fifteen times its level
 
 ### Monsters on the player's side — BCard type 77 subtypes 1 and 2
 
@@ -2853,9 +2856,15 @@ values from its race, level and equipment levels, then adds the flat modifiers o
       (105) and a Weak Expy Miner (108) appear within a few
       cells of it. Between skills its hits are plain
       basic attacks, not that skill
-- [ ] Kill a Wiggy Wiggler (226): a Small Wiggler (229) appears within a few cells of where it
-      died, from the summon card on its BASIC row. An Angry Beehive (208) releases an Angry Swarm
-      of Bees (210) 40% of the time
+- [ ] Hit an Angry Wiggler (228) once and stay within six cells: it never strikes, but each time it
+      attacks a Small Wiggler (231) appears beside it and runs at you. Bring it below half its HP: it
+      changes its look, runs at you, strikes from the next cell about every 1.2 seconds and calls no
+      more. Killing it calls nothing
+- [ ] Hit an Angry Beehive (208) without killing it: 40% of the hits release an Angry Swarm of Bees
+      (210). Killing it releases only the Angry Queen Bee (212)
+- [ ] Bring a Rock Turtle (207) below 30% of its HP while standing next to it: it pulls into its
+      shell, neither moves nor attacks, and your hits lose 85% of their damage. Walk more than three
+      cells away: it comes out
 - [ ] Stand next to a Bone Drake (2662) until it uses its skill (1506): a Skull Swordsman (2665)
       and the two other skeletons (2666, 2667) appear within a few cells of it. An Erenia
       (2514) using its skill (1431) calls each of its adds about 70% of the time. A Chicken

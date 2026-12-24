@@ -34,6 +34,10 @@ public interface ISummonService
     // Spawns, within a few cells of the source, every monster its summon cards call for, on the source's side.
     Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards);
 
+    // A monster with type 26 subtype 21 among its own cards calls these when it attacks and strikes nobody, as a
+    // Wiggler does with its Small Wigglers. In a mode of direct damage it strikes like any other, and this returns false.
+    Task<bool> SummonInsteadOfStrikingAsync(IAliveEntity attacker);
+
     // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out on its cell once its MP runs out.
     Task SummonOutOfMpAsync(MonsterComponentBundle monster);
 
@@ -102,6 +106,20 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         _ => 0,
     }, source is MonsterComponentBundle { SummonSpread: { } scripted } ? scripted : source.FightsForPlayers() ? AllySpread : Spread);
 
+    public async Task<bool> SummonInsteadOfStrikingAsync(IAliveEntity attacker)
+    {
+        if (attacker is not MonsterComponentBundle { NpcMonster: { } kind }
+            || combatCatalog.CurrentModeBCards(attacker).Any(card => card.Effect() == BCardEffect.ModeDirectDamage))
+        {
+            return false;
+        }
+
+        var called = combatCatalog.GetNpcBCards(kind.NpcMonsterVNum)
+            .Where(card => card.Slot == 0 && card.Effect() == BCardEffect.SummonsSummons).ToList();
+        await SpawnAsync(attacker, called, card => card.FirstData, startsFighting: true);
+        return called.Count > 0;
+    }
+
     public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
         ? Task.CompletedTask
         : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
@@ -115,11 +133,12 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         BCardEffect.SummonMonsterOnDefence => random.RollsPercent(card.FirstData) ? 1 : 0,
         BCardEffect.SummonTwoMonstersOnDefence => random.RollsPercent(card.FirstData) ? 2 : 0,
+        BCardEffect.SummonsSummonningChance when card.NpcMonsterVNum != null => random.RollsPercent(card.FirstData) ? 1 : 0,
         _ => 0,
     }, target.FightsForPlayers() ? AllySpread : Spread, DefenderLifetime);
 
     private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf, int spread = Spread,
-        Duration? allyLifetime = null)
+        Duration? allyLifetime = null, bool startsFighting = false)
     {
         var summons = new List<NpcMonsterDto>();
         foreach (var card in cards)
@@ -150,7 +169,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
                     continue;
                 }
 
-                var monster = map.SpawnMonster(npcMonster, x, y, true);
+                var monster = map.SpawnMonster(npcMonster, x, y, true, startsFighting ? true : null);
                 await map.SendPacketAsync(monster.GenerateIn());
             }
         });
