@@ -155,13 +155,15 @@ public sealed class BattleStatsProvider(
         Race: (MonsterRace)mob.Race,
         RaceType: mob.RaceType,
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
-        IsMonster: true);
+        IsMonster: true,
+        OwnAttackKind: (AttackKind)mob.AttackClass);
 
     private static CombatStats FromMate(MateService.Mate mate, byte level)
     {
         var stats = FromMonster(mate.NpcMonster, level) with
         {
             IsMonster = false,
+            OwnAttackKind = null,
             MinHit = mate.DamageMinimum,
             MaxHit = mate.DamageMaximum,
             HitRate = mate.Concentrate,

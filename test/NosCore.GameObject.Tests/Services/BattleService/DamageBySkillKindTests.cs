@@ -95,6 +95,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(AttackKind.Melee, (byte)0, 1000)]
+        [DataRow(AttackKind.Melee, (byte)1, 300)]
+        [DataRow(AttackKind.Melee, (byte)2, 300)]
+        [DataRow(AttackKind.Magical, (byte)0, 300)]
+        [DataRow(AttackKind.Magical, (byte)2, 1000)]
+        [DataRow(null, (byte)2, 1000)]
+        public void AMonstersSkillOfAnotherKindUsesThirtyPercentOfItsAttack(AttackKind? own, byte skillType, int expected)
+        {
+            var monster = Neutral() with { MinHit = 1000, MaxHit = 1000, MinDistance = 1000, MaxDistance = 1000, OwnAttackKind = own, NoCloseRangePenalty = true };
+
+            Assert.AreEqual(expected, Hit(monster, Target(), MeleeSkill with { Type = skillType }));
+        }
+
+        [TestMethod]
+        public void ASkillsOwnAttackIsNotCutWhenItsKindDiffers()
+        {
+            var monster = Neutral() with { MinHit = 1000, MaxHit = 1000, OwnAttackKind = AttackKind.Melee };
+
+            Assert.AreEqual(500, Hit(monster, Target(), WithCard(MagicSkill, BCardEffect.AttackPowerAllAttacksIncreased, 200)));
+        }
+
+        [TestMethod]
         public void AMonsterLevelWithTheArmourGetsNoUpgradeBonus()
         {
             var monster = Neutral() with { MinHit = 100, MaxHit = 100, MeleeUpgrade = 3 };
