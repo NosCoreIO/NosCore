@@ -8907,6 +8907,8 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] **Special collect (2)**: hold quest 2014 "Collect Lilies!" and kill monsters within nine levels of yours:
       about three in ten drop a Lily of Purity marked "Quest Item". Picking one up raises the counter by one
       and nothing goes in the bag. A monster far below your level drops none
+- [ ] At level 90 or more, finish quest 4555 at the end of the Western Mine: "Advancing to the Mine" (4556) follows with
+      five Mullan Soldiers to hunt, and no "Your level is too high to continue." is shown
 
 ## Miniland minigames
 
