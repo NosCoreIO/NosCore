@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         {
             _session.Character.HeroLevel = 10;
 
-            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88));
+            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88, 0));
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(88));
             Assert.AreEqual(100_000, _session.Character.Gold);
@@ -208,16 +208,37 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         {
             _session.Character.HeroLevel = 9;
 
-            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 88));
+            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 88, 0));
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(88));
             Assert.AreEqual(Game18NConstString.HerolevelTooLowToLearnSkill, LastMessage());
         }
 
         [TestMethod]
+        public async Task ABookThatAsksForMoreThanItsSkillIsRefusedBelowItsOwnLevel()
+        {
+            _session.Character.HeroLevel = 10;
+
+            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 88, 11));
+
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(88));
+            Assert.AreEqual(Game18NConstString.HerolevelTooLowToLearnSkill, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task ABookTeachesAtItsOwnLevel()
+        {
+            _session.Character.HeroLevel = 11;
+
+            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88, 11));
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(88));
+        }
+
+        [TestMethod]
         public async Task ABookCannotTeachAClassSkill()
         {
-            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 220));
+            Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 220, 0));
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(220));
         }
@@ -335,7 +356,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 LastUse = World.Clock.GetCurrentInstant()
             };
 
-            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88));
+            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88, 0));
         }
 
         private static SkillDto SlashUpgrade(short vnum, short upgradeType, byte cp = 0) => new()

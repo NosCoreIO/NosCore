@@ -228,11 +228,18 @@ namespace NosCore.GameObject.Services.SkillService
             return skillCastService.IsAnySkillCoolingDown(character) ? Game18NConstString.SkillResetToDelete : null;
         }
 
-        public async Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum)
+        public async Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum, byte bookLevel)
         {
             var skill = skillCatalog.GetSkill(skillVNum);
             if (skill == null || !skill.IsPassive())
             {
+                return false;
+            }
+
+            // A few books ask for more than the skill they teach.
+            if (!character.Skills.ContainsKey(skillVNum) && !MeetsPassiveLevel(character, skill, bookLevel))
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, PassiveLevelRefusal(skill)));
                 return false;
             }
 
@@ -365,11 +372,9 @@ namespace NosCore.GameObject.Services.SkillService
                     return Game18NConstString.YouCanNotLearnThat;
                 }
 
-                if (skill.MinimumLevelIsChampionLevel ? character.HeroLevel < level : character.Level < level)
+                if (!MeetsPassiveLevel(character, skill, level))
                 {
-                    return skill.MinimumLevelIsChampionLevel
-                        ? Game18NConstString.HerolevelTooLowToLearnSkill
-                        : Game18NConstString.YouCanNotLearnThat;
+                    return PassiveLevelRefusal(skill);
                 }
 
                 if (character.Skills.Values.Any(s => s.Skill.IsPassive() && s.Skill.CastId == skill.CastId
@@ -402,6 +407,13 @@ namespace NosCore.GameObject.Services.SkillService
                 ? Game18NConstString.NotEnoughCp
                 : null;
         }
+
+        private static bool MeetsPassiveLevel(PlayerComponentBundle character, SkillDto skill, byte level) =>
+            (skill.MinimumLevelIsChampionLevel ? character.HeroLevel : character.Level) >= level;
+
+        private static Game18NConstString PassiveLevelRefusal(SkillDto skill) => skill.MinimumLevelIsChampionLevel
+            ? Game18NConstString.HerolevelTooLowToLearnSkill
+            : Game18NConstString.YouCanNotLearnThat;
 
         // A passive open to every class only fills the Adventurer column.
         private static byte PassiveLevel(SkillDto skill, CharacterClassType characterClass)

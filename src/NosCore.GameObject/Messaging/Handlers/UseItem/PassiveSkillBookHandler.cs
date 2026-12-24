@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var item = evt.InventoryItem.ItemInstance.Item;
             var character = evt.ClientSession.Character;
-            if (await skillService.LearnFromBookAsync(character, (short)item.EffectValue))
+            if (await skillService.LearnFromBookAsync(character, (short)item.EffectValue, item.LevelMinimum))
             {
                 await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             }

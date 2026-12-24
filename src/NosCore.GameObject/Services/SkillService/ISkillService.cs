@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Services.SkillService
         Task DeleteAsync(PlayerComponentBundle character, short skillVNum);
 
         /// <summary>Teaches the passive a skill book holds, for free; false when it is refused.</summary>
-        Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum);
+        Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum, byte bookLevel);
 
         /// <summary>Gives a skill for free, without the shop's checks; false when it is already known or
         /// unknown. The caller sends the skill bar once it has given them all.</summary>

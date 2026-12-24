@@ -2512,6 +2512,8 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       all cooldowns must have reset", nothing learned or paid. Buying again once it is ready works.
 - [ ] At champion level 9, try to learn a passive that needs champion level 10: "Your champion
       level is too low to learn this skill".
+- [ ] At champion level 98, use the Forgotten Dimension Book of Attack Power (2782): the same line, and the
+      book stays in the bag. At champion level 99 it teaches its passive and is used up.
 - [ ] Drop the reputation below a worn card's minimum (`$SetReputation`) and transform: "Cannot
       transform. Reputation level is insufficient."
 - [ ] As a Swordsman at job level 25 with Basic Slash, learn Skilful Slash (311), then Specialised
@@ -4229,6 +4231,9 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       item stays on the ground for anyone to pick up
 - [ ] Spam double-click on a single box or sealed tarot card: one reward arrives and the box or
       card is gone; with a stack of two, two rapid double-clicks give two rewards and empty the stack
+- [ ] `$CreateItem 13313` (a sealed bag of 50 jewels), 13680 (a sealed rune) and 13803 (a sealed mount):
+      each opens at once and gives the item it is named after, the bag 50 of them
+- [ ] `$CreateItem 5349` (Colour Pot) and double-click it a few times: each gives one of five dyes
 - [ ] With the bag full, double-click a box: the not-enough-space message appears and the box
       stays in its slot
 - [ ] `$CreateItem 1112 5` (Simple Raid Box of Pollutus) and double-click the stack: the client asks
