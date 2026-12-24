@@ -147,6 +147,49 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         private void ThePortalShouldLeadToAnEnemyCitadel() => Assert.AreEqual(PortalResult.EnemyCitadel, LastPortal);
 
         [TestMethod]
+        public async Task APortalToAnAreaThatRefusesThePlayerIsNotTaken()
+        {
+            await new Spec("A portal into an area of a higher champion level tells the level and leaves the player where they stand")
+                .Given(CharacterIsOnMap)
+                .And(APortalLeadsToAnAreaOfChampionLevel_, (byte)60)
+                .And(PortalCooldownHasElapsed)
+                .WhenAsync(UsingPortal)
+                .Then(TheEntryShouldBeRefused)
+                .And(ThePlayerShouldBeToldTheChampionLevel_, 60)
+                .ExecuteAsync();
+        }
+
+        private void APortalLeadsToAnAreaOfChampionLevel_(byte level)
+        {
+            var area = World.GetBaseMap(0);
+            area.Map.MinimumHeroLevel = level;
+            Session.Character.MapInstance.Portals.Clear();
+            Session.Character.MapInstance.Portals.Add(new NosCore.GameObject.Map.Portal
+            {
+                SourceX = 10,
+                SourceY = 10,
+                DestinationX = 5,
+                DestinationY = 8,
+                SourceMapInstanceId = Session.Character.MapInstance.MapInstanceId,
+                DestinationMapInstanceId = area.MapInstanceId,
+                DestinationMapId = 0,
+                Type = PortalType.MapPortal,
+            });
+            DistanceCalculator.Setup(x => x.GetDistance(It.IsAny<(short, short)>(), It.IsAny<(short, short)>()))
+                .Returns(0);
+        }
+
+        private void TheEntryShouldBeRefused()
+        {
+            Assert.AreEqual(PortalResult.EntryRefused, LastPortal);
+            Assert.AreEqual(1, Session.Character.MapInstance.Map.MapId);
+        }
+
+        private void ThePlayerShouldBeToldTheChampionLevel_(int level) =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouMustBeChampionLevelOr, 4, level),
+                Session.LastPackets.OfType<MsgiPacket>().Single());
+
+        [TestMethod]
         public async Task WalkWithHighSpeedShouldBeIgnored()
         {
             await new Spec("Walk with high speed should be ignored")

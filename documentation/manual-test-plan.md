@@ -145,7 +145,10 @@ should give the same NPCs.
 - [ ] Once a capture of the trip has been parsed: the Land of Life entrance (dialog 552) takes a
       champion of level 30 to the Land of Life, 60 to the Advanced and 80 to the Expert one, for
       free; a champion below the level is told "You must be champion level 30 (60, 80) or above to enter
-      this region." with that menu's own level, and stays
+      this region." with that land's own level, and one above 64 (82, 90) that their level is too high
+- [ ] After a re-parse, below champion level 10 the ship to Moritius does not leave with you, below 60 no way leads to
+      the invaded Western Mine or the Undercity (265 to 283), and below 80 none to the dimensions (293 to 307): each
+      names the level. A player already inside walks through the area's portals at any level
 - [ ] At the Land of Life entrance without a family: "Only family members can enter the Land of Life." and you stay
 - [ ] In an even hour of the server's clock (12:xx) a family member gets in; in an odd hour (13:xx) nobody does, and
       kills inside give twice the experience
@@ -3989,8 +3992,10 @@ Needs two characters who are friends, both online on the same channel.
       wing is gone
 - [ ] Without the wings: the client's line saying you have no Wings of Friendship appears in chat
 - [ ] With the friend logged out: the friend-offline message appears and the wings stay
-- [ ] With either of you inside an instance (miniland, raid, time-space): the client's "cannot be
-      used here" message appears and the wings stay
+- [ ] Inside an instance (miniland, raid, time-space) yourself, or with the friend inside one: the client says that you
+      can only move on a general field, or that your friend is not on one, and the wings stay
+- [ ] At champion level 9, with the friend in Moritius (`$Teleport 2628 60 110`): "You must be champion level 10 or above
+      to enter this region." appears, you stay, and the wings stay
 - [ ] Walk, or cast a skill, during the bar: the bar stops, you stay, and the wings stay
 - [ ] With the friend in Glacernon and of the other faction: "That cannot be used here." appears,
       you stay, and the wings stay
@@ -5122,6 +5127,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Inside a time-space or raid, either item says it cannot be used here
 - [ ] Save a point in Act 5 (or take one a team mate shares there), then use the amulet in NosVille:
       it says it cannot be used here; from an Act 5 map it brings you to that point
+- [ ] After a re-parse, save a point in Moritius (2628), then use the amulet from NosVille at champion level 0: "You
+      cannot go back to the point of return." and the amulet stays. At champion level 10 it carries you there
 - [ ] Relog after using a wing: the amulet still knows the point of return
 - [ ] Use a wing, then walk during the bar: the bar stops and you stay where you are, with the
       wing still in the inventory

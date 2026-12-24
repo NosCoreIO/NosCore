@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Messaging.Events;
@@ -259,6 +260,66 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .Then(ThePlayerShouldBeSentToTheFriend)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AFriendInsideAnInstanceCannotBeReached()
+        {
+            await new Spec("The client's own line tells that the friend is not on a general field, and the wings are kept")
+                .Given(CharacterHasWings)
+                .And(TheOtherCharacterIsAFriend)
+                .And(TheFriendIsOnThisChannel)
+                .And(IsInsideAnInstance_, _friend)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(NoMapChangeShouldHappen)
+                .And(ThePlayerShouldBeTold_, Game18NConstString.CanNotMoveBecauseFriendNotOnGeneralField)
+                .And(WingsCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWingsDoNotLeaveAnInstance()
+        {
+            await new Spec("Inside an instance the player is told the wings only work on a general field")
+                .Given(CharacterHasWings)
+                .And(TheOtherCharacterIsAFriend)
+                .And(TheFriendIsOnThisChannel)
+                .And(IsInsideAnInstance_, _session)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(NoMapChangeShouldHappen)
+                .And(ThePlayerShouldBeTold_, Game18NConstString.CanOnlyMoveOnGeneralField)
+                .And(WingsCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWingsDoNotGetAPlayerIntoAnAreaThatRefusesThem()
+        {
+            await new Spec("A friend in an area the player's champion level does not open cannot be reached, and the wings are kept")
+                .Given(CharacterHasWings)
+                .And(TheOtherCharacterIsAFriend)
+                .And(TheFriendIsOnThisChannel)
+                .And(TheFriendsAreaAsksForChampionLevel_, (byte)60)
+                .AndAsync(TheBarHasRun)
+                .WhenAsync(SendingArgument_, 2)
+                .Then(NoMapChangeShouldHappen)
+                .And(ThePlayerShouldBeTold_, Game18NConstString.YouMustBeChampionLevelOr)
+                .And(WingsCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        private void IsInsideAnInstance_(ClientSession session) => session.Character.MapInstance = World.MapInstanceGeneratorService.CreateMapInstance(
+            World.GetBaseMap(1).Map, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
+
+        private void TheFriendsAreaAsksForChampionLevel_(byte level)
+        {
+            _session.Character.MapInstance = World.GetBaseMap(0);
+            _friend.Character.MapInstance.Map.MinimumHeroLevel = level;
+        }
+
+        private void ThePlayerShouldBeTold_(Game18NConstString line) =>
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == line));
 
         private void BothAreInAct4As_And_(FactionType self, FactionType friend)
         {

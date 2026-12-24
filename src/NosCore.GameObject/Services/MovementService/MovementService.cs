@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
@@ -43,7 +44,8 @@ public interface IMovementService
 public sealed class MovementService(IHeuristic distanceCalculator, ILogger<MovementService> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameEventDispatcher gameEvents, IWalkService walkService,
         IMapInstanceAccessorService mapInstanceAccessorService, IMinilandService minilandService, IClock clock,
-        IMapChangeService mapChangeService, IBuffService buffService, List<MapTypeMapDto> mapTypeMaps)
+        IMapChangeService mapChangeService, IBuffService buffService, List<MapTypeMapDto> mapTypeMaps,
+        IMapEntryService mapEntryService)
     : IMovementService
 {
     // Leaves room for network jitter so it is not counted as a speed hack.
@@ -171,10 +173,16 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         }
 
         var character = session.Character;
+        var leavesInstance = mapInstanceAccessorService.GetMapInstance(portal.SourceMapInstanceId)?.Kind.IsOpenWorld != true;
+        var openWorldDestination = mapInstanceAccessorService.GetMapInstance(portal.DestinationMapInstanceId) is { Kind.IsOpenWorld: true } map ? map : null;
+        if (!leavesInstance && openWorldDestination != null && !await mapEntryService.CanEnterAsync(session, openWorldDestination.Map.MapId))
+        {
+            return PortalResult.EntryRefused;
+        }
+
         character.LastPortal = clock.GetCurrentInstant();
 
-        if ((mapInstanceAccessorService.GetMapInstance(portal.SourceMapInstanceId)?.Kind.IsOpenWorld != true)
-            && (mapInstanceAccessorService.GetMapInstance(portal.DestinationMapInstanceId)?.Kind.IsOpenWorld == true))
+        if (leavesInstance && openWorldDestination != null)
         {
             await mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
         }

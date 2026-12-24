@@ -128,6 +128,11 @@ namespace NosCore.Parser.Parsers
                 });
             }
 
+            foreach (var map in maps)
+            {
+                (map.MinimumHeroLevel, map.MaximumHeroLevel) = MapChampionLevels.Of(map.MapId);
+            }
+
             await mapDao.TryInsertOrUpdateAsync(maps).OrThrowAsync();
             _logger.LogInformation(logLanguage[LogLanguageKey.MAPS_PARSED], maps.Count);
         }

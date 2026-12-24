@@ -30,7 +30,7 @@ namespace NosCore.Parser.Parsers
             foreach (var i in mapsdb.Select(s => (int)s.MapId).Order())
             {
                 var objectset = false;
-                if ((i < 3) || ((i > 48) && (i < 53)) || ((i > 67) && (i < 76)) || (i == 102) ||
+                if ((i < 3) || ((i > 48) && (i < 53)) || ((i > 67) && (i < 76)) || (i == 102) || (i == 264) ||
                     ((i > 103) && (i < 105))
                     || ((i > 144) && (i < 149)))
                 {
@@ -93,7 +93,7 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.Act62;
                     objectset = true;
                 }
-                else if (((i > 260) && (i < 264)) || ((i > 2614) && (i < 2621)))
+                else if (((i > 260) && (i < 264)) || ((i > 2612) && (i < 2621)))
                 {
                     // "Oasis"
                     mapTypeId = MapTypeType.Oasis;
@@ -183,7 +183,7 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.LandOfLife;
                     objectset = true;
                 }
-                else if ((i > 263) && (i < 284))
+                else if ((i > 264) && (i < 284))
                 {
                     // Act 9: the invaded Western Mine, its laboratories and the Undercity.
                     mapTypeId = MapTypeType.Act9;

@@ -46,6 +46,11 @@ namespace NosCore.Database.Entities
         // The at packet names the grid, c_map names this map. Empty for a map with its own grid.
         public short? GridMapId { get; set; }
 
+        // The champion levels the area lets in. Without a maximum, anyone from the minimum up.
+        public byte MinimumHeroLevel { get; set; }
+
+        public byte? MaximumHeroLevel { get; set; }
+
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.None)]
         public short MapId { get; set; }

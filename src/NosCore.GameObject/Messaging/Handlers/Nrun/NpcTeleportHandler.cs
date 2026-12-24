@@ -13,8 +13,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
-using NosCore.GameObject.Services.LandOfLifeService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     // An NPC's teleport menu: the option index picks one of the destinations recorded for that NPC
     // under the menu's runner, and that destination carries its fare.
     public sealed class NpcTeleportHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters,
-            ILandOfLifeService landOfLifeService)
+            IMapEntryService mapEntryService)
         : INrunEventHandler
     {
         public bool Handles(NrunRunnerType runner) => teleporters.Any(s => s.Runner == runner);
@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (landOfLifeService.IsLandOfLife(destination.MapId) && !await landOfLifeService.CanEnterAsync(session))
+            if (!await mapEntryService.CanEnterAsync(session, destination.MapId))
             {
                 return;
             }

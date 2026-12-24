@@ -41,22 +41,11 @@ public sealed class LandOfLifeService(IClock clock, IMapChangeService mapChangeS
 
     public bool IsLandOfLife(short mapId) => _lands.Contains(mapId);
 
-    public async Task<bool> CanEnterAsync(ClientSession session)
-    {
-        var character = session.Character;
-        Game18NConstString? refusal =
-            character.Family == null ? Game18NConstString.LandOfLifeOnlyFamilyMember
-            : MinutesLeft(character) <= 0 ? Game18NConstString.YouCannotEnterLandOfLife
-            : IsAsgobasHunting ? Game18NConstString.NotAuthorised
-            : null;
-        if (refusal is not { } reason)
-        {
-            return true;
-        }
-
-        await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, reason));
-        return false;
-    }
+    public Game18NConstString? RefusalFor(PlayerComponentBundle character) =>
+        character.Family == null ? Game18NConstString.LandOfLifeOnlyFamilyMember
+        : MinutesLeft(character) <= 0 ? Game18NConstString.YouCannotEnterLandOfLife
+        : IsAsgobasHunting ? Game18NConstString.NotAuthorised
+        : null;
 
     public Task ShowTimeLeftAsync(ClientSession session) =>
         session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow,

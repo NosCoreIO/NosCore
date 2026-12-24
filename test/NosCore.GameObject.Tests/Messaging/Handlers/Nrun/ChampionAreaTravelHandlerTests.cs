@@ -19,8 +19,8 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.LandOfLifeService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -77,9 +77,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.TravelToMap, Index = 279, MapId = 279, MapX = 10, MapY = 20 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.GoToNextDimension, Index = 296, MapId = 296, MapX = 15, MapY = 25 },
                 new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70, FareItemVNum = RunePiece, ArrivalMessage = Game18NConstString.UsedRunePieceToArriveAtTempleEntrance },
-                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterLandOfLife, Index = 0, MapId = LandOfLife, MapX = 35, MapY = 45, MinimumHeroLevel = 30 },
-                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterAdvancedLandOfLife, Index = 0, MapId = AdvancedLandOfLife, MapX = 36, MapY = 46, MinimumHeroLevel = 60 },
-                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterExpertLandOfLife, Index = 0, MapId = ExpertLandOfLife, MapX = 37, MapY = 47, MinimumHeroLevel = 80 },
+                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterLandOfLife, Index = 0, MapId = LandOfLife, MapX = 35, MapY = 45 },
+                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterAdvancedLandOfLife, Index = 0, MapId = AdvancedLandOfLife, MapX = 36, MapY = 46 },
+                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterExpertLandOfLife, Index = 0, MapId = ExpertLandOfLife, MapX = 37, MapY = 47 },
             };
             World.Inject(_teleporters);
             World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } });
@@ -257,23 +257,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
-        public async Task TheLandOfLifeRefusesAChampionBelowLevelThirty()
+        public async Task AnAreaThatRefusesThePlayerIsNotReached()
         {
-            await new Spec("Below champion level 30 the player is told the requirement and stays")
-                .Given(ChampionLevelIs_, (byte)29)
-                .And(TheMenuIs_, NrunRunnerType.EnterLandOfLife)
-                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
-                .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeToldTheChampionLevel_, 30)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheLandOfLifeKeepsItsOwnRules()
-        {
-            await new Spec("A champion the land refuses stays where they are")
+            await new Spec("A player the destination refuses stays where they are")
                 .Given(ChampionLevelIs_, (byte)30)
-                .And(TheLandOfLifeIsClosed)
+                .And(TheAreaRefusesThePlayer)
                 .And(TheMenuIs_, NrunRunnerType.EnterLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
@@ -292,18 +280,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
-        public async Task TheAdvancedLandOfLifeRefusesAChampionBelowLevelSixty()
-        {
-            await new Spec("Below champion level 60 the Advanced Land of Life tells the requirement")
-                .Given(ChampionLevelIs_, (byte)59)
-                .And(TheMenuIs_, NrunRunnerType.EnterAdvancedLandOfLife)
-                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
-                .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeToldTheChampionLevel_, 60)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task AChampionOfLevelEightyEntersTheExpertLandOfLife()
         {
             await new Spec("At champion level 80 the player is sent to the Expert Land of Life")
@@ -311,18 +287,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(TheMenuIs_, NrunRunnerType.EnterExpertLandOfLife)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(PlayerShouldBeSentTo_At_, ExpertLandOfLife, (short)37, (short)47)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheExpertLandOfLifeRefusesAChampionBelowLevelEighty()
-        {
-            await new Spec("Below champion level 80 the Expert Land of Life tells the requirement")
-                .Given(ChampionLevelIs_, (byte)79)
-                .And(TheMenuIs_, NrunRunnerType.EnterExpertLandOfLife)
-                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
-                .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeToldTheChampionLevel_, 80)
                 .ExecuteAsync();
         }
 
@@ -350,11 +314,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
-        private void TheLandOfLifeIsClosed()
+        private void TheAreaRefusesThePlayer()
         {
-            var land = World.Freeze<Mock<ILandOfLifeService>>();
-            land.Setup(s => s.IsLandOfLife(LandOfLife)).Returns(true);
-            land.Setup(s => s.CanEnterAsync(_session)).ReturnsAsync(false);
+            World.Freeze<Mock<IMapEntryService>>().Setup(s => s.CanEnterAsync(_session, LandOfLife)).ReturnsAsync(false);
             _handler = World.Create<NpcTeleportHandler>();
         }
 

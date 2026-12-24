@@ -299,5 +299,35 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(0, result.Count);
         }
+
+        [TestMethod]
+        [DataRow((short)1, (byte)0, null)]
+        [DataRow((short)264, (byte)0, null)]
+        [DataRow((short)265, (byte)60, null)]
+        [DataRow((short)283, (byte)60, null)]
+        [DataRow((short)293, (byte)80, null)]
+        [DataRow((short)2628, (byte)10, null)]
+        [DataRow((short)2700, (byte)0, null)]
+        [DataRow((short)2750, (byte)30, (byte)64)]
+        [DataRow((short)2751, (byte)60, (byte)82)]
+        [DataRow((short)2758, (byte)80, (byte)90)]
+        public async Task EveryMapIsStoredWithTheChampionLevelsItLetsIn(short mapId, byte minimum, byte? maximum)
+        {
+            WriteMapIdDat("");
+            var maps = Path.Combine(_tempFolder, "map");
+            Directory.CreateDirectory(maps);
+            File.WriteAllBytes(Path.Combine(maps, mapId.ToString()), [2, 0, 1, 0, 0, 1]);
+            List<MapDto> saved = [];
+            _daoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapDto>>()))
+                .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
+                .ReturnsAsync(true);
+
+            await new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object)
+                .InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>());
+
+            var map = saved.Single(m => m.MapId == mapId);
+            Assert.AreEqual(minimum, map.MinimumHeroLevel);
+            Assert.AreEqual(maximum, map.MaximumHeroLevel);
+        }
     }
 }

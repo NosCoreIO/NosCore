@@ -15,4 +15,5 @@ public enum PortalResult
     NoPortal,
     EnemyCitadel,
     Locked,
+    EntryRefused,
 }

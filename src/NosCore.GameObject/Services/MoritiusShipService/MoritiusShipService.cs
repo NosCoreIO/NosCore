@@ -12,6 +12,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapEntryService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -32,7 +33,8 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
-        IClock clock)
+        IClock clock,
+        IMapEntryService mapEntryService)
         : ScriptedShipService<(MoritiusShip Ship, long PassengerId)>(scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
             IMoritiusShipService, ISingletonService
     {
@@ -52,6 +54,11 @@ namespace NosCore.GameObject.Services.MoritiusShipService
         {
             var character = session.Character;
             if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive)
+            {
+                return;
+            }
+
+            if (mapSpots.Find(MapSpotType.MoritiusShipLanding) is { } landing && !await mapEntryService.CanEnterAsync(session, landing.MapId))
             {
                 return;
             }
