@@ -17,7 +17,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
@@ -25,7 +24,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.NpcExchangeService
 {
     public class NpcExchangeService(IInventoryService inventoryService, List<NpcExchangeDto> exchanges, List<NpcExchangeMaterialDto> materials,
-            IItemCatalog itemCatalog, IItemGenerationService itemProvider, INpcTalkButtonCatalog npcTalkButtons,
+            IItemCatalog itemCatalog, IItemGenerationService itemProvider,
             ICardCatalog cardCatalog, IBuffService buffService)
         : INpcExchangeService, ISingletonService
     {
@@ -33,11 +32,6 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
         public async Task ExchangeAsync(ClientSession session, NpcComponentBundle npc, NrunRunnerType runner)
         {
-            if (!npcTalkButtons.Offers(npc, runner))
-            {
-                return;
-            }
-
             var character = session.Character;
             bool Holds(NpcExchangeMaterialDto material) => character.Inventory.CountItem(material.ItemVNum) >= material.Amount;
 

@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.ProductionService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.PacketHandlers.Shops;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -44,6 +45,8 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private readonly Mock<IProductionService> _production = new();
         private const short BankDialog = 1;
         private const short MarketDialog = 2;
+        private const short ArenaDialog = 3;
+        private const short ClosingTalk = 4;
         private RequestNpcPacketHandler _requestNpcPacketHandler;
 
         [TestInitialize]
@@ -263,11 +266,84 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        [DataRow(NrunRunnerType.Teleport, 1, true)]
+        [DataRow(NrunRunnerType.Teleport, 2, false)]
+        [DataRow(NrunRunnerType.GoToArena, 1, false)]
+        public async Task OnlyALineOfTheNpcsOwnDialogIsServed(NrunRunnerType runner, int argument, bool served)
+        {
+            GivenAnyLineIsServed();
+            NpcsStandAt_And_(1, 1);
+            await TheCharacterTalksToNpc_(100);
+
+            await PickAsync(runner, (short)argument, VisualType.Npc, 100);
+
+            LinesServedShouldBe(served ? 1 : 0);
+        }
+
+        [TestMethod]
+        [DataRow(ClosingTalk, true)]
+        [DataRow(MarketDialog, false)]
+        public async Task ALineOfAQuestsClosingTalkIsServedOnceItIsHandedIn(int closingTalk, bool served)
+        {
+            GivenAnyLineIsServed();
+            NpcsStandAt_And_(1, 1);
+            _session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 1,
+                CompletedOn = NodaTime.Instant.FromUnixTimeSeconds(1),
+                Quest = new NosCore.GameObject.Services.QuestService.Quest { QuestId = 1, EndDialogId = closingTalk, QuestObjectives = [] },
+            });
+            await TheCharacterTalksToNpc_(102);
+
+            await PickAsync(NrunRunnerType.GoToForgottenArchipelago, 0, VisualType.Player, _session.Character.VisualId);
+
+            LinesServedShouldBe(served ? 1 : 0);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task YesToTheLandOfDeathQuestionIsServedOnlyWhileItIsAsked(bool asked)
+        {
+            GivenAnyLineIsServed();
+            NpcsStandAt_And_(1, 1);
+            await TheCharacterTalksToNpc_(100);
+            if (asked)
+            {
+                World.NpcDialogService.Open(_session.Character, _session.Character.MapInstance.GetNpcById(100).NotNull(),
+                    NpcDialogWindow.LandOfDeathQuestion);
+            }
+
+            await PickAsync(NrunRunnerType.GoToLandOfDeath, GoToLandOfDeathHandler.ConfirmType, VisualType.Npc, 100);
+
+            LinesServedShouldBe(asked ? 1 : 0);
+        }
+
+        private void GivenAnyLineIsServed()
+        {
+            _dataHandlerMock.Setup(h => h.Handles(It.IsAny<NrunRunnerType>())).Returns(true);
+            _dataHandlerMock.SetupGet(h => h.Origin).Returns(NrunOrigin.DialogLine);
+            _nrunPacketHandler = Dispatcher(_dataHandlerMock.Object);
+        }
+
+        private Task PickAsync(NrunRunnerType runner, short argument, VisualType visualType, long visualId) => _nrunPacketHandler.ExecuteAsync(
+            new NrunPacket { Runner = runner, Type = argument, VisualType = visualType, VisualId = visualId }, _session);
+
+        private void LinesServedShouldBe(int times) =>
+            _dataHandlerMock.Verify(h => h.HandleAsync(
+                It.IsAny<ClientSession>(), It.IsAny<IAliveEntity?>(), It.IsAny<NrunPacket>()), Times.Exactly(times));
+
         private NrunPacketHandler Dispatcher(params INrunEventHandler[] handlers) => new(Logger, World.LogLanguageLocalizer,
             World.SessionRegistry, World.NpcDialogService,
             new NpcTalkButtonCatalog(new List<NpcTalkButtonDto>
             {
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, Runner = NrunRunnerType.OpenBankFacilities, Argument = 0 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, Runner = NrunRunnerType.Teleport, Argument = 1 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, Runner = NrunRunnerType.GoToLandOfDeath, Argument = 0 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = BankDialog, NextDialogId = ArenaDialog },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ArenaDialog, Runner = NrunRunnerType.GoToArena, Argument = 1 },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ClosingTalk, Runner = NrunRunnerType.GoToForgottenArchipelago, Argument = 0 },
             }),
             handlers);
 

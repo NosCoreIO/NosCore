@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -13,7 +12,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -27,7 +25,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
     {
         private const NrunRunnerType Score = NrunRunnerType.GetQuestHigherTimeSpaceScore;
         private const short ScoreDialog = 54;
-        private const short OtherDialog = 1;
 
         private TestWorld World;
         private ClientSession Session;
@@ -46,14 +43,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Session = await World.CreateSessionAsync();
             QuestService = World.Freeze<Mock<IQuestService>>();
             World.Inject(Quests);
-            World.Inject(new List<NpcTalkButtonDto>
-            {
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ScoreDialog, Runner = Score, Argument = 0 },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ScoreDialog, Runner = Score, Argument = 1 },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = ScoreDialog, Runner = Score, Argument = 2 },
-                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = OtherDialog, Runner = NrunRunnerType.OpenProduction, Argument = 0 },
-            });
-            World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             ScoreKeeper = NpcWithDialog(1, ScoreDialog);
         }
 
@@ -66,10 +55,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 1, 1, 0, 1, 1, false, false, dialog, 0, 0, null), map.EcsWorld);
         }
 
-        private Task PickAsync(short? option) => PickFromAsync(ScoreKeeper, option);
-
-        private Task PickFromAsync(NpcComponentBundle npc, short? option) => World.Create<TimeSpaceScoreQuestHandler>()
-            .HandleAsync(Session, npc, new NrunPacket { Runner = Score, Type = option, VisualType = VisualType.Npc, VisualId = npc.VisualId });
+        private Task PickAsync(short? option) => World.Create<TimeSpaceScoreQuestHandler>()
+            .HandleAsync(Session, ScoreKeeper, new NrunPacket { Runner = Score, Type = option, VisualType = VisualType.Npc, VisualId = ScoreKeeper.VisualId });
 
         [TestMethod]
         public async Task EachButtonHandsOutTheQuestOfItsLevelRange()
@@ -84,24 +71,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task AButtonWithoutAQuestIsIgnored()
         {
             await PickAsync(2);
-
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task AnNpcWhoseDialogHasNoScoreButtonsHandsOutNothing()
-        {
-            await PickFromAsync(NpcWithDialog(2, OtherDialog), 1);
-
-            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task AButtonTheDialogDoesNotShowHandsOutNothing()
-        {
-            Quests.Add(new QuestDto { QuestId = 913, QuestType = QuestType.TsPoint, LevelMin = 1, LevelMax = 99, OfferedBy = Score, OfferOption = 13 });
-
-            await PickAsync(13);
 
             QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }

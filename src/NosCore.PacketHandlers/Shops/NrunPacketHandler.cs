@@ -54,7 +54,7 @@ namespace NosCore.PacketHandlers.Shops
                     ? character.MapInstance.FindNpc(s => s.VisualId == packet.VisualId)
                     : handler.Origin == NrunOrigin.DialogLine ? FindQuestTalkNpc(character, packet) : null;
                 if (npc is not { } dialogNpc || !npcDialogService.IsOpenWith(character, dialogNpc)
-                    || (handler.Origin == NrunOrigin.DialogLine && !npcTalkButtons.Offers(dialogNpc, packet.Runner, handler.Option)))
+                    || (handler.Origin == NrunOrigin.DialogLine && !Offers(character, dialogNpc, packet)))
                 {
                     logger.LogDebug(logLanguage[LogLanguageKey.NRUN_WITHOUT_DIALOG], packet.Runner, packet.VisualId);
                     return Task.CompletedTask;
@@ -87,6 +87,11 @@ namespace NosCore.PacketHandlers.Shops
 
             return handler.HandleAsync(session, target, packet);
         }
+
+        // Yes to the Land of Death question sends the dialog line's runner with an argument of its own.
+        private bool Offers(PlayerComponentBundle character, NpcComponentBundle npc, NrunPacket packet) =>
+            npcTalkButtons.Offers(character, npc, packet.Runner,
+                npcDialogService.IsOpenWith(character, npc, NpcDialogWindow.LandOfDeathQuestion) ? null : packet.Type ?? 0);
 
         // The client plays a quest's closing talk itself and sends its buttons with the player as the target,
         // so the NPC is the one the quest was handed in to.

@@ -67,7 +67,7 @@ namespace NosCore.Parser.Parsers
             await InsertButtonsAsync(folder + _fileNpcTalkDat, npcTalks.Select(t => t.DialogId).ToHashSet());
         }
 
-        // Only the buttons that run an n_run or open another dialog are kept. A stored button is
+        // Only the buttons that run an n_run are kept: n_talk turns to another page of the same dialog. A stored button is
         // matched by what it does, so parsing again keeps its id, and one no longer in the file goes.
         private async Task InsertButtonsAsync(string path, IReadOnlySet<short> dialogs)
         {
@@ -81,7 +81,6 @@ namespace NosCore.Parser.Parsers
                 DialogId = b.DialogId,
                 Runner = b.Runner,
                 Argument = b.Argument,
-                NextDialogId = b.NextDialogId,
             }).ToList();
             var kept = buttons.Select(b => b.NpcTalkButtonId).ToHashSet();
             await npcTalkButtonDao.TryDeleteAsync((await npcTalkButtonDao.LoadAllAsync())
@@ -91,12 +90,12 @@ namespace NosCore.Parser.Parsers
             _logger.LogInformation(logLanguage[LogLanguageKey.NPC_TALK_BUTTONS_PARSED], buttons.Count);
         }
 
-        private static (short DialogId, NrunRunnerType? Runner, short Argument, short? NextDialogId) Key(NpcTalkButtonDto button) =>
-            (button.DialogId, button.Runner, button.Argument, button.NextDialogId);
+        private static (short DialogId, NrunRunnerType? Runner, short Argument) Key(NpcTalkButtonDto button) =>
+            (button.DialogId, button.Runner, button.Argument);
 
-        private static async Task<List<(short DialogId, NrunRunnerType? Runner, short Argument, short? NextDialogId)>> ReadButtonsAsync(string path)
+        private static async Task<List<(short DialogId, NrunRunnerType? Runner, short Argument)>> ReadButtonsAsync(string path)
         {
-            var buttons = new List<(short, NrunRunnerType?, short, short?)>();
+            var buttons = new List<(short, NrunRunnerType?, short)>();
             short? dialog = null;
             using var stream = new StreamReader(path, Encoding.Default);
             while (await stream.ReadLineAsync() is { } line)
@@ -118,20 +117,16 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
-                var command = Array.FindIndex(split, t => t is "n_run" or "n_talk");
+                var command = Array.IndexOf(split, "n_run");
                 if (command < 0 || command + 2 >= split.Length
                     || LeadingNumber(split[command + 1]) is not { } value || LeadingNumber(split[command + 2]) is not { } argument)
                 {
                     continue;
                 }
 
-                if (split[command] == "n_talk")
+                if (Enum.IsDefined((NrunRunnerType)value))
                 {
-                    buttons.Add((dialogId, null, 0, value));
-                }
-                else if (Enum.IsDefined((NrunRunnerType)value))
-                {
-                    buttons.Add((dialogId, (NrunRunnerType)value, argument, null));
+                    buttons.Add((dialogId, (NrunRunnerType)value, argument));
                 }
             }
 
