@@ -26,6 +26,7 @@ using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
@@ -94,6 +95,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 cards.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<NosCore.GameObject.Services.MateService.PetSkillBarService>(),
                 World.Create<GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
                 World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>());
         }
@@ -431,6 +433,58 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             await RemovingVehicle();
 
             Assert.IsNotNull(pet.Entity);
+        }
+
+        [TestMethod]
+        public async Task TheTeamsSkillBarsLeaveWhileItsOwnerRides()
+        {
+            await TeamPetOnTheMapAsync();
+            var partner = TestMates.Partner(Session.Character.CharacterId);
+            partner.SpecialistMorph = 2333;
+            Session.Character.Mates[partner.MateTransportId] = partner;
+            Session.LastPackets.Clear();
+
+            await ChangingToVehicle();
+
+            PacketAssert.AreEqual(new DpskiPacket { State = 1 }, Session.LastPackets.OfType<DpskiPacket>().Single());
+            PacketAssert.AreEqual(new PetskiPacket { FirstSkillVNum = -3 }, Session.LastPackets.OfType<PetskiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task TheTeamKeepsItsCardsThroughARide()
+        {
+            var pet = await TeamPetOnTheMapAsync();
+            await Buffs.ApplyAsync(pet.Entity.NotNull(), new NosCore.Data.StaticEntities.CardDto { CardId = 72, Duration = 3000 }, [], null);
+            await Buffs.ApplyAsync(pet.Entity.NotNull(), new NosCore.Data.StaticEntities.CardDto { CardId = 73, Duration = 100 }, [], null);
+            await ChangingToVehicle();
+            Assert.HasCount(2, pet.GeneratePst().Buffs.NotNull());
+            _SecondsPass(60);
+
+            await RemovingVehicle();
+
+            Assert.AreEqual(72, Buffs.GetActiveBuffs(pet.Entity.NotNull()).Single().CardId, "the other one ran out during the ride");
+        }
+
+        [TestMethod]
+        public async Task APartnerInItsOwnFormHasNoSkillBarToTakeAway()
+        {
+            await TeamPetOnTheMapAsync();
+
+            await ChangingToVehicle();
+
+            Assert.IsEmpty(Session.LastPackets.OfType<DpskiPacket>());
+        }
+
+        [TestMethod]
+        public async Task ThePetsSkillBarComesBackWhenItsOwnerGetsOff()
+        {
+            await TeamPetOnTheMapAsync();
+            await ChangingToVehicle();
+            Session.LastPackets.Clear();
+
+            await RemovingVehicle();
+
+            Assert.AreEqual(-1, Session.LastPackets.OfType<PetskiPacket>().Single().FirstSkillVNum);
         }
 
         private async Task<NosCore.GameObject.Services.MateService.Mate> TeamPetOnTheMapAsync()

@@ -5041,9 +5041,24 @@ Bushi Scarecrow (2478) work the same way.
 Have a partner in the team wearing a partner specialist card.
 
 - [ ] Press the specialist button on the partner's portrait, wait for the transformation, then press it again:
-      "Duration of transformation side effects: 30 seconds" shows in red and the button greys out
-- [ ] 30 seconds later "The side effects of transformation have vanished." shows in red and the button is lit
+      "Duration of transformation side effects: 10 seconds" shows in red and the button greys out
+- [ ] 10 seconds later "The side effects of transformation have vanished." shows in red and the button is lit
       again
+- [ ] Give the partner a card with one of its own skills, then transform it or turn it back: the icon beside its
+      portrait goes
+- [ ] Press the button without a partner in the team, then with a partner that wears no card: the middle of the screen
+      and the chat in red say what is missing
+
+### A transformed partner while its owner rides, and when it falls
+
+- [ ] Transform a partner (4807), cast its second and third skills and mount: its skill bar goes, and the icons beside
+      its portrait stay
+- [ ] Get off: the bar is back, the two skills show the rest of their cooldown and light up when it ends, and the icons
+      whose time is not up are still there
+- [ ] Hold a partner Guardian Angel (2329) and let the transformed partner fall: it is back a moment later, still
+      transformed, with its skill bar
+- [ ] Do the same with 5 Seeds of Power instead: three minutes later it is back transformed, with half its HP
+- [ ] Without either, it goes home, and the side effect line shows
 
 ### What others see on a character and a partner
 
@@ -9830,7 +9845,7 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Call the partner's specialist up again while it cools down: the seconds left show in both places too
 - [ ] Learn a partner skill below full agility: the refusal opens a small window with an OK button; a learned skill does too
 - [ ] With 5 Seeds of Power and the automatic revival on, let the pet fall: the chat says in yellow that 5 seeds were used.
-      When a partner falls, the middle of the screen says it comes back in three minutes instead
+      When a partner falls, the middle of the screen says it comes back in three minutes as well
 - [ ] Buy from the NosBazaar with a full bag: a window with an OK button says there is not enough space, and the chat
       repeats it in yellow
 - [ ] Sign up alone for Bushi King Defence or Dodge Meteor: "Not enough players registered" is also in the chat in red

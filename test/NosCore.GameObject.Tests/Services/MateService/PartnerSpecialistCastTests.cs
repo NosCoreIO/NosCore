@@ -196,6 +196,33 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ASkillStillCoolingDownIsShownWhenThePartnerComesBackToTheMap()
+        {
+            await new Spec("A transformed partner that comes back to a map shows how far along the cooldown of its skill is")
+                .GivenAsync(APartnerWearingItsCardIsOut)
+                .AndAsync(ThePartnerIsTransformed)
+                .And(ThePartnerHas_Mp, 100)
+                .AndAsync(TheOwnerCastsSlot_OnMonster_, 1, NearMonsterId)
+                .And(_SecondsPass, 40)
+                .WhenAsync(ThePartnerLeavesTheMapAndComesBack)
+                .Then(OnlySlot_ShouldShowACooldownOf_Reached_, 1, 600, 400)
+                .And(Slot_ShouldBeAnnouncedReadyIn_Seconds, 1, 20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartnerThatTurnedBackAnnouncesNoSkillOfItsCard()
+        {
+            await new Spec("A partner that turned back has no skill bar left to announce a ready skill on")
+                .GivenAsync(APartnerWearingItsCardIsOut)
+                .AndAsync(ThePartnerIsTransformed)
+                .AndAsync(TheOwnerCastsSlot_OnMonster_, 0, NearMonsterId)
+                .WhenAsync(ThePartnerTurnsBack)
+                .Then(NoSlotShouldBeAnnouncedReady)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ASkillCentredOnThePartnerIsCastOnThePartnerItself()
         {
             await new Spec("A skill centred on the partner names the partner as its target, is cast on it and spends its mana")
@@ -274,6 +301,17 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private void ThePartnerHas_Mp(int mp) => _partner.Entity.NotNull().Mp = mp;
 
         private Task ThePartnerTurnsBack() => _specialists.UntransformAsync(_session.Character, _partner);
+
+        private async Task ThePartnerLeavesTheMapAndComesBack()
+        {
+            await _partner.DespawnAsync(_map);
+            await _partner.SpawnAsync(_session.Character, _map, 5, 5, World.Create<PartnerSkillCatalog>());
+        }
+
+        private void Slot_ShouldBeAnnouncedReadyIn_Seconds(int slot, int seconds) =>
+            Assert.AreEqual(World.Clock.GetCurrentInstant() + Duration.FromSeconds(seconds), _partner.Entity.NotNull().PendingResets[slot]);
+
+        private void NoSlotShouldBeAnnouncedReady() => Assert.IsEmpty(_partner.Entity.NotNull().PendingResets);
 
         private void OnlySlot_ShouldShowACooldownOf_Reached_(int slot, int cooldown, int elapsed) =>
             PacketAssert.AreEqual(new PsrPacket { Type = -10, SkillSlot = (byte)slot, Maximum = (short)cooldown, Value = (short)elapsed },

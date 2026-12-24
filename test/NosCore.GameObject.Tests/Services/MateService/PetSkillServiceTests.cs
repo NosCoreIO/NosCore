@@ -124,13 +124,13 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task APetSkillWaitsForItsCooldown()
         {
-            await new Spec("A pet skill cannot be cast again before its own cooldown is over, whatever the basic attack's is, and the owner is told it cannot be used yet")
+            await new Spec("A pet skill cannot be cast again before its own cooldown is over, whatever the basic attack's is, and nothing is said")
                 .GivenAsync(ThePetIsOrderedToUse_, PetSkill)
                 .And(TimePasses_Milliseconds, 34000)
                 .WhenAsync(ThePetIsOrderedToUse_, PetSkill)
                 .Then(TheBattleServiceIsAsked_Times, 1)
                 .And(ThePetShouldHave_Mp, StartingMp - 4)
-                .And(TheOwnerShouldBeToldTheSkillCannotBeUsedYet)
+                .And(TheOwnerShouldBeToldNothing)
                 .ExecuteAsync();
         }
 
@@ -260,9 +260,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual(mp, _pet.Entity.NotNull().Mp);
         }
 
-        private void TheOwnerShouldBeToldTheSkillCannotBeUsedYet() =>
-            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantUseIt),
-                _session.LastPackets.OfType<SayiPacket>().Single());
+        private void TheOwnerShouldBeToldNothing() =>
+            Assert.IsEmpty(_session.LastPackets.OfType<SayiPacket>());
 
         private void TheOwnerShouldSeeThePetsMana() =>
             Assert.IsTrue(_session.LastPackets.OfType<PstPacket>().Any(p => p.VisualId == _pet.MateTransportId));

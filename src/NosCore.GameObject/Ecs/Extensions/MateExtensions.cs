@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Mates;
@@ -40,6 +41,8 @@ namespace NosCore.GameObject.Ecs.Extensions
         // The client shows the creature's own name, in its own language, for a mate sent under this name.
         private const string NoNameGiven = "@";
         public const short PickUpAuraDelayMilliseconds = 5000;
+
+        private const short SkillCoolingDown = -10;
 
         private const short UnhappyEffect = 5003;
         private const short UnhappyDelayMilliseconds = 10000;
@@ -356,6 +359,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Faction = owner.Faction,
                 OwnerHandle = owner.Entity,
             };
+            mate.TakeBackCards();
             await mate.AnnounceAsync(owner, mapInstance, partnerSkillCatalog);
         }
 
@@ -373,8 +377,60 @@ namespace NosCore.GameObject.Ecs.Extensions
             await (owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn));
             if (skills.Count > 0)
             {
-                await owner.SendPacketAsync(skills.GeneratePski());
+                await owner.ShowPartnerSkillBarAsync(entity, skills);
             }
+        }
+
+        // The client takes every skill of a new list as ready, so the ones still cooling down follow it.
+        public static async Task ShowPartnerSkillBarAsync(this PlayerComponentBundle owner, MateComponentBundle partner,
+            IReadOnlyList<SkillDto?> skills)
+        {
+            await owner.SendPacketAsync(skills.GeneratePski());
+            var now = partner.World.Now;
+            for (var slot = 0; slot < skills.Count; slot++)
+            {
+                if (skills[slot] is not { } skill || !partner.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) || readyAt <= now)
+                {
+                    continue;
+                }
+
+                partner.PendingResets[slot] = readyAt;
+                var left = (short)((readyAt - now).TotalMilliseconds / 100);
+                // A card can have made this cooldown longer than the skill's own.
+                var cooldown = Math.Max(skill.Cooldown, left);
+                await owner.SendPacketAsync(new PsrPacket
+                {
+                    Type = SkillCoolingDown,
+                    SkillSlot = (byte)slot,
+                    Maximum = cooldown,
+                    Value = (short)(cooldown - left),
+                });
+            }
+        }
+
+        // A rider's team is off the map but keeps the cards it holds.
+        public static Task WaitForRiderAsync(this Mate mate, MapInstance mapInstance)
+        {
+            mate.CardsHeldWhileWaiting = mate.Entity?.BuffState()?.Values.ToList() ?? mate.CardsHeldWhileWaiting;
+            return mate.DespawnAsync(mapInstance);
+        }
+
+        private static void TakeBackCards(this Mate mate)
+        {
+            if (mate.Entity is not { } entity || entity.BuffState() is not { } buffs || mate.CardsHeldWhileWaiting.Count == 0)
+            {
+                return;
+            }
+
+            // What a card does every few seconds did not happen while the mate was away, so none of it is owed.
+            var now = entity.World.Now;
+            foreach (var card in mate.CardsHeldWhileWaiting.Where(s => s.ExpiresAt > now))
+            {
+                buffs[card.CardId] = card with { PulsedUntil = now, AuraPulsedUntil = now };
+            }
+
+            mate.CardsHeldWhileWaiting = [];
+            mate.ApplyLevelToEntity();
         }
 
         public static async Task DespawnAsync(this Mate mate, MapInstance mapInstance)
@@ -404,7 +460,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Race = 0,
                 Gender = GenderType.Male,
                 Morph = 0,
-                Buffs = mate.Entity?.ShownBuffs()
+                Buffs = mate.Entity?.ShownBuffs() ?? mate.CardsHeldWhileWaiting.ShownBuffs()
             };
         }
 

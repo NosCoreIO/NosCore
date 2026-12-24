@@ -46,7 +46,6 @@ namespace NosCore.GameObject.Services.MateService
 
             if (entity.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) && readyAt > now)
             {
-                await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantUseIt));
                 return false;
             }
 

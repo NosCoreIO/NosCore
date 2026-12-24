@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -47,11 +48,13 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService,
             BattleService.IVitalityService vitalityService,
             MateService.IPartnerSkillCatalog partnerSkillCatalog,
+            MateService.IPetSkillBarService petSkillBarService,
             SpecialistGaugeService.ISpecialistGaugeService specialistGaugeService,
             BattleService.ISunWolfService sunWolves, TimeProvider time, IGameEventDispatcher gameEvents)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
+        private const byte TeamWaitsForRider = 1;
 
         public async Task RemoveSpAsync(ClientSession session)
         {
@@ -215,8 +218,15 @@ namespace NosCore.GameObject.Services.TransformationService
             // The team waits off the map while its owner rides.
             foreach (var mate in character.Mates.Values.Where(m => m.IsTeamMember))
             {
-                await mate.DespawnAsync(mapInstance);
+                await mate.WaitForRiderAsync(mapInstance);
             }
+
+            if (character.Mates.Values.Any(m => m.IsTeamMember && m.SpecialistMorph != null))
+            {
+                await session.SendPacketAsync(new DpskiPacket { State = TeamWaitsForRider });
+            }
+
+            await petSkillBarService.RefreshAsync(character);
         }
 
         public async Task ChangeMonsterFormAsync(ClientSession session, int morph)
@@ -301,6 +311,8 @@ namespace NosCore.GameObject.Services.TransformationService
             {
                 await mate.RefreshMovementAsync(gameEvents);
             }
+
+            await petSkillBarService.RefreshAsync(character);
         }
     }
 }

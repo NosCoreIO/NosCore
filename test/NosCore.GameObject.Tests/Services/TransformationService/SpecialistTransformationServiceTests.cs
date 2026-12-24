@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                     World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<NosCore.GameObject.Services.MateService.PetSkillBarService>(),
                     World.Create<NosCore.GameObject.Services.SpecialistGaugeService.ISpecialistGaugeService>(),
                     World.Create<NosCore.GameObject.Services.BattleService.SunWolfService>(), World.Clock, World.Create<IGameEventDispatcher>()),
                 new SpecialistCardService(new SpecialistPointService()),
