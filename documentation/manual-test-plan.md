@@ -183,6 +183,8 @@ several times.
 
 ### Story chapter deliveries and rewards
 
+- [ ] Talk to Flake the Snow Fairy about Bigfoot and answer "Oh, wonderful. I'll do that.": The Search for
+      Bigfoot appears in the quest window
 - [ ] Die while a story talk is open, then close the talk before reviving: the story goes on to its next
       step, and no relog is needed
 - [ ] On quest 1598 (Suspicious Guard) talk to the NPC carrying only some of the five items: the items

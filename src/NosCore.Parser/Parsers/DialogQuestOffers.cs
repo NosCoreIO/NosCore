@@ -44,6 +44,8 @@ namespace NosCore.Parser.Parsers
             // The only Valentine's quest line, and the one that reports back to Amora.
             [NrunRunnerType.GetQuestAmoraValentinesDay] = [6360],
             [NrunRunnerType.GetQuestTheCursed13] = [6369],
+            // The only quest about Bigfoot, which the Snow Fairy asks to look for.
+            [NrunRunnerType.GetQuestTheSearchForBigfoot] = [6370],
             // Teoman Topp's Trick or Treat button; the dialog's speaker is the NPC the quest brings the pumpkin to.
             [NrunRunnerType.GetDailyQuestHalloweenTeomanTopp] = [5930],
             // Crusader Graham's "Missing Scout": Missing Patrol is the only quest of his that no other quest leads to.
